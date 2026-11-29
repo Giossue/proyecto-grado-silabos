@@ -78,7 +78,6 @@ test.describe.serial("administration: faculties and careers", () => {
     await chooseSelect(page, "catalog-modality")
     await dialog.locator("#catalog-career-name").fill(career)
     await dialog.locator("#catalog-code").fill(`E2E-${suffix}`)
-    await dialog.locator("#catalog-cycle-count").fill("8")
     await dialog.locator("#catalog-cycle-count").fill("2")
     await dialog.getByRole("button", { name: "Crear carrera" }).click()
     await expect(dialog).toBeHidden()
@@ -220,6 +219,7 @@ test.describe("administration: careers import", () => {
       Código: `IMP-${suffix}`,
       Nombre: `Carrera importada ${suffix}`,
       Modalidad: "Presencial",
+      "Número de ciclos": "8",
     })
     await dialog.locator("#import-spreadsheet-file").setInputFiles(filled)
     await dialog.getByRole("button").filter({ hasText: /Revisar|Validar|Vista previa/ }).first().click()

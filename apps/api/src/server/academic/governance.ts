@@ -16,7 +16,6 @@ export type GovernanceCareer = {
   modality: string | null
   code: string
   name: string
-  /** Cycles of the career's vigente malla; null when no malla is vigente. */
   cycleCount: number
   active: boolean
 }
