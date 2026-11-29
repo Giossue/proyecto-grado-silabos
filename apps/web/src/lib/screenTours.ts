@@ -38,7 +38,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/estructura-academica': [
     step(ACTIONS, 'Crear', 'Cree una carrera. Si su facultad todavía no existe, regístrela desde el mismo formulario. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
     step(FILTERS, 'Buscar', 'Busque por carrera o por facultad', 'bottom'),
-    step(TABLE, 'Lista', 'Pulse una fila para editar la carrera, o el nombre de la facultad para editar la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
+    step(TABLE, 'Lista', 'Pulse la carrera o la facultad para editarla. La flecha abre la carrera. Nada se borra: lo que ya no se usa se desactiva', 'top'),
   ],
   '/admin/usuarios': [
     step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),

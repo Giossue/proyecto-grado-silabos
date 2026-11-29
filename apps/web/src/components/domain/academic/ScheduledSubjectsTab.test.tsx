@@ -376,4 +376,13 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
     expect(screen.queryByRole("combobox", { name: "Malla" })).toBeNull()
     expect(document.body.textContent).toContain("La carrera no tiene mallas vigentes")
   })
+
+  it("pulsar en la celda de la casilla, aunque sea fuera de ella, no abre el modal", async () => {
+    mountTab()
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Arquitectura de Software" }).closest("td")!)
+    await flush()
+
+    expect(document.querySelector(".parallel-sheet")).toBeNull()
+  })
 })

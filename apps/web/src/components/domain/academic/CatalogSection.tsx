@@ -66,7 +66,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
   const filter = useClientFilter(rows, rowSearch, rowFilters)
   const sort = useTableSort(filter.items, rowColumns)
   const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
-  // Several rows may share a faculty: its dialog is mounted once, outside the table.
+  // Dialogs stay outside the table so their clicks never reach a row; a shared faculty mounts once.
   const pageFaculties = [...new Set(page.items.flatMap((row) => (row.faculty ? [row.faculty] : [])))]
 
   const editRecord = (id: string): void => setEditingId(id)
@@ -123,6 +123,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
               <TableRow
                 key={id}
                 className="cursor-pointer"
+                data-row-arrow="none"
                 onClick={(event) => activateRow(event.nativeEvent, () => editRecord(id))}
               >
                 <TableCell>
@@ -133,29 +134,18 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                       <TableCardLine>
                         {career.modality_label ?? "Sin modalidad"}
                       </TableCardLine>
-                      <CatalogActions
-                        entity="carrera"
-                        recordId={career.id}
-                        recordName={career.name}
-                        recordCode={career.code}
-                        active={career.active}
-                        deactivateBlockedReason={career.deactivate_block ?? null}
-                        deactivateUsers={career.deactivate_users ?? null}
-                        lockReason={career.lock_reason ?? null}
-                        facultyId={career.faculty_id}
-                        modality={career.modality}
-                        faculties={catalogs.faculties}
-                        modalityOptions={options.modalityOptions}
-                        editOpen={editingId === career.id}
-                        onEditOpenChange={editOpenChange(career.id)}
-                        onChanged={onChanged}
-                      />
                     </>
                   ) : (
                     <span className="text-muted-foreground">Sin carreras</span>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell
+                  className={faculty ? "[&:hover>button]:underline" : undefined}
+                  onClick={faculty ? (event) => {
+                    event.stopPropagation()
+                    activateRow(event.nativeEvent, () => editRecord(faculty.id))
+                  } : undefined}
+                >
                   {faculty ? (
                     <>
                       <button type="button" className={rowButtonClass} onClick={() => editRecord(faculty.id)}>{faculty.nombre}</button>
@@ -167,7 +157,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                 </TableCell>
                 <TableCell className="text-center" data-card-hide="true">{career ? (career.modality_label ?? "Sin modalidad") : "—"}</TableCell>
                 <TableCell className="text-center" data-card-hide="true" title="Ciclos de la malla vigente">{career ? (career.cycle_count ?? "Sin malla vigente") : "—"}</TableCell>
-                <TableCell>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>
+                <TableCell className="relative" onClick={(event) => event.stopPropagation()}>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>
               </TableRow>
             ))
           )}
@@ -175,6 +165,28 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
       </Table>
       <SortStatus sort={sort} />
       <TablePagination meta={page.meta} label="Paginación de facultades y carreras" onPageChange={page.setPage} />
+      {page.items.map(({ career }) =>
+        career ? (
+          <CatalogActions
+            key={career.id}
+            entity="carrera"
+            recordId={career.id}
+            recordName={career.name}
+            recordCode={career.code}
+            active={career.active}
+            deactivateBlockedReason={career.deactivate_block ?? null}
+            deactivateUsers={career.deactivate_users ?? null}
+            lockReason={career.lock_reason ?? null}
+            facultyId={career.faculty_id}
+            modality={career.modality}
+            faculties={catalogs.faculties}
+            modalityOptions={options.modalityOptions}
+            editOpen={editingId === career.id}
+            onEditOpenChange={editOpenChange(career.id)}
+            onChanged={onChanged}
+          />
+        ) : null,
+      )}
       {pageFaculties.map((faculty) => (
         <CatalogActions
           key={faculty.id}

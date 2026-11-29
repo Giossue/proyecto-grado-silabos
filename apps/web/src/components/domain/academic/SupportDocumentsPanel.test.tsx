@@ -265,4 +265,13 @@ describe("Documentos de apoyo", () => {
     await flush()
     expect(loading.mock.calls.at(-1)).toEqual([false])
   })
+
+  it("pulsar en la celda de las acciones, entre los iconos, no abre el documento", async () => {
+    await mountPanel("coordination")
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }).closest("td")!)
+    await flush()
+
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+  })
 })

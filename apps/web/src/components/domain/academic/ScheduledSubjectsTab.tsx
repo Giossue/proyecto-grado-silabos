@@ -212,7 +212,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                   if (canPlan(item)) activateRow(event.nativeEvent, () => openPlanning(item))
                 }}
               >
-                <TableCell>
+                <TableCell className="cursor-default" onClick={(event) => event.stopPropagation()}>
                   {canPlan(item) ? (
                     <Checkbox checked={subjectState(item)} aria-label={`Seleccionar ${item.label}`} onCheckedChange={(checked) => setSubjects([item], checked === true)} />
                   ) : null}

@@ -505,7 +505,7 @@
 }
 
 @layer utilities {
-    table[data-slot='table']:has(> tbody > tr.cursor-pointer) > :is(thead, tbody) > tr > :nth-last-child(1 of :not(.sm\:hidden)) {
+    table[data-slot='table']:has(> tbody > tr.cursor-pointer:not([data-row-arrow='none'])) > :is(thead, tbody) > tr > :nth-last-child(1 of :not(.sm\:hidden)) {
         padding-right: 2rem;
     }
 
@@ -533,7 +533,7 @@
     }
 
     @media (width < 40rem) {
-        table[data-slot='table'][data-cards='true'] > tbody > tr.cursor-pointer {
+        table[data-slot='table'][data-cards='true'] > tbody > tr.cursor-pointer:not([data-row-arrow='none']) {
             padding-right: 2.25rem;
         }
 
@@ -548,6 +548,11 @@
         table[data-slot='table'][data-cards='true']:has(> tbody > tr.cursor-pointer) > :is(thead, tbody) > tr > :nth-last-child(1 of :not(.sm\:hidden)) {
             padding-right: 0;
         }
+    }
+
+    table[data-slot='table'] > tbody > tr.cursor-pointer[data-row-arrow='none'] > :nth-last-child(1 of :not(.sm\:hidden))::after,
+    table[data-slot='table'][data-cards='true'] > tbody > tr.cursor-pointer[data-row-arrow='none']::after {
+        content: none;
     }
 }
 
