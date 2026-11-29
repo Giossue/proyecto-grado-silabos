@@ -18,12 +18,11 @@ import { initialLibraries, librariesToStore, useCatalogLibraries } from "@/compo
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { useFormSteps } from "@/composables/useFormSteps"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
-import { VALIDATION_LIMITS } from "@/lib/validationLimits"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { AcademicStructureProps, GovernanceCatalogEntity } from "@/types/academic"
 
-type RecordForm = { nombre: string; code: string; faculty_id: string; modality: string; cycle_count: string; starts_on: string; ends_on: string }
+type RecordForm = { nombre: string; code: string; faculty_id: string; modality: string; starts_on: string; ends_on: string }
 
 type CatalogRecordDialogProps = Pick<AcademicStructureProps, "options"> & {
   entity: GovernanceCatalogEntity
@@ -38,7 +37,7 @@ type CatalogRecordDialogProps = Pick<AcademicStructureProps, "options"> & {
 // Select item that opens the new faculty dialog instead of becoming the field value.
 const NEW_FACULTY = "nueva-facultad"
 
-const EMPTY_FORM: RecordForm = { nombre: "", code: "", faculty_id: "", modality: "", cycle_count: "", starts_on: "", ends_on: "" }
+const EMPTY_FORM: RecordForm = { nombre: "", code: "", faculty_id: "", modality: "", starts_on: "", ends_on: "" }
 
 const LABELS: Record<GovernanceCatalogEntity, { trigger: string; title: string; description: string; submit: string }> = {
   facultad: { trigger: "Nueva facultad", title: "Nueva facultad", description: "Complete los datos de la facultad", submit: "Crear facultad" },
@@ -90,7 +89,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
 
   const missingRequired = !{
     facultad: filled(form.nombre),
-    carrera: filled(form.faculty_id, form.modality, form.nombre, form.code, form.cycle_count),
+    carrera: filled(form.faculty_id, form.modality, form.nombre, form.code),
     periodo: filled(form.starts_on, form.ends_on),
   }[entity]
 
@@ -117,7 +116,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
       setProcessing(true)
       const payload = new FormData()
       for (const [key, value] of Object.entries(recordForm.getValues())) {
-        if ((key === "code" || key === "cycle_count") && entity !== "carrera") continue
+        if (key === "code" && entity !== "carrera") continue
         payload.set(key, String(value ?? ""))
       }
       if (logo) payload.set("logo", logo)
@@ -273,13 +272,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                   </FieldLabel>
                   <Input id="catalog-code" value={form.code} onChange={(event) => setField("code", event.target.value)} aria-required="true" />
                   <FieldError errors={errors.code} />
-                </Field>
-                <Field data-invalid={Boolean(errors.cycle_count)}>
-                  <FieldLabel htmlFor="catalog-cycle-count" required>
-                    Cantidad de ciclos
-                  </FieldLabel>
-                  <Input id="catalog-cycle-count" value={form.cycle_count} onChange={(event) => setField("cycle_count", event.target.value)} type="number" min={1} max={VALIDATION_LIMITS.cycleCount} step={1} aria-required="true" />
-                  <FieldError errors={errors.cycle_count} />
                 </Field>
               </>
             ) : null}

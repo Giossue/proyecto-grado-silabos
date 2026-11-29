@@ -393,7 +393,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       ) : null}
       {mode === "curriculum" ? (
         <>
-          <MallaDialog open={createMallaOpen} onOpenChange={setCreateMallaOpen} malla={null} careerCycles={schedule?.career?.cycle_count} onSaved={(message, mallaId) => void handleMallaSaved(message, mallaId)} />
+          <MallaDialog open={createMallaOpen} onOpenChange={setCreateMallaOpen} malla={null} onSaved={(message, mallaId) => void handleMallaSaved(message, mallaId)} />
           {selectedMalla ? (
             <MallaDialog open={editMallaOpen} onOpenChange={setEditMallaOpen} malla={selectedMalla} onSaved={(message, mallaId) => void handleMallaSaved(message, mallaId)} />
           ) : null}

@@ -21,9 +21,9 @@ import type { StoredObjectInput } from "./supportDocumentWrites"
 import { unmatchedRoute } from "../http/router"
 
 export type FacultyRow = { id: string; name: string; libraries: string | null }
-export type CareerRow = { id: string; facultyId: string; code: string; name: string; modality: string | null; cycleCount: number }
+export type CareerRow = { id: string; facultyId: string; code: string; name: string; modality: string | null }
 export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string; weeks: number | null }
-export type CareerData = { facultyId: string; modality: string; code: string; name: string; cycleCount: number }
+export type CareerData = { facultyId: string; modality: string; code: string; name: string }
 export type PeriodData = { code: string; startsOn: string; endsOn: string; weeks: number }
 export type FacultyData = { name: string; libraries: PhpValue[] }
 export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string; newLogoId: () => string }
@@ -240,7 +240,6 @@ export async function createGovernanceRecord(request: Request, entity: string, d
               modality: input.modality as string,
               code: input.code as string,
               name: input.nombre as string,
-              cycleCount: phpIntCast(input.cycle_count),
             })
           } else {
             const startsOn = input.starts_on as string
@@ -377,12 +376,9 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
           if (career.code !== input.code) dirty.push({ column: "codigo_carrera", before: career.code, after: input.code })
           if (career.name !== input.nombre) dirty.push({ column: "nombre_carrera", before: career.name, after: input.nombre })
           if (career.modality !== input.modality) dirty.push({ column: "modalidad_carrera", before: career.modality, after: input.modality })
-          const cycleCount = phpIntCast(input.cycle_count)
-          const columns: Record<string, unknown> = Object.fromEntries(dirty.map((item) => [item.column, item.after]))
-          if (career.cycleCount !== cycleCount) columns.numero_ciclos = cycleCount
-          if (Object.keys(columns).length === 0) return
-          await tx.updateColumns("carrera", career.id, columns)
-          if (dirty.length > 0) await tx.sync(confirmed, [career.id])
+          if (dirty.length === 0) return
+          await tx.updateColumns("carrera", career.id, Object.fromEntries(dirty.map((item) => [item.column, item.after])))
+          await tx.sync(confirmed, [career.id])
         },
         null,
       )

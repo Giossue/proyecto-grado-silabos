@@ -20,7 +20,6 @@ type MallaDialogProps = {
   onOpenChange: (open: boolean) => void
   /** The malla to edit; null creates a new one. */
   malla: Malla | null
-  careerCycles?: number
   onSaved: (message: string, mallaId: string) => void
 }
 
@@ -30,21 +29,21 @@ const CREATE_SCHEMA = mallaSchema({ updating: false })
 // Editing covers both requests: the malla (code, state) and its cycles.
 const EDIT_SCHEMA = mallaSchema({ updating: true }).extend(curriculumConfigurationSchema.shape)
 
-const formValues = (malla: Malla | null, careerCycles?: number): MallaForm => ({
+const formValues = (malla: Malla | null): MallaForm => ({
   code: malla?.code ?? "",
-  cycle_count: String(malla?.cycle_count ?? careerCycles ?? ""),
+  cycle_count: malla ? String(malla.cycle_count) : "",
   state: malla?.state ?? "",
 })
 
 /** Creates a malla (code and cycles; it starts vigente) or edits its code, cycles and state. */
-export function MallaDialog({ open, onOpenChange, malla, careerCycles, onSaved }: MallaDialogProps) {
+export function MallaDialog({ open, onOpenChange, malla, onSaved }: MallaDialogProps) {
   const editing = malla !== null
-  const form = useSchemaForm(editing ? EDIT_SCHEMA : CREATE_SCHEMA, { defaultValues: formValues(malla, careerCycles) })
+  const form = useSchemaForm(editing ? EDIT_SCHEMA : CREATE_SCHEMA, { defaultValues: formValues(malla) })
   const { errors, isSubmitting } = form.formState
   const error = serverMessage(errors) ?? null
   const fieldErrors = (name: keyof MallaForm) => errorMessages(errors[name])
 
-  useOpened(open, () => form.reset(formValues(malla, careerCycles)))
+  useOpened(open, () => form.reset(formValues(malla)))
 
   const submit = async (values: MallaForm, close: () => void): Promise<void> => {
     const cycleCount = Number(values.cycle_count)

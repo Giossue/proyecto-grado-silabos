@@ -113,7 +113,7 @@ const update = (entity: string, id: string, body: unknown) =>
   send("PATCH", `/api/v1/admin/academic/${entity}/${id}`, body, (request) => updateGovernanceRecord(request, entity, id, deps()))
 const status = (entity: string, id: string, body: unknown) =>
   send("PATCH", `/api/v1/admin/academic/${entity}/${id}/status`, body, (request) => setGovernanceStatus(request, entity, id, deps()))
-const careerBody = { faculty_id: FACULTY, modality: "presencial", code: "SW-8", nombre: "Software", cycle_count: "9" }
+const careerBody = { faculty_id: FACULTY, modality: "presencial", code: "SW-8", nombre: "Software" }
 
 beforeEach(() => {
   world = {
@@ -133,7 +133,7 @@ beforeEach(() => {
     [FACULTY, { id: FACULTY, name: "Facultad de Ciencias", libraries: "[]", active: true }],
     [OTHER_FACULTY, { id: OTHER_FACULTY, name: "Facultad Nueva", libraries: '["UEB"]', active: true }],
   ])
-  careers = new Map([[CAREER, { id: CAREER, facultyId: FACULTY, code: "SW-8", name: "Software", modality: "presencial", cycleCount: 9, active: true, roles: false, inProgress: false }]])
+  careers = new Map([[CAREER, { id: CAREER, facultyId: FACULTY, code: "SW-8", name: "Software", modality: "presencial", active: true, roles: false, inProgress: false }]])
   periods = new Map([[PERIOD, { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12", weeks: 16, running: false }]])
 })
 
@@ -209,17 +209,16 @@ describe("faculties with their logo", () => {
 })
 
 describe("POST /api/v1/admin/academic/{entity}", () => {
-  it("the administrator creates a career with its code and cycle count", async () => {
-    const response = await create("carrera", { faculty_id: FACULTY, modality: "presencial", code: "SW-10", nombre: "Software nueva", cycle_count: "8" })
+  it("the administrator creates a career with its code and no cycle count, even if an older client sends one", async () => {
+    const response = await create("carrera", { faculty_id: FACULTY, modality: "presencial", code: "SW-10", nombre: "Software nueva", cycle_count: "no-es-un-numero" })
     expect(response.status).toBe(201)
     expect(response.text).toBe(`{"message":"Registro institucional creado.","id":"${NEW_ID}"}`)
-    expect(created).toEqual([{ facultyId: FACULTY, modality: "presencial", code: "SW-10", name: "Software nueva", cycleCount: 8 }])
+    expect(created).toEqual([{ facultyId: FACULTY, modality: "presencial", code: "SW-10", name: "Software nueva" }])
   })
 
-  it("rejects a career without code or cycle count, a taken code and an inactive faculty", async () => {
+  it("rejects a career without code, a taken code and an inactive faculty", async () => {
     expect((await create("carrera", { faculty_id: FACULTY, modality: "presencial", nombre: "X" })).json?.errors).toEqual({
       code: ["El campo código es obligatorio."],
-      cycle_count: ["El campo cantidad de ciclos es obligatorio."],
     })
     expect((await create("carrera", { ...careerBody, cycle_count: 8 })).json?.errors).toEqual({ code: ["Ya existe una carrera con ese código."] })
     faculties.set(FACULTY, { ...(faculties.get(FACULTY) as FacultyRow & { active: boolean }), active: false })
@@ -274,13 +273,6 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
       `sync:false:${CAREER}`,
       "commit",
     ])
-  })
-
-  it("changes only the cycles of a career without syncing its syllabi", async () => {
-    const response = await update("carrera", CAREER, { ...careerBody, cycle_count: "10" })
-    expect(response.status).toBe(200)
-    expect(log).toContain(`update:carrera:${CAREER}:${JSON.stringify({ numero_ciclos: 10 })}`)
-    expect(log.filter((entry) => entry.startsWith("sync:"))).toEqual([])
   })
 
   it("does not write when nothing changed, and needs an active faculty to move a career", async () => {
@@ -351,7 +343,7 @@ describe("career and period forms sent as multipart, as the admin screens send t
       createGovernanceRecord(request, "carrera", deps()),
     )
     expect(response).toEqual({ status: 201, text: `{"message":"Registro institucional creado.","id":"${NEW_ID}"}` })
-    expect(created).toEqual([{ facultyId: FACULTY, modality: "presencial", code: "SW-10", name: "Software nueva", cycleCount: 8 }])
+    expect(created).toEqual([{ facultyId: FACULTY, modality: "presencial", code: "SW-10", name: "Software nueva" }])
   })
 
   it("updates a career from a multipart form with the spoofed PATCH method", async () => {

@@ -108,9 +108,9 @@ export class AcademicStructurePrismaRepository implements AcademicStructureRepos
   async activeCareer(careerId: string): Promise<CareerRecord | null> {
     const row = await this.prisma.carreras.findFirst({
       where: { carrera_activa: true, carrera_id: careerId },
-      select: { carrera_id: true, nombre_carrera: true, modalidad_carrera: true, numero_ciclos: true },
+      select: { carrera_id: true, nombre_carrera: true, modalidad_carrera: true, mallas: { where: { estado_malla: "vigente" }, orderBy: { numero_ciclos: "desc" }, take: 1, select: { numero_ciclos: true } } },
     })
-    return row ? { id: row.carrera_id, name: row.nombre_carrera, modality: row.modalidad_carrera, cycleCount: row.numero_ciclos } : null
+    return row ? { id: row.carrera_id, name: row.nombre_carrera, modality: row.modalidad_carrera, cycleCount: row.mallas[0]?.numero_ciclos ?? 0 } : null
   }
 
   async mallas(careerId: string): Promise<MallaRecord[]> {
