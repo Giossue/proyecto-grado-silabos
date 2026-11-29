@@ -219,7 +219,6 @@ test.describe("administration: careers import", () => {
       Código: `IMP-${suffix}`,
       Nombre: `Carrera importada ${suffix}`,
       Modalidad: "Presencial",
-      "Número de ciclos": "8",
     })
     await dialog.locator("#import-spreadsheet-file").setInputFiles(filled)
     await dialog.getByRole("button").filter({ hasText: /Revisar|Validar|Vista previa/ }).first().click()

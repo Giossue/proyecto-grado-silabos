@@ -38,10 +38,10 @@ describe("CatalogSection", () => {
     renderTable()
 
     expect(table()).toEqual([["Software", "Ciencias"], ["Sin carreras", "Salud"]])
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Modalidad", "Ciclos", "Trabajo de la carrera"])
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Modalidad", "Trabajo de la carrera"])
     const alone = cellsOf(screen.getAllByRole("row")[2]!)
     expect(alone[1]!.textContent).toContain("Inactiva")
-    expect(alone.slice(2, 4).map((cell) => cell.textContent)).toEqual(["—", "—"])
+    expect(alone[2]!.textContent).toBe("—")
     expect(document.body.textContent).not.toMatch(/campus/i)
   })
 
@@ -117,15 +117,6 @@ describe("CatalogSection", () => {
     expect(table().map(([, faculty]) => faculty)).toEqual(["Ciencias", "Salud", "Zootecnia"])
     expect(screen.getByRole("columnheader", { name: "Facultad" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Carrera" }).hasAttribute("aria-sort")).toBe(false)
-  })
-
-  it("muestra los ciclos de cada carrera, tenga o no malla", () => {
-    const two = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", cycle_count: 8 }] } as AcademicStructureProps["catalogs"]
-    renderWithProviders(<CatalogSection catalogs={two} options={options} onChanged={vi.fn()} />)
-
-    expect(screen.getByRole("columnheader", { name: "Ciclos" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Software" }).closest("tr")!.textContent).toContain("9")
-    expect(screen.getByRole("button", { name: "Redes" }).closest("tr")!.textContent).toContain("8")
   })
 
   it("cada carrera activa ofrece un solo botón que abre su trabajo en la pestaña Malla", () => {

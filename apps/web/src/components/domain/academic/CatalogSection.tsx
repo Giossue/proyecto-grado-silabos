@@ -48,7 +48,6 @@ const rowColumns = {
   name: { label: "Carrera", value: (row: CatalogRow) => row.career?.name ?? null },
   faculty: { label: "Facultad", value: (row: CatalogRow) => row.facultyName },
   modality: { label: "Modalidad", value: (row: CatalogRow) => row.career?.modality_label ?? null },
-  cycles: { label: "Ciclos", type: "number", value: (row: CatalogRow) => row.career?.cycle_count ?? null },
 } satisfies SortColumns<CatalogRow>
 
 const NO_LIBRARIES: string[] = []
@@ -109,7 +108,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
             <SortableHead sort={sort} column="name">Carrera</SortableHead>
             <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
             <SortableHead sort={sort} column="modality" className="text-center">Modalidad</SortableHead>
-            <SortableHead sort={sort} column="cycles" className="text-center">Ciclos</SortableHead>
             <TableHead className="w-12">
               <span className="sr-only">Trabajo de la carrera</span>
             </TableHead>
@@ -117,7 +115,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
         </TableHeader>
         <TableBody>
           {page.items.length === 0 ? (
-            <TableEmpty colSpan={5}>{filter.active ? "Ninguna carrera ni facultad coincide con los filtros" : "No existen facultades ni carreras registradas"}</TableEmpty>
+            <TableEmpty colSpan={4}>{filter.active ? "Ninguna carrera ni facultad coincide con los filtros" : "No existen facultades ni carreras registradas"}</TableEmpty>
           ) : (
             page.items.map(({ id, career, faculty, facultyName }) => (
               <TableRow
@@ -156,7 +154,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                   )}
                 </TableCell>
                 <TableCell className="text-center" data-card-hide="true">{career ? (career.modality_label ?? "Sin modalidad") : "—"}</TableCell>
-                <TableCell className="text-center" data-card-hide="true">{career ? career.cycle_count : "—"}</TableCell>
                 <TableCell className="relative" onClick={(event) => event.stopPropagation()}>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>
               </TableRow>
             ))
@@ -173,7 +170,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
             recordId={career.id}
             recordName={career.name}
             recordCode={career.code}
-            cycleCount={career.cycle_count}
             active={career.active}
             deactivateBlockedReason={career.deactivate_block ?? null}
             deactivateUsers={career.deactivate_users ?? null}
