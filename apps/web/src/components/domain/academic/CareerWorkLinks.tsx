@@ -1,6 +1,6 @@
 "use client"
 
-import { MoreHorizontal } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ export function CareerWorkLinks({ careerCode, careerName }: { careerCode: string
       <IconTooltip label="Abrir carrera">
         <Button asChild variant="ghost" size="icon-sm">
           <Link href={paths.admin.careerCurriculum(careerCode)} aria-label={`Abrir carrera ${careerName}`}>
-            <MoreHorizontal aria-hidden="true" />
+            <ChevronRight className="text-muted-foreground" aria-hidden="true" />
           </Link>
         </Button>
       </IconTooltip>

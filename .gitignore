@@ -52,3 +52,6 @@ next-env.d.ts
 
 # Material de referencia local (ejemplos, borradores); no se versiona
 /temp/
+test-artifacts/informe-calidad/
+Informe_Calidad_Software_Silabos_UEB.docx
+Informe_Calidad_Software_Silabos_UEB.pdf

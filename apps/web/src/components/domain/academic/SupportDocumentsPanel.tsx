@@ -206,7 +206,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                     </TableCell>
                     <TableCell data-card-hide="true">{uploadedOn(document)}</TableCell>
                     {manages ? (
-                      <TableCell className="text-center" data-card-no-label="true">
+                      <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
                         <IconTooltip label="Actualizar">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
                             <Pencil aria-hidden="true" />

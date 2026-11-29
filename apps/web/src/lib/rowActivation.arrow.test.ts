@@ -20,3 +20,9 @@ describe("flecha de las filas que se pueden pulsar", () => {
     expect(sources.filter(({ source }) => !source.includes("cursor-pointer")).map(({ path }) => path)).toEqual([])
   })
 })
+
+describe("filas con su propia flecha", () => {
+  it("no dibujan además la del estilo", () => {
+    expect(css).toContain("table[data-slot='table'] > tbody > tr.cursor-pointer[data-row-arrow='none'] > :nth-last-child(1 of :not(.sm\\:hidden))::after,")
+  })
+})

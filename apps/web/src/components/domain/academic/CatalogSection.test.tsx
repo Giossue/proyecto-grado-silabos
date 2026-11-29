@@ -135,4 +135,28 @@ describe("CatalogSection", () => {
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Abrir carrera Software"])
     expect(screen.getByRole("link", { name: "Abrir carrera Software" }).getAttribute("href")).toBe(`/admin/carreras/${catalogs.careers[0]!.code.toLowerCase()}/malla`)
   })
+
+  it("pulsar en cualquier parte de la celda de la facultad abre la ficha de la facultad", async () => {
+    renderTable()
+
+    fireEvent.click(cellsOf(screen.getAllByRole("row")[1]!)[1]!)
+    await flush()
+
+    expect(facultyField("f1")!.value).toBe("Ciencias")
+    expect(careerField()).toBeNull()
+  })
+
+  it("un clic dentro de los diálogos de una carrera no llega a su fila", () => {
+    renderTable()
+
+    expect(screen.getAllByRole("row")[1]!.querySelector(".contents")).toBeNull()
+  })
+
+  it("el enlace a la carrera es la única flecha de su fila y no se añade la del estilo", () => {
+    renderTable()
+    const link = screen.getByRole("link", { name: "Abrir carrera Software" })
+
+    expect(link.querySelector(".lucide-chevron-right")).not.toBeNull()
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row-arrow"))).toEqual(["none", "none"])
+  })
 })
