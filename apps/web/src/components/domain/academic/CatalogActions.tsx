@@ -22,6 +22,7 @@ type CatalogActionsProps = {
   logoUrl?: string | null
   recordName: string
   recordCode?: string | null
+  cycleCount?: number | null
   active?: boolean
   facultyId?: string | null
   modality?: string | null
@@ -47,6 +48,7 @@ export function CatalogActions({
   logoUrl,
   recordName,
   recordCode,
+  cycleCount,
   active,
   facultyId,
   modality,
@@ -175,6 +177,7 @@ export function CatalogActions({
         recordId={recordId}
         recordName={recordName}
         recordCode={recordCode ?? null}
+        cycleCount={cycleCount ?? null}
         facultyId={facultyId}
         modality={modality}
         catalogLibraries={catalogLibraries}

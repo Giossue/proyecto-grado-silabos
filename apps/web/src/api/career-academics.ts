@@ -81,7 +81,7 @@ export type Curriculum = {
 };
 
 export type ScheduledSubjects = {
-  career: { id: string; name: string; lock_reason: string | null; lock?: LockDetail | null; profile_lock_reason?: string | null };
+  career: { id: string; name: string; cycle_count?: number; lock_reason: string | null; lock?: LockDetail | null; profile_lock_reason?: string | null };
   scheduledSubjects: Array<{
     subject_id: string;
     label: string;

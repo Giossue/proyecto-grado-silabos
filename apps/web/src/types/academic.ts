@@ -54,7 +54,7 @@ export type AcademicStructureProps = {
       code: string;
       name: string;
       /** Cycles of the career's vigente malla; null when no malla is vigente. */
-      cycle_count?: number | null;
+      cycle_count: number;
       active: boolean;
       deactivate_block?: string | null;
       deactivate_users?: { coordinators: number; teachers: number };

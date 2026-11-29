@@ -20,19 +20,21 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { initialLibraries, librariesToStore, sameLibraries, useCatalogLibraries } from "@/composables/useCatalogLibraries"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
+import { VALIDATION_LIMITS } from "@/lib/validationLimits"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { announcePurge, purgeMessageOf } from "@/lib/purgeNotice"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
 
 type Option = { value: string; label: string }
-type EditForm = { nombre: string; code: string; faculty_id: string; modality: string; starts_on: string; ends_on: string }
+type EditForm = { nombre: string; code: string; faculty_id: string; modality: string; cycle_count: string; starts_on: string; ends_on: string }
 
 type CatalogEditDialogProps = {
   entity: GovernanceCatalogEntity
   recordId: string
   recordName: string
   recordCode?: string | null
+  cycleCount?: number | null
   facultyId?: string | null
   modality?: string | null
   startsOn?: string | null
@@ -52,7 +54,7 @@ type CatalogEditDialogProps = {
 
 const NO_ACTIONS: DialogAction[] = []
 const NO_LIBRARIES: string[] = []
-const FIELD_ERRORS = ["nombre", "code", "faculty_id", "modality", "starts_on", "ends_on", "logo", "catalog_libraries"]
+const FIELD_ERRORS = ["nombre", "code", "faculty_id", "modality", "cycle_count", "starts_on", "ends_on", "logo", "catalog_libraries"]
 const ENTITY_LABELS: Record<GovernanceCatalogEntity, string> = { facultad: "facultad", carrera: "carrera", periodo: "periodo académico" }
 const editSchema = (entity: GovernanceCatalogEntity, values: EditForm) =>
   entity === "facultad" ? facultySchema({ updating: true }) : entity === "carrera" ? careerSchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
@@ -64,6 +66,7 @@ export function CatalogEditDialog({
   recordId,
   recordName,
   recordCode,
+  cycleCount,
   facultyId,
   modality,
   startsOn,
@@ -85,6 +88,7 @@ export function CatalogEditDialog({
     code: recordCode ?? "",
     faculty_id: facultyId ?? "",
     modality: modality ?? "",
+    cycle_count: String(cycleCount ?? ""),
     starts_on: startsOn ?? "",
     ends_on: endsOn ?? "",
   })
@@ -164,7 +168,7 @@ export function CatalogEditDialog({
     setProcessing(true)
     const payload = new FormData()
     for (const [key, value] of Object.entries(editForm.getValues())) {
-      if (key === "code" && entity !== "carrera") continue
+      if ((key === "code" || key === "cycle_count") && entity !== "carrera") continue
       payload.set(key, String(value ?? ""))
     }
     if (logo) payload.set("logo", logo)
@@ -353,6 +357,13 @@ export function CatalogEditDialog({
                   </FieldLabel>
                   <Input id={`edit-code-${recordId}`} value={form.code} onChange={(event) => setField("code", event.target.value)} aria-required="true" disabled={readOnly} />
                   <FieldError errors={errors.code} />
+                </Field>
+                <Field data-invalid={Boolean(errors.cycle_count)}>
+                  <FieldLabel htmlFor={`edit-cycle-count-${recordId}`} required>
+                    Cantidad de ciclos
+                  </FieldLabel>
+                  <Input id={`edit-cycle-count-${recordId}`} value={form.cycle_count} onChange={(event) => setField("cycle_count", event.target.value)} type="number" min={1} max={VALIDATION_LIMITS.cycleCount} step={1} aria-required="true" disabled={readOnly} />
+                  <FieldError errors={errors.cycle_count} />
                 </Field>
               </>
             ) : null}

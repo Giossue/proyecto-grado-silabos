@@ -156,7 +156,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                   )}
                 </TableCell>
                 <TableCell className="text-center" data-card-hide="true">{career ? (career.modality_label ?? "Sin modalidad") : "—"}</TableCell>
-                <TableCell className="text-center" data-card-hide="true" title="Ciclos de la malla vigente">{career ? (career.cycle_count ?? "Sin malla vigente") : "—"}</TableCell>
+                <TableCell className="text-center" data-card-hide="true">{career ? career.cycle_count : "—"}</TableCell>
                 <TableCell className="relative" onClick={(event) => event.stopPropagation()}>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>
               </TableRow>
             ))
@@ -173,6 +173,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
             recordId={career.id}
             recordName={career.name}
             recordCode={career.code}
+            cycleCount={career.cycle_count}
             active={career.active}
             deactivateBlockedReason={career.deactivate_block ?? null}
             deactivateUsers={career.deactivate_users ?? null}

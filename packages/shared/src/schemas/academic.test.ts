@@ -140,4 +140,14 @@ describe("academic schemas", () => {
     expect(await schemaErrors(mallaTargetSchema({ mallaExists: async () => false }), { malla_id: UUID })).toEqual({ malla_id: ["El valor seleccionado en malla no es válido."] })
     expect(await schemaErrors(mallaTargetSchema({ mallaExists: async () => true }), { malla_id: UUID })).toEqual({})
   })
+
+  it("una carrera siempre lleva su cantidad de ciclos, al crearla y al editarla", async () => {
+    const career = { faculty_id: UUID, modality: "presencial", code: "ADM", nombre: "Administración" }
+    for (const updating of [false, true]) {
+      const schema = careerSchema({ facultyExists: async () => true, codeAvailable: async () => true, updating })
+      expect(Object.keys(await schemaErrors(schema, career))).toEqual(["cycle_count"])
+      for (const cycle_count of ["0", "31", "2.5"]) expect(Object.keys(await schemaErrors(schema, { ...career, cycle_count }))).toEqual(["cycle_count"])
+      expect(await schemaErrors(schema, { ...career, cycle_count: "9" })).toEqual({})
+    }
+  })
 })

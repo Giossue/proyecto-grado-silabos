@@ -17,7 +17,7 @@ export type GovernanceCareer = {
   code: string
   name: string
   /** Cycles of the career's vigente malla; null when no malla is vigente. */
-  cycleCount: number | null
+  cycleCount: number
   active: boolean
 }
 export type GovernancePeriod = { id: string; code: string; startsOn: string; endsOn: string; teachingWeeks: number | null }
