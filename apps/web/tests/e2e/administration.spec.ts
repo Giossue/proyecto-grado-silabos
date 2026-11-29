@@ -78,6 +78,7 @@ test.describe.serial("administration: faculties and careers", () => {
     await chooseSelect(page, "catalog-modality")
     await dialog.locator("#catalog-career-name").fill(career)
     await dialog.locator("#catalog-code").fill(`E2E-${suffix}`)
+    await dialog.locator("#catalog-cycle-count").fill("8")
     await dialog.locator("#catalog-cycle-count").fill("2")
     await dialog.getByRole("button", { name: "Crear carrera" }).click()
     await expect(dialog).toBeHidden()
