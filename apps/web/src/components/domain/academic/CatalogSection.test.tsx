@@ -119,13 +119,13 @@ describe("CatalogSection", () => {
     expect(screen.getByRole("columnheader", { name: "Carrera" }).hasAttribute("aria-sort")).toBe(false)
   })
 
-  it("muestra los ciclos de la malla vigente de cada carrera", () => {
-    const withoutVigente = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", cycle_count: null }] } as AcademicStructureProps["catalogs"]
-    renderWithProviders(<CatalogSection catalogs={withoutVigente} options={options} onChanged={vi.fn()} />)
+  it("muestra los ciclos de cada carrera, tenga o no malla", () => {
+    const two = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", cycle_count: 8 }] } as AcademicStructureProps["catalogs"]
+    renderWithProviders(<CatalogSection catalogs={two} options={options} onChanged={vi.fn()} />)
 
     expect(screen.getByRole("columnheader", { name: "Ciclos" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Software" }).closest("tr")!.textContent).toContain("9")
-    expect(screen.getByRole("button", { name: "Redes" }).closest("tr")!.textContent).toContain("Sin malla vigente")
+    expect(screen.getByRole("button", { name: "Redes" }).closest("tr")!.textContent).toContain("8")
   })
 
   it("cada carrera activa ofrece un solo botón que abre su trabajo en la pestaña Malla", () => {
