@@ -151,6 +151,7 @@ model carreras {
   nombre_carrera         String                   @db.VarChar(180)
   carrera_activa         Boolean                  @default(true)
   modalidad_carrera      String?                  @db.VarChar(20)
+  numero_ciclos          Int                      @db.SmallInt
   creado_en              DateTime                 @default(now()) @db.Timestamptz(6)
   actualizado_en         DateTime                 @default(now()) @db.Timestamptz(6)
   asignaciones_rol       asignaciones_rol[]

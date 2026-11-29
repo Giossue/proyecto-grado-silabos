@@ -109,7 +109,7 @@ export async function scheduledSubjectsResponse(request: Request, career: Career
     })
 
     return apiJson({
-      career: { id: career.id, name: career.name, lock_reason: lock === null ? null : CONVOCATION_LOCK_REASON, lock: lockPayload(lock), profile_lock_reason: profileLockReason },
+      career: { id: career.id, name: career.name, cycle_count: career.cycleCount, lock_reason: lock === null ? null : CONVOCATION_LOCK_REASON, lock: lockPayload(lock), profile_lock_reason: profileLockReason },
       scheduledSubjects: rows,
       options: {
         ...baseOptions(),

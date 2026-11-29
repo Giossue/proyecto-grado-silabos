@@ -30,7 +30,6 @@ const SYSTEM_LABELS: Record<string, string> = {
   horas_totales: "Horas totales",
 }
 
-/** `cycleCount` is the cycle count of the career's vigente malla (0 when it has none). */
 export type CareerRecord = { id: string; name: string; modality: string | null; cycleCount: number }
 
 export type MallaRecord = { id: string; careerId: string; code: string; cycleCount: number; state: string; subjectCount: number }

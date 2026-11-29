@@ -172,4 +172,14 @@ describe("MallaDialog", () => {
 
     expect(document.body.textContent).toContain("No se puede cerrar la malla")
   })
+
+  it("una malla nueva trae puestos los ciclos de la carrera y se pueden cambiar", async () => {
+    renderWithProviders(<MallaDialog open onOpenChange={vi.fn()} malla={null} careerCycles={9} onSaved={vi.fn()} />)
+
+    expect(screen.getByLabelText("Cantidad de ciclos", { exact: false })).toHaveValue(9)
+    type("Código", "SW-10")
+    await submit()
+
+    expect(createMalla).toHaveBeenCalledWith({ code: "SW-10", cycle_count: 9 })
+  })
 })
