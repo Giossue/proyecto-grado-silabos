@@ -243,14 +243,22 @@ describe("Proyecto de carrera", () => {
     expect(checked("Seleccionar las materias del ciclo 1")).toBe("false")
   })
 
-  it("no tiene buscador, filtros ni una casilla para seleccionar todas", async () => {
+  it("selecciona y deselecciona todas las materias de la malla, con estado parcial", async () => {
     await mountPage()
+    const all = () => screen.getByRole("checkbox", { name: "Seleccionar todas las materias" })
 
-    expect(screen.queryByRole("searchbox")).toBeNull()
-    expect(screen.queryByRole("combobox", { name: "Ciclo" })).toBeNull()
-    expect(screen.queryByRole("combobox", { name: "Estado del proyecto de carrera" })).toBeNull()
-    expect(document.body.textContent).not.toContain("Seleccionar todas")
-    expect(checkbox("Seleccionar las materias del ciclo 1")).not.toBeNull()
+    expect(all()).toHaveAttribute("aria-checked", "false")
+    await pressElement(all())
+    expect(selectionBar()!.textContent).toContain("3 materias seleccionadas")
+    expect(checked("Seleccionar las materias del ciclo 1")).toBe("true")
+    expect(checked("Seleccionar las materias del ciclo 2")).toBe("true")
+    await mark("Seleccionar Matemática Discreta")
+    expect(all()).toHaveAttribute("aria-checked", "mixed")
+    await pressElement(all())
+    expect(all()).toHaveAttribute("aria-checked", "true")
+    await pressElement(all())
+    expect(all()).toHaveAttribute("aria-checked", "false")
+    expect(selectionBar()).toBeNull()
   })
 
   it("después de llenar avisa, quita la selección y vuelve a leer las materias", async () => {
@@ -300,6 +308,14 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Malla SW-8 · Presencial · Vigente · 5 ciclos"])
     expect(selector()!.closest('[role="tabpanel"]')).toBeNull()
     expect(selector()).toHaveClass("max-w-96", "max-sm:max-w-none")
+  })
+
+  it("selecciona todas solo en la malla actual", async () => {
+    await mountPage()
+    await pressElement(screen.getByRole("checkbox", { name: "Seleccionar todas las materias" }))
+    expect(selectionBar()!.textContent).toContain("3 materias seleccionadas")
+    await pressElement(barButton("Llenar un campo"))
+    expect(bulk.props!.subjects.map((item) => item.id)).toEqual(["m1", "m2", "m3"])
   })
 
   it("al cambiar de malla se quita la selección", async () => {

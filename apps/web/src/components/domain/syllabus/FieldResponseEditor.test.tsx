@@ -251,12 +251,12 @@ describe("FieldResponseEditor", () => {
     const mountBibliography = (disabled = false) => mountWith({ id: "campo", label: "Campo", template: block("bibliografia"), value: block("bibliografia", { libros: [empty] }), disabled })
     const buttonWith = (text: string): HTMLButtonElement | undefined => [...document.body.querySelectorAll("button")].find((item) => item.textContent?.trim() === text)
 
-    it("ofrece «Buscar en la biblioteca» y llena la fila con el libro elegido", async () => {
+    it("ofrece «Buscar en la biblioteca física» y llena la fila con el libro elegido", async () => {
       vi.mocked(searchLibraryCatalog).mockResolvedValue(catalogResults([found]))
       const { emitted } = mountBibliography()
       await flush()
 
-      fireEvent.click(buttonWith("Buscar en la biblioteca")!)
+      fireEvent.click(buttonWith("Buscar en la biblioteca física")!)
       await flush()
       fireEvent.change(document.body.querySelector<HTMLInputElement>('[aria-label="Texto a buscar"]')!, { target: { value: "Sapag" } })
       await flush()
@@ -308,7 +308,7 @@ describe("FieldResponseEditor", () => {
       mountBibliography(true)
       await flush()
 
-      expect(buttonWith("Buscar en la biblioteca")!.disabled).toBe(true)
+      expect(buttonWith("Buscar en la biblioteca física")!.disabled).toBe(true)
     })
   })
 })

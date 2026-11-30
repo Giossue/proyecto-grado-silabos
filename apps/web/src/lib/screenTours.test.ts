@@ -58,9 +58,11 @@ describe('screenTours', () => {
     expect(stepOf('/admin/plantilla', '[data-tour="template-selection"]')?.description).toContain('si la IA puede leerlo');
   });
 
-  it('el docente ve en la guía cómo elegir opciones y el aviso sobre la IA externa', () => {
+  it('el docente ve en la guía cómo elegir opciones y usar el asistente', () => {
     expect(stepOf('/docente/mis-silabos/:syllabus', '.teacher-form')?.description).toContain('«Elegir varias»');
-    expect(stepOf('/docente/mis-silabos/:syllabus', '[data-tour="teacher-assistant"]')?.description).toMatch(/DeepSeek.*no escriba datos personales/);
+    const assistant = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="teacher-assistant"]')?.description;
+    expect(assistant).toContain('no escriba datos personales');
+    expect(assistant).not.toMatch(/DeepSeek|IA externa/i);
   });
 
   it('el paso de accesibilidad abre hacia la derecha, porque su botón está abajo a la izquierda', () => {

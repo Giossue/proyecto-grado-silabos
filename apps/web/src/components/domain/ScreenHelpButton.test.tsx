@@ -31,7 +31,7 @@ describe("ScreenHelpButton", () => {
     sessionState.clear()
   })
 
-  it("sin menú lateral, como en la revisión, queda fijo abajo a la derecha de la ventana (a la izquierda en celular)", async () => {
+  it("sin menú lateral queda fijo abajo a la derecha de la ventana", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
     renderWithProviders(<main><ScreenHelpButton editorMode /></main>)
@@ -94,7 +94,7 @@ describe("ScreenHelpButton", () => {
     expect(button()).toHaveClass("sm:right-4", "sm:left-auto")
   })
 
-  it("en el editor de la plantilla va abajo a la izquierda, lejos del botón «Asistente»", async () => {
+  it("en el editor de la plantilla queda en su posición habitual", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
     renderWithProviders(<main><ScreenHelpButton anchored editorMode /></main>)
