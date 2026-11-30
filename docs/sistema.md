@@ -253,7 +253,7 @@ Rutas públicas fuera de la API: `/logos/institucion`, `/logos/facultad/:id`, `/
 - **Firma digital:**
   - las aprobaciones se firman con el certificado **.p12** de cada persona;
   - el servidor verifica la firma (CMS) y la vigencia; temporalmente no compara el titular del certificado con la cuenta (pendiente en `odd/tasks/verificacion-titular-firma.md`);
-  - se puede exigir una lista de entidades certificadoras de confianza (`SIGNATURE_TRUSTED_CA_BUNDLE`).
+  - se puede exigir una lista de entidades certificadoras de confianza (`SIGNATURE_TRUSTED_CA_BUNDLE`). En una instalación de pruebas, `SIGNATURE_TEST_CERT_SHA256` admite exclusivamente el certificado con esa huella SHA-256, sin requerir que su emisor esté en la lista; la opción está vacía por defecto y no incluye la clave privada.
 - **Integridad:** cada versión enviada del sílabo guarda su **huella SHA-256**, y los documentos aprobados no se modifican.
 - **Datos sensibles:** la clave de la IA se guarda cifrada (`APP_KEY`).
 - **IA del docente:** solo Administración cambia qué puede leer y activa el asistente; se decide en el servidor: un campo sin permiso o bloqueado no se lee, y si el interruptor general no se puede leer de la base cuenta como apagado. El asistente del docente comprueba la regla de edición por registro en cada ruta y otra vez en el trabajo, no envía nombres, correos, variables del sistema ni datos de discapacidad, identifica al docente con un seudónimo, trata lo que devuelve el proveedor como texto no confiable y nunca guarda ni envía el sílabo.
@@ -371,7 +371,7 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
 | Colas | `QUEUE_MAX_TIME`, `QUEUE_RETRY_AFTER` |
 | Servicios | `GOTENBERG_URL`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` |
 | IA y catálogo | `AI_DRIVER`, `AI_BASE_URL`, `AI_MODEL`, `AI_TEMPLATE_MODEL`, `AI_API_KEY`, `AI_CONNECT_TIMEOUT`, `AI_TIMEOUT`, `CATALOG_DRIVER`, `KOHA_BASE_URL` |
-| Firma | `SIGNATURE_TRUSTED_CA_BUNDLE` |
+| Firma | `SIGNATURE_TRUSTED_CA_BUNDLE`, `SIGNATURE_TEST_CERT_SHA256` |
 
 ---
 
