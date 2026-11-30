@@ -1,7 +1,7 @@
 "use client"
 
+import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { IconMenu2 } from "@tabler/icons-react"
-import Image from "next/image"
 import { AccessibilityDialog } from "@/components/AccessibilityDialog"
 import { NavUser } from "@/components/NavUser"
 import { NotificationsPopover } from "@/components/NotificationsPopover"
@@ -24,7 +24,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
       <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:contents">
         {!sidebar ? (
           <div className="flex items-center max-sm:hidden" data-app-logo>
-            <Image src="/logo-ueb-horizontal.webp" width={600} height={164} unoptimized loading="eager" decoding="async" alt="Universidad Estatal de Bolívar" className="h-12 w-auto" />
+            <InstitutionalLogo />
           </div>
         ) : null}
         {sidebar ? <SidebarTrigger className="-ml-1 max-sm:hidden" /> : null}

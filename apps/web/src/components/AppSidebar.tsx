@@ -1,8 +1,8 @@
 "use client"
 
 import { InstitutionalFooter } from "@/components/InstitutionalFooter"
+import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 
-import Image from "next/image"
 import { useEffect, useRef} from "react"
 import { NavFooter } from "@/components/NavFooter"
 import { NavMain } from "@/components/NavMain"
@@ -36,8 +36,7 @@ export function AppSidebar() {
       <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar">
         <SidebarHeader>
           <div className="flex min-h-16 items-center p-2 transition-[padding] duration-200 ease-linear group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:min-h-12 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
-            <Image src="/logo-ueb-horizontal.webp" width={600} height={164} unoptimized loading="eager" fetchPriority="high" alt="Universidad Estatal de Bolívar" className="h-auto w-full group-data-[collapsible=icon]:hidden" />
-            <Image src="/logo-ueb-sidebar.png" width={36} height={37} unoptimized decoding="async" alt="Universidad Estatal de Bolívar" className="hidden size-7 object-contain group-data-[collapsible=icon]:block" />
+            <InstitutionalLogo />
           </div>
         </SidebarHeader>
         <SidebarContent>
