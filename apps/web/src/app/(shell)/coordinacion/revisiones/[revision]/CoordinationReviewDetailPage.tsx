@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
@@ -65,6 +66,7 @@ export default function CoordinationReviewDetailPage() {
   const loading = query.isFetching
   const loadError = queryErrorMessage(query, "No se pudo cargar la revisión") ?? ""
   const [correctionOpen, setCorrectionOpen] = useState(false)
+  const [correctionDestination, setCorrectionDestination] = useState<"biblioteca" | "coordinacion">("biblioteca")
   const [signOpen, setSignOpen] = useState(false)
   const [restarting, setRestarting] = useState(false)
   const correctionForm = useSchemaForm(changeRequestSchema, { defaultValues: { justification: "" } })
@@ -163,7 +165,7 @@ export default function CoordinationReviewDetailPage() {
   const submitCorrection = async (): Promise<void> => {
     if (!data) return
     try {
-      const result = await requestCorrection(data.revision.id, { justification: correctionJustification })
+      const result = await requestCorrection(data.revision.id, { justification: correctionJustification, correction_destination: correctionDestination })
       setCorrectionOpen(false)
       toast.success(result.message)
       await afterDialogExit()
@@ -371,13 +373,25 @@ export default function CoordinationReviewDetailPage() {
                   />
                   <FieldError errors={correctionErrors} />
                 </Field>
+                <Field>
+                  <FieldLabel htmlFor="correction-destination">Después de que el docente corrija</FieldLabel>
+                  <Select value={correctionDestination} onValueChange={(value) => setCorrectionDestination(value as "biblioteca" | "coordinacion")}>
+                    <SelectTrigger id="correction-destination"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="biblioteca">Revisar de nuevo en Biblioteca</SelectItem>
+                        <SelectItem value="coordinacion">Volver directamente a Coordinación</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <DialogFooter>
                   <DialogClose asChild>
                     <Button type="button" variant="outline" disabled={correcting}>
                       Cancelar
                     </Button>
                   </DialogClose>
-                  <Button type="submit" variant="destructive" disabled={correcting || correctionJustification.trim() === ""}>
+                  <Button type="submit" variant="destructive" disabled={correcting}>
                     {correcting ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
                     Solicitar corrección
                   </Button>

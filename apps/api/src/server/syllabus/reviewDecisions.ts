@@ -32,7 +32,7 @@ export interface ReviewDecisionTx {
   latestRevisionId(syllabusId: string): Promise<string | null>
   lockRevision(id: string): Promise<DecisionRevision | null>
   revisionStage(id: string): Promise<string | null>
-  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number): Promise<void>
+  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, destination?: string): Promise<void>
   markCorrectionRequested(syllabusId: string, version: number, now: number): Promise<void>
 }
 
@@ -118,7 +118,7 @@ export async function requestCorrectionFor(request: Request, { session, revision
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")
       if ((await tx.revisionStage(revision.id)) !== COORDINATION) rejectRevision("La revisión no está en su etapa; otro revisor la tiene ahora.")
       const now = deps.now()
-      await tx.requestCorrection(revision.id, justification, COORDINATION, session.user.id, now)
+      await tx.requestCorrection(revision.id, justification, COORDINATION, session.user.id, now, typeof input.correction_destination === "string" ? input.correction_destination : undefined)
       await tx.markCorrectionRequested(locked.id, locked.version + 1, now)
       await scheduleWorkflowNotification(tx.notifications, {
         syllabusId: locked.id,

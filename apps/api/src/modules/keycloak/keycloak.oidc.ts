@@ -3,7 +3,7 @@ import type { EnabledKeycloakSettings } from "./keycloak.config"
 
 export type KeycloakFlow = { verifier: string; state: string; nonce: string }
 
-export type KeycloakIdentity = { email: string | null; idToken: string | null }
+export type KeycloakIdentity = { email: string | null; emailPresent: boolean; emailVerified: boolean; name: string | null; idToken: string | null }
 
 export interface KeycloakOidc {
   authorization(): Promise<{ url: URL; flow: KeycloakFlow }>
@@ -48,11 +48,22 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
         idTokenExpected: true,
       })
       const claims = tokens.claims()
-      let email = emailOf(claims)
-      if (email === null && claims && claims.email_verified !== false && tokens.access_token) {
-        email = emailOf(await client.fetchUserInfo(config, tokens.access_token, claims.sub))
+      let source: Record<string, unknown> | undefined = claims
+      let email = emailOf(source)
+      if (claims && claims.email_verified !== false && tokens.access_token && (email === null || claims.email_verified === undefined)) {
+        const info = await Promise.resolve().then(() => client.fetchUserInfo(config, tokens.access_token!, claims.sub)).catch((error: unknown) => {
+          if (email === null) throw error
+          return null
+        })
+        if (info && email === null) {
+          source = info
+          email = emailOf(info)
+        } else if (info && email && info.email_verified === true && emailOf(info)?.trim().toLowerCase() === email.trim().toLowerCase()) {
+          source = { ...claims, ...info, email }
+        }
       }
-      return { email, idToken: tokens.id_token ?? null }
+      const name = typeof source?.name === "string" ? source.name.trim().replace(/\s+/g, " ").slice(0, 255) : ""
+      return { email, emailPresent: typeof source?.email === "string" && source.email.trim() !== "", emailVerified: source?.email_verified === true, name: name || null, idToken: tokens.id_token ?? null }
     },
     async endSession(idToken) {
       return client.buildEndSessionUrl(await configuration(), {

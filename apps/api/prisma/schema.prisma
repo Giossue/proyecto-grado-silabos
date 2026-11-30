@@ -264,10 +264,13 @@ model envios_biblioteca {
   actualizado_en        DateTime          @default(now()) @db.Timestamptz(6)
   verificado_en         DateTime?         @db.Timestamptz(6)
   verificacion_heredada Boolean           @default(false)
+  verificacion_origen_id String?           @db.Uuid
   revisiones_silabo     revisiones_silabo @relation(fields: [revision_silabo_id], references: [revision_silabo_id], onUpdate: NoAction, map: "envios_biblioteca_revision_silabo_id_fk")
+  verificacion_origen    revisiones_silabo? @relation("VerificacionOrigen", fields: [verificacion_origen_id], references: [revision_silabo_id], onDelete: Restrict, onUpdate: NoAction, map: "envios_biblioteca_verificacion_origen_id_fk")
   usuarios              usuarios?         @relation(fields: [verificado_por], references: [usuario_id], onDelete: Restrict, onUpdate: NoAction, map: "envios_biblioteca_verificado_por_fk")
 
   @@index([verificado_por])
+  @@index([verificacion_origen_id], map: "envios_biblioteca_verificacion_origen_id_idx")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -322,7 +325,7 @@ model firmas_silabo {
   revisiones_silabo        revisiones_silabo @relation(fields: [revision_silabo_id, silabo_id], references: [revision_silabo_id, silabo_id], onUpdate: NoAction, map: "firmas_silabo_revision_silabo_id_silabo_id_fk")
   usuarios                 usuarios          @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "firmas_silabo_usuario_id_fk")
 
-  @@unique([silabo_id, firmado_como], map: "firmas_silabo_silabo_id_firmado_como_unica")
+  @@unique([revision_silabo_id, firmado_como], map: "firmas_silabo_revision_silabo_id_firmado_como_unica")
   @@index([revision_silabo_id])
   @@index([usuario_id])
 }
@@ -517,10 +520,13 @@ model revisiones_silabo {
   enviado_en                                                     DateTime                 @db.Timestamptz(0)
   correccion_justificacion                                       String?
   correccion_etapa                                               String?                  @db.VarChar(16)
+  correccion_destino                                             String?                  @db.VarChar(16)
+  firma_docente_final                                            Boolean                  @default(false)
   correccion_solicitada_por                                      String?                  @db.Uuid
   correccion_solicitada_en                                       DateTime?                @db.Timestamptz(6)
   aprobaciones                                                   aprobaciones?
   envios_biblioteca                                              envios_biblioteca?
+  verificaciones_heredadas                                       envios_biblioteca[]       @relation("VerificacionOrigen")
   exportaciones_silabo                                           exportaciones_silabo[]
   firmas_silabo                                                  firmas_silabo[]
   revisiones_coordinacion                                        revisiones_coordinacion?

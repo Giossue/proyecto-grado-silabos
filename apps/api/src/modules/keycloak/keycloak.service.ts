@@ -5,20 +5,25 @@ import { setSessionCookie } from "better-auth/cookies"
 import { z } from "zod"
 import { controllerJson } from "../../server/auth/controllerResponse"
 import { withSetCookies } from "../../server/auth/cookieQueue"
+import type { InstitutionalAccounts } from "../../server/identity/keycloakRegistration"
 import { answerFor } from "../../server/identity/authentication"
 import { IdentityDeps } from "../auth/identity.deps"
 import { cookieValue, serializeCookie } from "./keycloak.cookies"
 import type { EnabledKeycloakSettings, KeycloakSettings } from "./keycloak.config"
 import type { KeycloakOidc } from "./keycloak.oidc"
 import type { KeycloakStore } from "./keycloak.store"
-import { KEYCLOAK_OIDC, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
+import { KEYCLOAK_ACCOUNTS, KEYCLOAK_OIDC, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
 
 export const FLOW_SECONDS = 600
 export const LOGOUT_HINT_SECONDS = 7 * 24 * 60 * 60
 export const NO_ACCOUNT = "keycloak_sin_cuenta"
 export const FAILED = "keycloak_error"
+export const NO_VERIFIED_EMAIL = "keycloak_correo_no_verificado"
+export const NO_EMAIL = "keycloak_sin_correo"
 
 class NoAccount extends Error {}
+class NoVerifiedEmail extends Error {}
+class NoEmail extends Error {}
 
 const signInVerifiedUser = createAuthEndpoint("/keycloak/sign-in", { method: "POST", body: z.object({ userId: z.string() }), metadata: { SERVER_ONLY: true } }, async (ctx) => {
   const session = await ctx.context.internalAdapter.createSession(ctx.body.userId)
@@ -41,6 +46,7 @@ export class KeycloakService {
     @Inject(KEYCLOAK_OIDC) private readonly oidc: KeycloakOidc | null,
     @Inject(KEYCLOAK_STORE) private readonly store: KeycloakStore,
     @Inject(IdentityDeps) private readonly identity: IdentityDeps,
+    @Inject(KEYCLOAK_ACCOUNTS) private readonly accounts: InstitutionalAccounts,
   ) {}
 
   get enabled(): boolean {
@@ -64,15 +70,23 @@ export class KeycloakService {
       if (flow === null) throw new Error("The Keycloak login flow expired or is unknown.")
       const callback = new URL(settings.redirectUri)
       callback.search = new URL(web.url).search
-      const { email, idToken } = await oidc.identity(callback, flow)
-      if (email === null) throw new NoAccount()
-      const credential = await this.identity.set.authentication.credentials.findActiveUserByEmail(email.trim().toLowerCase())
+      const { email, emailPresent, emailVerified, name, idToken } = await oidc.identity(callback, flow)
+      if (email === null) throw emailPresent ? new NoVerifiedEmail() : new NoEmail()
+      const normalizedEmail = email.trim().toLowerCase()
+      let credential = await this.identity.set.authentication.credentials.findActiveUserByEmail(normalizedEmail)
+      if (credential === null && !emailVerified) throw new NoVerifiedEmail()
+      if (credential === null && z.email().max(255).safeParse(normalizedEmail).success) {
+        await this.accounts.register(normalizedEmail, name || normalizedEmail)
+        credential = await this.identity.set.authentication.credentials.findActiveUserByEmail(normalizedEmail)
+      }
       if (credential === null) throw new NoAccount()
       const session = await this.signIn(credential.id, web)
       if (idToken !== null) await this.store.putLogout(session.id, idToken, LOGOUT_HINT_SECONDS)
       return redirect(settings.homeUrl, [cleared, ...session.cookies])
     } catch (error) {
       if (error instanceof NoAccount) return redirect(`${settings.loginUrl}?error=${NO_ACCOUNT}`, [cleared])
+      if (error instanceof NoVerifiedEmail) return redirect(`${settings.loginUrl}?error=${NO_VERIFIED_EMAIL}`, [cleared])
+      if (error instanceof NoEmail) return redirect(`${settings.loginUrl}?error=${NO_EMAIL}`, [cleared])
       console.error(JSON.stringify({ message: "keycloak-login-failed", error: error instanceof Error ? `${error.name}: ${error.message}` : "unknown" }))
       return redirect(`${settings.loginUrl}?error=${FAILED}`, [cleared])
     }

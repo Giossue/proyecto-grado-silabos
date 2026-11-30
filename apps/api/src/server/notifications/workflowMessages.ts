@@ -18,6 +18,8 @@ export function workflowMessage(eventType: string, subject: string | null, revis
       return ["Sílabo corregido para revisar", `El docente atendió su pedido en el sílabo de ${subject}${revisionLabel}. Revise de nuevo la bibliografía.`]
     case "silabo.correccion_solicitada":
       return ["Corrección solicitada", `Revise las observaciones del sílabo de ${subject}${revisionLabel}, corríjalo y envíelo otra vez.`]
+    case "silabo.pendiente_firma":
+      return ["Sílabo pendiente de firma", `Coordinación aprobó el sílabo de ${subject}${revisionLabel}. Revíselo y firme para finalizar.`]
     case "biblioteca.verificado":
       return ["Bibliografía verificada por Biblioteca", `Revise y apruebe el sílabo de ${subject}${revisionLabel}.`]
     case "silabo.aprobado":

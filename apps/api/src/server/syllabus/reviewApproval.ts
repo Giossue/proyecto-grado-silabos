@@ -11,6 +11,7 @@ import { signatureSchema } from "@silabos/shared/schemas/signature"
 import { SignatureRejected, signatureSettings, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
+import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
 import { blockedDecision, Missing, Rejected, settle, type DecisionSyllabus } from "./reviewDecisions"
 import type { ReviewDetailStore, ReviewRevision } from "./reviewDetails"
@@ -21,6 +22,8 @@ import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 
 export interface ReviewApprovalTx extends SignatureTx {
+  notifications: NotificationScope
+  teachersFor(syllabusId: string): Promise<string[]>
   exports: ExportRequestTx
   lockedDecisionBlock(syllabusId: string): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
@@ -127,10 +130,20 @@ export async function approveReviewFor(request: Request, { session, revision, sy
       })
       const approvalId = deps.newId()
       await tx.insertApproval({ id: approvalId, revisionId: revision.id, key, fingerprint, approverId: actor.id, at: approvedAt })
+      if (revision.finalTeacherSignature) {
+        await scheduleWorkflowNotification(tx.notifications, {
+          syllabusId: locked.id,
+          eventType: "silabo.pendiente_firma",
+          deduplicationKey: `silabo.pendiente_firma:${revision.id}`,
+          recipientIds: await tx.teachersFor(locked.id),
+          revisionNumber: revision.number,
+        })
+        return
+      }
       await tx.markApproved(locked.id, locked.version + 1)
       if ((await existingExport(tx.exports, revision.id, approvalId, actor.id)) !== null) return
       await requestExport(tx.exports, { revisionId: revision.id, syllabusId: revision.syllabusId, key: approvalId, actor: { id: actor.id }, now: deps.now(), newId: deps.newId })
     })
-    return apiJson({ message: "Sílabo firmado y aprobado." })
+    return apiJson({ message: revision.finalTeacherSignature ? "Sílabo aprobado. Queda pendiente la firma del docente." : "Sílabo firmado y aprobado." })
   })
 }
