@@ -35,6 +35,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
           </Button>
         ) : null}
       </div>
+      <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 font-heading text-lg font-semibold whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
       <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:contents sm:gap-2">
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
         <NotificationsPopover />
