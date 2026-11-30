@@ -32,8 +32,6 @@ export type DashboardDeadline = {
   days_until_start: number;
   days_until_due: number;
   convocation_id: string | null;
-  /** Solo en pausa: Administración pausó el periodo académico o Coordinación el de su carrera. */
-  paused_by: 'administracion' | 'coordinacion' | null;
   /** Ya pasó el último día de clases del período. */
   classes_ended: boolean;
   /** Coordinación: la institucional sigue, pero el periodo académico de su carrera aún no se abre. */
@@ -45,8 +43,7 @@ export type CoordinationConvocation = {
   period: string;
   convocation_id: string | null;
   can_open: boolean;
-  can_resume?: boolean;
-  state: 'abierto' | 'pausado' | 'cerrado' | null;
+  state: 'abierto' | 'cerrado' | null;
   process_open: boolean;
 };
 

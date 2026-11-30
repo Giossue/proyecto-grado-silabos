@@ -26,7 +26,7 @@ export interface ConvocationWriteTx {
   careerHasConvocation(careerId: string, processId: string): Promise<boolean>
   createConvocation(careerId: string, processId: string): Promise<string>
   lockConvocation(id: string): Promise<LockedConvocation | null>
-  readinessBlockers(careerId: string, options?: { resuming?: boolean }): Promise<string[]>
+  readinessBlockers(careerId: string): Promise<string[]>
   templateProblem(errorKey: string): Promise<string | null>
   updateState(id: string, state: string): Promise<void>
 }
@@ -129,40 +129,4 @@ export async function notifyConvocationResumed(tx: Pick<ConvocationWriteTx, "not
       resourceId: convocation.id,
     })
   }
-}
-
-export function resumableConvocationBinder(id: string, deps: Pick<ConvocationWriteDeps, "convocation">): Binder<ConvocationRecord> {
-  return async () => {
-    const record = isUuid(id) ? await deps.convocation(id) : null
-    return record === null ? modelNotFound(MODELS.convocation, id) : record
-  }
-}
-
-export async function resumeConvocation(request: Request, id: string, deps: ConvocationWriteDeps): Promise<Response> {
-  const bound = await requireBound(request, resumableConvocationBinder(id, deps), deps.bridge)
-  if (bound instanceof Response) return bound
-  return resumeConvocationFor(request, bound.session, bound.bound, deps)
-}
-
-export async function resumeConvocationFor(request: Request, session: AppSession, convocation: ConvocationRecord, deps: ConvocationWriteDeps): Promise<Response> {
-  const original = request.clone()
-  if (!isCoordinatorOf(session, convocation.careerId) || convocation.state !== "pausado") return forbidden()
-  return settle(original, deps, async () => {
-    await deps.transaction(async (tx) => {
-      const locked = await tx.lockConvocation(convocation.id)
-      if (locked === null) throw new Missing(MODELS.convocation, convocation.id)
-      if (locked.state !== "pausado") reject({ convocation: ["Solo un proceso de sílabos pausado puede reanudarse."] })
-      if (locked.processState !== "abierto") {
-        reject({ convocation: ["El proceso institucional no está abierto; el proceso de sílabos se reanudará cuando Administración lo reanude."] })
-      }
-      const blockers = await tx.readinessBlockers(locked.careerId, { resuming: true })
-      if (blockers.length > 0) reject({ convocation: blockers })
-      const problem = await tx.templateProblem("convocation")
-      if (problem !== null) reject({ convocation: [problem] })
-      await tx.generateConvocation(locked.id, { skipIncomplete: true })
-      await tx.updateState(locked.id, "abierto")
-      await notifyConvocationResumed(tx, locked, timestampMs(deps.nowMs()))
-    })
-    return apiJson({ message: "Proceso de sílabos reanudado." })
-  })
 }

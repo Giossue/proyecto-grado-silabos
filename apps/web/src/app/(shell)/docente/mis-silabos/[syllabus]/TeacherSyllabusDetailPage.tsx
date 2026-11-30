@@ -98,6 +98,20 @@ const withField = (syllabus: SyllabusDetail, fieldId: string, patch: Partial<Syl
   ),
 })
 
+const stable = (value: unknown): string =>
+  JSON.stringify(value ?? null, (_key, item: unknown) =>
+    item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => left.localeCompare(right))) : item,
+  )
+
+const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, fieldIds: string[]): SyllabusDetail | null =>
+  fieldIds.reduce<SyllabusDetail | null>((merged, fieldId) => {
+    const mine = fieldsOf(local).find((field) => field.id === fieldId)
+    const theirs = fieldsOf(fresh).find((field) => field.id === fieldId)
+    if (!merged || !mine || !theirs || stable(mine.document) !== stable(theirs.document) || stable(mine.template) !== stable(theirs.template)) return null
+
+    return withField(merged, fieldId, { value: mine.value })
+  }, fresh)
+
 const blockingOf = (results: ValidationResult[]): ValidationResult[] => {
   const seen = new Set<string>()
 
@@ -154,6 +168,8 @@ export default function TeacherSyllabusDetailPage() {
   const shownCopySource = useShownWhileClosing(copySource)
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const dirtyFields = useRef(new Set<string>())
+  const queuedFields = useRef(new Set<string>())
+  const recovered = useRef(false)
   const cardFieldEdited = useRef(false)
   const pendingSave = useRef<Promise<void>>(Promise.resolve())
   const inFlight = useRef(0)
@@ -256,7 +272,27 @@ export default function TeacherSyllabusDetailPage() {
       .then((response) => applyLoaded(response.syllabus))
       .catch(loadFailed)
 
-  const handleSaveFailure = (reason: unknown): void => {
+  const keepUnsaved = async (): Promise<boolean> => {
+    if (recovered.current) return false
+    recovered.current = true
+    try {
+      const fresh = (await queryClient.fetchQuery({ ...teacherSyllabusQuery(syllabusId), staleTime: 0 })).syllabus
+      const local = syllabusRef.current
+      const unsaved = [...new Set([...dirtyFields.current, ...queuedFields.current])]
+      const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, unsaved) : null
+      if (!merged) return false
+      setSyllabus(merged)
+      applyValidation(merged.validation?.results ?? NO_RESULTS)
+      for (const fieldId of unsaved) saveField(fieldId)
+
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const handleSaveFailure = async (reason: unknown): Promise<void> => {
+    if (reason instanceof ApiError && reason.status === 409 && (await keepUnsaved())) return
     setSaveFailed(true)
     if (reason instanceof ApiError && (reason.status === 401 || reason.status === 419)) {
       handleUnauthorized(router)
@@ -285,7 +321,7 @@ export default function TeacherSyllabusDetailPage() {
         await operation()
       } catch (reason) {
         markPending()
-        handleSaveFailure(reason)
+        await handleSaveFailure(reason)
       }
     })
   }
@@ -295,8 +331,10 @@ export default function TeacherSyllabusDetailPage() {
     const timer = saveTimers.current.get(fieldId)
     if (timer) clearTimeout(timer)
     saveTimers.current.delete(fieldId)
+    queuedFields.current.add(fieldId)
     queueSave(
       () => {
+        queuedFields.current.delete(fieldId)
         dirtyFields.current.add(fieldId)
       },
       async () => {
@@ -309,8 +347,10 @@ export default function TeacherSyllabusDetailPage() {
           const latest = syllabusRef.current
           if (latest) {
             const versioned = { ...latest, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? latest.state }
-            setSyllabus(dirtyFields.current.has(fieldId) ? versioned : withField(versioned, fieldId, { document: saved.document }))
+            setSyllabus(withField(versioned, fieldId, { document: saved.document }))
           }
+          queuedFields.current.delete(fieldId)
+          recovered.current = false
           if (!hasUnsavedChanges()) setSaveFailed(false)
         } finally {
           inFlight.current -= 1
@@ -340,11 +380,19 @@ export default function TeacherSyllabusDetailPage() {
     scheduleSave(field.id)
   }
 
+  const settleSaves = async (): Promise<void> => {
+    let waited: Promise<void>
+    do {
+      waited = pendingSave.current
+      await waited
+    } while (waited !== pendingSave.current)
+  }
+
   const flushAutosave = async (): Promise<boolean> => {
     if (canEditNow() && !conflictRef.current) {
       for (const fieldId of [...dirtyFields.current]) saveField(fieldId)
     }
-    await pendingSave.current
+    await settleSaves()
     if (!hasUnsavedChanges()) setSaveFailed(false)
 
     return !conflictRef.current && !hasUnsavedChanges()
@@ -357,7 +405,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const confirmLeave = async (): Promise<boolean> => {
     if (!hasUnsavedChanges()) {
-      await pendingSave.current
+      await settleSaves()
       if (!hasUnsavedChanges()) return true
     }
     if (await flushAutosave()) return true

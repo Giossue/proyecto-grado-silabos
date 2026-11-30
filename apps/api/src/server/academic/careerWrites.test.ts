@@ -152,6 +152,7 @@ function deps(): CareerWriteDeps {
           restartForParallel: async (id) => void log.push(`restart:${id}`),
           lockCurrentConvocation: async (careerId) => (careerId === CAREER ? convocation : null),
           generateParallelSyllabus: async (convocationId, parallelId) => void log.push(`generate:${convocationId}:${parallelId}`),
+          generateSubjectSyllabi: async (convocationId, subjectId) => void log.push(`generate-subject:${convocationId}:${subjectId}`),
           activeTeacherAssignment: async (id) => assignments.find((assignment) => assignment.parallelId === id)?.id ?? null,
           lockTeacherAssignment: async (id, careerId) => {
             const assignment = assignments.find((item) => item.id === id)
@@ -320,7 +321,7 @@ describe("POST /api/v1/coordination/academic/asignatura", () => {
 
   it("refuses while a convocation of the career is open and is forbidden for an administrator", async () => {
     locked = true
-    expect((await create("asignatura", subjectBody)).json).toEqual({ message: "Proceso de sílabos activo", errors: { process: ["Proceso de sílabos activo"] } })
+    expect((await create("asignatura", subjectBody)).json).toEqual({ message: "Proceso de sílabos en pausa", errors: { process: ["Proceso de sílabos en pausa"] } })
     world.assignments = [makeAssignment({ role: "administrador", careerId: null })]
     expect((await create("asignatura", subjectBody)).text).toBe(FORBIDDEN)
   })
@@ -435,10 +436,23 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
     expect(log.slice(0, 3)).toEqual(["begin", `guard:true:${CAREER}:null`, `replace:true:${JSON.stringify({ careerIds: CAREER, subjectId: SUBJECT })}`])
   })
 
-  it("is forbidden for a subject of another career, refuses while the convocation is open and answers 500 for a null position, like the NOT NULL column", async () => {
+  it("turning syllabus generation back on creates the subject syllabi in the open process at once", async () => {
+    subjects.set(SUBJECT, subjectRow(SUBJECT, CAREER, { genera_silabo_asignatura: false }))
+    convocation = { id: "open-convocation", state: "abierto", processState: "abierto" }
+    const body = { ...subjectBody, code: "SW-B1-001", generates_syllabus: true }
+    expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
+    expect(log.filter((line) => line.startsWith("generate"))).toEqual([`generate-subject:open-convocation:${SUBJECT}`])
+    log = []
+    convocation = null
+    subjects.set(SUBJECT, subjectRow(SUBJECT, CAREER, { genera_silabo_asignatura: false }))
+    expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
+    expect(log.filter((line) => line.startsWith("generate"))).toEqual([])
+  })
+
+  it("is forbidden for a subject of another career, refuses while the process is paused and answers 500 for a null position, like the NOT NULL column", async () => {
     expect((await update("asignatura", OTHER_SUBJECT, { ...subjectBody, code: "OTR-101" })).text).toBe(FORBIDDEN)
     locked = true
-    expect((await update("asignatura", SUBJECT, subjectBody)).json?.errors).toEqual({ process: ["Proceso de sílabos activo"] })
+    expect((await update("asignatura", SUBJECT, subjectBody)).json?.errors).toEqual({ process: ["Proceso de sílabos en pausa"] })
     locked = false
     expect(await update("asignatura", SUBJECT, { ...subjectBody, position: null })).toMatchObject({ status: 500, text: '{"message":"Server Error"}' })
     expect((await update("paralelo", SUBJECT, subjectBody)).status).toBe(404)

@@ -153,7 +153,7 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
     world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
     expect(await validate()).toMatchObject({ status: 403, text: '{"message":""}' })
     world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
-    facts = { ...facts!, convocationState: "pausado" }
+    facts = { ...facts!, processState: "pausado" }
     expect((await validate()).status).toBe(403)
   })
 

@@ -6,7 +6,6 @@ export const ROLE_LIBRARIAN = "bibliotecario"
 export const ROLE_ADMINISTRATOR = "administrador"
 export const EDITABLE_STATES = ["borrador", "correccion_solicitada"]
 export const CONVOCATION_OPEN = "abierto"
-export const CONVOCATION_PAUSED = "pausado"
 export const PROCESS_OPEN = "abierto"
 export const PROCESS_PAUSED = "pausado"
 
@@ -76,12 +75,11 @@ export function mayReview(session: AppSession, facts: SyllabusFacts): boolean {
 const DECISIONS_CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 
 export function convocationAllowsDecisions(state: string): boolean {
-  return state === CONVOCATION_OPEN || state === CONVOCATION_PAUSED
+  return state === CONVOCATION_OPEN
 }
 
 export function decisionBlock(facts: Pick<SyllabusFacts, "convocationState" | "processState">): string | null {
   if (!convocationAllowsDecisions(facts.convocationState)) return DECISIONS_CLOSED
-  if (facts.convocationState === CONVOCATION_PAUSED) return "El proceso de sílabos de la carrera está en pausa: las revisiones se retoman cuando se reanude."
   if (facts.processState === PROCESS_PAUSED) return "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
   return null
 }

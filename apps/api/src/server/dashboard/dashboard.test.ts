@@ -131,7 +131,6 @@ const deadline = (overrides: Record<string, unknown> = {}) => ({
   days_until_start: 0,
   days_until_due: 7,
   convocation_id: null,
-  paused_by: null,
   classes_ended: false,
   career_pending: false,
   ...overrides,
@@ -181,27 +180,26 @@ describe("dashboard deadline", () => {
     const response = await call(dashboardDeadline, "/api/v1/dashboard/deadline")
     expect(response.status).toBe(200)
     expect(response.text).toBe(
-      '{"deadline":{"period":"2026-2","starts_at":"2026-11-01","due_at":"2026-11-30","state":"active","days_until_start":0,"days_until_due":7,"convocation_id":"20000000-0000-4000-8000-000000000001","paused_by":null,"classes_ended":false,"career_pending":false}}',
+      '{"deadline":{"period":"2026-2","starts_at":"2026-11-01","due_at":"2026-11-30","state":"active","days_until_start":0,"days_until_due":7,"convocation_id":"20000000-0000-4000-8000-000000000001","classes_ended":false,"career_pending":false}}',
     )
     expect(calls[0]).toBe(`teacher:${golden.userId}:c-1`)
   })
 
-  it("names who paused, and tells upcoming and overdue apart", async () => {
-    teacherSyllabi = [{ convocation: { id: CONVOCATION, state: "pausado" }, process: process(), dueAt: 1 }]
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ state: "paused", paused_by: "coordinacion", convocation_id: CONVOCATION }) })
+  it("shows the Administración pause, and tells upcoming and overdue apart", async () => {
     teacherSyllabi = [{ convocation: { id: CONVOCATION, state: "abierto" }, process: process({ state: "pausado" }), dueAt: 1 }]
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json?.deadline).toMatchObject({ state: "paused", paused_by: "administracion" })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ state: "paused", convocation_id: CONVOCATION }) })
     teacherSyllabi = [{ convocation: { id: CONVOCATION, state: "abierto" }, process: process(), dueAt: 1 }]
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline", "2026-10-20")).json?.deadline).toMatchObject({ state: "upcoming", days_until_start: 12, days_until_due: 41 })
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline", "2027-03-16")).json?.deadline).toMatchObject({ state: "overdue", days_until_due: 0, classes_ended: true })
   })
 
   it("shows the teacher a pause, then the last finalized process, without syllabi", async () => {
-    convocation = { id: CONVOCATION, state: "pausado" }
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({
-      deadline: deadline({ state: "paused", paused_by: "coordinacion", convocation_id: CONVOCATION }),
-    })
+    inProgress = process({ state: "pausado" })
     convocation = { id: CONVOCATION, state: "abierto" }
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({
+      deadline: deadline({ state: "paused", convocation_id: CONVOCATION }),
+    })
+    inProgress = process()
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
     inProgress = null
     latest = process({ state: "cerrado" })
@@ -225,7 +223,7 @@ describe("dashboard deadline", () => {
     asRole("administrador", null)
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
     latest = process({ state: "pausado" })
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ state: "paused", paused_by: "administracion" }) })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ state: "paused" }) })
     asRole("bibliotecario", null)
     latest = process()
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline() })
@@ -352,7 +350,7 @@ describe("dashboard", () => {
       action: null,
     })
     expect(body.deadline).toEqual(deadline({ state: "upcoming", starts_at: "2026-11-25", due_at: "2026-12-02", days_until_start: 2, days_until_due: 9, career_pending: true }))
-    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: null, can_open: false, can_resume: false, state: null, process_open: true })
+    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: null, can_open: false, state: null, process_open: true })
     expect(calls).toContain("readiness:c-1")
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
   })
@@ -372,7 +370,7 @@ describe("dashboard", () => {
     expect(body.setup.done).toBe(5)
     expect(body.setup.steps[5]).toMatchObject({ done: true, action: null, hint: "Administración debe cargar el logo de la facultad." })
     expect(body.deadline).toEqual(deadline({ convocation_id: CONVOCATION }))
-    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: CONVOCATION, can_open: false, can_resume: false, state: "abierto", process_open: true })
+    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: CONVOCATION, can_open: false, state: "abierto", process_open: true })
   })
 
   it("waits for Administration without a process in progress", async () => {

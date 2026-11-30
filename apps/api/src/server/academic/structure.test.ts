@@ -173,13 +173,13 @@ describe("GET /api/v1/coordination/academic/curriculum/{curriculum}", () => {
   })
 
   it("marks a career with an open convocation as locked and totals an empty curriculum with integers", async () => {
-    lock = { period: "Noviembre-Marzo 2026-2027", institutionalPause: true, deliveryOn: "2026-12-10" }
+    lock = { period: "Noviembre-Marzo 2026-2027", deliveryOn: "2026-12-10" }
     subjects = []
     careers.set(CAREER, { id: CAREER, name: "Software", cycleCount: 4 })
     const text = await (await curriculumBuilder(get(`/api/v1/coordination/academic/curriculum/${OLD_MALLA}`), OLD_MALLA, deps())).text()
     expect(text).toContain(
-      `"career":{"id":"${CAREER}","name":"Software"},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada","modality":{"value":"presencial","label":"Presencial"}},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":false,"lock_reason":"Proceso de sílabos activo",` +
-        '"lock":{"scope":"convocation","period":"Noviembre-Marzo 2026-2027","institutional_pause":true,"delivery_on":"2026-12-10"}}',
+      `"career":{"id":"${CAREER}","name":"Software"},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada","modality":{"value":"presencial","label":"Presencial"}},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":false,"lock_reason":"Proceso de sílabos en pausa",` +
+        '"lock":{"scope":"convocation","period":"Noviembre-Marzo 2026-2027","delivery_on":"2026-12-10"}}',
     )
     expect(text).toContain(
       '"fixedFieldTotals":[{"id":"horas_ac","label":"ACD","value":0},{"id":"horas_pae","label":"APE","value":0},{"id":"horas_aa","label":"AA","value":0},{"id":"creditos","label":"CRED","value":0},{"id":"horas_totales","label":"TOTAL","value":0}],"subjects":[],"requirements":[]',
@@ -242,11 +242,11 @@ describe("GET /api/v1/coordination/academic/teacher-assignments", () => {
       { id: "u-3", name: "Nuevo docente", email: "nuevo@silabos.test" },
       { id: "u-3", name: "Nuevo docente", email: "nuevo@silabos.test" },
     ]
-    lock = { period: "2026-2027", institutionalPause: false, deliveryOn: "2026-12-10" }
+    lock = { period: "2026-2027", deliveryOn: "2026-12-10" }
     expect(await read(await teacherAssignments(get(path), deps()))).toEqual({
       status: 200,
       text:
-        `{"career":{"id":"${CAREER}","name":"Software","lock_reason":"Proceso de sílabos activo","lock":{"scope":"convocation","period":"2026-2027","institutional_pause":false,"delivery_on":"2026-12-10"}},` +
+        `{"career":{"id":"${CAREER}","name":"Software","lock_reason":"Proceso de sílabos en pausa","lock":{"scope":"convocation","period":"2026-2027","delivery_on":"2026-12-10"}},` +
         '"teacherAssignments":[{"id":"a-1","user_id":"u-1","parallel_id":"p-1","user_name":"Ana","user_email":"ana@silabos.test","parallel_code":"A","subject_name":"Algoritmos","active":true,"editable":true}],' +
         '"careerTeachers":[{"id":"u-2","name":"Docente sin paralelo","email":"sin.paralelo@silabos.test","pending_activation":false,"invitation_expired":false,"active":true},' +
         '{"id":"u-3","name":"Nuevo docente","email":"nuevo@silabos.test","pending_activation":true,"invitation_expired":false,"active":true},' +

@@ -17,7 +17,6 @@ import { MallaSelectorSkeleton } from "@/components/domain/loading/MallaSelector
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
-import { CAREER_PROFILE_PAUSE_TO_EDIT } from "@silabos/shared/lib/careerProfileLock"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -187,7 +186,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       size="wide"
       loading={!data && !loadError}
       actionsSkeleton={!data && !loadError && documents ? ["w-40"] : []}
-      banner={profileLock && !documents ? <ProcessLockAlert banner message={profileLock} hideAction={profileLock !== CAREER_PROFILE_PAUSE_TO_EDIT} /> : null}
+      banner={profileLock && !documents ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
         documents ? (
           <Button type="button" onClick={() => setUploadOpen(true)}>

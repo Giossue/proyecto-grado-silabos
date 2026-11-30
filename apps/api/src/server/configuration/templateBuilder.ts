@@ -31,7 +31,7 @@ const COLUMN_KEYS = ["key", "title", "type", "max_length", "multiline", "options
 const OPTION_KEYS = ["label", "value"]
 
 function lockDetail(lock: TemplateLock | null): PhpRecord | null {
-  return lock === null ? null : { scope: "process", period: lock.period, institutional_pause: false, delivery_on: lock.deliveryOn }
+  return lock === null ? null : { scope: "process", period: lock.period, delivery_on: lock.deliveryOn }
 }
 
 function numberFormat(value: number): string {

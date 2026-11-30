@@ -10,7 +10,7 @@ import { uuid7 } from "../http/uuid7"
 import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
-import { profileFields, profileTemplates, profileValues, teacherTemplateOf, type ProfileContext } from "../configuration/subjectProfileFields"
+import { profileComplete, profileFields, profileTemplates, profileValues, teacherTemplateOf, type ProfileContext } from "../configuration/subjectProfileFields"
 import { isCareerField, teacherEditable, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import {
   fieldCarried,
@@ -68,7 +68,7 @@ export function inProgressFilter(scope: WorkScope = {}): Prisma.Sql {
   if (scope.subjectIds != null) conditions.push(forSubjects(scope.subjectIds))
   const convocation: Prisma.Sql[] = [
     Prisma.sql`convocatoria_curso.convocatoria_carrera_id = silabos.convocatoria_carrera_id`,
-    Prisma.sql`convocatoria_curso.estado_convocatoria_carrera in ('abierto', 'pausado')`,
+    Prisma.sql`convocatoria_curso.estado_convocatoria_carrera = 'abierto'`,
     Prisma.sql`exists (select 1 from convocatorias_universidad proceso_curso where proceso_curso.convocatoria_universidad_id = convocatoria_curso.convocatoria_universidad_id
       and proceso_curso.estado_convocatoria_universidad in ('abierto', 'pausado'))`,
   ]
@@ -849,7 +849,11 @@ export class InProgressWork {
     if (options.subjectId != null) filters.push(Prisma.sql`paralelo.asignatura_id = ${options.subjectId}::uuid`)
     if (options.subjectIds != null) filters.push(options.subjectIds.length === 0 ? Prisma.sql`false` : Prisma.sql`paralelo.asignatura_id in (${uuidList(options.subjectIds)})`)
     if (options.parallelId != null) filters.push(Prisma.sql`paralelo.paralelo_id = ${options.parallelId}::uuid`)
-    const parallels = await this.parallelRows(Prisma.join(filters, " and "), careerId, true)
+    let parallels = await this.parallelRows(Prisma.join(filters, " and "), careerId, true)
+    if (options.completeProfilesOnly && parallels.length > 0) {
+      const complete = await this.completeSubjects([...new Set(parallels.map((row) => row.subject_id))])
+      parallels = parallels.filter((row) => complete.has(row.subject_id))
+    }
     if (parallels.length > 0) {
       await this.executor.$queryRaw(Prisma.sql`select asignacion_paralelo_id from asignaciones_paralelo where paralelo_id in (${uuidList(parallels.map((row) => row.id))})
         and asignacion_paralelo_activa = true for update`)
@@ -880,6 +884,23 @@ export class InProgressWork {
       generated++
     }
     return generated
+  }
+
+  async completeSubjects(subjectIds: string[]): Promise<Set<string>> {
+    const complete = await profileComplete(await this.profileContext(), subjectIds)
+    return new Set([...complete].filter(([, done]) => done).map(([subjectId]) => subjectId))
+  }
+
+  async generateCompleted(careerId: string, subjectIds: string[]): Promise<number> {
+    const [open] = await rowsOf<{ id: string }>(
+      this.executor,
+      Prisma.sql`select convocatoria.convocatoria_carrera_id::text as id from convocatorias_carreras convocatoria
+        inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
+        where convocatoria.carrera_id = ${careerId}::uuid and convocatoria.estado_convocatoria_carrera = 'abierto' and proceso.estado_convocatoria_universidad = 'abierto'
+        limit 1 for share of convocatoria`,
+    )
+    if (!open) return 0
+    return this.generateConvocation(open.id, { subjectIds, completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true, notifyTeacher: true })
   }
 
   async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">): Promise<string> {

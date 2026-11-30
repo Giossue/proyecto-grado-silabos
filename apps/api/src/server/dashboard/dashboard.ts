@@ -3,7 +3,7 @@ import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { apiJson } from "../http/responses"
 import type { TemplateStore } from "../shared/templateStore"
-import { administratorMetrics, administratorSetup, convocationBlockers, coordinatorReadiness, coordinatorSetup, type SetupRepository } from "./setupChecklist"
+import { administratorMetrics, administratorSetup, coordinatorReadiness, coordinatorSetup, type SetupRepository } from "./setupChecklist"
 
 export type ProcessRecord = {
   id: string
@@ -36,7 +36,6 @@ type Deadline = Record<string, unknown>
 const PROCESS_PAUSED = "pausado"
 const PROCESS_CLOSED = "cerrado"
 const PROCESS_OPEN = "abierto"
-const CONVOCATION_PAUSED = "pausado"
 const CONVOCATION_CLOSED = "cerrado"
 const CONVOCATION_PREPARATION = "preparacion"
 
@@ -49,7 +48,7 @@ function deadlinePayload(process: ProcessRecord, convocation: ConvocationRecord 
   const due = process.dueOn
   let state = "active"
   if (process.state === PROCESS_CLOSED || convocation?.state === CONVOCATION_CLOSED) state = "closed"
-  else if (process.state === PROCESS_PAUSED || convocation?.state === CONVOCATION_PAUSED) state = "paused"
+  else if (process.state === PROCESS_PAUSED) state = "paused"
   else if (today < start) state = "upcoming"
   else if (today > due) state = "overdue"
   return {
@@ -60,7 +59,6 @@ function deadlinePayload(process: ProcessRecord, convocation: ConvocationRecord 
     days_until_start: Math.max(0, daysBetween(today, start)),
     days_until_due: Math.max(0, daysBetween(today, due)),
     convocation_id: convocation?.id ?? null,
-    paused_by: state !== "paused" ? null : process.state === PROCESS_PAUSED ? "administracion" : "coordinacion",
     classes_ended: today > process.periodEndsOn,
     career_pending: false,
   }
@@ -80,10 +78,9 @@ async function teacherDeadline(session: AppSession, deps: DashboardCoreDeps, tod
   if (nearest) return deadlinePayload(nearest.process, nearest.convocation, today)
 
   const inProgress = await deps.dashboard.inProgressProcess()
-  if (inProgress !== null) {
+  if (inProgress !== null && inProgress.state === PROCESS_PAUSED) {
     const convocation = careerId === null ? null : await deps.dashboard.convocation(careerId, inProgress.id)
-    const paused = inProgress.state === PROCESS_PAUSED || convocation?.state === CONVOCATION_PAUSED
-    if (paused) return deadlinePayload(inProgress, convocation, today)
+    return deadlinePayload(inProgress, convocation, today)
   }
 
   const latest = await deps.dashboard.latestProcess()
@@ -175,7 +172,6 @@ async function coordinatorDashboard(careerId: string | null, deps: DashboardCore
             period: process.period,
             convocation_id: convocation?.id ?? null,
             can_open: readiness.canOpen,
-            can_resume: convocation?.state === CONVOCATION_PAUSED && readiness.templateReady && convocationBlockers({ ...readiness, deadlineOpen: true }).length === 0,
             state: convocation?.state ?? null,
             process_open: process.state === PROCESS_OPEN,
           },

@@ -1,8 +1,8 @@
 import { Prisma } from "../../generated/prisma/client"
-import { inTransaction, type Db } from "../../prisma/db"
+import type { Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { accentMatches, institutionDateSql, uuidList } from "../../prisma/sql"
-import type { ConvocationListFilters, ConvocationRepository, ConvocationTx, ProcessListRow } from "./convocations"
+import type { ConvocationListFilters, ConvocationRepository, ProcessListRow } from "./convocations"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import { careerIs, careerLabelSql, SYLLABUS_EXISTS } from "./syllabusSql"
 import { rowsOf, syllabusDetails } from "./teacherSyllabusQueries"
@@ -30,23 +30,7 @@ type ProcessPageRow = { id: string; state: string; period: string | null }
 type CareerConvocationRow = { processId: string; id: string; state: string; syllabiCount: bigint }
 type LatestRevisionRow = { syllabusId: string; id: string; stage: string | null; approved: boolean; verified: boolean }
 
-function convocationTx(executor: Db): ConvocationTx {
-  return {
-    async lockConvocation(id) {
-      const [row] = await rowsOf<{ state: string }>(
-        executor,
-        Prisma.sql`select convocatorias_carreras.estado_convocatoria_carrera as state from convocatorias_carreras
-          where (convocatorias_carreras.convocatoria_carrera_id = ${id}::uuid and ${PROCESS_OF_CONVOCATION}) limit 1 for update`,
-      )
-      return row?.state ?? null
-    },
-    async updateState(id, state) {
-      await executor.$executeRaw`update convocatorias_carreras set estado_convocatoria_carrera = ${state} where convocatorias_carreras.convocatoria_carrera_id = ${id}::uuid`
-    },
-  }
-}
-
-export function convocationRepositoryOn(executor: Db, transaction: <T>(work: (tx: ConvocationTx) => Promise<T>) => Promise<T>): ConvocationRepository {
+export function convocationRepositoryOn(executor: Db): ConvocationRepository {
   return {
     async page(filters, page, perPage) {
       const where = listConditions(filters)
@@ -138,12 +122,9 @@ export function convocationRepositoryOn(executor: Db, transaction: <T>(work: (tx
         }
       })
     },
-    transaction,
   }
 }
 
 export function createConvocationRepository(prisma: PrismaService): ConvocationRepository {
-  return convocationRepositoryOn(prisma, (work) => inTransaction(prisma, (tx) => work(convocationTx(tx))))
+  return convocationRepositoryOn(prisma)
 }
-
-export { convocationTx }

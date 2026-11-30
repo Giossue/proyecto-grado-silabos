@@ -5,7 +5,6 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import {
   convocationDetail,
   convocations,
-  pauseConvocation,
   type ConvocationListFilters,
   type ConvocationRecord,
   type ConvocationRepository,
@@ -25,7 +24,6 @@ let world: FakeWorld
 let listCalls: { filters: ConvocationListFilters; page: number }[]
 let rows: ProcessListRow[]
 let record: ConvocationRecord | null
-let lockedState: string | null
 let syllabi: ConvocationSyllabus[]
 let log: string[]
 
@@ -39,25 +37,6 @@ const repository = (): ConvocationRepository => ({
   },
   async syllabi() {
     return syllabi
-  },
-  async transaction(work) {
-    log.push("begin")
-    try {
-      const result = await work({
-        lockConvocation: async (id) => {
-          log.push(`lock:${id}`)
-          return lockedState
-        },
-        updateState: async (id, state) => {
-          log.push(`state:${id}:${state}`)
-        },
-      })
-      log.push("commit")
-      return result
-    } catch (error) {
-      log.push("rollback")
-      throw error
-    }
   },
 })
 
@@ -94,7 +73,6 @@ beforeEach(() => {
     { processId: "cd000000-0000-4000-8000-000000000002", processState: "cerrado", period: "2026-1", convocationId: null, convocationState: null, syllabiCount: 0 },
   ]
   record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "abierto", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
-  lockedState = "abierto"
   syllabi = []
   log = []
 })
@@ -160,38 +138,5 @@ describe("GET /api/v1/coordination/convocations/{convocation}", () => {
     expect(denied).toMatchObject({ status: 403, text: '{"message":""}' })
     expect(await send((request) => convocationDetail(request, "cc000000-0000-4000-8000-00000000ffff", deps()), "/api/v1/coordination/convocations/x")).toMatchObject({ status: 404, text: modelNotFound("Convocation", "cc000000-0000-4000-8000-00000000ffff") })
     expect(await send((request) => convocationDetail(request, "x", deps()), "/api/v1/coordination/convocations/x")).toMatchObject({ status: 404, text: modelNotFound("Convocation", "x") })
-  })
-})
-
-describe("POST /api/v1/coordination/convocations/{convocation}/pausar", () => {
-  const pause = (id = CONVOCATION) => send((request) => pauseConvocation(request, id, deps()), `/api/v1/coordination/convocations/${id}/pausar`, "POST")
-
-  it("pauses an open convocation under a row lock", async () => {
-    const { status, text } = await pause()
-    expect(status).toBe(200)
-    expect(text).toBe(JSON.stringify({ message: "Proceso de sílabos en pausa." }))
-    expect(log).toEqual(["begin", `lock:${CONVOCATION}`, `state:${CONVOCATION}:pausado`, "commit"])
-  })
-
-  it("forbids pausing a convocation that is not open or belongs to another career", async () => {
-    record = { ...(record as ConvocationRecord), state: "pausado" }
-    expect((await pause()).text).toBe(FORBIDDEN)
-    record = { ...(record as ConvocationRecord), state: "abierto" }
-    world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
-    expect((await pause()).text).toBe(FORBIDDEN)
-    expect(log).toEqual([])
-  })
-
-  it("rejects the pause when another session changed the state first", async () => {
-    lockedState = "cerrado"
-    const { status, json } = await pause()
-    expect(status).toBe(422)
-    expect(json).toEqual({ message: "Solo un proceso de sílabos abierto puede pausarse.", errors: { convocation: ["Solo un proceso de sílabos abierto puede pausarse."] } })
-    expect(log).toEqual(["begin", `lock:${CONVOCATION}`, "rollback"])
-  })
-
-  it("answers Laravel's model 404 for unknown convocations", async () => {
-    expect(await pause("cc000000-0000-4000-8000-00000000ffff")).toMatchObject({ status: 404, text: modelNotFound("Convocation", "cc000000-0000-4000-8000-00000000ffff") })
-    expect(await pause("x")).toMatchObject({ status: 404, text: modelNotFound("Convocation", "x") })
   })
 })

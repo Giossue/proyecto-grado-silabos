@@ -39,19 +39,18 @@ let log: string[]
 
 const periodDb = (): Db => ({ $queryRaw: async () => (period === null ? [] : [period]) }) as unknown as Db
 
-const OPEN_REASON = "Pause el proceso de sílabos de su carrera para editar el proyecto de carrera."
+const PAUSED_REASON = "Administración pausó el proceso de sílabos. Podrá editar el proyecto de carrera cuando lo reanude."
 const FINALIZED_REASON = "El proyecto de carrera no se puede editar con el proceso de sílabos finalizado."
 const allowedPeriods = [
   null,
   { processState: "abierto", convocationState: null },
   { processState: "abierto", convocationState: "preparacion" },
-  { processState: "abierto", convocationState: "pausado" },
-  { processState: "pausado", convocationState: "pausado" },
+  { processState: "abierto", convocationState: "abierto" },
+  { processState: "pausado", convocationState: "preparacion" },
   { processState: "pausado", convocationState: null },
 ]
 const blockedPeriods = [
-  { processState: "abierto", convocationState: "abierto", reason: OPEN_REASON },
-  { processState: "pausado", convocationState: "abierto", reason: OPEN_REASON },
+  { processState: "pausado", convocationState: "abierto", reason: PAUSED_REASON },
   { processState: "cerrado", convocationState: "cerrado", reason: FINALIZED_REASON },
   { processState: "cerrado", convocationState: null, reason: FINALIZED_REASON },
   { processState: "abierto", convocationState: "cerrado", reason: FINALIZED_REASON },
@@ -125,7 +124,7 @@ beforeEach(() => {
   }
   templates = { template: goldenTemplate(), values: [] }
   subjects = new Map([[SUBJECT, CAREER]])
-  period = { processState: "abierto", convocationState: "pausado" }
+  period = { processState: "abierto", convocationState: "abierto" }
   purge = null
   log = []
   asRole("coordinador", CAREER)
@@ -200,7 +199,7 @@ describe("PUT academic/asignaturas/{asignatura}/ficha", () => {
     expect(log.filter((entry) => entry === "rollback")).toHaveLength(2)
   })
 
-  it("coordination saves the career project before the period opens and while it is paused, never while open or finalized", async () => {
+  it("coordination saves the career project before and while the process is open, never while Administración keeps it paused or once finalized", async () => {
     for (const blocked of blockedPeriods) {
       period = blocked
       const message = blocked.reason
@@ -229,7 +228,7 @@ describe("PUT academic/asignaturas/{asignatura}/ficha", () => {
   it("the profile tells coordination why it is read-only and tells the administrator nothing", async () => {
     period = { processState: "pausado", convocationState: "abierto" }
     const show = async () => (await (await showSubjectProfile(apiRequest(`/api/v1/academic/asignaturas/${SUBJECT}/ficha`, { cookie }), SUBJECT, deps())).json()) as Record<string, unknown>
-    expect((await show()).lock_reason).toBe(OPEN_REASON)
+    expect((await show()).lock_reason).toBe(PAUSED_REASON)
     asRole("administrador", null)
     expect((await show()).lock_reason).toBeNull()
   })

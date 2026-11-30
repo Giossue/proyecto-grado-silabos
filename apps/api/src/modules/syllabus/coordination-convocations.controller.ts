@@ -1,15 +1,15 @@
 import { Controller, Get, Inject, Post, Req } from "@nestjs/common"
-import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { ApiRequest } from "../../common/http/web-request"
 import type { AppSession } from "../../server/auth/types"
-import { createConvocationFor, resumeConvocationFor, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
-import { convocationDetailFor, convocationsFor, pauseConvocationFor, type ConvocationDeps, type ConvocationRecord } from "../../server/syllabus/convocations"
+import { createConvocationFor, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
+import { convocationDetailFor, convocationsFor, type ConvocationDeps, type ConvocationRecord } from "../../server/syllabus/convocations"
 import { ConvocationDto } from "./dto/syllabus.dto"
 import { respond } from "./queued-response"
-import { ConvocationPreloader, ResumableConvocationPreloader } from "./syllabus.preloaders"
+import { ConvocationPreloader } from "./syllabus.preloaders"
 import { CONVOCATION_DEPS, CONVOCATION_WRITE_DEPS } from "./syllabus.tokens"
 
 const VALIDATION = { description: "Errores por campo.", type: ValidationErrorDto }
@@ -26,7 +26,7 @@ export class CoordinationConvocationsController {
   @Get()
   @Authenticated(ACTIVE_ROLE)
   @ApiQuery({ name: "q", required: false })
-  @ApiQuery({ name: "state", required: false, enum: ["all", "sin_iniciar", "preparacion", "abierto", "pausado", "cerrado"] })
+  @ApiQuery({ name: "state", required: false, enum: ["all", "sin_iniciar", "preparacion", "abierto", "cerrado"] })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiOkResponse({ description: "Procesos institucionales con el proceso de sílabos de la carrera del rol activo, de 20 en 20." })
   @ApiUnprocessableEntityResponse(VALIDATION)
@@ -50,25 +50,5 @@ export class CoordinationConvocationsController {
   @ApiNotFoundResponse({ description: "El proceso de sílabos no existe.", type: MessageDto })
   detail(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() convocation: ConvocationRecord) {
     return respond(request, () => convocationDetailFor(session, convocation, this.convocations))
-  }
-
-  @Post(":convocation/pausar")
-  @Authenticated({ ...ACTIVE_ROLE, preload: ConvocationPreloader })
-  @ApiParam({ name: "convocation", format: "uuid" })
-  @ApiOkResponse({ description: "Pausa el proceso de sílabos abierto.", type: MessageDto })
-  @ApiForbiddenResponse({ description: "El proceso de sílabos no es de su carrera o no está abierto.", type: MessageDto })
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  pause(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() convocation: ConvocationRecord) {
-    return respond(request, () => pauseConvocationFor(session, convocation, this.convocations))
-  }
-
-  @Post(":convocation/reanudar")
-  @Authenticated({ ...ACTIVE_ROLE, preload: ResumableConvocationPreloader })
-  @ApiParam({ name: "convocation", format: "uuid" })
-  @ApiOkResponse({ description: "Reanuda el proceso de sílabos pausado y genera los sílabos de los paralelos nuevos.", type: MessageDto })
-  @ApiConflictResponse({ description: "Sin rol activo vigente." })
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  resume(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() convocation: ConvocationRecord) {
-    return respond(request, (web) => resumeConvocationFor(web, session, convocation, this.writes))
   }
 }

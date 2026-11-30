@@ -36,8 +36,7 @@ export async function lockedDecisionBlock(executor: Db, syllabusId: string, lock
         and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id)
       limit 1 ${lock ? Prisma.sql`for share of convocatoria` : Prisma.empty}`,
   )
-  if (!state || !["abierto", "pausado"].includes(state.state)) return CLOSED
-  if (state.state === "pausado") return "El proceso de sílabos de la carrera está en pausa: las revisiones se retoman cuando se reanude."
+  if (state?.state !== "abierto") return CLOSED
   if (state.process_state === "pausado") return "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
   return null
 }

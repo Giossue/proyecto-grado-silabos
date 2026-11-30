@@ -168,7 +168,7 @@ describe("POST teacher/syllabi/{s}/signing-statement", () => {
     world.assignments = [makeAssignment({ careerId: CAREER })]
     syllabus = draft({ currentTeacher: false })
     expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)
-    syllabus = draft({ convocationState: "pausado" })
+    syllabus = draft({ processState: "pausado" })
     expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)
     syllabus = draft({ state: "aprobado" })
     expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)

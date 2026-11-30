@@ -1,5 +1,4 @@
 import { teacherAssistantBinder, type TeacherAssistantRouteDeps } from "../../server/ai/teacherAssistantRoutes"
-import { resumableConvocationBinder, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
 import { convocationBinder, type ConvocationDeps } from "../../server/syllabus/convocations"
 import { comparisonBinder, type CoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
 import { draftFieldBinder, type DraftFieldDeps } from "../../server/syllabus/draftField"
@@ -13,7 +12,6 @@ import { syllabusDetailBinder, type SyllabusDetailDeps } from "../../server/syll
 import { bindingPreloader } from "./binding.preloader"
 import {
   CONVOCATION_DEPS,
-  CONVOCATION_WRITE_DEPS,
   COORDINATION_REVIEW_DEPS,
   DRAFT_FIELD_DEPS,
   DRAFT_START_DEPS,
@@ -27,7 +25,6 @@ import {
 } from "./syllabus.tokens"
 
 export const ConvocationPreloader = bindingPreloader<ConvocationDeps>(CONVOCATION_DEPS, (deps, params) => convocationBinder(params.convocation, deps))
-export const ResumableConvocationPreloader = bindingPreloader<ConvocationWriteDeps>(CONVOCATION_WRITE_DEPS, (deps, params) => resumableConvocationBinder(params.convocation, deps))
 export const ComparisonPreloader = bindingPreloader<CoordinationReviewDeps>(COORDINATION_REVIEW_DEPS, (deps, params) => comparisonBinder(params.revision, params.after, deps))
 export const ReviewDetailPreloader = bindingPreloader<ReviewDetailDeps>(REVIEW_DETAIL_DEPS, (deps, params) => reviewDetailBinder(params.revision, deps))
 export const DecisionRevisionPreloader = bindingPreloader<ReviewDecisionDeps>(REVIEW_DECISION_DEPS, (deps, params) => decisionRevisionBinder(params.revision, deps))
@@ -44,7 +41,6 @@ export const TeacherAssistantPreloader = bindingPreloader<TeacherAssistantRouteD
 
 export const SYLLABUS_PRELOADERS = [
   ConvocationPreloader,
-  ResumableConvocationPreloader,
   ComparisonPreloader,
   ReviewDetailPreloader,
   DecisionRevisionPreloader,

@@ -18,38 +18,38 @@ const signIn = (code: "administrador" | "coordinador") =>
   })
 
 describe("ProcessLockAlert", () => {
-  it("avisa en una línea corta, sin repetir el período ni la fecha, y envía a Coordinación a Revisión", () => {
+  it("avisa a Coordinación en una línea corta, sin período, fecha ni enlace, porque solo Administración reanuda", () => {
     signIn("coordinador")
-    const { container } = renderWithProviders(
-      <ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", institutional_pause: false, delivery_on: "2026-10-30" }} />,
-    )
+    const { container } = renderWithProviders(<ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", delivery_on: "2026-10-30" }} />)
 
     expect(container.textContent).toContain("Edición bloqueada")
     expect(container.textContent).not.toContain("2026-I")
     expect(container.textContent).not.toContain("30 de octubre")
-    expect(container.textContent).toContain("Pause el proceso de sílabos de su carrera para editar")
-    const link = screen.getByRole("link")
-    expect(link.textContent).toBe("Ir a Revisión")
-    expect(link.getAttribute("href")).toBe(paths.coordination.reviews)
+    expect(container.textContent).toContain("Podrá editar cuando Administración reanude el proceso de sílabos")
+    expect(screen.queryByRole("link")).toBeNull()
   })
 
-  it("a Administración le habla del proceso y la envía a Procesos de sílabos", () => {
+  it.each([
+    ["process", "Pause el proceso para editar"],
+    ["convocation", "Reanude el proceso para editar"],
+  ] as const)("a Administración le dice qué hacer con el bloqueo %s y la envía a Periodos académicos", (scope, summary) => {
     signIn("administrador")
-    const { container } = renderWithProviders(<ProcessLockAlert lock={{ scope: "process", period: "2026-I", institutional_pause: false, delivery_on: null }} />)
+    const { container } = renderWithProviders(<ProcessLockAlert lock={{ scope, period: "2026-I", delivery_on: null }} />)
 
-    expect(container.textContent).toContain("Pause el proceso para editar")
+    expect(container.textContent).toContain(summary)
     expect(screen.getByRole("link").getAttribute("href")).toBe(paths.admin.convocations)
   })
 
-  it("explica el motivo en un detalle y avisa si la pausa institucional no basta", async () => {
+  it("explica en un detalle que la pausa es de Administración y qué pasa después", async () => {
     signIn("coordinador")
     const user = userEvent.setup()
-    renderWithProviders(<ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", institutional_pause: true, delivery_on: "2026-10-30" }} />)
+    renderWithProviders(<ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", delivery_on: "2026-10-30" }} />)
 
     await user.click(screen.getByRole("button", { name: "¿Por qué?" }))
 
-    expect(document.body.textContent).toContain("Administración pausó el proceso de sílabos, pero el de su carrera sigue abierto")
+    expect(document.body.textContent).toContain("Administración pausó el proceso de sílabos")
     expect(document.body.textContent).toContain("volverán a Borrador")
+    expect(document.body.textContent).not.toContain("su carrera está")
   })
 
   it("sirve también para avisos propios sin acción ni detalle", () => {

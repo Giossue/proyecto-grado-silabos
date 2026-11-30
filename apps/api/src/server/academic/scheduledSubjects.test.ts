@@ -89,7 +89,7 @@ beforeEach(() => {
 
 describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
   it("lists the career subjects with their parallels, flags and profile progress, byte for byte", async () => {
-    lock = { period: "2026-1", institutionalPause: true, deliveryOn: "2026-08-14" }
+    lock = { period: "2026-1", deliveryOn: "2026-08-14" }
     parallels = [
       { id: "p-a", subjectId: ALGORITHMS, code: "A", shift: "matutina" },
       { id: "p-b", subjectId: ALGORITHMS, code: "B", shift: "nocturna" },
@@ -109,7 +109,7 @@ describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
 
     expect(response.status).toBe(200)
     expect(response.text).toBe(
-      `{"career":{"id":"${CAREER}","name":"Software","lock_reason":"Proceso de sílabos activo","lock":{"scope":"convocation","period":"2026-1","institutional_pause":true,"delivery_on":"2026-08-14"},"profile_lock_reason":null},` +
+      `{"career":{"id":"${CAREER}","name":"Software","lock_reason":"Proceso de sílabos en pausa","lock":{"scope":"convocation","period":"2026-1","delivery_on":"2026-08-14"},"profile_lock_reason":null},` +
         `"scheduledSubjects":[` +
         `{"subject_id":"${ALGORITHMS}","label":"SW-B1-001 · Algoritmos","subject_code":"SW-B1-001","subject_name":"Algoritmos","subject_cycle":1,"profile_complete":false,"generates_syllabus":true,"modality_name":"Presencial","malla_name":"Malla SW-9","parallels":[` +
         `{"id":"p-a","code":"A","shift":"matutina","editable":true,"deletable":false,"sent_syllabus":true,"started_syllabus":true},` +

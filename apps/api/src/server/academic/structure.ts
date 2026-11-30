@@ -10,6 +10,7 @@ import { resolveCareerScope } from "./careerScope"
 
 export const FORBIDDEN = "No tiene permiso para hacer esto."
 export const CONVOCATION_LOCK_REASON = "Proceso de sílabos activo"
+export const CAREER_PAUSE_LOCK_REASON = "Proceso de sílabos en pausa"
 const UUID = /^[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}$/
 
 export { CURRICULAR_UNITS, SHIFTS, STUDY_MODALITIES, studyModalityLabel }
@@ -40,7 +41,7 @@ export interface MallaReadRepository {
   malla(careerId: string, mallaId: string): Promise<MallaRecord | null>
 }
 
-export type CareerLock = { period: string | null; institutionalPause: boolean; deliveryOn: string }
+export type CareerLock = { period: string | null; deliveryOn: string }
 
 export type SubjectRecord = {
   id: string
@@ -126,7 +127,7 @@ export function baseOptions(): Record<string, unknown> {
 export function lockPayload(lock: CareerLock | null): Record<string, unknown> | null {
   return lock === null
     ? null
-    : { scope: "convocation", period: lock.period, institutional_pause: lock.institutionalPause, delivery_on: lock.deliveryOn }
+    : { scope: "convocation", period: lock.period, delivery_on: lock.deliveryOn }
 }
 
 function systemValue(subject: SubjectRecord, key: string): string | number | null {
@@ -216,7 +217,7 @@ export async function curriculumBuilder(
       id: malla.id,
       cycle_count: malla.cycleCount,
       editable: lock === null,
-      lock_reason: lock === null ? null : CONVOCATION_LOCK_REASON,
+      lock_reason: lock === null ? null : CAREER_PAUSE_LOCK_REASON,
       lock: lockPayload(lock),
     },
     fixedFields: FIXED_FIELDS.map((field) => ({
@@ -268,7 +269,7 @@ export async function teacherAssignments(request: Request, deps: AcademicStructu
   const teacherUsers = await deps.academic.teacherUsers(career.id)
 
   return apiJson({
-    career: { id: career.id, name: career.name, lock_reason: lock === null ? null : CONVOCATION_LOCK_REASON, lock: lockPayload(lock) },
+    career: { id: career.id, name: career.name, lock_reason: lock === null ? null : CAREER_PAUSE_LOCK_REASON, lock: lockPayload(lock) },
     teacherAssignments: assignments.map((assignment) => ({
       id: assignment.id,
       user_id: assignment.userId,

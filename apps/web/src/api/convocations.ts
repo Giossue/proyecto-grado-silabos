@@ -1,6 +1,6 @@
 import { api } from '@/api/client';
 
-export type ConvocationState = 'sin_iniciar' | 'preparacion' | 'abierto' | 'pausado' | 'cerrado';
+export type ConvocationState = 'sin_iniciar' | 'preparacion' | 'abierto' | 'cerrado';
 
 export type ConvocationDetail = {
   convocation: {
@@ -21,6 +21,3 @@ export const createConvocation = (processId: string) =>
   api<{ message: string; convocation_id: string }>('/coordination/convocations', { method: 'POST', body: JSON.stringify({ process_id: processId }) });
 
 export const getConvocation = (convocationId: string) => api<ConvocationDetail>(`/coordination/convocations/${convocationId}`);
-
-export const transitionConvocation = (convocationId: string, transition: 'pausar' | 'reanudar') =>
-  api<{ message: string }>(`/coordination/convocations/${convocationId}/${transition}`, { method: 'POST' });

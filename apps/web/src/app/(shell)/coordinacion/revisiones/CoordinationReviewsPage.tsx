@@ -134,7 +134,6 @@ export default function CoordinationReviewsPage() {
       title="Revisión"
       size="wide"
       loading={!data && !error}
-      actionsSkeleton={loading && !data ? ["w-48"] : []}
       tools={
         <Button asChild variant="outline" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.coordination.periodHistory} aria-label="Historial">

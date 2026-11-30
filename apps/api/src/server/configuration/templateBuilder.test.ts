@@ -127,7 +127,7 @@ describe("GET admin/template and admin/template/{template}", () => {
     changedDuringPause = true
     const { body } = await json(await show())
     expect(body.processLock).toBe("Proceso activo")
-    expect(body.processLockDetail).toEqual({ scope: "process", period: "2026-1", institutional_pause: false, delivery_on: "2026-12-01" })
+    expect(body.processLockDetail).toEqual({ scope: "process", period: "2026-1", delivery_on: "2026-12-01" })
     expect(body.templateChangedDuringPause).toBe(true)
   })
 
@@ -135,7 +135,7 @@ describe("GET admin/template and admin/template/{template}", () => {
     templates.template = null
     lock = { period: null, deliveryOn: "2026-12-01" }
     expect(await (await index()).text()).toBe(
-      JSON.stringify({ processLock: "Proceso activo", processLockDetail: { scope: "process", period: null, institutional_pause: false, delivery_on: "2026-12-01" }, template: null }),
+      JSON.stringify({ processLock: "Proceso activo", processLockDetail: { scope: "process", period: null, delivery_on: "2026-12-01" }, template: null }),
     )
   })
 

@@ -538,6 +538,114 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("conserva lo que se escribe cuando el borrador cambió en otro campo y lo guarda con la versión nueva", async () => {
+    vi.useFakeTimers()
+    const changed = syllabus("borrador")
+    changed.version_bloqueo = 5
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
+    vi.mocked(saveTeacherField)
+      .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
+      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null, document: doc("Cambio local") })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "Cambio local")
+    await advance(700)
+    await settle()
+    await advance(700)
+    await settle()
+
+    expect(page.container.querySelector(".feedback.error")).toBeNull()
+    expect(vi.mocked(saveTeacherField).mock.lastCall).toEqual(["syllabus-1", "field-1", 5, doc("Cambio local")])
+    expect(editors.props.get(editorIds(page)[0]!)!.value).toEqual(doc("Cambio local"))
+    page.unmount()
+  })
+
+  it("ofrece recarga sin sobrescribir cuando el cambio tocó el mismo campo que se estaba escribiendo", async () => {
+    vi.useFakeTimers()
+    const before = syllabus("borrador")
+    before.sections[0]!.fields[0]!.document = doc("Texto enviado")
+    const changed = syllabus("borrador")
+    changed.version_bloqueo = 5
+    changed.sections[0]!.fields[0]!.document = doc("Texto que cambió otra persona")
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: before }).mockResolvedValue({ syllabus: changed })
+    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "Cambio local")
+    await advance(700)
+    await settle()
+    await advance(700)
+    await settle()
+
+    expect(page.container.querySelector(".feedback.error button")!.textContent).toBe("Recargar borrador")
+    expect(vi.mocked(saveTeacherField)).toHaveBeenCalledTimes(1)
+    expect(editors.props.get(editorIds(page)[0]!)!.value).toEqual(doc("Cambio local"))
+    page.unmount()
+  })
+
+  it("no envía el sílabo hasta que se guarde el reintento que sigue a un conflicto", async () => {
+    vi.useFakeTimers()
+    const changed = syllabus("borrador")
+    changed.version_bloqueo = 5
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
+    let failFirst: () => void = () => undefined
+    let finishRetry: () => void = () => undefined
+    vi.mocked(saveTeacherField)
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => { failFirst = () => reject(new ApiError("El borrador cambió", 409)) }))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null, document: doc("Último cambio") }) }))
+    vi.mocked(submitTeacherSyllabus).mockResolvedValue({ message: "Sílabo enviado.", syllabus: syllabus("en_revision") })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "Último cambio")
+    await advance(700)
+    await click(buttonNamed(page, "Enviar")!)
+    await click(dialogButton("Enviar")!)
+    await act(async () => { failFirst() })
+    await settle()
+
+    expect(vi.mocked(saveTeacherField)).toHaveBeenCalledTimes(2)
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+
+    await act(async () => { finishRetry() })
+    await settle()
+
+    expect(vi.mocked(submitTeacherSyllabus).mock.lastCall?.[1]).toBe(6)
+    page.unmount()
+  })
+
+  it("también recupera lo escrito mientras un guardado anterior del mismo campo seguía en curso", async () => {
+    vi.useFakeTimers()
+    const before = syllabus("borrador")
+    before.sections[0]!.fields[0]!.document = doc("Texto enviado")
+    const afterOtherChange = syllabus("borrador")
+    afterOtherChange.version_bloqueo = 4
+    afterOtherChange.sections[0]!.fields[0]!.document = doc("uno")
+    afterOtherChange.sections[0]!.fields[0]!.value = doc("uno")
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: before }).mockResolvedValue({ syllabus: afterOtherChange })
+    let finishFirst: () => void = () => undefined
+    vi.mocked(saveTeacherField)
+      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = () => resolve({ version_bloqueo: 3, guardado_en: null, document: doc("uno") }) }))
+      .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
+      .mockResolvedValue({ version_bloqueo: 5, guardado_en: null, document: doc("uno dos") })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "uno")
+    await advance(700)
+    await typeText(page, "uno dos")
+    await act(async () => { finishFirst() })
+    await settle()
+    await advance(700)
+    await settle()
+
+    expect(page.container.querySelector(".feedback.error")).toBeNull()
+    expect(vi.mocked(saveTeacherField).mock.lastCall).toEqual(["syllabus-1", "field-1", 4, doc("uno dos")])
+    page.unmount()
+  })
+
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
     draft.sections.push({
