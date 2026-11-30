@@ -16,6 +16,7 @@ import {
 } from "./templateRuntime"
 import { defineDocumentStyle, documentWithLayout, documentWithStyles } from "./templateStyle"
 import { documentFromHtml, documentLines } from "./documentHtml"
+import { catalogProblems, decodeContent, withoutCatalogs } from "./templateNotation"
 import { defineBlock } from "./blockDefinition"
 import { canonicalJson } from "../documents/canonicalJson"
 import { defineAnyBlock, shortBlock } from "./templateShortForm"
@@ -78,11 +79,29 @@ function fieldsOf(section: unknown): unknown {
   return isPhpArray(fields) ? fields : []
 }
 
+function writtenAsElements(content: unknown): content is unknown[] {
+  return isList(content) && content.some(isPhpArray)
+}
+
+function notationDocument(content: unknown[]): PhpRecord {
+  const blocks = decodeContent(content, "contenido")
+  return { type: "doc", content: blocks.length === 0 ? [{ type: "paragraph" }] : blocks }
+}
+
 function htmlOrDocument(content: unknown): unknown {
+  if (writtenAsElements(content)) {
+    try {
+      return notationDocument(content)
+    } catch (error) {
+      if (error instanceof TemplateValidationError) return content
+      throw error
+    }
+  }
   return typeof content === "string" || (isPhpArray(content) && isPhpList(content)) ? documentFromHtml(content) : content
 }
 
 export function fieldDocument(content: unknown): unknown {
+  if (writtenAsElements(content)) return legacyUnitsDocument(notationDocument(content))
   return legacyUnitsDocument(isPhpArray(content) && !isPhpList(content) ? content : documentFromHtml(content))
 }
 
@@ -100,7 +119,7 @@ function definingErrors<T>(work: () => T): T {
 }
 
 export function prepareDraft(raw: PhpRecord): PhpRecord {
-  const translated = templateFromAnyLanguage(raw)
+  const translated = withoutCatalogs(templateFromAnyLanguage(raw))
   const input = "version" in translated ? translated : { version: FORMAT_VERSION, ...translated }
   const sections = input.sections
   if (!isPhpArray(sections)) return input
@@ -330,6 +349,14 @@ export class DraftRequest {
   }
 
   private content(raw: unknown, attribute: string): string[] {
+    if (writtenAsElements(raw)) {
+      try {
+        return this.content(notationDocument(raw), attribute)
+      } catch (error) {
+        if (error instanceof TemplateValidationError) return flatten(error.errors)
+        throw error
+      }
+    }
     const value = htmlLines(raw) ? documentFromHtml(raw) : raw
     if (!htmlLines(raw) && (!isPhpArray(value) || isPhpList(value))) return ["El contenido debe ser un documento, un texto HTML o una lista de líneas HTML."]
     const definition = this.validDefinition()
@@ -379,6 +406,7 @@ export class DraftRequest {
       const messages = errors[key] ?? []
       if (!messages.includes(message)) errors[key] = [...messages, message]
     }
+    for (const problem of catalogProblems(this.input)) add(problem.path, problem.message)
     const definition = this.validDefinition()
     if (definition === null) {
       for (const message of this.definitionErrors ?? []) add("definition", message)
@@ -446,8 +474,7 @@ export async function draftProblems(payload: PhpRecord, current: TemplateDefinit
     entries(fieldsOf(section)).forEach(([fieldIndex, field]) => {
       if (!isPhpArray(field) || given(field, "quien_llena") !== INSTITUTIONAL || !Object.prototype.hasOwnProperty.call(field, "content")) return
       const content = at(field, "content")
-      const encoded = JSON.stringify(content)
-      if (!encoded.includes("data-response") && !encoded.includes('"type":"response"')) return
+      if (!JSON.stringify(htmlOrDocument(content)).includes('"type":"response"')) return
       try {
         contentForField(INSTITUTIONAL, normalizeFieldDocument(fieldDocument(content), current))
       } catch (error) {

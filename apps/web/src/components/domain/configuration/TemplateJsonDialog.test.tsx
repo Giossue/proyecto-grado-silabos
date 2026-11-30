@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import { TemplateJsonDialog } from "@/components/domain/configuration/TemplateJsonDialog"
+import { readableJson } from "@/lib/readableJson"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/template", async (importOriginal) => ({
@@ -37,7 +38,7 @@ describe("TemplateJsonDialog", () => {
   it("carga la plantilla actual como JSON con sangría", async () => {
     await mountDialog()
     expect(templateApi.getTemplateJson).toHaveBeenCalledWith("t1")
-    expect(area().value).toBe(JSON.stringify(sample, null, 2))
+    expect(area().value).toBe(readableJson(sample))
   })
 
   it("no envía nada si el JSON tiene un error de sintaxis y lo explica", async () => {

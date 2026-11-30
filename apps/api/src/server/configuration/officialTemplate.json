@@ -1,6 +1,45 @@
 {
     "$schema": "./plantilla.schema.json",
     "politica_respuestas": "protegida",
+    "colores": {
+        "azul": "#4F81BD",
+        "azul_claro": "#C3D4EA",
+        "azul_muy_claro": "#E1E9F4",
+        "azul_oscuro": "#365F91",
+        "azul_oscuro_2": "#2F5496",
+        "blanco": "#FFFFFF",
+        "gris_oscuro": "#333333",
+        "gris_oscuro_2": "#595959",
+        "negro": "#000000"
+    },
+    "estilos": {
+        "centrado": {
+            "alineacion": "centro"
+        },
+        "encabezado": {
+            "es_encabezado": true
+        },
+        "encabezado_azul": {
+            "es_encabezado": true,
+            "fondo": "azul",
+            "color_texto_celda": "blanco",
+            "negrita_celda": true
+        },
+        "encabezado_azul_claro": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "alineacion": "centro"
+        },
+        "encabezado_azul_claro_derecha": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "alineacion": "derecha"
+        }
+    },
     "documento": {
         "papel": "carta",
         "orientacion": "vertical",
@@ -14,12 +53,12 @@
             "texto": 11
         },
         "colores": {
-            "texto": "#000000",
-            "titulo": "#2F5496",
-            "fondo_encabezado_tabla": "#C3D4EA",
-            "texto_encabezado_tabla": "#000000",
-            "borde_tabla": "#333333",
-            "texto_vacio": "#595959"
+            "texto": "negro",
+            "titulo": "azul_oscuro_2",
+            "fondo_encabezado_tabla": "azul_claro",
+            "texto_encabezado_tabla": "negro",
+            "borde_tabla": "gris_oscuro",
+            "texto_vacio": "gris_oscuro_2"
         },
         "titulo": {
             "texto": "PROGRAMA DE ASIGNATURA (SÍLABO)",
@@ -251,121 +290,455 @@
             "titulo": "Identificación institucional",
             "campos": {
                 "disability": {
+                    "tipo": "grupo",
                     "campos": {
                         "answer": {
                             "tipo": "sí/no",
                             "titulo": "Estudiantes con discapacidad",
-                            "error": "La respuesta sobre estudiantes con discapacidad no es válida."
+                            "mensaje_error": "La respuesta sobre estudiantes con discapacidad no es válida."
                         },
                         "type": {
+                            "tipo": "texto",
                             "titulo": "Tipo de discapacidad",
-                            "error": "El texto sobre discapacidad admite hasta 500 caracteres.",
-                            "solo_si": {
-                                "value": "answer",
-                                "equals": "si"
-                            },
-                            "max": 500
+                            "max_caracteres": 500,
+                            "mensaje_error": "El texto sobre discapacidad admite hasta 500 caracteres.",
+                            "visible_si": {
+                                "campo": "answer",
+                                "es_igual_a": "si"
+                            }
                         },
                         "description": {
                             "tipo": "texto largo",
                             "titulo": "Breve descripción",
-                            "error": "El texto sobre discapacidad admite hasta 500 caracteres.",
-                            "solo_si": {
-                                "value": "answer",
-                                "equals": "si"
-                            },
-                            "max": 500
+                            "max_caracteres": 500,
+                            "mensaje_error": "El texto sobre discapacidad admite hasta 500 caracteres.",
+                            "visible_si": {
+                                "campo": "answer",
+                                "es_igual_a": "si"
+                            }
                         }
                     }
                 }
             },
             "diseño": [
-                "<table>",
-                "<tr><th colspan=\"9\" data-width=\"144,66,38,28,50,25,109,84,81\" style=\"background:#4F81BD;color:#FFFFFF;font-weight:bold\">FACULTAD: <span data-variable=\"nombre_facultad\"></span></th></tr>",
-                "<tr><th>CARRERA:</th><td colspan=\"4\"><span data-variable=\"nombre_carrera\"></span></td><th colspan=\"2\">MODALIDAD DE ESTUDIO O APRENDIZAJE</th><td colspan=\"2\"><span data-variable=\"modalidad_estudio\"></span></td></tr>",
-                "<tr><th colspan=\"2\">CAMPUS UNIVERSITARIO:</th><td colspan=\"7\"><span data-variable=\"nombre_campus\"></span></td></tr>",
-                "<tr><th colspan=\"2\">ASIGNATURA</th><th colspan=\"4\">PERÍODO ACADÉMICO</th><th>CICLO</th><th>PARALELO</th><th>JORNADA</th></tr>",
-                "<tr><td colspan=\"2\"><span data-variable=\"nombre_asignatura\"></span></td><td colspan=\"4\"><span data-variable=\"nombre_periodo_academico\"></span></td><td><span data-variable=\"ciclo_asignatura\"></span></td><td><span data-variable=\"codigo_paralelo\"></span></td><td><span data-variable=\"jornada_paralelo\"></span></td></tr>",
-                "<tr><th>CÓDIGO:</th><td><span data-variable=\"codigo_asignatura\"></span></td><th colspan=\"3\">PRERREQUISITOS:</th><td colspan=\"2\"><span data-variable=\"prerrequisitos_asignatura\"></span></td><th>CORREQUISITOS:</th><td><span data-variable=\"correquisitos_asignatura\"></span></td></tr>",
-                "<tr><th colspan=\"2\" rowspan=\"3\">UNIDAD DE ORGANIZACIÓN CURRICULAR</th><td colspan=\"6\">Unidad Básica</td><td><span data-variable=\"marca_unidad_basica\"></span></td></tr>",
-                "<tr><td colspan=\"6\">Unidad Profesional</td><td><span data-variable=\"marca_unidad_profesional\"></span></td></tr>",
-                "<tr><td colspan=\"6\">Unidad de Titulación</td><td><span data-variable=\"marca_unidad_titulacion\"></span></td></tr>",
-                "<tr><th colspan=\"2\" rowspan=\"3\">ESTUDIANTES CON DISCAPACIDAD</th><td rowspan=\"2\">Sí</td><td rowspan=\"2\"><span data-slot='{\"value\":\"disability.answer\",\"option\":\"si\"}'></span></td><td colspan=\"5\">Tipo de discapacidad: <span data-slot='{\"value\":\"disability.type\"}'></span></td></tr>",
-                "<tr><td colspan=\"5\">Breve descripción: <span data-slot='{\"value\":\"disability.description\"}'></span></td></tr>",
-                "<tr><td>No</td><td><span data-slot='{\"value\":\"disability.answer\",\"option\":\"no\"}'></span></td><td colspan=\"5\"></td></tr>",
-                "<tr><th colspan=\"2\" rowspan=\"4\">COMPONENTES DE APRENDIZAJE EN EL PERÍODO ACADÉMICO</th><th colspan=\"3\">HORAS DEL DOCENTE</th><th colspan=\"3\">HORAS DEL ESTUDIANTE</th><th rowspan=\"2\">TOTAL DE HORAS POR PERÍODO</th></tr>",
-                "<tr><th colspan=\"3\">HORAS DE DOCENCIA (ACD)</th><th colspan=\"2\">HORAS DE PRÁCTICAS DE APLICACIÓN O EXPERIMENTACIÓN (APE)</th><th>HORAS DE APRENDIZAJE AUTÓNOMO (AA)</th></tr>",
-                "<tr><td colspan=\"3\"><span data-variable=\"horas_docencia\"></span></td><td colspan=\"2\"><span data-variable=\"horas_practicas\"></span></td><td><span data-variable=\"horas_autonomas\"></span></td><td><span data-variable=\"horas_totales\"></span></td></tr>",
-                "<tr><th colspan=\"6\">TOTAL, CRÉDITOS</th><td><span data-variable=\"creditos_asignatura\"></span></td></tr>",
-                "<tr><th colspan=\"2\">NOMBRE DEL DOCENTE</th><td colspan=\"5\"><span data-variable=\"nombre_docente\"></span></td><th>CORREO INSTITUCIONAL</th><td><span data-variable=\"correo_docente\"></span></td></tr>",
-                "<tr><th colspan=\"9\">FORMACIÓN Y EXPERIENCIA ACADÉMICA – INVESTIGATIVA</th></tr>",
-                "<tr><td colspan=\"9\"><span data-variable=\"formacion_docente\"></span></td></tr>",
-                "</table>"
+                {
+                    "tipo": "tabla",
+                    "filas": [
+                        {
+                            "celdas": [
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "FACULTAD: "
+                                        },
+                                        {
+                                            "variable": "nombre_facultad"
+                                        }
+                                    ],
+                                    "estilo": "encabezado_azul",
+                                    "columnas_combinadas": 9,
+                                    "anchos": [
+                                        144,
+                                        66,
+                                        38,
+                                        28,
+                                        50,
+                                        25,
+                                        109,
+                                        84,
+                                        81
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "CARRERA:",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "variable": "nombre_carrera",
+                                    "columnas_combinadas": 4
+                                },
+                                {
+                                    "texto": "MODALIDAD DE ESTUDIO O APRENDIZAJE",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "variable": "modalidad_estudio",
+                                    "columnas_combinadas": 2
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "CAMPUS UNIVERSITARIO:",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "variable": "nombre_campus",
+                                    "columnas_combinadas": 7
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "ASIGNATURA",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "texto": "PERÍODO ACADÉMICO",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 4
+                                },
+                                {
+                                    "texto": "CICLO",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "PARALELO",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "JORNADA",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "variable": "nombre_asignatura",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "variable": "nombre_periodo_academico",
+                                    "columnas_combinadas": 4
+                                },
+                                {
+                                    "variable": "ciclo_asignatura"
+                                },
+                                {
+                                    "variable": "codigo_paralelo"
+                                },
+                                {
+                                    "variable": "jornada_paralelo"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "CÓDIGO:",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "variable": "codigo_asignatura"
+                                },
+                                {
+                                    "texto": "PRERREQUISITOS:",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "variable": "prerrequisitos_asignatura",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "texto": "CORREQUISITOS:",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "variable": "correquisitos_asignatura"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "UNIDAD DE ORGANIZACIÓN CURRICULAR",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2,
+                                    "filas_combinadas": 3
+                                },
+                                {
+                                    "texto": "Unidad Básica",
+                                    "columnas_combinadas": 6
+                                },
+                                {
+                                    "variable": "marca_unidad_basica"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Unidad Profesional",
+                                    "columnas_combinadas": 6
+                                },
+                                {
+                                    "variable": "marca_unidad_profesional"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Unidad de Titulación",
+                                    "columnas_combinadas": 6
+                                },
+                                {
+                                    "variable": "marca_unidad_titulacion"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "ESTUDIANTES CON DISCAPACIDAD",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2,
+                                    "filas_combinadas": 3
+                                },
+                                {
+                                    "texto": "Sí",
+                                    "filas_combinadas": 2
+                                },
+                                {
+                                    "campo": "disability.answer",
+                                    "opcion": "si",
+                                    "filas_combinadas": 2
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Tipo de discapacidad: "
+                                        },
+                                        {
+                                            "campo": "disability.type"
+                                        }
+                                    ],
+                                    "columnas_combinadas": 5
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Breve descripción: "
+                                        },
+                                        {
+                                            "campo": "disability.description"
+                                        }
+                                    ],
+                                    "columnas_combinadas": 5
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "No"
+                                },
+                                {
+                                    "campo": "disability.answer",
+                                    "opcion": "no"
+                                },
+                                {
+                                    "columnas_combinadas": 5
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "COMPONENTES DE APRENDIZAJE EN EL PERÍODO ACADÉMICO",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2,
+                                    "filas_combinadas": 4
+                                },
+                                {
+                                    "texto": "HORAS DEL DOCENTE",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "texto": "HORAS DEL ESTUDIANTE",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "texto": "TOTAL DE HORAS POR PERÍODO",
+                                    "estilo": "encabezado",
+                                    "filas_combinadas": 2
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "HORAS DE DOCENCIA (ACD)",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "texto": "HORAS DE PRÁCTICAS DE APLICACIÓN O EXPERIMENTACIÓN (APE)",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "texto": "HORAS DE APRENDIZAJE AUTÓNOMO (AA)",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "variable": "horas_docencia",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "variable": "horas_practicas",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "variable": "horas_autonomas"
+                                },
+                                {
+                                    "variable": "horas_totales"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "TOTAL, CRÉDITOS",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 6
+                                },
+                                {
+                                    "variable": "creditos_asignatura"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "NOMBRE DEL DOCENTE",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "variable": "nombre_docente",
+                                    "columnas_combinadas": 5
+                                },
+                                {
+                                    "texto": "CORREO INSTITUCIONAL",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "variable": "correo_docente"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "FORMACIÓN Y EXPERIENCIA ACADÉMICA – INVESTIGATIVA",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 9
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "variable": "formacion_docente",
+                                    "columnas_combinadas": 9
+                                }
+                            ]
+                        }
+                    ]
+                }
             ]
         },
         "unidades": {
             "titulo": "Distribución y planificación de las unidades",
             "campos": {
                 "unidades": {
+                    "tipo": "lista",
                     "titulo": "unidad",
-                    "filas": "1-8",
-                    "al_empezar": 4,
-                    "error": "La planificación admite de 1 a 8 unidades.",
-                    "columnas": {
+                    "minimo": 1,
+                    "maximo": 8,
+                    "inicial": 4,
+                    "mensaje_error": "La planificación admite de 1 a 8 unidades.",
+                    "campos": {
                         "nombre": {
+                            "tipo": "texto",
                             "titulo": "Nombre de la unidad",
-                            "error": "El nombre de la unidad supera los 1000 caracteres."
+                            "mensaje_error": "El nombre de la unidad supera los 1000 caracteres."
                         },
                         "resultado": {
                             "tipo": "texto largo",
                             "titulo": "Resultados de aprendizaje",
-                            "error": "El resultado de aprendizaje supera los 1000 caracteres."
+                            "mensaje_error": "El resultado de aprendizaje supera los 1000 caracteres."
                         },
                         "semanas": {
+                            "tipo": "lista",
                             "titulo": "semana",
-                            "filas": "0-52",
-                            "al_empezar": 4,
-                            "error": "Las unidades suman más semanas que el período.",
-                            "columnas": {
+                            "minimo": 0,
+                            "maximo": 52,
+                            "inicial": 4,
+                            "mensaje_error": "Las unidades suman más semanas que el período.",
+                            "campos": {
                                 "contenidos": {
                                     "tipo": "texto largo",
                                     "titulo": "Contenidos temáticos",
-                                    "error": "Una celda de la semana supera los 1000 caracteres."
+                                    "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
                                 },
                                 "acd_h": {
                                     "tipo": "horas",
                                     "titulo": "ACD",
-                                    "error": "Las horas por semana deben ser un número."
+                                    "mensaje_error": "Las horas por semana deben ser un número."
                                 },
                                 "ape_h": {
                                     "tipo": "horas",
                                     "titulo": "APE",
-                                    "error": "Las horas por semana deben ser un número."
+                                    "mensaje_error": "Las horas por semana deben ser un número."
                                 },
                                 "aa_h": {
                                     "tipo": "horas",
                                     "titulo": "AA",
-                                    "error": "Las horas por semana deben ser un número."
+                                    "mensaje_error": "Las horas por semana deben ser un número."
                                 },
                                 "acd": {
                                     "tipo": "texto largo",
                                     "titulo": "Aprendizaje en contacto con el docente (ACD)",
-                                    "error": "Una celda de la semana supera los 1000 caracteres."
+                                    "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
                                 },
                                 "ape": {
                                     "tipo": "texto largo",
                                     "titulo": "Aprendizaje práctico-experimental (APE)",
-                                    "error": "Una celda de la semana supera los 1000 caracteres."
+                                    "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
                                 },
                                 "aa": {
                                     "tipo": "texto largo",
                                     "titulo": "Aprendizaje autónomo (AA)",
-                                    "error": "Una celda de la semana supera los 1000 caracteres."
+                                    "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
                                 },
                                 "evaluacion": {
                                     "tipo": "texto largo",
                                     "titulo": "Evaluación de los aprendizajes",
-                                    "error": "Una celda de la semana supera los 1000 caracteres."
+                                    "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
                                 }
                             }
                         }
@@ -380,77 +753,529 @@
                 "horas_unidades_no_coinciden"
             ],
             "diseño": [
-                "<section data-repeat='{\"value\":\"unidades\"}'>",
-                "<table>",
-                "<tr><th rowspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Unidad No.</span></strong></th><th rowspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\"><span data-slot='{\"index\":true}'></span></span></strong></th><th colspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Nombre de la unidad</span></strong></th><td colspan=\"4\"><span data-slot='{\"value\":\"nombre\"}'></span></td></tr>",
-                "<tr><th colspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Resultados de aprendizaje</span></strong></th><td colspan=\"4\"><span data-slot='{\"value\":\"resultado\"}'></span></td></tr>",
-                "<tr><th rowspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Contenidos temáticos de la unidad</span></strong></th><th rowspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Semanas (</span></strong><strong><span style=\"color:#365F91\"><span data-variable=\"semanas_periodo\"></span></span></strong><strong><span style=\"color:#365F91\">)</span></strong></th><th colspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Horas por semana — Organización del aprendizaje</span></strong></th><th colspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">ACTIVIDADES DE APRENDIZAJE</span></strong></th><th rowspan=\"3\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Evaluación de los aprendizajes</span></strong></th></tr>",
-                "<tr><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">DOCENCIA</span></strong></th><th colspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">ESTUDIANTE</span></strong></th><th rowspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Aprendizaje en contacto con el docente (ACD)</span></strong></th><th rowspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Aprendizaje práctico-experimental (APE)</span></strong></th><th rowspan=\"2\" style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">Aprendizaje autónomo (AA)</span></strong></th></tr>",
-                "<tr><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">ACD</span></strong></th><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">APE</span></strong></th><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\">AA</span></strong></th></tr>",
-                "<tr data-repeat='{\"value\":\"semanas\"}' data-band=\"#E1E9F4\"><td><span data-slot='{\"value\":\"contenidos\"}'></span></td><td style=\"text-align:center\"><span data-slot='{\"counter\":\"semana\"}'></span></td><td style=\"text-align:center\"><span data-slot='{\"value\":\"acd_h\"}'></span></td><td style=\"text-align:center\"><span data-slot='{\"value\":\"ape_h\"}'></span></td><td style=\"text-align:center\"><span data-slot='{\"value\":\"aa_h\"}'></span></td><td><span data-slot='{\"value\":\"acd\"}'></span></td><td><span data-slot='{\"value\":\"ape\"}'></span></td><td><span data-slot='{\"value\":\"aa\"}'></span></td><td><span data-slot='{\"value\":\"evaluacion\"}'></span></td></tr>",
-                "<tr><th colspan=\"2\" style=\"background:#C3D4EA;text-align:right\"><strong><span style=\"color:#365F91\">Total, horas</span></strong></th><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\"><span data-slot='{\"sum\":\"semanas.*.acd_h\"}'></span></span></strong></th><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\"><span data-slot='{\"sum\":\"semanas.*.ape_h\"}'></span></span></strong></th><th style=\"background:#C3D4EA;text-align:center\"><strong><span style=\"color:#365F91\"><span data-slot='{\"sum\":\"semanas.*.aa_h\"}'></span></span></strong></th><th colspan=\"4\" style=\"background:#C3D4EA;text-align:center\"></th></tr>",
-                "</table>",
-                "<p></p>",
-                "</section>"
+                {
+                    "tipo": "repeticion",
+                    "por": "unidades",
+                    "contenido": [
+                        {
+                            "tipo": "tabla",
+                            "filas": [
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Unidad No.",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 2
+                                        },
+                                        {
+                                            "numeracion": true,
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 2
+                                        },
+                                        {
+                                            "texto": "Nombre de la unidad",
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 3
+                                        },
+                                        {
+                                            "campo": "nombre",
+                                            "columnas_combinadas": 4
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Resultados de aprendizaje",
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 3
+                                        },
+                                        {
+                                            "campo": "resultado",
+                                            "columnas_combinadas": 4
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Contenidos temáticos de la unidad",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 3
+                                        },
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "texto": "Semanas ("
+                                                },
+                                                {
+                                                    "variable": "semanas_periodo"
+                                                },
+                                                {
+                                                    "texto": ")"
+                                                }
+                                            ],
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 3
+                                        },
+                                        {
+                                            "texto": "Horas por semana — Organización del aprendizaje",
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 3
+                                        },
+                                        {
+                                            "texto": "ACTIVIDADES DE APRENDIZAJE",
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 3
+                                        },
+                                        {
+                                            "texto": "Evaluación de los aprendizajes",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 3
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "DOCENCIA",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "texto": "ESTUDIANTE",
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 2
+                                        },
+                                        {
+                                            "texto": "Aprendizaje en contacto con el docente (ACD)",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 2
+                                        },
+                                        {
+                                            "texto": "Aprendizaje práctico-experimental (APE)",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 2
+                                        },
+                                        {
+                                            "texto": "Aprendizaje autónomo (AA)",
+                                            "estilo": "encabezado_azul_claro",
+                                            "filas_combinadas": 2
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "ACD",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "texto": "APE",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "texto": "AA",
+                                            "estilo": "encabezado_azul_claro"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "repetir_por": "semanas",
+                                    "color_alterno": "azul_muy_claro",
+                                    "celdas": [
+                                        {
+                                            "campo": "contenidos"
+                                        },
+                                        {
+                                            "contador": "semana",
+                                            "estilo": "centrado"
+                                        },
+                                        {
+                                            "campo": "acd_h",
+                                            "estilo": "centrado"
+                                        },
+                                        {
+                                            "campo": "ape_h",
+                                            "estilo": "centrado"
+                                        },
+                                        {
+                                            "campo": "aa_h",
+                                            "estilo": "centrado"
+                                        },
+                                        {
+                                            "campo": "acd"
+                                        },
+                                        {
+                                            "campo": "ape"
+                                        },
+                                        {
+                                            "campo": "aa"
+                                        },
+                                        {
+                                            "campo": "evaluacion"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Total, horas",
+                                            "estilo": "encabezado_azul_claro_derecha",
+                                            "columnas_combinadas": 2
+                                        },
+                                        {
+                                            "suma": "semanas.*.acd_h",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "suma": "semanas.*.ape_h",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "suma": "semanas.*.aa_h",
+                                            "estilo": "encabezado_azul_claro"
+                                        },
+                                        {
+                                            "estilo": "encabezado_azul_claro",
+                                            "columnas_combinadas": 4
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "tipo": "parrafo"
+                        }
+                    ]
+                }
             ]
         },
         "evaluacion": {
             "titulo": "Indicadores de evaluación por parcial",
             "diseño": [
-                "<table data-when='{\"variable\":\"horas_practicas\",\"zero\":false}'>",
-                "<tr><th rowspan=\"2\">INDICADORES</th><th colspan=\"2\">PRIMER PARCIAL</th><th colspan=\"2\">SEGUNDO PARCIAL</th></tr>",
-                "<tr><th>(PUNTOS)</th><th>PONDERACIÓN</th><th>(PUNTOS)</th><th>PONDERACIÓN</th></tr>",
-                "<tr><th>Aprendizaje en contacto con el docente</th><td>2.5 PUNTOS</td><td>1.25</td><td>2.5 PUNTOS</td><td>1.25</td></tr>",
-                "<tr><th>Aprendizaje práctico-experimental</th><td>2.0 PUNTOS</td><td>1.0</td><td>2.0 PUNTOS</td><td>1.0</td></tr>",
-                "<tr><th>Aprendizaje autónomo</th><td>2.0 PUNTOS</td><td>1.0</td><td>2.0 PUNTOS</td><td>1.0</td></tr>",
-                "<tr><th>Evaluación parcial de los aprendizajes</th><td>3.5 PUNTOS</td><td>1.75</td><td>3.5 PUNTOS</td><td>1.75</td></tr>",
-                "<tr><th>TOTAL</th><td>10 PUNTOS</td><td>5 PUNTOS</td><td>10 PUNTOS</td><td>5 PUNTOS</td></tr>",
-                "</table>",
-                "<table data-when='{\"variable\":\"horas_practicas\",\"zero\":true}'>",
-                "<tr><th rowspan=\"2\">INDICADORES</th><th colspan=\"2\">PRIMER PARCIAL</th><th colspan=\"2\">SEGUNDO PARCIAL</th></tr>",
-                "<tr><th>(PUNTOS)</th><th>PONDERACIÓN</th><th>(PUNTOS)</th><th>PONDERACIÓN</th></tr>",
-                "<tr><th>Aprendizaje en contacto con el docente</th><td>3.5 PUNTOS</td><td>1.75</td><td>3.5 PUNTOS</td><td>1.75</td></tr>",
-                "<tr><th>Aprendizaje autónomo</th><td>3.0 PUNTOS</td><td>1.5</td><td>3.0 PUNTOS</td><td>1.5</td></tr>",
-                "<tr><th>Evaluación parcial de los aprendizajes</th><td>3.5 PUNTOS</td><td>1.75</td><td>3.5 PUNTOS</td><td>1.75</td></tr>",
-                "<tr><th>TOTAL</th><td>10 PUNTOS</td><td>5 PUNTOS</td><td>10 PUNTOS</td><td>5 PUNTOS</td></tr>",
-                "</table>"
+                {
+                    "tipo": "tabla",
+                    "visible_si": {
+                        "variable": "horas_practicas",
+                        "es_cero": false
+                    },
+                    "filas": [
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "INDICADORES",
+                                    "estilo": "encabezado",
+                                    "filas_combinadas": 2
+                                },
+                                {
+                                    "texto": "PRIMER PARCIAL",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "texto": "SEGUNDO PARCIAL",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "(PUNTOS)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "PONDERACIÓN",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "(PUNTOS)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "PONDERACIÓN",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Aprendizaje en contacto con el docente",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "2.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.25"
+                                },
+                                {
+                                    "texto": "2.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.25"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Aprendizaje práctico-experimental",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "2.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.0"
+                                },
+                                {
+                                    "texto": "2.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.0"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Aprendizaje autónomo",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "2.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.0"
+                                },
+                                {
+                                    "texto": "2.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.0"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Evaluación parcial de los aprendizajes",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "TOTAL",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "10 PUNTOS"
+                                },
+                                {
+                                    "texto": "5 PUNTOS"
+                                },
+                                {
+                                    "texto": "10 PUNTOS"
+                                },
+                                {
+                                    "texto": "5 PUNTOS"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "tipo": "tabla",
+                    "visible_si": {
+                        "variable": "horas_practicas",
+                        "es_cero": true
+                    },
+                    "filas": [
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "INDICADORES",
+                                    "estilo": "encabezado",
+                                    "filas_combinadas": 2
+                                },
+                                {
+                                    "texto": "PRIMER PARCIAL",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                },
+                                {
+                                    "texto": "SEGUNDO PARCIAL",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 2
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "(PUNTOS)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "PONDERACIÓN",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "(PUNTOS)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "PONDERACIÓN",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Aprendizaje en contacto con el docente",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Aprendizaje autónomo",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "3.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.5"
+                                },
+                                {
+                                    "texto": "3.0 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.5"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Evaluación parcial de los aprendizajes",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                },
+                                {
+                                    "texto": "3.5 PUNTOS"
+                                },
+                                {
+                                    "texto": "1.75"
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "TOTAL",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "10 PUNTOS"
+                                },
+                                {
+                                    "texto": "5 PUNTOS"
+                                },
+                                {
+                                    "texto": "10 PUNTOS"
+                                },
+                                {
+                                    "texto": "5 PUNTOS"
+                                }
+                            ]
+                        }
+                    ]
+                }
             ]
         },
         "bibliografia": {
             "titulo": "Bibliografía",
             "campos": {
                 "libros": {
+                    "tipo": "lista",
                     "titulo": "libro",
-                    "filas": "1-40",
-                    "error": "La bibliografía admite de 1 a 40 libros.",
-                    "columnas": {
+                    "minimo": 1,
+                    "maximo": 40,
+                    "inicial": 1,
+                    "mensaje_error": "La bibliografía admite de 1 a 40 libros.",
+                    "campos": {
                         "autor": {
+                            "tipo": "texto",
                             "titulo": "Autor",
-                            "error": "El dato «Autor» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Autor» del libro supera los 1000 caracteres."
                         },
                         "titulo": {
+                            "tipo": "texto",
                             "titulo": "Título",
-                            "error": "El dato «Título» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Título» del libro supera los 1000 caracteres."
                         },
                         "anio": {
+                            "tipo": "texto",
                             "titulo": "Año",
-                            "error": "El dato «Año» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Año» del libro supera los 1000 caracteres."
                         },
                         "ciudad": {
+                            "tipo": "texto",
                             "titulo": "Ciudad",
-                            "error": "El dato «Ciudad» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Ciudad» del libro supera los 1000 caracteres."
                         },
                         "editorial": {
+                            "tipo": "texto",
                             "titulo": "Editorial",
-                            "error": "El dato «Editorial» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Editorial» del libro supera los 1000 caracteres."
                         },
                         "isbn": {
+                            "tipo": "texto",
                             "titulo": "ISBN",
-                            "error": "El dato «ISBN» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «ISBN» del libro supera los 1000 caracteres."
                         },
                         "codigo": {
+                            "tipo": "texto",
                             "titulo": "Código",
-                            "error": "El dato «Código» del libro supera los 1000 caracteres."
+                            "mensaje_error": "El dato «Código» del libro supera los 1000 caracteres."
                         }
                     }
                 }
@@ -471,10 +1296,69 @@
                 }
             },
             "diseño": [
-                "<table>",
-                "<tr><th>Autor</th><th>Título</th><th>Año</th><th>Ciudad</th><th>Editorial</th><th>ISBN</th><th>Código</th></tr>",
-                "<tr data-repeat='{\"value\":\"libros\"}'><td><span data-slot='{\"value\":\"autor\"}'></span></td><td><span data-slot='{\"value\":\"titulo\"}'></span></td><td><span data-slot='{\"value\":\"anio\"}'></span></td><td><span data-slot='{\"value\":\"ciudad\"}'></span></td><td><span data-slot='{\"value\":\"editorial\"}'></span></td><td><span data-slot='{\"value\":\"isbn\"}'></span></td><td><span data-slot='{\"value\":\"codigo\"}'></span></td></tr>",
-                "</table>"
+                {
+                    "tipo": "tabla",
+                    "filas": [
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Autor",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "Título",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "Año",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "Ciudad",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "Editorial",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "ISBN",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "Código",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "repetir_por": "libros",
+                            "celdas": [
+                                {
+                                    "campo": "autor"
+                                },
+                                {
+                                    "campo": "titulo"
+                                },
+                                {
+                                    "campo": "anio"
+                                },
+                                {
+                                    "campo": "ciudad"
+                                },
+                                {
+                                    "campo": "editorial"
+                                },
+                                {
+                                    "campo": "isbn"
+                                },
+                                {
+                                    "campo": "codigo"
+                                }
+                            ]
+                        }
+                    ]
+                }
             ]
         }
     },
@@ -549,7 +1433,10 @@
                     "etiqueta": "",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<div data-block=\"identificacion\" data-props=\"[]\" data-value=\"[]\"></div>"
+                        {
+                            "tipo": "tabla_definida",
+                            "tabla": "identificacion"
+                        }
                     ]
                 },
                 {
@@ -557,7 +1444,9 @@
                     "etiqueta": "Campus universitario",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -565,7 +1454,9 @@
                     "etiqueta": "Correquisitos",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -573,7 +1464,9 @@
                     "etiqueta": "Formación y experiencia académica-investigativa",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -588,7 +1481,9 @@
                     "etiqueta": "Descripción",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -603,7 +1498,9 @@
                     "etiqueta": "Objetivo general",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -611,7 +1508,9 @@
                     "etiqueta": "Objetivos específicos",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -626,7 +1525,9 @@
                     "etiqueta": "Resultados de aprendizaje",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -641,7 +1542,9 @@
                     "etiqueta": "Habilidades blandas",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -656,7 +1559,10 @@
                     "etiqueta": "Unidades",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<div data-block=\"unidades\" data-props=\"[]\" data-value=\"[]\"></div>"
+                        {
+                            "tipo": "tabla_definida",
+                            "tabla": "unidades"
+                        }
                     ]
                 }
             ]
@@ -671,7 +1577,9 @@
                     "etiqueta": "7.1 Métodos de enseñanza – aprendizaje",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -679,7 +1587,9 @@
                     "etiqueta": "7.2 Técnicas de enseñanza",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -687,7 +1597,9 @@
                     "etiqueta": "7.3 Recursos y medios didácticos",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -695,7 +1607,9 @@
                     "etiqueta": "7.4 Herramientas pedagógicas, tecnologías de aprendizaje y conocimiento e inteligencia artificial en los procesos de enseñanza-aprendizaje",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 },
                 {
@@ -703,7 +1617,9 @@
                     "etiqueta": "7.5 Ambientes o escenarios de aprendizaje",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p></p>"
+                        {
+                            "tipo": "parrafo"
+                        }
                     ]
                 }
             ]
@@ -718,7 +1634,10 @@
                     "etiqueta": "Indicadores por parcial",
                     "quien_llena": "institucional",
                     "contenido": [
-                        "<div data-block=\"evaluacion\" data-props=\"[]\" data-value=\"[]\"></div>"
+                        {
+                            "tipo": "tabla_definida",
+                            "tabla": "evaluacion"
+                        }
                     ]
                 },
                 {
@@ -726,14 +1645,111 @@
                     "etiqueta": "Escala de valoración",
                     "quien_llena": "institucional",
                     "contenido": [
-                        "<table>",
-                        "<tr><th>ESCALA CUALITATIVA</th><th>ESCALA CUANTITATIVA GRADO Y POSGRADO</th><th>EQUIVALENCIAS</th><th>VALORACIÓN DE LA ASIGNATURA</th></tr>",
-                        "<tr><td>A</td><td>Igual a 10 o mayor o igual que 9</td><td>Excelente</td><td>Aprueba</td></tr>",
-                        "<tr><td>B</td><td>Menor que 9 o mayor o igual que 8</td><td>Muy Bueno</td><td>Aprueba</td></tr>",
-                        "<tr><td>C</td><td>Menor que 8 o mayor o igual que 7</td><td>Bueno</td><td>Aprueba</td></tr>",
-                        "<tr><td>D</td><td>Menor que 7 o mayor o igual que 6</td><td>Regular</td><td>Recuperación</td></tr>",
-                        "<tr><td>E</td><td>Menos de 6</td><td>Deficiente</td><td>No aprueba</td></tr>",
-                        "</table>"
+                        {
+                            "tipo": "tabla",
+                            "filas": [
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "ESCALA CUALITATIVA",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "ESCALA CUANTITATIVA GRADO Y POSGRADO",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "EQUIVALENCIAS",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "VALORACIÓN DE LA ASIGNATURA",
+                                            "estilo": "encabezado"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "A"
+                                        },
+                                        {
+                                            "texto": "Igual a 10 o mayor o igual que 9"
+                                        },
+                                        {
+                                            "texto": "Excelente"
+                                        },
+                                        {
+                                            "texto": "Aprueba"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "B"
+                                        },
+                                        {
+                                            "texto": "Menor que 9 o mayor o igual que 8"
+                                        },
+                                        {
+                                            "texto": "Muy Bueno"
+                                        },
+                                        {
+                                            "texto": "Aprueba"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "C"
+                                        },
+                                        {
+                                            "texto": "Menor que 8 o mayor o igual que 7"
+                                        },
+                                        {
+                                            "texto": "Bueno"
+                                        },
+                                        {
+                                            "texto": "Aprueba"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "D"
+                                        },
+                                        {
+                                            "texto": "Menor que 7 o mayor o igual que 6"
+                                        },
+                                        {
+                                            "texto": "Regular"
+                                        },
+                                        {
+                                            "texto": "Recuperación"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "E"
+                                        },
+                                        {
+                                            "texto": "Menos de 6"
+                                        },
+                                        {
+                                            "texto": "Deficiente"
+                                        },
+                                        {
+                                            "texto": "No aprueba"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
                     ]
                 }
             ]
@@ -748,14 +1764,122 @@
                     "etiqueta": "Resultados de la asignatura frente a los de la carrera",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<table>",
-                        "<tr><th rowspan=\"2\">Resultados de aprendizaje de la asignatura</th><th colspan=\"3\">Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)</th><th rowspan=\"2\">Resultados de aprendizaje que aportan al perfil de egreso de la carrera</th></tr>",
-                        "<tr><th>ALTA (A)</th><th>MEDIA (M)</th><th>BAJA (B)</th></tr>",
-                        "<tr><td></td><td></td><td></td><td></td><td></td></tr>",
-                        "<tr><td></td><td></td><td></td><td></td><td></td></tr>",
-                        "<tr><td></td><td></td><td></td><td></td><td></td></tr>",
-                        "<tr><td></td><td></td><td></td><td></td><td></td></tr>",
-                        "</table>"
+                        {
+                            "tipo": "tabla",
+                            "filas": [
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Resultados de aprendizaje de la asignatura",
+                                            "estilo": "encabezado",
+                                            "filas_combinadas": 2
+                                        },
+                                        {
+                                            "texto": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)",
+                                            "estilo": "encabezado",
+                                            "columnas_combinadas": 3
+                                        },
+                                        {
+                                            "texto": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
+                                            "estilo": "encabezado",
+                                            "filas_combinadas": 2
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "ALTA (A)",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "MEDIA (M)",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "BAJA (B)",
+                                            "estilo": "encabezado"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        },
+                                        {
+                                            "texto": ""
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
                     ]
                 }
             ]
@@ -770,31 +1894,154 @@
                     "etiqueta": "Conducta y comportamiento ético",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<p>Se aplicará el código de ética y políticas de acción afirmativa de la Universidad Estatal de Bolívar, además es importante compartir los principios de respeto mutuo dentro del ambiente virtual o salón de clase, entre los que se destacan los siguientes:</p>",
-                        "<ul>",
-                        "<li><strong>Puntualidad:</strong> en las clases virtuales, considerando el plan emergente de la Universidad es necesario que exista el compromiso de asistir a las video conferencias ya que estas tendrán una duración aproximada de una hora, para lo cual es importante que el estudiante revise el material proporcionado por el profesor para poder avanzar en el aprendizaje.</li>",
-                        "<li><strong>Acceso a la Video Conferencia:</strong> Se utilizará la plataforma ZOOM los estudiantes deben tener instalada en sus computadoras o teléfonos celulares, se sugiere tener activado su video cámara mientras dure la sesión on-line de la clase, de igual manera permanecer silenciado su micrófono si no va a participar verbalmente.</li>",
-                        "<li><strong>Registro de Asistencia:</strong> Los estudiantes deben especificar su Nombre y Apellido el momento de ingresar a la conferencia on-line. De igual manera active o levante la mano del sistema para pedir la palabra.</li>",
-                        "<li><strong>Respeto:</strong> En las relaciones docente-estudiante y estudiante - estudiante será exigido en todo momento, garantizando un marco de respeto a la diversidad, de tal forma que se evidencie una convivencia armónica.</li>",
-                        "<li><strong>Trabajos de investigación:</strong> Se deberá incluir las citas y referencias de los autores consultados (de acuerdo a normativas aceptadas APA)</li>",
-                        "<li><strong>Entrega de Trabajos, Talleres y Pruebas:</strong> Deberán presentarse en las fechas y horas establecidas, caso contrario se calificará con una penalización.</li>",
-                        "<li><strong>Presentación de PAE:</strong> Las Prácticas de Aplicación y Experimentación se las desarrollará de acuerdo al formato suministrado por el profesor, y se lo entregará en las fechas establecidas.</li>",
-                        "<li><strong>Trabajo en Equipo:</strong> Reconocer y practicar el trabajo en equipo, la honestidad y la justicia en el tratamiento de la información, en el ámbito profesional y corporativo</li>",
-                        "</ul>",
-                        "<p><strong>Dentro de los estándares de comportamiento</strong> se considera lo siguiente:</p>",
-                        "<ul>",
-                        "<li>La copia de tarea o trabajo ocasiona la pérdida total del porcentaje asignado a este rubro.</li>",
-                        "<li>La copia del examen de medio término se sancionará con UNO sobre diez de calificación en este rubro</li>",
-                        "<li>Todas las ideas, comentarios, frases o trabajos de otros autores deberán llevar el crédito correspondiente</li>",
-                        "<li>Se considera inadmisible lo siguiente:",
-                        "<ul>",
-                        "<li>El plagio de frases u oraciones escritas, elementos gráficos, pruebas, ideas de trabajo de otros, publicadas o no publicadas</li>",
-                        "<li>La entrega o envío de trabajos o exámenes que no son propiedad del estudiante.</li>",
-                        "<li>La falsificación de datos.</li>",
-                        "</ul>",
-                        "</li>",
-                        "<li>Las violaciones serán analizadas por el profesor, el director de carrera y el estudiante</li>",
-                        "</ul>"
+                        {
+                            "tipo": "parrafo",
+                            "texto": "Se aplicará el código de ética y políticas de acción afirmativa de la Universidad Estatal de Bolívar, además es importante compartir los principios de respeto mutuo dentro del ambiente virtual o salón de clase, entre los que se destacan los siguientes:"
+                        },
+                        {
+                            "tipo": "lista_viñetas",
+                            "elementos": [
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Puntualidad:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " en las clases virtuales, considerando el plan emergente de la Universidad es necesario que exista el compromiso de asistir a las video conferencias ya que estas tendrán una duración aproximada de una hora, para lo cual es importante que el estudiante revise el material proporcionado por el profesor para poder avanzar en el aprendizaje."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Acceso a la Video Conferencia:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Se utilizará la plataforma ZOOM los estudiantes deben tener instalada en sus computadoras o teléfonos celulares, se sugiere tener activado su video cámara mientras dure la sesión on-line de la clase, de igual manera permanecer silenciado su micrófono si no va a participar verbalmente."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Registro de Asistencia:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Los estudiantes deben especificar su Nombre y Apellido el momento de ingresar a la conferencia on-line. De igual manera active o levante la mano del sistema para pedir la palabra."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Respeto:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " En las relaciones docente-estudiante y estudiante - estudiante será exigido en todo momento, garantizando un marco de respeto a la diversidad, de tal forma que se evidencie una convivencia armónica."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Trabajos de investigación:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Se deberá incluir las citas y referencias de los autores consultados (de acuerdo a normativas aceptadas APA)"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Entrega de Trabajos, Talleres y Pruebas:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Deberán presentarse en las fechas y horas establecidas, caso contrario se calificará con una penalización."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Presentación de PAE:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Las Prácticas de Aplicación y Experimentación se las desarrollará de acuerdo al formato suministrado por el profesor, y se lo entregará en las fechas establecidas."
+                                        }
+                                    ]
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "texto": "Trabajo en Equipo:",
+                                            "negrita": true
+                                        },
+                                        {
+                                            "texto": " Reconocer y practicar el trabajo en equipo, la honestidad y la justicia en el tratamiento de la información, en el ámbito profesional y corporativo"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "tipo": "parrafo",
+                            "contenido": [
+                                {
+                                    "texto": "Dentro de los estándares de comportamiento",
+                                    "negrita": true
+                                },
+                                {
+                                    "texto": " se considera lo siguiente:"
+                                }
+                            ]
+                        },
+                        {
+                            "tipo": "lista_viñetas",
+                            "elementos": [
+                                {
+                                    "texto": "La copia de tarea o trabajo ocasiona la pérdida total del porcentaje asignado a este rubro."
+                                },
+                                {
+                                    "texto": "La copia del examen de medio término se sancionará con UNO sobre diez de calificación en este rubro"
+                                },
+                                {
+                                    "texto": "Todas las ideas, comentarios, frases o trabajos de otros autores deberán llevar el crédito correspondiente"
+                                },
+                                {
+                                    "contenido": [
+                                        {
+                                            "tipo": "parrafo",
+                                            "texto": "Se considera inadmisible lo siguiente:"
+                                        },
+                                        {
+                                            "tipo": "lista_viñetas",
+                                            "elementos": [
+                                                {
+                                                    "texto": "El plagio de frases u oraciones escritas, elementos gráficos, pruebas, ideas de trabajo de otros, publicadas o no publicadas"
+                                                },
+                                                {
+                                                    "texto": "La entrega o envío de trabajos o exámenes que no son propiedad del estudiante."
+                                                },
+                                                {
+                                                    "texto": "La falsificación de datos."
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "texto": "Las violaciones serán analizadas por el profesor, el director de carrera y el estudiante"
+                                }
+                            ]
+                        }
                     ]
                 }
             ]
@@ -809,7 +2056,10 @@
                     "etiqueta": "Básica",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<div data-block=\"bibliografia\" data-props=\"[]\" data-value=\"[]\"></div>"
+                        {
+                            "tipo": "tabla_definida",
+                            "tabla": "bibliografia"
+                        }
                     ]
                 },
                 {
@@ -817,7 +2067,10 @@
                     "etiqueta": "Complementaria",
                     "quien_llena": "carrera",
                     "contenido": [
-                        "<div data-block=\"bibliografia\" data-props=\"[]\" data-value=\"[]\"></div>"
+                        {
+                            "tipo": "tabla_definida",
+                            "tabla": "bibliografia"
+                        }
                     ]
                 },
                 {
@@ -825,22 +2078,65 @@
                     "etiqueta": "",
                     "quien_llena": "institucional",
                     "contenido": [
-                        "<table>",
-                        "<tr><th>Bibliografía verificada por</th></tr>",
-                        "<tr>",
-                        "<td>",
-                        "<p>Firma:</p>",
-                        "<p><span data-variable=\"firma_bibliotecario\"></span></p>",
-                        "</td>",
-                        "</tr>",
-                        "<tr>",
-                        "<td>",
-                        "<p><span data-variable=\"nombre_bibliotecario\"></span></p>",
-                        "<p>Biblioteca</p>",
-                        "</td>",
-                        "</tr>",
-                        "<tr><td>Fecha de verificación: <span data-variable=\"fecha_verificacion\"></span></td></tr>",
-                        "</table>"
+                        {
+                            "tipo": "tabla",
+                            "filas": [
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Bibliografía verificada por",
+                                            "estilo": "encabezado"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Firma:"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "firma_bibliotecario"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "nombre_bibliotecario"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Biblioteca"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "texto": "Fecha de verificación: "
+                                                },
+                                                {
+                                                    "variable": "fecha_verificacion"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
                     ]
                 }
             ]
@@ -855,30 +2151,103 @@
                     "etiqueta": "Revisión y aprobación",
                     "quien_llena": "institucional",
                     "contenido": [
-                        "<table>",
-                        "<tr><th>Elaborado por</th><th>Revisado y aprobado por</th></tr>",
-                        "<tr>",
-                        "<td>",
-                        "<p>Firma:</p>",
-                        "<p><span data-variable=\"firma_docente\"></span></p>",
-                        "</td>",
-                        "<td>",
-                        "<p>Firma:</p>",
-                        "<p><span data-variable=\"firma_coordinador\"></span></p>",
-                        "</td>",
-                        "</tr>",
-                        "<tr>",
-                        "<td>",
-                        "<p><span data-variable=\"nombre_docente\"></span></p>",
-                        "<p>Docente – Investigador/a</p>",
-                        "</td>",
-                        "<td>",
-                        "<p><span data-variable=\"nombre_coordinador\"></span></p>",
-                        "<p>Coordinación de Carrera</p>",
-                        "</td>",
-                        "</tr>",
-                        "<tr><td>Fecha de entrega: <span data-variable=\"fecha_entrega\"></span></td><td>Fecha de revisión: <span data-variable=\"fecha_revision\"></span></td></tr>",
-                        "</table>"
+                        {
+                            "tipo": "tabla",
+                            "filas": [
+                                {
+                                    "celdas": [
+                                        {
+                                            "texto": "Elaborado por",
+                                            "estilo": "encabezado"
+                                        },
+                                        {
+                                            "texto": "Revisado y aprobado por",
+                                            "estilo": "encabezado"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Firma:"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "firma_docente"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Firma:"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "firma_coordinador"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "nombre_docente"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Docente – Investigador/a"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "variable": "nombre_coordinador"
+                                                },
+                                                {
+                                                    "tipo": "parrafo",
+                                                    "texto": "Coordinación de Carrera"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "celdas": [
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "texto": "Fecha de entrega: "
+                                                },
+                                                {
+                                                    "variable": "fecha_entrega"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "contenido": [
+                                                {
+                                                    "texto": "Fecha de revisión: "
+                                                },
+                                                {
+                                                    "variable": "fecha_revision"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
                     ]
                 }
             ]

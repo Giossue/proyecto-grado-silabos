@@ -6,7 +6,8 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { IDENTIFICATION_SAMPLE } from "./templatePresentation"
 import { fakeTemplateStore, goldenSample, goldenTemplate, goldenFields, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import { exportTemplateJson, teacherPreview, templateExport, type TemplateReadDeps } from "./templateReads"
-import { documentFromHtml, documentLines } from "./documentHtml"
+import { documentLines } from "./documentHtml"
+import { decodeElements } from "./templateNotation"
 import { initialValue, normalizeBlock } from "./templateRuntime"
 import { record, type PhpRecord } from "./phpValues"
 import templateGolden from "./__fixtures__/template-golden.json"
@@ -148,17 +149,28 @@ describe("GET admin/template/{template}/json", () => {
     expect(response.status).toBe(200)
     const body = JSON.parse(response.text) as Record<string, unknown>
     const wanted = JSON.parse(expected) as Record<string, unknown>
-    expect(Object.keys(body)).toEqual(["$schema", "politica_respuestas", "documento", "variables", "tablas", "secciones_obligatorias", "secciones_biblioteca", "campos_docente", "contenidos_predefinidos", "secciones"])
-    expect({ ...body, tablas: null }).toEqual({ ...templateInSpanish(wanted), tablas: null })
+    expect(Object.keys(body).filter((key) => key !== "colores" && key !== "estilos")).toEqual(["$schema", "politica_respuestas", "documento", "variables", "tablas", "secciones_obligatorias", "secciones_biblioteca", "campos_docente", "contenidos_predefinidos", "secciones"])
+    const colorNames = body.colores as Record<string, string>
+    const withoutText = (payload: Record<string, unknown>) => ({
+      ...payload,
+      colores: undefined,
+      estilos: undefined,
+      tablas: null,
+      secciones: (payload.secciones as Record<string, unknown>[]).map((section) => ({ ...section, campos: (section.campos as Record<string, unknown>[]).map((field) => ({ ...field, contenido: null })) })),
+    })
+    const documento = body.documento as { colores: Record<string, string | null> }
+    const hexColors = Object.fromEntries(Object.entries(documento.colores).map(([key, name]) => [key, name === null ? null : colorNames[name]]))
+    expect(withoutText({ ...body, documento: { ...documento, colores: hexColors } })).toEqual(withoutText(templateInSpanish(wanted)))
     const asImported = (payload: Record<string, unknown>) => new DraftRequest(prepareDraft(toRuntime(payload) as Record<string, unknown>), goldenTemplate().definition).definition()
     expect(asImported(wanted)).toEqual(asImported(body))
-    expect(asImported({ ...wanted, blocks: body.tablas })).toEqual(asImported(body))
+    expect(asImported({ ...wanted, blocks: body.tablas, colores: body.colores, estilos: body.estilos })).toEqual(asImported(body))
     const variables = Object.keys(definition.variables as Record<string, unknown>)
     const exported = body.tablas as Record<string, Record<string, unknown>>
+    const resolved = prepareDraft(toRuntime(body) as Record<string, unknown>).blocks as Record<string, unknown>
     expect(Object.keys(exported)).toEqual(Object.keys(wanted.blocks as Record<string, unknown>))
     for (const [kind, full] of Object.entries(wanted.blocks as Record<string, unknown>)) {
       expect(exported[kind]).toHaveProperty("titulo")
-      expect(defineAnyBlock(kind, toRuntime(exported[kind]), variables)).toEqual(defineBlock(kind, toRuntime(full), variables))
+      expect(defineAnyBlock(kind, resolved[kind], variables)).toEqual(defineBlock(kind, toRuntime(full), variables))
     }
   })
 
@@ -175,42 +187,38 @@ describe("tablas vacías en el JSON de la plantilla", () => {
   const block = record(definition.blocks.unidades)
   const untouched = (): PhpRecord => structuredClone(initialValue(block.value, {}))
 
-  const exportedLines = (value: unknown): string[] => {
+  const exportedElement = (value: unknown): PhpRecord => {
     const template = goldenTemplate()
     const field = template.sections[0]!.blocks[0]!.fields[0]!
     field.content = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: [], value } }] }
-    const json = templateExport(apiRequest("/api/v1/admin/template/x/json", { cookie }), template, definition) as unknown as { secciones: { campos: { contenido: string[] }[] }[] }
-    return json.secciones[0]!.campos[0]!.contenido
+    const json = templateExport(apiRequest("/api/v1/admin/template/x/json", { cookie }), template, definition) as unknown as { secciones: { campos: { contenido: PhpRecord[] }[] }[] }
+    return json.secciones[0]!.campos[0]!.contenido[0]!
   }
 
-  const reimported = (lines: string[]): unknown => {
-    const [node] = documentFromHtml(lines).content as PhpRecord[]
-    return normalizeBlock("unidades", block, node!.attrs)
-  }
+  const reimported = (element: PhpRecord): unknown => normalizeBlock("unidades", block, decodeElements([JSON.parse(JSON.stringify(element))], "contenido")[0]!.attrs)
 
   const original = (value: unknown): unknown => normalizeBlock("unidades", block, { kind: "unidades", props: [], value })
 
   it("no escribe las celdas vacías cuando al importarlo quedan las mismas", () => {
-    const lines = exportedLines(untouched())
-    expect(lines.join("")).toContain('data-value="[]"')
-    expect(lines.join("")).not.toContain("&quot;")
-    expect(reimported(lines)).toEqual(original(untouched()))
+    const element = exportedElement(untouched())
+    expect(element).toEqual({ tipo: "tabla_definida", tabla: "unidades" })
+    expect(reimported(element)).toEqual(original(untouched()))
   })
 
   it("conserva lo que alguna celda tenga escrito", () => {
     const value = untouched()
     ;(value.unidades as PhpRecord[])[0]!.nombre = "Unidad de prueba"
-    const lines = exportedLines(value)
-    expect(lines.join("")).toContain("Unidad de prueba")
-    expect(reimported(lines)).toEqual(original(value))
+    const element = exportedElement(value)
+    expect(JSON.stringify(element.datos)).toContain("Unidad de prueba")
+    expect(reimported(element)).toEqual(original(value))
   })
 
   it("conserva las filas aunque estén vacías si no son las que tiene al empezar", () => {
     const value = untouched()
     ;(value.unidades as PhpRecord[]).push(structuredClone((value.unidades as PhpRecord[])[0]!))
-    const lines = exportedLines(value)
-    expect(lines.join("")).toContain("&quot;")
-    expect(reimported(lines)).toEqual(original(value))
+    const element = exportedElement(value)
+    expect((element.datos as PhpRecord).unidades).toHaveLength((value.unidades as PhpRecord[]).length)
+    expect(reimported(element)).toEqual(original(value))
   })
 })
 

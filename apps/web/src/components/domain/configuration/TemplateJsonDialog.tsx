@@ -16,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useOpened } from "@/composables/useModelOpen"
 import { downloadJson } from "@/lib/downloadJson"
+import { readableJson } from "@/lib/readableJson"
 import { templateJsonQuery } from "@/queries/template"
 
 type TemplateJsonDialogProps = {
@@ -51,7 +52,7 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
     queryClient
       .fetchQuery(templateJsonQuery(templateId))
       .then((json) => {
-        if (current) setText(JSON.stringify(json, null, 2))
+        if (current) setText(readableJson(json))
       })
       .catch((reason: unknown) => {
         if (current) setFailure(reason instanceof ApiError ? reason.message : "No se pudo leer la plantilla")

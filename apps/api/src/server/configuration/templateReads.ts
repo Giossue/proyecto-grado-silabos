@@ -7,8 +7,8 @@ import { requestRoot } from "../http/request"
 import { apiJson, validationError } from "../http/responses"
 import { canonicalJson } from "../documents/canonicalJson"
 import { list, phpCount, phpShape, record, type PhpRecord } from "./phpValues"
-import { documentLines } from "./documentHtml"
-import { exportedBlock } from "./templateDraft"
+import { encodeElements, notationNames } from "./templateNotation"
+import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 import { fieldConditions, fieldLimits, limitAllowed, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
@@ -123,12 +123,19 @@ function withoutUntouchedTables(node: unknown, definition: TemplateDefinition): 
 export function templateExport(request: Request, template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord {
   const conditions = fieldConditions(definition)
   const limits = fieldLimits(definition)
-  const variables = Object.keys(definition.variables)
-  const blocks = Object.fromEntries(Object.entries(definition.blocks).map(([kind, block]) => [kind, exportedBlock(kind, record(block), variables)]))
+  const contents = new Map(
+    template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => [field, record(withoutUntouchedTables(field.content, definition))] as const))),
+  )
+  const style = record(definition.document)
+  const layouts = Object.values(definition.blocks).map((block) => ({ content: record(block).layout }))
+  const names = notationNames([...contents.values(), ...layouts], Object.values(record(style.colors)))
+  const blocks = Object.fromEntries(Object.entries(definition.blocks).map(([kind, block]) => [kind, notationBlock(record(block), names)]))
   return templateInSpanish({
     $schema: schemaUrl(request),
     ...(definition.response_policy === "protected" ? { response_policy: "protected" } : {}),
-    document: definition.document,
+    ...(Object.keys(names.colors).length > 0 ? { colores: names.colors } : {}),
+    ...(Object.keys(names.styles).length > 0 ? { estilos: names.styles } : {}),
+    document: { ...style, colors: Object.fromEntries(Object.entries(record(style.colors)).map(([key, value]) => [key, names.color(value)])) },
     variables: definition.variables,
     blocks,
     required_sections: definition.required_sections,
@@ -144,7 +151,7 @@ export function templateExport(request: Request, template: SyllabusTemplate, def
           key: field.key,
           label: field.label,
           quien_llena: field.responsible,
-          content: documentLines(withoutUntouchedTables(field.content, definition)),
+          content: encodeElements(list(contents.get(field)?.content ?? []), names),
           ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
           ...(field.key in limits && limitAllowed(field.responsible) ? { max_length: limits[field.key] } : {}),
         })),

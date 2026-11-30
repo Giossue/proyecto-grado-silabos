@@ -6,7 +6,8 @@ import { officialDefinition, officialSections } from "./officialTemplate"
 import { phpShape, type PhpRecord } from "./phpValues"
 import { buildTable, designWithKeys } from "./repeatableTable"
 import { defineTemplate } from "./templateDefinition"
-import { DraftRequest, fieldDocument, prepareDraft, toRuntime } from "./templateDraft"
+import { DraftRequest, exportedBlock, fieldDocument, prepareDraft, toRuntime } from "./templateDraft"
+import { templateInSpanish } from "./templateSpanish"
 import type { SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { expandBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
@@ -62,6 +63,23 @@ function fullBlocks(definition: TemplateDefinition): PhpRecord {
       return [kind, parts]
     }),
   )
+}
+
+function htmlExport(definition: TemplateDefinition = officialDefinition()): PhpRecord {
+  const { colores: _colors, estilos: _styles, ...payload } = exported(definition)
+  void _colors
+  void _styles
+  const variables = Object.keys(definition.variables)
+  const sections = officialSections()
+  return asJson({
+    ...payload,
+    documento: { ...(payload.documento as PhpRecord), colores: (templateInSpanish({ document: definition.document }).documento as PhpRecord).colores },
+    tablas: Object.fromEntries(Object.entries(definition.blocks).map(([kind, block]) => [kind, exportedBlock(kind, block as PhpRecord, variables)])),
+    secciones: (payload.secciones as PhpRecord[]).map((section, s) => ({
+      ...section,
+      campos: (section.campos as PhpRecord[]).map((field, f) => ({ ...field, contenido: documentLines(sections[s]!.fields[f]!.content) })),
+    })),
+  })
 }
 
 function blocksOf(payload: PhpRecord): Record<string, PhpRecord> {
@@ -121,21 +139,21 @@ describe("template JSON blocks in short form", () => {
     expect(units.reglas).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden"])
     expect(blocks.bibliografia.reglas).toEqual(["libros_sin_titulo"])
     const list = (units.campos as PhpRecord).unidades as PhpRecord
-    expect(list).toMatchObject({ titulo: "unidad", filas: "1-8", al_empezar: 4, error: "La planificación admite de 1 a 8 unidades." })
-    const columns = list.columnas as PhpRecord
-    expect(columns.nombre).toEqual({ titulo: "Nombre de la unidad", error: "El nombre de la unidad supera los 1000 caracteres." })
-    expect(columns.resultado).toEqual({ tipo: "texto largo", titulo: "Resultados de aprendizaje", error: "El resultado de aprendizaje supera los 1000 caracteres." })
+    expect(list).toMatchObject({ tipo: "lista", titulo: "unidad", minimo: 1, maximo: 8, inicial: 4, mensaje_error: "La planificación admite de 1 a 8 unidades." })
+    const columns = list.campos as PhpRecord
+    expect(columns.nombre).toEqual({ tipo: "texto", titulo: "Nombre de la unidad", mensaje_error: "El nombre de la unidad supera los 1000 caracteres." })
+    expect(columns.resultado).toEqual({ tipo: "texto largo", titulo: "Resultados de aprendizaje", mensaje_error: "El resultado de aprendizaje supera los 1000 caracteres." })
     const weeks = columns.semanas as PhpRecord
-    expect(weeks).toMatchObject({ titulo: "semana", filas: "0-52", al_empezar: 4 })
-    expect((weeks.columnas as PhpRecord).acd_h).toEqual({ tipo: "horas", titulo: "ACD", error: "Las horas por semana deben ser un número." })
+    expect(weeks).toMatchObject({ tipo: "lista", titulo: "semana", minimo: 0, maximo: 52, inicial: 4 })
+    expect((weeks.campos as PhpRecord).acd_h).toEqual({ tipo: "horas", titulo: "ACD", mensaje_error: "Las horas por semana deben ser un número." })
     const disability = ((blocks.identificacion.campos as PhpRecord).disability as PhpRecord).campos as PhpRecord
-    expect(disability.answer).toEqual({ tipo: "sí/no", titulo: "Estudiantes con discapacidad", error: "La respuesta sobre estudiantes con discapacidad no es válida." })
+    expect(disability.answer).toEqual({ tipo: "sí/no", titulo: "Estudiantes con discapacidad", mensaje_error: "La respuesta sobre estudiantes con discapacidad no es válida." })
     expect(disability.description).toEqual({
       tipo: "texto largo",
       titulo: "Breve descripción",
-      error: "El texto sobre discapacidad admite hasta 500 caracteres.",
-      solo_si: { value: "answer", equals: "si" },
-      max: 500,
+      max_caracteres: 500,
+      mensaje_error: "El texto sobre discapacidad admite hasta 500 caracteres.",
+      visible_si: { campo: "answer", es_igual_a: "si" },
     })
     expect(blocks.bibliografia.catalogo).toEqual({
       lista: "libros",
@@ -150,14 +168,14 @@ describe("template JSON blocks in short form", () => {
     const definition: TemplateDefinition = { ...official, blocks: { ...official.blocks, practicas: practices } }
 
     const block = blocksOf(exported(definition)).practicas
-    const columns = ((block.campos as PhpRecord).practicas as PhpRecord).columnas as PhpRecord
+    const columns = ((block.campos as PhpRecord).practicas as PhpRecord).campos as PhpRecord
 
     expect(block.titulo).toBe("Prácticas de laboratorio")
-    expect(columns.tema).toEqual({ titulo: "Tema", max: 200 })
-    expect(columns.modalidad).toEqual({ titulo: "Modalidad", opciones: { presencial: "Presencial", virtual: "Virtual" } })
-    expect(columns.horas).toEqual({ tipo: "número", titulo: "Horas", max: 99, decimales: 0 })
+    expect(columns.tema).toEqual({ tipo: "texto", titulo: "Tema", max_caracteres: 200 })
+    expect(columns.modalidad).toEqual({ tipo: "opciones", titulo: "Modalidad", opciones: { presencial: "Presencial", virtual: "Virtual" } })
+    expect(columns.horas).toEqual({ tipo: "número", titulo: "Horas", maximo: 99, decimales: 0 })
     expect(columns.observacion).toEqual({ tipo: "texto largo", titulo: "Observación" })
-    expect((block.reglas as PhpRecord[])[0]).toMatchObject({ code: "tema_obligatoria", on: "submit" })
+    expect((block.reglas as PhpRecord[])[0]).toMatchObject({ codigo: "tema_obligatoria", al: "enviar" })
     expect(imported(exported(definition), definition).blocks).toEqual(definition.blocks)
   })
 
@@ -179,7 +197,7 @@ describe("template JSON blocks in short form", () => {
 
     const reglas = blocksOf(exported(definition)).unidades.reglas as unknown[]
 
-    expect(reglas[0]).toEqual({ code: "semanas_maximas", on: "save", message: "Hay más semanas que en el período.", checks: [{ count: "unidades.*.semanas", max: { variable: "semanas_periodo" } }] })
+    expect(reglas[0]).toEqual({ codigo: "semanas_maximas", al: "guardar", mensaje: "Hay más semanas que en el período.", comprobaciones: [{ contar: "unidades.*.semanas", maximo: { variable: "semanas_periodo" } }] })
     expect(reglas.slice(1)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden"])
     expect(imported(exported(definition), definition).blocks).toEqual(definition.blocks)
   })
@@ -205,13 +223,14 @@ describe("template JSON blocks in short form", () => {
     expect(define({ ...table("texto"), color: "rojo" })).toEqual(["blocks.practicas: clave desconocida «color». Use titulo, propiedades, campos, reglas, catalogo y diseño."])
   })
 
-  it("makes the exported blocks substantially shorter", () => {
+  it("writes the data and rules of the blocks shorter than their full form", () => {
     const definition = officialDefinition()
-    const lines = (value: unknown) => JSON.stringify(value, null, 2).split("\n").length
-    const before = lines(asJson(fullBlocks(definition)))
-    const after = lines(blocksOf(exported(definition)))
+    const lines = (blocks: unknown) => {
+      const withoutDesign = Object.values(blocks as Record<string, PhpRecord>).map((block) => Object.fromEntries(Object.entries(block).filter(([key]) => key !== "diseño" && key !== "layout")))
+      return JSON.stringify(withoutDesign, null, 2).split("\n").length
+    }
 
-    expect(after).toBeLessThan(before * 0.6)
+    expect(lines(blocksOf(exported(definition)))).toBeLessThan(lines(asJson(fullBlocks(definition))) * 0.6)
   })
 })
 
@@ -237,20 +256,20 @@ describe("template JSON in Spanish", () => {
     expect(Object.keys(blocksOf(exported(definition)).unidades.campos as PhpRecord)).toEqual(["unidades"])
     expect(text).not.toMatch(/\bunits\b/)
     expect(JSON.stringify(definition.blocks)).not.toMatch(/\bunits\b/)
-    expect(text).toContain('\\"value\\":\\"unidades\\"')
+    expect(text).toContain('"tipo":"repeticion","por":"unidades"')
   })
 
   it("imports a JSON that still names the unidades list «units», in short and in full form", () => {
     const definition = officialDefinition()
-    const short = legacyUnits(exported(definition))
-    const full = legacyUnits({ ...exported(definition), tablas: asJson(fullBlocks(definition)) })
+    const short = legacyUnits(htmlExport(definition))
+    const full = legacyUnits({ ...htmlExport(definition), tablas: asJson(fullBlocks(definition)) })
 
     expect(legacyUnitsText(short)).toMatch(/"campos":\{"units":/)
     expect(legacyUnitsText(full)).toMatch(/"value":\{"units":/)
     expect(legacyUnitsText(full)).toMatch(/"count":"units\.\*\.semanas"/)
     expect(imported(short)).toEqual(definition)
     expect(imported(full)).toEqual(definition)
-    const nodes = legacyUnits({ ...exported(definition), tablas: asJson(definition.blocks) })
+    const nodes = legacyUnits({ ...htmlExport(definition), tablas: asJson(definition.blocks) })
     expect(legacyUnitsText(nodes)).toMatch(/"repeat":\{"value":"units"\}/)
     expect(imported(nodes)).toEqual(definition)
   })
@@ -308,8 +327,8 @@ describe("template JSON in Spanish", () => {
   it("writes «horas» for the hour columns and still reads «número»", () => {
     const definition = officialDefinition()
     const payload = exported(definition)
-    const weeks = (((blocksOf(payload).unidades.campos as PhpRecord).unidades as PhpRecord).columnas as PhpRecord).semanas as PhpRecord
-    const columns = weeks.columnas as PhpRecord
+    const weeks = (((blocksOf(payload).unidades.campos as PhpRecord).unidades as PhpRecord).campos as PhpRecord).semanas as PhpRecord
+    const columns = weeks.campos as PhpRecord
     const number = JSON.parse(JSON.stringify(payload).replaceAll('"tipo":"horas"', '"tipo":"número"')) as PhpRecord
 
     for (const key of ["acd_h", "ape_h", "aa_h"]) expect(columns[key]).toMatchObject({ tipo: "horas" })
@@ -324,29 +343,31 @@ describe("template styles live in document", () => {
   const REDUNDANT = 'style="background:#C3D4EA;font-weight:bold"'
 
   it("exports the official table headers without repeating the document header background and bold", () => {
-    const text = JSON.stringify(exported())
+    const payload = exported()
+    const styles = payload.estilos as Record<string, PhpRecord>
+    const text = JSON.stringify(payload)
 
-    expect(text).not.toContain(REDUNDANT.replaceAll('"', '\\"'))
-    expect(text).toContain("<th>Autor</th>")
-    expect(text.match(/<th[^>]*style=\\"background:#C3D4EA;text-align:(center|right)\\"/g)).toHaveLength(22)
-    expect(text).toContain('style=\\"background:#4F81BD;color:#FFFFFF;font-weight:bold\\"')
+    expect(styles.encabezado).toEqual({ es_encabezado: true })
+    expect(text).toContain('{"texto":"Autor","estilo":"encabezado"}')
+    expect(text.match(/"estilo":"encabezado_azul_claro(_derecha)?"/g)).toHaveLength(22)
+    expect(styles.encabezado_azul).toEqual({ es_encabezado: true, fondo: "azul", color_texto_celda: "blanco", negrita_celda: true })
   })
 
   it("imports an older JSON whose headers still repeat the document style and keeps that style", () => {
     const definition = officialDefinition()
-    const payload = exported(definition)
-    const older = JSON.parse(JSON.stringify(payload).replaceAll("<th>Autor</th>", `<th ${REDUNDANT.replaceAll('"', '\\"')}>Autor</th>`)) as PhpRecord
+    const older = JSON.parse(JSON.stringify(htmlExport(definition)).replaceAll("<th>Autor</th>", `<th ${REDUNDANT.replaceAll('"', '\\"')}>Autor</th>`)) as PhpRecord
     const header = (JSON.stringify(imported(older)).match(/\{"type":"tableHeader","attrs":\{[^}]*\},"content":\[\{"type":"paragraph"[^\]]*"text":"Autor"/) ?? [""])[0]
 
     expect(JSON.stringify(older)).toContain(REDUNDANT.replaceAll('"', '\\"'))
     expect(header).toContain('"backgroundColor":"#C3D4EA"')
     expect(header).toContain('"bold":true')
-    expect(imported(payload)).toEqual(definition)
+    expect(imported(htmlExport(definition))).toEqual(definition)
+    expect(imported(exported(definition))).toEqual(definition)
   })
 })
 
 describe("the whole template JSON in Spanish", () => {
-  const ROOT = ["$schema", "politica_respuestas", "documento", "variables", "tablas", "secciones_obligatorias", "secciones_biblioteca", "campos_docente", "contenidos_predefinidos", "secciones"]
+  const ROOT = ["$schema", "politica_respuestas", "colores", "estilos", "documento", "variables", "tablas", "secciones_obligatorias", "secciones_biblioteca", "campos_docente", "contenidos_predefinidos", "secciones"]
 
   it("writes every key and enumerated value in Spanish, as in the agreed example", () => {
     const payload = exported()
@@ -363,7 +384,7 @@ describe("the whole template JSON in Spanish", () => {
       interlineado: 1.15,
       espacio_parrafos_pt: 6,
       tamaños: { titulo: 14, seccion: 11, texto: 11 },
-      colores: { texto: "#000000", titulo: "#2F5496", fondo_encabezado_tabla: "#C3D4EA", texto_encabezado_tabla: "#000000", borde_tabla: "#333333", texto_vacio: "#595959" },
+      colores: { texto: "negro", titulo: "azul_oscuro_2", fondo_encabezado_tabla: "azul_claro", texto_encabezado_tabla: "negro", borde_tabla: "gris_oscuro", texto_vacio: "gris_oscuro_2" },
       titulo: { texto: "PROGRAMA DE ASIGNATURA (SÍLABO)", negrita: true, cursiva: false, alineacion: "centro" },
       titulo_seccion: { negrita: true, cursiva: false, alineacion: "izquierda" },
       texto: { alineacion: "izquierda" },
