@@ -38,7 +38,7 @@ export interface LibraryDecisionTx extends SignatureTx {
 export type LibraryDecisionDeps = {
   bridge: BridgeDeps
   store: Pick<ReviewDetailStore, "revision" | "syllabus" | "userName">
-  settings: () => SignatureSettings & { requireHolderMatch: boolean }
+  settings: () => SignatureSettings
   verify?: Verifier
   now: () => number
   transaction<T>(work: (tx: LibraryDecisionTx) => Promise<T>): Promise<T>

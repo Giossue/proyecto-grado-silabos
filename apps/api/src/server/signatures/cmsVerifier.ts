@@ -12,21 +12,12 @@ export type SignatureSettings = { trustedBundle: string | null; production: bool
 
 type Env = Record<string, string | undefined>
 
-function envFlag(raw: string | undefined, fallback: boolean): boolean {
-  if (raw === undefined) return fallback
-  const value = raw.toLowerCase()
-  if (value === "true" || value === "(true)") return true
-  if (["false", "(false)", "empty", "(empty)", "null", "(null)", "", "0"].includes(value)) return false
-  return true
-}
-
-export function signatureSettings(env: Env = process.env): SignatureSettings & { requireHolderMatch: boolean } {
+export function signatureSettings(env: Env = process.env): SignatureSettings {
   const bundle = env.SIGNATURE_TRUSTED_CA_BUNDLE
   return {
     trustedBundle: bundle === undefined || bundle === "" ? null : bundle,
     production: (env.APP_ENV ?? "production") === "production",
     now: () => Date.now() / 1000,
-    requireHolderMatch: envFlag(env.SIGNATURE_REQUIRE_HOLDER_MATCH, true),
   }
 }
 
