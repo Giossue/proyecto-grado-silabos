@@ -131,7 +131,7 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
             <FileUp data-icon="inline-start" aria-hidden="true" />
             Cargar archivo
           </Button>
-          <Input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Archivo JSON de la plantilla" onChange={(event) => void readFile(event)} />
+          <Input ref={fileInput} type="file" accept="application/json,.json" className="hidden" tabIndex={-1} aria-label="Archivo JSON de la plantilla" onChange={(event) => void readFile(event)} />
           {loading ? (
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Spinner />

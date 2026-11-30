@@ -97,6 +97,12 @@ describe("TemplateJsonDialog", () => {
     expect(onImported).toHaveBeenCalledTimes(1)
   })
 
+  it("el campo oculto de archivo no ocupa espacio, para que la ventana no tenga barra horizontal", async () => {
+    await mountDialog()
+    const input = document.body.querySelector('input[type="file"]')!
+    expect(input).toHaveClass("hidden")
+  })
+
   it("bloquea la edición con un proceso abierto", async () => {
     await mountDialog(true)
     expect(area().disabled).toBe(true)
