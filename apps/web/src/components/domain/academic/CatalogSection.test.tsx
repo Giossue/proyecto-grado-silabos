@@ -5,7 +5,6 @@ import { flush, renderWithProviders } from "@/test/render"
 import type { AcademicStructureProps } from "@/types/academic"
 
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn(), setAcademicRecordStatus: vi.fn(), deleteAcademicRecord: vi.fn() }))
-vi.mock("@/api/libraryCatalog", () => ({ getCatalogLibraries: vi.fn().mockResolvedValue([]) }))
 
 const catalogs = {
   faculties: [

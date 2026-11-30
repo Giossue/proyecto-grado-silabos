@@ -25,3 +25,14 @@ describe("governanceWriteTx career creation", () => {
     expect(statements[0].text).not.toContain("numero_ciclos")
   })
 })
+
+describe("governanceWriteTx faculty creation", () => {
+  it("creates the faculty without writing the unused Koha libraries column", async () => {
+    const { db, statements } = recordingDatabase()
+    await governanceWriteTx(db, () => undefined, 0).createFaculty({ name: "Facultad de Salud" })
+    expect(statements).toHaveLength(1)
+    expect(statements[0].text).toContain("insert into facultades")
+    expect(statements[0].text).not.toContain("bibliotecas_koha_facultad")
+    expect(statements[0].values).toContain("Facultad de Salud")
+  })
+})

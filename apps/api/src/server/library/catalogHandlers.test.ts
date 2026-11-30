@@ -6,7 +6,7 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { createRateLimiter, type RateLimiter } from "../http/throttle"
 import { KohaTransportError, type CatalogSettings, type KohaFetch, type KohaResponse } from "./catalog"
-import { catalogLibraries, searchCatalog, type CatalogDeps } from "./catalogHandlers"
+import { searchCatalog, type CatalogDeps } from "./catalogHandlers"
 
 const SESSION_ID = golden.sessionId
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
@@ -19,14 +19,25 @@ let settings: CatalogSettings
 let sent: { url: URL; accept?: string }[]
 let respond: (url: URL) => KohaResponse | Promise<KohaResponse>
 let limiter: RateLimiter
-let facultyLibraries: string[]
+
+const LIBRARIES = [
+  { library_id: "BHTM", name: "SAN MIGUEL" },
+  { library_id: "BFCCA", name: "LAGUACOTO" },
+  { library_id: "BGEN", name: "MATRIZ" },
+]
+const isNames = (url: URL) => url.pathname === "/api/v1/public/libraries"
+const copy = (subfields: Record<string, string>) =>
+  `<datafield tag="952" ind1=" " ind2=" ">${Object.entries(subfields).map(([code, value]) => `<subfield code="${code}">${value}</subfield>`).join("")}</datafield>`
+const withCopies = (...copies: Record<string, string>[]) =>
+  RECORD.replace(/<datafield tag="952"[\s\S]*?<\/datafield>/, "").replace("</record>", `${copies.map(copy).join("")}</record>`)
 
 const ok = (body: string | object, status = 200): KohaResponse => ({ status, body: Buffer.from(typeof body === "string" ? body : JSON.stringify(body)) })
 
-function fakeKoha({ failing = null, total = 2, itemType = "BK", record = RECORD }: { failing?: string | null; total?: number; itemType?: string; record?: string } = {}) {
+function fakeKoha({ failing = null, total = 2, itemType = "BK", record = RECORD, names = () => ok(LIBRARIES) }: { failing?: string | null; total?: number; itemType?: string; record?: string; names?: () => KohaResponse } = {}) {
   const rss = RSS.replace("<opensearch:totalResults>2<", `<opensearch:totalResults>${total}<`)
   const marc = record.replace('<subfield code="c">BK</subfield>', `<subfield code="c">${itemType}</subfield>`)
   respond = (url) => {
+    if (isNames(url)) return names()
     if (url.pathname.endsWith("opac-search.pl")) return ok(rss)
     return failing !== null && url.searchParams.get("bib") === failing ? ok("error", 500) : ok(marc)
   }
@@ -44,7 +55,6 @@ function deps(): CatalogDeps {
     limiter,
     settings: async () => settings,
     fetch,
-    facultyLibraries: async (careerId) => (careerId === "c-1" ? facultyLibraries : []),
   }
 }
 
@@ -57,12 +67,6 @@ async function search(query: Record<string, string | number>) {
   const response = await searchCatalog(apiRequest(`/api/v1/teacher/library-catalog/search?${params}`, { cookie }), deps())
   const text = await response.text()
   return { status: response.status, text, json: JSON.parse(text) as Record<string, unknown>, headers: response.headers }
-}
-
-async function libraries() {
-  const response = await catalogLibraries(apiRequest("/api/v1/admin/library-catalog/libraries", { cookie }), deps())
-  const text = await response.text()
-  return { status: response.status, text, json: JSON.parse(text) as Record<string, unknown> }
 }
 
 const searchQueries = () => sent.filter((request) => request.url.pathname.endsWith("opac-search.pl")).map((request) => request.url.searchParams.get("q"))
@@ -78,7 +82,6 @@ beforeEach(() => {
   sent = []
   respond = () => ok("")
   limiter = createRateLimiter()
-  facultyLibraries = []
 })
 
 describe("GET /api/v1/teacher/library-catalog/search", () => {
@@ -98,6 +101,7 @@ describe("GET /api/v1/teacher/library-catalog/search", () => {
         call_number: "658.404 S2411p",
         format: "Libro físico",
         kind: "Libro",
+        locations: ["SAN MIGUEL"],
       },
     ])
     expect(searchQueries()).toEqual(["isbn:9789563431063"])
@@ -223,62 +227,44 @@ describe("GET /api/v1/teacher/library-catalog/search", () => {
     expect(first).toMatchObject({ kind: "Tesis", format: "Tesis física" })
   })
 
-  it("searches only the libraries of the teacher's faculty, and all of them when it has none", async () => {
+  const books = async () => (await search({ field: "any", q: "inversión" })).json.data as { call_number: string; locations: string[] }[]
+  const nameRequests = () => sent.filter((request) => isNames(request.url))
+
+  it("searches the whole catalog, without any library filter", async () => {
     fakeKoha()
-    facultyLibraries = ["BGEN", "BHTM"]
     await search({ field: "any", q: "inversión" })
-    facultyLibraries = []
-    await search({ field: "any", q: "inversión" })
-    expect(searchQueries()).toEqual(["kw,rtrn:inversión AND (branch:BGEN OR branch:BHTM)", "kw,rtrn:inversión"])
+    expect(searchQueries()).toEqual(["kw,rtrn:inversión"])
   })
 
-  it("takes the call number from the copy in the faculty library", async () => {
-    fakeKoha({
-      record: RECORD.replace(
-        "</record>",
-        '<datafield tag="952" ind1=" " ind2=" "><subfield code="a">BGEN</subfield><subfield code="b">BGEN</subfield><subfield code="o">MATRIZ 123</subfield></datafield></record>',
-      ),
-    })
-    const callNumber = async () => ((await search({ field: "any", q: "inversión" })).json.data as { call_number: string }[])[0].call_number
-    expect(await callNumber()).toBe("658.404 S2411p")
-    facultyLibraries = ["BGEN"]
-    expect(await callNumber()).toBe("MATRIZ 123")
-    facultyLibraries = ["BFCCA"]
-    expect(await callNumber()).toBe("658.404 S2411p")
-  })
-})
-
-describe("GET /api/v1/admin/library-catalog/libraries", () => {
-  beforeEach(() => as("administrador"))
-
-  it("lists the libraries Koha publishes, sorted by name, without invalid codes", async () => {
-    respond = () =>
-      ok([
-        { library_id: "BHTM", name: "SAN MIGUEL" },
-        { library_id: "BFCCA", name: "LAGUACOTO" },
-        { library_id: "BGEN", name: "MATRIZ" },
-        { library_id: "MAL CODIGO!", name: "Se ignora" },
-      ])
-    expect(await libraries()).toMatchObject({
-      status: 200,
-      text: '{"data":[{"id":"BFCCA","name":"LAGUACOTO"},{"id":"BGEN","name":"MATRIZ"},{"id":"BHTM","name":"SAN MIGUEL"}]}',
-    })
-    expect(sent.map((request) => [request.url.href, request.accept])).toEqual([["http://koha.test/api/v1/public/libraries", "application/json"]])
+  it("says which libraries hold each book, by the holding library or else the home one, without repeats", async () => {
+    fakeKoha({ record: withCopies({ a: "BHTM", b: "BGEN" }, { a: "BFCCA" }, { a: "BHTM", b: "BGEN" }, { b: "BNUEVA" }, { o: "sin biblioteca" }) })
+    const found = await books()
+    expect(found).toHaveLength(2)
+    expect(found.map((book) => book.locations)).toEqual([
+      ["MATRIZ", "LAGUACOTO", "BNUEVA"],
+      ["MATRIZ", "LAGUACOTO", "BNUEVA"],
+    ])
+    expect(nameRequests().map((request) => [request.url.href, request.accept])).toEqual([["http://koha.test/api/v1/public/libraries", "application/json"]])
   })
 
-  it("is only for administration and reports an unavailable or disabled Koha", async () => {
-    respond = () => ok("error", 500)
-    as("docente")
-    expect(await libraries()).toMatchObject({ status: 403, text: FORBIDDEN })
-    as("administrador")
-    expect(await libraries()).toMatchObject({ status: 503, json: { code: "catalog_unavailable" } })
-    settings = { ...settings, driver: "disabled" }
-    expect((await libraries()).status).toBe(503)
+  it("shows the library codes when Koha cannot give the names", async () => {
+    fakeKoha({ record: withCopies({ a: "BHTM", b: "BGEN" }, { a: "BFCCA" }), names: () => ok("error", 500) })
+    const result = await search({ field: "any", q: "inversión" })
+    expect(result.status).toBe(200)
+    expect((result.json.data as { locations: string[] }[])[0].locations).toEqual(["BGEN", "BFCCA"])
+    expect(nameRequests()).toHaveLength(1)
   })
 
-  it("reports an oversized list as unavailable", async () => {
-    settings = { ...settings, responseBytes: 2048 }
-    respond = () => ok(Array.from({ length: 100 }, (_, index) => ({ library_id: `B${index + 1}`, name: "Biblioteca ".repeat(5) })))
-    expect(await libraries()).toMatchObject({ status: 503, json: { code: "catalog_unavailable" } })
+  it("gives no location to a book without copies and does not ask for the names", async () => {
+    fakeKoha({ record: withCopies() })
+    expect((await books()).map((book) => book.locations)).toEqual([[], []])
+    expect(nameRequests()).toEqual([])
+  })
+
+  it("takes the call number from the first copy that has one, and else from the classification", async () => {
+    fakeKoha({ record: withCopies({ a: "BGEN" }, { a: "BHTM", o: "MATRIZ 123" }, { a: "BFCCA", o: "OTRA 9" }) })
+    expect((await books())[0].call_number).toBe("MATRIZ 123")
+    fakeKoha({ record: withCopies({ a: "BGEN" }) })
+    expect((await books())[0].call_number).toBe("658.404 S2411p")
   })
 })

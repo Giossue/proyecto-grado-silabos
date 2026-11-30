@@ -23,7 +23,6 @@ export const CODE_MAX = 80
 export const NAME_MAX = 180
 export const PARALLEL_CODE_MAX = 30
 export const PARALLEL_CODES_MAX = 50
-export const LIBRARIES_MAX = 20
 
 type Exists = (value: unknown) => Promise<boolean>
 
@@ -37,18 +36,11 @@ const purge = () => nullableField("confirmación de borrado", [is.boolean()])
 
 export const statusSchema = z.object({ active: requiredField("activo", [is.boolean()]) })
 
-const LIBRARY = /^[A-Za-z0-9_-]{1,20}$/
-
 export function facultySchema({ updating }: { updating: boolean }) {
-  return z
-    .object({
-      nombre: requiredField("nombre", [is.string(), is.max(NAME_MAX)]),
-      catalog_libraries: sometimesField("catalog libraries", [is.array(), is.max(LIBRARIES_MAX)]),
-      ...(updating ? { confirm_purge: purge() } : {}),
-    })
-    .superRefine(async (input, context) => {
-      await checkItems(context, itemsAt(input.catalog_libraries, ["catalog_libraries"]), attributeName, [is.string(), is.distinct(), is.matches(LIBRARY)])
-    })
+  return z.object({
+    nombre: requiredField("nombre", [is.string(), is.max(NAME_MAX)]),
+    ...(updating ? { confirm_purge: purge() } : {}),
+  })
 }
 
 export function careerSchema({ facultyExists, codeAvailable, updating }: { facultyExists?: Exists; codeAvailable?: Exists; updating: boolean }) {

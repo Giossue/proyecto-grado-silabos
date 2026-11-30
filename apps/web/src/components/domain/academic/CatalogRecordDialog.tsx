@@ -1,22 +1,16 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react"
-import { useEffect, useEffectEvent, useState, type FormEvent } from "react"
+import { Plus } from "lucide-react"
+import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
-import type { CatalogLibrary } from "@/api/libraryCatalog"
 import { DatePicker } from "@/components/DatePicker"
-import { FacultyLibraryChecks } from "@/components/domain/academic/FacultyLibraryChecks"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
-import { FormDialogActions, FormDialogFooter } from "@/components/domain/FormDialogActions"
+import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
-import { initialLibraries, librariesToStore, useCatalogLibraries } from "@/composables/useCatalogLibraries"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
-import { useFormSteps } from "@/composables/useFormSteps"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
@@ -58,13 +52,10 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
   const form: RecordForm = { ...EMPTY_FORM, ...(watched as Partial<RecordForm>) }
   const errors = errorMap(recordForm.formState.errors)
   const [logo, setLogo] = useState<File | null>(null)
-  const { step, goTo, reset: resetStep, stepClassName } = useFormSteps<1 | 2>(1)
-  const [chosenLibraries, setChosenLibraries] = useState<string[]>([])
   const [newFacultyOpen, setNewFacultyOpen] = useState(false)
   // Faculties registered from this form, offered until the refreshed options include them.
   const [createdFaculties, setCreatedFaculties] = useState<{ id: string; nombre: string }[]>([])
   const faculties = [...(options.faculties ?? []), ...createdFaculties.filter((created) => !options.faculties?.some((item) => item.id === created.id))]
-  const { libraries: koha, error: kohaError, load: loadKoha } = useCatalogLibraries()
   const minimumPeriodDate = useInstitutionToday()
   const minimumPeriodEndDate = form.starts_on || minimumPeriodDate
   const labels = LABELS[entity]
@@ -72,20 +63,9 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
   useOpened(isOpen, () => {
     recordForm.reset(EMPTY_FORM)
     setLogo(null)
-    resetStep()
-    setChosenLibraries([])
     setNewFacultyOpen(false)
     setCreatedFaculties([])
   })
-
-  const markLibraries = useEffectEvent((found: CatalogLibrary[] | null): void => {
-    if (found !== null) setChosenLibraries(initialLibraries([], found))
-  })
-
-  useEffect(() => {
-    if (!isOpen || entity !== "facultad") return
-    void loadKoha().then(markLibraries)
-  }, [isOpen, entity, loadKoha])
 
   const missingRequired = !{
     facultad: filled(form.nombre),
@@ -109,10 +89,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
 
   const save = recordForm.handleSubmit(
     async () => {
-      if (entity === "facultad" && koha !== null && chosenLibraries.length === 0) {
-        recordForm.setError("catalog_libraries" as keyof RecordForm, { type: "client", message: "Marque al menos una biblioteca" })
-        return
-      }
       setProcessing(true)
       const payload = new FormData()
       for (const [key, value] of Object.entries(recordForm.getValues())) {
@@ -120,22 +96,16 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
         payload.set(key, String(value ?? ""))
       }
       if (logo) payload.set("logo", logo)
-      const libraries = entity === "facultad" && koha !== null ? librariesToStore(chosenLibraries, koha) : []
-      if (libraries.length > 0) payload.set("catalog_libraries", JSON.stringify(libraries))
       try {
         const result = await createAcademicRecord(entity, payload)
         setOpen(false)
         onSaved?.(result.message)
         if (result.id) onCreated?.({ id: result.id, nombre: String(recordForm.getValues().nombre).trim() })
       } catch (reason) {
-        const received = applyApiErrors(recordForm.setError, reason, { fallback: "No se pudo guardar" })
-        if (entity === "facultad") goTo(Object.keys(received).some((key) => key.startsWith("catalog_libraries")) ? 2 : 1)
+        applyApiErrors(recordForm.setError, reason, { fallback: "No se pudo guardar" })
       } finally {
         setProcessing(false)
       }
-    },
-    () => {
-      if (entity === "facultad") goTo(1)
     },
   )
 
@@ -145,10 +115,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
     recordForm.clearErrors()
     if (entity === "facultad" && !logo) {
       recordForm.setError("logo" as keyof RecordForm, { type: "client", message: "Cargue el logo de la facultad" })
-      return
-    }
-    if (entity === "facultad" && step === 1) {
-      goTo(2)
       return
     }
     await save(event)
@@ -221,8 +187,8 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
       {({ close }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <FieldGroup>
-            {entity === "facultad" && step === 1 ? (
-              <FieldGroup key="datos" className={stepClassName}>
+            {entity === "facultad" ? (
+              <>
                 {nameField}
                 <Field data-invalid={Boolean(errors.logo)}>
                   <FieldLabel htmlFor="faculty-logo" required>
@@ -240,19 +206,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                   <FieldDescription>PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente.</FieldDescription>
                   <FieldError errors={errors.logo} />
                 </Field>
-              </FieldGroup>
-            ) : null}
-            {entity === "facultad" && step === 2 ? (
-              <div key="bibliotecas" className={stepClassName}>
-                <FacultyLibraryChecks
-                  value={chosenLibraries}
-                  onValueChange={setChosenLibraries}
-                  libraries={koha}
-                  error={kohaError}
-                  idPrefix="new-library"
-                  invalid={errors.catalog_libraries}
-                />
-              </div>
+              </>
             ) : null}
             {entity === "carrera" ? (
               <>
@@ -299,33 +253,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                 </Field>
               </div>
             ) : null}
-            {entity === "facultad" ? (
-              <FormDialogFooter>
-                {step === 1 ? (
-                  <Button type="button" variant="outline" onClick={close}>
-                    Cancelar
-                  </Button>
-                ) : (
-                  <Button type="button" variant="outline" onClick={() => goTo(1)}>
-                    <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-                    Atrás
-                  </Button>
-                )}
-                {step === 1 ? (
-                  <Button type="submit" disabled={missingRequired}>
-                    Siguiente
-                    <ArrowRight data-icon="inline-end" aria-hidden="true" />
-                  </Button>
-                ) : (
-                  <Button type="submit" disabled={processing || (koha !== null && chosenLibraries.length === 0)}>
-                    {processing ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" aria-hidden="true" />}
-                    {labels.submit}
-                  </Button>
-                )}
-              </FormDialogFooter>
-            ) : (
-              <FormDialogActions close={close} processing={processing} disabled={missingRequired} icon={Plus} label={labels.submit} />
-            )}
+            <FormDialogActions close={close} processing={processing} disabled={missingRequired} icon={Plus} label={labels.submit} />
           </FieldGroup>
         </form>
       )}

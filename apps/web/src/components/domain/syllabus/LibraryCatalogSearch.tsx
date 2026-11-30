@@ -1,6 +1,6 @@
 "use client"
 
-import { Search } from "lucide-react"
+import { MapPin, Search } from "lucide-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type CatalogBook, type CatalogSearchField } from "@/api/libraryCatalog"
@@ -123,7 +123,13 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
                   results.map((book) => (
                     <TableRow key={book.id}>
                       <TableCell className="whitespace-normal">{book.author}</TableCell>
-                      <TableCell className="whitespace-normal font-medium">{book.title}</TableCell>
+                      <TableCell className="min-w-48 whitespace-normal">
+                        <span className="block font-medium">{book.title}</span>
+                        <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
+                          <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                          <span data-slot="book-location">{book.locations.length > 0 ? `Ubicación: ${book.locations.join(", ")}` : "Sin ejemplares registrados"}</span>
+                        </span>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="secondary">{book.kind}</Badge>
                       </TableCell>

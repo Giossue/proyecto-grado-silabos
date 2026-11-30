@@ -3,22 +3,15 @@ import { useState, type ComponentProps } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
-import { getCatalogLibraries } from "@/api/libraryCatalog"
 import { CatalogEditDialog } from "@/components/domain/academic/CatalogEditDialog"
 import { buttonNamed, buttonWithText } from "@/components/domain/academic/academicTestUtils"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn() }))
-vi.mock("@/api/libraryCatalog", () => ({ getCatalogLibraries: vi.fn() }))
 
 type DialogProps = ComponentProps<typeof CatalogEditDialog>
 
 beforeEach(() => {
-  vi.mocked(getCatalogLibraries).mockReset().mockResolvedValue([
-    { id: "BFCCA", name: "LAGUACOTO" },
-    { id: "BGEN", name: "MATRIZ" },
-    { id: "BHTM", name: "SAN MIGUEL" },
-  ])
   vi.mocked(updateAcademicRecord).mockReset().mockResolvedValue({ message: "Facultad actualizada." })
 })
 
@@ -197,130 +190,18 @@ describe("CatalogEditDialog · cambios que devuelven sílabos enviados", () => {
   })
 })
 
-describe("CatalogEditDialog · bibliotecas de Koha de la facultad", () => {
-  const sentLibraries = (): string | null => (vi.mocked(updateAcademicRecord).mock.calls[0]![2] as FormData).get("catalog_libraries") as string | null
-  const row = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('[data-slot="field"]')].find((item) => item.textContent?.trim() === name)!
-  const isChecked = (name: string): boolean => row(name).querySelector('[role="checkbox"]')!.getAttribute("aria-checked") === "true"
-  const tick = async (name: string): Promise<void> => {
-    fireEvent.click(row(name).querySelector<HTMLElement>('[role="checkbox"]')!)
-    await flush()
-  }
-  const tab = async (label: string): Promise<void> => {
-    const trigger = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent?.trim() === label)!
-    fireEvent.mouseDown(trigger, { button: 0 })
-    await flush()
-  }
-  const save = async (): Promise<void> => {
-    fireEvent.click(buttonWithText("Guardar cambios")!)
-    await flush()
-  }
-
-  it("tiene una pestaña Bibliotecas, aparte de los datos, que solo lista las bibliotecas disponibles con casillas", async () => {
+describe("CatalogEditDialog · facultad sin configuración de bibliotecas", () => {
+  it("muestra solo los datos, sin pestañas ni bibliotecas, y sin cambios no deja guardar", async () => {
     await editingDialog()
-
-    expect([...document.querySelectorAll('[role="tab"]')].map((item) => item.textContent?.trim())).toEqual(["Datos", "Bibliotecas"])
-    expect(document.body.textContent).not.toContain("Bibliotecas disponibles")
-    await tab("Bibliotecas")
-    expect(document.body.textContent).toContain("Bibliotecas disponibles")
-    expect(
-      [...document.querySelectorAll('[data-slot="field"]')].map((item) => item.textContent?.trim()).filter((text) => ["LAGUACOTO", "MATRIZ", "SAN MIGUEL"].includes(text ?? "")),
-    ).toEqual(["LAGUACOTO", "MATRIZ", "SAN MIGUEL"])
-    expect(document.body.textContent).not.toContain("BGEN")
-    expect(document.querySelector('[role="radio"]')).toBeNull()
-  })
-
-  it("tiene un ícono de ayuda junto al título de las bibliotecas, solo en la pestaña de bibliotecas", async () => {
-    await editingDialog()
-
-    expect(document.querySelector('[aria-label="Qué significa esto"]')).toBeNull()
-    await tab("Bibliotecas")
-    expect(document.querySelector('legend [aria-label="Qué significa esto"]')).not.toBeNull()
-  })
-
-  it("sin bibliotecas guardadas muestra todas marcadas, y sin tocarlas no se puede guardar", async () => {
-    await editingDialog()
-    await tab("Bibliotecas")
-
-    expect(["LAGUACOTO", "MATRIZ", "SAN MIGUEL"].map(isChecked)).toEqual([true, true, true])
-    expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
-    expect(updateAcademicRecord).not.toHaveBeenCalled()
-  })
-
-  it("si Koha no responde o no publica bibliotecas, sin cambios tampoco se puede guardar, y cambiar un dato sí", async () => {
-    for (const koha of [() => vi.mocked(getCatalogLibraries).mockRejectedValueOnce(new Error("Koha caído")), () => vi.mocked(getCatalogLibraries).mockResolvedValueOnce([])]) {
-      koha()
-      const view = await editingDialog()
-
-      expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
-      await rename("Facultad renombrada")
-      expect(buttonWithText("Guardar cambios")!.disabled).toBe(false)
-      view.unmount()
-    }
-  })
-
-  it("desmarcar bibliotecas guarda los códigos de las que quedan", async () => {
-    await editingDialog()
-    await tab("Bibliotecas")
-    await tick("LAGUACOTO")
-    await save()
-
-    expect(sentLibraries()).toBe('["BGEN","BHTM"]')
-  })
-
-  it("con bibliotecas guardadas abre con solo esas marcadas, y marcar todas se guarda vacío para que entren las nuevas", async () => {
-    await editingDialog({ catalogLibraries: ["BGEN"] })
-    await tab("Bibliotecas")
-
-    expect(["LAGUACOTO", "MATRIZ", "SAN MIGUEL"].map(isChecked)).toEqual([false, true, false])
-    await tick("LAGUACOTO")
-    await tick("SAN MIGUEL")
-    await save()
-
-    expect(sentLibraries()).toBe("[]")
-  })
-
-  it("si la facultad ya tenía guardadas todas, se ven todas marcadas, sin cambios no se guarda y al guardar otro dato queda vacío", async () => {
-    await editingDialog({ catalogLibraries: ["BFCCA", "BGEN", "BHTM"] })
-    await tab("Bibliotecas")
-
-    expect(["LAGUACOTO", "MATRIZ", "SAN MIGUEL"].map(isChecked)).toEqual([true, true, true])
-    expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
-    await tick("MATRIZ")
-    await tick("MATRIZ")
-    expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
-    await tab("Datos")
-    await rename("Facultad renombrada")
-    await save()
-    expect(sentLibraries()).toBe("[]")
-  })
-
-  it("sin ninguna marcada «Guardar cambios» queda deshabilitado", async () => {
-    await editingDialog()
-    await tab("Bibliotecas")
-    await tick("LAGUACOTO")
-    await tick("MATRIZ")
-    await tick("SAN MIGUEL")
-
-    expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
-    expect(updateAcademicRecord).not.toHaveBeenCalled()
-  })
-
-  it("una biblioteca guardada que Koha ya no publica se muestra para poder quitarla", async () => {
-    await editingDialog({ catalogLibraries: ["BVIEJA", "BGEN"] })
-    await tab("Bibliotecas")
-
-    expect(isChecked("BVIEJA (ya no está en Koha)")).toBe(true)
-  })
-
-  it("las carreras y los períodos no tienen pestañas ni consultan Koha", async () => {
-    await editingDialog({
-      entity: "carrera",
-      recordName: "Software",
-      facultyId: "f1",
-      faculties: [{ id: "f1", nombre: "Facultad", activo: true }],
-    })
 
     expect(document.querySelector('[role="tab"]')).toBeNull()
-    expect(getCatalogLibraries).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="checkbox"]')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/bibliotecas/i)
+    expect(buttonWithText("Guardar cambios")!.disabled).toBe(true)
+    await rename("Facultad renombrada")
+    expect(buttonWithText("Guardar cambios")!.disabled).toBe(false)
+    fireEvent.click(buttonWithText("Guardar cambios")!)
+    await flush()
+    expect((vi.mocked(updateAcademicRecord).mock.calls[0]![2] as FormData).has("catalog_libraries")).toBe(false)
   })
 })
