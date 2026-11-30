@@ -474,16 +474,21 @@ export default function TeacherSyllabusDetailPage() {
 
   const submit = async (sign: StatementSigner | null = null): Promise<void> => {
     if (!syllabusRef.current) return
+    if (conflictRef.current) {
+      setSignOpen(false)
+      return
+    }
     try {
       setProcessingAction(true)
       setError(null)
-      if (!(await flushAutosave())) {
-        setSignOpen(false)
-        return
-      }
-      if (recoveries.current !== recoveriesBeforeSending.current) {
+      const saved = await flushAutosave()
+      if (!conflictRef.current && recoveries.current !== recoveriesBeforeSending.current) {
         setSignOpen(false)
         setError(CHANGED_WHILE_SENDING)
+        return
+      }
+      if (!saved) {
+        setSignOpen(false)
         return
       }
       const { id, version_bloqueo: version } = syllabusRef.current!
@@ -533,6 +538,7 @@ export default function TeacherSyllabusDetailPage() {
       return
     }
     recoveriesBeforeSending.current = recoveries.current
+    setError((current) => (current === CHANGED_WHILE_SENDING ? null : current))
     if (mustSign) setSignOpen(true)
     else setConfirmSubmitOpen(true)
   }

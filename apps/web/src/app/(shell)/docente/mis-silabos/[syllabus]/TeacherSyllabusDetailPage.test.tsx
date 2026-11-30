@@ -675,6 +675,31 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("avisa que no envió aunque se siga escribiendo mientras se guarda el reintento", async () => {
+    vi.useFakeTimers()
+    const changed = syllabus("borrador")
+    changed.version_bloqueo = 5
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
+    let finishRetry: () => void = () => undefined
+    vi.mocked(saveTeacherField)
+      .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null, document: doc("uno") }) }))
+      .mockResolvedValue({ version_bloqueo: 7, guardado_en: null, document: doc("uno dos") })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "uno")
+    await click(buttonNamed(page, "Enviar")!)
+    await click(dialogButton("Enviar")!)
+    await typeText(page, "uno dos")
+    await act(async () => { finishRetry() })
+    await settle()
+
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(page.container.querySelector(".feedback.error")?.textContent).toContain("El sílabo cambió. Revíselo y vuelva a enviarlo")
+    page.unmount()
+  })
+
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
     draft.sections.push({
@@ -1146,6 +1171,31 @@ describe("TeacherSyllabusDetailPage", () => {
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
     })
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos"))
+    page.unmount()
+  })
+
+  it("conserva «Recargar borrador» si el conflicto llega con la ventana de firma abierta", async () => {
+    const draft = syllabus("borrador")
+    draft.teacher_signature_required = true
+    draft.sections[0]!.fields[0]!.document = doc("Texto enviado")
+    const changed = structuredClone(draft)
+    changed.version_bloqueo = 5
+    changed.sections[0]!.fields[0]!.document = doc("Texto que cambió Coordinación")
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: draft }).mockResolvedValue({ syllabus: changed })
+    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    const page = mountPage()
+    await flush()
+
+    await typeText(page, "Cambio local")
+    await click(buttonNamed(page, "Firmar y enviar")!)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 800)) })
+    await flush()
+    await fillSignatureDialog(makeTestP12("DOCENTE DEMO", "clave"), "clave")
+    await confirmSignatureDialog()
+    await flush()
+
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(page.container.querySelector(".feedback.error button")?.textContent).toBe("Recargar borrador")
     page.unmount()
   })
 
