@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { describe, expect, it } from "vitest"
+
+const css = readFileSync(path.join(__dirname, "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+
+const declarations = (selector: RegExp): Record<string, string> =>
+  Object.fromEntries(
+    [...css.matchAll(new RegExp(`^${selector.source}\\s*\\{([^{}]*)\\}`, "gm"))].flatMap((block) =>
+      [...block[1]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((item) => [item[1]!, item[2]!.trim()]),
+    ),
+  )
+
+const light = { ...declarations(/:root/), ...declarations(/:root,\s*\.theme-light,\s*\.template-sheet/) }
+const dark = { ...light, ...declarations(/\.dark/) }
+
+const resolve = (theme: Record<string, string>, name: string): string => {
+  const value = theme[`--${name}`]
+  if (value === undefined) throw new Error(`Sin definir: --${name}`)
+  const reference = /^var\(--([\w-]+)\)$/.exec(value)
+  return reference ? resolve(theme, reference[1]!) : value
+}
+
+const linearRgb = (color: string): number[] => {
+  const hex = /^#([\da-f]{6})$/i.exec(color)
+  if (hex) return [0, 2, 4].map((start) => parseInt(hex[1]!.slice(start, start + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+  const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color)
+  if (!match) throw new Error(`Color no admitido: ${color}`)
+  const [lightness, chroma, hue] = match.slice(1).map(Number) as [number, number, number]
+  const a = chroma * Math.cos((hue * Math.PI) / 180)
+  const b = chroma * Math.sin((hue * Math.PI) / 180)
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((part) => Math.min(1, Math.max(0, part)))
+}
+
+const luminance = (color: string): number => {
+  const [red, green, blue] = linearRgb(color) as [number, number, number]
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+const contrast = (theme: Record<string, string>, foreground: string, background: string): number => {
+  const [high, low] = [luminance(resolve(theme, foreground)), luminance(resolve(theme, background))].sort((x, y) => y - x) as [number, number]
+  return (high + 0.05) / (low + 0.05)
+}
+
+const TEXT_PAIRS: [string, string][] = [
+  ["foreground", "background"],
+  ["foreground", "card"],
+  ["muted-foreground", "background"],
+  ["muted-foreground", "card"],
+  ["primary-foreground", "primary"],
+  ["primary-readable", "card"],
+  ["button-primary-foreground", "button-primary"],
+  ["secondary-foreground", "secondary"],
+  ["accent-foreground", "accent"],
+  ["destructive", "card"],
+  ["destructive-foreground", "destructive"],
+  ["success", "card"],
+  ["success-foreground", "success"],
+  ["warning", "card"],
+  ["warning-foreground", "warning"],
+  ["notice-foreground", "card"],
+  ["sidebar-foreground", "sidebar-background"],
+  ["sidebar-accent-foreground", "sidebar-accent"],
+]
+
+describe("colores de la guía de diseño de la UEB", () => {
+  it("usa el azul, el rojo y los fondos de la guía", () => {
+    expect(resolve(light, "primary")).toBe("oklch(0.2 0.045 250)")
+    expect(resolve(light, "sidebar-background")).toBe("oklch(0.2 0.045 250)")
+    expect(resolve(light, "sidebar-accent")).toBe("oklch(0.452 0.127 20.7)")
+    expect(resolve(light, "navbar-border")).toBe("oklch(0.533 0.165 25.1)")
+    expect(resolve(light, "destructive")).toBe("oklch(0.533 0.165 25.1)")
+    expect(resolve(light, "background")).toBe("#fafafa")
+    expect(resolve(light, "foreground")).toBe("oklch(0.33 0.004 17)")
+    expect(resolve(dark, "background")).toBe("oklch(0.16 0.005 250)")
+    expect(resolve(dark, "primary")).toBe("oklch(0.74 0.075 252.5)")
+  })
+
+  it.each([
+    ["claro", light],
+    ["oscuro", dark],
+  ] as const)("el texto se lee en el tema %s (contraste AA)", (_name, theme) => {
+    const unreadable = TEXT_PAIRS.map(([foreground, background]) => [`${foreground} sobre ${background}`, Number(contrast(theme, foreground, background).toFixed(2))] as const).filter(
+      ([, ratio]) => ratio < 4.5,
+    )
+    expect(unreadable).toEqual([])
+  })
+})
