@@ -5,8 +5,10 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { IDENTIFICATION_SAMPLE } from "./templatePresentation"
 import { fakeTemplateStore, goldenSample, goldenTemplate, goldenFields, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
-import { exportTemplateJson, teacherPreview, type TemplateReadDeps } from "./templateReads"
-import { documentLines } from "./documentHtml"
+import { exportTemplateJson, teacherPreview, templateExport, type TemplateReadDeps } from "./templateReads"
+import { documentFromHtml, documentLines } from "./documentHtml"
+import { initialValue, normalizeBlock } from "./templateRuntime"
+import { record, type PhpRecord } from "./phpValues"
 import templateGolden from "./__fixtures__/template-golden.json"
 import { defineBlock } from "./blockDefinition"
 import { DraftRequest, prepareDraft, toRuntime } from "./templateDraft"
@@ -167,3 +169,48 @@ describe("GET admin/template/{template}/json", () => {
     expect(await read(await exportJson("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "01a1c5ba-10b4-7129-925f-000000000000") })
   })
 })
+
+describe("tablas vacías en el JSON de la plantilla", () => {
+  const definition = officialDefinition()
+  const block = record(definition.blocks.unidades)
+  const untouched = (): PhpRecord => structuredClone(initialValue(block.value, {}))
+
+  const exportedLines = (value: unknown): string[] => {
+    const template = goldenTemplate()
+    const field = template.sections[0]!.blocks[0]!.fields[0]!
+    field.content = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: [], value } }] }
+    const json = templateExport(apiRequest("/api/v1/admin/template/x/json", { cookie }), template, definition) as unknown as { secciones: { campos: { contenido: string[] }[] }[] }
+    return json.secciones[0]!.campos[0]!.contenido
+  }
+
+  const reimported = (lines: string[]): unknown => {
+    const [node] = documentFromHtml(lines).content as PhpRecord[]
+    return normalizeBlock("unidades", block, node!.attrs)
+  }
+
+  const original = (value: unknown): unknown => normalizeBlock("unidades", block, { kind: "unidades", props: [], value })
+
+  it("no escribe las celdas vacías cuando al importarlo quedan las mismas", () => {
+    const lines = exportedLines(untouched())
+    expect(lines.join("")).toContain('data-value="[]"')
+    expect(lines.join("")).not.toContain("&quot;")
+    expect(reimported(lines)).toEqual(original(untouched()))
+  })
+
+  it("conserva lo que alguna celda tenga escrito", () => {
+    const value = untouched()
+    ;(value.unidades as PhpRecord[])[0]!.nombre = "Unidad de prueba"
+    const lines = exportedLines(value)
+    expect(lines.join("")).toContain("Unidad de prueba")
+    expect(reimported(lines)).toEqual(original(value))
+  })
+
+  it("conserva las filas aunque estén vacías si no son las que tiene al empezar", () => {
+    const value = untouched()
+    ;(value.unidades as PhpRecord[]).push(structuredClone((value.unidades as PhpRecord[])[0]!))
+    const lines = exportedLines(value)
+    expect(lines.join("")).toContain("&quot;")
+    expect(reimported(lines)).toEqual(original(value))
+  })
+})
+

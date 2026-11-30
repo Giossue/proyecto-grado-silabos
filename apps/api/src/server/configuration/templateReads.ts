@@ -5,11 +5,12 @@ import type { BridgeDeps, AppSession, SessionUser } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { requestRoot } from "../http/request"
 import { apiJson, validationError } from "../http/responses"
+import { canonicalJson } from "../documents/canonicalJson"
 import { list, phpCount, phpShape, record, type PhpRecord } from "./phpValues"
 import { documentLines } from "./documentHtml"
 import { exportedBlock } from "./templateDraft"
 import { templateInSpanish } from "./templateSpanish"
-import { fieldConditions, fieldLimits, limitAllowed, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
+import { fieldConditions, fieldLimits, limitAllowed, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
@@ -100,6 +101,25 @@ export function exportTemplateJsonOf(request: Request, template: SyllabusTemplat
   return apiJson(phpShape(templateExport(request, template, template.definition)))
 }
 
+function startsTheSame(kind: string, attrs: PhpRecord, definition: TemplateDefinition): boolean {
+  try {
+    const block = record(definition.blocks[kind])
+    return canonicalJson(normalizeBlock(kind, block, attrs)) === canonicalJson(normalizeBlock(kind, block, { ...attrs, value: [] }))
+  } catch (error) {
+    if (error instanceof TemplateValidationError) return false
+    throw error
+  }
+}
+
+function withoutUntouchedTables(node: unknown, definition: TemplateDefinition): unknown {
+  const found = record(node)
+  if (found.type === "documentBlock") {
+    const attrs = record(found.attrs)
+    return startsTheSame(String(attrs.kind), attrs, definition) ? { ...found, attrs: { ...attrs, value: [] } } : node
+  }
+  return Array.isArray(found.content) ? { ...found, content: found.content.map((child) => withoutUntouchedTables(child, definition)) } : node
+}
+
 export function templateExport(request: Request, template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord {
   const conditions = fieldConditions(definition)
   const limits = fieldLimits(definition)
@@ -124,7 +144,7 @@ export function templateExport(request: Request, template: SyllabusTemplate, def
           key: field.key,
           label: field.label,
           quien_llena: field.responsible,
-          content: documentLines(field.content),
+          content: documentLines(withoutUntouchedTables(field.content, definition)),
           ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
           ...(field.key in limits && limitAllowed(field.responsible) ? { max_length: limits[field.key] } : {}),
         })),
