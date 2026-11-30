@@ -95,20 +95,22 @@ export function DocumentLoadingSkeleton({ variant, rows = 3, reviewStage = "coor
 
   if (variant === "review" && reviewStage === "library") {
     return (
-      <article data-skeleton="library-bibliography" className="flex min-w-0 flex-col gap-6 rounded-md bg-card px-6 py-6 shadow-surface ring-1 ring-surface-ring">
+      <article data-skeleton="library-bibliography" className="flex min-w-0 flex-col gap-6">
         {range(2).map((section) => (
           <section key={section} data-skeleton="review-section" className="flex min-w-0 flex-col gap-2">
             <div className="flex h-6 items-center">
               <Skeleton className="h-4 w-40 max-w-full" />
             </div>
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-4 w-full" />
-            </div>
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-            <div className="flex h-5 items-center">
-              <Skeleton className="h-4 w-2/3" />
+            <div className="overflow-hidden rounded-md bg-card shadow-surface ring-1 ring-surface-ring">
+              {range(3).map((row) => (
+                <div key={row} className="grid grid-cols-4 gap-10 border-b px-5 py-4 last:border-b-0">
+                  {range(4).map((column) => (
+                    <div key={column} className="flex h-6 items-center">
+                      <Skeleton className="h-4 w-full" />
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           </section>
         ))}

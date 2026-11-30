@@ -11,6 +11,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
+import { appTableOptions } from "@/components/domain/syllabus/appTableOptions"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -228,11 +229,11 @@ export default function LibraryReviewDetailPage() {
         {approvedDocument ? (
           <SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />
         ) : fields.length ? (
-          <article className="flex flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring" aria-label="Bibliografía">
+          <article className="flex flex-col gap-6" aria-label="Bibliografía">
             {fields.map((field) => (
               <section key={field.key} className="flex min-w-0 flex-col gap-2">
                 <h2 className="text-base font-semibold">{field.title}</h2>
-                <FreeTextContent value={field.document ?? field.value} emptyText="Sin completar" />
+                <FreeTextContent value={field.document ?? field.value} emptyText="Sin completar" options={appTableOptions(field.title)} />
               </section>
             ))}
           </article>

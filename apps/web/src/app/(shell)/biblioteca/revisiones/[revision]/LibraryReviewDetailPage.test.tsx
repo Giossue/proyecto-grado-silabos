@@ -107,6 +107,28 @@ describe("LibraryReviewDetailPage", () => {
     document.body.innerHTML = ""
   })
 
+  it("muestra la bibliografía en las tablas de la web y no en las del documento", async () => {
+    const cell = (type: string, text: string) => ({ type, attrs: type === "tableHeader" ? { backgroundColor: "#C3D4EA" } : {}, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] })
+    const table = {
+      type: "doc",
+      content: [{ type: "table", content: [
+        { type: "tableRow", content: [cell("tableHeader", "Título"), cell("tableHeader", "ISBN")] },
+        { type: "tableRow", content: [cell("tableCell", "Álgebra lineal"), cell("tableCell", "")] },
+      ] }],
+    }
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ sections: [{ key: "bibliografia", title: "Bibliografía", fields: [{ key: "basica", label: "Básica", quien_llena: "docente", value: table }] }] as unknown as LibraryReviewDetail["sections"] }) })
+    await mountPage()
+
+    const rendered = document.querySelector('[aria-label="Bibliografía"] table')!
+    expect(rendered.getAttribute("data-slot")).toBe("table")
+    expect(rendered.getAttribute("aria-label")).toBe("Básica")
+    expect(document.querySelector(".free-text-table")).toBeNull()
+    expect([...rendered.querySelectorAll('thead [data-slot="table-head"]')].map((head) => head.textContent)).toEqual(["Título", "ISBN"])
+    const cells = [...rendered.querySelectorAll<HTMLElement>('tbody [data-slot="table-cell"]')]
+    expect(cells.map((item) => item.textContent)).toEqual(["Álgebra lineal", "—"])
+    expect(rendered.querySelector("[style]")).toBeNull()
+  })
+
   it("muestra solo asignatura, carrera, docente y la bibliografía", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     const { container } = await mountPage()

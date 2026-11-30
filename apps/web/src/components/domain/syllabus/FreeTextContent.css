@@ -35,3 +35,26 @@
 .dark .free-text-content:not(.template-sheet .free-text-content) .free-text-table th:not([style*="background"]) {
   color: var(--document-editor-foreground);
 }
+
+.free-text-content [data-slot="table"] p {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .free-text-content [data-slot="table"] :is(th, td) {
+    min-width: 0;
+    padding-inline: 0.625rem;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+}
+
+.free-text-content:has([data-slot="table"]) {
+  container-type: inline-size;
+}
+
+@container (max-width: 42rem) {
+  .free-text-content [data-slot="table"] :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+}
