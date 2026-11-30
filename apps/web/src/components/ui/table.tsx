@@ -43,7 +43,7 @@ function Table({
             aria-label={label}
             data-overflows={overflows ? "true" : "false"}
             data-cards={cards ? "true" : "false"}
-            className={cn("w-full caption-bottom", cards ? "text-sm" : "text-base", className)}
+            className={cn("w-full caption-bottom text-base", className)}
             {...props}
           />
         </TableListContext.Provider>
@@ -195,8 +195,8 @@ function TableHead({ className, scope, ...props }: React.ComponentProps<"th">) {
       role={scope === "row" ? "rowheader" : "columnheader"}
       scope={scope}
       className={cn(
-        "h-10 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
-        list ? "px-5 py-3 text-xs text-muted-foreground" : "px-2 text-foreground",
+        "text-foreground h-10 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        list ? "px-5 py-3" : "px-2",
         className
       )}
       {...props}

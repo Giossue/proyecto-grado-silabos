@@ -341,7 +341,7 @@ export default function AdminUsersPage() {
                       </TableCell>
                       <TableCell className="h-px py-0" data-card-hide="true">
                         {blocks.length ? (
-                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
+                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)] text-base">
                             {blocks.flatMap((block) =>
                               block.careers.map((career) => (
                                 <li

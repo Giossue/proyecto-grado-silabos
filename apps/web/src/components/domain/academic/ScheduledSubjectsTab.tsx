@@ -228,7 +228,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                   </span>
                 </TableCell>
                 <TableCell className="text-center">{item.subject_cycle === null ? "Sin ciclo" : item.subject_cycle}</TableCell>
-                <TableCell data-card-hide="true" className="py-0 text-center">
+                <TableCell data-card-hide="true" className="py-0 text-center sm:min-w-0!">
                   {item.parallels.length ? (
                     <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (

@@ -237,7 +237,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
               </Alert>
             ) : null}
             <div className="overflow-hidden rounded-md ring-1 ring-surface-ring">
-              <Table label="Paralelos de la materia" className="sm:[&_td]:min-w-0!">
+              <Table label="Paralelos de la materia" className="sm:[&_td]:min-w-0! sm:[&_td]:px-3! sm:[&_th]:px-3!">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Paralelo</TableHead>

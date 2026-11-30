@@ -75,7 +75,7 @@ describe("TableRow", () => {
   })
 })
 
-describe("espaciado de las tablas, como en la plantilla de la UEB", () => {
+describe("espaciado de las tablas", () => {
   afterEach(cleanup)
 
   const draw = (cards?: boolean) =>
@@ -97,10 +97,11 @@ describe("espaciado de las tablas, como en la plantilla de la UEB", () => {
       </Table>
     ).container
 
-  it("las listas dan 20 px a los lados, letra de 14 px y un encabezado pequeño y gris", () => {
+  it("las listas dan 20 px a los lados sin cambiar la letra ni el color del encabezado", () => {
     const container = draw()
-    expect(container.querySelector("table")).toHaveClass("text-sm")
-    expect(container.querySelector("th")).toHaveClass("px-5", "py-3", "text-xs", "font-medium", "text-muted-foreground")
+    expect(container.querySelector("table")).toHaveClass("text-base")
+    expect(container.querySelector("th")).toHaveClass("px-5", "py-3", "text-foreground", "font-medium")
+    expect(container.querySelector("th")).not.toHaveClass("text-xs", "text-muted-foreground")
     expect(container.querySelector("td")).toHaveClass("px-5", "py-4")
   })
 
