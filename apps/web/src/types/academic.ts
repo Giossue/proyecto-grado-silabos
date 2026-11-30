@@ -48,8 +48,6 @@ export type AcademicStructureProps = {
     careers: {
       id: string;
       faculty_id: string;
-      modality: string | null;
-      modality_label: string | null;
       coordinator: { id: string; name: string } | null;
       code: string;
       name: string;
@@ -193,6 +191,7 @@ export type MallaState = "vigente" | "cerrada";
 export type Malla = {
   id: string;
   code: string;
+  modality: string;
   cycle_count: number;
   state: MallaState;
   subject_count: number;
@@ -202,9 +201,8 @@ export type CurriculumBuilderProps = {
   career: {
     id: string;
     name: string;
-    modality: { value: string; label: string } | null;
   };
-  malla: { id: string; code: string; state: MallaState };
+  malla: { id: string; code: string; state: MallaState; modality: { value: string; label: string } };
   curriculum: {
     id: string;
     cycle_count: number;

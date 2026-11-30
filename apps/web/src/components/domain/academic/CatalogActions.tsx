@@ -14,7 +14,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { afterDialogExit } from "@/lib/dialogExit"
 import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
 
-type Option = { value: string; label: string }
 
 type CatalogActionsProps = {
   entity: GovernanceCatalogEntity
@@ -24,8 +23,6 @@ type CatalogActionsProps = {
   recordCode?: string | null
   active?: boolean
   facultyId?: string | null
-  modality?: string | null
-  modalityOptions: Option[]
   catalogLibraries?: string[]
   startsOn?: string | null
   endsOn?: string | null
@@ -49,8 +46,6 @@ export function CatalogActions({
   recordCode,
   active,
   facultyId,
-  modality,
-  modalityOptions,
   catalogLibraries = NO_LIBRARIES,
   startsOn,
   endsOn,
@@ -176,9 +171,7 @@ export function CatalogActions({
         recordName={recordName}
         recordCode={recordCode ?? null}
         facultyId={facultyId}
-        modality={modality}
         catalogLibraries={catalogLibraries}
-        modalityOptions={modalityOptions}
         logoUrl={logoUrl}
         startsOn={startsOn}
         endsOn={endsOn}

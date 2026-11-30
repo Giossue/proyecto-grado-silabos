@@ -5,13 +5,10 @@ import { CareerWorkLinks } from "@/components/domain/academic/CareerWorkLinks"
 import { CatalogActions } from "@/components/domain/academic/CatalogActions"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { StatusBadge } from "@/components/domain/StatusBadge"
-import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
+import { useClientFilter } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { activateRow, rowButtonClass } from "@/lib/rowActivation"
@@ -19,7 +16,7 @@ import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
 
 type Career = AcademicStructureProps["catalogs"]["careers"][number]
 
-type CatalogSectionProps = Pick<AcademicStructureProps, "catalogs" | "options"> & {
+type CatalogSectionProps = Pick<AcademicStructureProps, "catalogs"> & {
   onChanged: (message: string) => void
 }
 
@@ -41,13 +38,9 @@ const catalogRows = ({ faculties, careers }: AcademicStructureProps["catalogs"])
 }
 
 const rowSearch = (row: CatalogRow) => [row.career?.name ?? "", row.facultyName]
-const rowFilters: Record<string, ClientFilterDefinition<CatalogRow>> = {
-  modalidad: { matches: (row, value) => row.career?.modality === value },
-}
 const rowColumns = {
   name: { label: "Carrera", value: (row: CatalogRow) => row.career?.name ?? null },
   faculty: { label: "Facultad", value: (row: CatalogRow) => row.facultyName },
-  modality: { label: "Modalidad", value: (row: CatalogRow) => row.career?.modality_label ?? null },
 } satisfies SortColumns<CatalogRow>
 
 const NO_LIBRARIES: string[] = []
@@ -58,11 +51,11 @@ const inactiveBadge = (
   </span>
 )
 
-export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionProps) {
+export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const rows = useMemo(() => catalogRows(catalogs), [catalogs])
-  const filter = useClientFilter(rows, rowSearch, rowFilters)
+  const filter = useClientFilter(rows, rowSearch)
   const sort = useTableSort(filter.items, rowColumns)
   const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
   // Dialogs stay outside the table so their clicks never reach a row; a shared faculty mounts once.
@@ -79,35 +72,12 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
         label="Buscar carrera o facultad"
         placeholder="Buscar por carrera o facultad"
         sort={sort}
-        filters={
-          <Field>
-            <FieldLabel htmlFor="careers-search-modality" className="sr-only">
-              Modalidad
-            </FieldLabel>
-            <Select value={filter.values.modalidad} onValueChange={(value) => filter.setValue("modalidad", value)}>
-              <SelectTrigger id="careers-search-modality">
-                <SelectValue placeholder="Todas las modalidades" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">Todas las modalidades</SelectItem>
-                  {options.modalityOptions.map((modality) => (
-                    <SelectItem key={modality.value} value={modality.value}>
-                      {modality.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        }
       />
       <Table label="Listado académico">
         <TableHeader>
           <TableRow>
             <SortableHead sort={sort} column="name">Carrera</SortableHead>
             <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
-            <SortableHead sort={sort} column="modality" className="text-center">Modalidad</SortableHead>
             <TableHead className="w-12">
               <span className="sr-only">Trabajo de la carrera</span>
             </TableHead>
@@ -115,7 +85,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
         </TableHeader>
         <TableBody>
           {page.items.length === 0 ? (
-            <TableEmpty colSpan={4}>{filter.active ? "Ninguna carrera ni facultad coincide con los filtros" : "No existen facultades ni carreras registradas"}</TableEmpty>
+            <TableEmpty colSpan={3}>{filter.active ? "Ninguna carrera ni facultad coincide con los filtros" : "No existen facultades ni carreras registradas"}</TableEmpty>
           ) : (
             page.items.map(({ id, career, faculty, facultyName }) => (
               <TableRow
@@ -129,9 +99,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                     <>
                       <button type="button" className={rowButtonClass} onClick={() => editRecord(career.id)}>{career.name}</button>
                       {!career.active ? inactiveBadge : null}
-                      <TableCardLine>
-                        {career.modality_label ?? "Sin modalidad"}
-                      </TableCardLine>
                     </>
                   ) : (
                     <span className="text-muted-foreground">Sin carreras</span>
@@ -153,7 +120,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
                     facultyName
                   )}
                 </TableCell>
-                <TableCell className="text-center" data-card-hide="true">{career ? (career.modality_label ?? "Sin modalidad") : "—"}</TableCell>
                 <TableCell className="relative" onClick={(event) => event.stopPropagation()}>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>
               </TableRow>
             ))
@@ -175,9 +141,7 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
             deactivateUsers={career.deactivate_users ?? null}
             lockReason={career.lock_reason ?? null}
             facultyId={career.faculty_id}
-            modality={career.modality}
             faculties={catalogs.faculties}
-            modalityOptions={options.modalityOptions}
             editOpen={editingId === career.id}
             onEditOpenChange={editOpenChange(career.id)}
             onChanged={onChanged}
@@ -192,7 +156,6 @@ export function CatalogSection({ catalogs, options, onChanged }: CatalogSectionP
           recordName={faculty.nombre}
           active={faculty.activo}
           catalogLibraries={faculty.catalog_libraries ?? NO_LIBRARIES}
-          modalityOptions={options.modalityOptions}
           logoUrl={faculty.logo_url}
           faculties={catalogs.faculties}
           deactivateBlockedReason={faculty.deactivate_block ?? null}

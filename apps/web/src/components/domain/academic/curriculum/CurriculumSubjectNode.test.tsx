@@ -45,7 +45,7 @@ describe("CurriculumSubjectNode", () => {
     renderWithProviders(
       <CurriculumSubjectNode
         data={{
-          career: { id: "career", name: "Software", modality: null },
+          mallaModality: { value: "presencial", label: "Presencial" },
           curriculum: { id: "c1", cycle_count: cycleCount, editable: true, lock_reason: null },
           fixedFields: [],
           subject: { ...subject, cycle },
@@ -77,7 +77,7 @@ describe("CurriculumSubjectNode", () => {
     renderWithProviders(
       <CurriculumSubjectNode
         data={{
-          career: { id: "career", name: "Software", modality: null },
+          mallaModality: { value: "presencial", label: "Presencial" },
           curriculum: { id: "c1", cycle_count: 1, editable: true, lock_reason: null },
           fixedFields: [],
           subject,

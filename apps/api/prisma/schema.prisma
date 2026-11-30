@@ -150,7 +150,6 @@ model carreras {
   codigo_carrera         String                   @unique(map: "carreras_codigo_carrera_unica") @db.VarChar(80)
   nombre_carrera         String                   @db.VarChar(180)
   carrera_activa         Boolean                  @default(true)
-  modalidad_carrera      String?                  @db.VarChar(20)
   creado_en              DateTime                 @default(now()) @db.Timestamptz(6)
   actualizado_en         DateTime                 @default(now()) @db.Timestamptz(6)
   asignaciones_rol       asignaciones_rol[]
@@ -352,6 +351,7 @@ model mallas {
   carrera_id                  String               @db.Uuid
   codigo_malla                String               @db.VarChar(80)
   numero_ciclos               Int                  @db.SmallInt
+  modalidad_malla             String               @db.VarChar(20)
   estado_malla                String               @db.VarChar(20)
   periodo_academico_inicio_id String?              @db.Uuid
   creado_en                   DateTime             @default(now()) @db.Timestamptz(6)

@@ -19,7 +19,6 @@ import { governanceQuery } from "@/queries/academic"
 
 const careerColumns = [
   { key: "facultad", label: "Facultad" },
-  { key: "modalidad", label: "Modalidad" },
   { key: "codigo", label: "Código" },
   { key: "nombre", label: "Nombre" },
 ]
@@ -72,9 +71,9 @@ export default function AcademicGovernancePage() {
         }
       >
         {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
-        {loading && !data && !error ? <LoadingSkeleton variant="catalog" columns={4} filters={2} actions={false} filterWidth="lg:w-44" /> : null}
+        {loading && !data && !error ? <LoadingSkeleton variant="catalog" columns={3} filters={1} actions={false} /> : null}
 
-        {data ? <CatalogSection catalogs={data.catalogs} options={data.options} onChanged={(message) => void changed(message)} /> : null}
+        {data ? <CatalogSection catalogs={data.catalogs} onChanged={(message) => void changed(message)} /> : null}
       </PageFrame>
       {data ? <CatalogRecordDialog open={careerOpen} onOpenChange={setCareerOpen} showTrigger={false} entity="carrera" options={data.options} onSaved={(message) => void changed(message)} /> : null}
     </>

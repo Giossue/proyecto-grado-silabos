@@ -27,7 +27,7 @@ export function AcademicLoadingSkeleton({ mode = "schedule", rows = 5 }: Academi
     <div data-skeleton="curriculum-canvas" className="curriculum-canvas relative h-(--curriculum-canvas-height) min-h-136 overflow-hidden bg-background">
       <div className="absolute inset-y-0 right-0 left-14 overflow-hidden">
         <div data-skeleton="curriculum-board" className="mx-auto w-full max-w-304 px-12 pt-3">
-          <Skeleton data-skeleton="curriculum-selector" className="h-9 w-full max-w-72" />
+          <Skeleton data-skeleton="curriculum-selector" className="h-9 w-full max-w-96" />
           <div className="flex flex-col gap-4 pt-12">
             {range(3).map((level) => (
               <div key={level} data-skeleton="curriculum-level" className="flex h-55.5 shrink-0 overflow-hidden rounded-md bg-(--curriculum-lane) ring-1 ring-surface-ring">

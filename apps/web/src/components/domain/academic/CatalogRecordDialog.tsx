@@ -22,7 +22,7 @@ import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { AcademicStructureProps, GovernanceCatalogEntity } from "@/types/academic"
 
-type RecordForm = { nombre: string; code: string; faculty_id: string; modality: string; starts_on: string; ends_on: string }
+type RecordForm = { nombre: string; code: string; faculty_id: string; starts_on: string; ends_on: string }
 
 type CatalogRecordDialogProps = Pick<AcademicStructureProps, "options"> & {
   entity: GovernanceCatalogEntity
@@ -37,7 +37,7 @@ type CatalogRecordDialogProps = Pick<AcademicStructureProps, "options"> & {
 // Select item that opens the new faculty dialog instead of becoming the field value.
 const NEW_FACULTY = "nueva-facultad"
 
-const EMPTY_FORM: RecordForm = { nombre: "", code: "", faculty_id: "", modality: "", starts_on: "", ends_on: "" }
+const EMPTY_FORM: RecordForm = { nombre: "", code: "", faculty_id: "", starts_on: "", ends_on: "" }
 
 const LABELS: Record<GovernanceCatalogEntity, { trigger: string; title: string; description: string; submit: string }> = {
   facultad: { trigger: "Nueva facultad", title: "Nueva facultad", description: "Complete los datos de la facultad", submit: "Crear facultad" },
@@ -89,7 +89,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
 
   const missingRequired = !{
     facultad: filled(form.nombre),
-    carrera: filled(form.faculty_id, form.modality, form.nombre, form.code),
+    carrera: filled(form.faculty_id, form.nombre, form.code),
     periodo: filled(form.starts_on, form.ends_on),
   }[entity]
 
@@ -264,7 +264,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                   faculties.map((item) => ({ value: item.id, label: item.nombre ?? "" })),
                   { value: NEW_FACULTY, label: "Registrar nueva facultad", onSelect: () => setNewFacultyOpen(true) },
                 )}
-                {selectField("modality", "catalog-modality", "Modalidad de carrera", "Seleccione la modalidad", options.modalityOptions)}
                 {nameField}
                 <Field data-invalid={Boolean(errors.code)}>
                   <FieldLabel htmlFor="catalog-code" required>

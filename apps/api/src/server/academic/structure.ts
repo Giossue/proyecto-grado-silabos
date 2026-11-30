@@ -31,9 +31,9 @@ const SYSTEM_LABELS: Record<string, string> = {
 }
 
 /** `cycleCount` is the cycle count of the career's vigente malla (0 when it has none). */
-export type CareerRecord = { id: string; name: string; modality: string | null; cycleCount: number }
+export type CareerRecord = { id: string; name: string; cycleCount: number }
 
-export type MallaRecord = { id: string; careerId: string; code: string; cycleCount: number; state: string; subjectCount: number }
+export type MallaRecord = { id: string; careerId: string; code: string; modality: string; cycleCount: number; state: string; subjectCount: number }
 
 export interface MallaReadRepository {
   mallas(careerId: string): Promise<MallaRecord[]>
@@ -210,12 +210,8 @@ export async function curriculumBuilder(
   const requirements = await deps.academic.requirements(subjects.map((subject) => subject.id))
 
   return apiJson({
-    career: {
-      id: career.id,
-      name: career.name,
-      modality: career.modality === null ? null : { value: career.modality, label: studyModalityLabel(career.modality) as string },
-    },
-    malla: { id: malla.id, code: malla.code, state: malla.state },
+    career: { id: career.id, name: career.name },
+    malla: { id: malla.id, code: malla.code, state: malla.state, modality: { value: malla.modality, label: studyModalityLabel(malla.modality) as string } },
     curriculum: {
       id: malla.id,
       cycle_count: malla.cycleCount,

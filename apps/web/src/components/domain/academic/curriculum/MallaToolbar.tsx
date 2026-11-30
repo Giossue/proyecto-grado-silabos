@@ -4,7 +4,7 @@ import { BookPlus } from "lucide-react"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import type { Malla } from "@/types/academic"
-import { MALLA_STATE_LABELS } from "@silabos/shared/schemas/academic"
+import { MALLA_STATE_LABELS, studyModalityLabel } from "@silabos/shared/schemas/academic"
 
 /** How a malla is shown to people: «Malla <código>», e.g. «Malla SW-8». */
 export function mallaLabel(malla: Pick<Malla, "code">): string {
@@ -31,7 +31,7 @@ type MallaToolbarProps = {
 
 export function MallaToolbar({ mallas, selected, disabled, className, onSelect, onCreate }: MallaToolbarProps) {
   return (
-    <div className={cn("w-full max-w-72", className)} data-tour="malla-selector">
+    <div className={cn("w-full max-w-96", className)} data-tour="malla-selector">
       <Select value={selected.id} disabled={disabled} onValueChange={(value) => (value === NEW_MALLA ? onCreate?.() : onSelect(value))}>
         <SelectTrigger id="malla-selector" aria-label="Malla" className="w-full">
           <SelectValue placeholder="Elija una malla" />
@@ -40,7 +40,7 @@ export function MallaToolbar({ mallas, selected, disabled, className, onSelect, 
           <SelectGroup>
             {mallas.map((malla) => (
               <SelectItem key={malla.id} value={malla.id}>
-                {mallaLabel(malla)} · {MALLA_STATE_LABELS[malla.state] ?? malla.state} · {malla.cycle_count === 1 ? "1 ciclo" : `${malla.cycle_count} ciclos`}
+                {mallaLabel(malla)} · {studyModalityLabel(malla.modality)} · {MALLA_STATE_LABELS[malla.state] ?? malla.state} · {malla.cycle_count === 1 ? "1 ciclo" : `${malla.cycle_count} ciclos`}
               </SelectItem>
             ))}
           </SelectGroup>

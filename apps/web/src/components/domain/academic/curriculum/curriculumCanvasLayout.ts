@@ -79,8 +79,9 @@ export const navigationPadding = 48;
 
 type CurriculumNodeOptions = Pick<
     CurriculumBuilderProps,
-    'career' | 'curriculum' | 'fixedFields'
+    'curriculum' | 'fixedFields'
 > & {
+    mallaModality: CurriculumBuilderProps['malla']['modality'];
     subjectsForCycle: (cycle: number) => CurriculumBuilderSubject[];
     metrics: ReturnType<typeof canvasMetrics>;
     unitStyleFor: (unit: string | null | undefined) => (typeof UNIT_PALETTE)[number];
@@ -137,7 +138,7 @@ export const buildCurriculumNodes = (options: CurriculumNodeOptions): Node[] => 
                     y: cycleY,
                 },
                 data: {
-                    career: options.career,
+                    mallaModality: options.mallaModality,
                     curriculum: options.curriculum,
                     fixedFields: options.fixedFields,
                     subject,

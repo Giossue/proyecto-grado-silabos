@@ -9,8 +9,8 @@ import type { Malla } from "@/types/academic"
 
 vi.mock("@/api/career-academics", () => ({ createMalla: vi.fn(), updateCurriculumConfiguration: vi.fn(), updateMalla: vi.fn() }))
 
-const previous: Malla = { id: "malla-8", code: "SW-8", cycle_count: 4, state: "cerrada", subject_count: 7 }
-const current: Malla = { id: "malla-9", code: "SW-9", cycle_count: 3, state: "vigente", subject_count: 6 }
+const previous: Malla = { id: "malla-8", code: "SW-8", modality: "presencial", cycle_count: 4, state: "cerrada", subject_count: 7 }
+const current: Malla = { id: "malla-9", code: "SW-9", modality: "presencial", cycle_count: 3, state: "vigente", subject_count: 6 }
 
 const type = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } })
@@ -19,6 +19,12 @@ const type = (label: string, value: string): void => {
 const chooseState = async (label: string): Promise<void> => {
   const actor = userEvent.setup()
   await actor.click(screen.getByRole("combobox", { name: /Estado/ }))
+  await actor.click(await screen.findByRole("option", { name: label }))
+}
+
+const chooseModality = async (label: string): Promise<void> => {
+  const actor = userEvent.setup()
+  await actor.click(screen.getByRole("combobox", { name: /Modalidad/ }))
   await actor.click(await screen.findByRole("option", { name: label }))
 }
 
@@ -34,20 +40,21 @@ describe("MallaDialog", () => {
     vi.mocked(updateCurriculumConfiguration).mockReset().mockResolvedValue({ message: "Configuración de la malla actualizada." })
   })
 
-  it("crea una malla con código y ciclos, sin pedir nombre ni estado", async () => {
+  it("crea una malla con código, modalidad y ciclos, sin pedir nombre ni estado", async () => {
     const onSaved = vi.fn()
     renderWithProviders(<MallaDialog open onOpenChange={vi.fn()} malla={null} onSaved={onSaved} />)
     expect(screen.queryByLabelText("Nombre", { exact: false })).toBeNull()
     expect(screen.queryByRole("combobox", { name: /Estado/ })).toBeNull()
-    expect(document.body.textContent).toContain("Indique el código y la cantidad de ciclos")
+    expect(document.body.textContent).toContain("Indique el código, la modalidad y la cantidad de ciclos")
     const code = screen.getByLabelText("Código de malla", { exact: false })
     expect(code).toHaveAttribute("id", "malla-code")
     expect(code).toHaveAttribute("maxLength", "80")
     type("Código", "  SW-10  ")
     type("Cantidad de ciclos", "9")
+    await chooseModality("En línea")
     await submit()
 
-    expect(createMalla).toHaveBeenCalledWith({ code: "SW-10", cycle_count: 9 })
+    expect(createMalla).toHaveBeenCalledWith({ code: "SW-10", modality: "en_linea", cycle_count: 9 })
     expect(onSaved).toHaveBeenCalledWith("Malla creada.", "malla-new")
   })
 
@@ -57,6 +64,7 @@ describe("MallaDialog", () => {
     renderWithProviders(<MallaDialog open onOpenChange={vi.fn()} malla={null} onSaved={vi.fn()} />)
     type("Código", "SW-8")
     type("Cantidad de ciclos", "4")
+    await chooseModality("Presencial")
     await submit()
 
     expect(screen.getByLabelText("Código", { exact: false })).toHaveAttribute("aria-invalid", "true")
@@ -71,6 +79,7 @@ describe("MallaDialog", () => {
 
     expect(document.body.textContent).toContain("El campo código es obligatorio")
     expect(document.body.textContent).toContain("El campo cantidad de ciclos es obligatorio")
+    expect(document.body.textContent).toContain("El campo modalidad es obligatorio")
     expect(document.activeElement).toBe(screen.getByLabelText("Código", { exact: false }))
     expect(createMalla).not.toHaveBeenCalled()
   })
@@ -94,13 +103,13 @@ describe("MallaDialog", () => {
     await chooseState("Vigente")
     await submit()
 
-    expect(updateMalla).toHaveBeenCalledWith("malla-8", { code: "SW-8", state: "vigente" })
+    expect(updateMalla).toHaveBeenCalledWith("malla-8", { code: "SW-8", modality: "presencial", state: "vigente" })
   })
 
   it("edita código, ciclos y estado en el mismo diálogo", async () => {
     const onSaved = vi.fn()
     renderWithProviders(<MallaDialog open onOpenChange={vi.fn()} malla={current} onSaved={onSaved} />)
-    expect(document.body.textContent).toContain("Cambie el código, los ciclos o el estado")
+    expect(document.body.textContent).toContain("Cambie el código, la modalidad, los ciclos o el estado")
     expect(screen.getByLabelText("Código", { exact: false })).toHaveValue("SW-9")
     expect(screen.getByLabelText("Cantidad de ciclos", { exact: false })).toHaveValue(3)
     expect(screen.getByRole("combobox", { name: /Estado/ }).textContent).toContain("Vigente")
@@ -110,7 +119,7 @@ describe("MallaDialog", () => {
     await submit()
 
     expect(updateCurriculumConfiguration).toHaveBeenCalledWith("malla-9", { cycle_count: 5 })
-    expect(updateMalla).toHaveBeenCalledWith("malla-9", { code: "SW-9A", state: "cerrada" })
+    expect(updateMalla).toHaveBeenCalledWith("malla-9", { code: "SW-9A", modality: "presencial", state: "cerrada" })
     expect(onSaved.mock.calls).toEqual([["Malla actualizada.", "malla-9"]])
   })
 
@@ -120,7 +129,7 @@ describe("MallaDialog", () => {
     await submit()
 
     expect(updateCurriculumConfiguration).not.toHaveBeenCalled()
-    expect(updateMalla).toHaveBeenCalledWith("malla-9", { code: "SW-9A", state: "vigente" })
+    expect(updateMalla).toHaveBeenCalledWith("malla-9", { code: "SW-9A", modality: "presencial", state: "vigente" })
   })
 
   it("si el servidor rechaza los ciclos lo muestra junto al campo y no guarda nada más", async () => {
@@ -171,5 +180,14 @@ describe("MallaDialog", () => {
     await submit()
 
     expect(document.body.textContent).toContain("No se puede cerrar la malla")
+  })
+
+  it("al editar muestra la modalidad de la malla y guarda la elegida", async () => {
+    renderWithProviders(<MallaDialog open onOpenChange={vi.fn()} malla={current} onSaved={vi.fn()} />)
+    expect(screen.getByRole("combobox", { name: /Modalidad/ }).textContent).toContain("Presencial")
+    await chooseModality("Híbrida")
+    await submit()
+
+    expect(updateMalla).toHaveBeenCalledWith("malla-9", { code: "SW-9", modality: "hibrida", state: "vigente" })
   })
 })

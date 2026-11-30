@@ -58,14 +58,14 @@ vi.mock("@/components/domain/academic/curriculum/MallaDialog", () => ({
 }))
 
 const MALLAS = [
-  { id: "malla-9", code: "SW-9", cycle_count: 3, state: "vigente" as const, subject_count: 6 },
-  { id: "malla-8", code: "SW-8", cycle_count: 4, state: "cerrada" as const, subject_count: 7 },
+  { id: "malla-9", code: "SW-9", modality: "presencial", cycle_count: 3, state: "vigente" as const, subject_count: 6 },
+  { id: "malla-8", code: "SW-8", modality: "presencial", cycle_count: 4, state: "cerrada" as const, subject_count: 7 },
 ]
 
 const curriculum = (editable = true, malla = MALLAS[0]): Curriculum =>
   ({
-    career: { id: "career-1", name: "Software", modality: null },
-    malla: { id: malla.id, code: malla.code, state: malla.state },
+    career: { id: "career-1", name: "Software" },
+    malla: { id: malla.id, code: malla.code, state: malla.state, modality: { value: "presencial", label: "Presencial" } },
     curriculum: { id: malla.id, cycle_count: malla.cycle_count, editable, lock_reason: editable ? null : "Periodo académico activo" },
     fixedFields: [],
     fixedFieldTotals: [],
@@ -323,7 +323,7 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
     await mountPage()
     const selector = document.querySelector('[data-tour="malla-selector"]')!
     const options = [...selector.querySelectorAll("[data-value]")].map((option) => option.textContent)
-    expect(options).toEqual(["Malla SW-9 · Vigente · 3 ciclos", "Malla SW-8 · Cerrada · 4 ciclos", "Nueva malla"])
+    expect(options).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Malla SW-8 · Presencial · Cerrada · 4 ciclos", "Nueva malla"])
     // The state and the cycles live only inside the selector: no badge or text beside it.
     expect(selector.textContent).toBe(options.join(""))
     expect(document.querySelector('[data-testid="import"]')!.getAttribute("data-title")).toBe("Importar materias a Malla SW-9")
@@ -435,7 +435,7 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
   it("el selector de malla no lleva etiqueta visible y conserva su nombre accesible", async () => {
     await mountPage()
     const selector = document.querySelector('[data-tour="malla-selector"]')!
-    expect(selector).toHaveClass("max-w-72")
+    expect(selector).toHaveClass("max-w-96")
     expect(selector).not.toHaveClass("max-sm:max-w-none")
     expect(selector.querySelector("label")).toBeNull()
     expect(selector.querySelector('[aria-label="Malla"]')).not.toBeNull()
@@ -444,11 +444,11 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
 
 describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor", () => {
   const editorMallas = [
-    { id: "malla-9", code: "SW-9", cycle_count: 3, state: "vigente" as const, subject_count: 2 },
-    { id: "malla-8", code: "SW-8", cycle_count: 4, state: "vigente" as const, subject_count: 2 },
+    { id: "malla-9", code: "SW-9", modality: "presencial", cycle_count: 3, state: "vigente" as const, subject_count: 2 },
+    { id: "malla-8", code: "SW-8", modality: "presencial", cycle_count: 4, state: "vigente" as const, subject_count: 2 },
   ]
   const draftable = (id: string): Curriculum => ({
-    ...curriculum(true, [...editorMallas, { id: "malla-10", code: "SW-10", cycle_count: 2, state: "vigente" as const, subject_count: 0 }].find((malla) => malla.id === id)!),
+    ...curriculum(true, [...editorMallas, { id: "malla-10", code: "SW-10", modality: "presencial", cycle_count: 2, state: "vigente" as const, subject_count: 0 }].find((malla) => malla.id === id)!),
     subjects: [
       { id: "a", name: "Cálculo", cycle: 1, position: 0 },
       { id: "b", name: "Física", cycle: 1, position: 1 },
@@ -495,7 +495,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     expect(canvasEditing()).toBe("true")
     expect(document.querySelector('[data-testid="canvas"] [data-tour="malla-selector"]')).not.toBeNull()
     expect([...selector()!.querySelectorAll("[data-value]")].map((option) => option.textContent)).toEqual(inView)
-    expect(inView).toEqual(["Malla SW-9 · Vigente · 3 ciclos", "Malla SW-8 · Vigente · 4 ciclos", "Nueva malla"])
+    expect(inView).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Malla SW-8 · Presencial · Vigente · 4 ciclos", "Nueva malla"])
   })
 
   it("sin cambios pendientes cambia de malla sin preguntar y sigue en el editor", async () => {
@@ -639,7 +639,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     await startEditing()
     await press("mover materia")
     await pick("nueva-malla")
-    vi.mocked(getMallas).mockResolvedValue([{ id: "malla-10", code: "SW-10", cycle_count: 2, state: "vigente" as const, subject_count: 0 }, ...editorMallas])
+    vi.mocked(getMallas).mockResolvedValue([{ id: "malla-10", code: "SW-10", modality: "presencial", cycle_count: 2, state: "vigente" as const, subject_count: 0 }, ...editorMallas])
 
     fireEvent.click(openMallaDialog()!.querySelector("[data-save]")!)
     await flush()
@@ -656,7 +656,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
   it("al crear una malla desde la vista pasa a ella sin preguntar", async () => {
     await mountPage()
     await pick("nueva-malla")
-    vi.mocked(getMallas).mockResolvedValue([...editorMallas, { id: "malla-10", code: "SW-10", cycle_count: 2, state: "vigente" as const, subject_count: 0 }])
+    vi.mocked(getMallas).mockResolvedValue([...editorMallas, { id: "malla-10", code: "SW-10", modality: "presencial", cycle_count: 2, state: "vigente" as const, subject_count: 0 }])
 
     fireEvent.click(openMallaDialog()!.querySelector("[data-save]")!)
     await flush()
@@ -683,7 +683,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     vi.mocked(getMallas).mockResolvedValue([editorMallas[0]])
     await startEditing()
 
-    expect([...selector()!.querySelectorAll("[data-value]")].map((option) => option.textContent)).toEqual(["Malla SW-9 · Vigente · 3 ciclos", "Nueva malla"])
+    expect([...selector()!.querySelectorAll("[data-value]")].map((option) => option.textContent)).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Nueva malla"])
   })
 
   it("en Administración el editor también deja cambiar de malla y pregunta antes de descartar", async () => {
@@ -758,7 +758,7 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     vi.clearAllMocks()
     navigation.reset("/admin/carreras/RED/materias-asignaciones")
     vi.mocked(getMallas).mockResolvedValue([{ ...MALLAS[0], id: "malla-redes" }])
-    vi.mocked(getCurriculum).mockResolvedValue({ ...curriculum(), career: { id: "career-9", name: "Redes", modality: null } } as unknown as Curriculum)
+    vi.mocked(getCurriculum).mockResolvedValue({ ...curriculum(), career: { id: "career-9", name: "Redes" } } as unknown as Curriculum)
     vi.mocked(getScheduledSubjects).mockResolvedValue({ career: { id: "career-9", name: "Redes", lock_reason: null }, scheduledSubjects: [], options: { shiftOptions: [], activeSubjects: [] } } as never)
     vi.mocked(getTeacherAssignments).mockResolvedValue({ career: { id: "career-9", name: "Redes", lock_reason: null }, teacherAssignments: [], careerTeachers: [], pendingTeachers: [], options: { parallels: [], teacherUsers: [] }, canCreateTeacher: true } as never)
   })

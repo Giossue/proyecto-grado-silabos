@@ -18,7 +18,7 @@ import { addRequirement, curriculumMutation } from "./curriculumWrites"
 import type { GovernanceWriteTx } from "./governanceWrites"
 import { CURRICULAR_UNITS, STUDY_MODALITIES, studyModalityLabel } from "./structure"
 
-export const CAREER_COLUMNS = { facultad: "Facultad", modalidad: "Modalidad", codigo: "Código de carrera", nombre: "Nombre de la carrera" }
+export const CAREER_COLUMNS = { facultad: "Facultad", codigo: "Código de carrera", nombre: "Nombre de la carrera" }
 
 export const CURRICULUM_COLUMNS = {
   codigo: "Código",
@@ -40,7 +40,7 @@ const NO = "No"
 
 const CAREER_NOTES = [
   "Una fila por carrera; no deje filas vacías entre registros.",
-  "Facultad y Modalidad: elija una opción de la lista.",
+  "Facultad: elija una opción de la lista.",
   "Código de carrera: único en el sistema, por ejemplo SW. Solo letras sin tilde, números y guiones simples.",
   "Las facultades no se importan: se crean una por una.",
 ]
@@ -152,7 +152,7 @@ export async function careerImportTemplate(request: Request, deps: StructureImpo
   if (session instanceof Response) return session
   if (!mayImportCareers(session)) return forbiddenWith(CAREERS_FORBIDDEN)
   const faculties = (await deps.store.activeFaculties()).map((faculty) => faculty.name)
-  return templateResponse(Object.values(CAREER_COLUMNS), [{ column: 0, options: faculties }, { column: 1, options: MODALITY_LABELS }], CAREER_NOTES, "plantilla-carreras.xlsx", deps)
+  return templateResponse(Object.values(CAREER_COLUMNS), [{ column: 0, options: faculties }], CAREER_NOTES, "plantilla-carreras.xlsx", deps)
 }
 
 export async function curriculumImportTemplate(request: Request, deps: StructureImportDeps, requestedCareerId: string | null = null): Promise<Response> {
@@ -174,12 +174,11 @@ export async function curriculumImportTemplate(request: Request, deps: Structure
   )
 }
 
-type CareerPayload = { faculty_id: string | null; modality: string | null; code: string; nombre: string }
+type CareerPayload = { faculty_id: string | null; code: string; nombre: string }
 
 async function checkCareers(rows: ImportRow[], deps: StructureImportDeps): Promise<{ checked: CheckedRow[]; payloads: CareerPayload[] }> {
   const faculties = new PhpMap<string>()
   for (const faculty of await deps.store.facultiesForImport()) faculties.set(importKey(faculty.name), faculty.id)
-  const modalities = modalityLookup()
   const taken = new PhpMap<true>()
   for (const code of await deps.store.careerCodes()) taken.set(importKey(code), true)
   const seen = new PhpMap<number>()
@@ -189,12 +188,10 @@ async function checkCareers(rows: ImportRow[], deps: StructureImportDeps): Promi
     const values = row.values
     const errors: string[] = []
     const facultyId = faculties.get(importKey(values.facultad)) ?? null
-    const modality = modalities.get(importKey(values.modalidad)) ?? null
     const code = values.codigo.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
     const name = values.nombre.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
     const codeKey = importKey(code)
     if (facultyId === null) errors.push("La facultad no existe o está inactiva.")
-    if (modality === null) errors.push("La modalidad no es válida.")
     if (code === "" || phpLength(code) > 80) errors.push("El código es obligatorio y admite hasta 80 caracteres.")
     else if (!CODE_PATTERN.test(code)) errors.push(CODE_FORMAT_MESSAGE)
     else if (taken.has(codeKey)) errors.push("Ya existe una carrera con este código.")
@@ -202,7 +199,7 @@ async function checkCareers(rows: ImportRow[], deps: StructureImportDeps): Promi
     if (!seen.has(codeKey)) seen.set(codeKey, row.line)
     if (name === "" || phpLength(name) > 180) errors.push("El nombre es obligatorio y admite hasta 180 caracteres.")
     checked.push({ ...row, errors })
-    payloads.push({ faculty_id: facultyId, modality, code, nombre: name })
+    payloads.push({ faculty_id: facultyId, code, nombre: name })
   }
   return { checked, payloads }
 }
@@ -227,7 +224,7 @@ export async function importCareers(request: Request, deps: StructureImportDeps)
           await tx.replace(
             false,
             async () => {
-              await tx.createCareer({ facultyId: payload.faculty_id as string, modality: payload.modality as string, code: payload.code, name: payload.nombre })
+              await tx.createCareer({ facultyId: payload.faculty_id as string, code: payload.code, name: payload.nombre })
             },
             null,
           )

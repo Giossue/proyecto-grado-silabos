@@ -25,6 +25,7 @@ const malla = (id: string, careerId: string, code: string, state: string, cycleC
   id,
   careerId,
   code,
+  modality: "presencial",
   cycleCount,
   state,
   subjectCount,
@@ -50,6 +51,11 @@ function deps(): MallaDeps {
           },
           updateMalla: async (id, columns) => void log.push(`update:${id}:${JSON.stringify(columns)}`),
           hasOpenPeriodSyllabi: async (id) => withOpenSyllabi.has(id),
+          guard: async (confirmed, careerId, change) => {
+            log.push(`guard:${careerId}:${confirmed}`)
+            await change()
+          },
+          sync: async (confirmed, careerId) => void log.push(`sync:${careerId}:${confirmed}`),
         })
         log.push("commit")
         return result
@@ -98,9 +104,9 @@ describe("GET /api/v1/coordination/academic/mallas", () => {
     expect(response.status).toBe(200)
     expect(response.json).toEqual({
       mallas: [
-        { id: CURRENT, code: "SW-9", cycle_count: 3, state: "vigente", subject_count: 6 },
-        { id: OLD, code: "2015", cycle_count: 10, state: "cerrada", subject_count: 2 },
-        { id: PREVIOUS, code: "SW-8", cycle_count: 4, state: "cerrada", subject_count: 7 },
+        { id: CURRENT, code: "SW-9", modality: "presencial", cycle_count: 3, state: "vigente", subject_count: 6 },
+        { id: OLD, code: "2015", modality: "presencial", cycle_count: 10, state: "cerrada", subject_count: 2 },
+        { id: PREVIOUS, code: "SW-8", modality: "presencial", cycle_count: 4, state: "cerrada", subject_count: 7 },
       ],
     })
   })
@@ -127,44 +133,44 @@ describe("GET /api/v1/coordination/academic/mallas", () => {
 
 describe("POST /api/v1/coordination/academic/mallas", () => {
   it("creates a vigente malla with its trimmed code, ignoring a name, a resolution and a state", async () => {
-    const response = await create({ code: "  2026  ", name: "Malla 2026", resolution: "RCU-2026-010", cycle_count: 9, state: "cerrada" })
+    const response = await create({ code: "  2026  ", name: "Malla 2026", resolution: "RCU-2026-010", cycle_count: 9, state: "cerrada", modality: "presencial" })
     expect(response.status).toBe(201)
     expect(response.json).toEqual({ message: "Malla creada.", id: NEW_ID })
-    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente" })}`, "commit"])
+    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente", modality: "presencial" })}`, "commit"])
   })
 
   it("asks for the code: a name alone does not create a malla", async () => {
-    const response = await create({ name: "Malla 2026", cycle_count: 9 })
+    const response = await create({ name: "Malla 2026", cycle_count: 9, modality: "presencial" })
     expect(response.status).toBe(422)
     expect(response.json?.errors).toEqual({ code: ["El campo código es obligatorio."] })
     expect(log).toEqual([])
   })
 
-  it("asks only for the code and the cycles", async () => {
+  it("asks for the code, the modality and the cycles", async () => {
     const response = await create({})
-    expect(response.json?.errors).toEqual({ code: ["El campo código es obligatorio."], cycle_count: ["El campo cantidad de ciclos es obligatorio."] })
+    expect(response.json?.errors).toEqual({ code: ["El campo código es obligatorio."], modality: ["El campo modalidad es obligatorio."], cycle_count: ["El campo cantidad de ciclos es obligatorio."] })
     expect(log).toEqual([])
   })
 
   it("a second vigente malla coexists with the current vigente one: nothing is closed", async () => {
-    const response = await create({ code: "2026", cycle_count: 9 })
+    const response = await create({ code: "2026", cycle_count: 9, modality: "presencial" })
     expect(response.status).toBe(201)
     expect(response.json).toEqual({ message: "Malla creada.", id: NEW_ID })
-    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente" })}`, "commit"])
+    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente", modality: "presencial" })}`, "commit"])
   })
 
   it("creates a vigente malla even when the current vigente one has syllabi in an open period", async () => {
     withOpenSyllabi.add(CURRENT)
-    const response = await create({ code: "2026", cycle_count: 9 })
+    const response = await create({ code: "2026", cycle_count: 9, modality: "presencial" })
     expect(response.status).toBe(201)
-    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente" })}`, "commit"])
+    expect(log).toEqual(["begin", `insert:${CAREER}:${JSON.stringify({ code: "2026", cycleCount: 9, state: "vigente", modality: "presencial" })}`, "commit"])
   })
 
   it("refuses a code already used in the career (also with spaces around), but accepts a code used by another career", async () => {
-    const duplicate = await create({ code: " SW-8 ", cycle_count: 4 })
+    const duplicate = await create({ code: " SW-8 ", cycle_count: 4, modality: "presencial" })
     expect(duplicate.status).toBe(422)
     expect(duplicate.json?.errors).toEqual({ code: ["Ya existe una malla con ese código en esta carrera."] })
-    expect((await create({ code: "RED", cycle_count: 4 })).status).toBe(201)
+    expect((await create({ code: "RED", cycle_count: 4, modality: "presencial" })).status).toBe(201)
   })
 })
 
@@ -213,5 +219,41 @@ describe("PATCH /api/v1/coordination/academic/mallas/{malla}", () => {
     const foreign = await patch(FOREIGN, { code: "Otra" })
     expect(foreign.status).toBe(404)
     expect(log.filter((line) => line.startsWith("update"))).toEqual([])
+  })
+})
+
+describe("modality of a malla", () => {
+  const modalityWrites = () => log.filter((entry) => /^(insert|update|guard|sync):/.test(entry))
+
+  it("is required to create a malla and only admits the three study modalities", async () => {
+    const missing = await create({ code: "SW-10", cycle_count: 8 })
+    expect(missing.status).toBe(422)
+    expect(Object.keys(missing.json?.errors as object)).toEqual(["modality"])
+    const unknown = await create({ code: "SW-10", cycle_count: 8, modality: "a_distancia" })
+    expect(unknown.status).toBe(422)
+    expect(modalityWrites()).toEqual([])
+  })
+
+  it("is stored with the new malla and listed", async () => {
+    const created = await create({ code: "SW-10", cycle_count: 8, modality: "en_linea" })
+    expect(created.status).toBe(201)
+    expect(modalityWrites()).toEqual([`insert:${CAREER}:{"code":"SW-10","cycleCount":8,"state":"vigente","modality":"en_linea"}`])
+    const listed = await list()
+    expect((listed.json?.mallas as { modality: string }[]).map((item) => item.modality)).toEqual(["presencial", "presencial", "presencial"])
+  })
+
+  it("refreshes the syllabi of the career, behind the confirmation guard, only when it changes", async () => {
+    const changed = await patch(CURRENT, { modality: "hibrida", confirm_purge: true })
+    expect(changed.status).toBe(200)
+    expect(modalityWrites()).toEqual([`guard:${CAREER}:true`, `update:${CURRENT}:{"modalidad_malla":"hibrida"}`, `sync:${CAREER}:true`])
+    log = []
+    expect((await patch(CURRENT, { modality: "presencial", code: "SW-90" })).status).toBe(200)
+    expect(modalityWrites()).toEqual([`update:${CURRENT}:{"codigo_malla":"SW-90"}`])
+  })
+
+  it("cannot be emptied", async () => {
+    const response = await patch(CURRENT, { modality: "" })
+    expect(response.status).toBe(422)
+    expect(modalityWrites()).toEqual([])
   })
 })

@@ -38,7 +38,6 @@ export class GovernancePrismaRepository implements GovernanceRepository {
       select: {
         carrera_id: true,
         facultad_id: true,
-        modalidad_carrera: true,
         codigo_carrera: true,
         nombre_carrera: true,
         carrera_activa: true,
@@ -57,7 +56,6 @@ export class GovernancePrismaRepository implements GovernanceRepository {
         id: row.carrera_id,
         facultyId: row.facultad_id,
         coordinator: coordinator === null ? null : { id: coordinator.usuario_id, name: coordinator.nombre_usuario },
-        modality: row.modalidad_carrera,
         code: row.codigo_carrera,
         name: row.nombre_carrera,
         cycleCount: row.mallas[0]?.numero_ciclos ?? null,

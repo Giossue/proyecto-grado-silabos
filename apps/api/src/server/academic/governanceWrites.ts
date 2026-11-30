@@ -21,9 +21,9 @@ import type { StoredObjectInput } from "./supportDocumentWrites"
 import { unmatchedRoute } from "../http/router"
 
 export type FacultyRow = { id: string; name: string; libraries: string | null }
-export type CareerRow = { id: string; facultyId: string; code: string; name: string; modality: string | null }
+export type CareerRow = { id: string; facultyId: string; code: string; name: string }
 export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string; weeks: number | null }
-export type CareerData = { facultyId: string; modality: string; code: string; name: string }
+export type CareerData = { facultyId: string; code: string; name: string }
 export type PeriodData = { code: string; startsOn: string; endsOn: string; weeks: number }
 export type FacultyData = { name: string; libraries: PhpValue[] }
 export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string; newLogoId: () => string }
@@ -237,7 +237,6 @@ export async function createGovernanceRecord(request: Request, entity: string, d
           } else if (entity === "carrera") {
             created = await tx.createCareer({
               facultyId: input.faculty_id as string,
-              modality: input.modality as string,
               code: input.code as string,
               name: input.nombre as string,
             })
@@ -375,7 +374,6 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
           if (career.facultyId !== facultyId) dirty.push({ column: "facultad_id", before: career.facultyId, after: facultyId })
           if (career.code !== input.code) dirty.push({ column: "codigo_carrera", before: career.code, after: input.code })
           if (career.name !== input.nombre) dirty.push({ column: "nombre_carrera", before: career.name, after: input.nombre })
-          if (career.modality !== input.modality) dirty.push({ column: "modalidad_carrera", before: career.modality, after: input.modality })
           if (dirty.length === 0) return
           await tx.updateColumns("carrera", career.id, Object.fromEntries(dirty.map((item) => [item.column, item.after])))
           await tx.sync(confirmed, [career.id])
