@@ -1,0 +1,31 @@
+import { screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { PageFrame } from "@/components/domain/PageFrame"
+import { renderWithProviders } from "@/test/render"
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/admin/usuarios", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
+
+const header = (): Element => document.querySelector('[data-tour="page-header"]')!
+
+describe("cabecera de página", () => {
+  it("muestra solo el título, sin icono ni línea de descripción", () => {
+    renderWithProviders(<PageFrame title="Usuarios y roles">contenido</PageFrame>)
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Usuarios y roles")
+    expect(header().querySelector("svg")).toBeNull()
+    expect(header().querySelector("p")).toBeNull()
+  })
+
+  it("mientras carga reserva solo el título", () => {
+    renderWithProviders(<PageFrame title="Usuarios y roles" loading />)
+    expect(document.querySelector('[data-skeleton="page-title"]')).not.toBeNull()
+    expect(document.querySelector('[data-skeleton="page-icon"]')).toBeNull()
+    expect(document.querySelector('[data-skeleton="page-description"]')).toBeNull()
+  })
+
+  it("conserva la línea de datos de las pantallas de detalle, también mientras carga", () => {
+    renderWithProviders(<PageFrame title="Álgebra" description="Software · Docente de muestra" />)
+    expect(header().querySelector("p")!.textContent).toBe("Software · Docente de muestra")
+    renderWithProviders(<PageFrame title="" description="" loading />)
+    expect(document.querySelector('[data-skeleton="page-description"]')).not.toBeNull()
+  })
+})

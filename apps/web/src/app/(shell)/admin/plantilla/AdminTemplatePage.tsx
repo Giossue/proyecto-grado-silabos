@@ -217,17 +217,16 @@ export default function AdminTemplatePage() {
   return (
     <>
       {loading ? (
-        <PageFrame title="Plantilla de sílabo" description="El formato del sílabo: secciones y campos" size="wide" headerWidth={SHEET_WIDTH} loading actionsSkeleton={["w-44", "w-22"]}>
+        <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={SHEET_WIDTH} loading actionsSkeleton={["w-44", "w-22"]}>
           <LoadingSkeleton variant="template" />
         </PageFrame>
       ) : loadError ? (
-        <PageFrame title="Plantilla de sílabo" description="Hoja base de la plantilla institucional">
+        <PageFrame title="Plantilla de sílabo">
           <LoadErrorState message={loadError} onRetry={retry} />
         </PageFrame>
       ) : template ? (
         <PageFrame
           title="Plantilla de sílabo"
-          description="El formato del sílabo: secciones y campos"
           size="wide"
           headerWidth={SHEET_WIDTH}
           headerClass={editing ? "hidden" : undefined}

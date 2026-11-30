@@ -8,7 +8,7 @@ export default function SupportDocumentsPage() {
   const [loading, setLoading] = useState(true)
 
   return (
-    <PageFrame title="Documentos de apoyo" description="Material de la carrera para sus asignaturas" size="wide" loading={loading}>
+    <PageFrame title="Documentos de apoyo" size="wide" loading={loading}>
       <SupportDocumentsPanel manages={false} onLoadingChange={setLoading} />
     </PageFrame>
   )

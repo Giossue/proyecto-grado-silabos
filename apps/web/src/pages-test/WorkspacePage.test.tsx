@@ -38,7 +38,7 @@ describe("Seleccionar ámbito de trabajo", () => {
     renderWithProviders(<WorkspacePage />)
 
     expect(await screen.findByRole("heading", { name: "Hola, Ana Pérez" })).toBeInTheDocument()
-    expect(screen.getByText("Seleccione la carrera con la que trabajará en esta sesión")).toBeInTheDocument()
+    expect(screen.queryByText("Seleccione la carrera con la que trabajará en esta sesión")).toBeNull()
     expect(screen.getByText("Docencia")).toBeInTheDocument()
     expect(screen.getByText("Coordinación")).toBeInTheDocument()
 

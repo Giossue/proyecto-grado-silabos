@@ -127,7 +127,6 @@ export default function CoordinationHistoryPage() {
   return (
     <PageFrame
       title="Historial"
-      description="Sílabos aprobados de períodos anteriores de su carrera, en solo lectura"
       size="wide"
       loading={!data && !error}
       eyebrow={

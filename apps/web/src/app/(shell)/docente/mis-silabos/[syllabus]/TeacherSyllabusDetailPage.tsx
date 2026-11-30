@@ -539,7 +539,6 @@ export default function TeacherSyllabusDetailPage() {
         actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", "w-24"] : []}
         headerClass="syllabus-editor-header"
         headerWidth={documentHeaderWidth}
-        hideIcon
         eyebrow={
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />

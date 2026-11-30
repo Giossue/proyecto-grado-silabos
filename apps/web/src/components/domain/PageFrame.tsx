@@ -1,11 +1,10 @@
 "use client"
 
-import { Plus, X, type LucideIcon } from "lucide-react"
+import { Plus, X } from "lucide-react"
 import { Children, Fragment, isValidElement, useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
-import { useActiveNavItem } from "@/composables/useMainNavItems"
 import { usePageTitle } from "@/composables/usePageBreadcrumbs"
 import { useScrollDirection } from "@/composables/useScrollDirection"
 import { withoutEndPeriod } from "@/lib/text"
@@ -13,9 +12,7 @@ import { cn } from "@/lib/utils"
 
 type PageFrameProps = {
   title: string
-  description: string
-  /** For pages that never have a description, so loading does not reserve its line. */
-  withoutDescription?: boolean
+  description?: string
   size?: "full" | "wide" | "narrow"
   headerWidth?: number
   headerClass?: string
@@ -25,8 +22,6 @@ type PageFrameProps = {
   actionsInset?: number
   /** Keeps the header's space but hides it (large screens only) while those insets are still unknown, so it never shows out of place. */
   awaitingInsets?: boolean
-  icon?: LucideIcon
-  hideIcon?: boolean
   loading?: boolean
   actionsSkeleton?: string[]
   className?: string
@@ -56,15 +51,12 @@ const countActions = (nodes: ReactNode): number =>
 export function PageFrame({
   title,
   description,
-  withoutDescription = false,
   size = "full",
   headerWidth,
   headerClass,
   titleInset,
   actionsInset,
   awaitingInsets = false,
-  icon,
-  hideIcon,
   loading = false,
   actionsSkeleton = [],
   className,
@@ -78,8 +70,6 @@ export function PageFrame({
 }: PageFrameProps) {
   const headerStyle: CSSProperties | undefined = headerWidth ? { width: `${headerWidth}px`, maxWidth: "100%" } : undefined
   const { setTitle } = usePageTitle()
-  const navItem = useActiveNavItem()
-  const HeaderIcon = hideIcon ? null : icon ?? navItem?.icon ?? null
 
   useEffect(() => {
     setTitle(title)
@@ -123,18 +113,11 @@ export function PageFrame({
             {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}
 
             <div className="flex items-center gap-3">
-              {loading && HeaderIcon ? (
-                <Skeleton data-skeleton="page-icon" className="size-11 shrink-0 rounded-md" />
-              ) : HeaderIcon && title ? (
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground" aria-hidden="true">
-                  <HeaderIcon className="size-5" aria-hidden="true" />
-                </div>
-              ) : null}
               {loading ? (
                 <div className="flex min-w-0 flex-col gap-1">
                   {title ? <h1 className="sr-only">{title}</h1> : null}
                   <Skeleton data-skeleton="page-title" className="h-8 w-72 max-w-full" />
-                  {withoutDescription ? null : <Skeleton data-skeleton="page-description" className="h-6 w-96 max-w-full" />}
+                  {description === undefined ? null : <Skeleton data-skeleton="page-description" className="h-6 w-96 max-w-full" />}
                 </div>
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">

@@ -41,16 +41,6 @@ import { coordinatorCareerQuery, curriculumQuery, mallasQuery, scheduledSubjects
 export type AcademicStructureMode = "curriculum" | "schedule" | "teachers"
 
 const pageTitles: Record<AcademicStructureMode, string> = { curriculum: "Malla", schedule: "Materias y asignaciones", teachers: "Docentes" }
-const pageDescriptions: Record<AcademicStructureMode, string> = {
-  curriculum: "Malla curricular de su carrera",
-  schedule: "Materias, paralelos y docentes de su carrera",
-  teachers: "Docentes de su carrera",
-}
-const adminDescriptions: Record<AcademicStructureMode, string> = {
-  curriculum: "Malla curricular de la carrera",
-  schedule: "Materias, paralelos y docentes de la carrera",
-  teachers: "Docentes de la carrera",
-}
 const actionSkeletons: Record<AcademicStructureMode, string[]> = { teachers: ["w-44", "w-36"], curriculum: ["w-48", "w-32"], schedule: [] }
 const teacherColumns = [
   { key: "nombre", label: "Nombre" },
@@ -81,7 +71,6 @@ export function AdminCareerStructurePending({ mode, careerCode, error, onRetry }
   return (
     <PageFrame
       title={pageTitles[mode]}
-      description={adminDescriptions[mode]}
       size="wide"
       loading={!error}
       actionsSkeleton={error ? [] : actionSkeletons[mode]}
@@ -247,9 +236,6 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
   const ready = (curriculum || withoutMallas) && schedule && assignments
   const curriculumLocked = locked(curriculum)
   const careerName = curriculum?.career.name ?? null
-  // The schedule names the career too, which covers a career that has no malla yet.
-  const describedCareer = careerName ?? schedule?.career?.name
-  const coordinationDescription = mode === "curriculum" && describedCareer ? `Malla curricular de ${describedCareer}` : pageDescriptions[mode]
   // Everything above the malla, Administration's tabs included, shares the board's edges.
   const alignedInset = mode === "curriculum" && !withoutMallas ? boardInset : null
   // Only the drawn malla knows its edges: until then the header and tabs stay hidden instead of showing out of place.
@@ -260,7 +246,6 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
   return (
     <PageFrame
       title={title}
-      description={adminCareerId ? adminDescriptions[mode] : coordinationDescription}
       size={drawsBoard ? "full" : "wide"}
       titleInset={alignedInset?.left}
       actionsInset={alignedInset?.right}

@@ -518,7 +518,6 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(page.container.querySelector(".review-comment")!.textContent).toContain("Aclare el resultado")
     expect(page.container.querySelector('button[aria-label="Comentarios"]')).toBeNull()
     expect(page.container.textContent).not.toContain("Está preparando una nueva revisión")
-    expect(vi.mocked(PageFrame).mock.lastCall![0].hideIcon).toBe(true)
     expect(page.container.textContent).not.toContain("Guardar respuesta")
     page.unmount()
   })

@@ -79,7 +79,6 @@ export default function NotificationsPage() {
   return (
     <PageFrame
       title="Notificaciones"
-      description="Avisos del período en curso sobre sus sílabos y sus documentos"
       size="wide"
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-56"] : []}

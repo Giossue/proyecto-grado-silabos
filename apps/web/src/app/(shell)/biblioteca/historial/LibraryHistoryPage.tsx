@@ -113,7 +113,6 @@ export default function LibraryHistoryPage() {
   return (
     <PageFrame
       title="Historial"
-      description="Sílabos de periodos académicos anteriores, en solo lectura"
       size="wide"
       loading={!data && !error}
       eyebrow={

@@ -20,7 +20,6 @@ import { roleLabel, scopeTitle } from "@/lib/roles"
 import { paths, roleEntry } from "@/lib/routes"
 import { sessionQuery, sessionState } from "@/state/session"
 
-const selectionDescription = "Seleccione la carrera con la que trabajará en esta sesión"
 
 const roleDescription = (role: ActiveRole): string => {
   if (role.code === "docente") return role.career_name ? "Docencia" : "Docencia en la carrera asignada"
@@ -85,7 +84,7 @@ export default function WorkspacePage() {
 
   if (session) {
     return (
-      <PageFrame title={`Hola, ${session.user.name}`} description={selectionDescription} size="wide">
+      <PageFrame title={`Hola, ${session.user.name}`} size="wide">
         {actionError ? <FeedbackAlert message={actionError} /> : null}
 
         {session.available_roles.length === 0 ? (
