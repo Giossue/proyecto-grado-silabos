@@ -722,7 +722,7 @@ export default function TeacherSyllabusDetailPage() {
                 ) : null}
                 {syllabus.state === "correccion_solicitada" && reviewComments.length ? <ReviewCommentNotice comments={reviewComments} /> : null}
                 {showEditor && !previewing ? (
-                  <PauseBlockZone className="min-w-0">
+                  <PauseBlockZone className="flex min-w-0 flex-col gap-8">
                     <SyllabusTeacherForm
                       sections={syllabus.sections}
                       disabled={conflict || pausedEdit}
