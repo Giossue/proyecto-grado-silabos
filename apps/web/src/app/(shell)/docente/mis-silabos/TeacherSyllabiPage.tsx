@@ -1,6 +1,6 @@
 "use client"
 
-import { History } from "lucide-react"
+import { IconHistory } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -107,9 +107,9 @@ export default function TeacherSyllabiPage() {
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-28"] : []}
       tools={
-        <Button asChild variant="outline" data-labeled-tool className="max-sm:size-9 max-sm:has-[>svg]:px-0">
+        <Button asChild variant="outline" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.teacher.history} aria-label="Historial">
-            <History aria-hidden="true" />
+            <IconHistory aria-hidden="true" />
             <span className="max-sm:sr-only">Historial</span>
           </Link>
         </Button>
@@ -168,7 +168,7 @@ export default function TeacherSyllabiPage() {
           {result.syllabi.data.map((syllabus) => (
             <li key={syllabus.id}>
               <Card
-                className="h-full cursor-pointer transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
+                className="h-full cursor-pointer transition-interactive hover:bg-muted/50 outline-hidden focus-ring"
                 tabIndex={0}
                 aria-label={`Abrir sílabo de ${syllabus.subject}`}
                 onClick={() => openSyllabus(syllabus.id, syllabus.state)}

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Highlighter } from "lucide-react"
+import { IconArrowLeft, IconHighlight } from "@tabler/icons-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -166,7 +166,7 @@ export default function CoordinationReviewHistoryPage() {
         <IconTooltip label="Volver al sílabo">
           <Button asChild variant="ghost" size="icon" aria-label="Volver al sílabo">
             <Link href={area.review(currentVersion?.id ?? revisionId)}>
-              <ArrowLeft aria-hidden="true" />
+              <IconArrowLeft aria-hidden="true" />
             </Link>
           </Button>
         </IconTooltip>
@@ -183,7 +183,7 @@ export default function CoordinationReviewHistoryPage() {
         )}
         <span className="flex-1" />
         {firstLoad ? (
-          <Skeleton className="size-9" />
+          <Skeleton className="size-(--control-height)" />
         ) : (
           <IconTooltip label={highlightLabel}>
             <span className="inline-flex" tabIndex={changedFields.size === 0 ? 0 : undefined}>
@@ -197,7 +197,7 @@ export default function CoordinationReviewHistoryPage() {
                 className={highlight && changedFields.size > 0 ? "bg-accent text-accent-foreground" : ""}
                 onClick={() => setHighlight((value) => !value)}
               >
-                <Highlighter aria-hidden="true" />
+                <IconHighlight aria-hidden="true" />
               </Button>
             </span>
           </IconTooltip>

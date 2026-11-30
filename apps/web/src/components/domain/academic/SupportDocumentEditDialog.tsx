@@ -1,6 +1,6 @@
 "use client"
 
-import { Save } from "lucide-react"
+import { IconDeviceFloppy } from "@tabler/icons-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { updateSupportDocument, type SupportDocument } from "@/api/support-documents"
@@ -109,7 +109,7 @@ export function SupportDocumentEditDialog({ document, maxBytes, onClose, onUpdat
               </Button>
             </DialogClose>
             <Button type="submit" disabled={saving}>
-              {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+              {saving ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
               Guardar cambios
             </Button>
           </DialogFooter>

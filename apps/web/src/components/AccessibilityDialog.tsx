@@ -1,6 +1,6 @@
 "use client"
 
-import { PersonStanding, RotateCcw } from "lucide-react"
+import { IconAccessible, IconRestore } from "@tabler/icons-react"
 import { useState } from "react"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -43,9 +43,9 @@ export function AccessibilityDialog({ floating, remote }: { floating?: boolean; 
         <IconTooltip label="Accesibilidad" side="left">
           <DialogTrigger asChild>
             {floating ? (
-              <Button type="button" size="icon" data-floating-tool="" className="absolute right-4 bottom-4 z-40 size-12 rounded-full shadow-menu [&_svg]:size-5 max-sm:hidden" aria-label="Accesibilidad"><PersonStanding aria-hidden="true" /></Button>
+              <Button type="button" size="icon" data-floating-tool="" className="absolute right-4 bottom-4 z-40 size-12 rounded-full shadow-menu [&_svg]:size-5 max-sm:hidden" aria-label="Accesibilidad"><IconAccessible aria-hidden="true" /></Button>
             ) : (
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Accesibilidad"><PersonStanding data-icon="inline-start" aria-hidden="true" /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Accesibilidad"><IconAccessible data-icon="inline-start" aria-hidden="true" /></Button>
             )}
           </DialogTrigger>
         </IconTooltip>
@@ -74,7 +74,7 @@ export function AccessibilityDialog({ floating, remote }: { floating?: boolean; 
           <DialogClose asChild>
             <Button type="button" variant="outline">Cerrar</Button>
           </DialogClose>
-          <Button type="button" disabled={isDefault} onClick={reset}><RotateCcw data-icon="inline-start" aria-hidden="true" />Restablecer</Button>
+          <Button type="button" disabled={isDefault} onClick={reset}><IconRestore data-icon="inline-start" aria-hidden="true" />Restablecer</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,7 +1,7 @@
 "use client"
 
 import type { UIMessage } from "ai"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { Children, createContext, useContext, useEffect, useState, type ComponentProps, type ReactElement } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -143,7 +143,7 @@ export const MessageBranchPrevious = ({ children, ...props }: MessageBranchPrevi
 
   return (
     <Button aria-label="Previous branch" disabled={totalBranches <= 1} size="icon-sm" type="button" variant="ghost" onClick={goToPrevious} {...props}>
-      {children ?? <ChevronLeftIcon size={14} />}
+      {children ?? <IconChevronLeft aria-hidden="true" size={14} />}
     </Button>
   )
 }
@@ -155,7 +155,7 @@ export const MessageBranchNext = ({ children, ...props }: MessageBranchNextProps
 
   return (
     <Button aria-label="Next branch" disabled={totalBranches <= 1} size="icon-sm" type="button" variant="ghost" onClick={goToNext} {...props}>
-      {children ?? <ChevronRightIcon size={14} />}
+      {children ?? <IconChevronRight aria-hidden="true" size={14} />}
     </Button>
   )
 }

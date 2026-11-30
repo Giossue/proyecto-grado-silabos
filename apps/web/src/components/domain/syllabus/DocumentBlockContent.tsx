@@ -1,6 +1,6 @@
 "use client"
 
-import { Minus, Plus } from "lucide-react"
+import { IconMinus, IconPlus } from "@tabler/icons-react"
 import { createElement, type ReactNode } from "react"
 import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
@@ -187,7 +187,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
                   write(listPath, list)
                 }}
               >
-                <Minus aria-hidden="true" />
+                <IconMinus aria-hidden="true" />
               </Button>
             </span>
           </IconTooltip>
@@ -214,7 +214,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
               aria-label={`Agregar ${schema.title ?? "fila"}${where ? ` (${where})` : ""}`}
               onClick={() => write(path, [...listOf(path), emptyValue(schema.items, blockProps)])}
             >
-              <Plus data-icon="inline-start" aria-hidden="true" />
+              <IconPlus data-icon="inline-start" aria-hidden="true" />
               {`Agregar ${schema.title ?? "fila"}`}
             </Button>
           )

@@ -1,6 +1,6 @@
 "use client"
 
-import { FilterX } from "lucide-react"
+import { IconFilterX } from "@tabler/icons-react"
 import { useEffect, useRef, type ReactNode } from "react"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { Button } from "@/components/ui/button"
@@ -68,7 +68,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters }:
         {filters}
         {active ? (
           <Button type="button" variant="ghost" className="max-sm:w-full" onClick={clear}>
-            <FilterX />
+            <IconFilterX aria-hidden="true" />
             Quitar filtros
           </Button>
         ) : null}

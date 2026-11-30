@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, LogIn } from "lucide-react"
+import { IconBuilding, IconLogin2 } from "@tabler/icons-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Controller } from "react-hook-form"
@@ -90,7 +90,7 @@ export default function LoginPage() {
             )}
           />
           <Button type="submit" className="mt-4 w-full" disabled={processing} data-test="login-button">
-            {processing ? <Spinner data-icon="inline-start" /> : <LogIn data-icon="inline-start" aria-hidden="true" />}
+            {processing ? <Spinner data-icon="inline-start" /> : <IconLogin2 data-icon="inline-start" aria-hidden="true" />}
             Ingresar
           </Button>
         </FieldGroup>
@@ -98,7 +98,7 @@ export default function LoginPage() {
       {keycloak ? (
         <Button asChild variant="outline" className="w-full" data-test="keycloak-login-button">
           <a href="/auth/keycloak">
-            <Building2 data-icon="inline-start" aria-hidden="true" />
+            <IconBuilding data-icon="inline-start" aria-hidden="true" />
             Ingresar con cuenta institucional
           </a>
         </Button>

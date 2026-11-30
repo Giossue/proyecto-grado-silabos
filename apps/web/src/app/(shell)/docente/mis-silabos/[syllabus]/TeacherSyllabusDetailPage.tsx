@@ -1,7 +1,7 @@
 "use client"
 
 import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
-import { ArrowLeft, Copy, Eye, FileSignature, FileText, Send } from "lucide-react"
+import { IconArrowLeft, IconCopy, IconEye, IconSignature, IconFileText, IconSend } from "@tabler/icons-react"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
@@ -542,7 +542,7 @@ export default function TeacherSyllabusDetailPage() {
         hideIcon
         eyebrow={
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
-            <ArrowLeft aria-hidden="true" />
+            <IconArrowLeft aria-hidden="true" />
             Volver a mis sílabos
           </Button>
         }
@@ -555,12 +555,12 @@ export default function TeacherSyllabusDetailPage() {
                 type="button"
                 variant={previewing ? "secondary" : "outline"}
                 data-labeled-tool
-                className="max-lg:size-9 max-lg:has-[>svg]:px-0"
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
                 aria-label="Vista previa"
                 aria-pressed={previewing}
                 onClick={() => (previewing ? setPreviewing(false) : void openPreview())}
               >
-                <Eye aria-hidden="true" />
+                <IconEye aria-hidden="true" />
                 <span className="max-lg:sr-only">Vista previa</span>
               </Button>
             ) : null}
@@ -569,12 +569,12 @@ export default function TeacherSyllabusDetailPage() {
                 type="button"
                 variant="outline"
                 data-labeled-tool
-                className="max-lg:size-9 max-lg:has-[>svg]:px-0"
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
                 aria-label="Ver PDF"
                 disabled={openingPdf}
                 onClick={() => void openPdf(syllabus.approved_revision_id!)}
               >
-                {openingPdf ? <Spinner /> : <FileText aria-hidden="true" />}
+                {openingPdf ? <Spinner /> : <IconFileText aria-hidden="true" />}
                 <span className="max-lg:sr-only">Ver PDF</span>
               </Button>
             ) : null}
@@ -592,7 +592,7 @@ export default function TeacherSyllabusDetailPage() {
             ) : null}
             {copySources.map((source) => (
               <Button key={source.id} type="button" variant="outline" disabled={processingAction || conflict} onClick={() => setCopySource(source)}>
-                <Copy aria-hidden="true" />
+                <IconCopy aria-hidden="true" />
                 Copiar desde paralelo {source.parallel}
               </Button>
             ))}
@@ -603,7 +603,7 @@ export default function TeacherSyllabusDetailPage() {
                     <IconTooltip label={submitHint}>
                       <span className="inline-flex" tabIndex={0} aria-describedby="submit-hint">
                         <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                            {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
+                            {processingAction ? <Spinner /> : mustSign ? <IconSignature aria-hidden="true" /> : <IconSend aria-hidden="true" />}
                             {submitLabel}
                   </Button>
                       </span>
@@ -614,7 +614,7 @@ export default function TeacherSyllabusDetailPage() {
                   </>
                 ) : (
                   <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                    {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
+                    {processingAction ? <Spinner /> : mustSign ? <IconSignature aria-hidden="true" /> : <IconSend aria-hidden="true" />}
                     {submitLabel}
                   </Button>
                 )}
@@ -689,7 +689,7 @@ export default function TeacherSyllabusDetailPage() {
                 Cancelar
               </Button>
               <Button type="button" disabled={processingAction || conflict} onClick={confirmSubmit}>
-                <Send data-icon="inline-start" aria-hidden="true" />
+                <IconSend data-icon="inline-start" aria-hidden="true" />
                 Enviar
               </Button>
             </DialogFooter>
@@ -724,7 +724,7 @@ export default function TeacherSyllabusDetailPage() {
                 Cancelar
               </Button>
               <Button type="button" disabled={processingAction || conflict} onClick={() => void copyFromSource()}>
-                <Copy data-icon="inline-start" aria-hidden="true" />
+                <IconCopy data-icon="inline-start" aria-hidden="true" />
                 Copiar contenido
               </Button>
             </DialogFooter>

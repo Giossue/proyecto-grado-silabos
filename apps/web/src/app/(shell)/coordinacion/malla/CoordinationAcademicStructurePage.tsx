@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Pencil, PencilLine, Save, Undo2, UserPlus } from "lucide-react"
+import { IconArrowLeft, IconPencil, IconEdit, IconDeviceFloppy, IconArrowBackUp, IconUserPlus } from "@tabler/icons-react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -271,7 +271,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       eyebrow={
         mode === "curriculum" && editingCurriculum ? (
           <Button variant="link" size="sm" className="h-auto px-0" data-tour="curriculum-back" disabled={draft.saving} onClick={() => void leaveEditor()}>
-            <ArrowLeft aria-hidden="true" />
+            <IconArrowLeft aria-hidden="true" />
             Volver a la vista
           </Button>
         ) : adminCareerId ? (
@@ -282,19 +282,19 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
         <>
           {mode === "curriculum" && editingCurriculum && selectedMalla ? (
             <Button variant="outline" data-tour="curriculum-data" onClick={() => setEditMallaOpen(true)}>
-              <PencilLine data-icon="inline-start" aria-hidden="true" />
+              <IconEdit data-icon="inline-start" aria-hidden="true" />
               Editar malla
             </Button>
           ) : null}
           {mode === "curriculum" && editingCurriculum && draft.dirty ? (
             <Button variant="outline" disabled={draft.saving} onClick={draft.discard}>
-              <Undo2 data-icon="inline-start" aria-hidden="true" />
+              <IconArrowBackUp data-icon="inline-start" aria-hidden="true" />
               Descartar
             </Button>
           ) : null}
           {mode === "curriculum" && editingCurriculum ? (
             <Button data-tour="curriculum-save" disabled={!draft.dirty || draft.saving} onClick={() => void draft.save()}>
-              {draft.saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+              {draft.saving ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
               {draft.saving ? "Guardando…" : "Guardar cambios"}
             </Button>
           ) : null}
@@ -303,7 +303,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
           ) : null}
           {mode === "teachers" && assignments?.canCreateTeacher ? (
             <Button onClick={() => setTeacherOpen(true)}>
-              <UserPlus data-icon="inline-start" aria-hidden="true" />
+              <IconUserPlus data-icon="inline-start" aria-hidden="true" />
               Crear docente
             </Button>
           ) : null}
@@ -319,7 +319,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
           ) : null}
           {mode === "curriculum" && !editingCurriculum && curriculum ? (
             <Button disabled={openingEditor || curriculumLocked} onClick={() => void openCurriculumEditor()}>
-              {openingEditor ? <Spinner data-icon="inline-start" /> : <Pencil data-icon="inline-start" aria-hidden="true" />}
+              {openingEditor ? <Spinner data-icon="inline-start" /> : <IconPencil data-icon="inline-start" aria-hidden="true" />}
               {openingEditor ? "Comprobando…" : "Editar malla"}
             </Button>
           ) : null}

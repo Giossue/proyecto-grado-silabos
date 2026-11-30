@@ -1,6 +1,6 @@
 "use client"
 
-import { Eye, EyeOff } from "lucide-react"
+import { IconEye, IconEyeOff } from "@tabler/icons-react"
 import { useState, type ComponentProps } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ export function PasswordInput({ className, value, onValueChange, ...props }: Pas
           aria-label={label}
           onClick={() => setShowPassword((current) => !current)}
         >
-          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {showPassword ? <IconEyeOff aria-hidden="true" className="size-4" /> : <IconEye aria-hidden="true" className="size-4" />}
         </Button>
       </IconTooltip>
     </div>

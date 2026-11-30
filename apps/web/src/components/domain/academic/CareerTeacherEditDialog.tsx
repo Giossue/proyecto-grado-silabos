@@ -1,6 +1,6 @@
 "use client"
 
-import { MailCheck, UserCheck, UserMinus } from "lucide-react"
+import { IconMailCheck, IconUserCheck, IconUserMinus } from "@tabler/icons-react"
 import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
@@ -23,17 +23,17 @@ type CareerTeacherEditDialogProps = {
 export function CareerTeacherEditDialog({ teacher, removeDisabled, open, onOpenChange, onRemove, onReactivate, onResend }: CareerTeacherEditDialogProps) {
   const actions: DialogAction[] = teacher.active
     ? [
-        ...(teacher.pending_activation && teacher.invitation_expired ? [{ key: "resend", label: "Reenviar invitación", icon: MailCheck }] : []),
+        ...(teacher.pending_activation && teacher.invitation_expired ? [{ key: "resend", label: "Reenviar invitación", icon: IconMailCheck }] : []),
         {
           key: "remove",
           label: "Desactivar",
-          icon: UserMinus,
+          icon: IconUserMinus,
           destructive: true,
           disabled: removeDisabled,
           disabledReason: "No se puede desactivar mientras el proceso de sílabos esté en curso",
         },
       ]
-    : [{ key: "reactivate", label: "Reactivar", icon: UserCheck }]
+    : [{ key: "reactivate", label: "Reactivar", icon: IconUserCheck }]
   const run: Record<string, () => void> = { resend: onResend, remove: onRemove, reactivate: onReactivate }
   const parts = splitName(teacher.name)
 

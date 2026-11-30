@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight } from "lucide-react"
+import { IconChevronRight } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -39,7 +39,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <>
                 <SidebarMenuButton asChild isActive={isItemActive(item)} tooltip={item.title}>
                   <Link href={toUrl(item.href)} aria-current={isCurrentUrl(item.href) ? "page" : undefined}>
-                    {item.icon ? <item.icon /> : null}
+                    {item.icon ? <item.icon aria-hidden="true" /> : null}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -49,7 +49,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton isActive={isItemActive(item)} tooltip={item.title}>
-                    {item.icon ? <item.icon /> : null}
+                    {item.icon ? <item.icon aria-hidden="true" /> : null}
                     <span>{item.title}</span>
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
@@ -67,9 +67,9 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <Collapsible className="group/collapsible" defaultOpen={isItemActive(item)}>
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton isActive={isItemActive(item)}>
-                    {item.icon ? <item.icon /> : null}
+                    {item.icon ? <item.icon aria-hidden="true" /> : null}
                     <span>{item.title}</span>
-                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
+                    <IconChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>

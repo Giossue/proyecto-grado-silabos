@@ -1,6 +1,6 @@
 "use client"
 
-import { MailCheck, Trash2 } from "lucide-react"
+import { IconMailCheck, IconTrash } from "@tabler/icons-react"
 import { useState } from "react"
 import { deleteManagedUser, resendManagedUserInvitation } from "@/api/admin-users"
 import { ApiError } from "@/api/client"
@@ -72,7 +72,7 @@ export function ManagedUserPendingActions({
               </Button>
             </DialogClose>
             <Button type="button" disabled={processing} onClick={() => void resend()}>
-              {processing ? <Spinner /> : <MailCheck />}
+              {processing ? <Spinner /> : <IconMailCheck aria-hidden="true" />}
               Reenviar invitación
             </Button>
           </DialogFooter>
@@ -92,7 +92,7 @@ export function ManagedUserPendingActions({
               </Button>
             </DialogClose>
             <Button type="button" variant="destructive" disabled={processing} onClick={() => void remove()}>
-              {processing ? <Spinner /> : <Trash2 />}
+              {processing ? <Spinner /> : <IconTrash aria-hidden="true" />}
               Eliminar cuenta
             </Button>
           </DialogFooter>

@@ -11,7 +11,7 @@ export function NavFooter({ items, className }: { items: NavItem[]; className?: 
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton className="text-muted-foreground hover:text-foreground" asChild>
                 <a href={toUrl(item.href)} target="_blank" rel="noopener noreferrer">
-                  {item.icon ? <item.icon /> : null}
+                  {item.icon ? <item.icon aria-hidden="true" /> : null}
                   <span>{item.title}</span>
                 </a>
               </SidebarMenuButton>

@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { TablerIcon } from "@tabler/icons-react"
 
 export type NavigableHref = string | { url: string };
 
@@ -10,7 +10,7 @@ export type BreadcrumbItem = {
 export type NavItem = {
     title: string;
     href: NavigableHref;
-    icon?: LucideIcon;
+    icon?: TablerIcon;
     isActive?: boolean;
     /** Other address prefixes that belong to this entry. */
     activeUrls?: string[];

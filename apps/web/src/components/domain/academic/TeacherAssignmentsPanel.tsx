@@ -1,6 +1,6 @@
 "use client"
 
-import { UserMinus } from "lucide-react"
+import { IconUserMinus } from "@tabler/icons-react"
 import { useRef, useState } from "react"
 import { reactivateCareerTeacher, removeCareerTeacher, resendCareerTeacherInvitation, type TeacherAssignments } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
@@ -199,7 +199,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
               </Button>
             </DialogClose>
             <Button type="button" variant="destructive" disabled={removeProcessing} onClick={() => void removeFromCareer()}>
-              {removeProcessing ? <Spinner data-icon="inline-start" /> : <UserMinus data-icon="inline-start" aria-hidden="true" />}
+              {removeProcessing ? <Spinner data-icon="inline-start" /> : <IconUserMinus data-icon="inline-start" aria-hidden="true" />}
               Desactivar
             </Button>
           </DialogFooter>

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft } from "lucide-react"
+import { IconArrowLeft } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -118,7 +118,7 @@ export default function LibraryHistoryPage() {
       loading={!data && !error}
       eyebrow={
         <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.library.reviews)}>
-          <ArrowLeft aria-hidden="true" />
+          <IconArrowLeft aria-hidden="true" />
           Volver a revisiones
         </Button>
       }

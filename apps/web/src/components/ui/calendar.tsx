@@ -8,7 +8,7 @@ import {
   type DayButton,
 } from "react-day-picker"
 import { es } from "react-day-picker/locale"
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { IconChevronDown, IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 
 import { buttonVariants } from "@/components/ui/button"
 
@@ -34,7 +34,7 @@ function Calendar({
       captionLayout={captionLayout}
       weekStartsOn={weekStartsOn}
       locale={locale}
-      className={cn("p-3", className)}
+      className={cn("p-2", className)}
       formatters={{
         formatCaption: (date) =>
           date.toLocaleDateString(LOCALE, { month: "long", year: "numeric" }),
@@ -61,17 +61,17 @@ function Calendar({
           defaultClassNames.nav
         ),
         button_previous: cn(
-          buttonVariants({ variant: "outline" }),
-          "pointer-events-auto size-7 bg-transparent p-0 opacity-50 hover:opacity-100",
+          buttonVariants({ variant: "ghost" }),
+          "pointer-events-auto size-8 p-0 select-none",
           defaultClassNames.button_previous
         ),
         button_next: cn(
-          buttonVariants({ variant: "outline" }),
-          "pointer-events-auto size-7 bg-transparent p-0 opacity-50 hover:opacity-100",
+          buttonVariants({ variant: "ghost" }),
+          "pointer-events-auto size-8 p-0 select-none",
           defaultClassNames.button_next
         ),
         month_caption: cn(
-          "relative flex h-7 w-full items-center justify-center px-8",
+          "relative flex h-8 w-full items-center justify-center px-8",
           defaultClassNames.month_caption
         ),
         dropdowns: cn(
@@ -79,7 +79,7 @@ function Calendar({
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
-          "border-border relative h-8 rounded-md border bg-field shadow-control transition-[color,box-shadow] hover:bg-accent has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+          "border-input relative h-8 rounded-md border bg-control transition-interactive hover:bg-control-hover has-focus-visible:border-ring focus-within-ring",
           defaultClassNames.dropdown_root
         ),
         dropdown: cn("absolute inset-0 opacity-0", defaultClassNames.dropdown),
@@ -97,7 +97,7 @@ function Calendar({
         ),
         week: cn("mt-2 flex w-full", defaultClassNames.week),
         day: cn(
-          "relative flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 data-[selected=true]:rounded-md data-[selected=true]:bg-accent",
+          "relative flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 data-[selected=true]:rounded-md data-[selected=true]:bg-muted",
           defaultClassNames.day
         ),
         hidden: cn("invisible", defaultClassNames.hidden),
@@ -115,18 +115,18 @@ function Calendar({
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+              <IconChevronLeft aria-hidden="true" className={cn("size-4", className)} {...props} />
             )
           }
 
           if (orientation === "right") {
             return (
-              <ChevronRightIcon className={cn("size-4", className)} {...props} />
+              <IconChevronRight aria-hidden="true" className={cn("size-4", className)} {...props} />
             )
           }
 
           return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
+            <IconChevronDown aria-hidden="true" className={cn("size-4", className)} {...props} />
           )
         },
         DayButton: CalendarDayButton,
@@ -160,8 +160,8 @@ function CalendarDayButton({
       data-outside-view={modifiers.outside || undefined}
       className={cn(
         buttonVariants({ variant: "ghost" }),
-        "size-8 p-0 font-normal aria-selected:opacity-100 cursor-default",
-        "[&[data-today]:not([data-selected])]:bg-accent [&[data-today]:not([data-selected])]:text-accent-foreground",
+        "size-8 rounded-md p-0 font-normal aria-selected:opacity-100 cursor-default",
+        "[&[data-today]:not([data-selected])]:bg-muted [&[data-today]:not([data-selected])]:text-foreground",
         "data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:opacity-100 [&[data-selected]:hover]:bg-primary data-[selected]:hover:text-primary-foreground data-[selected]:focus:bg-primary data-[selected]:focus:text-primary-foreground",
         "data-[disabled]:text-muted-foreground data-[disabled]:opacity-50",
         "data-[outside-view]:text-muted-foreground",

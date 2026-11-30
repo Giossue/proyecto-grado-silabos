@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { TablerIcon } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 
@@ -6,7 +6,7 @@ type SettingsAccordionSectionProps = {
   value: string
   title: string
   description: string
-  icon: LucideIcon
+  icon: TablerIcon
   keepMounted?: boolean
   "data-tour"?: string
   children?: ReactNode

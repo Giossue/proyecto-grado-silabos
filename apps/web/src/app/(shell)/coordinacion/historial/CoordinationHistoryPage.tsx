@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText } from "lucide-react"
+import { IconArrowLeft, IconFileText } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -132,7 +132,7 @@ export default function CoordinationHistoryPage() {
       loading={!data && !error}
       eyebrow={
         <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.coordination.reviews)}>
-          <ArrowLeft aria-hidden="true" />
+          <IconArrowLeft aria-hidden="true" />
           Volver a revisión
         </Button>
       }
@@ -251,7 +251,7 @@ export default function CoordinationHistoryPage() {
                             disabled={openingPdf === item.revision_id}
                             onClick={() => void openPdf(item)}
                           >
-                            {openingPdf === item.revision_id ? <Spinner /> : <FileText aria-hidden="true" />}
+                            {openingPdf === item.revision_id ? <Spinner /> : <IconFileText aria-hidden="true" />}
                           </Button>
                         </IconTooltip>
                       </TableCell>

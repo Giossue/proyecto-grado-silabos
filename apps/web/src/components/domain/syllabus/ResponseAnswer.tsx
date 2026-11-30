@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, ListChecks, X } from "lucide-react"
+import { IconCheck, IconListCheck, IconX } from "@tabler/icons-react"
 import { useId, useState } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -113,7 +113,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
           {chosen.length ? (
             <IconTooltip label="Quitar la respuesta">
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar la respuesta" disabled={disabled} onClick={() => remove(chosen[0]!)}>
-                <X aria-hidden="true" />
+                <IconX aria-hidden="true" />
               </Button>
             </IconTooltip>
           ) : null}
@@ -128,7 +128,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
                   <span className="min-w-0 break-words">{title(key)}</span>
                   <IconTooltip label={`Quitar «${title(key)}»`}>
                     <Button type="button" variant="ghost" size="icon-sm" className="size-6 shrink-0 text-muted-foreground" aria-label={`Quitar «${title(key)}»`} disabled={disabled} onClick={() => remove(key)}>
-                      <X aria-hidden="true" />
+                      <IconX aria-hidden="true" />
                     </Button>
                   </IconTooltip>
                 </li>
@@ -147,7 +147,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
                 aria-expanded={open}
                 disabled={disabled || attrs.options.length === 0}
               >
-                <ListChecks data-icon="inline-start" aria-hidden="true" />
+                <IconListCheck data-icon="inline-start" aria-hidden="true" />
                 {chosen.length ? (many ? "Agregar o quitar" : "Elegir otra") : (RESPONSE_KINDS[attrs.kind]?.label ?? "Elegir")}
               </Button>
             </PopoverTrigger>
@@ -158,7 +158,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
                     {attrs.options.map((option) => (
                       <CommandItem key={option.const} value={option.const} onSelect={() => toggle(option.const)}>
                         <span className="flex-1">{option.title}</span>
-                        {chosen.includes(option.const) ? <Check className="ml-auto" aria-hidden="true" /> : null}
+                        {chosen.includes(option.const) ? <IconCheck className="ml-auto" aria-hidden="true" /> : null}
                       </CommandItem>
                     ))}
                   </CommandGroup>

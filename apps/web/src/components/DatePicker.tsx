@@ -1,7 +1,7 @@
 "use client"
 
 import { DateFormatter, getLocalTimeZone, parseDate, type CalendarDate } from "@internationalized/date"
-import { CalendarDays, X } from "lucide-react"
+import { IconCalendarMonth, IconX } from "@tabler/icons-react"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -111,7 +111,7 @@ export function DatePicker({
             aria-required={required}
             className={cn("w-full justify-start font-normal", selected === undefined && "text-muted-foreground")}
           >
-            <CalendarDays data-icon="inline-start" aria-hidden="true" />
+            <IconCalendarMonth data-icon="inline-start" aria-hidden="true" />
             {label}
           </Button>
         </PopoverTrigger>
@@ -131,7 +131,7 @@ export function DatePicker({
           {!required && selected !== undefined ? (
             <div className="border-t p-2">
               <Button type="button" variant="ghost" size="sm" className="w-full justify-center" onClick={() => select(undefined)}>
-                <X data-icon="inline-start" aria-hidden="true" />
+                <IconX data-icon="inline-start" aria-hidden="true" />
                 Quitar fecha
               </Button>
             </div>

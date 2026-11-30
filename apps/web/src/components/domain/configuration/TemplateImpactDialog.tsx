@@ -1,6 +1,6 @@
 "use client"
 
-import { Save } from "lucide-react"
+import { IconDeviceFloppy } from "@tabler/icons-react"
 import type { TemplateDraftImpact } from "@/api/template"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -46,7 +46,7 @@ export function TemplateImpactDialog({ impact, onConfirm, onCancel }: TemplateIm
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
           <Button type="button" onClick={onConfirm}>
-            <Save data-icon="inline-start" aria-hidden="true" />
+            <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />
             {counted ? "Guardar" : "Guardar de todos modos"}
           </Button>
         </DialogFooter>

@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight } from "lucide-react"
+import { IconChevronRight } from "@tabler/icons-react"
 import Link from "next/link"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ export function CareerWorkLinks({ careerCode, careerName }: { careerCode: string
       <IconTooltip label="Abrir carrera">
         <Button asChild variant="ghost" size="icon-sm">
           <Link href={paths.admin.careerCurriculum(careerCode)} aria-label={`Abrir carrera ${careerName}`}>
-            <ChevronRight className="text-muted-foreground" aria-hidden="true" />
+            <IconChevronRight className="text-muted-foreground" aria-hidden="true" />
           </Link>
         </Button>
       </IconTooltip>

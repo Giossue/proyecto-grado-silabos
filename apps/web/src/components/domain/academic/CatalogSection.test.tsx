@@ -139,7 +139,7 @@ describe("CatalogSection", () => {
     renderTable()
     const link = screen.getByRole("link", { name: "Abrir carrera Software" })
 
-    expect(link.querySelector(".lucide-chevron-right")).not.toBeNull()
+    expect(link.querySelector(".tabler-icon-chevron-right")).not.toBeNull()
     expect(screen.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row-arrow"))).toEqual(["none", "none"])
   })
 })

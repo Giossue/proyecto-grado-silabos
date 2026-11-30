@@ -2,7 +2,7 @@
 
 import type { ChainedCommands, Editor } from "@tiptap/core"
 import { useEditorState } from "@tiptap/react"
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, Braces, Italic, List, ListOrdered, Redo2, Table2, Underline, Undo2 } from "lucide-react"
+import { IconAlignCenter, IconAlignJustified, IconAlignLeft, IconAlignRight, IconTextColor, IconBold, IconBraces, IconItalic, IconList, IconListNumbers, IconArrowForwardUp, IconTable, IconUnderline, IconArrowBackUp } from "@tabler/icons-react"
 import type { MouseEvent } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
@@ -32,25 +32,25 @@ type TemplateInsertToolsProps = {
 type Chain = (chain: ChainedCommands) => ChainedCommands
 
 const HISTORY = [
-  { label: "Deshacer", icon: Undo2, structure: "undo", apply: (chain: ChainedCommands) => chain.undo(), allowed: (editor: Editor) => editor.can().undo() },
-  { label: "Rehacer", icon: Redo2, structure: "redo", apply: (chain: ChainedCommands) => chain.redo(), allowed: (editor: Editor) => editor.can().redo() },
+  { label: "Deshacer", icon: IconArrowBackUp, structure: "undo", apply: (chain: ChainedCommands) => chain.undo(), allowed: (editor: Editor) => editor.can().undo() },
+  { label: "Rehacer", icon: IconArrowForwardUp, structure: "redo", apply: (chain: ChainedCommands) => chain.redo(), allowed: (editor: Editor) => editor.can().redo() },
 ] as const
 type HistoryStep = (typeof HISTORY)[number]
 
 const MARKS = [
-  { name: "bold", label: "Negrita", icon: Bold, toggle: (chain: ChainedCommands) => chain.toggleBold() },
-  { name: "italic", label: "Cursiva", icon: Italic, toggle: (chain: ChainedCommands) => chain.toggleItalic() },
-  { name: "underline", label: "Subrayado", icon: Underline, toggle: (chain: ChainedCommands) => chain.toggleUnderline() },
+  { name: "bold", label: "Negrita", icon: IconBold, toggle: (chain: ChainedCommands) => chain.toggleBold() },
+  { name: "italic", label: "Cursiva", icon: IconItalic, toggle: (chain: ChainedCommands) => chain.toggleItalic() },
+  { name: "underline", label: "Subrayado", icon: IconUnderline, toggle: (chain: ChainedCommands) => chain.toggleUnderline() },
 ] as const
 const ALIGNMENTS = [
-  { value: "left", label: "Alinear a la izquierda", icon: AlignLeft },
-  { value: "center", label: "Centrar", icon: AlignCenter },
-  { value: "right", label: "Alinear a la derecha", icon: AlignRight },
-  { value: "justify", label: "Justificar", icon: AlignJustify },
+  { value: "left", label: "Alinear a la izquierda", icon: IconAlignLeft },
+  { value: "center", label: "Centrar", icon: IconAlignCenter },
+  { value: "right", label: "Alinear a la derecha", icon: IconAlignRight },
+  { value: "justify", label: "Justificar", icon: IconAlignJustified },
 ] as const
 const LISTS = [
-  { name: "bulletList", label: "Lista con viñetas", icon: List, toggle: (chain: ChainedCommands) => chain.toggleBulletList() },
-  { name: "orderedList", label: "Lista numerada", icon: ListOrdered, toggle: (chain: ChainedCommands) => chain.toggleOrderedList() },
+  { name: "bulletList", label: "Lista con viñetas", icon: IconList, toggle: (chain: ChainedCommands) => chain.toggleBulletList() },
+  { name: "orderedList", label: "Lista numerada", icon: IconListNumbers, toggle: (chain: ChainedCommands) => chain.toggleOrderedList() },
 ] as const
 const TABLE_ACTIONS: Array<{ label: string; apply: Chain; allowed?: (editor: Editor) => boolean }> = [
   { label: "Agregar fila debajo", apply: (chain) => chain.addRowAfter() },
@@ -117,7 +117,7 @@ export function TemplateFormatTools({ editor, disabled = false, canUndo = false,
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Color del texto" disabled={!ready} onMouseDown={keepFocus}>
-                <Baseline aria-hidden="true" />
+                <IconTextColor aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" onCloseAutoFocus={returnFocus}>
@@ -174,7 +174,7 @@ export function TemplateTextTableTool({ editor, disabled = false }: Omit<Templat
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" aria-label="Tabla" disabled={!ready} className={cn(inTable && "bg-accent text-accent-foreground")}>
-            <Table2 data-icon="inline-start" aria-hidden="true" />
+            <IconTable data-icon="inline-start" aria-hidden="true" />
             Tabla
           </Button>
         </DropdownMenuTrigger>
@@ -221,7 +221,7 @@ export function TemplateVariableTool({ editor, disabled = false, variables }: Te
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" aria-label="Dato automático" disabled={!ready} onMouseDown={keepFocus}>
-            <Braces data-icon="inline-start" aria-hidden="true" />
+            <IconBraces data-icon="inline-start" aria-hidden="true" />
             Dato automático
           </Button>
         </DropdownMenuTrigger>

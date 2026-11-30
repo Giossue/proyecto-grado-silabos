@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, ImageIcon, Upload, X } from "lucide-react"
+import { IconFileText, IconPhoto, IconUpload, IconX } from "@tabler/icons-react"
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from "@/components/ui/attachment"
@@ -241,7 +241,7 @@ export function FileDropzone({
             onDrop={handleDrop}
           >
             <div className="flex flex-col items-center gap-2 text-center">
-              <Upload className="size-8 text-muted-foreground" aria-hidden="true" />
+              <IconUpload className="size-8 text-muted-foreground" aria-hidden="true" />
               <div>
                 <p className="font-medium">{copy.emptyTitle}</p>
                 <p className="text-sm text-muted-foreground">{multiple ? "o haga clic para adjuntarlos" : "o haga clic para seleccionarlo"}</p>
@@ -271,9 +271,9 @@ export function FileDropzone({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewUrl} alt="Vista previa del PNG seleccionado" className="size-full rounded-[inherit] object-contain" />
               ) : showsImage ? (
-                <ImageIcon aria-hidden="true" />
+                <IconPhoto aria-hidden="true" />
               ) : (
-                <FileText aria-hidden="true" />
+                <IconFileText aria-hidden="true" />
               )}
             </AttachmentMedia>
             <AttachmentContent>
@@ -292,7 +292,7 @@ export function FileDropzone({
                     clearFile()
                   }}
                 >
-                  <X aria-hidden="true" />
+                  <IconX aria-hidden="true" />
                 </AttachmentAction>
               </IconTooltip>
             </AttachmentActions>

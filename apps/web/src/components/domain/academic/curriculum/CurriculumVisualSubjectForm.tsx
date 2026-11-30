@@ -1,6 +1,6 @@
 "use client"
 
-import { Check } from "lucide-react"
+import { IconCheck } from "@tabler/icons-react"
 import { useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
 import { createCareerRecord, updateCareerRecord } from "@/api/career-academics"
@@ -206,7 +206,7 @@ export function CurriculumVisualSubjectForm({ mallaModality, modalityOptions, cu
             Cancelar
           </Button>
           <Button type="submit" size="sm" disabled={processing}>
-            {processing ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" aria-hidden="true" />}
+            {processing ? <Spinner data-icon="inline-start" /> : <IconCheck data-icon="inline-start" aria-hidden="true" />}
             {subject ? "Guardar" : "Agregar materia"}
           </Button>
         </DialogFooter>

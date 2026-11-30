@@ -1,13 +1,13 @@
 "use client"
 
-import { Moon, Sun } from "lucide-react"
+import { IconMoon, IconSun } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAppearance } from "@/composables/useAppearance"
 
 const options = [
-  { value: "light", Icon: Sun, label: "Claro" },
-  { value: "dark", Icon: Moon, label: "Oscuro" },
+  { value: "light", Icon: IconSun, label: "Claro" },
+  { value: "dark", Icon: IconMoon, label: "Oscuro" },
 ] as const
 
 export function AppearanceToggle() {

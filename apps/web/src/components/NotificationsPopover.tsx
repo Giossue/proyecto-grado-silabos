@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, CalendarClock, CheckCheck, ClipboardCheck, FileText, Library, X, type LucideIcon } from "lucide-react"
+import { IconBell, IconCalendarClock, IconChecks, IconClipboardCheck, IconFileText, IconBooks, IconX, type TablerIcon } from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -30,12 +30,12 @@ const ROLES_WITH_NOTICES = ["docente", "administrador"]
 const statusOptions = [{ value: "all", label: "Todas" }, { value: "unread", label: "No leídas" }]
 const LIBRARY_NOTICES = ["silabo.enviado", "silabo.reenviado_biblioteca", "coordinacion.aprobado"]
 
-const iconFor = (tipo: string): LucideIcon => {
-  if (LIBRARY_NOTICES.includes(tipo) || tipo.startsWith("biblioteca")) return Library
-  if (tipo.startsWith("documento")) return FileText
-  if (tipo.startsWith("proceso") || tipo.startsWith("convocatoria")) return CalendarClock
-  if (tipo.startsWith("silabo")) return ClipboardCheck
-  return Bell
+const iconFor = (tipo: string): TablerIcon => {
+  if (LIBRARY_NOTICES.includes(tipo) || tipo.startsWith("biblioteca")) return IconBooks
+  if (tipo.startsWith("documento")) return IconFileText
+  if (tipo.startsWith("proceso") || tipo.startsWith("convocatoria")) return IconCalendarClock
+  if (tipo.startsWith("silabo")) return IconClipboardCheck
+  return IconBell
 }
 
 const isNotificationsPath = (path: string): boolean =>
@@ -135,11 +135,11 @@ export function NotificationsPopover() {
                 type="button"
                 variant={open || isNotificationsPage ? "secondary" : "ghost"}
                 size="icon-sm"
-                className="relative max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
+                className="relative sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
                 aria-label={unreadCount > 0 ? "Notificaciones sin leer" : "Notificaciones"}
                 onClick={goToPageWhenCompact}
               >
-                <Bell data-icon="inline-start" aria-hidden="true" />
+                <IconBell data-icon="inline-start" aria-hidden="true" />
                 <span className="text-xs font-medium sm:hidden" aria-hidden="true">Notificaciones</span>
                 {unreadCount > 0 ? (
                   <Badge
@@ -170,12 +170,12 @@ export function NotificationsPopover() {
         <div className="flex items-center border-b py-3 pr-2 pl-4">
           <h2 id={titleId} className="mr-auto text-base font-semibold">Notificaciones</h2>
           <Button type="button" variant="ghost" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
-            <CheckCheck data-icon="inline-start" aria-hidden="true" />
+            <IconChecks data-icon="inline-start" aria-hidden="true" />
             Marcar todas como leídas
           </Button>
           <IconTooltip label="Cerrar notificaciones">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar notificaciones" onClick={() => setOpen(false)}>
-              <X aria-hidden="true" />
+              <IconX aria-hidden="true" />
             </Button>
           </IconTooltip>
         </div>

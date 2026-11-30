@@ -17,19 +17,30 @@ function Tabs({
   )
 }
 
+type TabsListVariant = "default" | "line"
+
+const TabsListContext = React.createContext<TabsListVariant>("default")
+
 function TabsList({
   className,
+  variant = "default",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & {
+  variant?: TabsListVariant
+}) {
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn(
-        "text-muted-foreground inline-flex h-9 w-fit items-center justify-center gap-2",
-        className
-      )}
-      {...props}
-    />
+    <TabsListContext.Provider value={variant}>
+      <TabsPrimitive.List
+        data-slot="tabs-list"
+        data-variant={variant}
+        className={cn(
+          "text-muted-foreground inline-flex h-(--control-height) w-fit items-center justify-center",
+          variant === "default" ? "gap-0.5 rounded-lg bg-muted p-[3px]" : "gap-1 bg-transparent",
+          className
+        )}
+        {...props}
+      />
+    </TabsListContext.Provider>
   )
 }
 
@@ -37,11 +48,16 @@ function TabsTrigger({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  const variant = React.useContext(TabsListContext)
+
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "text-muted-foreground aria-selected:border-foreground aria-selected:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-full flex-1 items-center justify-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "text-muted-foreground inline-flex h-full flex-1 items-center justify-center gap-1.5 border-transparent bg-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground aria-selected:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+        variant === "default"
+          ? "rounded-md border aria-selected:bg-card aria-selected:shadow-surface dark:aria-selected:border-input dark:aria-selected:bg-input/30"
+          : "rounded-none border-0 border-b-2 aria-selected:border-foreground",
         className
       )}
       {...props}

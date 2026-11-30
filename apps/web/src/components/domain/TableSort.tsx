@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
+import { IconArrowDown, IconArrowUp, IconArrowsSort } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -17,14 +17,14 @@ type SortableHeadProps<K extends string> = {
 
 export function SortableHead<K extends string>({ sort, column, className, children }: SortableHeadProps<K>) {
   const state = sort.headProps(column)["aria-sort"]
-  const Icon = state === "ascending" ? ArrowUp : state === "descending" ? ArrowDown : ArrowUpDown
+  const Icon = state === "ascending" ? IconArrowUp : state === "descending" ? IconArrowDown : IconArrowsSort
 
   return (
     <TableHead {...sort.headProps(column)} className={cn("p-0", className)}>
       <button
         type="button"
         onClick={() => sort.sortBy(column)}
-        className="flex min-h-10 w-full cursor-pointer items-center gap-1.5 px-2 text-left font-medium outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset in-[th.text-center]:justify-center in-[th.text-right]:justify-end"
+        className="flex min-h-10 w-full cursor-pointer items-center gap-1.5 px-2 text-left font-medium outline-hidden transition-interactive hover:bg-muted focus-ring-inset in-[th.text-center]:justify-center in-[th.text-right]:justify-end"
       >
         {children}
         <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", state ? "text-foreground" : "text-muted-foreground/60")} />

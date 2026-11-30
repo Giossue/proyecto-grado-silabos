@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, FileUp, Save, TriangleAlert } from "lucide-react"
+import { IconDownload, IconFileUpload, IconDeviceFloppy, IconAlertTriangle } from "@tabler/icons-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import { ApiError } from "@/api/client"
@@ -112,7 +112,7 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
         </DialogHeader>
         {unsaved && !locked ? (
           <Alert data-unsaved-warning>
-            <TriangleAlert aria-hidden="true" />
+            <IconAlertTriangle aria-hidden="true" />
             <AlertDescription className="flex flex-col gap-2">
               <span>Tiene cambios sin guardar en el editor: al aplicar el JSON se descartan.</span>
               <Field orientation="horizontal">
@@ -124,11 +124,11 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" disabled={loading || text.trim() === ""} onClick={() => downloadJson(text, "plantilla-silabo.json")}>
-            <Download data-icon="inline-start" aria-hidden="true" />
+            <IconDownload data-icon="inline-start" aria-hidden="true" />
             Descargar
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={locked || loading} onClick={() => fileInput.current?.click()}>
-            <FileUp data-icon="inline-start" aria-hidden="true" />
+            <IconFileUpload data-icon="inline-start" aria-hidden="true" />
             Cargar archivo
           </Button>
           <Input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Archivo JSON de la plantilla" onChange={(event) => void readFile(event)} />
@@ -157,7 +157,7 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
         <DialogFooter>
           <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button type="button" disabled={!canApply} onClick={() => void apply()}>
-            {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+            {saving ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
             Aplicar y reemplazar
           </Button>
         </DialogFooter>

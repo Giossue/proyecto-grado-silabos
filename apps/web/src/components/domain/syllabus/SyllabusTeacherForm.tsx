@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
+import { IconArrowLeft, IconArrowRight, IconLock } from "@tabler/icons-react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
@@ -74,7 +74,7 @@ export function SyllabusTeacherForm({
               {visibleSections.map((section) => (
                 <Tooltip key={section.id}>
                   <TooltipTrigger asChild>
-                    <TabsTrigger value={section.id} className="h-10 max-w-64 flex-none px-4 aria-selected:font-semibold">
+                    <TabsTrigger value={section.id} className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold">
                       <span className="truncate">{section.title}</span>
                     </TabsTrigger>
                   </TooltipTrigger>
@@ -143,7 +143,7 @@ export function SyllabusTeacherForm({
                         <div className="flex cursor-not-allowed flex-col gap-2" data-locked-field={field.id} aria-disabled="true">
                           <FieldView id={`field-${field.id}`} field={field} bare />
                           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                            <Lock className="size-3.5" aria-hidden="true" />
+                            <IconLock className="size-3.5" aria-hidden="true" />
                             Bloqueado
                           </p>
                         </div>
@@ -161,7 +161,7 @@ export function SyllabusTeacherForm({
         <nav className="-mt-4 flex items-center justify-between gap-2" aria-label="Secciones anterior y siguiente">
           {previousSection ? (
             <Button type="button" variant="outline" onClick={() => goToSection(previousSection.id)}>
-              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
               Anterior
             </Button>
           ) : (
@@ -170,7 +170,7 @@ export function SyllabusTeacherForm({
           {nextSection ? (
             <Button type="button" variant="outline" onClick={() => goToSection(nextSection.id)}>
               Siguiente
-              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              <IconArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
           ) : null}
         </nav>

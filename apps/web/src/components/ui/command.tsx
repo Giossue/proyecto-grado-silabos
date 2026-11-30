@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
-import { SearchIcon } from "lucide-react"
+import { IconSearch } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -31,7 +31,7 @@ function Command({
       <CommandPrimitive
         data-slot="command"
         className={cn(
-          "bg-popover text-popover-foreground flex h-full w-full flex-col overflow-hidden rounded-md",
+          "bg-popover text-popover-foreground flex h-full w-full flex-col overflow-hidden rounded-xl",
           className
         )}
         {...props}
@@ -86,9 +86,9 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b px-3"
+      className="m-1 mb-0 flex h-(--control-height) items-center gap-2 rounded-lg border border-input bg-control px-2.5 field-states-within"
     >
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+      <IconSearch aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
       <CommandPrimitive.Input
         data-slot="command-input"
         autoFocus
@@ -98,7 +98,7 @@ function CommandInput({
           onValueChange?.(search)
         }}
         className={cn(
-          "placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+          "placeholder:text-muted-foreground flex h-full w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -183,7 +183,7 @@ function CommandItem({
         onSelect?.(value)
       }}
       className={cn(
-        "data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 pointer-coarse:py-2 transition-interactive",
         className
       )}
       {...props}

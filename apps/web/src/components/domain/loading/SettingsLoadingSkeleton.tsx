@@ -37,9 +37,9 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
                 </div>
                 <div className="flex min-w-0 flex-col gap-3">
                   <Skeleton className="h-3.5 w-32" />
-                  <Skeleton className="h-9 w-32" />
+                  <Skeleton className="h-(--control-height) w-32" />
                 </div>
-                <Skeleton className="h-9 w-25" />
+                <Skeleton className="h-(--control-height) w-25" />
               </div>
             ) : null}
           </div>
@@ -65,7 +65,7 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
             </div>
           </div>
         ))}
-        <Skeleton className="h-9 w-25" data-skeleton="settings-save" />
+        <Skeleton className="h-(--control-height) w-25" data-skeleton="settings-save" />
       </div>
     )
   }
@@ -88,7 +88,7 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
         {range(2).map((field) => (
           <div key={field} className="flex min-w-0 flex-col gap-2" data-skeleton="settings-field">
             <Skeleton className="h-3.5 w-36 max-w-full" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-(--control-height) w-full" />
           </div>
         ))}
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { Pause, Play } from "lucide-react"
+import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react"
 import { useState } from "react"
 import { transitionConvocation } from "@/api/convocations"
 import type { CoordinationConvocation } from "@/api/dashboard"
@@ -69,17 +69,17 @@ export function ConvocationActions({ convocation, onChanged }: ConvocationAction
     convocation.convocation_id === null ? (
       // With something left to do, the button opens «Antes de empezar», which says what is missing.
       <Button type="button" onClick={() => (convocation.can_open ? setOpeningOpen(true) : setupChecklistState.requestOpen())}>
-        <Play data-icon="inline-start" aria-hidden="true" />
+        <IconPlayerPlay data-icon="inline-start" aria-hidden="true" />
         Abrir proceso de sílabos
       </Button>
     ) : convocation.state === "abierto" ? (
       <Button type="button" onClick={() => select("pausar")}>
-        <Pause data-icon="inline-start" aria-hidden="true" />
+        <IconPlayerPause data-icon="inline-start" aria-hidden="true" />
         Pausar proceso de sílabos
       </Button>
     ) : convocation.state === "pausado" ? (
       <Button type="button" disabled={!convocation.process_open} onClick={() => (convocation.can_resume === false ? setupChecklistState.requestOpen() : select("reanudar"))}>
-        <Play data-icon="inline-start" aria-hidden="true" />
+        <IconPlayerPlay data-icon="inline-start" aria-hidden="true" />
         Reanudar proceso de sílabos
       </Button>
     ) : null
@@ -121,9 +121,9 @@ export function ConvocationActions({ convocation, onChanged }: ConvocationAction
                     {processing ? (
                       <Spinner data-icon="inline-start" />
                     ) : shownPending === "pausar" ? (
-                      <Pause data-icon="inline-start" aria-hidden="true" />
+                      <IconPlayerPause data-icon="inline-start" aria-hidden="true" />
                     ) : (
-                      <Play data-icon="inline-start" aria-hidden="true" />
+                      <IconPlayerPlay data-icon="inline-start" aria-hidden="true" />
                     )}
                     {DIALOGS[shownPending].label}
                   </Button>

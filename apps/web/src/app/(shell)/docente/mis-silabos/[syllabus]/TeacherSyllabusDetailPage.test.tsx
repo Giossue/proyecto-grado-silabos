@@ -718,7 +718,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const [first, second] = [...page.container.querySelectorAll('[role="tab"]')]
-    for (const className of ["aria-selected:border-foreground", "aria-selected:text-foreground", "aria-selected:font-semibold"]) {
+    for (const className of ["aria-selected:bg-card", "aria-selected:text-foreground", "aria-selected:font-semibold"]) {
       expect(first!.className.split(" ")).toContain(className)
     }
     expect(first!.getAttribute("aria-selected")).toBe("true")

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { InboxIcon } from "lucide-react"
+import { IconInbox } from "@tabler/icons-react"
 
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
@@ -65,7 +65,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
     <thead
       data-slot="table-header"
       role="rowgroup"
-      className={cn("bg-field dark:bg-muted [&_tr]:border-b", className)}
+      className={cn("bg-card [&_tr]:border-b", className)}
       {...props}
     />
   )
@@ -171,9 +171,9 @@ function TableRow({
       data-slot="table-row"
       role="row"
       className={cn(
-        "border-b transition-colors",
+        "border-b transition-interactive",
         section === "body"
-          ? "odd:bg-card even:bg-muted/50 hover:bg-muted data-[state=selected]:bg-muted"
+          ? "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
           : "data-[state=selected]:bg-muted",
         className
       )}
@@ -189,7 +189,7 @@ function TableHead({ className, scope, ...props }: React.ComponentProps<"th">) {
       role={scope === "row" ? "rowheader" : "columnheader"}
       scope={scope}
       className={cn(
-        "text-foreground h-10 border-l border-border px-2 text-left first:border-l-0 align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
         className
       )}
       {...props}
@@ -203,7 +203,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
       data-slot="table-cell"
       role="cell"
       className={cn(
-        "border-l border-border p-2 align-middle whitespace-normal break-words first:border-l-0 [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "p-2 align-middle whitespace-normal break-words [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
         className
       )}
       {...props}
@@ -240,7 +240,7 @@ function TableEmpty({
         <Empty className="gap-3 rounded-none border-0 p-6 md:p-10">
           <EmptyHeader className="gap-3">
             <EmptyMedia className="text-muted-foreground [&_svg]:size-6">
-              <InboxIcon aria-hidden="true" />
+              <IconInbox aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle className="text-sm font-normal text-muted-foreground">
               {withoutFinalPeriodText(children)}

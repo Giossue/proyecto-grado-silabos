@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ArrowDown, ArrowUp, Copy, FileStack, FolderInput, RectangleHorizontal, RectangleVertical, Trash2 } from "lucide-react"
+import { IconArrowDown, IconArrowUp, IconCopy, IconFiles, IconFolderShare, IconRectangle, IconRectangleVertical, IconTrash } from "@tabler/icons-react"
 import type { TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
@@ -51,7 +51,7 @@ export function TemplatePresetTool({ presets, allowed, disabled = false, onPrese
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="sm" aria-label="Contenido predefinido" disabled={disabled || !allowed} data-preset-tool onMouseDown={(event) => event.preventDefault()}>
-            <FileStack data-icon="inline-start" aria-hidden="true" />
+            <IconFiles data-icon="inline-start" aria-hidden="true" />
             Contenido predefinido
           </Button>
         </DropdownMenuTrigger>
@@ -96,24 +96,24 @@ export function TemplateSelectionTools({ selection, locked, busy, targets, child
         <TemplateRibbonGroup label="Organizar">
           <IconTooltip label={`Subir el campo ${fieldName}`}>
             <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy || !selection.canMoveUp} aria-label={`Subir el campo ${fieldName}`} onClick={() => onMove(-1)}>
-              <ArrowUp aria-hidden="true" />
+              <IconArrowUp aria-hidden="true" />
             </Button>
           </IconTooltip>
           <IconTooltip label={`Bajar el campo ${fieldName}`}>
             <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy || !selection.canMoveDown} aria-label={`Bajar el campo ${fieldName}`} onClick={() => onMove(1)}>
-              <ArrowDown aria-hidden="true" />
+              <IconArrowDown aria-hidden="true" />
             </Button>
           </IconTooltip>
           <IconTooltip label={`Duplicar el campo ${fieldName}`}>
             <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy} aria-label={`Duplicar el campo ${fieldName}`} onClick={onDuplicate}>
-              <Copy aria-hidden="true" />
+              <IconCopy aria-hidden="true" />
             </Button>
           </IconTooltip>
           <MenuTooltip label="Mover a…">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy || !targets?.length} aria-label={`Mover el campo ${fieldName} a otra sección`}>
-                  <FolderInput aria-hidden="true" />
+                  <IconFolderShare aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
@@ -128,7 +128,7 @@ export function TemplateSelectionTools({ selection, locked, busy, targets, child
           </MenuTooltip>
           <IconTooltip label={`Eliminar el campo ${fieldName}`}>
             <Button type="button" variant="ghost" size="icon-sm" disabled={locked} aria-label={`Eliminar el campo ${fieldName}`} onClick={onRemove}>
-              <Trash2 aria-hidden="true" />
+              <IconTrash aria-hidden="true" />
             </Button>
           </IconTooltip>
         </TemplateRibbonGroup>
@@ -143,7 +143,7 @@ export function TemplateSelectionTools({ selection, locked, busy, targets, child
     <div data-tour="template-selection" className="flex shrink-0 items-stretch" role="group" aria-label="Sección seleccionada">
       <TemplateRibbonGroup label="Orientación">
         <Button type="button" variant="ghost" size="sm" disabled={locked || busy} aria-label={`Orientación de la sección ${title}`} aria-pressed={landscape} onClick={onOrientation}>
-          {landscape ? <RectangleHorizontal data-icon="inline-start" aria-hidden="true" /> : <RectangleVertical data-icon="inline-start" aria-hidden="true" />}
+          {landscape ? <IconRectangle data-icon="inline-start" aria-hidden="true" /> : <IconRectangleVertical data-icon="inline-start" aria-hidden="true" />}
           {landscape ? "Horizontal" : "Vertical"}
         </Button>
       </TemplateRibbonGroup>
@@ -151,22 +151,22 @@ export function TemplateSelectionTools({ selection, locked, busy, targets, child
       <TemplateRibbonGroup label="Organizar">
         <IconTooltip label={`Subir la sección ${title}`}>
           <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy || !selection.canMoveUp} aria-label={`Subir la sección ${title}`} onClick={() => onMove(-1)}>
-            <ArrowUp aria-hidden="true" />
+            <IconArrowUp aria-hidden="true" />
           </Button>
         </IconTooltip>
         <IconTooltip label={`Bajar la sección ${title}`}>
           <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy || !selection.canMoveDown} aria-label={`Bajar la sección ${title}`} onClick={() => onMove(1)}>
-            <ArrowDown aria-hidden="true" />
+            <IconArrowDown aria-hidden="true" />
           </Button>
         </IconTooltip>
         <IconTooltip label={`Duplicar la sección ${title}`}>
           <Button type="button" variant="ghost" size="icon-sm" disabled={locked || busy} aria-label={`Duplicar la sección ${title}`} onClick={onDuplicate}>
-            <Copy aria-hidden="true" />
+            <IconCopy aria-hidden="true" />
           </Button>
         </IconTooltip>
         <IconTooltip label={`Eliminar la sección ${title}`}>
           <Button type="button" variant="ghost" size="icon-sm" disabled={locked} aria-label={`Eliminar la sección ${title}`} onClick={onRemove}>
-            <Trash2 aria-hidden="true" />
+            <IconTrash aria-hidden="true" />
           </Button>
         </IconTooltip>
       </TemplateRibbonGroup>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, ListFilter, X } from "lucide-react"
+import { IconCheck, IconFilter, IconX } from "@tabler/icons-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -99,12 +99,12 @@ export function MobileFilterSheet({ className, children }: { className?: string;
       >
         <div className="flex items-center justify-between sm:hidden">
           <span className="flex items-center gap-2 font-medium">
-            <ListFilter className="size-4" aria-hidden="true" />
+            <IconFilter className="size-4" aria-hidden="true" />
             Filtros
           </span>
           <IconTooltip label="Cerrar filtros">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar filtros" onClick={close}>
-              <X aria-hidden="true" />
+              <IconX aria-hidden="true" />
             </Button>
           </IconTooltip>
         </div>
@@ -113,7 +113,7 @@ export function MobileFilterSheet({ className, children }: { className?: string;
 
         <div className="-mx-4 shrink-0 border-t px-4 pt-4 sm:hidden">
           <Button type="button" className="w-full" onClick={close}>
-            <Check data-icon="inline-start" aria-hidden="true" />
+            <IconCheck data-icon="inline-start" aria-hidden="true" />
             Ver resultados
           </Button>
         </div>

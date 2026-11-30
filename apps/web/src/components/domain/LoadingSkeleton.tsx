@@ -120,9 +120,9 @@ function LoadingBody({
     return (
       <div className="flex min-w-0 flex-col gap-6">
         <div data-skeleton="table-toolbar" className="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <Skeleton className="h-9 w-full lg:min-w-64 lg:flex-1" />
-          <Skeleton className="h-9 w-full sm:hidden" />
-          <Skeleton className="hidden h-9 sm:block lg:w-48" />
+          <Skeleton className="h-(--control-height) w-full lg:min-w-64 lg:flex-1" />
+          <Skeleton className="h-(--control-height) w-full sm:hidden" />
+          <Skeleton className="hidden h-(--control-height) sm:block lg:w-48" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {range(Math.max(1, rows)).map((card) => (
@@ -216,7 +216,7 @@ function LoadingBody({
                 <Skeleton className="h-4 w-2/3" />
               </CardHeader>
               <CardFooter className="mt-auto">
-                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-(--control-height) w-full" />
               </CardFooter>
             </Card>
           ))}
@@ -230,7 +230,7 @@ function LoadingBody({
       return (
         <div className="flex flex-col gap-6 md:min-h-96 md:flex-row md:items-start">
           <div data-skeleton="form-sections" className="flex w-full shrink-0 flex-col gap-1 md:w-72">
-            <Skeleton data-skeleton="form-subject-select" className="mb-2 h-9 w-full" />
+            <Skeleton data-skeleton="form-subject-select" className="mb-2 h-(--control-height) w-full" />
             {range(4).map((section) => (
               <div key={section} className="flex items-center border-l-2 px-3 py-2">
                 <Skeleton className="h-5 w-3/4" />
@@ -254,7 +254,7 @@ function LoadingBody({
               <div className="flex items-center gap-2">
                 <Skeleton className="h-3.5 w-32" />
               </div>
-              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-(--control-height) w-full" />
             </div>
           ))}
         </div>

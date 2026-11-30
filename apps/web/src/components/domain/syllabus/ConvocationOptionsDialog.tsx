@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarClock, CalendarPlus, Lock, Pause, Play, Trash2 } from "lucide-react"
+import { IconCalendarClock, IconCalendarPlus, IconLock, IconPlayerPause, IconPlayerPlay, IconTrash } from "@tabler/icons-react"
 import { Fragment } from "react"
 import type { DialogAction } from "@/components/domain/DialogActions"
 import type { ConvocationRow } from "@/components/domain/syllabus/convocationRows"
@@ -27,24 +27,24 @@ const actionsFor = (row: ConvocationRow): DialogAction[] => {
     const locked = Boolean(reason)
 
     return [
-      { key: "abrir", label: "Abrir proceso de sílabos", icon: CalendarPlus, disabled: locked, disabledReason: reason },
-      { key: "eliminar-periodo", label: "Eliminar periodo", icon: Trash2, destructive: true, disabled: locked, disabledReason: reason },
+      { key: "abrir", label: "Abrir proceso de sílabos", icon: IconCalendarPlus, disabled: locked, disabledReason: reason },
+      { key: "eliminar-periodo", label: "Eliminar periodo", icon: IconTrash, destructive: true, disabled: locked, disabledReason: reason },
     ]
   }
   const active = process.state === "abierto" || process.state === "pausado"
 
   return [
-    ...(process.state === "abierto" ? [{ key: "pausar", label: "Pausar", icon: Pause }] : []),
-    ...(process.state === "pausado" ? [{ key: "reanudar", label: "Reanudar", icon: Play }] : []),
+    ...(process.state === "abierto" ? [{ key: "pausar", label: "Pausar", icon: IconPlayerPause }] : []),
+    ...(process.state === "pausado" ? [{ key: "reanudar", label: "Reanudar", icon: IconPlayerPlay }] : []),
     {
       key: "prorrogar",
       label: "Prorrogar plazo",
-      icon: CalendarClock,
+      icon: IconCalendarClock,
       disabled: Boolean(process.extension_block_reason),
       disabledReason: process.extension_block_reason ?? undefined,
     },
-    ...(active ? [{ key: "cerrar", label: "Finalizar", icon: Lock, destructive: true }] : []),
-    ...(active ? [{ key: "eliminar", label: "Eliminar", icon: Trash2, destructive: true }] : []),
+    ...(active ? [{ key: "cerrar", label: "Finalizar", icon: IconLock, destructive: true }] : []),
+    ...(active ? [{ key: "eliminar", label: "Eliminar", icon: IconTrash, destructive: true }] : []),
   ]
 }
 

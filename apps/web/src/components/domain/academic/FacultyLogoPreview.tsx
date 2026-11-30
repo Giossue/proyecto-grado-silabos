@@ -12,7 +12,7 @@ export function FacultyLogoPreview({ url, name, action }: { url: string; name: s
           <button
             type="button"
             aria-label="Ver el logo en grande"
-            className="flex h-24 min-w-0 flex-1 cursor-zoom-in items-center justify-center rounded-md border bg-background p-2 outline-hidden transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex h-24 min-w-0 flex-1 cursor-zoom-in items-center justify-center rounded-md border bg-background p-2 outline-hidden transition-interactive hover:bg-accent focus-ring"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="Logo actual de la facultad" className="max-h-full max-w-full object-contain" />

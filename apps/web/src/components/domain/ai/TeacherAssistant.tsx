@@ -1,6 +1,6 @@
 "use client"
 
-import { Bot, Lightbulb, RotateCcw, Send, X } from "lucide-react"
+import { IconRobot, IconBulb, IconRestore, IconSend, IconX } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
@@ -151,7 +151,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                       <EmptyContent className="max-w-full gap-2" data-suggestions>
                         {SUGGESTIONS.map((suggestion) => (
                           <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
-                            <Lightbulb data-icon="inline-start" aria-hidden="true" />
+                            <IconBulb data-icon="inline-start" aria-hidden="true" />
                             {suggestion}
                           </Button>
                         ))}
@@ -183,7 +183,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                         ) : null}
                         {retry && !busy && !exhausted && available ? (
                           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={sending.isPending} onClick={() => sending.mutate({ text: retry, typed: false })}>
-                            {sending.isPending ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
+                            {sending.isPending ? <Spinner data-icon="inline-start" /> : <IconRestore data-icon="inline-start" aria-hidden="true" />}
                             Intentar de nuevo
                           </Button>
                         ) : null}
@@ -234,7 +234,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <p className="text-xs text-muted-foreground" aria-live="polite">{remainingText(available.remaining)}</p>
                     <Button type="submit" className="ml-auto" disabled={waitingAnswer}>
-                      {waitingAnswer ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
+                      {waitingAnswer ? <Spinner data-icon="inline-start" /> : <IconSend data-icon="inline-start" aria-hidden="true" />}
                       Enviar
                     </Button>
                   </div>
@@ -258,7 +258,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
         aria-controls={open ? PANEL_ID : undefined}
         onClick={() => onOpenChange(!open)}
       >
-        {open ? <X data-icon="inline-start" aria-hidden="true" /> : waitingAnswer ? <Spinner data-icon="inline-start" /> : <Bot data-icon="inline-start" aria-hidden="true" />}
+        {open ? <IconX data-icon="inline-start" aria-hidden="true" /> : waitingAnswer ? <Spinner data-icon="inline-start" /> : <IconRobot data-icon="inline-start" aria-hidden="true" />}
         {open ? "Cerrar asistente" : "Asistente"}
       </Button>
     </>

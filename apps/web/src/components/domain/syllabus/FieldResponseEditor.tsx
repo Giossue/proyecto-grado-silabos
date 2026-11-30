@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { Plus, Trash2 } from "lucide-react"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { Fragment, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BlockForm } from "@/components/domain/syllabus/BlockForm"
@@ -252,7 +252,7 @@ export function FieldResponseEditor({
                     aria-label={`Quitar fila ${number}`}
                     onClick={() => update(path, { ...current, content: values.filter((__, other) => other !== index) })}
                   >
-                    <Trash2 aria-hidden="true" />
+                    <IconTrash aria-hidden="true" />
                   </Button>
                 </span>
               </IconTooltip>
@@ -293,7 +293,7 @@ export function FieldResponseEditor({
             disabled={disabled || values.length >= 100}
             onClick={() => update(path, { ...current, content: [...values, cloneResponse(rows[rows.length - 1]!)] })}
           >
-            <Plus data-icon="inline-start" aria-hidden="true" />
+            <IconPlus data-icon="inline-start" aria-hidden="true" />
             Agregar fila
           </Button>
         ) : null}

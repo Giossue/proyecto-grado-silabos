@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Eye, PencilLine, Save } from "lucide-react"
+import { IconArrowLeft, IconEye, IconEdit, IconDeviceFloppy } from "@tabler/icons-react"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
@@ -63,7 +63,7 @@ const projectPath = (career: AdminCareer | null, mallaCode: string): string => {
 function BackToProject({ onClick }: { onClick: () => void }) {
   return (
     <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={onClick}>
-      <ArrowLeft aria-hidden="true" />
+      <IconArrowLeft aria-hidden="true" />
       Volver al proyecto de carrera
     </Button>
   )
@@ -260,11 +260,11 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
         !loading && !loadError && fields.length > 0 ? (
           <>
             <Button type="button" data-tour="career-preview" variant={view === "vista-previa" ? "secondary" : "outline"} onClick={toggleView}>
-              {view === "vista-previa" ? <PencilLine data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
+              {view === "vista-previa" ? <IconEdit data-icon="inline-start" aria-hidden="true" /> : <IconEye data-icon="inline-start" aria-hidden="true" />}
               {view === "vista-previa" ? "Volver a editar" : "Vista previa"}
             </Button>
             <Button type="button" data-tour="career-save" disabled={!canSave} onClick={() => void save()}>
-              {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+              {saving ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
               Guardar información
             </Button>
           </>
@@ -310,7 +310,7 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                 ) : null}
                 {sections.length > 1 ? (
                   <Tabs value={activeSection} onValueChange={setChosen} orientation="vertical" className={cn("w-full", view !== "editar" && "hidden")}>
-                    <TabsList className="h-auto w-full flex-col items-stretch justify-start gap-1" aria-label="Secciones del proyecto de carrera">
+                    <TabsList variant="line" className="h-auto w-full flex-col items-stretch justify-start gap-1" aria-label="Secciones del proyecto de carrera">
                       {sections.map((section) => (
                         <TabsTrigger key={section} value={section} className="h-auto flex-none justify-start border-b-0 border-l-2 py-2 text-left whitespace-normal">
                           {section}

@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, MessageSquarePlus, Send, Trash2 } from "lucide-react"
+import { IconCheck, IconMessagePlus, IconSend, IconTrash } from "@tabler/icons-react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
@@ -103,7 +103,7 @@ export function TemplateAssistant({ refresh, draftVersion, snapshot, busy, onApp
         {messages.length ? <RobotAvatar {...avatar.state} className="h-10 w-12 shrink-0" /> : null}
         <CardTitle className="min-w-0 flex-1">Asistente de plantilla</CardTitle>
         <Button type="button" variant="outline" size="sm" disabled={!canRestart} onClick={() => void restart()}>
-          <MessageSquarePlus data-icon="inline-start" aria-hidden="true" />
+          <IconMessagePlus data-icon="inline-start" aria-hidden="true" />
           Nuevo chat
         </Button>
       </CardHeader>
@@ -184,11 +184,11 @@ export function TemplateAssistant({ refresh, draftVersion, snapshot, busy, onApp
                       {status === "pendiente" ? (
                         <div className="flex flex-wrap gap-2">
                           <Button type="button" size="sm" disabled={busy !== null} onClick={() => onApply(item.proposal!.id)}>
-                            {busy === item.proposal.id ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" aria-hidden="true" />}
+                            {busy === item.proposal.id ? <Spinner data-icon="inline-start" /> : <IconCheck data-icon="inline-start" aria-hidden="true" />}
                             Aplicar
                           </Button>
                           <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => onDiscard(item.proposal!.id)}>
-                            <Trash2 data-icon="inline-start" aria-hidden="true" />
+                            <IconTrash data-icon="inline-start" aria-hidden="true" />
                             Descartar
                           </Button>
                         </div>
@@ -226,7 +226,7 @@ export function TemplateAssistant({ refresh, draftVersion, snapshot, busy, onApp
               />
               <IconTooltip label="Enviar">
                 <Button type="submit" size="icon" aria-label="Enviar" disabled={!canSend}>
-                  {waiting ? <Spinner /> : <Send aria-hidden="true" />}
+                  {waiting ? <Spinner /> : <IconSend aria-hidden="true" />}
                 </Button>
               </IconTooltip>
             </div>

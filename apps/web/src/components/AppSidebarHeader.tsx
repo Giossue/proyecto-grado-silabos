@@ -1,6 +1,6 @@
 "use client"
 
-import { Menu } from "lucide-react"
+import { IconMenu2 } from "@tabler/icons-react"
 import Image from "next/image"
 import { AccessibilityDialog } from "@/components/AccessibilityDialog"
 import { NavUser } from "@/components/NavUser"
@@ -30,7 +30,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
         {sidebar ? <SidebarTrigger className="-ml-1 max-sm:hidden" /> : null}
         {sidebar ? (
           <Button type="button" variant="ghost" className="h-12 min-w-16 flex-col gap-0.5 px-3 order-3 sm:hidden" aria-label="Abrir el menú" onClick={toggleSidebar}>
-            <Menu className="size-5" aria-hidden="true" />
+            <IconMenu2 className="size-5" aria-hidden="true" />
             <span className="text-xs font-medium" aria-hidden="true">Menú</span>
           </Button>
         ) : null}

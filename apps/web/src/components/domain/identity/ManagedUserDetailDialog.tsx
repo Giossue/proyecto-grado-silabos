@@ -1,6 +1,6 @@
 "use client"
 
-import { Ban, CircleCheck, MailCheck, Pencil, Trash2 } from "lucide-react"
+import { IconBan, IconCircleCheck, IconMailCheck, IconPencil, IconTrash } from "@tabler/icons-react"
 import { useState } from "react"
 import type { ManagedUser } from "@/api/admin-users"
 import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
@@ -52,13 +52,13 @@ const actionsFor = (user: ManagedUser, canEdit: boolean): DialogAction[] => {
   if (user.pending_activation) {
     return user.active
       ? [
-          ...(user.invitation_expired ? [{ key: "resend", label: "Reenviar invitación", icon: MailCheck }] : []),
-          { key: "delete", label: "Eliminar cuenta pendiente", icon: Trash2, destructive: true },
+          ...(user.invitation_expired ? [{ key: "resend", label: "Reenviar invitación", icon: IconMailCheck }] : []),
+          { key: "delete", label: "Eliminar cuenta pendiente", icon: IconTrash, destructive: true },
         ]
       : []
   }
 
-  return [user.active ? { key: "access", label: "Deshabilitar acceso", icon: Ban, destructive: true } : { key: "access", label: "Habilitar acceso", icon: CircleCheck }]
+  return [user.active ? { key: "access", label: "Deshabilitar acceso", icon: IconBan, destructive: true } : { key: "access", label: "Habilitar acceso", icon: IconCircleCheck }]
 }
 
 export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, onOpenChange, onSaved, onAction }: ManagedUserDetailDialogProps) {
@@ -142,7 +142,7 @@ export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, o
             </Button>
             {canEdit ? (
               <Button type="button" onClick={() => setEditing(true)}>
-                <Pencil data-icon="inline-start" aria-hidden="true" />
+                <IconPencil data-icon="inline-start" aria-hidden="true" />
                 Editar
               </Button>
             ) : null}

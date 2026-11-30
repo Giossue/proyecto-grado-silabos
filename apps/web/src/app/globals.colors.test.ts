@@ -69,6 +69,13 @@ const TEXT_PAIRS: [string, string][] = [
   ["notice-foreground", "card"],
   ["sidebar-foreground", "sidebar-background"],
   ["sidebar-accent-foreground", "sidebar-accent"],
+  ["sidebar-muted-foreground", "sidebar-background"],
+  ["destructive-text", "card"],
+  ["destructive-soft-foreground", "destructive-soft"],
+  ["success-soft-foreground", "success-soft"],
+  ["warning-soft-foreground", "warning-soft"],
+  ["info-foreground", "info"],
+  ["info-soft-foreground", "info-soft"],
 ]
 
 describe("colores de la guía de diseño de la UEB", () => {

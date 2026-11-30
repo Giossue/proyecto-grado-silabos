@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus } from "lucide-react"
+import { IconPlus } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -50,7 +50,7 @@ export function FormModal({
         <DialogTrigger asChild>
           {trigger ?? (
             <Button className="w-full max-sm:size-14 max-sm:rounded-full max-sm:p-0 sm:w-auto" aria-label={triggerLabel} disabled={disabled}>
-              <Plus data-icon="inline-start" aria-hidden="true" />
+              <IconPlus data-icon="inline-start" aria-hidden="true" />
               <span className="max-sm:hidden">{triggerLabel}</span>
             </Button>
           )}

@@ -11,13 +11,19 @@ Rama: main. Pruebas: vitest en `web`.
 - S3 — «ok, ahora haz lo demás»: letra de títulos Argentum Sans (OFL, en el repositorio), radios y sombras de la guía, tarjetas, nombre del sistema al centro de la barra superior y pie institucional en la barra lateral. El documento del sílabo y su editor no cambian de letra; OpenDyslexic sigue valiendo en los títulos.
 - S4 — Fuera de este paso (decisión del agente, pendiente del usuario): letra manuscrita UEB Script (viene del paquete privado, sin licencia a la vista, y el repositorio es público), iconos Tabler en lugar de Lucide y barra de accesibilidad de la guía (se conserva la propia). Se mantienen las alturas de botones y campos.
 
+- S5 — «Es que quiero que hagas todo, colores, componentes, hover, todo» (2026-11-29). Los componentes propios (`components/ui` y los compartidos) se ven como los de la guía en todos sus estados: reposo, cursor encima, pulsado, foco, seleccionado, inválido y deshabilitado, con sus tamaños, radios, sombras, transiciones y efectos. Los iconos pasan de Lucide a Tabler. Se conservan la API, el comportamiento, la accesibilidad y las pruebas de comportamiento. Los esqueletos de carga siguen iguales a las pantallas. No cambia el documento del sílabo. Reemplaza la parte de S3/S4 sobre alturas e iconos.
+
 ## Tasks
 
 - [x] T1 (S1–S2) — en línea: colores. Aprobada por el usuario.
-- [x] T2 (S3) — en línea: tipografía, formas y marco. Sin commit; falta el visto bueno del usuario.
+- [x] T2 (S3) — en línea: tipografía, formas y marco. Commit local, sin subir.
+- [x] T3 (S5) — delegada (contexto de la sesión): estados y tamaños de los componentes.
+- [x] T4 (S5) — delegada (mismo agente, después de T3): iconos Tabler.
 
 ## Log
 
 - L1 (2026-11-29) — «Quisiera adoptar eso de la guia, como tenemos componentes reutilizables, así que será fácil, vamos en orden, primero los colores»
 - L2 (2026-11-29) — Se partió de la 1.0.0, la más reciente. Cambios sobre la guía para que el texto se lea: `warning` usa su marrón en claro; en oscuro `destructive`, `success` y `warning` usan sus variantes de texto. El borde de los campos de la guía tiene menos contraste que el anterior (no llega a 3:1). RED: `globals.colors.test.ts` fallaba con los colores anteriores; después, `web` 1408 pruebas y `tsc` sin errores. Revisado en pantalla en claro y oscuro.
 - L3 (2026-11-29) — «ok, ahora haz lo demás». T1 subida en `bdf3609`. T2: RED en `globals.guide.test.ts` e `InstitutionalFooter.test.tsx`; después `web` 1413 pruebas y `tsc` sin errores; revisado en pantalla.
+- L4 (2026-11-29) — «Es que quiero que hagas todo, colores, componentes, hover, todo». T2 queda en un commit local.
+- L5 (2026-11-29) — T3 y T4 hechas por un agente: `web` 1421 pruebas, `tsc` sin errores, `eslint` con 2 avisos de variables sin usar. Respecto de la guía: texto en 14 px y no 16 px (protege la hoja del sílabo y las tablas densas), tablas sin cebra ni líneas verticales como la guía, hover de botones con borde atenuado en claro, sin cabecera de cristal ni efectos decorativos. Revisión independiente aprobada con compilación de producción y `pnpm install --frozen-lockfile`; corregida la clase `size-4.5.5`. En pantalla: «Usuarios y roles» y su diálogo de creación. Pendiente: visto bueno del usuario; UEB Script y barra de accesibilidad de la guía sin adoptar.

@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, Plus, X } from "lucide-react"
+import { IconChevronDown, IconPlus, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import {
   createCareerRecord,
@@ -200,7 +200,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
           <Button type="button" size="sm" variant="outline" disabled={busy}>
             {busy ? <Spinner data-icon="inline-start" /> : null}
             Acciones masivas
-            <ChevronDown data-icon="inline-end" aria-hidden="true" />
+            <IconChevronDown data-icon="inline-end" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -231,7 +231,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
         </DropdownMenuContent>
       </DropdownMenu>
       <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClear}>
-        <X data-icon="inline-start" aria-hidden="true" />
+        <IconX data-icon="inline-start" aria-hidden="true" />
         Quitar selección
       </Button>
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
@@ -286,7 +286,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
                 Cancelar
               </Button>
               <Button type="submit" disabled={busy || !addShift || !addTeacher}>
-                <Plus data-icon="inline-start" aria-hidden="true" />
+                <IconPlus data-icon="inline-start" aria-hidden="true" />
                 Agregar paralelos
               </Button>
             </DialogFooter>

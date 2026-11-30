@@ -1,6 +1,6 @@
 "use client"
 
-import { Info } from "lucide-react"
+import { IconInfoCircle } from "@tabler/icons-react"
 import type { CatalogLibrary } from "@/api/libraryCatalog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -35,7 +35,7 @@ export function FacultyLibraryChecks({ libraries, error, saved = [], idPrefix, i
           <Tooltip>
             <TooltipTrigger asChild>
               <Button type="button" variant="ghost" size="icon-sm" className="size-6" aria-label="Qué significa esto">
-                <Info aria-hidden="true" />
+                <IconInfoCircle aria-hidden="true" />
               </Button>
             </TooltipTrigger>
             <TooltipContent className="max-w-64">Aplica solo a los libros físicos. Los digitales no dependen de esto y cualquier docente puede agregarlos</TooltipContent>
