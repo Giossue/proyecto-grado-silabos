@@ -1,5 +1,6 @@
 "use client"
 
+import { InstitutionalFooter } from "@/components/InstitutionalFooter"
 import {} from "lucide-react"
 import Image from "next/image"
 import { useEffect, useRef} from "react"
@@ -44,6 +45,7 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter>
           <NavFooter items={footerNavItems} />
+          <InstitutionalFooter />
         </SidebarFooter>
       </Sidebar>
     </>

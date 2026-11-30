@@ -5,7 +5,46 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+    font-family: 'Argentum Sans';
+    src: url('../assets/fonts/argentum-sans/ArgentumSans-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Argentum Sans';
+    src: url('../assets/fonts/argentum-sans/ArgentumSans-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Argentum Sans';
+    src: url('../assets/fonts/argentum-sans/ArgentumSans-SemiBold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Argentum Sans';
+    src: url('../assets/fonts/argentum-sans/ArgentumSans-Bold.woff2') format('woff2');
+    font-weight: 700 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@layer base {
+    :where(h1, h2, h3, h4, h5, h6):not(:where(.template-sheet *, .free-text-content *, .ProseMirror *)) {
+        font-family: var(--ueb-font-heading);
+    }
+}
+
 @theme inline {
+    --font-heading: var(--ueb-font-heading);
     --text-header-user: 0.6875rem;
     --text-curriculum-edge: 0.625rem;
     --text-curriculum-code: 0.65rem;
@@ -16,9 +55,10 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --radius-xl: calc(var(--radius) * 1.4);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -211,14 +251,14 @@
     --chart-3: oklch(0.533 0.165 25.1);
     --chart-4: oklch(0.531 0.005 271.2);
     --chart-5: oklch(0.6 0.1 241.2);
-    --radius: 0.5rem;
-    --shadow-tint: 30 58 95;
-    --surface-ring: rgb(var(--shadow-tint) / 0.08);
+    --ueb-font-heading: 'Argentum Sans', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0.375rem;
+    --shadow-color: color-mix(in oklab, oklch(0.391 0.06 248) 10%, transparent);
+    --surface-ring: oklch(0.881 0.003 228.5);
     --shadow-control-value: 0 0 #0000;
-    --shadow-surface-value:
-        0 1px 3px 0 rgb(var(--shadow-tint) / 0.12), 0 1px 2px -1px rgb(var(--shadow-tint) / 0.12);
-    --shadow-menu-value: 0px 4px 10px rgb(var(--shadow-tint) / 0.2);
-    --shadow-modal-value: 0px 10px 28px rgb(var(--shadow-tint) / 0.24);
+    --shadow-surface-value: 0 1px 2px var(--shadow-color);
+    --shadow-menu-value: 0 2px 4px var(--shadow-color), 0 12px 32px -8px var(--shadow-color);
+    --shadow-modal-value: 0 4px 8px var(--shadow-color), 0 24px 56px -12px var(--shadow-color);
     --sidebar-background: var(--brand-blue);
     --sidebar-foreground: oklch(0.98 0 0);
     --sidebar-primary: oklch(1 0 0);
@@ -1294,6 +1334,10 @@ html[data-motion='none'] [class*='animate-spin'] {
     font-weight: 600 900;
     font-style: normal;
     font-display: swap;
+}
+
+html[data-dyslexia='on'] {
+    --ueb-font-heading: 'OpenDyslexic', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* The theme is inline, so the font is set directly instead of through --font-sans. */
