@@ -1,6 +1,6 @@
 "use client"
 
-import { IconFilterX } from "@tabler/icons-react"
+import { FilterX } from "lucide-react"
 import type { ReactNode } from "react"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { SortSelect } from "@/components/domain/TableSort"
@@ -41,7 +41,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           {filters}
           {filter.active ? (
             <Button type="button" variant="ghost" className="max-sm:w-full" onClick={() => filter.clear()}>
-              <IconFilterX data-icon="inline-start" aria-hidden="true" />
+              <FilterX data-icon="inline-start" aria-hidden="true" />
               Quitar filtros
             </Button>
           ) : null}

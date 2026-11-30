@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarPlus, IconLockPassword, IconTrash } from "@tabler/icons-react"
+import { CalendarPlus, LockKeyhole, Trash2 } from "lucide-react"
 import { useImperativeHandle, useRef, useState, type Ref } from "react"
 import { deleteAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
@@ -68,19 +68,19 @@ export function ConvocationRowActions({ row, menu = true, onChanged, ref }: Conv
         <TableActionsMenu label={`Acciones para ${row.code}`} disabled={Boolean(row.lock_reason)}>
           {!row.lock_reason ? (
             <DropdownMenuItem onSelect={() => setProcessOpen(true)}>
-              <IconCalendarPlus aria-hidden="true" />
+              <CalendarPlus aria-hidden="true" />
               Abrir proceso de sílabos
             </DropdownMenuItem>
           ) : null}
           {row.lock_reason ? (
             <DropdownMenuItem disabled>
-              <IconLockPassword aria-hidden="true" />
+              <LockKeyhole aria-hidden="true" />
               {withoutFinalPeriod(row.lock_reason)}
             </DropdownMenuItem>
           ) : null}
           {!row.lock_reason ? (
             <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-              <IconTrash aria-hidden="true" />
+              <Trash2 aria-hidden="true" />
               Eliminar periodo
             </DropdownMenuItem>
           ) : null}
@@ -116,7 +116,7 @@ export function ConvocationRowActions({ row, menu = true, onChanged, ref }: Conv
               </Button>
             </DialogClose>
             <Button type="button" variant="destructive" disabled={deleting} onClick={() => void remove()}>
-              {deleting ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
+              {deleting ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
               Eliminar periodo
             </Button>
           </DialogFooter>

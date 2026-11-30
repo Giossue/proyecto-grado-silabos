@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Accordion as AccordionPrimitive } from "radix-ui"
-import { IconChevronDown } from "@tabler/icons-react"
+import { ChevronDownIcon } from "lucide-react"
 
 function Accordion({
   ...props
@@ -44,7 +44,7 @@ function AccordionTrigger({
       >
         {children}
         {icon ?? (
-          <IconChevronDown aria-hidden="true" className="text-muted-foreground pointer-events-none size-4.5 shrink-0 transition-transform duration-(--motion-duration-normal)" />
+          <ChevronDownIcon aria-hidden="true" className="text-muted-foreground pointer-events-none size-4.5 shrink-0 transition-transform duration-(--motion-duration-normal)" />
         )}
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>

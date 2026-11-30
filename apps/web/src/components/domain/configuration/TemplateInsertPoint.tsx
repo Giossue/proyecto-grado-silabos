@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPlus } from "@tabler/icons-react"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -37,7 +37,7 @@ export function TemplateInsertPoint({ actions, position, gap, disabled = false, 
           aria-label={action.label}
           onClick={() => onInsert(action.key)}
         >
-          <IconPlus data-icon="inline-start" aria-hidden="true" />
+          <Plus data-icon="inline-start" aria-hidden="true" />
           {action.label}
         </Button>
       ))}

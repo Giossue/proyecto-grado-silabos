@@ -1,6 +1,6 @@
 "use client"
 
-import { IconRobot, IconEye, IconFileText, IconPencil, IconRestore, IconX } from "@tabler/icons-react"
+import { Bot, Eye, FileText, Pencil, RotateCcw, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -155,7 +155,7 @@ export default function AdminTemplatePage() {
   }, [reloadFromMutation])
 
   // El texto dice qué hace el botón; por eso no lleva aria-pressed, que exige un nombre fijo.
-  const TeacherToggleIcon = !teacherView ? IconEye : editing ? IconPencil : IconFileText
+  const TeacherToggleIcon = !teacherView ? Eye : editing ? Pencil : FileText
   const teacherToggle = (
     <Button
       type="button"
@@ -176,7 +176,7 @@ export default function AdminTemplatePage() {
         {payload?.templateChangedDuringPause ? (
           <ProcessLockAlert
             banner
-            icon={IconRestore}
+            icon={RotateCcw}
             title="Plantilla modificada durante la pausa"
             message="Al reanudar el proceso, los sílabos de este período se adaptan a la plantilla: se conserva lo escrito y los enviados o aprobados vuelven a borrador"
             hideAction
@@ -239,7 +239,7 @@ export default function AdminTemplatePage() {
                 {teacherToggle}
                 {!teacherView ? (
                   <Button type="button" data-tour="template-edit" disabled={Boolean(payload?.processLock)} onClick={() => builder.current?.askEdit()}>
-                    <IconPencil data-icon="inline-start" aria-hidden="true" />
+                    <Pencil data-icon="inline-start" aria-hidden="true" />
                     Editar
                   </Button>
                 ) : null}
@@ -287,7 +287,7 @@ export default function AdminTemplatePage() {
                 </aside>
               ) : null}
               <Button type="button" data-tour="template-assistant" data-floating-anchor="" className="fixed right-6 bottom-6 scroll-lock-offset z-40 h-12 rounded-full px-5 shadow-menu transition-[color,background-color,box-shadow]" aria-expanded={assistantOpen} onClick={toggleAssistant}>
-                {assistantOpen ? <IconX data-icon="inline-start" aria-hidden="true" /> : <IconRobot data-icon="inline-start" aria-hidden="true" />}
+                {assistantOpen ? <X data-icon="inline-start" aria-hidden="true" /> : <Bot data-icon="inline-start" aria-hidden="true" />}
                 {assistantOpen ? "Cerrar asistente" : "Asistente"}
               </Button>
             </>

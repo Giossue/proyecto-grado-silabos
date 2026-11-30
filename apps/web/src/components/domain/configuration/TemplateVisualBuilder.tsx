@@ -1,7 +1,7 @@
 "use client"
 
 import type { Editor } from "@tiptap/core"
-import { IconArrowLeft, IconBraces, IconAlertCircle, IconDots, IconEye, IconEyeOff, IconPhotoUp, IconMoon, IconPlus, IconDeviceFloppy, IconSun, IconTrash } from "@tabler/icons-react"
+import { ArrowLeft, Braces, CircleAlert, Ellipsis, Eye, EyeOff, ImageUp, Moon, Plus, Save, Sun, Trash2 } from "lucide-react"
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ChangeEvent, type CSSProperties, type DragEvent, type ReactNode, type Ref } from "react"
 import { ApiError } from "@/api/client"
 import { checkTemplateDraft, getTemplateDraftImpact, importTemplateJson, previewTemplateDraft, uploadTemplateLogo } from "@/api/template"
@@ -931,7 +931,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
             <div className="flex min-w-0 items-center gap-x-2 border-b px-2">
               <IconTooltip label="Volver a la vista">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="Volver a la vista" data-tour="template-back" onClick={leave}>
-                  <IconArrowLeft aria-hidden="true" />
+                  <ArrowLeft aria-hidden="true" />
                 </Button>
               </IconTooltip>
               <TabsList variant="line" aria-label="Pestañas de la cinta" className="h-10 shrink-0">
@@ -950,7 +950,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
               <div className="flex shrink-0 items-center gap-1 py-1" role="group" aria-label="Acciones de la plantilla">
                 {problems.length ? (
                   <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" data-problems onClick={showFirstProblem}>
-                    <IconAlertCircle data-icon="inline-start" aria-hidden="true" />
+                    <CircleAlert data-icon="inline-start" aria-hidden="true" />
                     {problemCount(problems.length)}
                   </Button>
                 ) : null}
@@ -958,30 +958,30 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="sm" disabled={busy} data-more-menu data-tour="template-more">
-                      <IconDots data-icon="inline-start" aria-hidden="true" />
+                      <Ellipsis data-icon="inline-start" aria-hidden="true" />
                       Más
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" onCloseAutoFocus={moreMenu.onCloseAutoFocus}>
                     <DropdownMenuGroup>
                       <DropdownMenuItem disabled={locked} onSelect={moreMenu.afterClose(() => setJsonOpen(true))}>
-                        <IconBraces aria-hidden="true" />
+                        <Braces aria-hidden="true" />
                         Editar JSON
                       </DropdownMenuItem>
                       <DropdownMenuItem data-theme-toggle onSelect={() => updateAppearance(dark ? "light" : "dark")}>
-                        {dark ? <IconSun aria-hidden="true" /> : <IconMoon aria-hidden="true" />}
+                        {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
                         {dark ? "Tema claro" : "Tema oscuro"}
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <Button type="button" variant={previewing ? "secondary" : "outline"} size="sm" aria-label={previewing ? "Volver a editar" : "Vista previa"} aria-pressed={previewing} disabled={busy || previewLoading} data-tour="template-preview" data-draft-preview onClick={() => void togglePreview()}>
-                  {previewLoading ? <Spinner data-icon="inline-start" /> : previewing ? <IconEyeOff data-icon="inline-start" aria-hidden="true" /> : <IconEye data-icon="inline-start" aria-hidden="true" />}
+                  {previewLoading ? <Spinner data-icon="inline-start" /> : previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
                   {previewing ? "Volver a editar" : "Vista previa"}
                 </Button>
                 {teacherAction}
                 <Button type="button" size="sm" className="relative" data-tour="template-save" disabled={busy || !changed} onClick={() => void save()}>
-                  {busy ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
+                  {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
                   Guardar
                   {changed ? <span data-unsaved className="absolute -top-1 -right-1 size-2.5 rounded-full bg-warning ring-2 ring-background" aria-hidden="true" /> : null}
                 </Button>
@@ -1075,7 +1075,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                         {!readOnly && !locked ? (
                           <>
                             <span className="absolute inset-0 flex items-center justify-center gap-1 rounded-sm bg-background/80 text-sm font-medium opacity-0 outline outline-1 outline-border group-focus-within:opacity-100 group-hover:opacity-100">
-                              {uploadingLogo ? <Spinner /> : <IconPhotoUp className="size-4" aria-hidden="true" />}
+                              {uploadingLogo ? <Spinner /> : <ImageUp className="size-4" aria-hidden="true" />}
                               Cambiar logo
                             </span>
                             <input type="file" accept="image/png" className="sr-only" aria-label="Cambiar el logo de la universidad" disabled={uploadingLogo} onChange={(event) => void changeLogo(event)} />
@@ -1099,7 +1099,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                     <ul data-general-problems className="flex flex-col gap-1 font-sans text-xs text-destructive">
                       {problemsByTarget.general.map((problem, index) => (
                         <li key={index} className="flex items-start gap-1" data-problem>
-                          <IconAlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                           {problem.message}
                         </li>
                       ))}
@@ -1145,7 +1145,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                     <ul className="flex flex-col gap-1 font-sans text-xs text-destructive" data-section-problems={section.id}>
                       {problemsByTarget.sections[section.id]!.map((problem, index) => (
                         <li key={index} className="flex items-start gap-1" data-problem>
-                          <IconAlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                           {problem.message}
                         </li>
                       ))}
@@ -1209,7 +1209,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                             <ul className="mt-1 flex flex-col gap-1 font-sans text-xs text-destructive" data-field-problems={field.id}>
                               {fieldProblems.map((problem, index) => (
                                 <li key={index} className="flex items-start gap-1" data-problem>
-                                  <IconAlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                  <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                                   {problem.message}
                                 </li>
                               ))}
@@ -1231,7 +1231,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                 <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
                   <p>La plantilla no tiene secciones</p>
                   <Button type="button" variant="outline" disabled={locked || busy} onClick={() => addSection()}>
-                    <IconPlus data-icon="inline-start" aria-hidden="true" />
+                    <Plus data-icon="inline-start" aria-hidden="true" />
                     Nueva sección
                   </Button>
                 </div>
@@ -1276,7 +1276,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setRemoval(null)}>Cancelar</Button>
             <Button type="button" variant="destructive" onClick={confirmRemoval}>
-              <IconTrash data-icon="inline-start" aria-hidden="true" />
+              <Trash2 data-icon="inline-start" aria-hidden="true" />
               Eliminar
             </Button>
           </DialogFooter>

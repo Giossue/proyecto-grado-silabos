@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBell, IconSchool, IconBooks, IconPlugConnected, IconDeviceFloppy } from "@tabler/icons-react"
+import { Bell, GraduationCap, Library, PlugZap, Save } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
@@ -127,11 +127,11 @@ export default function AdminSystemSettingsPage() {
   }
 
   const saveIcon = (section: SettingsSection) =>
-    saving === section ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />
+    saving === section ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />
 
   const testButton = (
     <Button type="button" variant="outline" disabled={testing} onClick={() => void test()}>
-      {testing ? <Spinner data-icon="inline-start" /> : <IconPlugConnected data-icon="inline-start" aria-hidden="true" />}
+      {testing ? <Spinner data-icon="inline-start" /> : <PlugZap data-icon="inline-start" aria-hidden="true" />}
       Probar conexión
     </Button>
   )
@@ -152,7 +152,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-notices"
               title="Notificaciones"
               description="Resumen diario de pendientes, de lunes a viernes"
-              icon={IconBell}
+              icon={Bell}
             >
               <Field orientation="horizontal">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
@@ -187,7 +187,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-teacher-ai"
               title="Asistente del docente"
               description="Ayuda con IA dentro del sílabo del docente"
-              icon={IconSchool}
+              icon={GraduationCap}
             >
               <Field orientation="horizontal">
                 <Switch
@@ -218,7 +218,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-library"
               title="Biblioteca (Koha)"
               description="Catálogo donde los docentes buscan los libros de la bibliografía"
-              icon={IconBooks}
+              icon={Library}
             >
               <Field>
                 <FieldLabel htmlFor="settings-library-driver" required>

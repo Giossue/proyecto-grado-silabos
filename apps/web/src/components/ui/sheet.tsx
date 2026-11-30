@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as SheetPrimitive } from "radix-ui"
-import { IconX } from "@tabler/icons-react"
+import { XIcon } from "lucide-react"
 
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
 
@@ -98,7 +98,7 @@ function SheetContent({
         </div>
         {!hideClose && (
           <SheetPrimitive.Close className="focus-ring outline-hidden absolute top-4 right-4 rounded-md text-muted-foreground transition-interactive hover:bg-muted hover:text-foreground disabled:pointer-events-none">
-            <IconX aria-hidden="true" className="size-4" />
+            <XIcon aria-hidden="true" className="size-4" />
             <span className="sr-only">Cerrar</span>
           </SheetPrimitive.Close>
         )}

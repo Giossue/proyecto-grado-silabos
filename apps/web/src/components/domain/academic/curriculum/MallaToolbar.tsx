@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBookUpload } from "@tabler/icons-react"
+import { BookPlus } from "lucide-react"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import type { Malla } from "@/types/academic"
@@ -49,7 +49,7 @@ export function MallaToolbar({ mallas, selected, disabled, className, onSelect, 
               <SelectSeparator />
               <SelectGroup>
                 <SelectItem value={NEW_MALLA}>
-                  <IconBookUpload aria-hidden="true" />
+                  <BookPlus aria-hidden="true" />
                   Nueva malla
                 </SelectItem>
               </SelectGroup>

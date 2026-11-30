@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { IconCircleCheck, IconInfoCircle, IconLoader2, IconAlertOctagon, IconAlertTriangle, IconX } from "@tabler/icons-react"
+import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 function Toaster({
@@ -19,12 +19,12 @@ function Toaster({
       richColors
       expand={expand}
       icons={{
-        success: <IconCircleCheck aria-hidden="true" className="size-4" />,
-        info: <IconInfoCircle aria-hidden="true" className="size-4" />,
-        warning: <IconAlertTriangle aria-hidden="true" className="size-4" />,
-        error: <IconAlertOctagon aria-hidden="true" className="size-4" />,
-        loading: <IconLoader2 aria-hidden="true" className="size-4 animate-spin" />,
-        close: <IconX aria-hidden="true" className="size-4" />,
+        success: <CircleCheckIcon aria-hidden="true" className="size-4" />,
+        info: <InfoIcon aria-hidden="true" className="size-4" />,
+        warning: <TriangleAlertIcon aria-hidden="true" className="size-4" />,
+        error: <OctagonXIcon aria-hidden="true" className="size-4" />,
+        loading: <Loader2Icon aria-hidden="true" className="size-4 animate-spin" />,
+        close: <XIcon aria-hidden="true" className="size-4" />,
       }}
       style={
         {

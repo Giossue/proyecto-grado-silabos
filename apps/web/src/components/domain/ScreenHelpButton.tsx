@@ -1,7 +1,7 @@
 "use client"
 
 import type { Driver, DriveStep } from "driver.js"
-import { IconHelpCircle } from "@tabler/icons-react"
+import { CircleHelp } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
@@ -108,7 +108,7 @@ export function ScreenHelpButton({ editorMode = false, anchored = false }: { edi
             data-floating-tool=""
             onClick={() => void start()}
           >
-            <IconHelpCircle aria-hidden="true" />
+            <CircleHelp aria-hidden="true" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="left">Ayuda de esta pantalla</TooltipContent>

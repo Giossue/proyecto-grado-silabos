@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { IconSearch } from "@tabler/icons-react"
+import { SearchIcon } from "lucide-react"
 
 import { useFieldControl } from "@/components/ui/field-context"
 
@@ -29,7 +29,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 
   return (
     <div className="relative w-full min-w-0">
-      <IconSearch
+      <SearchIcon
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />

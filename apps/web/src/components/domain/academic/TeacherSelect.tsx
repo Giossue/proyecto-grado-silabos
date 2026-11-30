@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCheck, IconChevronDown } from "@tabler/icons-react"
+import { Check, ChevronDown } from "lucide-react"
 import { useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
@@ -51,7 +51,7 @@ export function TeacherSelect({ teachers, label, value, onValueChange, id, requi
           className="max-w-60 min-w-40 justify-between"
         >
           <span className="truncate">{selectedName}</span>
-          <IconChevronDown data-icon="inline-end" aria-hidden="true" />
+          <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 min-w-(--radix-popover-trigger-width) p-0">
@@ -65,7 +65,7 @@ export function TeacherSelect({ teachers, label, value, onValueChange, id, requi
               {teachers.map((teacher) => (
                 <CommandItem key={teacher.id} value={teacher.id} keywords={[teacher.name]} onSelect={() => select(teacher.id)}>
                   {teacher.name}
-                  {value === teacher.id ? <IconCheck className="ml-auto" aria-hidden="true" /> : null}
+                  {value === teacher.id ? <Check className="ml-auto" aria-hidden="true" /> : null}
                 </CommandItem>
               ))}
             </CommandGroup>

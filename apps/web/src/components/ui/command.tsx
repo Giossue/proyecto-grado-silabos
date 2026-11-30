@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
-import { IconSearch } from "@tabler/icons-react"
+import { SearchIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -88,7 +88,7 @@ function CommandInput({
       data-slot="command-input-wrapper"
       className="m-1 mb-0 flex h-(--control-height) items-center gap-2 rounded-lg border border-input bg-control px-2.5 field-states-within"
     >
-      <IconSearch aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
+      <SearchIcon aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
       <CommandPrimitive.Input
         data-slot="command-input"
         autoFocus

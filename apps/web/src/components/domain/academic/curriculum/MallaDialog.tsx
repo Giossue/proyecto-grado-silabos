@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBookUpload, IconDeviceFloppy } from "@tabler/icons-react"
+import { BookPlus, Save } from "lucide-react"
 import { Controller } from "react-hook-form"
 import { createMalla, updateCurriculumConfiguration, updateMalla } from "@/api/career-academics"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
@@ -161,7 +161,7 @@ export function MallaDialog({ open, onOpenChange, malla, onSaved }: MallaDialogP
                 )}
               />
             ) : null}
-            <FormDialogActions close={close} processing={isSubmitting} icon={editing ? IconDeviceFloppy : IconBookUpload} label={editing ? "Guardar malla" : "Crear malla"} />
+            <FormDialogActions close={close} processing={isSubmitting} icon={editing ? Save : BookPlus} label={editing ? "Guardar malla" : "Crear malla"} />
           </FieldGroup>
         </form>
       )}

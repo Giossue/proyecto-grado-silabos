@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCircleCheck, IconEraser, IconPlus, IconTrash, IconAlertTriangle } from "@tabler/icons-react"
+import { CircleCheck, Eraser, Plus, Trash2, TriangleAlert } from "lucide-react"
 import { Fragment, useEffect, useRef, type ComponentProps, type ReactNode } from "react"
 import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
@@ -64,8 +64,8 @@ function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
   const state = done ? "completo" : `${amount === "1" ? verb : `${verb}n`} ${amount}`
   return (
     <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive")}>
-      {done ? <IconCircleCheck className="size-4" aria-hidden="true" /> : null}
-      {over ? <IconAlertTriangle className="size-4" aria-hidden="true" /> : null}
+      {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
+      {over ? <TriangleAlert className="size-4" aria-hidden="true" /> : null}
       {`${label} ${formatTotal(used)} de ${formatTotal(limit)} · ${state}`}
     </li>
   )
@@ -231,7 +231,7 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
           aria-label={`Quitar ${name}`}
           onClick={() => write(path, listOf(path).filter((_, position) => position !== index))}
         >
-          <IconTrash aria-hidden="true" />
+          <Trash2 aria-hidden="true" />
         </Button>
       </span>
     </IconTooltip>
@@ -250,7 +250,7 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
           aria-label={`Limpiar ${name}`}
           onClick={() => write([...path, index], emptyValue(schema.items, blockProps))}
         >
-          <IconEraser aria-hidden="true" />
+          <Eraser aria-hidden="true" />
         </Button>
       </span>
     </IconTooltip>
@@ -258,7 +258,7 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
 
   const addButton = (schema: ListSchema, path: Path, name: string): ReactNode => (
     <Button type="button" variant="outline" size="sm" className="w-fit" disabled={!canAdd(path, schema)} onClick={() => write(path, [...listOf(path), emptyValue(schema.items, blockProps)])}>
-      <IconPlus data-icon="inline-start" aria-hidden="true" />
+      <Plus data-icon="inline-start" aria-hidden="true" />
       {`Agregar ${name}`}
     </Button>
   )

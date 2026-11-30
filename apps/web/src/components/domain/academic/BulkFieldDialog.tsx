@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { IconEdit } from "@tabler/icons-react"
+import { PencilLine } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { academicCareerScope } from "@/api/careerScope"
 import { ApiError } from "@/api/client"
@@ -201,7 +201,7 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
             </Button>
             {query.data && !lockReason ? (
               <Button type="submit" disabled={saving}>
-                {saving ? <Spinner data-icon="inline-start" /> : <IconEdit data-icon="inline-start" aria-hidden="true" />}
+                {saving ? <Spinner data-icon="inline-start" /> : <PencilLine data-icon="inline-start" aria-hidden="true" />}
                 {field ? `Llenar ${subjectsText(subjects.length)}` : "Llenar materias"}
               </Button>
             ) : null}

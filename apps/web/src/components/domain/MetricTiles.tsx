@@ -1,19 +1,19 @@
-import { IconChecklist, IconBuilding, IconCalendarWeek, IconAlertCircle, IconClipboardCheck, IconSignature, IconFiles, IconBooks, IconMessage, IconEdit, IconUsers, type TablerIcon } from "@tabler/icons-react"
+import { BookOpenCheck, Building2, CalendarRange, CircleAlert, ClipboardCheck, FileSignature, FileStack, Library, MessageSquareText, PencilLine, UsersRound, type LucideIcon } from "lucide-react"
 import type { DashboardMetric } from "@/api/dashboard"
 import { StatTile } from "@/components/domain/StatTile"
 
-const icons: Record<string, TablerIcon> = {
-  progress: IconChecklist,
-  days_left: IconCalendarWeek,
-  careers_without_convocation: IconBuilding,
-  not_started: IconEdit,
-  in_review: IconClipboardCheck,
-  pending: IconFiles,
-  correction_requested: IconAlertCircle,
-  teachers_pending: IconUsers,
-  library_pending: IconBooks,
-  library_signed: IconSignature,
-  library_commented: IconMessage,
+const icons: Record<string, LucideIcon> = {
+  progress: BookOpenCheck,
+  days_left: CalendarRange,
+  careers_without_convocation: Building2,
+  not_started: PencilLine,
+  in_review: ClipboardCheck,
+  pending: FileStack,
+  correction_requested: CircleAlert,
+  teachers_pending: UsersRound,
+  library_pending: Library,
+  library_signed: FileSignature,
+  library_commented: MessageSquareText,
 }
 
 export function MetricTiles({ metrics }: { metrics: DashboardMetric[] }) {

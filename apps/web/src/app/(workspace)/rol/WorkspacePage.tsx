@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowRight, IconCircleCheck } from "@tabler/icons-react"
+import { ArrowRight, CheckCircle2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -105,7 +105,7 @@ export default function WorkspacePage() {
                   {session.active_role?.id === role.id ? (
                     <CardAction>
                       <Badge variant="secondary">
-                        <IconCircleCheck aria-hidden="true" />
+                        <CheckCircle2 aria-hidden="true" />
                         Activo
                       </Badge>
                     </CardAction>
@@ -113,7 +113,7 @@ export default function WorkspacePage() {
                 </CardHeader>
                 <CardFooter className="mt-auto">
                   <Button className="w-full" type="button" disabled={selectingRoleId !== null} onClick={() => void selectRole(role.id)}>
-                    {selectingRoleId === role.id ? <Spinner data-icon="inline-start" /> : <IconArrowRight data-icon="inline-start" aria-hidden="true" />}
+                    {selectingRoleId === role.id ? <Spinner data-icon="inline-start" /> : <ArrowRight data-icon="inline-start" aria-hidden="true" />}
                     {actionLabel(role)}
                   </Button>
                 </CardFooter>

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPencil, IconTrash, IconUpload } from "@tabler/icons-react"
+import { Pencil, Trash2, Upload } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
 import { ApiError } from "@/api/client"
@@ -209,7 +209,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                       <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
                         <IconTooltip label="Actualizar">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
-                            <IconPencil aria-hidden="true" />
+                            <Pencil aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Eliminar">
@@ -221,7 +221,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                             aria-label={`Eliminar ${document.title}`}
                             onClick={() => askRemoval(document)}
                           >
-                            <IconTrash aria-hidden="true" />
+                            <Trash2 aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                       </TableCell>
@@ -277,7 +277,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                   </Button>
                 </DialogClose>
                 <Button type="submit" disabled={uploading || !file || !title.trim()}>
-                  {uploading ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" aria-hidden="true" />}
+                  {uploading ? <Spinner data-icon="inline-start" /> : <Upload data-icon="inline-start" aria-hidden="true" />}
                   Subir
                 </Button>
               </DialogFooter>
@@ -306,7 +306,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                 </Button>
               </DialogClose>
               <Button type="button" variant="destructive" disabled={removeProcessing} onClick={() => void remove()}>
-                {removeProcessing ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
+                {removeProcessing ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
                 Eliminar
               </Button>
             </DialogFooter>

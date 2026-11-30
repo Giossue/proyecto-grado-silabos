@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarClock, IconMail, IconDeviceFloppy } from "@tabler/icons-react"
+import { CalendarClock, Mail, Save } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { updateEmailPreferences, type EmailNoticeOption } from "@/api/emailPreferences"
@@ -50,14 +50,14 @@ export default function EmailPreferencesPage() {
       value: "resumen",
       title: "Resumen diario",
       description: "Un correo de lunes a viernes, solo si tiene pendientes",
-      icon: IconCalendarClock,
+      icon: CalendarClock,
       options: all.filter((option) => option.type.endsWith(".resumen_diario")),
     },
     {
       value: "avisos",
       title: "Avisos por correo",
       description: "Elija qué avisos recibe también en su correo",
-      icon: IconMail,
+      icon: Mail,
       options: all.filter((option) => !option.type.endsWith(".resumen_diario")),
     },
   ].filter((group) => group.options.length > 0)
@@ -102,7 +102,7 @@ export default function EmailPreferencesPage() {
           {options.length ? (
             <div>
               <Button type="button" disabled={saving.isPending || !dirty} onClick={save}>
-                {saving.isPending ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
+                {saving.isPending ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
                 Guardar
               </Button>
             </div>

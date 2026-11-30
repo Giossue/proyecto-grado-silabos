@@ -8,7 +8,7 @@ import {
   type DayButton,
 } from "react-day-picker"
 import { es } from "react-day-picker/locale"
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 
@@ -115,18 +115,18 @@ function Calendar({
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
-              <IconChevronLeft aria-hidden="true" className={cn("size-4", className)} {...props} />
+              <ChevronLeftIcon aria-hidden="true" className={cn("size-4", className)} {...props} />
             )
           }
 
           if (orientation === "right") {
             return (
-              <IconChevronRight aria-hidden="true" className={cn("size-4", className)} {...props} />
+              <ChevronRightIcon aria-hidden="true" className={cn("size-4", className)} {...props} />
             )
           }
 
           return (
-            <IconChevronDown aria-hidden="true" className={cn("size-4", className)} {...props} />
+            <ChevronDownIcon aria-hidden="true" className={cn("size-4", className)} {...props} />
           )
         },
         DayButton: CalendarDayButton,

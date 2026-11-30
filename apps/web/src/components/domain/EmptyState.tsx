@@ -1,4 +1,4 @@
-import { IconInbox, type TablerIcon } from "@tabler/icons-react"
+import { Inbox, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Card } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 type EmptyStateProps = {
   title: string
   description?: string
-  icon?: TablerIcon
+  icon?: LucideIcon
   className?: string
   children?: ReactNode
   /** Without the card behind it, for places that already are a surface (a popover). */
@@ -16,7 +16,7 @@ type EmptyStateProps = {
   "data-tour"?: string
 }
 
-export function EmptyState({ title, description, icon: Icon = IconInbox, className, children, bare = false, "data-tour": tour }: EmptyStateProps) {
+export function EmptyState({ title, description, icon: Icon = Inbox, className, children, bare = false, "data-tour": tour }: EmptyStateProps) {
   const Surface = bare ? "div" : Card
 
   return (

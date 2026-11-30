@@ -1,6 +1,6 @@
 "use client"
 
-import { IconDownload, IconFileSearch, IconFileSpreadsheet, IconUpload } from "@tabler/icons-react"
+import { Download, FileSearch, FileSpreadsheet, Upload } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { downloadImportTemplate, sendImport, type ImportKind, type ImportResult, type ImportRow } from "@/api/spreadsheet-import"
@@ -80,7 +80,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="success">
-          <IconFileSpreadsheet data-icon="inline-start" aria-hidden="true" />
+          <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
           Importar desde Excel
         </Button>
       </DialogTrigger>
@@ -95,7 +95,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
               <div className="flex flex-col gap-2 text-sm">
                 <p>1. Descargue la plantilla y complete una fila por registro</p>
                 <Button type="button" variant="outline" className="w-fit" onClick={() => void download()}>
-                  <IconDownload data-icon="inline-start" aria-hidden="true" />
+                  <Download data-icon="inline-start" aria-hidden="true" />
                   Descargar plantilla
                 </Button>
                 <p>2. Suba el archivo .xlsx y revise el resultado antes de importar</p>
@@ -149,12 +149,12 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
                 </Button>
                 {result?.valid ? (
                   <Button type="button" variant="success" disabled={processing} onClick={() => void run(true)}>
-                    {processing ? <Spinner data-icon="inline-start" /> : <IconUpload data-icon="inline-start" aria-hidden="true" />}
+                    {processing ? <Spinner data-icon="inline-start" /> : <Upload data-icon="inline-start" aria-hidden="true" />}
                     Importar
                   </Button>
                 ) : (
                   <Button type="button" disabled={!file || processing} onClick={() => void run(false)}>
-                    {processing ? <Spinner data-icon="inline-start" /> : <IconFileSearch data-icon="inline-start" aria-hidden="true" />}
+                    {processing ? <Spinner data-icon="inline-start" /> : <FileSearch data-icon="inline-start" aria-hidden="true" />}
                     Revisar
                   </Button>
                 )}

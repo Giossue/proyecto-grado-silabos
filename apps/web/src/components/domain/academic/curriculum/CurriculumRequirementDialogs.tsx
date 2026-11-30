@@ -1,6 +1,6 @@
 "use client"
 
-import { IconTrash } from "@tabler/icons-react"
+import { Trash2 } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSubjectRequirement } from "@/api/career-academics"
@@ -67,7 +67,7 @@ export function CurriculumRequirementDialogs({ curriculumId, editable, subjectNa
             </Button>
           </DialogClose>
           <Button type="button" variant="destructive" disabled={deleting} onClick={() => void deleteRequirement()}>
-            {deleting ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
+            {deleting ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
             Eliminar relación
           </Button>
         </DialogFooter>

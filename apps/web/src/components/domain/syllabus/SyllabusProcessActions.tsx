@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarClock, IconLock, IconPlayerPause, IconPlayerPlay, IconTrash } from "@tabler/icons-react"
+import { CalendarClock, Lock, Pause, Play, Trash2 } from "lucide-react"
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react"
 import { ApiError } from "@/api/client"
 import { deleteProcess, transitionProcess, type SyllabusProcess } from "@/api/processes"
@@ -79,18 +79,18 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
           {children}
           {process.state === "abierto" ? (
             <DropdownMenuItem disabled={processing} onSelect={() => void begin("pausar")}>
-              <IconPlayerPause aria-hidden="true" />
+              <Pause aria-hidden="true" />
               Pausar
             </DropdownMenuItem>
           ) : null}
           {process.state === "pausado" ? (
             <DropdownMenuItem disabled={processing} onSelect={() => void begin("reanudar")}>
-              <IconPlayerPlay aria-hidden="true" />
+              <Play aria-hidden="true" />
               Reanudar
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem disabled={Boolean(process.extension_block_reason)} onSelect={() => setDeadlineOpen(true)}>
-            <IconCalendarClock aria-hidden="true" />
+            <CalendarClock aria-hidden="true" />
             <span className="flex flex-col">
               Prorrogar plazo
               {process.extension_block_reason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(process.extension_block_reason)}</span> : null}
@@ -99,13 +99,13 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
           {process.state !== "cerrado" ? <DropdownMenuSeparator /> : null}
           {process.state === "abierto" || process.state === "pausado" ? (
             <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => void begin("cerrar")}>
-              <IconLock aria-hidden="true" />
+              <Lock aria-hidden="true" />
               Finalizar
             </DropdownMenuItem>
           ) : null}
           {process.deletable && process.state !== "cerrado" ? (
             <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => void remove()}>
-              <IconTrash aria-hidden="true" />
+              <Trash2 aria-hidden="true" />
               Eliminar
             </DropdownMenuItem>
           ) : null}

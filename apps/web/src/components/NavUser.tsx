@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChevronDown, IconUserCircle } from "@tabler/icons-react"
+import { ChevronDown, CircleUser } from "lucide-react"
 import { UserInfo } from "@/components/UserInfo"
 import { UserMenuContent } from "@/components/UserMenuContent"
 import { Button } from "@/components/ui/button"
@@ -22,11 +22,11 @@ export function NavUser() {
           className="h-10 rounded-full pr-3 pl-1 max-sm:rounded-md max-sm:px-2 max-sm:h-12 max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:order-2"
           data-user-menu=""
         >
-          <IconUserCircle className="sm:hidden size-5" aria-hidden="true" />
+          <CircleUser className="sm:hidden size-5" aria-hidden="true" />
           <span className="text-xs font-medium sm:hidden">Perfil</span>
           <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:hidden">
             <UserInfo user={user} showFullName />
-            <IconChevronDown className="hidden sm:block" data-icon="inline-end" aria-hidden="true" />
+            <ChevronDown className="hidden sm:block" data-icon="inline-end" aria-hidden="true" />
           </div>
         </Button>
       </DropdownMenuTrigger>

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCheck, IconTrash } from "@tabler/icons-react"
+import { Check, Trash2 } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { Controller } from "react-hook-form"
 import { removeManagedUserRole, updateManagedUser, type ManagedUser } from "@/api/admin-users"
@@ -166,7 +166,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                         setRemoveError(null)
                       }}
                     >
-                      <IconTrash aria-hidden="true" />
+                      <Trash2 aria-hidden="true" />
                       Quitar
                     </Button>
                   </li>
@@ -216,7 +216,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
               <FieldError errors={errorMessages(errors.career_id)} />
             </Field>
           ) : null}
-          <FormDialogActions close={onCancel} processing={processing} disabled={unchanged} icon={IconCheck} label="Guardar cambios" secondary={secondary} />
+          <FormDialogActions close={onCancel} processing={processing} disabled={unchanged} icon={Check} label="Guardar cambios" secondary={secondary} />
         </FieldGroup>
       </form>
       <Dialog
@@ -242,7 +242,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
               </Button>
             </DialogClose>
             <Button type="button" variant="destructive" disabled={removeProcessing} onClick={() => void removeRole()}>
-              {removeProcessing ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
+              {removeProcessing ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
               Quitar rol
             </Button>
           </DialogFooter>

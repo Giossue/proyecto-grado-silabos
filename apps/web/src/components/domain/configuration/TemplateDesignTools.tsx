@@ -2,7 +2,7 @@
 
 import { memo, useState, type ComponentType, type ReactNode } from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
-import { IconBan, IconBold, IconChevronDown, IconFileText, IconHeading, IconItalic, IconPalette, IconPilcrow, IconTypography } from "@tabler/icons-react"
+import { Ban, Bold, ChevronDown, FileText, Heading, Italic, Palette, Pilcrow, Type } from "lucide-react"
 import { TemplateRibbonGroup } from "@/components/domain/configuration/TemplateRibbonGroup"
 import { Button } from "@/components/ui/button"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -15,7 +15,7 @@ import type { DocumentLayout, DocumentStyleDraft, DocumentLayoutOptions as Templ
 type LayoutControl = { key: keyof DocumentLayout; label: string; options: TemplateLayoutOptions["margins"] }
 type Choice = { value: string; label: string }
 type Colors = DocumentStyleDraft["colors"]
-type IconHeading = DocumentStyleDraft["title"]
+type Heading = DocumentStyleDraft["title"]
 
 type TemplateDesignToolsProps = {
   options?: TemplateLayoutOptions | null
@@ -77,7 +77,7 @@ function DesignMenu({ label, icon: Icon, disabled, children }: { label: string; 
           <Button type="button" variant="ghost" size="sm" disabled={disabled} className="h-9 gap-1.5 px-2.5">
             <Icon aria-hidden="true" />
             {label}
-            <IconChevronDown aria-hidden="true" className="opacity-60" />
+            <ChevronDown aria-hidden="true" className="opacity-60" />
           </Button>
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Content
@@ -161,7 +161,7 @@ function ColorInput({ id, label, value, fallback, disabled, onChange }: { id: st
       {fallback ? (
         <IconTooltip label={`Sin color: ${label}`}>
           <Toggle size="sm" variant="outline" aria-label={`Sin color: ${label}`} pressed={empty} disabled={disabled} className="h-7 min-w-7 px-1" onPressedChange={(pressed) => onChange(pressed ? null : fallback)}>
-            <IconBan aria-hidden="true" />
+            <Ban aria-hidden="true" />
           </Toggle>
         </IconTooltip>
       ) : null}
@@ -169,18 +169,18 @@ function ColorInput({ id, label, value, fallback, disabled, onChange }: { id: st
   )
 }
 
-function HeadingControls({ name, prefix, heading, disabled, onChange }: { name: string; prefix: string; heading: Pick<IconHeading, "bold" | "italic" | "alignment">; disabled: boolean; onChange: (heading: Pick<IconHeading, "bold" | "italic" | "alignment">) => void }) {
+function HeadingControls({ name, prefix, heading, disabled, onChange }: { name: string; prefix: string; heading: Pick<Heading, "bold" | "italic" | "alignment">; disabled: boolean; onChange: (heading: Pick<Heading, "bold" | "italic" | "alignment">) => void }) {
   const id = `template-style-${prefix}-alignment`
   return (
     <div className="flex items-center gap-1">
       <IconTooltip label={`Negrita ${name}`}>
         <Toggle size="sm" aria-label={`Negrita ${name}`} pressed={heading.bold} disabled={disabled} onPressedChange={(bold) => onChange({ ...heading, bold })}>
-          <IconBold aria-hidden="true" />
+          <Bold aria-hidden="true" />
         </Toggle>
       </IconTooltip>
       <IconTooltip label={`Cursiva ${name}`}>
         <Toggle size="sm" aria-label={`Cursiva ${name}`} pressed={heading.italic} disabled={disabled} onPressedChange={(italic) => onChange({ ...heading, italic })}>
-          <IconItalic aria-hidden="true" />
+          <Italic aria-hidden="true" />
         </Toggle>
       </IconTooltip>
       <label htmlFor={id} className="sr-only">Alineación {name}</label>
@@ -208,24 +208,24 @@ export const TemplateDesignTools = memo(function TemplateDesignTools({ options, 
 
   return (
     <div className="flex shrink-0 items-center gap-1" data-design-tools>
-      <DesignMenu label="Página" icon={IconFileText} disabled={disabled}>
+      <DesignMenu label="Página" icon={FileText} disabled={disabled}>
         {style ? <ChoiceSelect id="template-style-paper" label="Papel" value={style.paper} choices={PAPERS} disabled={disabled} onChange={(value) => change("paper", value as DocumentStyleDraft["paper"])} /> : null}
         {style ? <ChoiceSelect id="template-style-orientation" label="Orientación" value={style.orientation} choices={ORIENTATIONS} disabled={disabled} onChange={(value) => change("orientation", value as DocumentStyleDraft["orientation"])} /> : null}
         {pageControls(options).map((control) => <LayoutSelect key={control.key} control={control} layout={layout} disabled={disabled} onLayout={onLayout} />)}
       </DesignMenu>
-      <DesignMenu label="Fuente" icon={IconTypography} disabled={disabled}>
+      <DesignMenu label="Fuente" icon={Type} disabled={disabled}>
         {style ? <ChoiceSelect id="template-style-font_family" label="Letra" value={style.font_family} choices={FONTS} disabled={disabled} onChange={(value) => change("font_family", value)} /> : null}
         {sizes}
       </DesignMenu>
       {style ? (
         <>
-          <DesignMenu label="Párrafo" icon={IconPilcrow} disabled={disabled}>
+          <DesignMenu label="Párrafo" icon={Pilcrow} disabled={disabled}>
             <NumberInput id="template-style-line_height" label="Interlineado" value={style.line_height} min={1} max={3} step={0.05} disabled={disabled} onChange={(value) => change("line_height", value)} />
             <NumberInput id="template-style-paragraph_spacing_pt" label="Espacio entre párrafos (pt)" value={style.paragraph_spacing_pt} min={0} max={36} step={1} disabled={disabled} onChange={(value) => change("paragraph_spacing_pt", value)} />
             <ChoiceSelect id="template-style-body-alignment" label="Alineación del texto" value={style.body.alignment} choices={ALIGNMENTS} disabled={disabled} onChange={(alignment) => change("body", { alignment })} />
             <TextInput id="template-style-empty_text" label="Texto vacío" value={style.empty_text} maxLength={120} disabled={disabled} onChange={(value) => change("empty_text", value)} />
           </DesignMenu>
-          <DesignMenu label="Colores" icon={IconPalette} disabled={disabled}>
+          <DesignMenu label="Colores" icon={Palette} disabled={disabled}>
             {COLORS.map((color) => (
               <ColorInput
                 key={color.key}
@@ -238,7 +238,7 @@ export const TemplateDesignTools = memo(function TemplateDesignTools({ options, 
               />
             ))}
           </DesignMenu>
-          <DesignMenu label="Títulos" icon={IconHeading} disabled={disabled}>
+          <DesignMenu label="Títulos" icon={Heading} disabled={disabled}>
             <TextInput id="template-style-title-text" label="Título" value={title} maxLength={180} disabled={disabled} onChange={(value) => onTitle?.(value)} />
             <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-2">
               <span className="text-sm text-muted-foreground">Formato del título</span>

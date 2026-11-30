@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconEye, IconEdit, IconDeviceFloppy } from "@tabler/icons-react"
+import { ArrowLeft, Eye, PencilLine, Save } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
@@ -63,7 +63,7 @@ const projectPath = (career: AdminCareer | null, mallaCode: string): string => {
 function BackToProject({ onClick }: { onClick: () => void }) {
   return (
     <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={onClick}>
-      <IconArrowLeft aria-hidden="true" />
+      <ArrowLeft aria-hidden="true" />
       Volver al proyecto de carrera
     </Button>
   )
@@ -260,11 +260,11 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
         !loading && !loadError && fields.length > 0 ? (
           <>
             <Button type="button" data-tour="career-preview" variant={view === "vista-previa" ? "secondary" : "outline"} onClick={toggleView}>
-              {view === "vista-previa" ? <IconEdit data-icon="inline-start" aria-hidden="true" /> : <IconEye data-icon="inline-start" aria-hidden="true" />}
+              {view === "vista-previa" ? <PencilLine data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
               {view === "vista-previa" ? "Volver a editar" : "Vista previa"}
             </Button>
             <Button type="button" data-tour="career-save" disabled={!canSave} onClick={() => void save()}>
-              {saving ? <Spinner data-icon="inline-start" /> : <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />}
+              {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
               Guardar información
             </Button>
           </>

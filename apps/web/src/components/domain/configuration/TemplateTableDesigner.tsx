@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-react"
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
 import { useId, type FormEvent } from "react"
 import { Controller, useFieldArray, useWatch } from "react-hook-form"
 import { ApiError } from "@/api/client"
@@ -193,7 +193,7 @@ export function TemplateTableDesigner({ open, onOpenChange, templateId, design, 
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-medium">Columnas</h3>
                 <Button type="button" variant="outline" size="sm" disabled={columns.fields.length >= 24} data-table-add-column onClick={addColumn}>
-                  <IconPlus data-icon="inline-start" aria-hidden="true" />
+                  <Plus data-icon="inline-start" aria-hidden="true" />
                   Agregar columna
                 </Button>
               </div>
@@ -236,17 +236,17 @@ export function TemplateTableDesigner({ open, onOpenChange, templateId, design, 
                       <div className="flex items-center gap-0.5 self-end pb-1">
                         <IconTooltip label="Subir columna">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label="Subir columna" disabled={index === 0} onClick={() => columns.move(index, index - 1)}>
-                            <IconArrowUp aria-hidden="true" />
+                            <ArrowUp aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Bajar columna">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label="Bajar columna" disabled={index === columns.fields.length - 1} onClick={() => columns.move(index, index + 1)}>
-                            <IconArrowDown aria-hidden="true" />
+                            <ArrowDown aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Quitar columna">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar columna" disabled={columns.fields.length === 1} data-column-remove onClick={() => columns.remove(index)}>
-                            <IconTrash aria-hidden="true" />
+                            <Trash2 aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                       </div>

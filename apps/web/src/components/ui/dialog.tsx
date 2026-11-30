@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { IconX } from "@tabler/icons-react"
+import { XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
@@ -67,7 +67,7 @@ function DialogCloseButton({ className }: { className?: string }) {
               className
             )}
           >
-            <IconX className="size-4.5" aria-hidden="true" />
+            <XIcon className="size-4.5" aria-hidden="true" />
             <span className="sr-only">Cerrar</span>
           </DialogPrimitive.Close>
         </TooltipTrigger>

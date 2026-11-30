@@ -1,6 +1,6 @@
 "use client"
 
-import { IconHelpCircle, IconMinus, IconPlus, IconMaximize } from "@tabler/icons-react"
+import { CircleHelp, Minus, Plus, Scan } from "lucide-react"
 import type { ReactNode } from "react"
 import { ZOOM_LEVELS, type ZoomChoice } from "@/components/domain/academic/curriculum/curriculumCanvasLayout"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -26,26 +26,26 @@ export function CurriculumNavigationControls({ choice, zoom, onChoiceChange, chi
         <IconTooltip label="Acercar" side="right">
           <span className="inline-flex">
             <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Acercar la malla" disabled={larger === null} onClick={() => larger !== null && onChoiceChange(larger)}>
-              <IconPlus aria-hidden="true" />
+              <Plus aria-hidden="true" />
             </Button>
           </span>
         </IconTooltip>
         <IconTooltip label="Alejar" side="right">
           <span className="inline-flex">
             <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Alejar la malla" disabled={smaller === null} onClick={() => smaller !== null && onChoiceChange(smaller)}>
-              <IconMinus aria-hidden="true" />
+              <Minus aria-hidden="true" />
             </Button>
           </span>
         </IconTooltip>
         <IconTooltip label="Ajustar al ancho" side="right">
           <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Ajustar la malla al ancho disponible" aria-pressed={choice === "fit"} onClick={() => onChoiceChange("fit")}>
-            <IconMaximize aria-hidden="true" />
+            <Scan aria-hidden="true" />
           </Button>
         </IconTooltip>
       </div>
       <IconTooltip label="Use la rueda o las barras para moverse · Mayús + rueda para ir a los lados" side="right">
         <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Cómo moverse por la malla">
-          <IconHelpCircle aria-hidden="true" />
+          <CircleHelp aria-hidden="true" />
         </Button>
       </IconTooltip>
       {children}

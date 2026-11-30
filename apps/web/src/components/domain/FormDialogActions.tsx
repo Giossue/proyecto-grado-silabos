@@ -1,4 +1,4 @@
-import { IconCheck, type TablerIcon } from "@tabler/icons-react"
+import { Check, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
@@ -10,7 +10,7 @@ type FormDialogActionsProps = {
   close: () => void
   closeOnly?: boolean
   processing?: boolean
-  icon?: TablerIcon
+  icon?: LucideIcon
   disabled?: boolean
   destructive?: boolean
   secondary?: ReactNode
@@ -31,7 +31,7 @@ export function FormDialogActions({
   close,
   closeOnly = false,
   processing = false,
-  icon: Icon = IconCheck,
+  icon: Icon = Check,
   disabled = false,
   destructive = false,
   secondary,

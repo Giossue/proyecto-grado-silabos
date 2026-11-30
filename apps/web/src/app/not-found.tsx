@@ -1,4 +1,4 @@
-import { IconHome } from "@tabler/icons-react"
+import { House } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -12,7 +12,7 @@ export default function NotFound() {
           <p className="text-sm font-medium text-muted-foreground">Error 404</p>
           <h1 className="text-2xl font-semibold tracking-tight">Página no encontrada</h1>
           <Button asChild>
-            <Link href={paths.dashboard}><IconHome data-icon="inline-start" aria-hidden="true" />Volver a Inicio</Link>
+            <Link href={paths.dashboard}><House data-icon="inline-start" aria-hidden="true" />Volver a Inicio</Link>
           </Button>
         </section>
       </main>

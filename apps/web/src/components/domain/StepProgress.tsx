@@ -1,4 +1,4 @@
-import { IconCheck } from "@tabler/icons-react"
+import { Check } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
@@ -20,7 +20,7 @@ export function StepProgress({ steps, current, label, failed = false }: StepProg
         {steps.map((title, index) => (
           <li key={title} className="flex min-w-0 items-center gap-2 not-last:flex-1" aria-current={index + 1 === current ? "step" : undefined}>
             <Badge size="step" variant={variant(index)}>
-              {state(index) === "done" ? <IconCheck aria-hidden="true" /> : index + 1}
+              {state(index) === "done" ? <Check aria-hidden="true" /> : index + 1}
             </Badge>
             <span className={cn("truncate text-sm", state(index) === "pending" ? "text-muted-foreground" : "font-medium", index + 1 !== current && "max-sm:sr-only")}>
               {title}

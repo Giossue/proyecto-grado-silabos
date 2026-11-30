@@ -1,4 +1,4 @@
-import { IconChecklist, IconBuilding, IconCalendarWeek, IconClipboardCheck, IconFiles, IconFileText, IconFolderOpen, IconBooks, IconUsers } from "@tabler/icons-react"
+import { BookOpenCheck, Building2, CalendarRange, ClipboardCheck, FileStack, FileText, FolderOpen, Library, UsersRound } from "lucide-react"
 import type { Session } from '@/api/session';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
@@ -11,29 +11,29 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [
-                  { title: 'Facultades y carreras', href: paths.admin.academic, activeUrls: [paths.admin.careers], icon: IconBuilding },
-                  { title: 'Usuarios y roles', href: paths.admin.users, icon: IconUsers },
-                  { title: 'Plantilla', href: paths.admin.template, icon: IconFiles },
-                  { title: 'Periodos académicos', href: paths.admin.convocations, icon: IconCalendarWeek },
+                  { title: 'Facultades y carreras', href: paths.admin.academic, activeUrls: [paths.admin.careers], icon: Building2 },
+                  { title: 'Usuarios y roles', href: paths.admin.users, icon: UsersRound },
+                  { title: 'Plantilla', href: paths.admin.template, icon: FileStack },
+                  { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
               ]
             : []),
         ...(code === 'coordinador'
             ? [
-                  { title: 'Revisión', href: paths.coordination.reviews, icon: IconClipboardCheck },
-                  { title: 'Materias y asignaciones', href: paths.coordination.scheduledSubjects, icon: IconBuilding },
-                  { title: 'Docentes', href: paths.coordination.teachers, icon: IconUsers },
-                  { title: 'Proyecto de carrera', href: paths.coordination.careerProject, icon: IconFolderOpen },
-                  { title: 'Malla', href: paths.coordination.curriculum, icon: IconChecklist },
+                  { title: 'Revisión', href: paths.coordination.reviews, icon: ClipboardCheck },
+                  { title: 'Materias y asignaciones', href: paths.coordination.scheduledSubjects, icon: Building2 },
+                  { title: 'Docentes', href: paths.coordination.teachers, icon: UsersRound },
+                  { title: 'Proyecto de carrera', href: paths.coordination.careerProject, icon: FolderOpen },
+                  { title: 'Malla', href: paths.coordination.curriculum, icon: BookOpenCheck },
               ]
             : []),
         ...(code === 'docente'
             ? [
-                  { title: 'Mis sílabos', href: paths.teacher.syllabi, icon: IconChecklist },
-                  { title: 'Documentos de apoyo', href: paths.teacher.supportDocuments, icon: IconFileText },
+                  { title: 'Mis sílabos', href: paths.teacher.syllabi, icon: BookOpenCheck },
+                  { title: 'Documentos de apoyo', href: paths.teacher.supportDocuments, icon: FileText },
               ]
             : []),
         ...(code === 'bibliotecario'
-            ? [{ title: 'Revisiones de biblioteca', href: paths.library.reviews, icon: IconBooks }]
+            ? [{ title: 'Revisiones de biblioteca', href: paths.library.reviews, icon: Library }]
             : []),
     ];
 };

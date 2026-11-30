@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconArrowRight, IconCalendarPlus } from "@tabler/icons-react"
+import { ArrowLeft, ArrowRight, CalendarPlus } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import { createProcess } from "@/api/processes"
@@ -186,18 +186,18 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                 </Button>
               ) : (
                 <Button type="button" variant="outline" onClick={() => goTo(1)}>
-                  <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
+                  <ArrowLeft data-icon="inline-start" aria-hidden="true" />
                   Atrás
                 </Button>
               )}
               {step === 1 ? (
                 <Button type="submit" disabled={!periodComplete || tooLong}>
                   Siguiente
-                  <IconArrowRight data-icon="inline-end" aria-hidden="true" />
+                  <ArrowRight data-icon="inline-end" aria-hidden="true" />
                 </Button>
               ) : (
                 <Button type="submit" disabled={processing || disabled || !processComplete}>
-                  {processing ? <Spinner data-icon="inline-start" /> : <IconCalendarPlus data-icon="inline-start" aria-hidden="true" />}
+                  {processing ? <Spinner data-icon="inline-start" /> : <CalendarPlus data-icon="inline-start" aria-hidden="true" />}
                   Abrir proceso de sílabos
                 </Button>
               )}

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconBell, IconServer, IconSettings, IconShieldCheck, IconUser, type TablerIcon } from "@tabler/icons-react"
+import { ArrowLeft, Bell, Server, Settings, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import type { ReactNode } from "react"
@@ -14,7 +14,7 @@ import { settingsReturn } from "@/state/settingsReturn"
 
 const CONTENT_WIDTH = 576
 
-type SettingsNavItem = { title: string; href: string; icon: TablerIcon }
+type SettingsNavItem = { title: string; href: string; icon: LucideIcon }
 
 export function SettingsLayout({ loading, children }: { loading?: boolean; children?: ReactNode }) {
   const pathname = usePathname()
@@ -22,10 +22,10 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
   const area = areaForPath(pathname)
   const emailNotices = area ? areaEmailNotices(area) : null
   const sidebarNavItems: SettingsNavItem[] = [
-    { title: "Perfil", href: area ? areaSetting(area, "profile") : paths.configuration.profile, icon: IconUser },
-    { title: "Seguridad", href: area ? areaSetting(area, "security") : paths.configuration.security, icon: IconShieldCheck },
-    ...(emailNotices ? [{ title: "Notificaciones", href: emailNotices, icon: IconBell }] : []),
-    ...(area === "admin" ? [{ title: "Sistema", href: paths.admin.system, icon: IconServer }] : []),
+    { title: "Perfil", href: area ? areaSetting(area, "profile") : paths.configuration.profile, icon: UserRound },
+    { title: "Seguridad", href: area ? areaSetting(area, "security") : paths.configuration.security, icon: ShieldCheck },
+    ...(emailNotices ? [{ title: "Notificaciones", href: emailNotices, icon: Bell }] : []),
+    ...(area === "admin" ? [{ title: "Sistema", href: paths.admin.system, icon: Server }] : []),
   ]
 
   const goBack = (): void => {
@@ -37,10 +37,10 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
       title="Configuración"
       description="Administre su perfil y seguridad"
       size="wide"
-      icon={IconSettings}
+      icon={Settings}
       headerWidth={CONTENT_WIDTH}
       loading={loading}
-      eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><IconArrowLeft aria-hidden="true" />Volver</Button>}
+      eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >
       <div className="flex min-w-0 flex-col gap-6">
         <nav className="mx-auto flex h-11 w-full items-center justify-start gap-2 border-b" style={{ maxWidth: `${CONTENT_WIDTH}px` }} aria-label="Configuración">

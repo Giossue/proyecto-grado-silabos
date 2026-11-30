@@ -31,7 +31,7 @@ Roles: **Administrador, Coordinador, Docente y Bibliotecario**. Una persona pued
 | Interfaz web | Next.js (App Router, Turbopack) | 16.4 |
 | API | NestJS sobre Express, con Swagger UI (OpenAPI) | 12.6 |
 | Interfaz | React | 19.3 |
-| Componentes | shadcn/ui sobre Radix UI, Tailwind CSS 4, íconos Tabler; colores, tipografía y estados según la guía de diseño de la UEB | — |
+| Componentes | shadcn/ui sobre Radix UI, Tailwind CSS 4, íconos Lucide; colores, tipografía y estados según la guía de diseño de la UEB | — |
 | Formularios y validación | react-hook-form + Zod; en la API, DTO de `nestjs-zod` hechos con los mismos esquemas | 7.92 / 4.6 / 5.6 |
 | Datos en el cliente | TanStack Query (caché, reintentos, invalidación) | 5.108 |
 | Editor de plantilla y sílabo | Tiptap (ProseMirror) | 3.32 |

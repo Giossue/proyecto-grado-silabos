@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBuilding, IconLogout2, IconMoon, IconAccessible, IconSettings, IconSun } from "@tabler/icons-react"
+import { Building2, LogOut, Moon, PersonStanding, Settings, Sun } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { leaveActiveRole } from "@/api/session"
@@ -38,28 +38,28 @@ export function UserMenuContent({ user }: { user: User }) {
       {settingsHref ? (
         <DropdownMenuItem asChild>
           <Link href={settingsHref} className="w-full">
-            <IconSettings data-icon="inline-start" aria-hidden="true" />
+            <Settings data-icon="inline-start" aria-hidden="true" />
             Configuración
           </Link>
         </DropdownMenuItem>
       ) : null}
       {canSwitchScope ? (
         <DropdownMenuItem data-test="switch-scope" onSelect={() => void switchScope()}>
-          <IconBuilding data-icon="inline-start" aria-hidden="true" />
+          <Building2 data-icon="inline-start" aria-hidden="true" />
           Cambiar carrera o rol
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onSelect={() => updateAppearance(dark ? "light" : "dark")}>
-        {dark ? <IconSun data-icon="inline-start" aria-hidden="true" /> : <IconMoon data-icon="inline-start" aria-hidden="true" />}
+        {dark ? <Sun data-icon="inline-start" aria-hidden="true" /> : <Moon data-icon="inline-start" aria-hidden="true" />}
         {dark ? "Tema claro" : "Tema oscuro"}
       </DropdownMenuItem>
       <DropdownMenuItem className="sm:hidden" onSelect={() => { accessibilityDialogOpen.value = true }}>
-        <IconAccessible data-icon="inline-start" aria-hidden="true" />
+        <PersonStanding data-icon="inline-start" aria-hidden="true" />
         Accesibilidad
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" className="w-full" data-test="logout-button" onSelect={() => { logoutConfirmOpen.value = true }}>
-        <IconLogout2 data-icon="inline-start" aria-hidden="true" />
+        <LogOut data-icon="inline-start" aria-hidden="true" />
         Cerrar sesión
       </DropdownMenuItem>
     </>

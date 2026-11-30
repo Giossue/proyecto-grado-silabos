@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarClock } from "@tabler/icons-react"
+import { CalendarClock } from "lucide-react"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { noticeFor, type Audience } from "@/components/domain/DeadlineBanner"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -43,7 +43,7 @@ export function DeadlineChip({ deadline, audience, className }: { deadline: Dash
           aria-label={`Plazo: ${label}`}
           className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap outline-hidden transition-interactive focus-ring", toneClass[tone], className)}
         >
-          <IconCalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+          <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
           {label}
         </button>
       </PopoverTrigger>
