@@ -6,8 +6,13 @@ import { describe, expect, it } from "vitest"
 const css = readFileSync(join("src", "app", "globals.css"), "utf8").replace(/\s+/g, " ")
 
 describe("ancho de las columnas en las tablas de listas", () => {
-  it("las columnas que no son la principal se ajustan a su contenido", () => {
-    expect(css).toContain("table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role]:not([data-card-role='title']) { width: 1%; white-space: nowrap; }")
+  it("solo la casilla y las acciones se encogen a su contenido", () => {
+    expect(css).toContain("table[data-slot='table'][data-cards='true'] > tbody > tr > td:is([data-card-role='select'], [data-card-role='actions']) { width: 1%; white-space: nowrap; }")
+  })
+
+  it("las demás columnas se reparten el ancho libre y los datos cortos no se parten", () => {
+    expect(css).toContain("table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role='data'] { white-space: nowrap; }")
+    expect(css).not.toContain("td[data-card-role]:not([data-card-role='title']) { width: 1%")
   })
 
   it("las de texto largo conservan un ancho cómodo y parten en líneas", () => {

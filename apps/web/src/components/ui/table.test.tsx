@@ -74,3 +74,46 @@ describe("TableRow", () => {
     ).toEqual(["", "Docente", ""])
   })
 })
+
+describe("espaciado de las tablas, como en la plantilla de la UEB", () => {
+  afterEach(cleanup)
+
+  const draw = (cards?: boolean) =>
+    render(
+      <Table label="Materias" cards={cards}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Materia</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>Álgebra Lineal</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="py-0">Con ajuste propio</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    ).container
+
+  it("las listas dan 20 px a los lados, letra de 14 px y un encabezado pequeño y gris", () => {
+    const container = draw()
+    expect(container.querySelector("table")).toHaveClass("text-sm")
+    expect(container.querySelector("th")).toHaveClass("px-5", "py-3", "text-xs", "font-medium", "text-muted-foreground")
+    expect(container.querySelector("td")).toHaveClass("px-5", "py-4")
+  })
+
+  it("el ajuste propio de una celda sigue mandando", () => {
+    const cell = draw().querySelectorAll("td")[1]!
+    expect(cell).toHaveClass("py-0", "px-5")
+    expect(cell).not.toHaveClass("py-4")
+  })
+
+  it("las cuadrículas de edición conservan el espaciado compacto", () => {
+    const container = draw(false)
+    expect(container.querySelector("table")).toHaveClass("text-base")
+    expect(container.querySelector("td")).toHaveClass("p-2")
+    expect(container.querySelector("th")).toHaveClass("px-2")
+  })
+})

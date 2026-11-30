@@ -24,7 +24,7 @@ export function SortableHead<K extends string>({ sort, column, className, childr
       <button
         type="button"
         onClick={() => sort.sortBy(column)}
-        className="flex min-h-10 w-full cursor-pointer items-center gap-1.5 px-2 text-left font-medium outline-hidden transition-interactive hover:bg-muted focus-ring-inset in-[th.text-center]:justify-center in-[th.text-right]:justify-end"
+        className="flex min-h-10 w-full cursor-pointer items-center gap-1.5 px-5 text-left font-medium outline-hidden transition-interactive hover:bg-muted focus-ring-inset in-[th.text-center]:justify-center in-[th.text-right]:justify-end"
       >
         {children}
         <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", state ? "text-foreground" : "text-muted-foreground/60")} />

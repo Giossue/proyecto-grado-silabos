@@ -92,12 +92,12 @@ export function TableLoadingSkeleton({
           <div style={{ minWidth: minimumWidth }}>
             <div className="grid h-10 items-stretch border-b" style={{ gridTemplateColumns: gridColumns }}>
               {selectable ? (
-                <div className="flex items-center px-2">
+                <div className="flex items-center pl-5">
                   <Skeleton className="size-4" />
                 </div>
               ) : null}
               {range(columnCount).map((column) => (
-                <div key={column} className={cn("flex min-w-0 items-center px-2", (selectable || column > 1) && "border-l border-border")}>
+                <div key={column} className="flex min-w-0 items-center px-5">
                   {actions && column === columnCount ? (
                     <Skeleton className="ml-auto h-3.5 w-12" />
                   ) : isBadge(column) ? (
@@ -112,16 +112,16 @@ export function TableLoadingSkeleton({
               <div
                 key={row}
                 data-skeleton="table-row"
-                className="grid items-stretch border-b last:border-b-0 odd:bg-card even:bg-muted/50"
+                className="grid items-stretch border-b last:border-b-0"
                 style={{ gridTemplateColumns: gridColumns }}
               >
                 {selectable ? (
-                  <div className="flex items-center px-2">
+                  <div className="flex items-center pl-5">
                     <Skeleton className="size-4" />
                   </div>
                 ) : null}
                 {range(columnCount).map((column) => (
-                  <div key={column} className={cn("flex min-w-0 flex-col justify-center p-2", (selectable || column > 1) && "border-l border-border")}>
+                  <div key={column} className="flex min-w-0 flex-col justify-center px-5 py-4">
                     {actions && column === columnCount ? (
                       <Skeleton className="ml-auto size-(--control-height-sm)" />
                     ) : isBadge(column) ? (

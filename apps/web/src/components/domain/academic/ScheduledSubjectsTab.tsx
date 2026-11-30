@@ -230,9 +230,9 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                 <TableCell className="text-center">{item.subject_cycle === null ? "Sin ciclo" : item.subject_cycle}</TableCell>
                 <TableCell data-card-hide="true" className="py-0 text-center">
                   {item.parallels.length ? (
-                    <ul className="-mx-2 flex min-h-11 flex-col">
+                    <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
-                        <li key={parallel.id} className="flex min-h-9 flex-1 items-center justify-center gap-2 border-border px-2 not-first:border-t">
+                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center justify-center gap-2 border-border px-5 py-2 not-first:border-t">
                           {canPlan(item) && parallel.editable !== false ? (
                             <Checkbox
                               checked={selectedParallels.includes(parallel.id)}
@@ -252,9 +252,9 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                 </TableCell>
                 <TableCell data-card-hide="true" className="py-0 text-center">
                   {item.parallels.length ? (
-                    <ul className="-mx-2 flex min-h-11 flex-col">
+                    <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
-                        <li key={parallel.id} className="flex min-h-9 flex-1 items-center justify-center border-border px-2 not-first:border-t">
+                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center justify-center border-border px-5 py-2 not-first:border-t">
                           {shiftLabel(parallel.shift, shiftOptions)}
                         </li>
                       ))}
@@ -265,11 +265,11 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                 </TableCell>
                 <TableCell data-card-hide="true" className="py-0">
                   {item.parallels.length ? (
-                    <ul className="-mx-2 flex min-h-11 flex-col">
+                    <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
                         <li
                           key={parallel.id}
-                          className={cn("flex min-h-9 flex-1 items-center border-border px-2 not-first:border-t", !teacherByParallel.get(parallel.id) && "text-muted-foreground")}
+                          className={cn("flex min-h-11 flex-1 items-center border-border px-5 py-2 not-first:border-t", !teacherByParallel.get(parallel.id) && "text-muted-foreground")}
                         >
                           {teacherByParallel.get(parallel.id) ?? "Sin docente"}
                         </li>
