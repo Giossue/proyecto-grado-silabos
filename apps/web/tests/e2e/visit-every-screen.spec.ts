@@ -121,7 +121,6 @@ test.describe("screens reached from data", () => {
     test("subject career project, review, review history and documents load", async ({ page }) => {
       const issues = watchPage(page)
       await page.goto("/coordinacion/proyecto-carrera")
-      await page.getByRole("button", { name: /^Ciclo 1 / }).click()
       await page.getByRole("list", { name: "Materias del ciclo 1" }).getByRole("heading").first().click()
       await expect(page).toHaveURL(/\/coordinacion\/proyecto-carrera\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+$/)
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Proyecto de carrera de")

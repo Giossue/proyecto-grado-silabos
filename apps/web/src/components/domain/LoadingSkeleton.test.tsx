@@ -14,7 +14,7 @@ const variants = [
   "catalog",
   "cards",
   "syllabus-cards",
-  "accordion",
+  "cycle-list",
   "academic-structure",
   "notifications",
   "workspace",
@@ -163,13 +163,14 @@ describe("LoadingSkeleton", () => {
     expect(container.querySelector('[data-skeleton="settings-field"]')).toBeNull()
   })
 
-  it("la lista por ciclos anticipa la casilla de cada ciclo, sin buscador ni casilla para todas", () => {
-    const selectable = render(<LoadingSkeleton variant="accordion" rows={3} selectable />).container
-    expect(selectable.querySelector('[data-skeleton="table-toolbar"], [data-skeleton="accordion-select-all"]')).toBeNull()
-    expect(all(selectable, '[data-skeleton="accordion-row"] [data-skeleton="accordion-checkbox"]')).toHaveLength(3)
+  it("la lista por ciclos anticipa la etiqueta, la casilla y las tarjetas de cada ciclo, sin acordeón, buscador ni casilla para todas", () => {
+    const selectable = render(<LoadingSkeleton variant="cycle-list" rows={2} selectable />).container
+    expect(selectable.querySelector('[data-skeleton="table-toolbar"], [data-skeleton="accordion-row"]')).toBeNull()
+    expect(all(selectable, '[data-skeleton="cycle-group"] [data-skeleton="cycle-checkbox"]')).toHaveLength(2)
+    expect(all(selectable, '[data-skeleton="cycle-group"] [data-skeleton="cycle-card"]')).toHaveLength(6)
 
-    const plain = render(<LoadingSkeleton variant="accordion" rows={3} />).container
-    expect(plain.querySelector('[data-skeleton="accordion-checkbox"]')).toBeNull()
+    const plain = render(<LoadingSkeleton variant="cycle-list" rows={2} />).container
+    expect(plain.querySelector('[data-skeleton="cycle-checkbox"]')).toBeNull()
   })
 
   it("las tarjetas de sílabo llevan la paginación de la pantalla", () => {

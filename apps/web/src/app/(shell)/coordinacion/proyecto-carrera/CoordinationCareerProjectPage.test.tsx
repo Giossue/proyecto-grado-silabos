@@ -48,7 +48,7 @@ const TWO_MALLAS = [
   subject("v2", "Lógica", 5, { ...SW8, profile_complete: false }),
 ]
 const selector = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-tour="malla-selector"]')
-const cycleRows = (): string[] => [...document.querySelectorAll('[data-slot="collapsible-trigger"]')].map((row) => row.textContent!)
+const cycleRows = (): string[] => [...document.querySelectorAll('[data-slot="cycle-label"]')].map((row) => row.textContent!)
 const cardNames = (): string[] => [...document.querySelectorAll('[data-slot="card-title"]')].map((title) => title.textContent!)
 const cardLinks = (): string[] => [...document.querySelectorAll<HTMLAnchorElement>('[data-slot="card-title"] a')].map((anchor) => anchor.getAttribute("href")!)
 const optionsOf = async (label: string): Promise<string[]> => {
@@ -91,11 +91,6 @@ const mountPage = async () => {
   await flush()
   return view
 }
-const openCycles = async (): Promise<void> => {
-  for (const trigger of [...document.querySelectorAll('[data-slot="collapsible-trigger"]')]) fireEvent.click(trigger)
-  await flush()
-}
-
 describe("Proyecto de carrera", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -116,7 +111,6 @@ describe("Proyecto de carrera", () => {
 
   it("muestra las materias de cada ciclo como tarjetas con el estado de su proyecto de carrera", async () => {
     await mountPage()
-    await openCycles()
 
     const cards = [...document.querySelectorAll('ul[aria-label="Materias del ciclo 1"] [data-slot="card"]')]
     expect(cards.map((card) => card.querySelector('[data-slot="card-title"]')?.textContent)).toEqual(["Programación Básica", "Matemática Discreta"])
@@ -125,11 +119,18 @@ describe("Proyecto de carrera", () => {
     expect(document.body.textContent).not.toContain("Materia sin sílabo")
   })
 
+  it("deja las materias a la vista, separadas por la etiqueta de cada ciclo, sin nada que desplegar", async () => {
+    await mountPage()
+
+    expect([...document.querySelectorAll('[data-slot="cycle-label"] h2')].map((heading) => heading.textContent)).toEqual(["Ciclo 1", "Ciclo 2"])
+    expect(cardNames()).toEqual(["Programación Básica", "Matemática Discreta", "Estructuras de Datos"])
+    expect(document.querySelector('[data-tour="career-subjects"] [aria-expanded]')).toBeNull()
+  })
+
   it("con una sola malla muestra el desplegable y no repite su nombre en las tarjetas", async () => {
     vi.mocked(getMallas).mockResolvedValue([MALLAS[0]!])
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled([subject("m1", "Cálculo", 1), subject("m2", "Redes", 1)]))
     await mountPage()
-    await openCycles()
 
     expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
     expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos"])
@@ -138,7 +139,6 @@ describe("Proyecto de carrera", () => {
 
   it("cada tarjeta es un enlace con el nombre de la materia hacia la página de su proyecto de carrera", async () => {
     await mountPage()
-    await openCycles()
 
     const link = (name: string) => [...document.querySelectorAll<HTMLAnchorElement>('[data-slot="card-title"] a')].find((anchor) => anchor.textContent === name)
     expect(link("Matemática Discreta")?.getAttribute("href")).toBe("/coordinacion/proyecto-carrera/sw-9/m2")
@@ -174,7 +174,6 @@ describe("Proyecto de carrera", () => {
       career: { lock_reason: null, lock: null, profile_lock_reason: CLOSED },
     } as unknown as ScheduledSubjects)
     await mountPage()
-    await openCycles()
 
     expect(document.querySelector('[data-testid="process-lock"]')?.textContent).toBe(CLOSED)
     expect(document.querySelector('[data-testid="process-lock"]')?.getAttribute("data-action")).toBe("no")
@@ -213,7 +212,6 @@ describe("Proyecto de carrera", () => {
 
   it("al seleccionar una materia aparece la barra y «Llenar un campo» abre la ventana con ella", async () => {
     await mountPage()
-    await openCycles()
     expect(selectionBar()).toBeNull()
     expect(bulk.props?.open ?? false).toBe(false)
 
@@ -228,14 +226,12 @@ describe("Proyecto de carrera", () => {
     expect(bulk.props!.subjects).toEqual([{ id: "m1", name: "Programación Básica", code: "M1" }])
   })
 
-  it("la casilla del ciclo selecciona sus materias sin abrirlo y «Quitar selección» las suelta", async () => {
+  it("la casilla del ciclo selecciona sus materias y «Quitar selección» las suelta", async () => {
     await mountPage()
 
     await mark("Seleccionar las materias del ciclo 1")
 
-    expect(cardNames()).toEqual([])
     expect(selectionBar()!.textContent).toContain("2 materias seleccionadas")
-    await openCycles()
     expect([checked("Seleccionar Programación Básica"), checked("Seleccionar Matemática Discreta"), checked("Seleccionar Estructuras de Datos")]).toEqual(["true", "true", "false"])
     await mark("Seleccionar Matemática Discreta")
     expect(checked("Seleccionar las materias del ciclo 1")).toBe("mixed")
@@ -294,7 +290,6 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     expect(getMallas).toHaveBeenCalledWith(null)
     expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
     expect(cycleRows()).toEqual(["Ciclo 11/2", "Ciclo 21/1"])
-    await openCycles()
     expect(cardNames()).toEqual(["Programación Básica", "Matemática Discreta", "Estructuras de Datos"])
     expect(document.querySelector('[data-slot="card"]')!.textContent).not.toContain("Malla")
   })
@@ -319,13 +314,10 @@ describe("Proyecto de carrera, una malla a la vez", () => {
 
   it("al elegir otra malla muestra solo lo suyo y la deja en la dirección", async () => {
     await mountPage()
-    await openCycles()
 
     await chooseMalla("SW-8")
 
     expect(cycleRows()).toEqual(["Ciclo 31/1", "Ciclo 50/1"])
-    expect(cardNames()).toEqual([])
-    await openCycles()
     expect(cardNames()).toEqual(["Algoritmos", "Lógica"])
     expect(cardLinks()).toEqual(["/coordinacion/proyecto-carrera/sw-8/v1", "/coordinacion/proyecto-carrera/sw-8/v2"])
     expect(navigation.replace).toHaveBeenLastCalledWith("/coordinacion/proyecto-carrera?malla=sw-8")
@@ -409,7 +401,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     await mountPage()
 
     expect(document.querySelector('[data-skeleton="malla-selector"]')).toHaveClass("max-w-96", "max-sm:max-w-none")
-    expect(document.querySelectorAll('[data-skeleton="accordion-row"]')).toHaveLength(3)
+    expect(document.querySelectorAll('[data-skeleton="cycle-group"]')).toHaveLength(2)
     expect(cycleRows()).toEqual([])
     expect(selector()).toBeNull()
   })
@@ -429,7 +421,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     renderWithProviders(<AdminCareerProjectPending careerCode="RED" error={null} onRetry={() => undefined} />)
 
     expect(document.querySelector('[data-skeleton="malla-selector"]')).not.toBeNull()
-    expect(document.querySelector('[data-skeleton="accordion-row"]')).not.toBeNull()
+    expect(document.querySelector('[data-skeleton="cycle-group"]')).not.toBeNull()
   })
 })
 
@@ -456,7 +448,6 @@ describe("Proyecto de carrera elegido por Administración", () => {
     expect(cycleRows()).toEqual(["Ciclo 11/1"])
 
     await chooseMalla("SW-8")
-    await openCycles()
     expect(cardLinks()).toEqual(["/admin/carreras/red/proyecto-carrera/sw-8/v1"])
     expect(navigation.replace).toHaveBeenLastCalledWith("/admin/carreras/red/proyecto-carrera?malla=sw-8")
   })
@@ -464,7 +455,6 @@ describe("Proyecto de carrera elegido por Administración", () => {
   it("lee la carrera indicada, enlaza las materias a sus páginas de Administración y no ofrece documentos de apoyo", async () => {
     renderWithProviders(<CoordinationCareerProjectPage adminCareer={{ id: "carrera-9", code: "RED" }} />)
     await flush()
-    await openCycles()
 
     expect(getSession).not.toHaveBeenCalled()
     expect(getScheduledSubjects).toHaveBeenCalledWith("carrera-9")

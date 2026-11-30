@@ -140,7 +140,6 @@ test.describe.serial("coordination", () => {
 
   test("coordinator edits a career project field and restores it", async ({ page, issues }) => {
     await page.goto("/coordinacion/proyecto-carrera")
-    await page.getByRole("button", { name: /^Ciclo 1 / }).click()
     await page.getByRole("list", { name: "Materias del ciclo 1" }).getByRole("heading", { name: "Cálculo I", exact: true }).click()
     await expect(page.getByRole("heading", { level: 1, name: "Proyecto de carrera de Cálculo I" })).toBeVisible()
     const editor = page.getByRole("textbox", { name: "2. Descripción de la asignatura" })
