@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import * as asn1js from "asn1js"
+import * as pkijs from "pkijs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import golden from "./__fixtures__/laravel-signatures-golden.json"
-import { SignatureRejected, verifyCmsSignature, type SignatureSettings } from "./cmsVerifier"
+import { SignatureRejected, signatureSettings, verifyCmsSignature, type SignatureSettings } from "./cmsVerifier"
 import { holderMatches } from "./holderMatcher"
 
 let root: string
@@ -45,6 +48,28 @@ describe("CmsSignatureVerifier", () => {
     expect(await outcome(golden.statement, golden.cases[0].cms, settings)).toEqual({
       error: "No se puede verificar la firma: falta configurar las entidades certificadoras de confianza. Avise a Administración.",
     })
+  })
+
+  it("accepts only the pinned test certificate without a trusted bundle in production", async () => {
+    const item = golden.cases[0]
+    const bytes = Buffer.from(item.cms, "base64")
+    const asn = asn1js.fromBER(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
+    const info = new pkijs.ContentInfo({ schema: asn.result })
+    const cms = new pkijs.SignedData({ schema: info.content })
+    const certificate = cms.certificates?.find((entry) => entry instanceof pkijs.Certificate)
+    expect(certificate).toBeInstanceOf(pkijs.Certificate)
+    const fingerprint = createHash("sha256").update(Buffer.from(certificate!.toSchema().toBER())).digest("hex")
+    const settings: SignatureSettings = { trustedBundle: null, production: true, now: () => golden.now, testCertificateSha256: fingerprint }
+    expect((await outcome(item.content, item.cms, settings))).toHaveProperty("holder")
+    expect(await outcome(item.content, item.cms, { ...settings, testCertificateSha256: "0".repeat(64) })).toHaveProperty("error")
+    expect(await outcome(item.content + " alterado", item.cms, settings)).toHaveProperty("error")
+    expect(await outcome(item.content, item.cms, { ...settings, now: () => 9_000_000_000 })).toHaveProperty("error")
+  })
+
+  it("normalizes a configured fingerprint and rejects malformed values", () => {
+    const pairs = Array(32).fill("AB").join(":")
+    expect(signatureSettings({ SIGNATURE_TEST_CERT_SHA256: pairs }).testCertificateSha256).toBe("ab".repeat(32))
+    expect(() => signatureSettings({ SIGNATURE_TEST_CERT_SHA256: "123" })).toThrow("La huella del certificado de prueba no es válida.")
   })
 
   it("fails loudly when the configured bundle file is missing outside production", async () => {

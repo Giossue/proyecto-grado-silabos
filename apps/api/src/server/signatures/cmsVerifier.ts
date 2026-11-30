@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises"
-import { webcrypto } from "node:crypto"
+import { createHash, webcrypto } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
 import { distinguishedName, mbSubstr, nameEntries, phpTrim, secondsOf, serialHex } from "./certificateFields"
@@ -8,14 +8,17 @@ export class SignatureRejected extends Error {}
 
 export type SignerCertificate = { holder: string; serial: string; issuer: string; validTo: number }
 
-export type SignatureSettings = { trustedBundle: string | null; production: boolean; now: () => number }
+export type SignatureSettings = { trustedBundle: string | null; production: boolean; now: () => number; testCertificateSha256?: string | null }
 
 type Env = Record<string, string | undefined>
 
 export function signatureSettings(env: Env = process.env): SignatureSettings {
   const bundle = env.SIGNATURE_TRUSTED_CA_BUNDLE
+  const fingerprint = env.SIGNATURE_TEST_CERT_SHA256?.replace(/[:\s]/g, "").toLowerCase() ?? ""
+  if (fingerprint && !/^[a-f0-9]{64}$/.test(fingerprint)) throw new Error("La huella del certificado de prueba no es válida.")
   return {
     trustedBundle: bundle === undefined || bundle === "" ? null : bundle,
+    testCertificateSha256: fingerprint || null,
     production: (env.APP_ENV ?? "production") === "production",
     now: () => Date.now() / 1000,
   }
@@ -221,6 +224,8 @@ async function fileExists(file: string): Promise<boolean> {
 }
 
 async function assertTrustedChain(signers: pkijs.Certificate[], others: pkijs.Certificate[], settings: SignatureSettings): Promise<void> {
+  const fingerprint = settings.testCertificateSha256
+  if (fingerprint && signers.every((signer) => createHash("sha256").update(Buffer.from(signer.toSchema().toBER())).digest("hex") === fingerprint)) return
   const bundle = settings.trustedBundle
   const configured = bundle !== null && bundle !== ""
   if (settings.production && (!configured || !(await fileExists(bundle)))) fail(MISSING_AUTHORITIES)
