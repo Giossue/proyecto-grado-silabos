@@ -2,6 +2,7 @@ import { canonicalJson } from "../documents/canonicalJson"
 import { BLOCK_KEYS, CATALOG_FIELDS, defineBlock, given, isInt, MULTIPLES } from "./blockDefinition"
 import { documentLines } from "./documentHtml"
 import { legacyUnitsBlock } from "./legacyUnits"
+import { decodeCondition, decodeElements, encodeElements, isNotation, notationCondition, type NotationNames } from "./templateNotation"
 import ruleCatalog from "./ruleCatalog.json"
 import { isList, isPhpArray, isRecord, list, phpCount, phpString, record, type PhpRecord } from "./phpValues"
 import { TemplateValidationError } from "./templateRuntime"
@@ -61,6 +62,25 @@ const NAMES: Record<string, string> = {
   items: "columnas",
   properties: "campos",
 }
+
+const NEW_TYPES_HINT = "use «texto», «texto largo», «número», «horas», «sí/no», «opciones», «grupo» o «lista»."
+const NOTATION_KEYS = ["mensaje_error", "visible_si", "minimo", "maximo", "max_caracteres", "min_caracteres", "elemento"]
+const NOTATION_TYPES = ["lista", "grupo", "opciones"]
+const NOTATION_SHARED: [string, string][] = [
+  ["titulo", "title"],
+  ["mensaje_error", "errorMessage"],
+  ["visible_si", "keep_if"],
+]
+const MOMENTS: Record<string, string> = { guardar: "save", enviar: "submit" }
+const MEASURES: Record<string, string> = { contar: "count", llenos: "filled", suma: "sum" }
+const COMPARISONS: Record<string, string> = { igual: "equals", maximo: "max", minimo: "min" }
+const RULE_KEYS: [string, string][] = [
+  ["code", "codigo"],
+  ["on", "al"],
+  ["message", "mensaje"],
+  ["checks", "comprobaciones"],
+  ["hint", "ayuda"],
+]
 
 type RouteKind = "plain" | "full" | "leaf" | "list" | "object"
 type Route = [internal: string, short: string, kind: RouteKind]
@@ -150,6 +170,91 @@ export function shortBlock(block: PhpRecord): PhpRecord {
   }
 }
 
+function notationShared(schema: PhpRecord, extra: PhpRecord = {}): PhpRecord {
+  return {
+    ...(has(schema, "title") ? { titulo: schema.title } : {}),
+    ...extra,
+    ...(has(schema, "errorMessage") ? { mensaje_error: schema.errorMessage } : {}),
+    ...(has(schema, "keep_if") ? { visible_si: notationCondition(schema.keep_if) } : {}),
+  }
+}
+
+function notationFields(fields: unknown): PhpRecord {
+  return Object.fromEntries(Object.entries(record(fields)).map(([key, schema]) => [key, notationSchema(record(schema))]))
+}
+
+function notationSchema(schema: PhpRecord): PhpRecord {
+  if (schema.type === "string" && has(schema, "oneOf")) {
+    if (same(schema.oneOf, YES_NO_OPTIONS)) return { tipo: YES_NO, ...notationShared(schema) }
+    return { tipo: "opciones", ...notationShared(schema), opciones: Object.fromEntries(list(schema.oneOf).map((option) => [phpString(given(option, "const")), given(option, "title")])) }
+  }
+  if (schema.type === "string") {
+    return {
+      tipo: schema.multiline === true ? LONG_TEXT : TEXT,
+      ...notationShared(schema, {
+        ...(schema.maxLength !== TEXT_MAX ? { max_caracteres: schema.maxLength } : {}),
+        ...(has(schema, "minLength") ? { min_caracteres: schema.minLength } : {}),
+      }),
+    }
+  }
+  if (schema.type === "number") {
+    if (schema.maximum === NUMBER_MAX && schema.multipleOf === MULTIPLES[NUMBER_DECIMALS]) return { tipo: HOURS, ...notationShared(schema) }
+    return {
+      tipo: NUMBER,
+      ...notationShared(schema, {
+        ...(schema.maximum !== NUMBER_MAX ? { maximo: schema.maximum } : {}),
+        ...(schema.multipleOf !== MULTIPLES[NUMBER_DECIMALS] ? { decimales: MULTIPLES.indexOf(Number(schema.multipleOf)) } : {}),
+      }),
+    }
+  }
+  if (schema.type === "object") return { tipo: "grupo", ...notationShared(schema), campos: notationFields(schema.properties) }
+  const items = record(schema.items)
+  const plain = items.type === "object" && Object.keys(items).every((key) => key === "type" || key === "properties")
+  return {
+    tipo: "lista",
+    ...notationShared(schema, { minimo: schema.minItems, maximo: schema.maxItems, inicial: schema.initial }),
+    ...(plain ? { campos: notationFields(items.properties) } : { elemento: notationSchema(items) }),
+  }
+}
+
+function notationTarget(target: unknown): unknown {
+  return isRecord(target) && has(target, "count") ? { contar: target.count } : target
+}
+
+function notationCheck(check: unknown): PhpRecord {
+  const measure = Object.keys(MEASURES).find((name) => has(check, MEASURES[name]))!
+  const comparison = Object.keys(COMPARISONS).find((name) => given(check, COMPARISONS[name]) !== null)!
+  return {
+    ...(has(check, "label") ? { etiqueta: given(check, "label") } : {}),
+    [measure]: given(check, MEASURES[measure]),
+    [comparison]: notationTarget(given(check, COMPARISONS[comparison])),
+  }
+}
+
+function notationRule(rule: unknown): unknown {
+  const short = shortRule(rule)
+  if (typeof short === "string") return short
+  return {
+    codigo: given(rule, "code"),
+    al: Object.keys(MOMENTS).find((name) => MOMENTS[name] === given(rule, "on")),
+    mensaje: given(rule, "message"),
+    comprobaciones: list(given(rule, "checks")).map(notationCheck),
+    ...(has(rule, "hint") ? { ayuda: given(rule, "hint") } : {}),
+  }
+}
+
+export function notationBlock(block: PhpRecord, names: NotationNames): PhpRecord {
+  const catalog = given(block, "catalog")
+  return {
+    titulo: block.label,
+    ...(phpCount(block.props ?? []) !== 0 ? { propiedades: notationFields(block.props) } : {}),
+    ...(phpCount(block.value ?? []) !== 0 ? { campos: notationFields(block.value) } : {}),
+    ...(phpCount(block.rules ?? []) !== 0 ? { reglas: list(block.rules).map(notationRule) } : {}),
+    ...(catalog !== null ? { catalogo: { lista: given(catalog, "list"), columnas: shortCatalogColumns(given(catalog, "map")) } } : {}),
+    diseño: encodeElements(list(block.layout), names),
+  }
+}
+
 export function isShortBlock(raw: unknown): boolean {
   if (!isRecord(raw)) return false
   const keys = Object.keys(raw)
@@ -199,6 +304,89 @@ function leafSchema(type: unknown, raw: PhpRecord, where: string, typeWhere: str
   }
 }
 
+function writtenInNotation(raw: PhpRecord): boolean {
+  return NOTATION_KEYS.some((key) => has(raw, key)) || NOTATION_TYPES.includes(raw.tipo as string)
+}
+
+function notationSharedFrom(raw: PhpRecord, internal: string, short: string, routes: Route[]): PhpRecord {
+  for (const [name, own] of NOTATION_SHARED) routes.push([`${internal}.${own}`, `${short}.${name}`, "plain"])
+  return {
+    ...(has(raw, "titulo") ? { title: raw.titulo } : {}),
+    ...(has(raw, "mensaje_error") ? { errorMessage: raw.mensaje_error } : {}),
+    ...(has(raw, "visible_si") ? { keep_if: decodeCondition(raw.visible_si, `${short}.visible_si`) } : {}),
+  }
+}
+
+function renamed(raw: PhpRecord, pairs: [string, string][], internal: string, short: string, routes: Route[]): PhpRecord {
+  for (const [name, own] of pairs) routes.push([`${internal}.${own}`, `${short}.${name}`, "plain"])
+  return Object.fromEntries(pairs.filter(([name]) => has(raw, name)).map(([name, own]) => [own, raw[name]]))
+}
+
+function expandNotationSchema(raw: PhpRecord, internal: string, short: string, routes: Route[]): PhpRecord {
+  const type = given(raw, "tipo") ?? TEXT
+  const common = ["tipo", ...NOTATION_SHARED.map(([name]) => name)]
+  const only = (...keys: string[]) => onlyKeys(raw, [...common, ...keys], short)
+  routes.push([internal, short, "plain"])
+  const shared = notationSharedFrom(raw, internal, short, routes)
+  if (type === "lista") {
+    only("minimo", "maximo", "inicial", "campos", "elemento")
+    if (has(raw, "campos") === has(raw, "elemento")) definitionError(`${short}: una lista lleva «campos» o «elemento».`)
+    const bounds = renamed(
+      raw,
+      [
+        ["minimo", "minItems"],
+        ["maximo", "maxItems"],
+        ["inicial", "initial"],
+      ],
+      internal,
+      short,
+      routes,
+    )
+    if (!has(raw, "campos")) return { type: "array", ...shared, ...bounds, items: expandSchema(raw.elemento, `${internal}.items`, `${short}.elemento`, routes) }
+    routes.push([`${internal}.items.properties`, `${short}.campos`, "plain"])
+    return { type: "array", ...shared, ...bounds, items: { type: "object", properties: expandFields(raw.campos, `${internal}.items.properties`, `${short}.campos`, routes) } }
+  }
+  if (type === "grupo") {
+    only("campos")
+    routes.push([`${internal}.properties`, `${short}.campos`, "plain"])
+    return { type: "object", ...shared, properties: expandFields(given(raw, "campos"), `${internal}.properties`, `${short}.campos`, routes) }
+  }
+  if (type === "opciones") {
+    only("opciones")
+    routes.push([`${internal}.oneOf`, `${short}.opciones`, "plain"])
+    const options = given(raw, "opciones")
+    if (!isRecord(options) || Object.keys(options).length === 0) definitionError(`${short}.opciones: escriba las opciones como {"clave": "Texto"}.`)
+    return { type: "string", ...shared, oneOf: Object.entries(options).map(([key, title]) => ({ const: key, title })) }
+  }
+  if (type === YES_NO) {
+    only()
+    return { type: "string", ...shared, oneOf: structuredClone(YES_NO_OPTIONS) }
+  }
+  if (type === NUMBER || type === HOURS) {
+    only("maximo", "decimales")
+    routes.push([`${internal}.multipleOf`, `${short}.decimales`, "plain"])
+    return {
+      type: "number",
+      ...shared,
+      ...renamed(raw, [["maximo", "maximum"]], internal, short, routes),
+      ...(has(raw, "decimales") ? { multipleOf: multipleOf(raw.decimales, `${short}.decimales`) } : {}),
+    }
+  }
+  if (type !== TEXT && type !== LONG_TEXT) definitionError(`${short}.tipo: ${NEW_TYPES_HINT}`)
+  only("max_caracteres", "min_caracteres")
+  const limits = renamed(
+    raw,
+    [
+      ["max_caracteres", "maxLength"],
+      ["min_caracteres", "minLength"],
+    ],
+    internal,
+    short,
+    routes,
+  )
+  return { type: "string", ...shared, ...limits, multiline: type === LONG_TEXT }
+}
+
 function expandSchema(raw: unknown, internal: string, short: string, routes: Route[]): unknown {
   if (typeof raw === "string") {
     routes.push([internal, short, "leaf"])
@@ -209,6 +397,7 @@ function expandSchema(raw: unknown, internal: string, short: string, routes: Rou
     routes.push([internal, short, "full"])
     return raw
   }
+  if (writtenInNotation(raw)) return expandNotationSchema(raw, internal, short, routes)
   const shared = SHARED.map(([key]) => key)
   if (has(raw, "columnas") || has(raw, "filas")) {
     onlyKeys(raw, [...shared, "filas", "al_empezar", "columnas"], short)
@@ -245,10 +434,52 @@ function expandFields(raw: unknown, internal: string, short: string, routes: Rou
   return Object.fromEntries(keysOf(raw).map((key) => [key, expandSchema(given(raw, key), `${internal}.${key}`, `${short}.${key}`, routes)]))
 }
 
-function expandRules(raw: unknown, where: string): unknown {
+function onlyOne(raw: PhpRecord, names: string[], where: string): string {
+  const found = names.filter((name) => Object.prototype.hasOwnProperty.call(raw, name))
+  if (found.length !== 1) definitionError(`${where}: use uno de ${names.map((name) => `«${name}»`).join(", ")}.`)
+  return found[0]
+}
+
+function expandCheck(raw: unknown, internal: string, short: string, routes: Route[]): PhpRecord {
+  if (!isRecord(raw)) definitionError(`${short}: escriba la comprobación como objeto.`)
+  onlyKeys(raw, ["etiqueta", ...Object.keys(MEASURES), ...Object.keys(COMPARISONS)], short)
+  const measure = onlyOne(raw, Object.keys(MEASURES), short)
+  const comparison = onlyOne(raw, Object.keys(COMPARISONS), short)
+  routes.push(
+    [internal, short, "plain"],
+    [`${internal}.${MEASURES[measure]}`, `${short}.${measure}`, "plain"],
+    [`${internal}.${COMPARISONS[comparison]}`, `${short}.${comparison}`, "plain"],
+    [`${internal}.label`, `${short}.etiqueta`, "plain"],
+  )
+  const target = raw[comparison]
+  return {
+    [MEASURES[measure]]: raw[measure],
+    [COMPARISONS[comparison]]: isRecord(target) && has(target, "contar") && Object.keys(target).length === 1 ? { count: target.contar } : target,
+    ...(has(raw, "etiqueta") ? { label: raw.etiqueta } : {}),
+  }
+}
+
+function expandRule(raw: PhpRecord, internal: string, short: string, routes: Route[]): PhpRecord {
+  onlyKeys(raw, RULE_KEYS.map(([, name]) => name), short)
+  routes.push([internal, short, "plain"])
+  for (const [own, name] of RULE_KEYS) routes.push([`${internal}.${own}`, `${short}.${name}`, "plain"])
+  const moment = typeof raw.al === "string" ? MOMENTS[raw.al] : undefined
+  if (moment === undefined) definitionError(`${short}.al: use «guardar» o «enviar».`)
+  const checks = given(raw, "comprobaciones")
+  return {
+    code: given(raw, "codigo"),
+    on: moment,
+    message: given(raw, "mensaje"),
+    checks: isList(checks) ? checks.map((check, index) => expandCheck(check, `${internal}.checks.${index}`, `${short}.comprobaciones.${index}`, routes)) : checks,
+    ...(has(raw, "ayuda") ? { hint: raw.ayuda } : {}),
+  }
+}
+
+function expandRules(raw: unknown, internal: string, where: string, routes: Route[]): unknown {
   if (raw === null || raw === undefined || !isList(raw)) return raw
   const names = Object.keys(RULE_CATALOG)
   return raw.map((rule, index) => {
+    if (isRecord(rule) && has(rule, "codigo")) return expandRule(rule, `${internal}.${index}`, `${where}.${index}`, routes)
     if (typeof rule !== "string") return rule
     if (!names.includes(rule)) {
       definitionError(`${where}.${index}: «${rule}» no es una regla conocida. Use ${names.slice(0, -1).join(", ")} o ${names[names.length - 1]}, o escriba la regla completa.`)
@@ -295,9 +526,9 @@ export function expandBlock(kind: string, raw: PhpRecord, routes: Route[] = []):
     label: given(raw, "titulo"),
     props: expandFields(given(raw, "propiedades"), `${where}.props`, `${where}.propiedades`, routes),
     value: expandFields(given(raw, "campos"), `${where}.value`, `${where}.campos`, routes),
-    rules: expandRules(given(raw, "reglas"), `${where}.reglas`),
+    rules: expandRules(given(raw, "reglas"), `${where}.rules`, `${where}.reglas`, routes),
     catalog: expandCatalog(given(raw, "catalogo"), `${where}.catalogo`),
-    layout: given(raw, "diseño"),
+    layout: isNotation(raw.diseño) ? decodeElements(raw.diseño, `${where}.diseño`) : given(raw, "diseño"),
   }
 }
 

@@ -19,6 +19,8 @@ const UNTRIMMED = [
   "values.*.*",
   "sections.*.fields.*.content",
   "sections.*.fields.*.content.*",
+  ...["sections", "secciones"].flatMap((sections) => ["fields", "campos"].flatMap((fields) => ["content", "contenido"].map((content) => `${sections}.*.${fields}.*.${content}.*.*`))),
+  ...["blocks", "tablas"].map((blocks) => `${blocks}.*.diseño.*.*`),
 ].map((pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "su"))
 
 function cleanString(value: string, key: string): string | null {
