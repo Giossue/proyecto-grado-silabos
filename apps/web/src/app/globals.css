@@ -503,12 +503,12 @@
 
 .dark {
     color-scheme: dark;
-    --background: oklch(0.16 0.005 250);
-    --field: oklch(0.22 0.006 250);
+    --background: oklch(0.23 0.018 250);
+    --field: oklch(0.255 0.018 250);
     --foreground: oklch(0.937 0.002 247.3);
-    --card: oklch(0.195 0.006 250);
+    --card: oklch(0.28 0.021 250);
     --card-foreground: oklch(0.937 0.002 247.3);
-    --popover: oklch(0.195 0.006 250);
+    --popover: oklch(0.31 0.023 250);
     --popover-foreground: oklch(0.937 0.002 247.3);
     --primary: oklch(0.74 0.075 252.5);
     --primary-foreground: oklch(0.25 0.05 248);
@@ -517,11 +517,11 @@
     --button-primary-foreground: oklch(0.25 0.05 248);
     --selection-background: oklch(0.74 0.075 252.5);
     --selection-foreground: oklch(0.25 0.05 248);
-    --secondary: oklch(0.28 0.01 250);
+    --secondary: oklch(0.37 0.025 250);
     --secondary-foreground: oklch(0.937 0.002 247.3);
-    --muted: oklch(0.25 0.006 250);
-    --muted-foreground: oklch(0.8 0.004 247.6);
-    --accent: oklch(0.27 0.006 250);
+    --muted: oklch(0.33 0.02 250);
+    --muted-foreground: oklch(0.81 0.012 250);
+    --accent: oklch(0.36 0.025 250);
     --accent-foreground: oklch(0.937 0.002 247.3);
     --destructive: oklch(0.533 0.165 25.1);
     --destructive-foreground: oklch(1 0 0);
@@ -535,10 +535,10 @@
     --notice: oklch(0.26 0.05 80.5);
     --notice-border: rgb(251 191 36 / 0.3);
     --notice-foreground: #f1f2f3;
-    --border: oklch(0.3 0.006 250);
-    --input: oklch(0.52 0.005 250);
+    --border: oklch(0.41 0.022 250);
+    --input: oklch(0.58 0.018 250);
     --ring: oklch(0.74 0.075 252.5);
-    --surface-ring: rgb(255 255 255 / 0.1);
+    --surface-ring: oklch(1 0 0 / 0.1);
     --shadow-control-value: 0 0 #0000;
     --shadow-surface-value:
         0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -565,14 +565,14 @@
     --input-focus-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
     --control: color-mix(in oklab, var(--input) 14%, transparent);
     --control-hover: color-mix(in oklab, var(--input) 26%, transparent);
-    --destructive-text: oklch(0.7 0.15 25.1);
-    --destructive-soft: oklch(0.25 0.06 25.1);
+    --destructive-text: oklch(0.77 0.13 25.1);
+    --destructive-soft: oklch(0.4 0.09 25.1);
     --destructive-soft-foreground: oklch(0.88 0.06 25.1);
-    --success-soft: oklch(0.23 0.05 129.7);
+    --success-soft: oklch(0.4 0.07 129.7);
     --success-soft-foreground: oklch(0.88 0.08 129.7);
-    --warning-soft: oklch(0.26 0.05 80.5);
+    --warning-soft: oklch(0.41 0.07 80.5);
     --warning-soft-foreground: oklch(0.9 0.08 80.5);
-    --info-soft: oklch(0.25 0.04 252.5);
+    --info-soft: oklch(0.4 0.06 252.5);
     --info-soft-foreground: oklch(0.88 0.03 252.5);
     --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
     --toggle-active-foreground: var(--primary-readable);
