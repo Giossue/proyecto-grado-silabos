@@ -27,7 +27,6 @@ const base: DialogProps = {
   recordId: "faculty-1",
   recordName: "Facultad de Ciencias",
   faculties: [],
-  modalityOptions: [],
   logoUrl: "https://api.example.test/logos/faculty-1.png",
   showTrigger: false,
 }
@@ -319,7 +318,6 @@ describe("CatalogEditDialog · bibliotecas de Koha de la facultad", () => {
       recordName: "Software",
       facultyId: "f1",
       faculties: [{ id: "f1", nombre: "Facultad", activo: true }],
-      modalityOptions: [{ value: "presencial", label: "Presencial" }],
     })
 
     expect(document.querySelector('[role="tab"]')).toBeNull()

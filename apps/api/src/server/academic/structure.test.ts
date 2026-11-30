@@ -84,7 +84,7 @@ function deps() {
   }
 }
 
-const malla = (id: string, careerId: string, code: string, state: string, cycleCount: number): MallaRecord => ({ id, careerId, code, cycleCount, state, subjectCount: 0 })
+const malla = (id: string, careerId: string, code: string, state: string, cycleCount: number): MallaRecord => ({ id, careerId, code, modality: "presencial", cycleCount, state, subjectCount: 0 })
 
 function get(path: string): Request {
   return apiRequest(path, { cookie })
@@ -105,7 +105,7 @@ beforeEach(() => {
     assignments: [],
   }
   asRole("coordinador")
-  careers = new Map([[CAREER, { id: CAREER, name: "Software", modality: "presencial", cycleCount: 4 }]])
+  careers = new Map([[CAREER, { id: CAREER, name: "Software", cycleCount: 4 }]])
   mallas = [malla(MALLA, CAREER, "SW", "vigente", 4), malla(OLD_MALLA, CAREER, "SW-8", "cerrada", 9), malla(OTHER_MALLA, OTHER, "RED", "vigente", 8)]
   lock = null
   subjects = [subject()]
@@ -158,8 +158,8 @@ describe("GET /api/v1/coordination/academic/curriculum/{curriculum}", () => {
     expect(await read(response)).toEqual({
       status: 200,
       text:
-        `{"career":{"id":"${CAREER}","name":"Software","modality":{"value":"presencial","label":"Presencial"}},` +
-        `"malla":{"id":"${MALLA}","code":"SW","state":"vigente"},` +
+        `{"career":{"id":"${CAREER}","name":"Software"},` +
+        `"malla":{"id":"${MALLA}","code":"SW","state":"vigente","modality":{"value":"presencial","label":"Presencial"}},` +
         `"curriculum":{"id":"${MALLA}","cycle_count":4,"editable":true,"lock_reason":null,"lock":null},` +
         `${fixed},${totals},"subjects":[${first},${second}],` +
         `"requirements":[{"id":"r-1","subject_id":"01a1c5bc-7d0a-7172-b554-6ae09a4da972","requirement_id":"01a1c5bc-7cbf-7091-860c-63a02b91e998"}],` +
@@ -175,10 +175,10 @@ describe("GET /api/v1/coordination/academic/curriculum/{curriculum}", () => {
   it("marks a career with an open convocation as locked and totals an empty curriculum with integers", async () => {
     lock = { period: "Noviembre-Marzo 2026-2027", institutionalPause: true, deliveryOn: "2026-12-10" }
     subjects = []
-    careers.set(CAREER, { id: CAREER, name: "Software", modality: null, cycleCount: 4 })
+    careers.set(CAREER, { id: CAREER, name: "Software", cycleCount: 4 })
     const text = await (await curriculumBuilder(get(`/api/v1/coordination/academic/curriculum/${OLD_MALLA}`), OLD_MALLA, deps())).text()
     expect(text).toContain(
-      `"career":{"id":"${CAREER}","name":"Software","modality":null},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada"},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":false,"lock_reason":"Proceso de sílabos activo",` +
+      `"career":{"id":"${CAREER}","name":"Software"},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada","modality":{"value":"presencial","label":"Presencial"}},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":false,"lock_reason":"Proceso de sílabos activo",` +
         '"lock":{"scope":"convocation","period":"Noviembre-Marzo 2026-2027","institutional_pause":true,"delivery_on":"2026-12-10"}}',
     )
     expect(text).toContain(
@@ -279,7 +279,7 @@ describe("GET /api/v1/coordination/academic/teacher-assignments", () => {
 
 describe("reads through /api/v1/admin/careers/{career}/academic", () => {
   beforeEach(() => {
-    careers.set(OTHER, { id: OTHER, name: "Redes", modality: "presencial", cycleCount: 8 })
+    careers.set(OTHER, { id: OTHER, name: "Redes", cycleCount: 8 })
   })
 
   it("gives the administrator the curriculum and teacher assignments of the requested career", async () => {

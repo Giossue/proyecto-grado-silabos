@@ -42,7 +42,7 @@ function nullableNumber(value: unknown): number | null {
   return value === null || value === undefined ? null : Number(value)
 }
 
-function work(db: Db, afterCommit: AfterCommit, now: number, options: WriteOptions): { work: InProgressWork; notice: FinalizedChangeNotice } {
+export function syllabusWork(db: Db, afterCommit: AfterCommit, now: number, options: WriteOptions): { work: InProgressWork; notice: FinalizedChangeNotice } {
   const progress = new InProgressWork(db, afterCommit, notificationScope(db, afterCommit, now, options.mail))
   return { work: progress, notice: new FinalizedChangeNotice(progress, now) }
 }
@@ -58,7 +58,7 @@ async function lockMalla(db: Db, careerId: string, mallaId: string): Promise<{ i
 }
 
 export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, options: WriteOptions = {}): CareerWriteTx {
-  const { work: progress, notice } = work(db, afterCommit, now, options)
+  const { work: progress, notice } = syllabusWork(db, afterCommit, now, options)
   const deletions = deletionTx(db)
   return {
     careerLocked: (careerId) => careerDataLocked(db, careerId),
@@ -231,7 +231,7 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
 const REQUIREMENT = Prisma.sql`requisitos_asignatura.requisito_asignatura_id::text as id`
 
 export function curriculumTx(db: Db, afterCommit: AfterCommit, now: number, options: WriteOptions = {}): CurriculumTx {
-  const { work: progress, notice } = work(db, afterCommit, now, options)
+  const { work: progress, notice } = syllabusWork(db, afterCommit, now, options)
   return {
     careerLocked: (careerId) => careerDataLocked(db, careerId),
     lockMalla: (careerId, mallaId) => lockMalla(db, careerId, mallaId),

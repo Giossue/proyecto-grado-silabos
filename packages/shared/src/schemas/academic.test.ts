@@ -21,21 +21,22 @@ describe("academic schemas", () => {
 
   it("validate a career with its unique code", async () => {
     const schema = careerSchema({ facultyExists: async () => true, codeAvailable: async () => false, updating: false })
-    expect(await schemaErrors(schema, { faculty_id: UUID, modality: "presencial", code: "ADM", nombre: "Administración" })).toEqual({
+    expect(await schemaErrors(schema, { faculty_id: UUID, code: "ADM", nombre: "Administración" })).toEqual({
       code: ["Ya existe una carrera con ese código."],
     })
   })
 
   it("store study modalities as technical values and show them with their labels", async () => {
-    const schema = careerSchema({ facultyExists: async () => true, codeAvailable: async () => true, updating: false })
-    const career = { faculty_id: UUID, code: "ADM", nombre: "Administración" }
+    const schema = mallaSchema({ codeAvailable: async () => true, updating: false })
+    const malla = { code: "SW-9", cycle_count: 8 }
+    expect(Object.keys(careerSchema({ updating: false }).shape)).not.toContain("modality")
     expect(STUDY_MODALITIES).toEqual(["presencial", "hibrida", "en_linea"])
     expect(STUDY_MODALITIES.map(studyModalityLabel)).toEqual(["Presencial", "Híbrida", "En línea"])
     expect(studyModalityLabel(null)).toBeNull()
-    expect(await schemaErrors(schema, { ...career, modality: "en_linea" })).toEqual({})
-    expect(Object.keys(await schemaErrors(schema, { ...career, modality: "En línea" }))).toEqual(["modality"])
+    expect(await schemaErrors(schema, { ...malla, modality: "en_linea" })).toEqual({})
+    expect(Object.keys(await schemaErrors(schema, { ...malla, modality: "En línea" }))).toEqual(["modality"])
     for (const modality of ["semipresencial", "a_distancia"]) {
-      expect(Object.keys(await schemaErrors(schema, { ...career, modality }))).toEqual(["modality"])
+      expect(Object.keys(await schemaErrors(schema, { ...malla, modality }))).toEqual(["modality"])
       expect(Object.keys(await schemaErrors(subjectSchema(), { modality }))).toContain("modality")
     }
   })
@@ -66,26 +67,27 @@ describe("academic schemas", () => {
     })
   })
 
-  it("validate a new malla: code unique in the career and cycles, without a state", async () => {
+  it("validate a new malla: code unique in the career, modality and cycles, without a state", async () => {
     const taken = mallaSchema({ codeAvailable: async () => false, updating: false })
-    expect(await schemaErrors(taken, { code: "SW-8", cycle_count: 0 })).toEqual({
+    expect(await schemaErrors(taken, { code: "SW-8", modality: "presencial", cycle_count: 0 })).toEqual({
       code: ["Ya existe una malla con ese código en esta carrera."],
       cycle_count: ["El campo cantidad de ciclos debe ser al menos 1."],
     })
     expect(await schemaErrors(taken, {})).toEqual({
       code: ["El campo código es obligatorio."],
+      modality: ["El campo modalidad es obligatorio."],
       cycle_count: ["El campo cantidad de ciclos es obligatorio."],
     })
     const free = mallaSchema({ codeAvailable: async () => true, updating: false })
-    expect(await schemaErrors(free, { code: "SW-8", cycle_count: 9 })).toEqual({})
+    expect(await schemaErrors(free, { code: "SW-8", modality: "hibrida", cycle_count: 9 })).toEqual({})
     expect(Object.keys(free.shape)).not.toContain("name")
     expect(Object.keys(free.shape)).not.toContain("state")
   })
 
   it("a malla code follows the career and subject code rules: at most CODE_MAX characters", async () => {
     const schema = mallaSchema({ codeAvailable: async () => true, updating: false })
-    expect(await schemaErrors(schema, { code: "X".repeat(CODE_MAX), cycle_count: 9 })).toEqual({})
-    expect(await schemaErrors(schema, { code: "X".repeat(CODE_MAX + 1), cycle_count: 9 })).toEqual(
+    expect(await schemaErrors(schema, { code: "X".repeat(CODE_MAX), modality: "presencial", cycle_count: 9 })).toEqual({})
+    expect(await schemaErrors(schema, { code: "X".repeat(CODE_MAX + 1), modality: "presencial", cycle_count: 9 })).toEqual(
       await schemaErrors(careerSchema({ updating: false }).pick({ code: true }), { code: "X".repeat(CODE_MAX + 1) }),
     )
   })
@@ -110,7 +112,7 @@ describe("academic schemas", () => {
   it("does not ask whether a badly formed code is already taken", async () => {
     let asked = 0
     const schema = mallaSchema({ codeAvailable: async () => { asked++; return false }, updating: false })
-    expect(await schemaErrors(schema, { code: "SW 8", cycle_count: 9 })).toEqual({ code: [CODE_FORMAT_MESSAGE] })
+    expect(await schemaErrors(schema, { code: "SW 8", modality: "presencial", cycle_count: 9 })).toEqual({ code: [CODE_FORMAT_MESSAGE] })
     expect(asked).toBe(0)
   })
 

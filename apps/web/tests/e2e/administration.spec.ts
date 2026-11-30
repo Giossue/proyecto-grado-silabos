@@ -75,7 +75,6 @@ test.describe.serial("administration: faculties and careers", () => {
     await page.getByRole("button", { name: "Crear carrera" }).click()
     const dialog = page.getByRole("dialog", { name: "Nueva carrera" })
     await chooseSelect(page, "catalog-faculty", `${faculty} Norte`)
-    await chooseSelect(page, "catalog-modality")
     await dialog.locator("#catalog-career-name").fill(career)
     await dialog.locator("#catalog-code").fill(`E2E-${suffix}`)
     await dialog.locator("#catalog-cycle-count").fill("2")
@@ -218,7 +217,6 @@ test.describe("administration: careers import", () => {
       Facultad: "Facultad de Ciencias Administrativas, Gestión Empresarial e Informática",
       Código: `IMP-${suffix}`,
       Nombre: `Carrera importada ${suffix}`,
-      Modalidad: "Presencial",
     })
     await dialog.locator("#import-spreadsheet-file").setInputFiles(filled)
     await dialog.getByRole("button").filter({ hasText: /Revisar|Validar|Vista previa/ }).first().click()

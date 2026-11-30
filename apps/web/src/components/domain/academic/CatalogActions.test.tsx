@@ -28,7 +28,6 @@ const base: Omit<ActionsProps, "editOpen" | "onEditOpenChange"> = {
   entity: "facultad",
   recordId: "r1",
   recordName: "Software",
-  modalityOptions: [],
   faculties: [],
   active: true,
   onChanged: changed,

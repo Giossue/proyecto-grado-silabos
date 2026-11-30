@@ -32,7 +32,6 @@ const options = {
   faculties: [{ id: "01a1c5ba-2222-7000-8000-999999999999", nombre: "Ciencias" }],
   careers: [],
   periods: [],
-  modalityOptions: [{ value: "presencial", label: "Presencial" }],
   shiftOptions: [],
   currentCurricula: [],
   activeSubjects: [],
@@ -43,7 +42,6 @@ const options = {
 
 const editBase = {
   faculties: [],
-  modalityOptions: [{ value: "presencial", label: "Presencial" }],
   showTrigger: false,
   open: true,
 }
@@ -178,7 +176,6 @@ const fillCareer = async (): Promise<void> => {
   fireEvent.change(document.body.querySelector("#catalog-career-name")!, { target: { value: "Software" } })
   fireEvent.change(document.body.querySelector("#catalog-code")!, { target: { value: "SW" } })
     chooseNative(0, "01a1c5ba-2222-7000-8000-999999999999")
-  chooseNative(1, "presencial")
   await flush()
 }
 
@@ -206,7 +203,7 @@ describe("salida del formulario de creación", () => {
 })
 
 describe("botón de crear y errores de campo", () => {
-  it("«Crear carrera» sigue deshabilitado mientras falte la facultad o la modalidad", async () => {
+  it("«Crear carrera» sigue deshabilitado mientras falte la facultad, sin pedir modalidad", async () => {
     const actor = userEvent.setup()
     renderWithProviders(<Harness entity="carrera" />)
     await flush()
@@ -219,11 +216,8 @@ describe("botón de crear y errores de campo", () => {
     await actor.click(screen.getByRole("combobox", { name: /Facultad/ }))
     await actor.click(await screen.findByRole("option", { name: "Ciencias" }))
     await flush()
-    expect(create().disabled).toBe(true)
-    await actor.click(screen.getByRole("combobox", { name: /Modalidad/ }))
-    await actor.click(await screen.findByRole("option", { name: "Presencial" }))
-    await flush()
     expect(create().disabled).toBe(false)
+    expect(screen.queryByRole("combobox", { name: /Modalidad/ })).toBeNull()
   })
 
   it("la carrera nueva no pide ciclos ni los envía: la malla se crea después", async () => {
@@ -246,7 +240,6 @@ describe("botón de crear y errores de campo", () => {
 
     const label = (id: string): string => document.body.querySelector(`label[for="${id}"]`)?.textContent ?? ""
     expect(label("catalog-faculty")).toContain("Facultad asociada")
-    expect(label("catalog-modality")).toContain("Modalidad de carrera")
     expect(label("catalog-career-name")).toContain("Nombre de carrera")
   })
 
@@ -299,8 +292,7 @@ describe("facultad nueva desde la carrera", () => {
     expect(screen.getByRole("combobox", { name: /Facultad/ }).textContent).toContain("Salud")
 
     fireEvent.change(document.body.querySelector("#catalog-code")!, { target: { value: "SW" } })
-        chooseNative(1, "presencial")
-    await flush()
+          await flush()
     fireEvent.submit(document.body.querySelector("#catalog-career-name")!.closest("form")!)
     await flush()
 

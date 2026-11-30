@@ -18,7 +18,7 @@ const FACULTY = "01a1c5ba-10b4-7129-925f-c28a9489323c"
 describe("governanceWriteTx career creation", () => {
   it("creates the career alone, without any malla: its coordination creates the first one", async () => {
     const { db, statements } = recordingDatabase()
-    await governanceWriteTx(db, () => undefined, 0).createCareer({ facultyId: FACULTY, modality: "presencial", code: "SW", name: "Software" })
+    await governanceWriteTx(db, () => undefined, 0).createCareer({ facultyId: FACULTY, code: "SW", name: "Software" })
     expect(statements).toHaveLength(1)
     expect(statements[0].text).toContain("insert into carreras")
     expect(statements[0].text).not.toContain("mallas")

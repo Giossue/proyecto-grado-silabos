@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { flush, renderWithProviders } from "@/test/render"
@@ -14,15 +13,14 @@ const catalogs = {
     { id: "f2", nombre: "Salud", activo: false, logo_url: null },
   ],
   careers: [
-    { id: "c1", faculty_id: "f1", modality: "presencial", modality_label: "Presencial", coordinator: null, code: "SW", name: "Software", cycle_count: 9, active: true },
+    { id: "c1", faculty_id: "f1", coordinator: null, code: "SW", name: "Software", cycle_count: 9, active: true },
   ],
   periods: [],
 } as AcademicStructureProps["catalogs"]
-const options = { modalityOptions: [{ value: "presencial", label: "Presencial" }] } as AcademicStructureProps["options"]
 
 type Catalogs = AcademicStructureProps["catalogs"]
 
-const renderTable = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} options={options} onChanged={vi.fn()} />)
+const renderTable = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} onChanged={vi.fn()} />)
 const cellsOf = (row: HTMLElement): HTMLTableCellElement[] => [...row.querySelectorAll("td")]
 // [career, faculty] of every body row
 const table = (): string[][] =>
@@ -38,10 +36,11 @@ describe("CatalogSection", () => {
     renderTable()
 
     expect(table()).toEqual([["Software", "Ciencias"], ["Sin carreras", "Salud"]])
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Modalidad", "Trabajo de la carrera"])
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Trabajo de la carrera"])
+    expect(screen.queryByRole("combobox", { name: "Modalidad" })).toBeNull()
     const alone = cellsOf(screen.getAllByRole("row")[2]!)
     expect(alone[1]!.textContent).toContain("Inactiva")
-    expect(alone[2]!.textContent).toBe("—")
+    expect(alone).toHaveLength(3)
     expect(document.body.textContent).not.toMatch(/campus/i)
   })
 
@@ -79,8 +78,7 @@ describe("CatalogSection", () => {
     expect(facultyField("f1")).toBeNull()
   })
 
-  it("busca por carrera o por facultad, y el filtro de modalidad deja solo carreras", async () => {
-    const actor = userEvent.setup()
+  it("busca por carrera o por facultad", async () => {
     renderTable()
     const search = screen.getByLabelText("Buscar carrera o facultad")
 
@@ -92,12 +90,6 @@ describe("CatalogSection", () => {
     await flush()
     expect(table()).toEqual([["Software", "Ciencias"]])
 
-    fireEvent.change(search, { target: { value: "" } })
-    await flush()
-    await actor.click(screen.getByRole("combobox", { name: "Modalidad" }))
-    await actor.click(screen.getByRole("option", { name: "Presencial" }))
-    await flush()
-    expect(table()).toEqual([["Software", "Ciencias"]])
   })
 
   it("ordena al pulsar los encabezados, marca aria-sort y deja al final las filas sin carrera al ordenar por carrera", () => {
@@ -121,7 +113,7 @@ describe("CatalogSection", () => {
 
   it("cada carrera activa ofrece un solo botón que abre su trabajo en la pestaña Malla", () => {
     const withInactive = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", active: false }] } as AcademicStructureProps["catalogs"]
-    renderWithProviders(<CatalogSection catalogs={withInactive} options={options} onChanged={vi.fn()} />)
+    renderWithProviders(<CatalogSection catalogs={withInactive} onChanged={vi.fn()} />)
 
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Abrir carrera Software"])
     expect(screen.getByRole("link", { name: "Abrir carrera Software" }).getAttribute("href")).toBe(`/admin/carreras/${catalogs.careers[0]!.code.toLowerCase()}/malla`)

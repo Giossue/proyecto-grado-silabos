@@ -94,7 +94,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
       step(
         "careers",
         "Registrar las carreras",
-        "Cada carrera registra su modalidad aprobada. Puede importarlas desde Excel.",
+        "Cada carrera pertenece a una facultad. Puede importarlas desde Excel.",
         careerCount > 0,
       ),
       step(

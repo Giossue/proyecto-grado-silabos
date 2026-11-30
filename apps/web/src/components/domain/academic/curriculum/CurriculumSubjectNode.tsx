@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import type { CurriculumBuilderProps, CurriculumBuilderSubject, FixedSubjectField } from "@/types/academic"
 
 export type SubjectNodeData = {
-  career: CurriculumBuilderProps["career"]
+  mallaModality: CurriculumBuilderProps["malla"]["modality"]
   curriculum: CurriculumBuilderProps["curriculum"]
   fixedFields: FixedSubjectField[]
   subject: CurriculumBuilderSubject
@@ -155,7 +155,7 @@ export function CurriculumSubjectNode({ data, dragging }: { data: SubjectNodeDat
         </div>
 
         <p className="border-t px-2 py-0.5 text-center text-curriculum-code tracking-wide text-muted-foreground uppercase">
-          {data.subject.modality_label ?? data.career.modality?.label ?? "Sin modalidad"}
+          {data.subject.modality_label ?? data.mallaModality.label}
           {data.subject.generates_syllabus === false ? " · Sin sílabo" : null}
         </p>
 

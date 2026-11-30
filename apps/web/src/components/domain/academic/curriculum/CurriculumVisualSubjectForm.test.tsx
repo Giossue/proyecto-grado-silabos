@@ -21,11 +21,11 @@ const HOUR_FIELDS = [["horas_ac", "ACD"], ["horas_pae", "APE"], ["horas_aa", "AA
 const MODALITIES = [{ value: "presencial", label: "Presencial" }, { value: "hibrida", label: "Híbrida" }, { value: "en_linea", label: "En línea" }]
 const FACE_TO_FACE = MODALITIES[0]!
 
-type Setup = { fields?: FixedSubjectField[]; modality?: { value: string; label: string } | null }
+type Setup = { fields?: FixedSubjectField[]; modality?: { value: string; label: string } }
 const renderForm = (value: CurriculumBuilderSubject | null, { fields = NO_FIELDS, modality = FACE_TO_FACE }: Setup = {}) =>
   renderWithProviders(
     <CurriculumVisualSubjectForm
-      career={{ id: "c1", name: "Software", modality }}
+      mallaModality={modality}
       modalityOptions={MODALITIES}
       curriculum={{ id: "malla-2" } as never}
       fixedFields={fields}
@@ -91,7 +91,7 @@ describe("CurriculumVisualSubjectForm", () => {
     await flush()
   }
 
-  it("la modalidad sale ya puesta con la de la carrera, sin «Igual que la carrera», y queda heredada", async () => {
+  it("la modalidad sale ya puesta con la de la malla, sin «Igual que la malla», y queda heredada", async () => {
     renderForm(null, { modality: FACE_TO_FACE })
     expect(modalitySelect().getAttribute("data-selected")).toBe("presencial")
     expect([...modalitySelect().querySelectorAll("[data-value]")].map((option) => option.textContent)).toEqual(["Presencial", "Híbrida", "En línea"])
@@ -108,20 +108,7 @@ describe("CurriculumVisualSubjectForm", () => {
     expect(document.querySelector('label[for="visual-subject-modality-8"]')!.textContent).toContain("(obligatorio)")
   })
 
-  it("si la carrera no tiene modalidad, pide elegirla antes de guardar", async () => {
-    renderForm(null, { modality: null })
-    await fillNew()
-    await submit()
-    expect(document.body.textContent).toContain("El campo modalidad es obligatorio")
-    expect(createCareerRecord).not.toHaveBeenCalled()
-
-    await chooseModality("hibrida")
-    expect(document.body.textContent).not.toContain("El campo modalidad es obligatorio")
-    await submit()
-    expect(createCareerRecord).toHaveBeenLastCalledWith("asignatura", expect.objectContaining({ modality: "hibrida" }))
-  })
-
-  it("otra modalidad se guarda y volver a la de la carrera la deja heredada", async () => {
+  it("otra modalidad se guarda y volver a la de la malla la deja heredada", async () => {
     renderForm({ ...subject(true), modality: "hibrida" }, { modality: FACE_TO_FACE })
     expect(modalitySelect().getAttribute("data-selected")).toBe("hibrida")
     await submit()
@@ -132,7 +119,7 @@ describe("CurriculumVisualSubjectForm", () => {
     expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "" }))
   })
 
-  it("una modalidad propia igual a la de la carrera se conserva al editar", async () => {
+  it("una modalidad propia igual a la de la malla se conserva al editar", async () => {
     renderForm({ ...subject(true), modality: "presencial" }, { modality: FACE_TO_FACE })
     await submit()
 

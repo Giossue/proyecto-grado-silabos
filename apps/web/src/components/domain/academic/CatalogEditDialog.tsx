@@ -26,7 +26,7 @@ import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schem
 import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
 
 type Option = { value: string; label: string }
-type EditForm = { nombre: string; code: string; faculty_id: string; modality: string; starts_on: string; ends_on: string }
+type EditForm = { nombre: string; code: string; faculty_id: string; starts_on: string; ends_on: string }
 
 type CatalogEditDialogProps = {
   entity: GovernanceCatalogEntity
@@ -34,10 +34,8 @@ type CatalogEditDialogProps = {
   recordName: string
   recordCode?: string | null
   facultyId?: string | null
-  modality?: string | null
   startsOn?: string | null
   endsOn?: string | null
-  modalityOptions: Option[]
   faculties: CatalogRecord[]
   lockReason?: string | null
   logoUrl?: string | null
@@ -52,7 +50,7 @@ type CatalogEditDialogProps = {
 
 const NO_ACTIONS: DialogAction[] = []
 const NO_LIBRARIES: string[] = []
-const FIELD_ERRORS = ["nombre", "code", "faculty_id", "modality", "starts_on", "ends_on", "logo", "catalog_libraries"]
+const FIELD_ERRORS = ["nombre", "code", "faculty_id", "starts_on", "ends_on", "logo", "catalog_libraries"]
 const ENTITY_LABELS: Record<GovernanceCatalogEntity, string> = { facultad: "facultad", carrera: "carrera", periodo: "periodo académico" }
 const editSchema = (entity: GovernanceCatalogEntity, values: EditForm) =>
   entity === "facultad" ? facultySchema({ updating: true }) : entity === "carrera" ? careerSchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
@@ -65,10 +63,8 @@ export function CatalogEditDialog({
   recordName,
   recordCode,
   facultyId,
-  modality,
   startsOn,
   endsOn,
-  modalityOptions,
   faculties,
   lockReason,
   logoUrl,
@@ -84,7 +80,6 @@ export function CatalogEditDialog({
     nombre: recordName,
     code: recordCode ?? "",
     faculty_id: facultyId ?? "",
-    modality: modality ?? "",
     starts_on: startsOn ?? "",
     ends_on: endsOn ?? "",
   })
@@ -345,7 +340,6 @@ export function CatalogEditDialog({
                   "Seleccione una facultad",
                   facultyOptions.map((faculty) => ({ value: faculty.id, label: faculty.activo ? faculty.nombre : `${faculty.nombre} (inactiva)` })),
                 )}
-                {selectField("modality", `edit-modality-${recordId}`, "Modalidad de carrera", "Seleccione la modalidad", modalityOptions)}
                 {nameField}
                 <Field data-invalid={Boolean(errors.code)}>
                   <FieldLabel htmlFor={`edit-code-${recordId}`} required>

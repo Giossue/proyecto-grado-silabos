@@ -45,8 +45,8 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
   return {
     async createCareer(data) {
       const id = uuid7()
-      await db.$executeRaw`insert into carreras (carrera_id, facultad_id, codigo_carrera, nombre_carrera, carrera_activa, modalidad_carrera)
-        values (${id}::uuid, ${data.facultyId}::uuid, ${data.code}, ${data.name}, true, ${data.modality})`
+      await db.$executeRaw`insert into carreras (carrera_id, facultad_id, codigo_carrera, nombre_carrera, carrera_activa)
+        values (${id}::uuid, ${data.facultyId}::uuid, ${data.code}, ${data.name}, true)`
       return id
     },
     async createFaculty(data) {
@@ -73,7 +73,7 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
       first(
         db,
         Prisma.sql`select carreras.carrera_id::text as id, carreras.facultad_id::text as "facultyId", carreras.codigo_carrera as code,
-            carreras.nombre_carrera as name, carreras.modalidad_carrera::text as modality
+            carreras.nombre_carrera as name
           from carreras where carreras.carrera_id = ${id}::uuid limit 1 for update`,
       ),
     async lockPeriod(id) {

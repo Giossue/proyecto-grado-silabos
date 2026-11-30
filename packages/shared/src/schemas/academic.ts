@@ -54,7 +54,6 @@ export function facultySchema({ updating }: { updating: boolean }) {
 export function careerSchema({ facultyExists, codeAvailable, updating }: { facultyExists?: Exists; codeAvailable?: Exists; updating: boolean }) {
   return z.object({
     faculty_id: requiredField("facultad", [is.uuid(), ...(facultyExists ? [is.existing(facultyExists)] : [])]),
-    modality: requiredField("modalidad", [is.string(), is.oneOf(STUDY_MODALITIES)]),
     code: requiredField("código", [is.string(), is.max(CODE_MAX), codeFormat(), ...(codeAvailable ? [is.unique(codeAvailable, "Ya existe una carrera con ese código.")] : [])]),
     nombre: requiredField("nombre", [is.string(), is.max(NAME_MAX)]),
     ...(updating ? { confirm_purge: purge() } : {}),
@@ -92,14 +91,16 @@ export const curriculumConfigurationSchema = z.object({ cycle_count: requiredFie
 export const MALLA_STATE_LABELS: Record<string, string> = { vigente: "Vigente", cerrada: "Cerrada" }
 export const MALLA_STATES = Object.keys(MALLA_STATE_LABELS)
 
-/** A career's curriculum (malla), identified by a code unique in the career (same rules as career and subject codes). Creating asks for its cycles and the malla starts vigente; editing changes code or state (cycles have their own schema). */
+/** A career's curriculum (malla), identified by a code unique in the career (same rules as career and subject codes). Creating asks for its cycles and modality and the malla starts vigente; editing changes code, modality or state (cycles have their own schema). */
 export function mallaSchema({ codeAvailable, updating }: { codeAvailable?: Exists; updating: boolean }) {
   const code = [is.string(), is.max(CODE_MAX), codeFormat(), ...(codeAvailable ? [is.unique(codeAvailable, "Ya existe una malla con ese código en esta carrera.")] : [])]
   const state = [is.string(), is.oneOf(MALLA_STATES)]
+  const modality = [is.string(), is.oneOf(STUDY_MODALITIES)]
   return z.object({
     code: updating ? sometimesField("código", code, { required: true }) : requiredField("código", code),
+    modality: updating ? sometimesField("modalidad", modality, { required: true }) : requiredField("modalidad", modality),
     ...(updating ? {} : { cycle_count: requiredField("cantidad de ciclos", [is.integer(), is.min(1), is.max(CYCLE_LIMIT)]) }),
-    ...(updating ? { state: sometimesField("estado", state, { required: true }) } : {}),
+    ...(updating ? { state: sometimesField("estado", state, { required: true }), confirm_purge: purge() } : {}),
   })
 }
 

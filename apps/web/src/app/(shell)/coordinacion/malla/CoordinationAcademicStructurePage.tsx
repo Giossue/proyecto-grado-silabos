@@ -360,7 +360,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
                   <MallaToolbar mallas={mallas} selected={selectedMalla} disabled={draft.saving} onSelect={(mallaId) => void switchMalla(mallaId)} onCreate={() => setCreateMallaOpen(true)} />
                 ) : null
               }
-              career={curriculum.career}
+              mallaModality={curriculum.malla.modality}
               modalityOptions={curriculum.modalityOptions}
               curriculum={curriculum.curriculum}
               fixedFields={curriculum.fixedFields}

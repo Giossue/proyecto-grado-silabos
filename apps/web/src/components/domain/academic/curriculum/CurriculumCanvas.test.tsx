@@ -131,7 +131,7 @@ const menuMove = async (id: string, action: "onMoveLeft" | "onMoveRight"): Promi
 }
 
 const baseProps = (overrides: Partial<HarnessProps> = {}): HarnessProps => ({
-  career: { id: "career", name: "Software", modality: null },
+  mallaModality: { value: "presencial", label: "Presencial" },
   curriculum: { id: "career", cycle_count: 2, editable: true, lock_reason: null },
   editing: true,
   fixedFields: [],

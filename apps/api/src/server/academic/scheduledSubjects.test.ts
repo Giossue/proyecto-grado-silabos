@@ -78,7 +78,7 @@ beforeEach(() => {
     assignments: [],
   }
   asRole("coordinador")
-  careers = new Map([[CAREER, { id: CAREER, name: "Software", modality: "presencial", cycleCount: 4 }]])
+  careers = new Map([[CAREER, { id: CAREER, name: "Software", cycleCount: 4 }]])
   lock = null
   profileBlock = null
   parallels = []
@@ -173,7 +173,7 @@ describe("GET /api/v1/admin/careers/{career}/academic/scheduled-subjects", () =>
   const read = (careerId: string) => scheduledSubjects(apiRequest(`/api/v1/admin/careers/${careerId}/academic/scheduled-subjects`, { cookie }), deps(), careerId)
 
   beforeEach(() => {
-    careers.set(OTHER, { id: OTHER, name: "Redes", modality: "presencial", cycleCount: 8 })
+    careers.set(OTHER, { id: OTHER, name: "Redes", cycleCount: 8 })
   })
 
   it("lists the requested career for the administrator", async () => {

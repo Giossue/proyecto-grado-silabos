@@ -39,7 +39,8 @@ import { formatNumericDisplay } from "@/lib/numberDisplay"
 import { cn } from "@/lib/utils"
 import type { CurriculumBuilderProps, CurriculumBuilderSubject } from "@/types/academic"
 
-type CurriculumCanvasProps = Pick<CurriculumBuilderProps, "curriculum" | "fixedFields" | "fixedFieldTotals" | "subjects" | "requirements" | "career"> & {
+type CurriculumCanvasProps = Pick<CurriculumBuilderProps, "curriculum" | "fixedFields" | "fixedFieldTotals" | "subjects" | "requirements"> & {
+  mallaModality: CurriculumBuilderProps["malla"]["modality"]
   editing: boolean
   fullScreen?: boolean
   organizationUnits: CurriculumBuilderProps["organizationUnitOptions"]
@@ -80,7 +81,7 @@ const withMeasures = (next: Node[], previous: Node[]): Node[] => {
 
 const sameList = (left: unknown[], right: unknown[]): boolean => left.length === right.length && left.every((value, index) => Object.is(value, right[index]))
 
-export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, subjects, requirements, career, editing, fullScreen = false, organizationUnits, modalityOptions, draft, onChanged, header, onBoardInset }: CurriculumCanvasProps) {
+export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, subjects, requirements, mallaModality, editing, fullScreen = false, organizationUnits, modalityOptions, draft, onChanged, header, onBoardInset }: CurriculumCanvasProps) {
   const scrollElement = useRef<HTMLDivElement>(null)
   const canvasElement = useRef<HTMLDivElement>(null)
   const fillHeight = useFillHeight(canvasElement, !fullScreen)
@@ -143,7 +144,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
   const summaryLabel = (fieldId: string, label: string): string => fixedFields.find((field) => field.id === fieldId)?.system_label ?? label
   const legendUnits = organizationUnits.map((option) => ({ unit: option.label, style: unitStyleFor(option.value) }))
   const summaryRows = [
-    { id: "modality", label: "Modalidad", value: career.modality?.label ?? "—" },
+    { id: "modality", label: "Modalidad", value: mallaModality.label },
     { id: "subjects", label: "N° asignaturas", value: String(subjects.length) },
     ...fixedFieldTotals.map((total) => ({ id: total.id, label: summaryLabel(total.id, total.label), value: formatNumericDisplay(total.value) })),
   ]
@@ -232,7 +233,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
 
   const buildNodes = (preview: DragPreview | null, saving = savingLayout): Node[] =>
     buildCurriculumNodes({
-      career,
+      mallaModality,
       curriculum,
       fixedFields,
       subjectsForCycle: (cycle) => previewSubjectsForCycle(cycle, preview),
@@ -419,7 +420,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
               </DialogHeader>
               <CurriculumVisualSubjectForm
                 key={`${editorSubject?.id ?? `new-${editorCycle}`}-${editorOpenings}`}
-                career={career}
+                mallaModality={mallaModality}
                 modalityOptions={modalityOptions}
                 curriculum={curriculum}
                 fixedFields={fixedFields}

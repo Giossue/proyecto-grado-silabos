@@ -36,9 +36,9 @@ vi.mock("@/components/domain/ProcessLockAlert", () => ({ ProcessLockAlert: ({ me
 const subject = (id: string, nombre: string, ciclo: number, extra: Record<string, unknown> = {}) => ({ id, codigo_asignatura: id.toUpperCase(), malla_code: "SW-9", malla_name: "Malla SW-9", nombre, ciclo, generates_syllabus: true, profile_complete: true, ...extra })
 const SW8 = { malla_code: "SW-8", malla_name: "Malla SW-8" }
 const MALLAS = [
-  { id: "malla-9", code: "SW-9", cycle_count: 3, state: "vigente" as const, subject_count: 4 },
-  { id: "malla-8", code: "SW-8", cycle_count: 5, state: "vigente" as const, subject_count: 2 },
-  { id: "malla-7", code: "SW-7", cycle_count: 4, state: "cerrada" as const, subject_count: 9 },
+  { id: "malla-9", code: "SW-9", modality: "presencial", cycle_count: 3, state: "vigente" as const, subject_count: 4 },
+  { id: "malla-8", code: "SW-8", modality: "presencial", cycle_count: 5, state: "vigente" as const, subject_count: 2 },
+  { id: "malla-7", code: "SW-7", modality: "presencial", cycle_count: 4, state: "cerrada" as const, subject_count: 9 },
 ]
 const TWO_MALLAS = [
   subject("m1", "Programación Básica", 1, { profile_complete: false }),
@@ -131,8 +131,8 @@ describe("Proyecto de carrera", () => {
     await mountPage()
     await openCycles()
 
-    expect(selector()!.textContent).toBe("Malla SW-9 · Vigente · 3 ciclos")
-    expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Vigente · 3 ciclos"])
+    expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
+    expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos"])
     expect([...document.querySelectorAll('[data-slot="card"]')].map((card) => card.textContent)).toEqual(["CálculoCompleta", "RedesCompleta"])
   })
 
@@ -292,7 +292,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     await mountPage()
 
     expect(getMallas).toHaveBeenCalledWith(null)
-    expect(selector()!.textContent).toBe("Malla SW-9 · Vigente · 3 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
     expect(cycleRows()).toEqual(["Ciclo 11/2", "Ciclo 21/1"])
     await openCycles()
     expect(cardNames()).toEqual(["Programación Básica", "Matemática Discreta", "Estructuras de Datos"])
@@ -302,9 +302,9 @@ describe("Proyecto de carrera, una malla a la vez", () => {
   it("el desplegable es el de la pantalla Malla, con las mallas abiertas y sin «Nueva malla»", async () => {
     await mountPage()
 
-    expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Vigente · 3 ciclos", "Malla SW-8 · Vigente · 5 ciclos"])
+    expect(await optionsOf("Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Malla SW-8 · Presencial · Vigente · 5 ciclos"])
     expect(selector()!.closest('[role="tabpanel"]')).toBeNull()
-    expect(selector()).toHaveClass("max-w-72", "max-sm:max-w-none")
+    expect(selector()).toHaveClass("max-w-96", "max-sm:max-w-none")
   })
 
   it("al cambiar de malla se quita la selección", async () => {
@@ -340,7 +340,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
 
     await mountPage()
 
-    expect(selector()!.textContent).toBe("Malla SW-8 · Vigente · 5 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-8 · Presencial · Vigente · 5 ciclos")
     expect(cycleRows()).toEqual(["Ciclo 31/1", "Ciclo 50/1"])
   })
 
@@ -351,21 +351,21 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     act(() => navigation.set("/coordinacion/proyecto-carrera"))
     await flush()
 
-    expect(selector()!.textContent).toBe("Malla SW-9 · Vigente · 3 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
   })
 
   it.each(["sw-8", "SW-8"])("la dirección con «malla=%s» abre esa malla", async (code) => {
     navigation.reset(`/coordinacion/proyecto-carrera?malla=${code}`)
     await mountPage()
 
-    expect(selector()!.textContent).toBe("Malla SW-8 · Vigente · 5 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-8 · Presencial · Vigente · 5 ciclos")
   })
 
   it.each(["sw-7", "no-existe"])("una dirección con «malla=%s», cerrada o inexistente, abre la vigente", async (code) => {
     navigation.reset(`/coordinacion/proyecto-carrera?malla=${code}`)
     await mountPage()
 
-    expect(selector()!.textContent).toBe("Malla SW-9 · Vigente · 3 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-9 · Presencial · Vigente · 3 ciclos")
     expect(cycleRows()).toEqual(["Ciclo 11/2", "Ciclo 21/1"])
   })
 
@@ -380,7 +380,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
 
     await pressTab("Materias")
     expect(navigation.replace).toHaveBeenLastCalledWith("/coordinacion/proyecto-carrera?malla=sw-8")
-    expect(selector()!.textContent).toBe("Malla SW-8 · Vigente · 5 ciclos")
+    expect(selector()!.textContent).toBe("Malla SW-8 · Presencial · Vigente · 5 ciclos")
   })
 
   it("una malla sin materias lo dice y deja elegir otra", async () => {
@@ -408,7 +408,7 @@ describe("Proyecto de carrera, una malla a la vez", () => {
     vi.mocked(getMallas).mockImplementation(() => new Promise(() => undefined))
     await mountPage()
 
-    expect(document.querySelector('[data-skeleton="malla-selector"]')).toHaveClass("max-w-72", "max-sm:max-w-none")
+    expect(document.querySelector('[data-skeleton="malla-selector"]')).toHaveClass("max-w-96", "max-sm:max-w-none")
     expect(document.querySelectorAll('[data-skeleton="accordion-row"]')).toHaveLength(3)
     expect(cycleRows()).toEqual([])
     expect(selector()).toBeNull()

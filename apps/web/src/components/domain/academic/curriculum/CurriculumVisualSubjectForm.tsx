@@ -19,7 +19,7 @@ import { requiredField } from "@silabos/shared/schemas/fields"
 import type { CurriculumBuilderProps, CurriculumBuilderSubject, FixedSubjectField } from "@/types/academic"
 
 type CurriculumVisualSubjectFormProps = {
-  career: CurriculumBuilderProps["career"]
+  mallaModality: CurriculumBuilderProps["malla"]["modality"]
   modalityOptions: CurriculumBuilderProps["modalityOptions"]
   curriculum: CurriculumBuilderProps["curriculum"]
   fixedFields: FixedSubjectField[]
@@ -31,7 +31,7 @@ type CurriculumVisualSubjectFormProps = {
   onSaved: (message?: string) => void
 }
 
-// The select always asks for a modality; the API takes it empty when the subject inherits the career's.
+// The select always asks for a modality; the API takes it empty when the subject inherits the malla's.
 const schema = subjectSchema().pick({ code: true, nombre: true, organization_unit: true }).extend({ modality: requiredField("modalidad") })
 
 const errorKey = (field: FixedSubjectField): string => field.system_key
@@ -39,20 +39,20 @@ const errorKey = (field: FixedSubjectField): string => field.system_key
 // The total hours are not asked for: the API adds them up and the malla shows them.
 const asked = (field: FixedSubjectField): boolean => field.system_key !== "horas_totales"
 
-export function CurriculumVisualSubjectForm({ career, modalityOptions, curriculum, fixedFields, subject, cycle, position, organizationUnits, onCancel, onSaved }: CurriculumVisualSubjectFormProps) {
+export function CurriculumVisualSubjectForm({ mallaModality, modalityOptions, curriculum, fixedFields, subject, cycle, position, organizationUnits, onCancel, onSaved }: CurriculumVisualSubjectFormProps) {
   const ownModality = subject?.modality ?? null
-  const careerModality = career.modality?.value ?? ""
+  const inheritedModality = mallaModality.value
   const [generatesSyllabus, setGeneratesSyllabus] = useState(subject?.generates_syllabus ?? true)
   const form = useSchemaForm(schema, {
-    defaultValues: { code: subject?.code ?? "", nombre: subject?.name ?? "", organization_unit: subject?.organization_unit ?? "", modality: ownModality ?? careerModality },
+    defaultValues: { code: subject?.code ?? "", nombre: subject?.name ?? "", organization_unit: subject?.organization_unit ?? "", modality: ownModality ?? inheritedModality },
   })
   const { isSubmitting: processing } = form.formState
   const errorLists = errorMap(form.formState.errors)
   const errors: Record<string, string | undefined> = Object.fromEntries(Object.entries(errorLists).map(([key, list]) => [key === "root.server" ? "record" : key, list[0]]))
   const organizationUnit = String(form.watch("organization_unit") ?? "")
   const modality = String(form.watch("modality") ?? "")
-  // Choosing the career's modality is saved as inherited, so the subject keeps following it; one already stored on the subject stays.
-  const savedModality = modality === careerModality && modality !== ownModality ? "" : modality
+  // Choosing the malla's modality is saved as inherited, so the subject keeps following it; one already stored on the subject stays.
+  const savedModality = modality === inheritedModality && modality !== ownModality ? "" : modality
   const { updateValue, valueFor } = useCurriculumSubjectFieldValues(subject, fixedFields)
   const askedFields = fixedFields.filter(asked)
   const idPart = subject?.id ?? cycle
