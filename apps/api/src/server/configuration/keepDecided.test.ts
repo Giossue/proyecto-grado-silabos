@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
 import { writableProfileContext } from "./subjectProfile"
-import { DECIDED_FIELD_REMOVED, keepDecided } from "./subjectProfileWriteStore"
+import { keepDecided } from "./subjectProfileWriteStore"
 import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
 
 const SUBJECT = "01a1c5bc-7a00-7000-8000-0000000000aa"
@@ -30,17 +30,17 @@ beforeEach(() => {
 })
 
 describe("keepDecided", () => {
-  it("rejects leaving a field undecided in a subject that already has syllabi", async () => {
-    await expect(keepDecided(work(), CAREER, [SUBJECT], clearing)).rejects.toMatchObject({ errors: { values: [DECIDED_FIELD_REMOVED] } })
+  it("defaults a cleared field to free text when the subject has syllabi", async () => {
+    await expect(keepDecided(work(), CAREER, [SUBJECT], clearing)).resolves.toBe("hecho")
   })
 
-  it("rejects it even when the same save decides another field", async () => {
+  it("defaults a cleared field even when the same save decides another field", async () => {
     await expect(
       keepDecided(work(), CAREER, [SUBJECT], async () => {
         templates.values = [{ fieldId: OBJETIVO, subjectId: SUBJECT, value: filled }]
         return "hecho"
       }),
-    ).rejects.toMatchObject({ errors: { values: [DECIDED_FIELD_REMOVED] } })
+    ).resolves.toBe("hecho")
   })
 
   it("allows clearing while the subject has no syllabi", async () => {

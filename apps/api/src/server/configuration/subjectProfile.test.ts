@@ -64,13 +64,15 @@ beforeEach(() => {
 })
 
 describe("GET academic/asignaturas/{asignatura}/ficha", () => {
-  it("lists every career field with a space to write, without values, for the coordinator of the career", async () => {
+  it("lists career fields with free text by default for the coordinator", async () => {
     asRole("coordinador", CAREER)
 
     const response = await read(await get())
 
     expect(response.status).toBe(200)
-    expect(JSON.parse(response.text)).toEqual(JSON.parse(expectedBody("{}", false)))
+    const body = JSON.parse(response.text)
+    expect(body.fields).toEqual(JSON.parse(expectedBody("{}", false)).fields)
+    expect(body.values[fieldId(goldenFields.findIndex((field) => field.key === "descripcion"))]).toMatchObject({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto" } }] }] })
   })
 
   it("the administrator sees the profile of any career with the stored values following the template", async () => {
@@ -90,17 +92,20 @@ describe("GET academic/asignaturas/{asignatura}/ficha", () => {
     const values = `{"${fieldId(respuestas)}":${ok(goldenFields[respuestas].expected.follow)},"${fieldId(descripcion)}":${ok(goldenFields[descripcion].expected.follow)}}`
     expect(response.status).toBe(200)
     // The other career fields are still empty, so the project is not complete.
-    expect(JSON.parse(response.text)).toEqual(JSON.parse(expectedBody(values, false)))
+    const body = JSON.parse(response.text)
+    expect(body.fields).toEqual(JSON.parse(expectedBody(values, false)).fields)
+    expect(body.values).toMatchObject(JSON.parse(values))
   })
 
-  it("a stored value that is not a document is listed as null", async () => {
+  it("a stored value that is not a document uses free text", async () => {
     asRole("coordinador", CAREER)
     const descripcion = goldenFields.findIndex((field) => field.key === "descripcion")
     templates.values = [{ fieldId: fieldId(descripcion), subjectId: SUBJECT, value: "texto suelto" }]
 
     const response = await read(await get())
 
-    expect(JSON.parse(response.text)).toEqual(JSON.parse(expectedBody(`{"${fieldId(descripcion)}":null}`, false)))
+    const body = JSON.parse(response.text)
+    expect(body.values[fieldId(descripcion)]).toMatchObject({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto" } }] }] })
   })
 
   it("another career, a teacher and an inactive career get abort(403) with an empty message", async () => {

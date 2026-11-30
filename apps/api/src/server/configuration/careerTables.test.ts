@@ -58,10 +58,10 @@ describe("«El docente llena esta tabla»", () => {
     expect(teacherFills((await profileValues(contextFor(stored), "m")).get("f"))).toBe(true)
   })
 
-  it("sin la marca y vacía sigue «Sin definir», también con filas vacías añadidas", () => {
-    expect(fieldPending(list, null, definition)).toBe(true)
+  it("sin la marca, la tabla vacía también se asigna al docente por defecto", () => {
+    expect(fieldPending(list, null, definition)).toBe(false)
     const saved = save(list, grid(row("", ""), row("", "")))
-    expect(fieldPending(list, saved, definition)).toBe(true)
+    expect(fieldPending(list, saved, definition)).toBe(false)
     expect(rowsOf(saved)).toHaveLength(2)
   })
 
