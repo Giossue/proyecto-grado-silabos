@@ -124,7 +124,6 @@ export default function LibraryReviewsPage() {
   return (
     <PageFrame
       title={title}
-      description="Bibliografía de los sílabos enviados"
       size="wide"
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-28"] : []}

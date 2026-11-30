@@ -178,7 +178,6 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={`${review.career} · ${review.teachers.join(", ")}`}
-        hideIcon
         size="narrow"
         eyebrow={backLink}
         titleBadge={
@@ -330,7 +329,7 @@ export default function LibraryReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-44", "w-40"]} hideIcon size="narrow" eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-44", "w-40"]} size="narrow" eyebrow={backLink}>
         <LoadingSkeleton variant="review" reviewStage="library" />
       </PageFrame>
     )

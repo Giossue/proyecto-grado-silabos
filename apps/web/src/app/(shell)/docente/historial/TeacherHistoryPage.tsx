@@ -53,7 +53,6 @@ export default function TeacherHistoryPage() {
   return (
     <PageFrame
       title="Historial"
-      description="Sílabos de períodos anteriores de esta carrera"
       size="wide"
       loading={loading}
       eyebrow={

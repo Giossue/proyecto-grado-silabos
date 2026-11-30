@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Bell, Server, Settings, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
+import { ArrowLeft, Bell, Server, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import type { ReactNode } from "react"
@@ -35,9 +35,7 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
   return (
     <PageFrame
       title="Configuración"
-      description="Administre su perfil y seguridad"
       size="wide"
-      icon={Settings}
       headerWidth={CONTENT_WIDTH}
       loading={loading}
       eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}

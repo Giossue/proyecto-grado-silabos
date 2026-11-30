@@ -77,8 +77,6 @@ export function SubjectProfilePending({ adminCareer, error, onRetry }: { adminCa
   return (
     <PageFrame
       title={PAGE_TITLE}
-      description=""
-      withoutDescription
       size="full"
       className={FRAME_CLASS}
       loading={!error}
@@ -248,8 +246,6 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
   return (
     <PageFrame
       title={data?.subjectName ? `Proyecto de carrera de ${data.subjectName}` : PAGE_TITLE}
-      description=""
-      withoutDescription
       size="full"
       className={FRAME_CLASS}
       loading={loading && !loadError}

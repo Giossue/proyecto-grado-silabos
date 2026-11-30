@@ -132,7 +132,6 @@ export default function CoordinationReviewsPage() {
   return (
     <PageFrame
       title="Revisión"
-      description="Lo que envían los docentes de su carrera y el avance de cada sílabo"
       size="wide"
       loading={!data && !error}
       actionsSkeleton={loading && !data ? ["w-48"] : []}

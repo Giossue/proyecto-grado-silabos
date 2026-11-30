@@ -385,11 +385,6 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
     expect(titleInset()).toBe("230px")
   })
 
-  it("la descripción nombra la carrera", async () => {
-    await mountPage()
-    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Malla curricular de Software")
-  })
-
   it.each([
     ["sin mallas usa el mismo ancho centrado que las demás pestañas", [], true],
     ["con una malla dibujada usa todo el ancho", null, false],
@@ -423,13 +418,6 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
   it("la pantalla de Administración que busca la carrera también carga centrada", () => {
     renderWithProviders(<AdminCareerStructurePending mode="curriculum" careerCode="sw" error={null} onRetry={() => undefined} />)
     expect(centeredFrame()).toBe(true)
-  })
-
-  it("la descripción nombra la carrera aunque todavía no tenga mallas", async () => {
-    vi.mocked(getMallas).mockResolvedValue([])
-    vi.mocked(getScheduledSubjects).mockResolvedValue({ career: { id: "career-1", name: "Software" } } as never)
-    await mountPage()
-    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Malla curricular de Software")
   })
 
   it("el selector de malla no lleva etiqueta visible y conserva su nombre accesible", async () => {

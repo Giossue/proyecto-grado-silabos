@@ -102,7 +102,6 @@ export default function TeacherSyllabiPage() {
   return (
     <PageFrame
       title={period ? `Sílabos - Período ${period}` : "Mis sílabos"}
-      description="Los sílabos de las materias que usted dicta"
       size="wide"
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-28"] : []}

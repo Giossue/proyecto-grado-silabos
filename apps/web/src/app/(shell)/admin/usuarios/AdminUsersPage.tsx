@@ -161,7 +161,6 @@ export default function AdminUsersPage() {
   return (
     <PageFrame
       title="Usuarios y roles"
-      description="Cuentas de coordinación, docencia y biblioteca"
       size="wide"
       loading={!result && !error}
       actionsSkeleton={loading && !result ? ["w-44", "w-32"] : []}

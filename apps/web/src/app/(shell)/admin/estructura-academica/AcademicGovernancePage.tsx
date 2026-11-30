@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -51,8 +51,6 @@ export default function AcademicGovernancePage() {
     <>
       <PageFrame
         title="Facultades y carreras"
-        description="Las carreras y a qué facultad pertenece cada una"
-        icon={Building2}
         size="wide"
         loading={!data && !error}
         actionsSkeleton={loading && !data ? ["w-44", "w-34"] : []}

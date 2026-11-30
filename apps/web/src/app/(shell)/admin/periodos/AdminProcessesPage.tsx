@@ -107,7 +107,6 @@ export default function AdminProcessesPage() {
   return (
     <PageFrame
       title="Periodos académicos"
-      description="Periodos lectivos y sus fechas de clases y de elaboración de sílabos"
       size="wide"
       loading={!loaded && !error}
       actionsSkeleton={loading && !loaded ? ["w-44"] : []}

@@ -46,7 +46,6 @@ const completeCount = (list: Subject[]): number => list.filter((subject) => subj
 const cycleSelectionLabel = (cycle: string): string => (cycle === "Sin ciclo" ? "Seleccionar las materias sin ciclo" : `Seleccionar las materias del ciclo ${cycle}`)
 
 const PAGE_TITLE = "Proyecto de carrera por materia"
-const SUBJECTS_DESCRIPTION = "Contenido de cada materia que se copia en sus sílabos"
 const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
 
 function TabsSkeleton() {
@@ -72,7 +71,7 @@ const subjectsSkeleton = (
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} description={SUBJECTS_DESCRIPTION} size="wide" loading={!error} actionsSkeleton={[]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={[]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="project" />
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
@@ -185,7 +184,6 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
     <PageFrame
       title={title}
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
-      description={documents ? "Material de la carrera que sus docentes pueden consultar" : SUBJECTS_DESCRIPTION}
       size="wide"
       loading={!data && !loadError}
       actionsSkeleton={!data && !loadError && documents ? ["w-40"] : []}

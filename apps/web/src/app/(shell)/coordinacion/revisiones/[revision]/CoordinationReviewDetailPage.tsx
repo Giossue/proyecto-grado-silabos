@@ -217,7 +217,6 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           headerWidth={sheetWidth}
-          hideIcon
           title={data.syllabus.subject}
           description={`${data.syllabus.period} · ${data.syllabus.teachers.join(", ")}`}
           eyebrow={backLink}
@@ -403,7 +402,7 @@ export default function CoordinationReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} headerClass="syllabus-editor-header" headerWidth={DEFAULT_SHEET_WIDTH} hideIcon eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} headerClass="syllabus-editor-header" headerWidth={DEFAULT_SHEET_WIDTH} eyebrow={backLink}>
         <LoadingSkeleton variant="preview" />
       </PageFrame>
     )

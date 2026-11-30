@@ -94,16 +94,16 @@ describe("Configuración: carga", () => {
   })
   afterEach(() => sessionState.clear())
 
-  it("mientras carga, el ícono, el título y el subtítulo también son esqueleto", () => {
+  it("mientras carga, solo el título es esqueleto: no hay icono ni subtítulo", () => {
     const view = renderWithProviders(<SettingsLayout loading><p>Contenido</p></SettingsLayout>)
 
-    expect(document.querySelector('[data-skeleton="page-icon"]')).not.toBeNull()
+    expect(document.querySelector('[data-skeleton="page-icon"]')).toBeNull()
     expect(document.querySelector('[data-skeleton="page-title"]')).not.toBeNull()
-    expect(document.querySelector('[data-skeleton="page-description"]')).not.toBeNull()
+    expect(document.querySelector('[data-skeleton="page-description"]')).toBeNull()
     expect(document.body.textContent).not.toContain("Administre su perfil")
 
     view.rerender(<SettingsLayout loading={false}><p>Contenido</p></SettingsLayout>)
     expect(document.querySelector('[data-skeleton="page-title"]')).toBeNull()
-    expect(document.body.textContent).toContain("Administre su perfil y seguridad")
+    expect(document.body.textContent).not.toContain("Administre su perfil y seguridad")
   })
 })
