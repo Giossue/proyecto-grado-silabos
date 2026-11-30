@@ -1,6 +1,6 @@
 "use client"
 
-import { BookOpen, ChevronDown, FileText, Plus } from "lucide-react"
+import { BookOpen, FileText, Plus } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -22,7 +22,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
@@ -42,6 +41,7 @@ const statusOf = (subject: Subject): string =>
 const cycleLabel = (subject: Subject): string => (subject.ciclo ? String(subject.ciclo) : "Sin ciclo")
 const compareCycles = (left: string, right: string): number => left.localeCompare(right, "es", { numeric: true })
 const completeCount = (list: Subject[]): number => list.filter((subject) => subject.profile_complete).length
+const cycleTitle = (cycle: string): string => (cycle === "Sin ciclo" ? cycle : `Ciclo ${cycle}`)
 const cycleSelectionLabel = (cycle: string): string => (cycle === "Sin ciclo" ? "Seleccionar las materias sin ciclo" : `Seleccionar las materias del ciclo ${cycle}`)
 
 const PAGE_TITLE = "Proyecto de carrera por materia"
@@ -63,7 +63,7 @@ function TabsSkeleton() {
 const subjectsSkeleton = (
   <div className="flex min-w-0 flex-col gap-4">
     <MallaSelectorSkeleton />
-    <LoadingSkeleton variant="accordion" rows={3} selectable />
+    <LoadingSkeleton variant="cycle-list" rows={2} selectable />
   </div>
 )
 
@@ -218,46 +218,43 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
             <LoadErrorState message={subjectsError} onRetry={() => void load()} />
           ) : subjectsReady ? (
             <div className="flex flex-col gap-4">
-              <div data-tour="career-subjects" className="flex flex-col gap-2">
+              <div data-tour="career-subjects" className="flex flex-col gap-6">
                 {!groups.length ? (
                   <EmptyState title={malla ? "La malla todavía no tiene materias" : "La carrera no tiene mallas vigentes"} />
                 ) : null}
                 {groups.map((group, position) => (
-                  <Collapsible key={`${malla?.id}-${group.cycle}`} className="group/cycle rounded-md bg-card ring-1 ring-surface-ring">
-                    <div {...(selectable && position === 0 ? { "data-tour": "career-select" } : {})} className="flex items-center">
-                    {selectable ? <Checkbox className="ml-4" aria-label={cycleSelectionLabel(group.cycle)} checked={selectionOf(group.list)} onCheckedChange={(value) => select(group.list, value === true)} /> : null}
-                    <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 px-4 py-3 text-left font-semibold">
-                      <span className="flex-1">{group.cycle === "Sin ciclo" ? group.cycle : `Ciclo ${group.cycle}`}</span>
-                      <Badge variant={completeCount(group.list) === group.list.length ? "success" : "warning"} aria-label={`${completeCount(group.list)} de ${group.list.length} asignaturas completas`}>
-                        {completeCount(group.list)}/{group.list.length}
-                      </Badge>
-                      <ChevronDown className="size-4 transition-transform group-data-[state=open]/cycle:rotate-180" aria-hidden="true" />
-                    </CollapsibleTrigger>
+                  <section key={`${malla?.id}-${group.cycle}`} className="flex flex-col gap-3">
+                    <div {...(selectable && position === 0 ? { "data-tour": "career-select" } : {})} className="flex w-fit items-center gap-3">
+                      {selectable ? <Checkbox aria-label={cycleSelectionLabel(group.cycle)} checked={selectionOf(group.list)} onCheckedChange={(value) => select(group.list, value === true)} /> : null}
+                      <div data-slot="cycle-label" className="flex items-center gap-2">
+                        <h2 className="font-semibold">{cycleTitle(group.cycle)}</h2>
+                        <Badge variant={completeCount(group.list) === group.list.length ? "success" : "warning"} aria-label={`${completeCount(group.list)} de ${group.list.length} asignaturas completas`}>
+                          {completeCount(group.list)}/{group.list.length}
+                        </Badge>
+                      </div>
                     </div>
-                    <CollapsibleContent className="border-t bg-muted/60 p-3">
-                      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={group.cycle === "Sin ciclo" ? "Materias sin ciclo" : `Materias del ciclo ${group.cycle}`}>
-                        {group.list.map((subject) => (
-                          <li key={subject.id}>
-                            <Card className={cn("relative h-full cursor-pointer transition-colors hover:bg-accent/40 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50", selectable && marked.has(subject.id) && "bg-accent/40 ring-2 ring-primary")}>
-                              {selectable ? (
-                                <Checkbox className="absolute top-4 right-4 z-10 bg-card" aria-label={`Seleccionar ${subject.nombre}`} checked={marked.has(subject.id)} onCheckedChange={(value) => select([subject], value === true)} />
-                              ) : null}
-                              <CardHeader className={cn(selectable && "pr-12")}>
-                                <CardTitle>
-                                  <Link href={subjectHref(subject)} className={cn(rowLinkClass, "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-0")}>
-                                    {subject.nombre}
-                                  </Link>
-                                </CardTitle>
-                              </CardHeader>
-                              <CardContent className="flex flex-wrap items-center gap-2">
-                                <StatusBadge label={statusOf(subject)} tone={subject.profile_complete ? "success" : "warning"} />
-                              </CardContent>
-                            </Card>
-                          </li>
-                        ))}
-                      </ul>
-                    </CollapsibleContent>
-                  </Collapsible>
+                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={group.cycle === "Sin ciclo" ? "Materias sin ciclo" : `Materias del ciclo ${group.cycle}`}>
+                      {group.list.map((subject) => (
+                        <li key={subject.id}>
+                          <Card className={cn("relative h-full cursor-pointer transition-colors hover:bg-accent/40 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50", selectable && marked.has(subject.id) && "bg-accent/40 ring-2 ring-primary")}>
+                            {selectable ? (
+                              <Checkbox className="absolute top-4 right-4 z-10 bg-card" aria-label={`Seleccionar ${subject.nombre}`} checked={marked.has(subject.id)} onCheckedChange={(value) => select([subject], value === true)} />
+                            ) : null}
+                            <CardHeader className={cn(selectable && "pr-12")}>
+                              <CardTitle>
+                                <Link href={subjectHref(subject)} className={cn(rowLinkClass, "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-0")}>
+                                  {subject.nombre}
+                                </Link>
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-wrap items-center gap-2">
+                              <StatusBadge label={statusOf(subject)} tone={subject.profile_complete ? "success" : "warning"} />
+                            </CardContent>
+                          </Card>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
               </div>
               {selectable && selected.length ? <SubjectSelectionBar count={selected.length} onFill={openFill} onClear={() => setMarked(new Set())} /> : null}
