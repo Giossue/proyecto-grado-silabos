@@ -15,7 +15,7 @@ const CAREER = "c0000000-0000-4000-8000-000000000001"
 const SYLLABUS = "50000000-0000-4000-8000-000000000001"
 const REVISION = "70000000-0000-4000-8000-000000000001"
 const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
-const PAUSED = "El proceso de sílabos de la carrera está en pausa: las revisiones se retoman cuando se reanude."
+const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const FRESH = "50000000-0000-4000-8000-0000000000ff"
 const JUSTIFICATION = "Se requiere precisión académica antes de aprobar la revisión."
@@ -200,15 +200,11 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     expect(notices.notifications).toEqual([])
   })
 
-  it("answers 403 with the block while the career is paused or the convocation is closed, before validating", async () => {
-    syllabus = { ...syllabus, convocationState: "pausado" }
+  it("answers 403 with the block while Administración keeps the process paused or the convocation is closed, before validating", async () => {
+    syllabus = { ...syllabus, processState: "pausado" }
     expect(await post({ justification: "x" })).toMatchObject({ status: 403, text: JSON.stringify({ message: PAUSED }) })
     syllabus = { ...syllabus, convocationState: "cerrado" }
     expect((await post({ justification: JUSTIFICATION })).text).toBe(JSON.stringify({ message: CLOSED }))
-    syllabus = { ...syllabus, convocationState: "abierto", processState: "pausado" }
-    expect((await post({ justification: JUSTIFICATION })).json).toEqual({
-      message: "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude.",
-    })
     expect(log).toEqual([])
   })
 
@@ -293,7 +289,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
   })
 
   it("answers 403 with the block while paused or closed, before validating", async () => {
-    syllabus = { ...syllabus, convocationState: "pausado" }
+    syllabus = { ...syllabus, processState: "pausado" }
     expect((await reset({})).text).toBe(JSON.stringify({ message: PAUSED }))
     syllabus = { ...syllabus, convocationState: "cerrado" }
     expect((await reset({})).text).toBe(JSON.stringify({ message: CLOSED }))

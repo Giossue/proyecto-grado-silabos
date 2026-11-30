@@ -10,7 +10,7 @@ import { validateSchema } from "../http/schemaValidation"
 import { requestBoolean, type WorkScope } from "../syllabus/inProgressWorkHelpers"
 import { Missing, Rejected, settle } from "../syllabus/reviewDecisions"
 import { phpIntCast } from "./governanceWrites"
-import { CONVOCATION_LOCK_REASON } from "./structure"
+import { CAREER_PAUSE_LOCK_REASON } from "./structure"
 import { unmatchedRoute, routeAllows } from "../http/router"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 
@@ -56,6 +56,7 @@ export interface CareerWriteTx {
   restartForParallel(parallelId: string): Promise<void>
   lockCurrentConvocation(careerId: string): Promise<CareerConvocation | null>
   generateParallelSyllabus(convocationId: string, parallelId: string): Promise<void>
+  generateSubjectSyllabi(convocationId: string, subjectId: string): Promise<void>
   activeTeacherAssignment(parallelId: string): Promise<string | null>
   lockTeacherAssignment(assignmentId: string, careerId: string): Promise<string | null>
   deleteTeacherAssignment(assignmentId: string): Promise<void>
@@ -273,7 +274,7 @@ export async function createCareerRecord(request: Request, entity: string, deps:
 /** Inserts a subject in the malla `input.malla_id` of the context career (already validated to belong to it). */
 export async function insertCareerSubject(tx: CareerWriteTx, context: CareerContext, input: PhpArray): Promise<string> {
   const careerId = context.careerId
-  if (await tx.careerLocked(careerId)) throw invalid("process", CONVOCATION_LOCK_REASON)
+  if (await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
   const malla = await tx.lockMalla(careerId, String(input.malla_id))
   if (malla === null) throw new Missing(MODELS.career)
   if (phpIntCast(input.cycle) > malla.cycleCount) throw invalid("cycle", "El ciclo excede la configuración de esta malla.")
@@ -310,8 +311,9 @@ export async function updateCareerRecord(request: Request, entity: string, recor
   const attributes = subjectAttributes(input)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
-      if (await tx.careerLocked(careerId)) throw invalid("process", CONVOCATION_LOCK_REASON)
+      if (await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
       const toggles = "generates_syllabus" in input && (await tx.subjectGeneratesSyllabus(recordId)) !== requestBoolean(input.generates_syllabus)
+      const reactivatedIn = toggles && requestBoolean(input.generates_syllabus) ? openConvocation(await tx.lockCurrentConvocation(careerId)) : null
       const change = async () => {
         const subject = await tx.lockSubject(recordId, careerId)
         if (subject === null) throw new Missing(MODELS.subject)
@@ -325,6 +327,7 @@ export async function updateCareerRecord(request: Request, entity: string, recor
       }
       if (toggles) await tx.guard(confirmed, careerId, () => tx.replace(confirmed, change, { careerIds: careerId, subjectId: recordId }), null)
       else await tx.keepContent(confirmed, careerId, change)
+      if (reactivatedIn !== null) await tx.generateSubjectSyllabi(reactivatedIn, recordId)
     })
     return apiJson({ message: "Registro académico actualizado." })
   })

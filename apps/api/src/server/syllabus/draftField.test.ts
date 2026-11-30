@@ -314,13 +314,11 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
     expect((await patch({ version_bloqueo: 3, value: doc("x") })).json?.errors).toEqual({ syllabus: ["El expediente no está en estado editable."] })
   })
 
-  it("forbids a coordinator, a paused convocation, an expired deadline and a sent syllabus", async () => {
+  it("forbids a coordinator, a paused process, an expired deadline and a sent syllabus", async () => {
     world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
     expect((await patch({ version_bloqueo: 3, value: "PV-16 no autorizado" })).text).toBe(FORBIDDEN)
     world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
-    facts = { ...(facts as DraftSyllabus), convocationState: "pausado" }
-    expect((await patch({ version_bloqueo: 3, value: doc("x") })).status).toBe(403)
-    facts = { ...(facts as DraftSyllabus), convocationState: "abierto", processState: "pausado" }
+    facts = { ...(facts as DraftSyllabus), processState: "pausado" }
     expect((await patch({ version_bloqueo: 3, value: doc("x") })).status).toBe(403)
     facts = { ...(facts as DraftSyllabus), processState: "abierto" }
     today = "2027-01-21"

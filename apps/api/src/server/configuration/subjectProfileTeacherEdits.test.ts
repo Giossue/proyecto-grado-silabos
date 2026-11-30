@@ -115,7 +115,7 @@ beforeEach(() => {
     [SECOND, CAREER],
     [FOREIGN, OTHER_CAREER],
   ])
-  period = { processState: "abierto", convocationState: "pausado" }
+  period = { processState: "abierto", convocationState: "abierto" }
   purge = null
   log = []
   asRole("coordinador", CAREER)

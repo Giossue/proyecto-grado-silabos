@@ -199,7 +199,7 @@ export function accountTx(db: Db): AccountTx {
       hasRows(
         rows(
           db,
-          Prisma.sql`select "convocatoria_carrera_id" from "convocatorias_carreras" where ("convocatorias_carreras"."carrera_id" = ${careerId} and "convocatorias_carreras"."estado_convocatoria_carrera" = ${"abierto"} and exists (select "convocatoria_universidad_id" from "convocatorias_universidad" where ("convocatorias_carreras"."convocatoria_universidad_id" = "convocatorias_universidad"."convocatoria_universidad_id" and "convocatorias_universidad"."estado_convocatoria_universidad" in (${"abierto"}, ${"pausado"})))) limit ${1}`,
+          Prisma.sql`select "convocatoria_carrera_id" from "convocatorias_carreras" where ("convocatorias_carreras"."carrera_id" = ${careerId} and "convocatorias_carreras"."estado_convocatoria_carrera" = ${"abierto"} and exists (select "convocatoria_universidad_id" from "convocatorias_universidad" where ("convocatorias_carreras"."convocatoria_universidad_id" = "convocatorias_universidad"."convocatoria_universidad_id" and "convocatorias_universidad"."estado_convocatoria_universidad" = ${"pausado"}))) limit ${1}`,
         ),
       ),
   }

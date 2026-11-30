@@ -182,7 +182,7 @@ describe("Página del proyecto de carrera de una materia", () => {
   })
 
   it.each([
-    ["abierto", "Pause el proceso de sílabos de su carrera para editar el proyecto de carrera.", "yes"],
+    ["en pausa por Administración", "Administración pausó el proceso de sílabos. Podrá editar el proyecto de carrera cuando lo reanude.", "no"],
     ["finalizado", "El proyecto de carrera no se puede editar con el proceso de sílabos finalizado.", "no"],
   ])("con el proceso de sílabos %s queda de solo lectura con el motivo que da el servidor", async (_state, reason, action) => {
     vi.mocked(getSubjectProfile).mockResolvedValue(profile({ lock_reason: reason }))
@@ -196,7 +196,7 @@ describe("Página del proyecto de carrera de una materia", () => {
   })
 
   it("sin bloqueo del servidor se edita aunque la malla esté bloqueada", async () => {
-    vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled("Proceso de sílabos activo"))
+    vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled("Proceso de sílabos en pausa"))
     vi.mocked(getSubjectProfile).mockResolvedValue(profile({ lock_reason: null }))
     await mountPage()
 

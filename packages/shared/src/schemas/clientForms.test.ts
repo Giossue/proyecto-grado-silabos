@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
 import { NEW_PARALLELS_INCOMPLETE, newParallelsSchema, supportDocumentFormSchema } from "./academic"
 import { signingFormSchema } from "./signature"
-import { convocationTransitionSchema } from "./syllabus"
 import { CONDITION_OPTIONS_REQUIRED, RESPONSE_OPTIONS_REQUIRED, assistantMessageSchema, conditionChoiceSchema, fieldLimitFormSchema, responseToolSchema, tableDesignSchema, tableDesignerSchema } from "./template"
 
 const UUID = "01a1c5ba-2222-7000-8000-999999999999"
@@ -12,11 +11,6 @@ describe("client form schemas", () => {
     expect(await schemaErrors(assistantMessageSchema(5), { message: "" })).toEqual({ message: ["El campo pedido es obligatorio."] })
     expect(Object.keys(await schemaErrors(assistantMessageSchema(5), { message: "demasiado" }))).toEqual(["message"])
     expect(await schemaErrors(assistantMessageSchema(5), { message: "hola" })).toEqual({})
-  })
-
-  it("only accept pausing or resuming a convocation", async () => {
-    expect(await schemaErrors(convocationTransitionSchema, { transition: "pausar" })).toEqual({})
-    expect(Object.keys(await schemaErrors(convocationTransitionSchema, { transition: "cerrar" }))).toEqual(["transition"])
   })
 
   it("ask for the signature file and its password", async () => {

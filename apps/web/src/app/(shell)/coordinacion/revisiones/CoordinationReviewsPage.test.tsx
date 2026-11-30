@@ -37,7 +37,7 @@ const reviews: ReviewsPage = {
 const summary = (convocationId: string | null): Dashboard => ({
   metrics: [],
   setup: { title: "Antes de empezar", intro: "", done: 4, total: 5, steps: ["curriculum", "scheduled_subjects", "parallels", "teachers", "convocation"].map((key) => ({ key, label: key, hint: key === "convocation" ? "Complete la ficha de 2 materia(s) en Proyecto de carrera." : "", done: key !== "convocation", action: null })) },
-  deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, paused_by: null, classes_ended: false, career_pending: false },
+  deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, classes_ended: false, career_pending: false },
   coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, can_open: convocationId === null, state: convocationId ? "abierto" : null, process_open: true },
 })
 
@@ -58,12 +58,12 @@ describe("CoordinationReviewsPage", () => {
     })
   })
 
-  it("reúne arriba Pausar y las demás acciones, sin indicadores", async () => {
+  it("con el proceso abierto no muestra «Pausar» ni indicadores", async () => {
     const { container, unmount } = mountPage()
     await flush()
 
     expect(container.textContent).not.toContain("Avance del proceso")
-    expect(container.querySelector(".actions")!.textContent).toContain("Pausar proceso de sílabos")
+    expect(container.textContent).not.toContain("Pausar proceso de sílabos")
     expect(container.textContent).toContain("Álgebra Lineal")
     expect(container.textContent).toContain("27 oct 2026")
     expect(container.textContent).not.toContain("Por revisar")

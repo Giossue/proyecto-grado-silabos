@@ -1,5 +1,4 @@
 import type { PrismaService } from "../../prisma/prisma.service"
-import { HttpFailure, Missing } from "../http/failures"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
@@ -9,7 +8,7 @@ import { queryParams, requestUrl } from "../http/request"
 import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { listingFiltersSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
-import { CONVOCATION_OPEN, hasRole, ROLE_COORDINATOR } from "./policy"
+import { hasRole, ROLE_COORDINATOR } from "./policy"
 import { convocationName } from "../shared/convocationName"
 import { phpFalsy } from "./teacherSyllabi"
 import { createConvocationRepository } from "./convocationQueries"
@@ -35,22 +34,16 @@ export type ConvocationSyllabus = {
   teachers: string[]
 }
 
-export interface ConvocationTx {
-  lockConvocation(id: string): Promise<string | null>
-  updateState(id: string, state: string): Promise<void>
-}
-
 export interface ConvocationRepository {
   page(filters: ConvocationListFilters, page: number, perPage: number): Promise<{ total: number; items: ProcessListRow[] }>
   convocation(id: string): Promise<ConvocationRecord | null>
   syllabi(convocationId: string): Promise<ConvocationSyllabus[]>
-  transaction<T>(work: (tx: ConvocationTx) => Promise<T>): Promise<T>
 }
 
 export type ConvocationDeps = { bridge: BridgeDeps; convocations: ConvocationRepository; now: () => number }
 
 const PER_PAGE = 20
-const CONVOCATION_STATES = ["sin_iniciar", "preparacion", "abierto", "pausado", "cerrado"]
+const CONVOCATION_STATES = ["sin_iniciar", "preparacion", "abierto", "cerrado"]
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
 export function defaultConvocationDeps(prisma: PrismaService): ConvocationDeps {
@@ -154,29 +147,4 @@ export async function convocationDetailFor(session: AppSession, convocation: Con
       })),
     },
   })
-}
-
-class StateChanged extends Error {}
-
-export async function pauseConvocation(request: Request, id: string, deps: ConvocationDeps): Promise<Response> {
-  const bound = await boundConvocation(request, id, deps)
-  if (bound instanceof Response) return bound
-  return pauseConvocationFor(bound.session, bound.convocation, deps)
-}
-
-export async function pauseConvocationFor(session: AppSession, convocation: ConvocationRecord, deps: ConvocationDeps): Promise<Response> {
-  if (!mayView(session, convocation) || convocation.state !== CONVOCATION_OPEN) return forbidden()
-  try {
-    await deps.convocations.transaction(async (tx) => {
-      const state = await tx.lockConvocation(convocation.id)
-      if (state === null) throw new Missing(MODELS.convocation, convocation.id)
-      if (state !== CONVOCATION_OPEN) throw new StateChanged()
-      await tx.updateState(convocation.id, "pausado")
-    })
-  } catch (error) {
-    if (error instanceof StateChanged) return validationError({ convocation: ["Solo un proceso de sílabos abierto puede pausarse."] })
-    if (error instanceof HttpFailure) return error.response
-    throw error
-  }
-  return apiJson({ message: "Proceso de sílabos en pausa." })
 }

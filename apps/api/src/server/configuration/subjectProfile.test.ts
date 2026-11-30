@@ -152,18 +152,17 @@ describe("careerProfileBlock", () => {
     expect(statements[0].values).toEqual([CAREER])
   })
 
-  it("locks while the career period is open or finalized, and not before opening or while paused", async () => {
+  it("locks only while Administración keeps an open career process paused, or once it is finalized", async () => {
     const blockedBy = async (rows: { processState: string; convocationState: string | null }[]) => careerProfileBlock(database(rows).db, CAREER)
-    const open = "Pause el proceso de sílabos de su carrera para editar el proyecto de carrera."
+    const paused = "Administración pausó el proceso de sílabos. Podrá editar el proyecto de carrera cuando lo reanude."
     const finalized = "El proyecto de carrera no se puede editar con el proceso de sílabos finalizado."
     expect(await blockedBy([])).toBeNull()
     expect(await blockedBy([{ processState: "abierto", convocationState: null }])).toBeNull()
     expect(await blockedBy([{ processState: "abierto", convocationState: "preparacion" }])).toBeNull()
-    expect(await blockedBy([{ processState: "abierto", convocationState: "pausado" }])).toBeNull()
-    expect(await blockedBy([{ processState: "pausado", convocationState: "pausado" }])).toBeNull()
+    expect(await blockedBy([{ processState: "abierto", convocationState: "abierto" }])).toBeNull()
+    expect(await blockedBy([{ processState: "pausado", convocationState: "preparacion" }])).toBeNull()
     expect(await blockedBy([{ processState: "pausado", convocationState: null }])).toBeNull()
-    expect(await blockedBy([{ processState: "abierto", convocationState: "abierto" }])).toBe(open)
-    expect(await blockedBy([{ processState: "pausado", convocationState: "abierto" }])).toBe(open)
+    expect(await blockedBy([{ processState: "pausado", convocationState: "abierto" }])).toBe(paused)
     expect(await blockedBy([{ processState: "cerrado", convocationState: "cerrado" }])).toBe(finalized)
     expect(await blockedBy([{ processState: "cerrado", convocationState: null }])).toBe(finalized)
     expect(await blockedBy([{ processState: "abierto", convocationState: "cerrado" }])).toBe(finalized)

@@ -79,7 +79,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
       )
       return row ? { ...row, dueAt: Number(row.dueAt) } : null
     },
-    async readinessBlockers(careerId, options) {
+    async readinessBlockers(careerId) {
       const dashboard = createDashboardRepository(executor)
       const readiness = await coordinatorReadiness(
         careerId,
@@ -89,7 +89,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
         work.templates,
         institutionDay(now),
       )
-      return convocationBlockers(options?.resuming ? { ...readiness, deadlineOpen: true } : readiness)
+      return convocationBlockers(readiness)
     },
     templateProblem: (errorKey) => institutionalTemplateProblem(executor, errorKey),
     async updateState(id, state) {
@@ -100,7 +100,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
 
 export function convocationWriteDepsOn(executor: Db, transaction: TransactionRunner, options: WriteOptions = {}): Omit<ConvocationWriteDeps, "bridge"> {
   const now = options.now ?? systemNow
-  const repository = convocationRepositoryOn(executor, () => Promise.reject(new Error("read only")))
+  const repository = convocationRepositoryOn(executor)
   return {
     convocation: (id) => repository.convocation(id),
     openProcessExists: (id) =>

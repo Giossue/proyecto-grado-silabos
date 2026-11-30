@@ -54,6 +54,7 @@ export interface ProcessWriteTx {
   applyPlan(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void>
   generateReopened(convocationIds: string[]): Promise<void>
   openConvocations(processId: string): Promise<OpenConvocation[]>
+  generateMissing(processId: string): Promise<void>
   updateState(processId: string, state: string): Promise<void>
   extendDeadline(processId: string, dueAt: string, extension: number): Promise<void>
   teachersWithPendingWork(processId: string): Promise<string[]>
@@ -185,6 +186,7 @@ export async function resumeBoundProcess(original: Request, session: AppSession,
         await tx.adaptToTemplate(locked.id, change)
       }
       await tx.updateState(locked.id, "abierto")
+      await tx.generateMissing(locked.id)
       await notifyProcessResumed(tx, locked, deps)
       return null
     })

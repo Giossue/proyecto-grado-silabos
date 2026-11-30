@@ -9,7 +9,7 @@ import { requestBoolean } from "../syllabus/inProgressWorkHelpers"
 import { Missing, settle } from "../syllabus/reviewDecisions"
 import { careerSession, invalid, type CareerContext } from "./careerWrites"
 import { phpIntCast } from "./governanceWrites"
-import { CONVOCATION_LOCK_REASON } from "./structure"
+import { CAREER_PAUSE_LOCK_REASON } from "./structure"
 import { unmatchedRoute, routeAllows } from "../http/router"
 
 /** The malla addressed by `curriculum/:curriculum`, locked for the change. */
@@ -120,7 +120,7 @@ export async function addRequirement(tx: CurriculumTx, malla: CurriculumMalla, c
 
 export async function curriculumMutation(tx: CurriculumTx, context: CareerContext, curriculumId: string, input: PhpArray, mutate: Mutation): Promise<string> {
   return tx.guard(requestBoolean(input.confirm_purge), context.careerId, async () => {
-    if (await tx.careerLocked(context.careerId)) throw invalid("process", CONVOCATION_LOCK_REASON)
+    if (await tx.careerLocked(context.careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
     const malla = await tx.lockMalla(context.careerId, curriculumId)
     if (malla === null) throw new Missing(MODELS.career, curriculumId)
     return mutate(tx, malla, context, input)

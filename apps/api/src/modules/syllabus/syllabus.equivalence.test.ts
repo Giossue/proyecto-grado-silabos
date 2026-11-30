@@ -14,8 +14,8 @@ import { downloadExport, requestRevisionDocuments, revisionDocuments, type Docum
 import { createRateLimiter, type RateLimiter } from "../../server/http/throttle"
 import { unmatchedRoute } from "../../server/http/router"
 import { searchCatalog } from "../../server/library/catalogHandlers"
-import { createConvocation, resumeConvocation, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
-import { convocationDetail, convocations, pauseConvocation, type ConvocationDeps } from "../../server/syllabus/convocations"
+import { createConvocation, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
+import { convocationDetail, convocations, type ConvocationDeps } from "../../server/syllabus/convocations"
 import { compareRevisions, coordinationHistory, coordinationReviews, type CoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
 import { updateDraftField, type DraftFieldDeps } from "../../server/syllabus/draftField"
 import { copySyllabusContent, startDraft, type DraftStartDeps } from "../../server/syllabus/draftStart"
@@ -151,7 +151,7 @@ function freshState(): State {
       [REVISION, revision(REVISION, 1, { campos: { objetivo: "Antes" } })],
       [LATER_REVISION, revision(LATER_REVISION, 2, { campos: { objetivo: "Después" } })],
     ]),
-    convocationState: "pausado",
+    convocationState: "abierto",
     processState: "abierto",
     approved: false,
     approval: { approvedAt: "2026-11-20T10:00:00+00:00", approvedBy: "Coordinadora" },
@@ -460,8 +460,6 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/coordination\/convocations$/, (web) => convocations(web, current.convocation)],
   ["POST", /^\/api\/v1\/coordination\/convocations$/, (web) => createConvocation(web, current.convocationWrites)],
   ["GET", /^\/api\/v1\/coordination\/convocations\/([^/]+)$/, (web, m) => convocationDetail(web, m[1], current.convocation)],
-  ["POST", /^\/api\/v1\/coordination\/convocations\/([^/]+)\/pausar$/, (web, m) => pauseConvocation(web, m[1], current.convocation)],
-  ["POST", /^\/api\/v1\/coordination\/convocations\/([^/]+)\/reanudar$/, (web, m) => resumeConvocation(web, m[1], current.convocationWrites)],
   ["GET", /^\/api\/v1\/coordination\/reviews$/, (web) => coordinationReviews(web, current.reviews)],
   ["GET", /^\/api\/v1\/coordination\/history$/, (web) => coordinationHistory(web, current.reviews)],
   ["GET", /^\/api\/v1\/coordination\/reviews\/([^/]+)$/, (web, m) => coordinationReviewDetail(web, m[1], current.details)],
@@ -633,31 +631,23 @@ const statuses = (answers: Answer[]) => answers.map((answer) => answer.status)
 
 describe("the syllabus flow served by Nest answers exactly like the route handlers it replaces", () => {
   describe("coordination convocations", () => {
-    it("lists, shows, pauses and resumes with the same answers and writes", async () => {
-      scenario = () => ({ ...asCoordinator(), convocationState: "abierto", lock: { state: "abierto", processState: "abierto", version: 1 } })
+    it("lists and shows with the same answers", async () => {
+      scenario = () => ({ ...asCoordinator(), convocationState: "abierto" })
       const answers = await expectSame(
         { method: "GET", path: "/api/v1/coordination/convocations?q=2026&state=abierto&page=1" },
         { method: "GET", path: `/api/v1/coordination/convocations/${CONVOCATION}` },
-        { method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/pausar` },
       )
-      expect(statuses(answers)).toEqual([200, 200, 200])
-      scenario = () => ({ ...asCoordinator(), convocationState: "pausado", lock: { state: "pausado", processState: "abierto", version: 1 } })
-      expect(statuses(await expectSame({ method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/reanudar` }))).toEqual([200])
+      expect(statuses(answers)).toEqual([200, 200])
     })
 
-    it("answers validation, state changes and missing convocations the same way", async () => {
-      scenario = () => ({ ...asCoordinator(), convocationState: "abierto", lock: { state: "pausado", processState: "abierto", version: 1 } })
+    it("answers validation and missing convocations the same way", async () => {
+      scenario = () => ({ ...asCoordinator(), convocationState: "abierto" })
       const answers = await expectSame(
         { method: "GET", path: "/api/v1/coordination/convocations?state=otro&q[]=x" },
-        { method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/pausar` },
-        { method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/reanudar` },
         { method: "GET", path: `/api/v1/coordination/convocations/${MISSING}` },
         { method: "GET", path: "/api/v1/coordination/convocations/no-es-uuid" },
-        { method: "POST", path: `/api/v1/coordination/convocations/${MISSING}/reanudar` },
       )
-      expect(statuses(answers)).toEqual([422, 422, 403, 404, 404, 404])
-      scenario = () => ({ ...asCoordinator(), convocationState: "pausado", lock: { state: "pausado", processState: "pausado", version: 1 } })
-      expect(statuses(await expectSame({ method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/reanudar` }))).toEqual([422])
+      expect(statuses(answers)).toEqual([422, 404, 404])
     })
 
     it("creates a convocation and rejects a missing or closed process the same way", async () => {
@@ -679,9 +669,8 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
         { method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: PROCESS } },
         { method: "GET", path: `/api/v1/coordination/convocations/${CONVOCATION}` },
         { method: "GET", path: "/api/v1/coordination/convocations", cookie: false },
-        { method: "POST", path: `/api/v1/coordination/convocations/${CONVOCATION}/pausar`, cookie: false },
       )
-      expect(statuses(answers)).toEqual([403, 403, 403, 401, 401])
+      expect(statuses(answers)).toEqual([403, 403, 403, 401])
     })
   })
 
@@ -731,7 +720,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       )
       expect(statuses(answers)).toEqual([422, 422, 422, 404])
       expect(text(answers[2])).toContain("La revisión dejó de estar disponible para solicitar corrección.")
-      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision", convocationState: "pausado" }) })
+      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision", processState: "pausado" }) })
       expect(statuses(await expectSame({ method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/request-correction`, body: { justification: "La bibliografía no cumple." } }))).toEqual([403])
     })
 
@@ -878,7 +867,8 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
 
   it.each([
     ["DELETE", "/api/v1/coordination/convocations"],
-    ["GET", `/api/v1/coordination/convocations/${CONVOCATION}/pausar`],
+    ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/pausar`],
+    ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/reanudar`],
     ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/otra`],
     ["PUT", `/api/v1/coordination/reviews/${REVISION}`],
     ["GET", `/api/v1/coordination/reviews/${REVISION}/approve`],

@@ -77,7 +77,7 @@ export async function processSyllabusCounts(executor: Executor, processId: strin
   const counts: Record<string, number> = Object.fromEntries(EMPTY_COUNTS.map((state) => [state, 0]))
   const scope = toReopen
     ? Prisma.sql`convocatorias_carreras.estado_convocatoria_carrera = 'cerrado' and convocatorias_carreras.estado_previo_cierre_convocatoria_carrera is not null`
-    : Prisma.sql`convocatorias_carreras.estado_convocatoria_carrera in ('abierto', 'pausado')`
+    : Prisma.sql`convocatorias_carreras.estado_convocatoria_carrera = 'abierto'`
   const rows = await rowsOf<{ state: string; total: number }>(
     executor,
     Prisma.sql`select silabos.estado_silabo as state, count(*)::int as total from silabos
@@ -93,7 +93,7 @@ export async function adaptProcessToTemplate(work: InProgressWork, processId: st
   const convocations = await rowsOf<{ id: string }>(
     executor,
     Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_universidad_id = ${processId}::uuid
-      and estado_convocatoria_carrera in ('abierto', 'pausado')
+      and estado_convocatoria_carrera = 'abierto'
       and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)
       order by convocatoria_carrera_id asc for update`,
   )

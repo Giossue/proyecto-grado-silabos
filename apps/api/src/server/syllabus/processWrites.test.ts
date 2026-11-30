@@ -101,6 +101,9 @@ function deps(): ProcessWriteDeps {
               log.push(`generate:${ids.join(",")}`)
             },
             openConvocations: async () => [{ id: CONVOCATION, careerLabel: "Software" }],
+            generateMissing: async (id) => {
+              log.push(`generate-missing:${id}`)
+            },
             extendDeadline: async (id, dueAt, extension) => {
               log.push(`deadline:${id}:${dueAt}:${extension}`)
             },
@@ -211,7 +214,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
   it("reopens the process and tells teachers, coordination and the library", async () => {
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:abierto`, "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:abierto`, `generate-missing:${PROCESS}`, "commit"])
     const at = "20270115080000007"
     expect(notices.notifications).toEqual([])
   })
@@ -268,6 +271,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
       "counts:open",
       `adapt:${PROCESS}:${CHANGE.key}`,
       `state:${PROCESS}:abierto`,
+      `generate-missing:${PROCESS}`,
       "commit",
     ])
   })

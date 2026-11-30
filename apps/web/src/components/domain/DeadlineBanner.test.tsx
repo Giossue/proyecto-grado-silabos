@@ -11,7 +11,7 @@ const deadline: DashboardDeadline = {
   days_until_start: 0,
   days_until_due: 2,
   convocation_id: "c1",
-  paused_by: null, classes_ended: false, career_pending: false,
+  classes_ended: false, career_pending: false,
 }
 
 type Audience = "docente" | "coordinador" | "bibliotecario" | "administrador"
@@ -76,17 +76,15 @@ describe("DeadlineBanner", () => {
 
   it("Coordinación ve que aún no abre el proceso de sílabos de su carrera", () => {
     expect(banner({ state: "active", career_pending: true }, "coordinador").textContent).toContain("Aún no abre el proceso de sílabos de su carrera")
-    expect(banner({ state: "paused", paused_by: "administracion", career_pending: true }, "coordinador").textContent).not.toContain("Aún no abre")
+    expect(banner({ state: "paused", career_pending: true }, "coordinador").textContent).not.toContain("Aún no abre")
   })
 
   it.each([
-    ["docente", "administracion", "El proceso de sílabos está en pausaPodrá seguir con sus sílabos cuando se reanude"],
-    ["docente", "coordinacion", "El proceso de sílabos está en pausaPodrá seguir con sus sílabos cuando se reanude"],
-    ["coordinador", "administracion", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
-    ["coordinador", "coordinacion", "El proceso de sílabos de su carrera está en pausaLos docentes no editan y no se revisa. Puede cambiar la malla y el proyecto de carrera, y luego reanudarlo desde Revisión"],
-    ["administrador", "administracion", "El proceso de sílabos está en pausaPuede reanudarlo desde Periodos académicos"],
-    ["bibliotecario", "administracion", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
-  ] as const)("en pausa, a %s (pausó %s) le dice lo que le toca", (audience, pausedBy, expected) => {
-    expect(banner({ state: "paused", days_until_due: 0, paused_by: pausedBy }, audience).textContent).toBe(expected)
+    ["docente", "El proceso de sílabos está en pausaPodrá seguir con sus sílabos cuando se reanude"],
+    ["coordinador", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. La malla, el proyecto de carrera y las revisiones se retoman cuando lo reanude"],
+    ["administrador", "El proceso de sílabos está en pausaPuede reanudarlo desde Periodos académicos"],
+    ["bibliotecario", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
+  ] as const)("en pausa, a %s le dice lo que le toca", (audience, expected) => {
+    expect(banner({ state: "paused", days_until_due: 0 }, audience).textContent).toBe(expected)
   })
 })

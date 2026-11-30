@@ -209,6 +209,7 @@ function writeTx(notifications: ProcessWriteTx["notifications"]): ProcessWriteTx
     applyPlan: async (_plan, ids, periodId) => record(`apply:${ids.join(",")}:${periodId}`),
     generateReopened: async (ids) => record(`generate:${ids.join(",")}`),
     openConvocations: async () => [{ id: CONVOCATION, careerLabel: "Software" }],
+    generateMissing: async (id) => record(`generate-missing:${id}`),
     updateState: async (id, value) => record(`state:${id}:${value}`),
     extendDeadline: async (id, dueAt, extension) => record(`deadline:${id}:${dueAt}:${extension}`),
     teachersWithPendingWork: async () => [TEACHER],

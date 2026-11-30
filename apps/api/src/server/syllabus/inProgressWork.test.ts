@@ -456,3 +456,46 @@ describe("S2: reescribir un borrador sin cambiar su estado invalida los guardado
     expect(await versionsAfter({ content: [{ content: [{ text: "Igual", type: "text" }], type: "paragraph" }], type: "doc" }, text("Igual"))).toEqual([])
   })
 })
+
+describe("syllabus generation while the career process is open", () => {
+  const COMPLETE = "0195e7a0-0000-7000-8000-00000000000a"
+  const INCOMPLETE = "0195e7a0-0000-7000-8000-00000000000b"
+  const parallelOf = (id: string, subject: string) => ({ id, subject_id: subject, code: "A", shift: "matutina", subject: "Materia", modality: "presencial", teachers: 1 })
+
+  function stubbed(reply: (text: string) => unknown[] = () => []) {
+    const { db, statements } = recordingDb(reply)
+    const work = new InProgressWork(db, () => {})
+    const internals = work as unknown as Record<"convocationPeriod" | "parallelRows" | "generate", (...values: unknown[]) => Promise<unknown>>
+    vi.spyOn(internals, "convocationPeriod").mockResolvedValue({ careerId: CAREER, periodId: PERIOD })
+    vi.spyOn(internals, "parallelRows").mockResolvedValue([parallelOf("p-complete", COMPLETE), parallelOf("p-incomplete", INCOMPLETE)])
+    const generate = vi.spyOn(internals, "generate").mockResolvedValue(SYLLABUS)
+    vi.spyOn(work as unknown as { notifyAssigned: () => Promise<void> }, "notifyAssigned").mockResolvedValue(undefined)
+    vi.spyOn(work, "completeSubjects").mockResolvedValue(new Set([COMPLETE]))
+    return { work, generate, statements }
+  }
+
+  it("leaves out the subjects whose career project is incomplete when asked", async () => {
+    const { work, generate } = stubbed()
+    expect(await work.generateConvocation(CONVOCATION, { completeProfilesOnly: true, skipIncomplete: true })).toBe(1)
+    expect(generate.mock.calls.map((call) => (call[2] as { id: string }).id)).toEqual(["p-complete"])
+  })
+
+  it("still generates every parallel when the career project is not asked for", async () => {
+    const { work } = stubbed()
+    expect(await work.generateConvocation(CONVOCATION, { skipIncomplete: true })).toBe(2)
+  })
+
+  it("creates the missing syllabi of completed subjects only in a process that is open on both sides", async () => {
+    const { work, statements } = stubbed((text) => (text.includes("from convocatorias_carreras convocatoria inner join convocatorias_universidad") ? [{ id: CONVOCATION }] : []))
+    const generation = vi.spyOn(work, "generateConvocation")
+    expect(await work.generateCompleted(CAREER, [COMPLETE, INCOMPLETE])).toBe(1)
+    expect(generation).toHaveBeenCalledWith(CONVOCATION, { subjectIds: [COMPLETE, INCOMPLETE], completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true, notifyTeacher: true })
+    expect(statements[0].text).toMatch(/estado_convocatoria_carrera = 'abierto' and proceso\.estado_convocatoria_universidad = 'abierto'/)
+  })
+
+  it("creates nothing without an open process", async () => {
+    const { work, generate } = stubbed()
+    expect(await work.generateCompleted(CAREER, [COMPLETE])).toBe(0)
+    expect(generate).not.toHaveBeenCalled()
+  })
+})

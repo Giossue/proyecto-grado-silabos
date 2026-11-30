@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
-import { createConvocation, resumeConvocation, type ConvocationWriteDeps, type LockedConvocation, type LockedProcess } from "./convocationWrites"
+import { createConvocation, type ConvocationWriteDeps, type LockedConvocation, type LockedProcess } from "./convocationWrites"
 import type { ConvocationRecord } from "./convocations"
 import { GenerationRejected } from "./inProgressWorkHelpers"
 
@@ -64,7 +64,7 @@ function deps(): ConvocationWriteDeps {
               log.push(`lock:convocation:${id}`)
               return locked
             },
-            readinessBlockers: async (_career, options) => (options?.resuming ? blockers.filter((blocker) => !blocker.includes("plazo de entrega")) : blockers),
+            readinessBlockers: async () => blockers,
             templateProblem: async () => problem,
             updateState: async (id, state) => {
               log.push(`state:${id}:${state}`)
@@ -92,7 +92,6 @@ async function send(handler: (request: Request) => Promise<Response>, path: stri
 }
 
 const store = (body: unknown) => send((request) => createConvocation(request, deps()), "/api/v1/coordination/convocations", body)
-const resume = (id = CONVOCATION) => send((request) => resumeConvocation(request, id, deps()), `/api/v1/coordination/convocations/${id}/reanudar`)
 
 beforeEach(() => {
   world = {
@@ -104,11 +103,11 @@ beforeEach(() => {
     users: [recipient(TEACHER, { name: "Ana Pérez", email: "ana@ueb.edu.ec" }), recipient(OTHER_TEACHER, { name: "Luis Mora", email: "luis@ueb.edu.ec" })],
     periods: new Map([[`convocatoria:${CONVOCATION}`, PERIOD]]),
   })
-  record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "pausado", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
+  record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "preparacion", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
   openProcesses = new Set([PROCESS])
   process = { id: PROCESS, state: "abierto", periodId: PERIOD }
   existing = false
-  locked = { id: CONVOCATION, careerId: CAREER, careerLabel: "Software", state: "pausado", processState: "abierto", dueAt: DUE_AT }
+  locked = { id: CONVOCATION, careerId: CAREER, careerLabel: "Software", state: "preparacion", processState: "abierto", dueAt: DUE_AT }
   blockers = []
   problem = null
   generation = 3
@@ -178,67 +177,5 @@ describe("POST /api/v1/coordination/convocations", () => {
     expect((await store({ process_id: PROCESS })).json?.errors).toEqual({ convocation: ["La materia Cálculo I debe tener exactamente un docente vigente por paralelo."] })
     expect(log.filter((entry) => entry === "commit")).toEqual([])
     expect(notices.mails).toEqual([])
-  })
-})
-
-describe("POST /api/v1/coordination/convocations/{convocation}/reanudar", () => {
-  it("resumes a paused convocation, generates the new parallels and tells its teachers", async () => {
-    generation = 1
-    const response = await resume()
-    expect(response.text).toBe(
-      JSON.stringify({ message: "Proceso de sílabos reanudado." }),
-    )
-    expect(log).toEqual(["begin", `lock:convocation:${CONVOCATION}`, `generate:${CONVOCATION}:{"skipIncomplete":true}`, `state:${CONVOCATION}:abierto`, "commit"])
-    const at = "20270115080000123"
-    expect(notices.notifications).toEqual([])
-    expect(notices.mails).toEqual([])
-  })
-
-  it("does not resume while a step of «Antes de empezar» is missing, and changes nothing", async () => {
-    blockers = ["Falta 1 materia sin paralelo.", "Falta completar el proyecto de carrera de 1 materia."]
-    const response = await resume()
-    expect({ status: response.status, errors: response.json?.errors }).toEqual({ status: 422, errors: { convocation: blockers } })
-    expect(log.filter((entry) => entry.startsWith("generate") || entry.startsWith("state"))).toEqual([])
-    blockers = []
-  })
-
-  it("resumes after the deadline, so what was already sent can still be reviewed", async () => {
-    blockers = ["El plazo de entrega del proceso de sílabos ya venció. Administración debe prorrogarlo."]
-    expect((await resume()).status).toBe(200)
-    blockers = []
-  })
-
-  it("resumes even when nothing new was generated", async () => {
-    generation = 0
-    expect((await resume()).status).toBe(200)
-    expect(log).toEqual(["begin", `lock:convocation:${CONVOCATION}`, `generate:${CONVOCATION}:{"skipIncomplete":true}`, `state:${CONVOCATION}:abierto`, "commit"])
-  })
-
-  it("is forbidden unless the coordinator of the career resumes a paused convocation", async () => {
-    record = { ...(record as ConvocationRecord), state: "abierto" }
-    expect((await resume()).text).toBe(FORBIDDEN)
-    record = { ...(record as ConvocationRecord), state: "pausado" }
-    world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
-    expect((await resume()).text).toBe(FORBIDDEN)
-    expect(log).toEqual([])
-  })
-
-  it("rejects under the lock when the state changed or Administration paused the process", async () => {
-    locked = { ...(locked as LockedConvocation), state: "abierto" }
-    expect((await resume()).json?.errors).toEqual({ convocation: ["Solo un proceso de sílabos pausado puede reanudarse."] })
-    locked = { ...(locked as LockedConvocation), state: "pausado", processState: "pausado" }
-    expect((await resume()).json?.errors).toEqual({
-      convocation: ["El proceso institucional no está abierto; el proceso de sílabos se reanudará cuando Administración lo reanude."],
-    })
-    locked = { ...(locked as LockedConvocation), processState: "abierto" }
-    generation = new GenerationRejected({ convocation: ["No existen paralelos de la carrera."] })
-    expect((await resume()).json?.errors).toEqual({ convocation: ["No existen paralelos de la carrera."] })
-    expect(notices.notifications).toEqual([])
-  })
-
-  it("answers Laravel's model 404 for unknown convocations", async () => {
-    record = null
-    expect(await resume()).toMatchObject({ status: 404, text: modelNotFound("Convocation", CONVOCATION) })
-    expect(await resume("abc")).toMatchObject({ status: 404, text: modelNotFound("Convocation", "abc") })
   })
 })

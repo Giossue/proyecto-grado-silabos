@@ -172,7 +172,10 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
           order by convocatorias_carreras.convocatoria_carrera_id asc limit ${1} for share of convocatorias_carreras`,
       ),
     async generateParallelSyllabus(convocationId, parallelId) {
-      await progress.generateConvocation(convocationId, { parallelId, allowEmpty: true, skipIncomplete: true, notifyTeacher: true })
+      await progress.generateConvocation(convocationId, { parallelId, completeProfilesOnly: true, allowEmpty: true, skipIncomplete: true, notifyTeacher: true })
+    },
+    async generateSubjectSyllabi(convocationId, subjectId) {
+      await progress.generateConvocation(convocationId, { subjectId, completeProfilesOnly: true, allowEmpty: true, skipIncomplete: true, notifyTeacher: true })
     },
     async activeTeacherAssignment(parallelId) {
       const row = await first<{ id: string }>(

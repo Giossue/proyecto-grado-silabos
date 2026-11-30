@@ -127,16 +127,15 @@ export class AcademicStructurePrismaRepository implements AcademicStructureRepos
   }
 
   async careerLock(careerId: string): Promise<CareerLock | null> {
-    const [row] = await this.prisma.$queryRaw<{ period: string | null; state: string; delivery_on: string }[]>`select periodos_academicos.codigo_periodo_academico as period,
-        convocatorias_universidad.estado_convocatoria_universidad as state,
+    const [row] = await this.prisma.$queryRaw<{ period: string | null; delivery_on: string }[]>`select periodos_academicos.codigo_periodo_academico as period,
         to_char(convocatorias_universidad.fecha_entrega at time zone ${institutionTimezone()}, 'YYYY-MM-DD') as delivery_on
       from convocatorias_carreras
       inner join convocatorias_universidad on convocatorias_universidad.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
       left join periodos_academicos on periodos_academicos.periodo_academico_id = convocatorias_universidad.periodo_academico_id
       where convocatorias_carreras.carrera_id = ${careerId}::uuid and convocatorias_carreras.estado_convocatoria_carrera = 'abierto'
-        and convocatorias_universidad.estado_convocatoria_universidad in ('abierto', 'pausado')
+        and convocatorias_universidad.estado_convocatoria_universidad = 'pausado'
       limit 1`
-    return row ? { period: row.period, institutionalPause: row.state === "pausado", deliveryOn: row.delivery_on } : null
+    return row ? { period: row.period, deliveryOn: row.delivery_on } : null
   }
 
   async curriculumSubjects(mallaId: string): Promise<SubjectRecord[]> {

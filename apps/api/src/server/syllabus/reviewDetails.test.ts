@@ -181,8 +181,8 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(json!.revision.snapshot.sections[0].fields[0]).toMatchObject({ id: field.id, quien_llena: "carrera", teacher_editable: false, required: false })
   })
 
-  it("orders a resubmission after a coordination correction and blocks decisions while the convocation is paused", async () => {
-    syllabus = { ...syllabus, convocationState: "pausado" }
+  it("orders a resubmission after a coordination correction and blocks decisions while Administración keeps the process paused", async () => {
+    syllabus = { ...syllabus, processState: "pausado" }
     revisions = [revision(), revision({ id: SECOND, number: 2, submittedAt: 1795100000 })]
     history = [
       entry({ correction: { stage: "coordinacion", at: "2026-11-19T12:00:00+00:00", by: "Coordinadora", justification: "Ajuste la bibliografía." } }),
@@ -197,7 +197,7 @@ describe("GET coordination/reviews/{revision}", () => {
       correction_request: { justification: "Ajuste la bibliografía.", stage: "coordinacion", requested_by: "Coordinadora", requested_at: "2026-11-19T12:00:00+00:00" },
       decisions_allowed: false,
       convocation_closed: false,
-      decision_block: "El proceso de sílabos de la carrera está en pausa: las revisiones se retoman cuando se reanude.",
+      decision_block: "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude.",
     })
     expect(json!.timeline.map((event: { kind: string; previous_id: string | null }) => [event.kind, event.previous_id])).toEqual([
       ["enviado", FIRST],

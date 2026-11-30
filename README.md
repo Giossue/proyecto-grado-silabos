@@ -33,7 +33,7 @@ Docente  ──firma y envía──▶  Biblioteca  ──firma──▶  Coordi
 
 **Estados de un sílabo:** Sin iniciar, Borrador, En revisión, Corrección solicitada y Aprobado.
 
-Coordinación puede **pausar** el proceso de su carrera para cambiar la malla o el proyecto de carrera, y reanudarlo después.
+Coordinación puede cambiar la malla o el proyecto de carrera con el proceso abierto; si el cambio afecta sílabos enviados o aprobados, el sistema pide confirmación. La pausa del proceso la decide Administración.
 
 ### Otras funciones
 

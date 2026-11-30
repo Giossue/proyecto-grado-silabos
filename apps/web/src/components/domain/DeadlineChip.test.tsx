@@ -12,7 +12,6 @@ const deadline: DashboardDeadline = {
   days_until_start: 0,
   days_until_due: 15,
   convocation_id: "c1",
-  paused_by: null,
   classes_ended: false,
   career_pending: false,
 }

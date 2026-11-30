@@ -12,8 +12,8 @@ import { presentDefinition, variableCatalog } from "./templatePresentation"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { presentedProfileFields, profileComplete, profileFields, profileValues, type ProfileContext } from "./subjectProfileFields"
 import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
-import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PAUSE_TO_EDIT } from "@silabos/shared/lib/careerProfileLock"
-import { CONVOCATION_OPEN, ROLE_ADMINISTRATOR } from "../syllabus/policy"
+import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
+import { CONVOCATION_OPEN, PROCESS_PAUSED, ROLE_ADMINISTRATOR } from "../syllabus/policy"
 
 const CLOSED = "cerrado"
 
@@ -45,7 +45,7 @@ export async function careerProfileBlock(db: Db, careerId: string): Promise<stri
     limit 1`
   if (period === undefined) return null
   if (period.processState === CLOSED || period.convocationState === CLOSED) return CAREER_PROFILE_FINALIZED
-  return period.convocationState === CONVOCATION_OPEN ? CAREER_PROFILE_PAUSE_TO_EDIT : null
+  return period.processState === PROCESS_PAUSED && period.convocationState === CONVOCATION_OPEN ? CAREER_PROFILE_PROCESS_PAUSED : null
 }
 
 export async function careerProfileLockReason(session: AppSession, careerId: string, careerBlock: (careerId: string) => Promise<string | null>): Promise<string | null> {

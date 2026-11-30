@@ -104,6 +104,11 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
             )
       for (const convocation of locked) await work.generateConvocation(convocation.id, { allowEmpty: true, skipIncomplete: true })
     },
+    async generateMissing(processId) {
+      for (const convocation of await this.openConvocations(processId)) {
+        await work.generateConvocation(convocation.id, { completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true })
+      }
+    },
     async openConvocations(processId) {
       return rowsOf<{ id: string; careerLabel: string }>(
         executor,

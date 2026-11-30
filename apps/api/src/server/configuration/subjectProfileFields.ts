@@ -119,7 +119,7 @@ export function subjectKeepsWork(field: TemplateField, stored: unknown, definiti
   return own !== null && writtenText(own, definition) !== writtenText(responseTemplate(normalizeFieldDocument(field.content, definition)), definition)
 }
 
-export async function profileProgress(context: ProfileContext, subjectIds: string[]): Promise<Map<string, { filled: number; total: number }>> {
+export async function pendingProfileFields(context: ProfileContext, subjectIds: string[]): Promise<Map<string, Set<string>>> {
   const fields = profileFields(context)
   const untouched = new Map(fields.map((field) => [field.id, fieldPending(field.content, null, context.definition)]))
   const stored =
@@ -135,17 +135,21 @@ export async function profileProgress(context: ProfileContext, subjectIds: strin
     subject.set(row.fieldId, row)
     bySubject.set(row.subjectId ?? "", subject)
   }
-  const progress = new Map<string, { filled: number; total: number }>()
+  const pending = new Map<string, Set<string>>()
   for (const subjectId of subjectIds) {
     const rows = bySubject.get(subjectId) ?? new Map<string, { value: unknown }>()
-    let pending = 0
-    for (const field of fields) {
+    const undecided = fields.filter((field) => {
       const row = rows.get(field.id)
-      if (row === undefined ? untouched.get(field.id) : fieldPending(field.content, row.value, context.definition)) pending++
-    }
-    progress.set(subjectId, { filled: fields.length - pending, total: fields.length })
+      return row === undefined ? untouched.get(field.id) : fieldPending(field.content, row.value, context.definition)
+    })
+    pending.set(subjectId, new Set(undecided.map((field) => field.id)))
   }
-  return progress
+  return pending
+}
+
+export async function profileProgress(context: ProfileContext, subjectIds: string[]): Promise<Map<string, { filled: number; total: number }>> {
+  const total = profileFields(context).length
+  return new Map([...(await pendingProfileFields(context, subjectIds))].map(([subjectId, pending]) => [subjectId, { filled: total - pending.size, total }]))
 }
 
 export async function profileComplete(context: ProfileContext, subjectIds: string[]): Promise<Map<string, boolean>> {

@@ -41,7 +41,7 @@
     },
     "/admin/carreras/:career/proyecto-carrera/:malla/:subject": {
         "title": "Proyecto de carrera de una materia",
-        "content": "Elija una sección a la izquierda y escriba a la derecha.\n\n• Con la tuerca elige lo que responde el docente: «Texto libre» (él escribe) o «Elegir varias» (él marca de su lista).\n• No deje campos «Sin definir».\n• Pulse «Guardar información» antes de salir."
+        "content": "Elija una sección a la izquierda y escriba a la derecha.\n\n• Con la tuerca elige lo que responde el docente: «Texto libre» (él escribe) o «Elegir varias» (él marca de su lista).\n• No deje campos «Sin definir». Con el proceso abierto, el sílabo de una materia se crea cuando estén todos definidos.\n• Pulse «Guardar información» antes de salir."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
@@ -97,7 +97,7 @@
     },
     "/coordinacion/docentes": {
         "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de su carrera.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración. Mientras haya un proceso de sílabos en curso no se puede desactivar a nadie."
+        "content": "Aquí están los docentes de su carrera.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración. Si Administración pausa el proceso de sílabos, no se puede desactivar a nadie."
     },
     "/coordinacion/historial": {
         "title": "Historial",
@@ -105,7 +105,7 @@
     },
     "/coordinacion/malla": {
         "title": "Malla curricular",
-        "content": "Aquí ve la malla de su carrera: sus ciclos, sus materias y qué materia es requisito de otra.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla. «Relaciones» muestra los requisitos en una lista.\n\nSi hay un proceso de sílabos abierto, la malla no se puede cambiar; primero páuselo."
+        "content": "Aquí ve la malla de su carrera: sus ciclos, sus materias y qué materia es requisito de otra.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla. «Relaciones» muestra los requisitos en una lista.\n\nPuede cambiarla con el proceso de sílabos abierto. Si un cambio devuelve sílabos enviados o aprobados a borrador, el sistema pregunta antes."
     },
     "/coordinacion/materias-asignaciones": {
         "title": "Materias y asignaciones",
@@ -117,15 +117,15 @@
     },
     "/coordinacion/proyecto-carrera": {
         "title": "Proyecto de carrera",
-        "content": "Aquí escribe lo que le toca a Coordinación en el sílabo de cada materia.\n\n• Elija la malla y pulse una materia.\n• Para escribir lo mismo en varias, selecciónelas y pulse «Llenar un campo». Reemplaza lo que tengan.\n• Complete todo antes de abrir el proceso. Con el proceso abierto, páuselo en «Revisión» para hacer cambios."
+        "content": "Aquí escribe lo que le toca a Coordinación en el sílabo de cada materia.\n\n• Elija la malla y pulse una materia.\n• Para escribir lo mismo en varias, selecciónelas y pulse «Llenar un campo». Reemplaza lo que tengan.\n• Complete todo antes de abrir el proceso. Con el proceso abierto puede corregirlo; si un sílabo enviado o aprobado debe volver a borrador, el sistema pregunta antes."
     },
     "/coordinacion/proyecto-carrera/:malla/:subject": {
         "title": "Proyecto de carrera de una materia",
-        "content": "Elija una sección a la izquierda y escriba a la derecha.\n\n• Con la tuerca elige lo que responde el docente: «Texto libre» (él escribe) o «Elegir varias» (él marca de su lista).\n• No deje campos «Sin definir».\n• Pulse «Guardar información» antes de salir."
+        "content": "Elija una sección a la izquierda y escriba a la derecha.\n\n• Con la tuerca elige lo que responde el docente: «Texto libre» (él escribe) o «Elegir varias» (él marca de su lista).\n• No deje campos «Sin definir». Con el proceso abierto, el sílabo de una materia se crea cuando estén todos definidos.\n• Pulse «Guardar información» antes de salir."
     },
     "/coordinacion/revisiones": {
         "title": "Revisión de sílabos",
-        "content": "Arriba ve el aviso con el plazo de entrega. Desde aquí abre, pausa o reanuda el proceso de sílabos de su carrera. Para cambiar la malla o el proyecto de carrera con el proceso abierto, páuselo y después reanúdelo.\n\nEl botón rojo de check abre «Antes de empezar»: lo que falta preparar antes de abrir el proceso de sílabos.\n\n«Cola de revisión» tiene los sílabos cuya bibliografía ya verificó Biblioteca. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo. «Seguimiento» muestra cómo va cada sílabo."
+        "content": "Arriba ve el aviso con el plazo de entrega. Desde aquí abre el proceso de sílabos de su carrera.\n\nEl botón rojo de check abre «Antes de empezar»: lo que falta preparar antes de abrir el proceso de sílabos.\n\n«Cola de revisión» tiene los sílabos cuya bibliografía ya verificó Biblioteca. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo. «Seguimiento» muestra cómo va cada sílabo."
     },
     "/coordinacion/revisiones/:revision": {
         "title": "Detalle de la revisión",
