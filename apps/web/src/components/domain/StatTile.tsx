@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { TablerIcon } from "@tabler/icons-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { DISPLAY_LOCALE } from "@/lib/dateDisplay"
 import { withoutEndPeriod } from "@/lib/text"
@@ -8,7 +8,7 @@ type StatTileProps = {
   value: number
   suffix?: string
   hint?: string
-  icon?: LucideIcon
+  icon?: TablerIcon
 }
 
 export function StatTile({ label, value, suffix, hint, icon: Icon }: StatTileProps) {

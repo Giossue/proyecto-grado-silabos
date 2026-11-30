@@ -1,6 +1,6 @@
 "use client"
 
-import { Sheet } from "lucide-react"
+import { IconTable } from "@tabler/icons-react"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -19,7 +19,7 @@ export function TemplateTableTool({ allowed, disabled = false, text, tables, onC
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size={text ? "sm" : "icon-sm"} aria-label="Tabla repetible" disabled={disabled || !allowed} data-table-tool onMouseDown={(event) => event.preventDefault()}>
-            <Sheet data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
+            <IconTable data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
             {text}
           </Button>
         </DropdownMenuTrigger>

@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarPlus } from "lucide-react"
+import { IconCalendarPlus } from "@tabler/icons-react"
 import { useState } from "react"
 import { createProcess } from "@/api/processes"
 import { DatePicker } from "@/components/DatePicker"
@@ -135,7 +135,7 @@ export function SyllabusProcessDialog({
               <FieldError errors={dueErrors} />
             </Field>
             <p className="text-sm text-muted-foreground">Una vez abierto, sus fechas no se pueden editar</p>
-            <FormDialogActions close={close} processing={processing} icon={CalendarPlus} label="Abrir proceso de sílabos" />
+            <FormDialogActions close={close} processing={processing} icon={IconCalendarPlus} label="Abrir proceso de sílabos" />
           </FieldGroup>
         </form>
       )}

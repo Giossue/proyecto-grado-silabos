@@ -63,7 +63,7 @@ export function TemplateInlineText({ value, onValueChange, label, maxLength, dis
       placeholder={placeholder}
       aria-label={label}
       rows={1}
-      className={cn("block h-auto min-h-0 w-full resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-[length:inherit] leading-[inherit] shadow-none [font-weight:inherit] [letter-spacing:inherit] focus-visible:ring-0 disabled:cursor-default disabled:opacity-100 md:text-[length:inherit]", className)}
+      className={cn("block h-auto min-h-0 w-full resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-[length:inherit] leading-[inherit] [font-weight:inherit] [letter-spacing:inherit] focus-visible:shadow-none focus-visible:outline-0 disabled:cursor-default disabled:bg-transparent disabled:opacity-100 dark:disabled:bg-transparent md:text-[length:inherit]", className)}
       onChange={(event) => onValueChange(event.target.value.replace(/\s*\n\s*/g, " "))}
       onKeyDown={finish}
       onFocus={onFocus}

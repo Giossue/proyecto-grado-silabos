@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Bell, Server, Settings, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
+import { IconArrowLeft, IconBell, IconServer, IconSettings, IconShieldCheck, IconUser, type TablerIcon } from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import type { ReactNode } from "react"
@@ -14,7 +14,7 @@ import { settingsReturn } from "@/state/settingsReturn"
 
 const CONTENT_WIDTH = 576
 
-type SettingsNavItem = { title: string; href: string; icon: LucideIcon }
+type SettingsNavItem = { title: string; href: string; icon: TablerIcon }
 
 export function SettingsLayout({ loading, children }: { loading?: boolean; children?: ReactNode }) {
   const pathname = usePathname()
@@ -22,10 +22,10 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
   const area = areaForPath(pathname)
   const emailNotices = area ? areaEmailNotices(area) : null
   const sidebarNavItems: SettingsNavItem[] = [
-    { title: "Perfil", href: area ? areaSetting(area, "profile") : paths.configuration.profile, icon: UserRound },
-    { title: "Seguridad", href: area ? areaSetting(area, "security") : paths.configuration.security, icon: ShieldCheck },
-    ...(emailNotices ? [{ title: "Notificaciones", href: emailNotices, icon: Bell }] : []),
-    ...(area === "admin" ? [{ title: "Sistema", href: paths.admin.system, icon: Server }] : []),
+    { title: "Perfil", href: area ? areaSetting(area, "profile") : paths.configuration.profile, icon: IconUser },
+    { title: "Seguridad", href: area ? areaSetting(area, "security") : paths.configuration.security, icon: IconShieldCheck },
+    ...(emailNotices ? [{ title: "Notificaciones", href: emailNotices, icon: IconBell }] : []),
+    ...(area === "admin" ? [{ title: "Sistema", href: paths.admin.system, icon: IconServer }] : []),
   ]
 
   const goBack = (): void => {
@@ -37,10 +37,10 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
       title="Configuración"
       description="Administre su perfil y seguridad"
       size="wide"
-      icon={Settings}
+      icon={IconSettings}
       headerWidth={CONTENT_WIDTH}
       loading={loading}
-      eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
+      eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><IconArrowLeft aria-hidden="true" />Volver</Button>}
     >
       <div className="flex min-w-0 flex-col gap-6">
         <nav className="mx-auto flex h-11 w-full items-center justify-start gap-2 border-b" style={{ maxWidth: `${CONTENT_WIDTH}px` }} aria-label="Configuración">
@@ -49,7 +49,7 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
               key={item.href}
               href={item.href}
               className={cn(
-                "text-muted-foreground inline-flex h-full items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] hover:text-foreground focus-visible:ring-ring/50 focus-visible:ring-3 [&_svg]:size-4 [&_svg]:shrink-0",
+                "text-muted-foreground inline-flex h-full items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground focus-ring-inset [&_svg]:size-4 [&_svg]:shrink-0",
                 pathname === item.href && "border-foreground font-semibold text-foreground",
               )}
               aria-current={pathname === item.href ? "page" : undefined}
@@ -60,7 +60,7 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
           ))}
         </nav>
 
-        <Card className="mx-auto w-full min-w-0 gap-12 px-6" style={{ maxWidth: `${CONTENT_WIDTH}px` }}>
+        <Card className="mx-auto w-full min-w-0 gap-12 px-(--card-spacing)" style={{ maxWidth: `${CONTENT_WIDTH}px` }}>
           {children}
         </Card>
       </div>

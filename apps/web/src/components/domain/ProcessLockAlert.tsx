@@ -1,6 +1,6 @@
 "use client"
 
-import { Lock, type LucideIcon } from "lucide-react"
+import { IconLock, type TablerIcon } from "@tabler/icons-react"
 import Link from "next/link"
 import type { LockDetail } from "@/api/locks"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -15,7 +15,7 @@ type ProcessLockAlertProps = {
   title?: string
   message?: string
   hideAction?: boolean
-  icon?: LucideIcon
+  icon?: TablerIcon
   banner?: boolean
 }
 
@@ -23,7 +23,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
   const isAdministrator = useSession().session?.active_role?.code === "administrador"
   const href = isAdministrator ? paths.admin.convocations : paths.coordination.reviews
   const actionLabel = isAdministrator ? "Ir a Periodos académicos" : "Ir a Revisión"
-  const Icon = icon ?? Lock
+  const Icon = icon ?? IconLock
   const headline = title ?? "Edición bloqueada"
   const summary = message ? withoutFinalPeriod(message) : isAdministrator ? "Pause el proceso para editar" : "Pause el proceso de sílabos de su carrera para editar"
 

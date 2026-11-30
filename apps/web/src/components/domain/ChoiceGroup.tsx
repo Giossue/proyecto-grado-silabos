@@ -16,7 +16,7 @@ type ChoiceGroupProps = {
 }
 
 const TOGGLE_CHOICE =
-  "h-8 border border-border bg-background px-3 shadow-control disabled:pointer-events-auto disabled:cursor-not-allowed hover:bg-accent hover:text-accent-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+  "border border-input bg-control px-2.5 disabled:pointer-events-auto disabled:cursor-not-allowed data-[state=on]:border-toggle-active-border"
 
 export function ChoiceGroup({ value, options, label, disabled, className, clearable = false, onValueChange }: ChoiceGroupProps) {
   if (clearable) {

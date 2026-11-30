@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, X, type LucideIcon } from "lucide-react"
+import { IconPlus, IconX, type TablerIcon } from "@tabler/icons-react"
 import { Children, Fragment, isValidElement, useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +25,7 @@ type PageFrameProps = {
   actionsInset?: number
   /** Keeps the header's space but hides it (large screens only) while those insets are still unknown, so it never shows out of place. */
   awaitingInsets?: boolean
-  icon?: LucideIcon
+  icon?: TablerIcon
   hideIcon?: boolean
   loading?: boolean
   actionsSkeleton?: string[]
@@ -127,7 +127,7 @@ export function PageFrame({
                 <Skeleton data-skeleton="page-icon" className="size-11 shrink-0 rounded-md" />
               ) : HeaderIcon && title ? (
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground" aria-hidden="true">
-                  <HeaderIcon className="size-5" />
+                  <HeaderIcon className="size-5" aria-hidden="true" />
                 </div>
               ) : null}
               {loading ? (
@@ -162,7 +162,7 @@ export function PageFrame({
           {actionCount === 0 && actionsSkeleton.length > 0 ? (
             <div data-skeleton="page-actions" className="hidden shrink-0 items-center gap-2 sm:flex" aria-hidden="true">
               {actionsSkeleton.map((width, index) => (
-                <Skeleton key={index} className={cn("h-9", width)} />
+                <Skeleton key={index} className={cn("h-(--control-height)", width)} />
               ))}
             </div>
           ) : null}
@@ -200,7 +200,7 @@ export function PageFrame({
                   aria-label={expanded ? "Cerrar acciones de la pantalla" : `Ver ${actionCount} acciones de la pantalla`}
                   onClick={() => setExpanded((value) => !value)}
                 >
-                  {expanded ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                  {expanded ? <IconX aria-hidden="true" /> : <IconPlus aria-hidden="true" />}
                 </Button>
               ) : null}
             </div>

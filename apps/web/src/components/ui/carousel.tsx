@@ -7,7 +7,7 @@ import useEmblaCarousel, {
 } from "embla-carousel-react"
 
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
 
 type CarouselApi = UseEmblaCarouselType[1]
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
@@ -199,7 +199,7 @@ function CarouselPrevious({
     >
       {children ?? (
         <>
-          <ArrowLeftIcon />
+          <IconArrowLeft aria-hidden="true" />
           <span className="sr-only">Previous Slide</span>
         </>
       )}
@@ -234,7 +234,7 @@ function CarouselNext({
     >
       {children ?? (
         <>
-          <ArrowRightIcon />
+          <IconArrowRight aria-hidden="true" />
           <span className="sr-only">Next Slide</span>
         </>
       )}

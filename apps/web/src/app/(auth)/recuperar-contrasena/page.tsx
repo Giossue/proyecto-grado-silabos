@@ -1,6 +1,6 @@
 "use client"
 
-import { Send } from "lucide-react"
+import { IconSend } from "@tabler/icons-react"
 import Link from "next/link"
 import { useState } from "react"
 import { Controller } from "react-hook-form"
@@ -56,7 +56,7 @@ export default function PasswordRecoveryPage() {
             {error ? <FeedbackAlert message={error} /> : null}
             <div className="my-6 flex items-center justify-start">
               <Button className="w-full" disabled={pending} type="submit" data-test="email-password-reset-link-button">
-                {pending ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
+                {pending ? <Spinner data-icon="inline-start" /> : <IconSend data-icon="inline-start" aria-hidden="true" />}
                 Enviar enlace de restablecimiento
               </Button>
             </div>

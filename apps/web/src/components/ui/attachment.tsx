@@ -6,7 +6,7 @@ import { Slot } from "radix-ui"
 import { Button } from "@/components/ui/button"
 
 const attachmentVariants = cva(
-  "rounded-md w-fit focus-within:ring-3 focus-within:ring-ring/50 group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-card text-card-foreground transition-colors has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  "rounded-lg w-fit focus-within-ring group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-card text-card-foreground transition-interactive has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
   {
     variants: {
       size: {

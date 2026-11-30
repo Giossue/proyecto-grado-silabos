@@ -1,6 +1,6 @@
 "use client"
 
-import { UserPlus } from "lucide-react"
+import { IconUserPlus } from "@tabler/icons-react"
 import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { createManagedUser } from "@/api/admin-users"
@@ -171,7 +171,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                   )}
                 />
               ) : null}
-              <FormDialogActions close={close} processing={processing} icon={UserPlus} label={teacherCareer ? "Crear docente" : "Crear cuenta"} />
+              <FormDialogActions close={close} processing={processing} icon={IconUserPlus} label={teacherCareer ? "Crear docente" : "Crear cuenta"} />
             </FieldGroup>
           </form>
         )}

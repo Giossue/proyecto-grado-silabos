@@ -1,6 +1,6 @@
 "use client"
 
-import { Ban, CircleCheck } from "lucide-react"
+import { IconBan, IconCircleCheck } from "@tabler/icons-react"
 import { useState } from "react"
 import { updateManagedUser, type ManagedUser } from "@/api/admin-users"
 import { ApiError } from "@/api/client"
@@ -57,7 +57,7 @@ export function ManagedUserAccessAction({ user, open, onOpenChange, onChanged }:
             </Button>
           </DialogClose>
           <Button type="button" variant={user.active ? "destructive" : "default"} disabled={processing} onClick={() => void confirm()}>
-            {processing ? <Spinner /> : user.active ? <Ban /> : <CircleCheck />}
+            {processing ? <Spinner /> : user.active ? <IconBan aria-hidden="true" /> : <IconCircleCheck aria-hidden="true" />}
             {user.active ? "Deshabilitar" : "Habilitar"}
           </Button>
         </DialogFooter>

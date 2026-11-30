@@ -24,7 +24,7 @@ export function DocumentLoadingSkeleton({ variant, rows = 3, reviewStage = "coor
       <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-8 pb-16">
         <div data-skeleton="syllabus-tabs" className="flex flex-wrap gap-2">
           {SYLLABUS_TABS.map((width, tab) => (
-            <Skeleton key={tab} className={cn("h-10 max-w-full", width)} />
+            <Skeleton key={tab} className={cn("h-(--control-height-sm) max-w-full", width)} />
           ))}
         </div>
 
@@ -59,7 +59,7 @@ export function DocumentLoadingSkeleton({ variant, rows = 3, reviewStage = "coor
         </section>
 
         <div data-skeleton="syllabus-nav" className="-mt-4 flex items-center justify-end">
-          <Skeleton className="h-9 w-28" />
+          <Skeleton className="h-(--control-height) w-28" />
         </div>
       </div>
     )
@@ -174,10 +174,10 @@ export function DocumentLoadingSkeleton({ variant, rows = 3, reviewStage = "coor
                     <>
                       <Skeleton className="h-4 w-40 max-w-full" />
                       <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-9 w-full" />
+                      <Skeleton className="h-(--control-height) w-full" />
                     </>
                   ) : panel === "approval" ? (
-                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-(--control-height) w-full" />
                   ) : (
                     range(2).map((item) => (
                       <div key={item} className="flex min-w-0 flex-col gap-2 rounded-md p-3 ring-1 ring-surface-ring">

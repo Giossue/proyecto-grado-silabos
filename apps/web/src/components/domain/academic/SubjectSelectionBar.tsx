@@ -1,6 +1,6 @@
 "use client"
 
-import { PencilLine, X } from "lucide-react"
+import { IconEdit, IconX } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
@@ -11,11 +11,11 @@ export function SubjectSelectionBar({ count, onFill, onClear }: { count: number;
         {count === 1 ? "1 materia seleccionada" : `${count} materias seleccionadas`}
       </span>
       <Button type="button" size="sm" onClick={onFill}>
-        <PencilLine data-icon="inline-start" aria-hidden="true" />
+        <IconEdit data-icon="inline-start" aria-hidden="true" />
         Llenar un campo
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={onClear}>
-        <X data-icon="inline-start" aria-hidden="true" />
+        <IconX data-icon="inline-start" aria-hidden="true" />
         Quitar selección
       </Button>
     </Card>

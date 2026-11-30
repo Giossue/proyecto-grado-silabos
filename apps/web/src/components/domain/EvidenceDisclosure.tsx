@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown } from "lucide-react"
+import { IconChevronDown } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
@@ -9,7 +9,7 @@ export function EvidenceDisclosure({ label, excerpt }: { label: string; excerpt:
     <Collapsible className="min-w-0">
       <CollapsibleTrigger asChild>
         <Button type="button" variant="ghost" size="row">
-          <ChevronDown data-icon="inline-start" aria-hidden="true" />
+          <IconChevronDown data-icon="inline-start" aria-hidden="true" />
           <span className="min-w-0 break-words">{label}</span>
         </Button>
       </CollapsibleTrigger>

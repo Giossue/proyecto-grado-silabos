@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus } from "lucide-react"
+import { IconPlus } from "@tabler/icons-react"
 import { useState } from "react"
 import { toRoman, type RelationMode } from "@/components/domain/academic/curriculum/curriculumCanvasLayout"
 import { Button } from "@/components/ui/button"
@@ -85,7 +85,7 @@ export function CurriculumRelationPicker({ subjects, picker, onPickerChange, onP
             Cancelar
           </Button>
           <Button type="button" disabled={!chosen} onClick={confirm}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
+            <IconPlus data-icon="inline-start" aria-hidden="true" />
             Agregar relación
           </Button>
         </DialogFooter>

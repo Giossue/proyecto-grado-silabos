@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react"
+import { IconReload } from "@tabler/icons-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
@@ -9,7 +9,7 @@ export function LoadErrorState({ message, title, onRetry }: { message: string; t
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-          <RefreshCw data-icon="inline-start" aria-hidden="true" />
+          <IconReload data-icon="inline-start" aria-hidden="true" />
           Reintentar
         </Button>
       </AlertDescription>

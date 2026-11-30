@@ -1,6 +1,6 @@
 "use client"
 
-import { FileSignature, ShieldCheck } from "lucide-react"
+import { IconSignature, IconShieldCheck } from "@tabler/icons-react"
 import { ApiError } from "@/api/client"
 import type { SignaturePayload } from "@/api/signatures"
 import { PasswordInput } from "@/components/PasswordInput"
@@ -72,7 +72,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="flex items-center gap-2 rounded-md bg-muted/50 p-3">
-            <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
+            <IconShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
             Su firma está protegida: nada sale de su equipo
           </DialogDescription>
         </DialogHeader>
@@ -112,7 +112,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
               </Button>
             </DialogClose>
             <Button type="submit" disabled={working || !certificate || !password}>
-              {working ? <Spinner data-icon="inline-start" /> : <FileSignature data-icon="inline-start" aria-hidden="true" />}
+              {working ? <Spinner data-icon="inline-start" /> : <IconSignature data-icon="inline-start" aria-hidden="true" />}
               {confirmLabel}
             </Button>
           </DialogFooter>

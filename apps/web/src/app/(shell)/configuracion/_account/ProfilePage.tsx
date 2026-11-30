@@ -1,6 +1,6 @@
 "use client"
 
-import { UserRound } from "lucide-react"
+import { IconUser } from "@tabler/icons-react"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { TextLink } from "@/components/TextLink"
 import { Input } from "@/components/ui/input"
@@ -19,7 +19,7 @@ export default function ProfilePage() {
       ) : (
         <section data-tour="profile-readonly" aria-labelledby="profile-account-title" className="-mt-2 flex flex-col">
           <header className="flex items-center gap-3 py-4">
-            <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <IconUser className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="flex flex-col gap-0.5">
               <h2 id="profile-account-title" className="text-sm font-medium">
                 Datos de la cuenta

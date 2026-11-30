@@ -1,7 +1,7 @@
 "use client"
 
 import { Handle, Position } from "@xyflow/react"
-import { ArrowLeft, ArrowRight, Link2, Pencil, Plus, Trash2, Unlink } from "lucide-react"
+import { IconArrowLeft, IconArrowRight, IconLink, IconPencil, IconPlus, IconTrash, IconUnlink } from "@tabler/icons-react"
 import { useState, type MouseEvent } from "react"
 import { ApiError } from "@/api/client"
 import { deleteCurriculumSubject } from "@/api/career-academics"
@@ -48,7 +48,7 @@ function ConnectHandle({ editable, type }: { editable: boolean; type: "source" |
       aria-label={editable ? (type === "target" ? "Conectar el requisito de esta materia" : "Conectar a la materia que requiere esta") : undefined}
       aria-hidden={editable ? undefined : "true"}
     >
-      {editable ? <Plus className="pointer-events-none size-3 text-success-foreground" strokeWidth={3.5} aria-hidden="true" /> : null}
+      {editable ? <IconPlus className="pointer-events-none size-3 text-success-foreground" stroke={3.5} aria-hidden="true" /> : null}
     </Handle>
   )
   if (!editable) return handle
@@ -109,31 +109,31 @@ export function CurriculumSubjectNode({ data, dragging }: { data: SubjectNodeDat
           <div className="nodrag nopan absolute top-1 right-1" onClick={stop} onMouseDown={stop}>
             <TableActionsMenu label={`Acciones para ${data.subject.name}`}>
               <DropdownMenuItem onSelect={data.onEdit}>
-                <Pencil aria-hidden="true" />
+                <IconPencil aria-hidden="true" />
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!data.canMoveLeft} onSelect={data.onMoveLeft}>
-                <ArrowLeft aria-hidden="true" />
+                <IconArrowLeft aria-hidden="true" />
                 Mover a la izquierda
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!data.canMoveRight} onSelect={data.onMoveRight}>
-                <ArrowRight aria-hidden="true" />
+                <IconArrowRight aria-hidden="true" />
                 Mover a la derecha
               </DropdownMenuItem>
               {canRequire ? (
                 <DropdownMenuItem onSelect={() => data.onRelate("requires")}>
-                  <Link2 aria-hidden="true" />
+                  <IconLink aria-hidden="true" />
                   Requiere otra materia…
                 </DropdownMenuItem>
               ) : null}
               {canBeRequired ? (
                 <DropdownMenuItem onSelect={() => data.onRelate("required-by")}>
-                  <Unlink aria-hidden="true" />
+                  <IconUnlink aria-hidden="true" />
                   Es requisito de otra materia…
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-                <Trash2 aria-hidden="true" />
+                <IconTrash aria-hidden="true" />
                 Eliminar
               </DropdownMenuItem>
             </TableActionsMenu>
@@ -201,7 +201,7 @@ export function CurriculumSubjectNode({ data, dragging }: { data: SubjectNodeDat
               </Button>
             </DialogClose>
             <Button type="button" variant="destructive" disabled={deleting} onClick={() => void deleteSubject()}>
-              {deleting ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
+              {deleting ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
               Eliminar materia
             </Button>
           </DialogFooter>

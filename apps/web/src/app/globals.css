@@ -124,10 +124,123 @@
 
     --color-surface-ring: var(--surface-ring);
 
+    --color-control: var(--control);
+    --color-control-hover: var(--control-hover);
+    --color-destructive-text: var(--destructive-text);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+    --color-success-soft: var(--success-soft);
+    --color-success-soft-foreground: var(--success-soft-foreground);
+    --color-warning-soft: var(--warning-soft);
+    --color-warning-soft-foreground: var(--warning-soft-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-info-soft: var(--info-soft);
+    --color-info-soft-foreground: var(--info-soft-foreground);
+    --color-toggle-active: var(--toggle-active);
+    --color-toggle-active-foreground: var(--toggle-active-foreground);
+    --color-toggle-active-border: var(--toggle-active-border);
+    --color-navbar-hover: var(--navbar-hover);
+    --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+    --color-sidebar-indicator: var(--sidebar-indicator);
+    --color-sidebar-hover: var(--sidebar-hover);
+    --color-sidebar-pressed: var(--sidebar-pressed);
+    --color-sidebar-badge: var(--sidebar-badge);
+
+    --default-transition-duration: var(--motion-duration-fast);
+    --default-transition-timing-function: var(--motion-ease-standard);
+
     --shadow-control: var(--shadow-control-value);
     --shadow-surface: var(--shadow-surface-value);
     --shadow-menu: var(--shadow-menu-value);
     --shadow-modal: var(--shadow-modal-value);
+}
+
+@utility focus-ring {
+    &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: var(--focus-ring-offset, 2px);
+    }
+}
+
+@utility focus-ring-inset {
+    &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -2px;
+    }
+}
+
+@utility focus-within-ring {
+    &:focus-within {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: var(--focus-ring-offset, 2px);
+    }
+}
+
+@utility transition-control {
+    transition-property: color, background-color, border-color, box-shadow, outline-color, opacity;
+    transition-duration: var(--motion-duration-control);
+    transition-timing-function: var(--motion-ease-standard);
+}
+
+@utility transition-interactive {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow, outline-color, opacity;
+    transition-duration: var(--motion-duration-fast);
+    transition-timing-function: var(--motion-ease-standard);
+}
+
+@utility transition-surface {
+    transition-property: opacity, transform, translate, scale, rotate;
+    transition-duration: var(--motion-duration-normal);
+    transition-timing-function: var(--motion-ease-emphasized);
+}
+
+@utility transition-layout {
+    transition-property: width, height, min-width, max-width, padding, margin, inset, left, right, top, bottom;
+    transition-duration: var(--motion-duration-slow);
+    transition-timing-function: var(--motion-ease-layout);
+}
+
+@utility field-states {
+    transition-property: color, background-color, border-color, box-shadow, outline-color, opacity;
+    transition-duration: var(--motion-duration-control);
+    transition-timing-function: var(--motion-ease-standard);
+    &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+        border-color: var(--input-hover);
+    }
+    &:is(:focus-visible, [aria-expanded='true']) {
+        border-color: var(--input-focus);
+        box-shadow: var(--input-focus-shadow);
+        outline: var(--input-focus-outline);
+        outline-offset: 2px;
+    }
+    &[aria-invalid='true']:is(*, :hover, :focus-visible, [aria-expanded='true']) {
+        border-color: var(--destructive);
+    }
+}
+
+@utility field-states-within {
+    transition-property: color, background-color, border-color, box-shadow, outline-color, opacity;
+    transition-duration: var(--motion-duration-control);
+    transition-timing-function: var(--motion-ease-standard);
+    &:hover:not(:has(:disabled, [aria-disabled='true'])) {
+        border-color: var(--input-hover);
+    }
+    &:has([data-slot='input-group-control']:focus-visible, [data-slot='command-input']:focus-visible, [aria-expanded='true']) {
+        border-color: var(--input-focus);
+        box-shadow: var(--input-focus-shadow);
+        outline: var(--input-focus-outline);
+        outline-offset: 2px;
+    }
+    &:has([aria-invalid='true']) {
+        border-color: var(--destructive);
+    }
+}
+
+@utility overlay-scrim {
+    background-color: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(var(--scrim-blur));
+    backdrop-filter: blur(var(--scrim-blur));
 }
 
 @layer base {
@@ -205,6 +318,26 @@
     --document-cell-padding: 2px 4px;
     --document-line-height: 1.15;
     --duration-layout: 150ms;
+    --motion-duration-instant: 100ms;
+    --motion-duration-fast: 150ms;
+    --motion-duration-normal: 200ms;
+    --motion-duration-slow: 300ms;
+    --motion-duration-slower: 450ms;
+    --motion-duration-control: 200ms;
+    --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --motion-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-ease-layout: cubic-bezier(0.4, 0, 0.2, 1);
+    --control-height: 2rem;
+    --control-height-sm: 1.75rem;
+    --control-height-lg: 2.25rem;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --control-height: 2.25rem;
+        --control-height-sm: 2rem;
+        --control-height-lg: 2.5rem;
+    }
 }
 
 :root,
@@ -268,6 +401,39 @@
     --sidebar-border: oklch(1 0 0 / 0.1);
     --sidebar-ring: oklch(0.98 0 0);
     --sidebar: var(--sidebar-background);
+    --sidebar-muted-foreground: oklch(0.802 0.003 197);
+    --sidebar-indicator: oklch(0.7 0.18 25.5);
+    --sidebar-hover: oklch(1 0 0 / 0.06);
+    --sidebar-pressed: oklch(1 0 0 / 0.1);
+    --sidebar-lens-fill: oklch(1 0 0 / 0.08);
+    --sidebar-lens-fill-hover: oklch(1 0 0 / 0.12);
+    --sidebar-sub-light: oklch(1 0 0 / 0.16);
+    --sidebar-badge: oklch(1 0 0 / 0.12);
+    --navbar-hover: var(--sidebar-hover);
+
+    --focus-ring: var(--ring);
+    --input-hover: color-mix(in oklab, var(--input) 55%, var(--foreground));
+    --input-focus: color-mix(in oklab, var(--ring) 72%, var(--input));
+    --input-focus-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
+    --input-focus-outline: none;
+    --control: var(--card);
+    --control-hover: var(--muted);
+    --destructive-text: var(--destructive);
+    --destructive-soft: oklch(0.944 0.02 25.1);
+    --destructive-soft-foreground: oklch(0.452 0.127 20.7);
+    --success-soft: oklch(0.958 0.03 129.7);
+    --success-soft-foreground: oklch(0.38 0.1 129.7);
+    --warning-soft: oklch(0.955 0.029 80.5);
+    --warning-soft-foreground: oklch(0.49 0.07 55);
+    --info: oklch(0.512 0.079 252.5);
+    --info-foreground: oklch(1 0 0);
+    --info-soft: oklch(0.941 0.01 252.5);
+    --info-soft-foreground: oklch(0.391 0.06 248);
+    --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
+    --toggle-active-foreground: var(--primary-readable);
+    --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
+    --overlay-scrim: color-mix(in oklab, var(--brand-blue) 22%, transparent);
+    --scrim-blur: 4px;
 
     --document-editor-foreground: hsl(218 28% 17%);
     --document-mark-automatic-background: hsl(172 55% 93%);
@@ -358,6 +524,25 @@
     --sidebar-ring: oklch(0.98 0 0);
     --sidebar: var(--sidebar-background);
 
+    --focus-ring: var(--ring);
+    --input-hover: color-mix(in oklab, var(--input) 55%, var(--foreground));
+    --input-focus: color-mix(in oklab, var(--ring) 72%, var(--input));
+    --input-focus-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
+    --control: color-mix(in oklab, var(--input) 14%, transparent);
+    --control-hover: color-mix(in oklab, var(--input) 26%, transparent);
+    --destructive-text: var(--destructive);
+    --destructive-soft: oklch(0.25 0.06 25.1);
+    --destructive-soft-foreground: oklch(0.88 0.06 25.1);
+    --success-soft: oklch(0.23 0.05 129.7);
+    --success-soft-foreground: oklch(0.88 0.08 129.7);
+    --warning-soft: oklch(0.26 0.05 80.5);
+    --warning-soft-foreground: oklch(0.9 0.08 80.5);
+    --info-soft: oklch(0.25 0.04 252.5);
+    --info-soft-foreground: oklch(0.88 0.03 252.5);
+    --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
+    --toggle-active-foreground: var(--primary-readable);
+    --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
+    --overlay-scrim: oklch(0 0 0 / 0.5);
 }
 
 .dark .curriculum-canvas {
@@ -438,16 +623,12 @@
                 0 0 0 1px var(--surface-ring);
         }
 
-        table[data-cards='true'] > tbody > tr:nth-child(even) {
-            background-color: var(--secondary);
-        }
-
         table[data-cards='true'] > tbody > tr:hover {
-            background-color: var(--muted);
+            background-color: color-mix(in oklab, var(--muted) 50%, var(--card));
         }
 
         table[data-cards='true'] > tbody > tr[data-state='selected'] {
-            background-color: var(--accent);
+            background-color: var(--muted);
         }
 
         table[data-cards='true'] > tbody > tr > :is(th, td) {
@@ -625,22 +806,15 @@
     }
 
     table[data-overflows='true']:has([data-table-actions])
-        > thead
+        > :is(thead, tbody)
         > tr
-        > th:last-child {
-        background-color: var(--color-muted);
-    }
-
-    table[data-overflows='true']:has([data-table-actions])
-        > tbody
-        > tr:nth-child(odd)
-        > td:last-child {
+        > :is(th, td):last-child {
         background-color: var(--color-card);
     }
 
     table[data-overflows='true']:has([data-table-actions])
         > tbody
-        > tr:nth-child(even)
+        > tr:hover
         > td:last-child {
         background-color: color-mix(
             in oklab,
@@ -675,22 +849,6 @@
 .react-flow .react-flow__pane.draggable,
 .react-flow .react-flow__pane.dragging {
     cursor: default;
-}
-
-@keyframes skeleton-shimmer {
-    from {
-        background-position: 200% 0;
-    }
-
-    to {
-        background-position: -200% 0;
-    }
-}
-
-.skeleton-shimmer {
-    background-image: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--color-card, white) 70%, transparent) 50%, transparent 70%);
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.6s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -856,9 +1014,218 @@
     }
 }
 
-[data-sidebar='menu-button'][data-active='true'] {
-    background-color: var(--sidebar-accent);
+@property --sidebar-lens-angle-edge {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: -75deg;
+}
+
+@property --sidebar-lens-angle-sheen {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: -45deg;
+}
+
+[data-app-header],
+[data-slot='sidebar'],
+[data-sidebar='sidebar'] {
+    --focus-ring: var(--sidebar-ring);
+}
+
+:root:not([data-contrast='high']) :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]) {
+    isolation: isolate;
+    transition:
+        width var(--motion-duration-fast) var(--motion-ease-standard),
+        height var(--motion-duration-fast) var(--motion-ease-standard),
+        padding var(--motion-duration-fast) var(--motion-ease-standard),
+        background-color var(--motion-duration-slow) var(--motion-ease-emphasized),
+        color var(--motion-duration-slow) var(--motion-ease-emphasized),
+        box-shadow var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]) > :is(svg, span) {
+    position: relative;
+    z-index: 2;
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"] > svg:first-child {
+    transition:
+        color var(--motion-duration-slow) var(--motion-ease-emphasized),
+        translate var(--motion-duration-normal) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    opacity: 0;
+    background:
+        conic-gradient(
+            from var(--sidebar-lens-angle-edge) at 50% 50%,
+            oklch(1 0 0 / 0.4),
+            oklch(1 0 0 / 0) 5% 40%,
+            oklch(1 0 0 / 0.4) 50%,
+            oklch(1 0 0 / 0) 60% 95%,
+            oklch(1 0 0 / 0.4)
+        ),
+        linear-gradient(oklch(1 0 0 / 0.12), oklch(1 0 0 / 0.12));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    transition:
+        opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+        --sidebar-lens-angle-edge var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"]::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(-75deg, oklch(1 0 0 / 0.01), oklch(1 0 0 / 0.06), oklch(1 0 0 / 0.01));
+    transition: opacity var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"] {
+    background-color: var(--sidebar-lens-fill);
     color: var(--sidebar-foreground);
+    box-shadow:
+        inset 0 0.125em 0.125em oklch(0 0 0 / 0.15),
+        inset 0 -0.125em 0.125em oklch(1 0 0 / 0.14),
+        0 0.25em 0.125em -0.125em oklch(0 0 0 / 0.45),
+        inset 0 0 0.1em 0.25em oklch(1 0 0 / 0.05);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"]::before {
+    opacity: 1;
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"]::after {
+    z-index: 3;
+    opacity: 1;
+    mix-blend-mode: screen;
+    background: linear-gradient(var(--sidebar-lens-angle-sheen), oklch(1 0 0 / 0) 0%, oklch(1 0 0 / 0.2) 40% 50%, oklch(1 0 0 / 0) 55%);
+    background-size: 200% 200%;
+    background-position: 0% 50%;
+    background-repeat: no-repeat;
+    transition:
+        opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+        background-position var(--motion-duration-slower) var(--motion-ease-emphasized),
+        --sidebar-lens-angle-sheen var(--motion-duration-slower) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"] > svg:first-child {
+    color: var(--sidebar-indicator);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :root:not([data-contrast='high']) [data-sidebar="menu-button"]:not([data-active="true"]):hover {
+        box-shadow:
+            inset 0 1px 0 oklch(1 0 0 / 0.06),
+            inset 0 0 0 1px oklch(1 0 0 / 0.04);
+    }
+
+    :root:not([data-contrast='high']) [data-sidebar="menu-button"]:not([data-active="true"]):hover::after {
+        opacity: 1;
+    }
+
+    :root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"]:hover {
+        background-color: var(--sidebar-lens-fill-hover);
+    }
+
+    :root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"]:hover::before {
+        --sidebar-lens-angle-edge: -125deg;
+    }
+
+    :root:not([data-contrast='high']) [data-sidebar="menu-button"][data-active="true"]:hover::after {
+        background-position: 25% 50%;
+    }
+
+    :root:not([data-contrast='high']) [data-sidebar="menu-sub-button"]:not([data-active="true"]):hover {
+        box-shadow:
+            inset 0 1px 0 oklch(1 0 0 / 0.06),
+            inset 0 0 0 1px oklch(1 0 0 / 0.04);
+    }
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-button"]:not([data-active="true"]):active,
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"]:active {
+    box-shadow:
+        inset 0 0.125em 0.25em oklch(0 0 0 / 0.3),
+        inset 0 -1px 0 oklch(1 0 0 / 0.08),
+        inset 0 0 0 1px oklch(1 0 0 / 0.05);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"]::before {
+    content: '';
+    position: absolute;
+    top: 0.375rem;
+    bottom: 0.375rem;
+    left: -0.5rem;
+    width: 3px;
+    border-radius: 9999px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scaleY(0.4);
+    background: linear-gradient(oklch(1 0 0 / 0.95), oklch(1 0 0 / 0.55));
+    box-shadow:
+        0 0 1px oklch(1 0 0 / 0.8),
+        0 0 8px oklch(1 0 0 / 0.45);
+    transition:
+        opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+        transform var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background:
+        radial-gradient(120% 150% at 0% 50%, var(--sidebar-sub-light), transparent 65%),
+        linear-gradient(90deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0) 55%);
+    transition: opacity var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"][data-active="true"] {
+    background-color: oklch(1 0 0 / 0.04);
+    color: var(--sidebar-foreground);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"][data-active="true"]::before {
+    opacity: 1;
+    transform: scaleY(1);
+}
+
+:root:not([data-contrast='high']) [data-sidebar="menu-sub-button"][data-active="true"]::after {
+    opacity: 1;
+}
+
+html[data-motion='none'] :is([data-sidebar='menu-button'], [data-sidebar='menu-sub-button']),
+html[data-motion='none'] :is([data-sidebar='menu-button'], [data-sidebar='menu-sub-button'])::before,
+html[data-motion='none'] :is([data-sidebar='menu-button'], [data-sidebar='menu-sub-button'])::after,
+html[data-motion='none'] [data-sidebar='menu-button'] > svg:first-child {
+    transition: none !important;
+    translate: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-sidebar^='menu'],
+    [data-sidebar^='menu']::before,
+    [data-sidebar^='menu']::after,
+    [data-sidebar='menu-button'] > svg:first-child {
+        transition: none !important;
+    }
 }
 [data-slot='sidebar'] .text-muted-foreground,
 [data-sidebar='sidebar'] .text-muted-foreground {
@@ -1213,16 +1580,11 @@
     z-index: 1;
     box-shadow: -1px 0 0 var(--border);
 }
-thead [data-sticky-end] {
-    background-color: var(--field);
-}
-.dark thead [data-sticky-end] {
-    background-color: var(--muted);
-}
-tbody tr:nth-child(odd) > [data-sticky-end] {
+thead [data-sticky-end],
+tbody tr > [data-sticky-end] {
     background-color: var(--card);
 }
-tbody tr:nth-child(even) > [data-sticky-end] {
+tbody tr:hover > [data-sticky-end] {
     background-color: color-mix(in oklab, var(--muted) 50%, var(--card));
 }
 
@@ -1304,7 +1666,7 @@ html[data-motion='none'] :is(.transition, [class*='transition-all'], [class*='tr
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow !important;
 }
 
-html[data-motion='none'] :is([class*='transition-transform'], .curriculum-canvas :is(.vue-flow__node-subject, .react-flow__node-subject, .vue-flow__handle, .react-flow__handle)) {
+html[data-motion='none'] :is([class*='transition-transform'], [class*='transition-surface'], [class*='transition-layout'], .curriculum-canvas :is(.vue-flow__node-subject, .react-flow__node-subject, .vue-flow__handle, .react-flow__handle)) {
     transition-duration: 0s !important;
 }
 
@@ -1312,7 +1674,7 @@ html[data-motion='none'] .driver-checklist.setup-checklist .driver-checklist-lau
     transition-property: opacity !important;
 }
 
-html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], .skeleton-shimmer, [data-slot='skeleton'], .setup-checklist.setup-pending .driver-checklist-launcher) {
+html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], [class*='animate-pulse'], [data-slot='skeleton'], .setup-checklist.setup-pending .driver-checklist-launcher) {
     animation: none !important;
 }
 
@@ -1381,6 +1743,35 @@ html[data-dyslexia='on'] :where(p, li, td, th, dd, dt, label):not(.template-shee
     --ring: #ffffff;
 }
 
+html[data-contrast='high'] :is([data-slot='badge'], [data-slot='alert']) {
+    border-color: currentColor;
+}
+
+:root[data-contrast='high'] {
+    --focus-ring: var(--ring);
+    --input-focus-outline: 2px solid var(--focus-ring);
+    --control: var(--card);
+    --control-hover: var(--accent);
+    --destructive-text: var(--destructive);
+    --destructive-soft: var(--card);
+    --destructive-soft-foreground: var(--destructive);
+    --success-soft: var(--card);
+    --success-soft-foreground: var(--foreground);
+    --warning-soft: var(--card);
+    --warning-soft-foreground: var(--foreground);
+    --info-soft: var(--card);
+    --info-soft-foreground: var(--foreground);
+    --toggle-active: var(--primary);
+    --toggle-active-foreground: var(--primary-foreground);
+    --toggle-active-border: var(--primary);
+    --overlay-scrim: rgb(0 0 0 / 0.7);
+    --scrim-blur: 0px;
+    --sidebar-hover: var(--sidebar-accent);
+    --sidebar-pressed: var(--sidebar-accent);
+    --sidebar-muted-foreground: var(--sidebar-foreground);
+    --sidebar-indicator: var(--sidebar-foreground);
+}
+
 html[data-contrast='high'] :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
@@ -1418,9 +1809,9 @@ html[data-contrast='high'] :focus-visible {
 }
 
 /* The app header shares the sidebar color, so its controls use the sidebar palette. */
-[data-app-header] [data-slot='button']:hover {
-    background-color: var(--sidebar-accent);
-    color: var(--sidebar-accent-foreground);
+[data-app-header] [data-slot='button']:is(:hover, [aria-expanded='true']) {
+    background-color: var(--navbar-hover);
+    color: var(--sidebar-foreground);
 }
 
 [data-app-header] .text-muted-foreground:not([data-slot='avatar-fallback']) {

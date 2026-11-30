@@ -1,7 +1,7 @@
 "use client"
 
 import { InstitutionalFooter } from "@/components/InstitutionalFooter"
-import {} from "lucide-react"
+
 import Image from "next/image"
 import { useEffect, useRef} from "react"
 import { NavFooter } from "@/components/NavFooter"

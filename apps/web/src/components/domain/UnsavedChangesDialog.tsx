@@ -1,6 +1,6 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { IconTrash } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { withoutEndPeriod } from "@/lib/text"
@@ -28,7 +28,7 @@ export function UnsavedChangesDialog({ open, onOpenChange, title, description, d
             Seguir editando
           </Button>
           <Button type="button" variant="destructive" onClick={onDiscard}>
-            <Trash2 data-icon="inline-start" aria-hidden="true" />
+            <IconTrash data-icon="inline-start" aria-hidden="true" />
             {discardLabel}
           </Button>
         </DialogFooter>

@@ -1,6 +1,6 @@
 "use client"
 
-import { BookOpen, ChevronDown, FileText, Plus } from "lucide-react"
+import { IconBook, IconChevronDown, IconFileText, IconPlus } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -51,9 +51,9 @@ const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
 
 function TabsSkeleton() {
   return (
-    <div data-skeleton="table-tabs" className="flex h-11 items-center gap-2" aria-hidden="true">
+    <div data-skeleton="table-tabs" className="flex h-(--control-height) w-fit items-center gap-0.5 rounded-lg bg-muted p-[3px]" aria-hidden="true">
       {["w-16", "w-36"].map((width) => (
-        <div key={width} className="flex h-full items-center gap-2 px-4">
+        <div key={width} className="flex h-full items-center gap-2 px-3">
           <Skeleton className="size-4" />
           <Skeleton className={cn("h-4", width)} />
         </div>
@@ -193,7 +193,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       actions={
         documents ? (
           <Button type="button" onClick={() => setUploadOpen(true)}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
+            <IconPlus data-icon="inline-start" aria-hidden="true" />
             Subir documento
           </Button>
         ) : null
@@ -204,13 +204,13 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
         {!data && !loadError ? (
           <TabsSkeleton />
         ) : careerId ? null : (
-          <TabsList className="h-11 justify-start" aria-label="Vistas del proyecto de carrera">
-            <TabsTrigger value="materias" className="flex-none gap-2 px-4 data-[state=active]:font-semibold">
-              <BookOpen aria-hidden="true" />
+          <TabsList className="justify-start" aria-label="Vistas del proyecto de carrera">
+            <TabsTrigger value="materias" className="flex-none gap-2 px-3">
+              <IconBook aria-hidden="true" />
               Materias
             </TabsTrigger>
-            <TabsTrigger value="documentos" className="flex-none gap-2 px-4 data-[state=active]:font-semibold">
-              <FileText aria-hidden="true" />
+            <TabsTrigger value="documentos" className="flex-none gap-2 px-3">
+              <IconFileText aria-hidden="true" />
               Documentos de apoyo
             </TabsTrigger>
           </TabsList>
@@ -234,7 +234,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
                       <Badge variant={completeCount(group.list) === group.list.length ? "success" : "warning"} aria-label={`${completeCount(group.list)} de ${group.list.length} asignaturas completas`}>
                         {completeCount(group.list)}/{group.list.length}
                       </Badge>
-                      <ChevronDown className="size-4 transition-transform group-data-[state=open]/cycle:rotate-180" aria-hidden="true" />
+                      <IconChevronDown className="size-4 transition-transform group-data-[state=open]/cycle:rotate-180" aria-hidden="true" />
                     </CollapsibleTrigger>
                     </div>
                     <CollapsibleContent className="border-t bg-muted/60 p-3">
@@ -247,7 +247,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
                               ) : null}
                               <CardHeader className={cn(selectable && "pr-12")}>
                                 <CardTitle>
-                                  <Link href={subjectHref(subject)} className={cn(rowLinkClass, "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:ring-0")}>
+                                  <Link href={subjectHref(subject)} className={cn(rowLinkClass, "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-0")}>
                                     {subject.nombre}
                                   </Link>
                                 </CardTitle>

@@ -1,4 +1,4 @@
-import { MessageSquareWarning } from "lucide-react"
+import { IconMessageExclamation } from "@tabler/icons-react"
 import type { SyllabusDetail } from "@/api/syllabi"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { formatDateDisplay } from "@/lib/dateDisplay"
@@ -14,7 +14,7 @@ export function ReviewCommentNotice({ comments }: { comments: ReviewComment[] })
 
   return (
     <Alert className="review-comment bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning">
-      <MessageSquareWarning aria-hidden="true" />
+      <IconMessageExclamation aria-hidden="true" />
       <AlertTitle>{STAGE_NAME[latest.stage]} pidió correcciones</AlertTitle>
       <AlertDescription className="flex flex-col gap-1 text-notice-foreground/80">
         {lines.length ? (

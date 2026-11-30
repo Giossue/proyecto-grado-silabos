@@ -2,7 +2,7 @@
 
 import "@xyflow/react/dist/style.css"
 import { ConnectionMode, NodeChangeset, ReactFlow, type Connection, type Edge, type Node } from "@xyflow/react"
-import { Info } from "lucide-react"
+import { IconInfoCircle } from "@tabler/icons-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useAccessibility } from "@/composables/useAccessibility"
 import { useFillHeight } from "@/composables/useFillHeight"
@@ -339,7 +339,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
                   aria-expanded={legendOpen}
                   onClick={() => setLegendOpen((open) => !open)}
                 >
-                  <Info aria-hidden="true" />
+                  <IconInfoCircle aria-hidden="true" />
                 </Button>
               </IconTooltip>
             </span>
@@ -413,7 +413,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
       >
         <DialogContent className="flex max-h-(--overlay-max-height) flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
           <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[calc(100dvh-2rem)]">
-            <div className="grid gap-4 p-6">
+            <div className="grid gap-4 p-4">
               <DialogHeader>
                 <DialogTitle>{editorSubject ? "Editar materia" : "Agregar materia"}</DialogTitle>
                 <DialogDescription>{editorSubject ? "Cambie los datos de la materia" : "Complete los datos de la nueva materia"}</DialogDescription>

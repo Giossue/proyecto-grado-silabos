@@ -1,6 +1,6 @@
 "use client"
 
-import { History } from "lucide-react"
+import { IconHistory } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -129,9 +129,9 @@ export default function LibraryReviewsPage() {
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-28"] : []}
       tools={
-        <Button asChild variant="outline" data-labeled-tool className="max-sm:size-9 max-sm:has-[>svg]:px-0">
+        <Button asChild variant="outline" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.library.history} aria-label="Historial">
-            <History aria-hidden="true" />
+            <IconHistory aria-hidden="true" />
             <span className="max-sm:sr-only">Historial</span>
           </Link>
         </Button>

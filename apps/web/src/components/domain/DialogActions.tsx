@@ -1,6 +1,6 @@
 "use client"
 
-import type { LucideIcon } from "lucide-react"
+import type { TablerIcon } from "@tabler/icons-react"
 import { Fragment } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -10,7 +10,7 @@ import { cn, withoutFinalPeriod } from "@/lib/utils"
 export type DialogAction = {
   key: string
   label: string
-  icon: LucideIcon
+  icon: TablerIcon
   destructive?: boolean
   disabled?: boolean
   disabledReason?: string

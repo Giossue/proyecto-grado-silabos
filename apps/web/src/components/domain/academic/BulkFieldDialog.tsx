@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { PencilLine } from "lucide-react"
+import { IconEdit } from "@tabler/icons-react"
 import { useState, type FormEvent } from "react"
 import { academicCareerScope } from "@/api/careerScope"
 import { ApiError } from "@/api/client"
@@ -119,17 +119,17 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
         }}
       >
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)} noValidate>
-          <DialogHeader className="p-6 pb-4">
+          <DialogHeader className="p-4">
             <DialogTitle>Llenar un campo</DialogTitle>
             <DialogDescription>
               Se escribe una sola vez para {subjects.length === 1 ? "la materia seleccionada" : `las ${subjects.length} materias seleccionadas`}
             </DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
             {loadError ? (
               <LoadErrorState message={loadError} onRetry={() => void query.refetch()} />
             ) : !query.data ? (
-              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-(--control-height) w-full" />
             ) : lockReason ? (
               <FeedbackAlert message={lockReason} variant="default" />
             ) : (
@@ -195,13 +195,13 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
               </FieldGroup>
             )}
           </div>
-          <DialogFooter className="mx-0 border-t px-6 py-4">
+          <DialogFooter className="mx-0 mb-0">
             <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
               {lockReason ? "Cerrar" : "Cancelar"}
             </Button>
             {query.data && !lockReason ? (
               <Button type="submit" disabled={saving}>
-                {saving ? <Spinner data-icon="inline-start" /> : <PencilLine data-icon="inline-start" aria-hidden="true" />}
+                {saving ? <Spinner data-icon="inline-start" /> : <IconEdit data-icon="inline-start" aria-hidden="true" />}
                 {field ? `Llenar ${subjectsText(subjects.length)}` : "Llenar materias"}
               </Button>
             ) : null}

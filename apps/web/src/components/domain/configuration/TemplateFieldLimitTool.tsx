@@ -1,6 +1,6 @@
 "use client"
 
-import { TextCursorInput } from "lucide-react"
+import { IconCursorText } from "@tabler/icons-react"
 import { useId, useState } from "react"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { Button } from "@/components/ui/button"
@@ -48,7 +48,7 @@ export function TemplateFieldLimitTool({ limit = null, selected = false, editabl
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button type="button" variant={limit ? "secondary" : "ghost"} size={text ? "sm" : "icon-sm"} aria-label={LABEL} disabled={!selected || !editable || disabled} data-field-limit-tool onMouseDown={(event) => event.preventDefault()}>
-            <TextCursorInput data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
+            <IconCursorText data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
             {text}
           </Button>
         </PopoverTrigger>

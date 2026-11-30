@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Pencil, RefreshCw } from "lucide-react"
+import { IconCheck, IconPencil, IconReload } from "@tabler/icons-react"
 import { useEffect, useEffectEvent, useState, type FormEvent } from "react"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
@@ -279,7 +279,7 @@ export function CatalogEditDialog({
                         action={
                           !readOnly ? (
                             <Button type="button" variant="outline" size="sm" className="bg-card/90" disabled={processing} onClick={() => setRemoveLogo(true)}>
-                              <RefreshCw data-icon="inline-start" aria-hidden="true" />
+                              <IconReload data-icon="inline-start" aria-hidden="true" />
                               Reemplazar
                             </Button>
                           ) : null
@@ -375,7 +375,7 @@ export function CatalogEditDialog({
                   Cerrar
                 </Button>
                 <Button type="button" disabled={locked} onClick={() => setViewing(false)}>
-                  <Pencil data-icon="inline-start" aria-hidden="true" />
+                  <IconPencil data-icon="inline-start" aria-hidden="true" />
                   Editar
                 </Button>
               </FormDialogFooter>
@@ -384,7 +384,7 @@ export function CatalogEditDialog({
                 close={reset}
                 processing={processing}
                 disabled={unchanged || locked || (entity === "facultad" && noLibraryChosen)}
-                icon={Check}
+                icon={IconCheck}
                 label="Guardar cambios"
                 secondary={<DialogActions actions={actions} onSelect={(key) => onAction?.(key)} />}
               />

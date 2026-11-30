@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, BookOpenCheck, Building2, FolderOpen, UsersRound } from "lucide-react"
+import { IconArrowLeft, IconChecklist, IconBuilding, IconFolderOpen, IconUsers } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -12,18 +12,18 @@ export type AdminCareer = { id: string; code: string }
 
 export type AdminCareerScreen = "curriculum" | "schedule" | "teachers" | "project"
 
-const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof BookOpenCheck; href: (career: string) => string }> = [
-  { value: "curriculum", label: "Malla", icon: BookOpenCheck, href: paths.admin.careerCurriculum },
-  { value: "schedule", label: "Materias y paralelos", icon: Building2, href: paths.admin.careerSchedule },
-  { value: "teachers", label: "Docentes", icon: UsersRound, href: paths.admin.careerTeachers },
-  { value: "project", label: "Proyecto de carrera", icon: FolderOpen, href: paths.admin.careerProject },
+const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof IconChecklist; href: (career: string) => string }> = [
+  { value: "curriculum", label: "Malla", icon: IconChecklist, href: paths.admin.careerCurriculum },
+  { value: "schedule", label: "Materias y paralelos", icon: IconBuilding, href: paths.admin.careerSchedule },
+  { value: "teachers", label: "Docentes", icon: IconUsers, href: paths.admin.careerTeachers },
+  { value: "project", label: "Proyecto de carrera", icon: IconFolderOpen, href: paths.admin.careerProject },
 ]
 
 export function AdminCareerBackLink() {
   return (
     <Button asChild variant="link" size="sm" className="h-auto px-0">
       <Link href={paths.admin.academicWithSection("carrera")}>
-        <ArrowLeft aria-hidden="true" />
+        <IconArrowLeft aria-hidden="true" />
         Facultades y carreras
       </Link>
     </Button>
@@ -39,9 +39,9 @@ export function AdminCareerTabs({ careerCode, current }: { careerCode: string; c
 
   return (
     <Tabs value={current} onValueChange={go}>
-      <TabsList className="h-11 justify-start" aria-label="Trabajo de la carrera">
+      <TabsList className="justify-start" aria-label="Trabajo de la carrera">
         {screens.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} className="flex-none gap-2 px-4 data-[state=active]:font-semibold">
+          <TabsTrigger key={value} value={value} className="flex-none gap-2 px-3">
             <Icon aria-hidden="true" />
             {label}
           </TabsTrigger>

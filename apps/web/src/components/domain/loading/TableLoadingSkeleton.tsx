@@ -49,9 +49,9 @@ export function TableLoadingSkeleton({
   return (
     <div className="flex min-w-0 flex-col gap-4" data-skeleton={marker}>
       {tabs > 0 ? (
-        <div data-skeleton="table-tabs" className="flex h-11 items-center gap-2">
+        <div data-skeleton="table-tabs" className="flex h-(--control-height) w-fit items-center gap-0.5 rounded-lg bg-muted p-[3px]">
           {range(tabs).map((tab) => (
-            <div key={tab} className="flex h-full items-center gap-2 px-4">
+            <div key={tab} className="flex h-full items-center gap-2 px-3">
               <Skeleton className="size-4" />
               <Skeleton className={cn("h-4", tab === 1 ? "w-28" : "w-20")} />
             </div>
@@ -70,15 +70,15 @@ export function TableLoadingSkeleton({
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
             {search ? (
               <div className="min-w-0 lg:min-w-64 lg:flex-1">
-                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-(--control-height) w-full" />
               </div>
             ) : null}
-            {filters > 0 ? <Skeleton className="h-9 w-full sm:hidden" /> : null}
+            {filters > 0 ? <Skeleton className="h-(--control-height) w-full sm:hidden" /> : null}
             {filters > 0 ? (
               <div data-skeleton="table-filters" className="hidden gap-3 sm:grid sm:grid-cols-2 lg:flex lg:items-end">
                 {range(filters).map((filter) => (
                   <div key={filter} className={cn("min-w-0 lg:shrink-0", filterWidth)}>
-                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-(--control-height) w-full" />
                   </div>
                 ))}
               </div>
@@ -123,7 +123,7 @@ export function TableLoadingSkeleton({
                 {range(columnCount).map((column) => (
                   <div key={column} className={cn("flex min-w-0 flex-col justify-center p-2", (selectable || column > 1) && "border-l border-border")}>
                     {actions && column === columnCount ? (
-                      <Skeleton className="ml-auto size-8" />
+                      <Skeleton className="ml-auto size-(--control-height-sm)" />
                     ) : isBadge(column) ? (
                       <Skeleton data-skeleton="table-badge" className="mx-auto h-5.5 w-20 rounded-full" />
                     ) : (
@@ -186,7 +186,7 @@ export function TableLoadingSkeleton({
               {actions ? (
                 <div className="col-span-2 flex items-center justify-between border-t pt-3">
                   <Skeleton className="h-3 w-20" />
-                  <Skeleton className="size-8" />
+                  <Skeleton className="size-(--control-height-sm)" />
                 </div>
               ) : null}
             </div>
@@ -204,12 +204,12 @@ export function PaginationSkeleton() {
     <div data-skeleton="table-pagination" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <Skeleton className="h-4 w-16" />
       <div className="flex items-center gap-1">
-        <Skeleton className="size-9 sm:w-24" />
+        <Skeleton className="size-(--control-height) sm:w-24" />
         <Skeleton className="h-5 w-32 sm:hidden" />
         {range(3).map((page) => (
-          <Skeleton key={page} className="hidden size-9 sm:block" />
+          <Skeleton key={page} className="hidden size-7.5 sm:block" />
         ))}
-        <Skeleton className="size-9 sm:w-24" />
+        <Skeleton className="size-(--control-height) sm:w-24" />
       </div>
     </div>
   )

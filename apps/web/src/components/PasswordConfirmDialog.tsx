@@ -1,6 +1,6 @@
 "use client"
 
-import { ShieldCheck, ShieldOff } from "lucide-react"
+import { IconShieldCheck, IconShieldOff } from "@tabler/icons-react"
 import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { PasswordInput } from "@/components/PasswordInput"
@@ -56,7 +56,7 @@ export function PasswordConfirmDialog({ open, onOpenChange, title, description, 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={!password}>
-              {destructive ? <ShieldOff data-icon="inline-start" aria-hidden="true" /> : <ShieldCheck data-icon="inline-start" aria-hidden="true" />}
+              {destructive ? <IconShieldOff data-icon="inline-start" aria-hidden="true" /> : <IconShieldCheck data-icon="inline-start" aria-hidden="true" />}
               {confirmLabel}
             </Button>
           </DialogFooter>
