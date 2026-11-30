@@ -9,37 +9,54 @@ describe("accesibilidad", () => {
   })
 
   it("aplica y recuerda las preferencias", () => {
-    accessibilitySettings.update({ highContrast: true, textSize: "130" })
+    accessibilitySettings.update({ theme: "high-contrast", fontScale: 1.3 })
 
-    expect(document.documentElement.dataset.contrast).toBe("high")
-    expect(document.documentElement.dataset.textSize).toBe("130")
-    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ highContrast: true, textSize: "130" })
+    expect(document.documentElement.dataset.a11yTheme).toBe("high-contrast")
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.3")
+    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ theme: "high-contrast", fontScale: 1.3 })
 
     initializeAccessibility()
-    expect(accessibilitySettings.value.textSize).toBe("130")
+    expect(accessibilitySettings.value.fontScale).toBe(1.3)
   })
 
-  it("ignora valores guardados que no son válidos y restablece", () => {
-    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ textSize: "999", highContrast: "sí" }))
+  it("ignora valores guardados que no son válidos", () => {
+    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: "grande", theme: "rosa", readingMode: "sí", textSize: "999" }))
     initializeAccessibility()
-    expect(accessibilitySettings.value.textSize).toBe("100")
-    expect(accessibilitySettings.value.highContrast).toBe(false)
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
 
-    accessibilitySettings.update({ dyslexia: true })
-    accessibilitySettings.reset()
-    expect(document.documentElement.dataset.dyslexia).toBe("off")
+    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: 9 }))
+    initializeAccessibility()
+    expect(accessibilitySettings.value.fontScale).toBe(1.5)
+
+    localStorage.setItem("silabos:accesibilidad", "{roto")
+    initializeAccessibility()
+    expect(accessibilitySettings.value.fontScale).toBe(1)
   })
 
-  it("activa el modo dislexia y lo recuerda", () => {
-    expect(document.documentElement.dataset.dyslexia).toBe("off")
-    accessibilitySettings.update({ dyslexia: true })
-
-    expect(document.documentElement.dataset.dyslexia).toBe("on")
-    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ dyslexia: true })
+  it.each([
+    ["100", 1],
+    ["115", 1.2],
+    ["130", 1.3],
+    ["150", 1.5],
+  ])("convierte el tamaño de texto anterior %s", (textSize, fontScale) => {
+    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ textSize }))
     initializeAccessibility()
-    expect(accessibilitySettings.value.dyslexia).toBe(true)
-    accessibilitySettings.reset()
-    expect(document.documentElement.dataset.dyslexia).toBe("off")
+    expect(accessibilitySettings.value.fontScale).toBe(fontScale)
+  })
+
+  it("convierte las preferencias anteriores en las del panel, que se pueden apagar", () => {
+    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ highContrast: true, textSize: "130", noMotion: true, dyslexia: true }))
+    initializeAccessibility()
+
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.3, theme: "high-contrast", readingMode: true, textSpacing: true, reduceEffects: true, speech: false })
+    expect(document.documentElement.dataset.motion).toBe("none")
+    expect(document.documentElement.dataset.a11yReadingMode).toBe("true")
+
+    accessibilitySettings.update({ readingMode: false })
+    const saved = JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")
+    expect(Object.keys(saved).sort()).toEqual(["fontScale", "readingMode", "reduceEffects", "speech", "textSpacing", "theme"])
+    initializeAccessibility()
+    expect(accessibilitySettings.value.readingMode).toBe(false)
   })
 })
 
@@ -53,34 +70,34 @@ describe("solo en el navegador", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
     localStorage.clear()
     initializeAccessibility()
-    accessibilitySettings.update({ highContrast: true, dyslexia: true })
+    accessibilitySettings.update({ theme: "high-contrast", readingMode: true })
     accessibilitySettings.reset()
-    accessibilitySettings.update({ textSize: "150" })
+    accessibilitySettings.update({ fontScale: 1.5 })
 
-    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ textSize: "150", highContrast: false })
+    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ fontScale: 1.5, theme: "default" })
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it("conserva las preferencias del navegador al iniciar y cerrar sesión", () => {
     localStorage.clear()
     initializeAccessibility()
-    accessibilitySettings.update({ highContrast: true, textSize: "130" })
+    accessibilitySettings.update({ theme: "high-contrast", fontScale: 1.3 })
 
     sessionState.replace({
       user: { id: "u1", name: "Ana", email: "a@x.test", email_verified: true, can_edit_identity: false, accessibility: { high_contrast: false, text_size: "100", no_motion: false, dyslexia: true } } as never,
       active_role: null,
       available_roles: [],
     })
-    expect(accessibilitySettings.value).toMatchObject({ highContrast: true, textSize: "130", dyslexia: false })
+    expect(accessibilitySettings.value).toMatchObject({ theme: "high-contrast", fontScale: 1.3, readingMode: false })
 
     sessionState.clear()
-    expect(accessibilitySettings.value).toMatchObject({ highContrast: true, textSize: "130" })
-    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ highContrast: true, textSize: "130" })
+    expect(accessibilitySettings.value).toMatchObject({ theme: "high-contrast", fontScale: 1.3 })
+    expect(JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")).toMatchObject({ theme: "high-contrast", fontScale: 1.3 })
   })
 })
 
 describe("movimiento del sistema", () => {
-  it("sigue el cambio del sistema mientras no haya preferencias guardadas", async () => {
+  it("reduce el movimiento cuando lo pide el sistema, sin marcar ni guardar la opción", async () => {
     const listeners: Array<(event: MediaQueryListEvent) => void> = []
     const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
       matches: false,
@@ -98,19 +115,22 @@ describe("movimiento del sistema", () => {
     vi.resetModules()
     const fresh = await import("@/composables/useAccessibility")
     fresh.initializeAccessibility()
+    const system = (matches: boolean) => listeners.forEach((listener) => listener({ matches } as MediaQueryListEvent))
 
-    listeners.forEach((listener) => listener({ matches: true } as MediaQueryListEvent))
+    system(true)
     expect(document.documentElement.dataset.motion).toBe("none")
+    expect(fresh.accessibilitySettings.value.reduceEffects).toBe(false)
     expect(localStorage.getItem("silabos:accesibilidad")).toBeNull()
 
-    fresh.accessibilitySettings.update({ noMotion: false })
-    listeners.forEach((listener) => listener({ matches: true } as MediaQueryListEvent))
+    system(false)
     expect(document.documentElement.dataset.motion).toBe("normal")
+    fresh.accessibilitySettings.update({ reduceEffects: true })
+    system(false)
+    expect(document.documentElement.dataset.motion).toBe("none")
 
     fresh.accessibilitySettings.reset()
     expect(localStorage.getItem("silabos:accesibilidad")).toBeNull()
-    listeners.forEach((listener) => listener({ matches: true } as MediaQueryListEvent))
-    expect(document.documentElement.dataset.motion).toBe("none")
+    expect(document.documentElement.dataset.motion).toBe("normal")
     matchMedia.mockRestore()
   })
 })
@@ -125,13 +145,13 @@ describe("varias pestañas", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "silabos:accesibilidad", newValue: value }))
     }
 
-    fromOtherTab(JSON.stringify({ highContrast: true, textSize: "130", dyslexia: true }))
-    expect(accessibilitySettings.value).toMatchObject({ highContrast: true, textSize: "130", dyslexia: true })
-    expect(document.documentElement.dataset.contrast).toBe("high")
+    fromOtherTab(JSON.stringify({ theme: "high-contrast", fontScale: 1.3, textSpacing: true }))
+    expect(accessibilitySettings.value).toMatchObject({ theme: "high-contrast", fontScale: 1.3, textSpacing: true })
+    expect(document.documentElement.dataset.a11yTheme).toBe("high-contrast")
 
     fromOtherTab(null)
-    expect(accessibilitySettings.value).toMatchObject({ highContrast: false, textSize: "100", dyslexia: false })
-    expect(document.documentElement.dataset.contrast).toBe("normal")
+    expect(accessibilitySettings.value).toMatchObject({ theme: "default", fontScale: 1, textSpacing: false })
+    expect(document.documentElement.dataset.a11yTheme).toBeUndefined()
     expect(localStorage.getItem("silabos:accesibilidad")).toBeNull()
   })
 })

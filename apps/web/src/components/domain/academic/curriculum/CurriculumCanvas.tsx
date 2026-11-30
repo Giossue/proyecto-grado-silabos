@@ -132,7 +132,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
     return () => observer.disconnect()
   }, [])
 
-  const textScale = Number(useAccessibility().settings.textSize) / 100
+  const textScale = useAccessibility().settings.fontScale
   const metrics = canvasMetrics(textScale)
 
   const unitStyleFor = (unit: string | null | undefined): (typeof UNIT_PALETTE)[number] => {

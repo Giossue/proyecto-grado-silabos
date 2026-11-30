@@ -39,10 +39,11 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     return `${institutional}El proceso de sílabos de su carrera está ${open}. Pausarlo permite corregir la malla y el proyecto de carrera. ${consequence}`
   })()
 
+  const linkClassName = banner ? "h-auto p-0 text-base" : "h-auto p-0"
   const reasonPopover = reason ? (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="link" size="sm" className="h-auto p-0">
+        <Button type="button" variant="link" size="sm" className={linkClassName}>
           ¿Por qué?
         </Button>
       </PopoverTrigger>
@@ -53,7 +54,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
   ) : null
 
   const action = !hideAction ? (
-    <Button asChild size="sm" variant="link" className="h-auto p-0">
+    <Button asChild size="sm" variant="link" className={linkClassName}>
       <Link href={href}>{actionLabel}</Link>
     </Button>
   ) : null
@@ -62,7 +63,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     return (
       <div
         role="status"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-primary/15 bg-accent px-4 py-1.5 text-sm text-accent-foreground sm:px-6 dark:border-primary/40 dark:bg-primary/25"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-primary/15 bg-accent px-4 py-1.5 text-base text-accent-foreground sm:px-6 dark:border-primary/40 dark:bg-primary/25"
       >
         <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
         <span className="font-medium">{headline}</span>

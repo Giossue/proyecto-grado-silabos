@@ -29,7 +29,7 @@ export const requirementPath = (props: Pick<EdgeProps<RequirementEdge>, "sourceX
 export function CurriculumRequirementEdge({ id, sourceX, sourceY, targetX, targetY, data, style, markerEnd }: EdgeProps<RequirementEdge>) {
   const { screenToFlowPosition } = useReactFlow()
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
-  const textScale = Number(useAccessibility().settings.textSize) / 100
+  const textScale = useAccessibility().settings.fontScale
   if (!data) return null
   const [path, labelX, labelY] = requirementPath({ sourceX, sourceY, targetX, targetY, data }, levelGapAt(textScale))
 

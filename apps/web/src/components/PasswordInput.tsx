@@ -22,6 +22,7 @@ export function PasswordInput({ className, value, onValueChange, ...props }: Pas
         {...props}
         value={value}
         type={showPassword ? "text" : "password"}
+        data-a11y-secret="true"
         className={cn("pr-10", className)}
         onChange={(event) => onValueChange(event.target.value)}
       />

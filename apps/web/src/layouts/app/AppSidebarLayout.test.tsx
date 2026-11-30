@@ -188,7 +188,7 @@ describe("AppSidebarLayout", () => {
     await act(() => screenHelpState.load())
     await mountShell()
     const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
-    const accessibility = document.querySelector<HTMLElement>('#contenido button.size-12[aria-label="Accesibilidad"]')!
+    const accessibility = document.querySelector<HTMLElement>('#contenido button.size-12[aria-label="Abrir preferencias de accesibilidad"]')!
 
     expect(help.closest("#contenido")).not.toBeNull()
     expect(help).toHaveClass("sm:absolute", "left-4")
@@ -197,7 +197,16 @@ describe("AppSidebarLayout", () => {
     expect(accessibility).toHaveClass("absolute", "right-4")
     expect(accessibility).toHaveAttribute("data-floating-tool")
     expect(accessibility).not.toHaveClass("fixed")
-    expect(accessibility).not.toHaveClass("left-4")
+    expect(accessibility).toHaveClass("max-sm:fixed", "max-sm:left-4", "max-sm:right-auto", "max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]")
+    expect(accessibility).not.toHaveClass("max-sm:hidden")
+    expect(screen.getAllByRole("button", { name: /accesibilidad/i })).toHaveLength(1)
+  })
+
+  it("el menú de usuario no repite la entrada de accesibilidad", async () => {
+    const user = userEvent.setup()
+    await mountShell()
+    await openUserMenu(user)
+    expect(screen.queryByRole("menuitem", { name: "Accesibilidad" })).toBeNull()
   })
 
   it("permite alternar el tema desde el menú de usuario, no desde la barra, y conserva la preferencia", async () => {
