@@ -21,7 +21,7 @@ describe("Auditoría y Reportes ya no forman parte del sistema", () => {
   it("el menú de Administración no muestra Auditoría ni Reportes", () => {
     const items = mainNavItemsFor(administrator)
 
-    expect(items.map((item) => item.title)).toEqual(["Facultades y carreras", "Usuarios y roles", "Plantilla", "Periodos académicos"])
+    expect(items.map((item) => item.title)).toEqual(["Facultades y carreras", "Usuarios y roles", "Plantilla de sílabo", "Periodos académicos"])
     expect(items.map((item) => item.href)).not.toEqual(expect.arrayContaining(REMOVED))
   })
 
