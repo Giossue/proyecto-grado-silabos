@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBuilding, IconPlus } from "@tabler/icons-react"
+import { Building2, Plus } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -52,7 +52,7 @@ export default function AcademicGovernancePage() {
       <PageFrame
         title="Facultades y carreras"
         description="Las carreras y a qué facultad pertenece cada una"
-        icon={IconBuilding}
+        icon={Building2}
         size="wide"
         loading={!data && !error}
         actionsSkeleton={loading && !data ? ["w-44", "w-34"] : []}
@@ -63,7 +63,7 @@ export default function AcademicGovernancePage() {
             ) : null}
             {data ? (
               <Button type="button" className="w-full max-sm:size-14 max-sm:rounded-full max-sm:p-0 sm:w-auto" aria-label={createLabel} onClick={() => setCareerOpen(true)}>
-                <IconPlus data-icon="inline-start" aria-hidden="true" />
+                <Plus data-icon="inline-start" aria-hidden="true" />
                 <span className="max-sm:hidden">{createLabel}</span>
               </Button>
             ) : null}

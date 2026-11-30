@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconArrowRight, IconPlus } from "@tabler/icons-react"
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react"
 import { useEffect, useEffectEvent, useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import type { CatalogLibrary } from "@/api/libraryCatalog"
@@ -184,7 +184,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
               {items.length > 0 ? <SelectSeparator /> : null}
               <SelectGroup>
                 <SelectItem value={add.value}>
-                  <IconPlus aria-hidden="true" />
+                  <Plus aria-hidden="true" />
                   {add.label}
                 </SelectItem>
               </SelectGroup>
@@ -307,24 +307,24 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                   </Button>
                 ) : (
                   <Button type="button" variant="outline" onClick={() => goTo(1)}>
-                    <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
+                    <ArrowLeft data-icon="inline-start" aria-hidden="true" />
                     Atrás
                   </Button>
                 )}
                 {step === 1 ? (
                   <Button type="submit" disabled={missingRequired}>
                     Siguiente
-                    <IconArrowRight data-icon="inline-end" aria-hidden="true" />
+                    <ArrowRight data-icon="inline-end" aria-hidden="true" />
                   </Button>
                 ) : (
                   <Button type="submit" disabled={processing || (koha !== null && chosenLibraries.length === 0)}>
-                    {processing ? <Spinner data-icon="inline-start" /> : <IconPlus data-icon="inline-start" aria-hidden="true" />}
+                    {processing ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" aria-hidden="true" />}
                     {labels.submit}
                   </Button>
                 )}
               </FormDialogFooter>
             ) : (
-              <FormDialogActions close={close} processing={processing} disabled={missingRequired} icon={IconPlus} label={labels.submit} />
+              <FormDialogActions close={close} processing={processing} disabled={missingRequired} icon={Plus} label={labels.submit} />
             )}
           </FieldGroup>
         </form>

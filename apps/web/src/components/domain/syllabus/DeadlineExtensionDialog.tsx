@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarClock, IconRefresh } from "@tabler/icons-react"
+import { CalendarClock, RefreshCcw } from "lucide-react"
 import { ApiError } from "@/api/client"
 import { extendProcessDeadline, type DeadlineExtensionPayload, type SyllabusProcess } from "@/api/processes"
 import { DatePicker } from "@/components/DatePicker"
@@ -81,7 +81,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
             <p className="text-sm font-medium">{ordinal}</p>
             {finalized ? (
               <Alert>
-                <IconRefresh aria-hidden="true" />
+                <RefreshCcw aria-hidden="true" />
                 <AlertDescription>Al prorrogar, el proceso de sílabos se vuelve a abrir con la nueva fecha y sus sílabos reciben los cambios pendientes</AlertDescription>
               </Alert>
             ) : null}
@@ -94,7 +94,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
               <FieldDescription>Hasta el último día de clases: {limit}</FieldDescription>
               <FieldError errors={dueErrors} />
             </Field>
-            <FormDialogActions close={close} processing={processing} icon={IconCalendarClock} label={submitLabel} />
+            <FormDialogActions close={close} processing={processing} icon={CalendarClock} label={submitLabel} />
           </FieldGroup>
         </form>
       )}

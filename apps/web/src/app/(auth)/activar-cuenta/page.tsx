@@ -1,6 +1,6 @@
 "use client"
 
-import { IconUserCheck } from "@tabler/icons-react"
+import { UserCheck } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Controller } from "react-hook-form"
 import { activateAccount, logout } from "@/api/session"
@@ -73,7 +73,7 @@ export default function ActivateAccountPage() {
         {error ? <FeedbackAlert message={error} /> : null}
         <InputError message={fieldMessage(errors, "token")} />
         <Button type="submit" className="w-full" disabled={pending || !token}>
-          {pending ? <Spinner data-icon="inline-start" /> : <IconUserCheck data-icon="inline-start" aria-hidden="true" />}
+          {pending ? <Spinner data-icon="inline-start" /> : <UserCheck data-icon="inline-start" aria-hidden="true" />}
           Activar cuenta
         </Button>
       </form>

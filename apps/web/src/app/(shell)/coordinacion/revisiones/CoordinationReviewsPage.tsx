@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChartBar, IconHistory, IconInbox } from "@tabler/icons-react"
+import { ChartNoAxesColumn, History, Inbox } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -139,7 +139,7 @@ export default function CoordinationReviewsPage() {
       tools={
         <Button asChild variant="outline" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.coordination.periodHistory} aria-label="Historial">
-            <IconHistory aria-hidden="true" />
+            <History aria-hidden="true" />
             <span className="max-sm:sr-only">Historial</span>
           </Link>
         </Button>
@@ -157,11 +157,11 @@ export default function CoordinationReviewsPage() {
         <Tabs value={tab} onValueChange={changeTab} className="gap-4">
           <TabsList className="justify-start" aria-label="Vistas de revisión">
             <TabsTrigger value="cola" className="flex-none gap-2 px-3">
-              <IconInbox aria-hidden="true" />
+              <Inbox aria-hidden="true" />
               Cola de revisión
             </TabsTrigger>
             <TabsTrigger value="seguimiento" className="flex-none gap-2 px-3">
-              <IconChartBar aria-hidden="true" />
+              <ChartNoAxesColumn aria-hidden="true" />
               Seguimiento
             </TabsTrigger>
           </TabsList>

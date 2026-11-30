@@ -1,6 +1,6 @@
 "use client"
 
-import { IconKey } from "@tabler/icons-react"
+import { KeyRound } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Controller } from "react-hook-form"
 import { resetForgottenPassword } from "@/api/session"
@@ -78,7 +78,7 @@ export default function ResetPasswordPage() {
           </Field>
           {error ? <FeedbackAlert message={error} /> : null}
           <Button type="submit" className="mt-4 w-full" disabled={pending || !email || !token} data-test="reset-password-button">
-            {pending ? <Spinner data-icon="inline-start" /> : <IconKey data-icon="inline-start" aria-hidden="true" />}
+            {pending ? <Spinner data-icon="inline-start" /> : <KeyRound data-icon="inline-start" aria-hidden="true" />}
             Restablecer contraseña
           </Button>
         </div>

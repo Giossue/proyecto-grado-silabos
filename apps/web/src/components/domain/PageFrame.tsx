@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPlus, IconX, type TablerIcon } from "@tabler/icons-react"
+import { Plus, X, type LucideIcon } from "lucide-react"
 import { Children, Fragment, isValidElement, useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +25,7 @@ type PageFrameProps = {
   actionsInset?: number
   /** Keeps the header's space but hides it (large screens only) while those insets are still unknown, so it never shows out of place. */
   awaitingInsets?: boolean
-  icon?: TablerIcon
+  icon?: LucideIcon
   hideIcon?: boolean
   loading?: boolean
   actionsSkeleton?: string[]
@@ -200,7 +200,7 @@ export function PageFrame({
                   aria-label={expanded ? "Cerrar acciones de la pantalla" : `Ver ${actionCount} acciones de la pantalla`}
                   onClick={() => setExpanded((value) => !value)}
                 >
-                  {expanded ? <IconX aria-hidden="true" /> : <IconPlus aria-hidden="true" />}
+                  {expanded ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
                 </Button>
               ) : null}
             </div>

@@ -84,7 +84,7 @@ Al enviar un sílabo, su contenido se congela con una huella **SHA-256**. Con es
 | Área | Tecnologías |
 |---|---|
 | Lenguaje y entorno | TypeScript, Node.js 24, monorepo con pnpm |
-| Interfaz | Next.js 16 (App Router), React 19, shadcn/ui sobre Radix UI, Tailwind CSS 4, íconos Tabler |
+| Interfaz | Next.js 16 (App Router), React 19, shadcn/ui sobre Radix UI, Tailwind CSS 4, íconos Lucide |
 | Formularios y datos | React Hook Form, Zod, TanStack Query |
 | Editores | Tiptap para la plantilla y los sílabos; React Flow para la malla |
 | API | NestJS 12 sobre Express, con Swagger (OpenAPI) |

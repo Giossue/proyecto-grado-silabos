@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconSignature, IconFileText, IconMessage, IconSend, IconUserCheck } from "@tabler/icons-react"
+import { ArrowLeft, FileSignature, FileText, MessageSquareText, Send, UserCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -168,7 +168,7 @@ export default function LibraryReviewDetailPage() {
 
   const backLink = (
     <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, fromHistory ? paths.library.history : paths.library.reviews)}>
-      <IconArrowLeft aria-hidden="true" />
+      <ArrowLeft aria-hidden="true" />
       {fromHistory ? "Volver al historial" : "Volver a revisiones"}
     </Button>
   )
@@ -193,7 +193,7 @@ export default function LibraryReviewDetailPage() {
         tools={
           approvedDocument ? (
             <Button type="button" variant="outline" data-labeled-tool disabled={openingPdf} onClick={() => void openPdf(approvedDocument.revision_id)}>
-              {openingPdf ? <Spinner data-icon="inline-start" /> : <IconFileText data-icon="inline-start" aria-hidden="true" />}
+              {openingPdf ? <Spinner data-icon="inline-start" /> : <FileText data-icon="inline-start" aria-hidden="true" />}
               Ver PDF
             </Button>
           ) : null
@@ -207,13 +207,13 @@ export default function LibraryReviewDetailPage() {
             ) : null}
             {canSign ? (
               <Button type="button" onClick={() => act("sign")}>
-                <IconSignature data-icon="inline-start" aria-hidden="true" />
+                <FileSignature data-icon="inline-start" aria-hidden="true" />
                 Firmar y enviar a coordinación
               </Button>
             ) : null}
             {canSendWithoutSigning ? (
               <Button type="button" disabled={sendingOn} onClick={() => act("send")}>
-                {sendingOn ? <Spinner data-icon="inline-start" /> : <IconSend data-icon="inline-start" aria-hidden="true" />}
+                {sendingOn ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
                 Enviar a coordinación
               </Button>
             ) : null}
@@ -292,7 +292,7 @@ export default function LibraryReviewDetailPage() {
                   </Button>
                 </DialogClose>
                 <Button type="submit" variant="destructive" disabled={sending || !canReturn}>
-                  {sending ? <Spinner data-icon="inline-start" /> : <IconMessage data-icon="inline-start" aria-hidden="true" />}
+                  {sending ? <Spinner data-icon="inline-start" /> : <MessageSquareText data-icon="inline-start" aria-hidden="true" />}
                   Devolver al docente
                 </Button>
               </DialogFooter>
@@ -315,7 +315,7 @@ export default function LibraryReviewDetailPage() {
                 Cancelar
               </Button>
               <Button type="button" onClick={confirmTakeover}>
-                <IconUserCheck data-icon="inline-start" aria-hidden="true" />
+                <UserCheck data-icon="inline-start" aria-hidden="true" />
                 Continuar
               </Button>
             </DialogFooter>

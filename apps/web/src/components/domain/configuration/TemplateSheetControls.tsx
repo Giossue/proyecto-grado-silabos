@@ -1,6 +1,6 @@
 "use client"
 
-import { IconGripVertical } from "@tabler/icons-react"
+import { GripVertical } from "lucide-react"
 import { memo, type DragEvent } from "react"
 import type { TemplateSectionPayload } from "@/api/template"
 import { TemplateInlineText } from "@/components/domain/configuration/TemplateInlineText"
@@ -53,7 +53,7 @@ export const TemplateDragHandle = memo(function TemplateDragHandle({ kind, id, l
         onDragStart={(event) => onDragStart(event, { kind, id })}
         onDragEnd={onDragEnd}
       >
-        <IconGripVertical aria-hidden="true" />
+        <GripVertical aria-hidden="true" />
       </Button>
     </IconTooltip>
   )

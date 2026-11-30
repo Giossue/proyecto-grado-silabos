@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
-import { IconChevronLeft, IconChevronRight, IconDots } from "@tabler/icons-react"
+import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 import { buttonVariants, type ButtonVariants } from "@/components/ui/button"
 
@@ -90,7 +90,7 @@ function edgeButton(slot: string, fallback: React.ReactNode) {
 const PaginationFirst = edgeButton(
   "pagination-first",
   <>
-    <IconChevronLeft aria-hidden="true" />
+    <ChevronLeftIcon aria-hidden="true" />
     <span className="hidden sm:block">First</span>
   </>
 )
@@ -98,7 +98,7 @@ const PaginationFirst = edgeButton(
 const PaginationPrevious = edgeButton(
   "pagination-previous",
   <>
-    <IconChevronLeft aria-hidden="true" />
+    <ChevronLeftIcon aria-hidden="true" />
     <span className="hidden sm:block">Previous</span>
   </>
 )
@@ -107,7 +107,7 @@ const PaginationNext = edgeButton(
   "pagination-next",
   <>
     <span className="hidden sm:block">Next</span>
-    <IconChevronRight aria-hidden="true" />
+    <ChevronRightIcon aria-hidden="true" />
   </>
 )
 
@@ -115,7 +115,7 @@ const PaginationLast = edgeButton(
   "pagination-last",
   <>
     <span className="hidden sm:block">Last</span>
-    <IconChevronRight aria-hidden="true" />
+    <ChevronRightIcon aria-hidden="true" />
   </>
 )
 
@@ -132,7 +132,7 @@ function PaginationEllipsis({
     >
       {children ?? (
         <>
-          <IconDots aria-hidden="true" />
+          <MoreHorizontalIcon aria-hidden="true" />
           <span className="sr-only">Más páginas</span>
         </>
       )}

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChecks, IconExternalLink } from "@tabler/icons-react"
+import { CheckCheck, ExternalLink } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -86,7 +86,7 @@ export default function NotificationsPage() {
       tools={
         result?.unread_count ? (
           <Button type="button" variant="outline" disabled={pending} onClick={() => void readAll()}>
-            {pending ? <Spinner /> : <IconChecks aria-hidden="true" />}
+            {pending ? <Spinner /> : <CheckCheck aria-hidden="true" />}
             Marcar todas como leídas
           </Button>
         ) : null
@@ -137,7 +137,7 @@ export default function NotificationsPage() {
                     ) : null}
                     {notification.has_destination ? (
                       <Button type="button" size="sm" disabled={openingId !== null} onClick={() => void open(notification)}>
-                        {openingId === notification.id ? <Spinner data-icon="inline-start" /> : <IconExternalLink data-icon="inline-start" aria-hidden="true" />}
+                        {openingId === notification.id ? <Spinner data-icon="inline-start" /> : <ExternalLink data-icon="inline-start" aria-hidden="true" />}
                         Abrir
                       </Button>
                     ) : null}

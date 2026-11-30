@@ -388,7 +388,7 @@ describe("AdminTemplatePage", () => {
   it("«Ver como docente» lleva el icono de un ojo", async () => {
     await mountPage()
 
-    expect(buttonWithText("Ver como docente")!.querySelector("svg.tabler-icon-eye")).not.toBeNull()
+    expect(buttonWithText("Ver como docente")!.querySelector("svg.lucide-eye")).not.toBeNull()
   })
 
   it("sin periodo académico abierto no ofrece «Lo que lee la IA»: el interruptor está al editar", async () => {

@@ -8,7 +8,7 @@ import TextAlign from "@tiptap/extension-text-align"
 import { Color, TextStyle } from "@tiptap/extension-text-style"
 import { EditorContent, useEditor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
-import { IconBold, IconBraces, IconChevronDown, IconItalic, IconList, IconListNumbers, IconPlus, IconSettings, IconTable, IconTrash, IconUnderline } from "@tabler/icons-react"
+import { Bold, Braces, ChevronDown, Italic, List, ListOrdered, Plus, Settings, Table2, Trash2, Underline } from "lucide-react"
 import { useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react"
 import { TemplateResponseTool } from "@/components/domain/configuration/TemplateResponseTool"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -375,20 +375,20 @@ export function FreeTextEditor({
       {editor && toolbar ? (
         <div role="toolbar" aria-label={`Formato de ${label}`} className="flex flex-wrap items-center gap-1 border-b p-1.5">
           <ToolButton label="Negrita" pressed={editor.isActive("bold")} disabled={readOnly} onClick={() => editor.chain().focus().toggleBold().run()}>
-            <IconBold aria-hidden="true" />
+            <Bold aria-hidden="true" />
           </ToolButton>
           <ToolButton label="Cursiva" pressed={editor.isActive("italic")} disabled={readOnly} onClick={() => editor.chain().focus().toggleItalic().run()}>
-            <IconItalic aria-hidden="true" />
+            <Italic aria-hidden="true" />
           </ToolButton>
           <ToolButton label="Subrayado" pressed={editor.isActive("underline")} disabled={readOnly} onClick={() => editor.chain().focus().toggleUnderline().run()}>
-            <IconUnderline aria-hidden="true" />
+            <Underline aria-hidden="true" />
           </ToolButton>
           <Separator />
           <ToolButton label="Lista con viñetas" pressed={editor.isActive("bulletList")} disabled={readOnly} onClick={() => editor.chain().focus().toggleBulletList().run()}>
-            <IconList aria-hidden="true" />
+            <List aria-hidden="true" />
           </ToolButton>
           <ToolButton label="Lista numerada" pressed={editor.isActive("orderedList")} disabled={readOnly} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
-            <IconListNumbers aria-hidden="true" />
+            <ListOrdered aria-hidden="true" />
           </ToolButton>
           {spaces ? (
             <>
@@ -398,7 +398,7 @@ export function FreeTextEditor({
                 editor={editor}
                 disabled={disabled}
                 label="Configurar campo"
-                icon={IconSettings}
+                icon={Settings}
                 hint=""
                 optionsHint="Escriba las opciones que podrá elegir el docente"
               />
@@ -406,7 +406,7 @@ export function FreeTextEditor({
           ) : null}
           {allowTables ? (
             <ToolButton label="Insertar tabla" disabled={disabled} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
-              <IconTable aria-hidden="true" />
+              <Table2 aria-hidden="true" />
             </ToolButton>
           ) : null}
           {editor.isActive("table") && !spaces && !lockTables ? (
@@ -437,7 +437,7 @@ export function FreeTextEditor({
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="ghost" size="sm" aria-label="Fondo de celda" disabled={disabled}>
                     Fondo
-                    <IconChevronDown data-icon="inline-end" aria-hidden="true" />
+                    <ChevronDown data-icon="inline-end" aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
@@ -459,7 +459,7 @@ export function FreeTextEditor({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="ghost" size="icon-sm" aria-label="Insertar dato del sistema" disabled={disabled}>
-                    <IconBraces aria-hidden="true" />
+                    <Braces aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="max-h-72 overflow-y-auto">
@@ -479,7 +479,7 @@ export function FreeTextEditor({
       {editor && toolbar && hasTable && !disabled ? (
         <div className="px-3 pb-2">
           <Button type="button" variant="outline" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={addTableRow}>
-            <IconPlus data-icon="inline-start" aria-hidden="true" />
+            <Plus data-icon="inline-start" aria-hidden="true" />
             Agregar fila
           </Button>
         </div>
@@ -487,11 +487,11 @@ export function FreeTextEditor({
       {toolbar && place && !readOnly ? (
         <div className="flex flex-wrap gap-2 px-3 pb-2">
           <Button type="button" variant="outline" size="sm" disabled={place.table.childCount >= MAX_TABLE_ROWS} onMouseDown={(event) => event.preventDefault()} onClick={addRow}>
-            <IconPlus data-icon="inline-start" aria-hidden="true" />
+            <Plus data-icon="inline-start" aria-hidden="true" />
             Agregar fila
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={place.index === null || bodyRows <= 1} onMouseDown={(event) => event.preventDefault()} onClick={removeRow}>
-            <IconTrash data-icon="inline-start" aria-hidden="true" />
+            <Trash2 data-icon="inline-start" aria-hidden="true" />
             Quitar fila
           </Button>
         </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconDownload } from "@tabler/icons-react"
+import { ArrowLeft, Download } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -117,7 +117,7 @@ export default function DocumentsPage() {
       eyebrow={
         <Button asChild variant="link" size="sm" className="h-auto px-0">
           <Link href={backHref}>
-            <IconArrowLeft aria-hidden="true" />
+            <ArrowLeft aria-hidden="true" />
             Volver
           </Link>
         </Button>
@@ -129,7 +129,7 @@ export default function DocumentsPage() {
               Ver PDF
             </Button>
             <Button type="button" disabled={working} onClick={() => void download()}>
-              {working ? <Spinner data-icon="inline-start" /> : <IconDownload data-icon="inline-start" aria-hidden="true" />}
+              {working ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" aria-hidden="true" />}
               Descargar PDF
             </Button>
           </>

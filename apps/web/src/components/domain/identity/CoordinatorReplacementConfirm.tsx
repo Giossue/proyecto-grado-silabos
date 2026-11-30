@@ -1,6 +1,6 @@
 "use client"
 
-import { IconUserCog } from "@tabler/icons-react"
+import { UserRoundCog } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
@@ -32,7 +32,7 @@ export function CoordinatorReplacementConfirm({ message, processing, onConfirm, 
             </Button>
           </DialogClose>
           <Button type="button" disabled={processing} onClick={onConfirm}>
-            {processing ? <Spinner data-icon="inline-start" /> : <IconUserCog data-icon="inline-start" aria-hidden="true" />}
+            {processing ? <Spinner data-icon="inline-start" /> : <UserRoundCog data-icon="inline-start" aria-hidden="true" />}
             Reemplazar
           </Button>
         </DialogFooter>

@@ -1,7 +1,7 @@
 "use client"
 
 import type { Editor } from "@tiptap/core"
-import { IconChevronDown, IconListCheck, IconRestore, type TablerIcon } from "@tabler/icons-react"
+import { ChevronDown, ListChecks, RotateCcw, type LucideIcon } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { Controller, useWatch } from "react-hook-form"
 import type { z } from "zod"
@@ -44,7 +44,7 @@ type TemplateResponseToolProps = {
   allowed?: boolean
   disabled?: boolean
   label?: string
-  icon?: TablerIcon
+  icon?: LucideIcon
   hint?: string
   optionsHint?: string
   current?: ResponseAttrs | null
@@ -120,7 +120,7 @@ export function TemplateResponseTool({
   allowed = true,
   disabled = false,
   label = "Tipo de respuesta",
-  icon: Icon = IconListCheck,
+  icon: Icon = ListChecks,
   hint = "Quien llena el campo solo responde: no cambia el tipo ni las opciones",
   optionsHint = "Si las deja vacías, Coordinación las escribe en cada materia",
   current = null,
@@ -378,7 +378,7 @@ export function TemplateResponseTool({
                   <CollapsibleTrigger asChild>
                     <Button type="button" variant="ghost" size="sm" className="w-fit" data-response-more>
                       Más opciones
-                      <IconChevronDown data-icon="inline-end" aria-hidden="true" />
+                      <ChevronDown data-icon="inline-end" aria-hidden="true" />
                     </Button>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -477,7 +477,7 @@ export function TemplateResponseTool({
                   )}
                   {resettable ? (
                     <Button type="button" variant="outline" size="sm" className="w-fit" data-response-reset onClick={reset}>
-                      <IconRestore data-icon="inline-start" aria-hidden="true" />
+                      <RotateCcw data-icon="inline-start" aria-hidden="true" />
                       Restablecer opciones de la plantilla
                     </Button>
                   ) : null}

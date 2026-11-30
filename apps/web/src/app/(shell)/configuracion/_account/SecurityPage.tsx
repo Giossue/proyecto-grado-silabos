@@ -1,6 +1,6 @@
 "use client"
 
-import { IconKey, IconMail } from "@tabler/icons-react"
+import { KeyRound, Mail } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { requestPasswordRecovery } from "@/api/session"
@@ -49,7 +49,7 @@ export default function SecurityPage() {
     <SettingsLayout>
       <section data-tour="security-reset" aria-labelledby="security-password" className="flex flex-col gap-4">
         <header className="flex items-center gap-3">
-          <IconKey className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col gap-0.5">
             <h2 id="security-password" className="font-medium">
               Contraseña
@@ -62,7 +62,7 @@ export default function SecurityPage() {
         </p>
         <div>
           <Button type="button" onClick={openRecoveryDialog}>
-            <IconMail data-icon="inline-start" aria-hidden="true" />
+            <Mail data-icon="inline-start" aria-hidden="true" />
             Enviar enlace
           </Button>
         </div>
@@ -81,7 +81,7 @@ export default function SecurityPage() {
               </Button>
             </DialogClose>
             <Button type="button" disabled={recoveryProcessing} onClick={() => void sendRecoveryLink()}>
-              {recoveryProcessing ? <Spinner data-icon="inline-start" /> : <IconMail data-icon="inline-start" aria-hidden="true" />}
+              {recoveryProcessing ? <Spinner data-icon="inline-start" /> : <Mail data-icon="inline-start" aria-hidden="true" />}
               Enviar enlace
             </Button>
           </DialogFooter>

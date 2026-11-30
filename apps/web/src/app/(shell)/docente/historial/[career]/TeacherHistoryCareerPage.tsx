@@ -1,7 +1,7 @@
 "use client"
 
 import { useMissingPage } from "@/composables/useMissingPage"
-import { IconArrowLeft } from "@tabler/icons-react"
+import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -110,7 +110,7 @@ export default function TeacherHistoryCareerPage() {
       loading={loading}
       eyebrow={
         <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.teacher.history)}>
-          <IconArrowLeft aria-hidden="true" />
+          <ArrowLeft aria-hidden="true" />
           Volver al historial
         </Button>
       }

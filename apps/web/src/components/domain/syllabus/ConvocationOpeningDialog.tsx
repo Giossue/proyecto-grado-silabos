@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPlayerPlay } from "@tabler/icons-react"
+import { Play } from "lucide-react"
 import { ApiError } from "@/api/client"
 import { createConvocation } from "@/api/convocations"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -78,7 +78,7 @@ export function ConvocationOpeningDialog({ open, processId, onOpenChange, onOpen
               </Button>
             </DialogClose>
             <Button type="submit" disabled={processing}>
-              {processing ? <Spinner data-icon="inline-start" /> : <IconPlayerPlay data-icon="inline-start" aria-hidden="true" />}
+              {processing ? <Spinner data-icon="inline-start" /> : <Play data-icon="inline-start" aria-hidden="true" />}
               Abrir proceso de sílabos
             </Button>
           </DialogFooter>

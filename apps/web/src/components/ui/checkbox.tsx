@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
-import { IconCheck, IconMinus } from "@tabler/icons-react"
+import { CheckIcon, Minus } from "lucide-react"
 
 function Checkbox({
   className,
@@ -25,8 +25,8 @@ function Checkbox({
       >
         {children ?? (
           <>
-            <IconCheck aria-hidden="true" className="size-3.5 group-data-[state=indeterminate]/checkbox:hidden" />
-            <IconMinus aria-hidden="true" className="hidden size-3.5 group-data-[state=indeterminate]/checkbox:block" />
+            <CheckIcon aria-hidden="true" className="size-3.5 group-data-[state=indeterminate]/checkbox:hidden" />
+            <Minus aria-hidden="true" className="hidden size-3.5 group-data-[state=indeterminate]/checkbox:block" />
           </>
         )}
       </CheckboxPrimitive.Indicator>

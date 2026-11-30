@@ -1,6 +1,6 @@
 "use client"
 
-import { IconFilter } from "@tabler/icons-react"
+import { ListFilter } from "lucide-react"
 import { useState } from "react"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { TemplateConditionPicker } from "@/components/domain/syllabus/TemplateConditionPicker"
@@ -52,7 +52,7 @@ export function TemplateFieldConditionTool({ condition = null, sources, allowed 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button type="button" variant={condition ? "secondary" : "ghost"} size={text ? "sm" : "icon-sm"} aria-label={LABEL} disabled={!allowed || disabled} data-field-condition-tool onMouseDown={(event) => event.preventDefault()}>
-            <IconFilter data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
+            <ListFilter data-icon={text ? "inline-start" : undefined} aria-hidden="true" />
             {text}
           </Button>
         </PopoverTrigger>

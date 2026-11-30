@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCheck, IconCopy } from "@tabler/icons-react"
+import { Check, Copy } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { TeacherProposal } from "@/api/teacherAssistant"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -52,7 +52,7 @@ export function TeacherProposalCard({ proposal }: { proposal: TeacherProposal })
         </Alert>
       ) : null}
       <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => void copy()}>
-        {copied ? <IconCheck data-icon="inline-start" aria-hidden="true" /> : <IconCopy data-icon="inline-start" aria-hidden="true" />}
+        {copied ? <Check data-icon="inline-start" aria-hidden="true" /> : <Copy data-icon="inline-start" aria-hidden="true" />}
         {copied ? "Copiado" : "Copiar"}
       </Button>
       <span role="status" className="sr-only">{copied ? "Texto copiado" : ""}</span>

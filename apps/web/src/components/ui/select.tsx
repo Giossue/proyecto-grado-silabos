@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
-import { IconCheck, IconChevronDown, IconChevronUp } from "@tabler/icons-react"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
 import { useFieldControl } from "@/components/ui/field-context"
 
@@ -46,7 +46,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <IconChevronDown aria-hidden="true" className="size-4.5 text-muted-foreground" />
+        <ChevronDownIcon aria-hidden="true" className="size-4.5 text-muted-foreground" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -124,7 +124,7 @@ function SelectItem({
     >
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          {indicator ?? <IconCheck aria-hidden="true" className="size-4" />}
+          {indicator ?? <CheckIcon aria-hidden="true" className="size-4" />}
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -159,7 +159,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      {children ?? <IconChevronUp aria-hidden="true" className="size-4" />}
+      {children ?? <ChevronUpIcon aria-hidden="true" className="size-4" />}
     </SelectPrimitive.ScrollUpButton>
   )
 }
@@ -178,7 +178,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      {children ?? <IconChevronDown aria-hidden="true" className="size-4" />}
+      {children ?? <ChevronDownIcon aria-hidden="true" className="size-4" />}
     </SelectPrimitive.ScrollDownButton>
   )
 }

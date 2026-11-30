@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPlus, IconX } from "@tabler/icons-react"
+import { Plus, X } from "lucide-react"
 import { useRef, useState } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -78,14 +78,14 @@ export function ResponseOptionsEditor({ value, onValueChange, label = "Opciones"
             />
             <IconTooltip label={`Quitar opción ${index + 1}`}>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar opción ${index + 1}`} disabled={disabled} onClick={() => remove(index)}>
-                <IconX aria-hidden="true" />
+                <X aria-hidden="true" />
               </Button>
             </IconTooltip>
           </li>
         ))}
       </ul>
       <Button type="button" variant="outline" size="sm" className="w-fit" data-response-add-option disabled={disabled || rows.length >= RESPONSE_MAX_OPTIONS} onClick={add}>
-        <IconPlus data-icon="inline-start" aria-hidden="true" />
+        <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar opción
       </Button>
     </div>

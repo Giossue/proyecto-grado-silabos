@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft } from "@tabler/icons-react"
+import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -58,7 +58,7 @@ export default function TeacherHistoryPage() {
       loading={loading}
       eyebrow={
         <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.teacher.syllabi)}>
-          <IconArrowLeft aria-hidden="true" />
+          <ArrowLeft aria-hidden="true" />
           Volver a mis sílabos
         </Button>
       }

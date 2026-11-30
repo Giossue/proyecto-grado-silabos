@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChevronRight } from "@tabler/icons-react"
+import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -69,7 +69,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   <SidebarMenuButton isActive={isItemActive(item)}>
                     {item.icon ? <item.icon aria-hidden="true" /> : null}
                     <span>{item.title}</span>
-                    <IconChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
+                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>

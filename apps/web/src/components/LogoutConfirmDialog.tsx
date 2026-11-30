@@ -1,7 +1,7 @@
 "use client"
 
 import { navigateTo } from "@/lib/pageReload"
-import { IconLogout2 } from "@tabler/icons-react"
+import { LogOut } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { logout } from "@/api/session"
@@ -43,7 +43,7 @@ export function LogoutConfirmDialog() {
         <DialogFooter>
           <Button type="button" variant="outline" disabled={leaving} onClick={() => { logoutConfirmOpen.value = false }}>Cancelar</Button>
           <Button type="button" variant="destructive" disabled={leaving} onClick={() => void confirmLogout()}>
-            {leaving ? <Spinner data-icon="inline-start" /> : <IconLogout2 data-icon="inline-start" aria-hidden="true" />}
+            {leaving ? <Spinner data-icon="inline-start" /> : <LogOut data-icon="inline-start" aria-hidden="true" />}
             Cerrar sesión
           </Button>
         </DialogFooter>

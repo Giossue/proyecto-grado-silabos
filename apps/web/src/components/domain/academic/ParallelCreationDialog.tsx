@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCheck, IconPencil, IconPlus, IconTrash, IconX } from "@tabler/icons-react"
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { createCareerRecord, createParallels, deleteCareerRecord, deleteParallel, replaceParallelTeacher, updateParallel } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
@@ -289,12 +289,12 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                                 aria-label={`Guardar paralelo ${parallel.code}`}
                                 onClick={() => void saveEdit()}
                               >
-                                <IconCheck aria-hidden="true" />
+                                <Check aria-hidden="true" />
                               </Button>
                             </IconTooltip>
                             <IconTooltip label="Cancelar">
                               <Button type="button" size="icon-sm" variant="ghost" disabled={rowBusy} aria-label="Cancelar edición" onClick={cancelEdit}>
-                                <IconX aria-hidden="true" />
+                                <X aria-hidden="true" />
                               </Button>
                             </IconTooltip>
                           </TableCell>
@@ -309,7 +309,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                               {canEditRow(parallel) ? (
                                 <IconTooltip label="Editar paralelo">
                                   <Button type="button" size="icon-sm" variant="ghost" disabled={rowBusy} aria-label={`Editar paralelo ${parallel.code}`} onClick={() => startEdit(parallel)}>
-                                    <IconPencil aria-hidden="true" />
+                                    <Pencil aria-hidden="true" />
                                   </Button>
                                 </IconTooltip>
                               ) : null}
@@ -324,7 +324,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                                     aria-label={`Eliminar paralelo ${parallel.code}`}
                                     onClick={() => void removeParallel(parallel.id)}
                                   >
-                                    <IconTrash aria-hidden="true" />
+                                    <Trash2 aria-hidden="true" />
                                   </Button>
                                 </IconTooltip>
                               ) : null}
@@ -361,12 +361,12 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                             aria-label="Guardar nuevo paralelo"
                             onClick={() => void submit()}
                           >
-                            <IconCheck aria-hidden="true" />
+                            <Check aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Cancelar nuevo paralelo">
                           <Button type="button" size="icon-sm" variant="ghost" disabled={saving} aria-label="Cancelar nuevo paralelo" onClick={cancelAdd}>
-                            <IconX aria-hidden="true" />
+                            <X aria-hidden="true" />
                           </Button>
                         </IconTooltip>
                       </TableCell>
@@ -377,7 +377,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
             </div>
             <TablePagination meta={pagination.meta} label="Paginación de paralelos" onPageChange={pagination.setPage} />
             <Button type="button" size="sm" variant="outline" className="self-start" disabled={adding || rowBusy} onClick={startAdd}>
-              <IconPlus aria-hidden="true" /> Agregar paralelo
+              <Plus aria-hidden="true" /> Agregar paralelo
             </Button>
           </section>
           <DialogFooter>

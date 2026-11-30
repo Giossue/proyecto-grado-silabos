@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowLeft, IconChecks, IconSignature, IconFileText, IconGitCompare, IconHighlight, IconHistory, IconDots, IconRestore, IconArrowBackUp } from "@tabler/icons-react"
+import { ArrowLeft, CheckCheck, FileSignature, FileText, GitCompareArrows, Highlighter, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -200,7 +200,7 @@ export default function CoordinationReviewDetailPage() {
 
   const backLink = (
     <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, fromHistory ? area.periodHistory : area.reviews)}>
-      <IconArrowLeft aria-hidden="true" />
+      <ArrowLeft aria-hidden="true" />
       {fromHistory ? "Volver al historial" : "Volver a la cola"}
     </Button>
   )
@@ -236,14 +236,14 @@ export default function CoordinationReviewDetailPage() {
               {approvedCurrent ? (
                 <IconTooltip label="Ver PDF">
                   <Button type="button" variant="ghost" size="icon" aria-label="Ver PDF" disabled={openingPdf} onClick={() => void openPdf(data.revision.id)}>
-                    {openingPdf ? <Spinner /> : <IconFileText aria-hidden="true" />}
+                    {openingPdf ? <Spinner /> : <FileText aria-hidden="true" />}
                   </Button>
                 </IconTooltip>
               ) : null}
               <IconTooltip label="Historial">
                 <Button asChild type="button" variant="ghost" size="icon" aria-label="Historial">
                   <Link href={area.history(data.revision.id)}>
-                    <IconHistory aria-hidden="true" />
+                    <History aria-hidden="true" />
                   </Link>
                 </Button>
               </IconTooltip>
@@ -259,7 +259,7 @@ export default function CoordinationReviewDetailPage() {
                       className={comparing ? "bg-accent text-accent-foreground" : ""}
                       onClick={() => void toggleCompare()}
                     >
-                      <IconGitCompare aria-hidden="true" />
+                      <GitCompareArrows aria-hidden="true" />
                     </Button>
                   </IconTooltip>
                   {comparing ? (
@@ -275,7 +275,7 @@ export default function CoordinationReviewDetailPage() {
                           className={highlight && changedFields.size > 0 ? "bg-accent text-accent-foreground" : ""}
                           onClick={() => setHighlight((value) => !value)}
                         >
-                          <IconHighlight aria-hidden="true" />
+                          <Highlighter aria-hidden="true" />
                         </Button>
                       </span>
                     </IconTooltip>
@@ -287,13 +287,13 @@ export default function CoordinationReviewDetailPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button type="button" variant="ghost" size="icon" aria-label="Más">
-                        <IconDots aria-hidden="true" />
+                        <MoreHorizontal aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuGroup>
                         <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => void restart()}>
-                          {restarting ? <Spinner data-icon="inline-start" /> : <IconRestore data-icon="inline-start" aria-hidden="true" />}
+                          {restarting ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
                           Reiniciar sílabo
                         </DropdownMenuItem>
                       </DropdownMenuGroup>
@@ -312,13 +312,13 @@ export default function CoordinationReviewDetailPage() {
               ) : null}
               {canSign ? (
                 <Button type="button" onClick={() => setSignOpen(true)}>
-                  <IconSignature data-icon="inline-start" aria-hidden="true" />
+                  <FileSignature data-icon="inline-start" aria-hidden="true" />
                   Firmar y aprobar
                 </Button>
               ) : null}
               {canApproveWithoutSigning ? (
                 <Button type="button" disabled={approving} onClick={() => void approveWithoutSigning()}>
-                  {approving ? <Spinner data-icon="inline-start" /> : <IconChecks data-icon="inline-start" aria-hidden="true" />}
+                  {approving ? <Spinner data-icon="inline-start" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
                   Aprobar
                 </Button>
               ) : null}
@@ -379,7 +379,7 @@ export default function CoordinationReviewDetailPage() {
                     </Button>
                   </DialogClose>
                   <Button type="submit" variant="destructive" disabled={correcting || correctionJustification.trim() === ""}>
-                    {correcting ? <Spinner data-icon="inline-start" /> : <IconArrowBackUp data-icon="inline-start" aria-hidden="true" />}
+                    {correcting ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
                     Solicitar corrección
                   </Button>
                 </DialogFooter>

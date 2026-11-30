@@ -1,6 +1,6 @@
 "use client"
 
-import { IconHistory } from "@tabler/icons-react"
+import { History } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -109,7 +109,7 @@ export default function TeacherSyllabiPage() {
       tools={
         <Button asChild variant="outline" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.teacher.history} aria-label="Historial">
-            <IconHistory aria-hidden="true" />
+            <History aria-hidden="true" />
             <span className="max-sm:sr-only">Historial</span>
           </Link>
         </Button>

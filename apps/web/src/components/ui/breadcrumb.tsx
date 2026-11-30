@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
-import { IconChevronRight, IconDots } from "@tabler/icons-react"
+import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
@@ -74,7 +74,7 @@ function BreadcrumbSeparator({
       className={cn("[&>svg]:size-4.5", className)}
       {...props}
     >
-      {children ?? <IconChevronRight aria-hidden="true" />}
+      {children ?? <ChevronRightIcon aria-hidden="true" />}
     </li>
   )
 }
@@ -92,7 +92,7 @@ function BreadcrumbEllipsis({
       className={cn("flex size-5 items-center justify-center", className)}
       {...props}
     >
-      {children ?? <IconDots aria-hidden="true" className="size-4" />}
+      {children ?? <MoreHorizontalIcon aria-hidden="true" className="size-4" />}
       <span className="sr-only">More</span>
     </span>
   )

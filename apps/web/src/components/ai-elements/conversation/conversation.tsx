@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowDown } from "@tabler/icons-react"
+import { ArrowDownIcon } from "lucide-react"
 import { useCallback, type ComponentProps, type ReactNode } from "react"
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -52,7 +52,7 @@ export const ConversationScrollButton = ({ className, ...props }: ConversationSc
   return (
     <IconTooltip label="Ir al final">
       <Button className={cn("absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-background hover:bg-muted", className)} aria-label="Ir al final" size="icon" type="button" variant="outline" onClick={handleScrollToBottom} {...props}>
-        <IconArrowDown className="size-4" aria-hidden="true" />
+        <ArrowDownIcon className="size-4" aria-hidden="true" />
       </Button>
     </IconTooltip>
   )

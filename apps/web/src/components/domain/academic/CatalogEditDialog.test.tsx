@@ -67,8 +67,8 @@ const rename = async (value: string): Promise<void> => {
 
 describe("CatalogEditDialog · logo de la facultad", () => {
   it("las acciones del pie solo aparecen al editar", async () => {
-    const { IconPlugOff } = await import("@tabler/icons-react")
-    await mountDialog({ actions: [{ key: "status", label: "Desactivar facultad", icon: IconPlugOff }] })
+    const { PowerOff } = await import("lucide-react")
+    await mountDialog({ actions: [{ key: "status", label: "Desactivar facultad", icon: PowerOff }] })
     const action = () => document.body.querySelector('[aria-label="Desactivar facultad"]')
     expect(action()).toBeNull()
 

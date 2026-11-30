@@ -4,7 +4,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react"
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
@@ -274,9 +274,9 @@ function SidebarTrigger({
           {...props}
         >
           {collapsed ? (
-            <IconLayoutSidebarLeftExpand aria-hidden="true" />
+            <PanelLeftOpenIcon aria-hidden="true" />
           ) : (
-            <IconLayoutSidebarLeftCollapse aria-hidden="true" />
+            <PanelLeftCloseIcon aria-hidden="true" />
           )}
         </Button>
       </TooltipTrigger>

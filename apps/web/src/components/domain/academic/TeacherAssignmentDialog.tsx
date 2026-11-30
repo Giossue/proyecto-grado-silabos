@@ -1,6 +1,6 @@
 "use client"
 
-import { IconUserPlus } from "@tabler/icons-react"
+import { UserPlus } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { createCareerRecord, type TeacherAssignments } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
@@ -105,7 +105,7 @@ export function TeacherAssignmentDialog({ options, showTrigger = true, disabled 
               </Select>
               <FieldDescription>Si el paralelo ya tenía sílabo, se borra y el docente empieza de cero</FieldDescription>
             </Field>
-            <FormDialogActions close={close} processing={saving} disabled={!userId || !parallelId} icon={IconUserPlus} label="Asignar docencia" />
+            <FormDialogActions close={close} processing={saving} disabled={!userId || !parallelId} icon={UserPlus} label="Asignar docencia" />
           </FieldGroup>
         </form>
       )}

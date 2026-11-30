@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
-import { IconCheck, IconChevronRight, IconCircle } from "@tabler/icons-react"
+import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 
 const itemClass =
   "focus:bg-accent focus:text-accent-foreground focus:[&_svg]:!text-accent-foreground data-[variant=destructive]:text-destructive-text data-[variant=destructive]:focus:bg-destructive data-[variant=destructive]:focus:text-destructive-foreground data-[variant=destructive]:*:[svg]:!text-destructive-text data-[variant=destructive]:focus:*:[svg]:!text-destructive-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm pointer-coarse:py-2 transition-interactive outline-hidden select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[inset]:pl-7 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5"
@@ -93,7 +93,7 @@ function DropdownMenuCheckboxItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          {indicator ?? <IconCheck aria-hidden="true" className="size-4" />}
+          {indicator ?? <CheckIcon aria-hidden="true" className="size-4" />}
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -123,7 +123,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          {indicator ?? <IconCircle aria-hidden="true" className="size-2 fill-current" />}
+          {indicator ?? <CircleIcon aria-hidden="true" className="size-2 fill-current" />}
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -194,7 +194,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <IconChevronRight aria-hidden="true" className="ml-auto size-4" />
+      <ChevronRightIcon aria-hidden="true" className="ml-auto size-4" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

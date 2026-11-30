@@ -1,6 +1,6 @@
 "use client"
 
-import { IconArrowDown, IconArrowUp, IconArrowsSort } from "@tabler/icons-react"
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 import type { ReactNode } from "react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -17,7 +17,7 @@ type SortableHeadProps<K extends string> = {
 
 export function SortableHead<K extends string>({ sort, column, className, children }: SortableHeadProps<K>) {
   const state = sort.headProps(column)["aria-sort"]
-  const Icon = state === "ascending" ? IconArrowUp : state === "descending" ? IconArrowDown : IconArrowsSort
+  const Icon = state === "ascending" ? ArrowUp : state === "descending" ? ArrowDown : ArrowUpDown
 
   return (
     <TableHead {...sort.headProps(column)} className={cn("p-0", className)}>

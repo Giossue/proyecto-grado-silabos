@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPlus } from "@tabler/icons-react"
+import { Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -50,7 +50,7 @@ export function FormDialog({
         <DialogTrigger asChild>
           {trigger ?? (
             <Button aria-label={triggerLabel} disabled={disabled}>
-              <IconPlus data-icon="inline-start" aria-hidden="true" />
+              <Plus data-icon="inline-start" aria-hidden="true" />
               {triggerLabel}
             </Button>
           )}

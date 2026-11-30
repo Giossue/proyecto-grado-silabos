@@ -1,6 +1,6 @@
 "use client"
 
-import { IconBook, IconChevronDown, IconFileText, IconPlus } from "@tabler/icons-react"
+import { BookOpen, ChevronDown, FileText, Plus } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -193,7 +193,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       actions={
         documents ? (
           <Button type="button" onClick={() => setUploadOpen(true)}>
-            <IconPlus data-icon="inline-start" aria-hidden="true" />
+            <Plus data-icon="inline-start" aria-hidden="true" />
             Subir documento
           </Button>
         ) : null
@@ -206,11 +206,11 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
         ) : careerId ? null : (
           <TabsList className="justify-start" aria-label="Vistas del proyecto de carrera">
             <TabsTrigger value="materias" className="flex-none gap-2 px-3">
-              <IconBook aria-hidden="true" />
+              <BookOpen aria-hidden="true" />
               Materias
             </TabsTrigger>
             <TabsTrigger value="documentos" className="flex-none gap-2 px-3">
-              <IconFileText aria-hidden="true" />
+              <FileText aria-hidden="true" />
               Documentos de apoyo
             </TabsTrigger>
           </TabsList>
@@ -234,7 +234,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
                       <Badge variant={completeCount(group.list) === group.list.length ? "success" : "warning"} aria-label={`${completeCount(group.list)} de ${group.list.length} asignaturas completas`}>
                         {completeCount(group.list)}/{group.list.length}
                       </Badge>
-                      <IconChevronDown className="size-4 transition-transform group-data-[state=open]/cycle:rotate-180" aria-hidden="true" />
+                      <ChevronDown className="size-4 transition-transform group-data-[state=open]/cycle:rotate-180" aria-hidden="true" />
                     </CollapsibleTrigger>
                     </div>
                     <CollapsibleContent className="border-t bg-muted/60 p-3">

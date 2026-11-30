@@ -1,6 +1,6 @@
 "use client"
 
-import { IconSearch } from "@tabler/icons-react"
+import { Search } from "lucide-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type CatalogBook, type CatalogSearchField } from "@/api/libraryCatalog"
@@ -74,7 +74,7 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="w-fit" disabled={disabled}>
-          <IconSearch data-icon="inline-start" aria-hidden="true" />
+          <Search data-icon="inline-start" aria-hidden="true" />
           Buscar en la biblioteca
         </Button>
       </DialogTrigger>

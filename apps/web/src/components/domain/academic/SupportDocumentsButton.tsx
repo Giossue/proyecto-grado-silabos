@@ -1,6 +1,6 @@
 "use client"
 
-import { IconFileText, IconFolderOpen } from "@tabler/icons-react"
+import { FileText, FolderOpen } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type SupportDocument } from "@/api/support-documents"
@@ -39,7 +39,7 @@ export function SupportDocumentsButton() {
   return (
     <>
       <Button type="button" variant="outline" data-labeled-tool className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0" aria-label="Documentos de apoyo" onClick={() => changeOpen(true)}>
-        <IconFolderOpen aria-hidden="true" />
+        <FolderOpen aria-hidden="true" />
         <span className="max-lg:sr-only">Documentos de apoyo</span>
       </Button>
       <Dialog open={open} onOpenChange={changeOpen}>
@@ -62,7 +62,7 @@ export function SupportDocumentsButton() {
                     disabled={document.view !== "lista" || busyId !== null}
                     onClick={() => void view(document)}
                   >
-                    {busyId === document.id ? <Spinner className="size-4 shrink-0" /> : <IconFileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    {busyId === document.id ? <Spinner className="size-4 shrink-0" /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-medium">{document.title}</span>
                       {document.view === "pendiente" ? (

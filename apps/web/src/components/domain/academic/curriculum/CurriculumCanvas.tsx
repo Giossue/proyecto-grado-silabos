@@ -2,7 +2,7 @@
 
 import "@xyflow/react/dist/style.css"
 import { ConnectionMode, NodeChangeset, ReactFlow, type Connection, type Edge, type Node } from "@xyflow/react"
-import { IconInfoCircle } from "@tabler/icons-react"
+import { Info } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useAccessibility } from "@/composables/useAccessibility"
 import { useFillHeight } from "@/composables/useFillHeight"
@@ -339,7 +339,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
                   aria-expanded={legendOpen}
                   onClick={() => setLegendOpen((open) => !open)}
                 >
-                  <IconInfoCircle aria-hidden="true" />
+                  <Info aria-hidden="true" />
                 </Button>
               </IconTooltip>
             </span>

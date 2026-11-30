@@ -1,6 +1,6 @@
 "use client"
 
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
 import type { PaginationMeta } from "@/types/pagination"
 
@@ -55,7 +55,7 @@ export function TablePagination({ meta, label = "Paginación de la tabla", onPag
               disabled={meta.current_page <= 1}
               onClick={() => changePage(meta.current_page - 1)}
             >
-              <IconChevronLeft className="size-3.75" aria-hidden="true" />
+              <ChevronLeft className="size-3.75" aria-hidden="true" />
               <span className="hidden sm:inline">Anterior</span>
             </PaginationPrevious>
           </li>
@@ -91,7 +91,7 @@ export function TablePagination({ meta, label = "Paginación de la tabla", onPag
               onClick={() => changePage(meta.current_page + 1)}
             >
               <span className="hidden sm:inline">Siguiente</span>
-              <IconChevronRight className="size-3.75" aria-hidden="true" />
+              <ChevronRight className="size-3.75" aria-hidden="true" />
             </PaginationNext>
           </li>
         </PaginationContent>

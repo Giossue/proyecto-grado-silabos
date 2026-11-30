@@ -1,6 +1,6 @@
 "use client"
 
-import { IconCalendarPlus, IconPower, IconPlugOff, IconTrash } from "@tabler/icons-react"
+import { CalendarPlus, Power, PowerOff, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { deleteAcademicRecord, setAcademicRecordStatus } from "@/api/academic"
 import { ApiError } from "@/api/client"
@@ -74,22 +74,22 @@ export function CatalogActions({
 
   const sheetActions: DialogAction[] = []
   if (!lockReason) {
-    if (entity === "periodo" && !institutionalProcess) sheetActions.push({ key: "process", label: "Abrir proceso de sílabos", icon: IconCalendarPlus })
+    if (entity === "periodo" && !institutionalProcess) sheetActions.push({ key: "process", label: "Abrir proceso de sílabos", icon: CalendarPlus })
     if (statusEntity) {
       sheetActions.push(
         active
           ? {
               key: "status",
               label: `Desactivar ${noun}`,
-              icon: IconPlugOff,
+              icon: PowerOff,
               destructive: true,
               disabled: Boolean(deactivateBlockedReason),
               disabledReason: deactivateBlockedReason ?? undefined,
             }
-          : { key: "status", label: `Reactivar ${noun}`, icon: IconPower },
+          : { key: "status", label: `Reactivar ${noun}`, icon: Power },
       )
     }
-    if (entity === "periodo") sheetActions.push({ key: "delete", label: "Eliminar", icon: IconTrash, destructive: true })
+    if (entity === "periodo") sheetActions.push({ key: "delete", label: "Eliminar", icon: Trash2, destructive: true })
   }
 
   const runAction = (key: string): void => {
@@ -197,7 +197,7 @@ export function CatalogActions({
                 </Button>
               </DialogClose>
               <Button type="button" variant="destructive" disabled={deleting} onClick={() => void remove()}>
-                {deleting ? <Spinner data-icon="inline-start" /> : <IconTrash data-icon="inline-start" aria-hidden="true" />}
+                {deleting ? <Spinner data-icon="inline-start" /> : <Trash2 data-icon="inline-start" aria-hidden="true" />}
                 Eliminar registro
               </Button>
             </DialogFooter>
@@ -223,9 +223,9 @@ export function CatalogActions({
                 {changingStatus ? (
                   <Spinner data-icon="inline-start" />
                 ) : active ? (
-                  <IconPlugOff data-icon="inline-start" aria-hidden="true" />
+                  <PowerOff data-icon="inline-start" aria-hidden="true" />
                 ) : (
-                  <IconPower data-icon="inline-start" aria-hidden="true" />
+                  <Power data-icon="inline-start" aria-hidden="true" />
                 )}
                 {active ? "Desactivar" : "Reactivar"}
               </Button>
