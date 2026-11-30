@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
+import { usePathname } from "next/navigation"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
@@ -14,6 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { BreadcrumbsContext, PageTitleContext } from "@/composables/usePageBreadcrumbs"
 import { useShowsSidebar } from "@/composables/useShowsSidebar"
 import { useSignal } from "@/lib/signal"
+import { matchRoute } from "@/lib/routeTable"
 import { curriculumEditorState } from "@/state/curriculumEditor"
 import { templateEditorState } from "@/state/templateEditor"
 import type { BreadcrumbItem } from "@/types"
@@ -30,6 +32,7 @@ const publishBannerHeight = (banner: HTMLDivElement | null) => {
 }
 
 export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?: BreadcrumbItem[]; children: ReactNode }) {
+  const teacherSyllabus = matchRoute(usePathname()).record.path === "/docente/mis-silabos/:syllabus"
   const [pageTitle, setPageTitle] = useState("")
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
   const showsSidebar = useShowsSidebar()
@@ -53,9 +56,9 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
             <ScrollArea data-app-scroll className="min-h-0 flex-1">
               {children}
             </ScrollArea>
-            <ScreenHelpButton anchored editorMode={editorOpen} />
+            <ScreenHelpButton anchored editorMode={editorOpen} left={teacherSyllabus} />
             {!editorOpen ? <SetupChecklist /> : null}
-            {!editorOpen ? <AccessibilityToolbar /> : null}
+            {!editorOpen ? <AccessibilityToolbar left={teacherSyllabus} /> : null}
           </AppContent>
         </AppShell>
         <LogoutConfirmDialog />

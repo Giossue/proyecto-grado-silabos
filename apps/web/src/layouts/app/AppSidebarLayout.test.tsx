@@ -198,9 +198,22 @@ describe("AppSidebarLayout", () => {
     expect(accessibility).toHaveClass("absolute", "right-4")
     expect(accessibility).toHaveAttribute("data-floating-tool")
     expect(accessibility).not.toHaveClass("fixed")
-    expect(accessibility).toHaveClass("max-sm:fixed", "max-sm:left-4", "max-sm:right-auto", "max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]")
+    expect(accessibility).toHaveClass("max-sm:fixed", "max-sm:left-4", "max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]")
     expect(accessibility).not.toHaveClass("max-sm:hidden")
     expect(screen.getAllByRole("button", { name: /accesibilidad/i })).toHaveLength(1)
+  })
+
+  it("ubica ayuda y accesibilidad a la izquierda en el sílabo del docente", async () => {
+    navigation.reset("/docente/mis-silabos/silabo-1")
+    await mountShell()
+    const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
+    const accessibility = screen.getByRole("button", { name: "Abrir preferencias de accesibilidad" })
+    expect(help).toHaveClass("left-4")
+    expect(help).not.toHaveClass("sm:right-4")
+    expect(accessibility).toHaveClass("left-4")
+    expect(accessibility).not.toHaveClass("right-4")
+    expect(help).toHaveAttribute("data-floating-left")
+    expect(accessibility).toHaveAttribute("data-floating-left")
   })
 
   it("el menú de usuario no repite la entrada de accesibilidad", async () => {

@@ -4,7 +4,7 @@ import { BookOpen, FileText, Plus } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import { type ScheduledSubjects } from "@/api/career-academics"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { MallaToolbar, isOfMalla, openMallas, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
@@ -87,6 +88,7 @@ export function AdminCareerProjectPending({ careerCode, error, onRetry }: { care
 export default function CoordinationCareerProjectPage({ adminCareer = null }: { adminCareer?: AdminCareer | null }) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const allSubjectsId = useId()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
   const [tab, setTab] = useState(() => (careerId === null && searchParams.get("tab") === "documentos" ? "documentos" : "materias"))
@@ -218,6 +220,12 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
             <LoadErrorState message={subjectsError} onRetry={() => void load()} />
           ) : subjectsReady ? (
             <div className="flex flex-col gap-4">
+              {selectable && subjects.length > 0 ? (
+                <div className="flex w-fit items-center gap-3">
+                  <Checkbox id={allSubjectsId} checked={selectionOf(subjects)} onCheckedChange={(value) => select(subjects, value === true)} />
+                  <Label htmlFor={allSubjectsId}>Seleccionar todas las materias</Label>
+                </div>
+              ) : null}
               <div data-tour="career-subjects" className="flex flex-col gap-6">
                 {!groups.length ? (
                   <EmptyState title={malla ? "La malla todavía no tiene materias" : "La carrera no tiene mallas vigentes"} />

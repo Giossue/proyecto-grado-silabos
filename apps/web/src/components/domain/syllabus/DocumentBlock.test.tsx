@@ -185,7 +185,7 @@ describe("bloques definidos en la plantilla", () => {
       const { last } = mountEditor(bibliography())
       await flush()
 
-      fireEvent.click(buttonWith("Buscar en la biblioteca"))
+      fireEvent.click(buttonWith("Buscar en la biblioteca física"))
       await flush()
       fireEvent.change(byLabel("Texto a buscar"), { target: { value: "Sapag" } })
       await flush()
@@ -201,7 +201,7 @@ describe("bloques definidos en la plantilla", () => {
       mountEditor(bibliography(), "configure")
       await flush()
 
-      expect(buttonWith("Buscar en la biblioteca")).toBeUndefined()
+      expect(buttonWith("Buscar en la biblioteca física")).toBeUndefined()
     })
   })
 })

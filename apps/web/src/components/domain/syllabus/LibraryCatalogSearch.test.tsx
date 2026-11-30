@@ -41,7 +41,7 @@ const body = (): HTMLElement => document.body
 const buttonWith = (text: string): HTMLButtonElement => [...body().querySelectorAll("button")].find((item) => item.textContent?.includes(text)) as HTMLButtonElement
 const open = async (disabled = false, onPick = vi.fn()) => {
   const view = render(<LibraryCatalogSearch disabled={disabled} onPick={onPick} />)
-  fireEvent.click(buttonWith("Buscar en la biblioteca"))
+  fireEvent.click(buttonWith("Buscar en la biblioteca física"))
   await flush()
 
   return { ...view, onPick }
@@ -111,7 +111,7 @@ describe("búsqueda en la biblioteca", () => {
   it("el botón se deshabilita cuando ya no caben más libros", () => {
     render(<LibraryCatalogSearch disabled onPick={vi.fn()} />)
 
-    expect(buttonWith("Buscar en la biblioteca").disabled).toBe(true)
+    expect(buttonWith("Buscar en la biblioteca física").disabled).toBe(true)
   })
 
   it("se cierra con el botón Cerrar y la próxima vez abre limpio", async () => {
@@ -124,7 +124,7 @@ describe("búsqueda en la biblioteca", () => {
     await flush()
     expect(buttonWith("Cerrar")).toBeUndefined()
 
-    fireEvent.click(buttonWith("Buscar en la biblioteca"))
+    fireEvent.click(buttonWith("Buscar en la biblioteca física"))
     await flush()
     expect(body().querySelector<HTMLInputElement>('[aria-label="Texto a buscar"]')!.value).toBe("")
     expect(body().querySelector("table")).toBeNull()

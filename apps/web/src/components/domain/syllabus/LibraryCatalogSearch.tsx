@@ -75,12 +75,12 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="w-fit" disabled={disabled}>
           <Search data-icon="inline-start" aria-hidden="true" />
-          Buscar en la biblioteca
+          Buscar en la biblioteca física
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-(--overlay-max-height) flex-col gap-3 overflow-hidden sm:max-w-6xl">
         <DialogHeader>
-          <DialogTitle>Buscar en la biblioteca</DialogTitle>
+          <DialogTitle>Buscar en la biblioteca física</DialogTitle>
           <DialogDescription>Elija un libro para agregarlo a la tabla</DialogDescription>
         </DialogHeader>
         <form className="flex flex-wrap gap-2" onSubmit={(event) => void search(event)} noValidate>
