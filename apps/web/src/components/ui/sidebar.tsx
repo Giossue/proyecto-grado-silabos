@@ -460,7 +460,7 @@ function SidebarGroupContent({
     <div
       data-slot="sidebar-group-content"
       data-sidebar="group-content"
-      className={cn("w-full text-sm", className)}
+      className={cn("w-full text-base", className)}
       {...props}
     />
   )
@@ -500,7 +500,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default: "h-8 text-base pointer-coarse:h-10",
         sm: "h-7 text-xs",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
+        lg: "h-12 text-base group-data-[collapsible=icon]:p-0!",
       },
     },
     defaultVariants: {
@@ -696,7 +696,7 @@ function SidebarMenuSubButton({
         "text-sidebar-muted-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground active:bg-sidebar-pressed relative flex min-h-7 min-w-0 items-center gap-2 rounded-md px-2 py-1 outline-hidden focus-ring-inset transition-interactive disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 pointer-coarse:min-h-9 [&>span:last-child]:truncate [&>svg]:size-4.5 [&>svg]:shrink-0",
         "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground",
         size === "sm" && "text-xs",
-        size === "md" && "text-sm",
+        size === "md" && "text-base",
         "group-data-[collapsible=icon]:hidden",
         className
       )}

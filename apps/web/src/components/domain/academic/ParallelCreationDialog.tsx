@@ -37,7 +37,7 @@ type ParallelCreationDialogProps = {
 }
 
 const NO_TEACHER = "none"
-const destructiveIcon = "text-destructive hover:bg-destructive/10 hover:text-destructive"
+const destructiveIcon = "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
 
 export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, teacherUsers, assignments, open, onOpenChange, onSaved, onChanged }: ParallelCreationDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)

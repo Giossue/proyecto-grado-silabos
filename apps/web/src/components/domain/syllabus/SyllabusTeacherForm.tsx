@@ -107,7 +107,7 @@ export function SyllabusTeacherForm({
                       <h3 className="flex flex-wrap items-center gap-2">
                           <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
                           {isTeacherField(field) ? (
-                            <span className="text-destructive" aria-hidden="true">
+                            <span className="text-destructive-text" aria-hidden="true">
                               *
                             </span>
                           ) : null}
@@ -133,7 +133,7 @@ export function SyllabusTeacherForm({
                             onValueChange={(value) => onValueChange?.(field, value)}
                           />
                           {limit ? (
-                            <p className={cn("text-sm tabular-nums", count >= limit ? "text-destructive" : "text-muted-foreground")} data-field-counter={field.id} aria-live="polite">
+                            <p className={cn("text-sm tabular-nums", count >= limit ? "text-destructive-text" : "text-muted-foreground")} data-field-counter={field.id} aria-live="polite">
                               {counterLabel(count, limit)}
                               {count > limit ? " · Supera el límite: recorte el texto para enviar" : null}
                             </p>

@@ -325,7 +325,7 @@ export function TemplateTableDesigner({ open, onOpenChange, templateId, design, 
                     {columns.fields.map((row, index) => ({ row, column: watchedColumns[index] ?? row })).map(({ row, column }) => (
                       <TableHead key={row.id} className="bg-muted" style={column.width.trim() && /^\d+$/.test(column.width.trim()) ? { width: `${column.width.trim()}px` } : undefined}>
                         {column.title || "Sin nombre"}
-                        {column.required ? <span className="text-destructive" aria-label="obligatoria"> *</span> : null}
+                        {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
                       </TableHead>
                     ))}
                   </TableRow>

@@ -40,7 +40,7 @@ function Table({
           aria-label={label}
           data-overflows={overflows ? "true" : "false"}
           data-cards={cards ? "true" : "false"}
-          className={cn("w-full caption-bottom text-sm", className)}
+          className={cn("w-full caption-bottom text-base", className)}
           {...props}
         />
       </div>
@@ -218,7 +218,7 @@ function TableCaption({
   return (
     <caption
       data-slot="table-caption"
-      className={cn("text-muted-foreground mt-4 text-sm", className)}
+      className={cn("text-muted-foreground mt-4 text-base", className)}
       {...props}
     />
   )
@@ -242,7 +242,7 @@ function TableEmpty({
             <EmptyMedia className="text-muted-foreground [&_svg]:size-6">
               <InboxIcon aria-hidden="true" />
             </EmptyMedia>
-            <EmptyTitle className="text-sm font-normal text-muted-foreground">
+            <EmptyTitle className="text-base font-normal text-muted-foreground">
               {withoutFinalPeriodText(children)}
             </EmptyTitle>
           </EmptyHeader>

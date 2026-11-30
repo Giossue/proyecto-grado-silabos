@@ -59,8 +59,8 @@ export function DeadlineBanner({ deadline, audience, ...props }: { deadline: Das
   const notice = noticeFor(deadline, audience)
 
   return (
-    <div {...props} role="status" className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", overdue ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-notice-border bg-notice text-notice-foreground")}>
-      <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive" : "text-warning")} aria-hidden="true" />
+    <div {...props} role="status" className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
+      <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
       <span className="font-medium">{notice.headline}</span>
       {notice.detail ? <span className={overdue ? "" : "text-notice-foreground/80"}>{notice.detail}</span> : null}
     </div>

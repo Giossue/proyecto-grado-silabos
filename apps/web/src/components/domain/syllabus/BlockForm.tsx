@@ -63,7 +63,7 @@ function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
   const verb = over ? "sobra" : "falta"
   const state = done ? "completo" : `${amount === "1" ? verb : `${verb}n`} ${amount}`
   return (
-    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive")}>
+    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text")}>
       {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
       {over ? <TriangleAlert className="size-4" aria-hidden="true" /> : null}
       {`${label} ${formatTotal(used)} de ${formatTotal(limit)} · ${state}`}

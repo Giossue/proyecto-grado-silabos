@@ -949,7 +949,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
               <span className="flex-1" />
               <div className="flex shrink-0 items-center gap-1 py-1" role="group" aria-label="Acciones de la plantilla">
                 {problems.length ? (
-                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" data-problems onClick={showFirstProblem}>
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
                     <CircleAlert data-icon="inline-start" aria-hidden="true" />
                     {problemCount(problems.length)}
                   </Button>
@@ -1096,7 +1096,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                     )}
                   </div>
                   {!preview && problemsByTarget.general.length ? (
-                    <ul data-general-problems className="flex flex-col gap-1 font-sans text-xs text-destructive">
+                    <ul data-general-problems className="flex flex-col gap-1 font-sans text-xs text-destructive-text">
                       {problemsByTarget.general.map((problem, index) => (
                         <li key={index} className="flex items-start gap-1" data-problem>
                           <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -1142,7 +1142,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                     </div>
                   )}
                   {!preview && problemsByTarget.sections[section.id]?.length ? (
-                    <ul className="flex flex-col gap-1 font-sans text-xs text-destructive" data-section-problems={section.id}>
+                    <ul className="flex flex-col gap-1 font-sans text-xs text-destructive-text" data-section-problems={section.id}>
                       {problemsByTarget.sections[section.id]!.map((problem, index) => (
                         <li key={index} className="flex items-start gap-1" data-problem>
                           <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -1206,7 +1206,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                           {!readOnly && field.show_if ? <p className="mt-1 font-sans text-xs text-muted-foreground" data-field-condition={field.id}>{conditionLabel(field.show_if, allSources)}</p> : null}
                           {!readOnly && field.max_length && field.quien_llena !== "institucional" ? <p className="mt-1 font-sans text-xs text-muted-foreground" data-field-limit={field.id}>{limitLabel(field.max_length)}</p> : null}
                           {fieldProblems.length ? (
-                            <ul className="mt-1 flex flex-col gap-1 font-sans text-xs text-destructive" data-field-problems={field.id}>
+                            <ul className="mt-1 flex flex-col gap-1 font-sans text-xs text-destructive-text" data-field-problems={field.id}>
                               {fieldProblems.map((problem, index) => (
                                 <li key={index} className="flex items-start gap-1" data-problem>
                                   <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

@@ -60,17 +60,16 @@ const TEXT_PAIRS: [string, string][] = [
   ["button-primary-foreground", "button-primary"],
   ["secondary-foreground", "secondary"],
   ["accent-foreground", "accent"],
-  ["destructive", "card"],
+  ["destructive-text", "card"],
   ["destructive-foreground", "destructive"],
-  ["success", "card"],
+  ["success-soft-foreground", "card"],
   ["success-foreground", "success"],
-  ["warning", "card"],
+  ["warning-soft-foreground", "card"],
   ["warning-foreground", "warning"],
   ["notice-foreground", "card"],
   ["sidebar-foreground", "sidebar-background"],
   ["sidebar-accent-foreground", "sidebar-accent"],
   ["sidebar-muted-foreground", "sidebar-background"],
-  ["destructive-text", "card"],
   ["destructive-soft-foreground", "destructive-soft"],
   ["success-soft-foreground", "success-soft"],
   ["warning-soft-foreground", "warning-soft"],
@@ -80,7 +79,13 @@ const TEXT_PAIRS: [string, string][] = [
 
 describe("colores de la guía de diseño de la UEB", () => {
   it("usa el azul, el rojo y los fondos de la guía", () => {
-    expect(resolve(light, "primary")).toBe("oklch(0.2 0.045 250)")
+    expect(resolve(light, "primary")).toBe("oklch(0.391 0.06 248)")
+    expect(resolve(light, "button-primary")).toBe("oklch(0.391 0.06 248)")
+    expect(resolve(light, "warning")).toBe("oklch(0.773 0.143 80.5)")
+    expect(resolve(light, "input")).toBe("oklch(0.62 0.004 250)")
+    expect(resolve(dark, "destructive")).toBe("oklch(0.533 0.165 25.1)")
+    expect(resolve(dark, "success")).toBe("oklch(0.47 0.12 129.7)")
+    expect(resolve(dark, "input")).toBe("oklch(0.52 0.005 250)")
     expect(resolve(light, "sidebar-background")).toBe("oklch(0.2 0.045 250)")
     expect(resolve(light, "sidebar-accent")).toBe("oklch(0.452 0.127 20.7)")
     expect(resolve(light, "navbar-border")).toBe("oklch(0.533 0.165 25.1)")

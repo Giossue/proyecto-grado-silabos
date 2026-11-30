@@ -312,7 +312,7 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                           {section}
                           {sectionPending(section) ? (
                             <>
-                              <span className="ml-1 text-warning" aria-hidden="true">
+                              <span className="ml-1 text-warning-soft-foreground" aria-hidden="true">
                                 ●
                               </span>
                               <span className="sr-only"> (con campos pendientes)</span>

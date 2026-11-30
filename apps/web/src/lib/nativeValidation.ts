@@ -40,7 +40,7 @@ const show = (control: Control): void => {
     error.id = id;
     error.setAttribute('role', 'alert');
     error.setAttribute('data-slot', 'field-error');
-    error.className = 'text-destructive mt-1.5 text-sm font-normal';
+    error.className = 'text-destructive-text mt-1.5 text-sm font-normal';
     error.textContent = messageFor(control);
     anchorOf(control).insertAdjacentElement('afterend', error);
     control.setAttribute(ERROR_ATTR, id);

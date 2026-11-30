@@ -54,7 +54,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "text-muted-foreground inline-flex h-full flex-1 items-center justify-center gap-1.5 border-transparent bg-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground aria-selected:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+        "text-muted-foreground inline-flex h-full flex-1 items-center justify-center gap-1.5 border-transparent bg-transparent px-1.5 py-0.5 text-base font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground aria-selected:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
         variant === "default"
           ? "rounded-md border aria-selected:bg-card aria-selected:shadow-surface dark:aria-selected:border-input dark:aria-selected:bg-input/30"
           : "rounded-none border-0 border-b-2 aria-selected:border-foreground",

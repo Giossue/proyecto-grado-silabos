@@ -6,7 +6,7 @@ import { cn } from "cn"
 import { Toggle as TogglePrimitive } from "radix-ui"
 
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-control outline-hidden hover:bg-muted hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-toggle-active aria-pressed:text-toggle-active-foreground aria-pressed:shadow-[inset_0_0_0_1px_var(--toggle-active-border)] data-[state=on]:bg-toggle-active data-[state=on]:text-toggle-active-foreground data-[state=on]:shadow-[inset_0_0_0_1px_var(--toggle-active-border)] dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-base font-medium whitespace-nowrap transition-control outline-hidden hover:bg-muted hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
     variants: {
       variant: {

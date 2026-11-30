@@ -72,7 +72,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="flex items-center gap-2 rounded-md bg-muted/50 p-3">
-            <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
+            <ShieldCheck className="size-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
             Su firma está protegida: nada sale de su equipo
           </DialogDescription>
         </DialogHeader>

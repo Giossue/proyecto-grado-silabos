@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const alertVariants = cva(
-  "relative w-full rounded-xl border px-2.5 py-2 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4.5)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-2 gap-y-0.5 items-start [&>svg]:size-4.5 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  "relative w-full rounded-xl border px-2.5 py-2 text-base grid has-[>svg]:grid-cols-[calc(var(--spacing)*4.5)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-2 gap-y-0.5 items-start [&>svg]:size-4.5 [&>svg]:translate-y-0.5 [&>svg]:text-current",
   {
     variants: {
       variant: {
@@ -69,7 +69,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-muted-foreground col-start-2 text-sm [&_p]:leading-relaxed",
+        "text-muted-foreground col-start-2 text-base [&_p]:leading-relaxed",
         className
       )}
       {...props}

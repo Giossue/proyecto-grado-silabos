@@ -217,7 +217,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            className="text-destructive hover:text-destructive"
+                            className="text-destructive-text hover:text-destructive-text"
                             aria-label={`Eliminar ${document.title}`}
                             onClick={() => askRemoval(document)}
                           >
