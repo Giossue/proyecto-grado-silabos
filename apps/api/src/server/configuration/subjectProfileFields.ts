@@ -1,4 +1,4 @@
-import { careerFieldUndecided, TEMPLATE_ACCEPTED, templateAccepted } from "@silabos/shared/lib/responseKinds"
+import { careerFieldUndecided, emptyResponse, teacherFillsAllowed, TEMPLATE_ACCEPTED, templateAccepted } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { phpEquals, type PhpRecord } from "./phpValues"
 import {
@@ -9,6 +9,7 @@ import {
   plainText,
   responsesEnabled,
   responseTemplate,
+  responseWithin,
   templateFor,
   withoutOwnOptions,
   writable,
@@ -72,8 +73,13 @@ export async function profileTemplates(context: ProfileContext, subjectId: strin
     if (template !== null) templates[field.id] = template
   }
   const stored = keyByField((await context.store.subjectValues(subjectId)).filter((row) => !teachers.has(row.fieldId)))
+  for (const field of profileFields(context)) {
+    const defaultValue = defaultCareerValue(field.content, stored.get(field.id)?.value ?? null, context.definition)
+    if (defaultValue !== null) templates[field.id] = teacherFills(defaultValue) ? withoutTeacherFills(defaultValue) : defaultValue
+  }
   if (stored.size === 0) return templates
   for (const field of await context.store.liveFields([...stored.keys()], true)) {
+    if (field.id in templates) continue
     const template = teacherTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
     if (template !== null) templates[field.id] = template
   }
@@ -96,6 +102,11 @@ export async function profileValues(context: ProfileContext, subjectId: string):
     if (value !== null && teacherEdits(row.value)) value = markTeacherEdits(value)
     values.set(row.fieldId, value)
   }
+  for (const field of profileFields(context)) {
+    const stored = rows.find((row) => row.fieldId === field.id)?.value ?? null
+    const fallback = defaultCareerValue(field.content, stored, context.definition)
+    if (fallback !== null) values.set(field.id, fallback)
+  }
   return values
 }
 
@@ -104,17 +115,37 @@ export function storedAccepted(stored: unknown): boolean {
 }
 
 /** A career field is pending while Coordinación has not decided it, or while one of its choices has no options. */
-export function fieldPending(content: unknown, stored: unknown, definition: TemplateDefinition): boolean {
+function undecidedField(content: unknown, stored: unknown, definition: TemplateDefinition): boolean {
   const blank = responseTemplate(normalizeFieldDocument(content, definition))
   const document = profileTemplateOf(content, stored, definition) ?? blank
   if (pendingResponses(document).without_options > 0) return true
   return !storedAccepted(stored) && careerFieldUndecided(blank as unknown as DocumentNode, document as unknown as DocumentNode)
 }
 
+function defaultCareerValue(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
+  if (!undecidedField(content, stored, definition)) return null
+  const template = responseTemplate(normalizeFieldDocument(content, definition))
+  if (responseWithin(profileTemplateOf(content, stored, definition) ?? template)) return null
+  const hasTable = (node: unknown): boolean => {
+    if (node === null || typeof node !== "object") return false
+    const record = node as Record<string, unknown>
+    return record.type === "table" || (Array.isArray(record.content) && record.content.some(hasTable))
+  }
+  if (hasTable(template)) {
+    return teacherFillsAllowed(template as unknown as DocumentNode, template as unknown as DocumentNode) ? markTeacherFills(template) : null
+  }
+  if (plainText(template, definition).trim() !== "") return null
+  return { type: "doc", content: [{ type: "paragraph", content: [emptyResponse("texto")] }] } as unknown as PhpRecord
+}
+
+export function fieldPending(content: unknown, stored: unknown, definition: TemplateDefinition): boolean {
+  return defaultCareerValue(content, stored, definition) === null && undecidedField(content, stored, definition)
+}
+
 const writtenText = (document: PhpRecord, definition: TemplateDefinition): string => plainText(document, definition).replace(/\s+/gu, " ").trim()
 
 export function subjectKeepsWork(field: TemplateField, stored: unknown, definition: TemplateDefinition): boolean {
-  if (!fieldPending(field.content, stored, definition)) return true
+  if (!undecidedField(field.content, stored, definition)) return true
   const own = profileTemplateOf(field.content, stored, definition)
   return own !== null && writtenText(own, definition) !== writtenText(responseTemplate(normalizeFieldDocument(field.content, definition)), definition)
 }

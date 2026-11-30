@@ -119,8 +119,8 @@ describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
         `{"subject_id":"${NETWORKS}","label":"SW-B2-004 · Redes","subject_code":"SW-B2-004","subject_name":"Redes","subject_cycle":2,"profile_complete":false,"generates_syllabus":true,"modality_name":"Presencial","malla_name":"Malla SW-8","parallels":[],"editable":true}],` +
         `"options":{"faculties":[],"careers":[],"periods":[],"modalityOptions":${MODALITIES},"shiftOptions":${SHIFTS},"currentCurricula":[],` +
         `"activeSubjects":[` +
-        `{"id":"${ALGORITHMS}","codigo_asignatura":"SW-B1-001","nombre":"Algoritmos","ciclo":1,"malla_name":"Malla SW-9","malla_code":"SW-9","generates_syllabus":true,"profile_complete":false,"profile_filled":0,"profile_total":13},` +
-        `{"id":"${NETWORKS}","codigo_asignatura":"SW-B2-004","nombre":"Redes","ciclo":2,"malla_name":"Malla SW-8","malla_code":"SW-8","generates_syllabus":true,"profile_complete":false,"profile_filled":1,"profile_total":13}],` +
+        `{"id":"${ALGORITHMS}","codigo_asignatura":"SW-B1-001","nombre":"Algoritmos","ciclo":1,"malla_name":"Malla SW-9","malla_code":"SW-9","generates_syllabus":true,"profile_complete":false,"profile_filled":11,"profile_total":13},` +
+        `{"id":"${NETWORKS}","codigo_asignatura":"SW-B2-004","nombre":"Redes","ciclo":2,"malla_name":"Malla SW-8","malla_code":"SW-8","generates_syllabus":true,"profile_complete":false,"profile_filled":12,"profile_total":13}],` +
         `"scheduledSubjects":[],"parallels":[],"teacherUsers":[]}}`,
     )
   })
