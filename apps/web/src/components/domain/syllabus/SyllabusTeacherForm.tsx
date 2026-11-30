@@ -144,7 +144,7 @@ export function SyllabusTeacherForm({
                           <FieldView id={`field-${field.id}`} field={field} bare />
                           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                             <Lock className="size-3.5" aria-hidden="true" />
-                            Bloqueado
+                            Bloqueado: Este campo no requiere cambios
                           </p>
                         </div>
                       )}

@@ -302,7 +302,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
     const locked = page.container.querySelector("#field-field-1")!.closest("[data-field-key]")!
-    expect(locked.querySelector('[data-locked-field="field-1"]')!.lastElementChild!.textContent).toBe("Bloqueado")
+    expect(locked.querySelector('[data-locked-field="field-1"]')!.lastElementChild!.textContent).toBe("Bloqueado: Este campo no requiere cambios")
     expect(locked.textContent).not.toMatch(/lo completa|Carrera/)
     expect(editorIds(page)).toEqual(["input-field-2", "input-field-3"])
     expect(page.container.textContent).not.toContain("Viene del proyecto de carrera")
@@ -348,7 +348,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(page.container.querySelector("#field-field-2")!.textContent).toContain("Texto institucional")
     const locked = page.container.querySelector('[data-locked-field="field-2"]')!
     expect(locked.textContent).toContain("Texto institucional")
-    expect(locked.lastElementChild!.textContent).toBe("Bloqueado")
+    expect(locked.lastElementChild!.textContent).toBe("Bloqueado: Este campo no requiere cambios")
     expect(locked.lastElementChild!.querySelector("svg")).not.toBeNull()
     expect(page.container.textContent).not.toMatch(/lo completa|Institucional|Carrera/)
     expect(buttonNamed(page, "Enviar")!.disabled).toBe(false)
@@ -372,7 +372,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => {
       fireEvent.mouseDown(tab, { button: 0 })
     })
-    expect(page.container.querySelector('[data-locked-field="ethics-field"]')!.textContent).toContain("Bloqueado")
+    expect(page.container.querySelector('[data-locked-field="ethics-field"]')!.textContent).toContain("Bloqueado: Este campo no requiere cambios")
     expect(page.container.querySelector("#field-ethics-field")!.textContent).toContain("Texto institucional")
     page.unmount()
   })
