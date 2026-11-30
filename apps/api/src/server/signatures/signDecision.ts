@@ -1,7 +1,6 @@
 import { signingStatement } from "../syllabus/snapshotDocuments"
 import { SignatureRejected, verifyCmsSignature, type SignatureSettings, type SignerCertificate } from "./cmsVerifier"
 import type { DecisionSignature } from "./decisionSignature"
-import { holderMatches } from "./holderMatcher"
 
 export type SignatureRow = {
   syllabusId: string
@@ -34,7 +33,7 @@ export async function signatureRequired(tx: Pick<SignatureTx, "signed">, syllabu
 export async function signDecision(
   tx: SignatureTx,
   decision: DecisionToSign,
-  settings: SignatureSettings & { requireHolderMatch: boolean },
+  settings: SignatureSettings,
   verify: Verifier = verifyCmsSignature,
 ): Promise<string | null> {
   const { revision, role, signature, actor } = decision
@@ -43,9 +42,6 @@ export async function signDecision(
   const expected = signingStatement(revision.syllabusId, role, revision.fingerprint)
   if (expected !== signature.statement) throw new SignatureRejected("La declaración firmada no corresponde. Vuelva a firmar.")
   const certificate = await verify(expected, signature.cms, settings)
-  if (settings.requireHolderMatch && !holderMatches(certificate.holder, actor.name)) {
-    throw new SignatureRejected(`El certificado es de «${certificate.holder}», no de ${actor.name}.`)
-  }
   const id = await tx.insertSignature({
     syllabusId: revision.syllabusId,
     revisionId: revision.id,

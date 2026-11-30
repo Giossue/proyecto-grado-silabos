@@ -36,7 +36,7 @@ export interface ReviewApprovalTx extends SignatureTx {
 export type ReviewApprovalDeps = {
   bridge: BridgeDeps
   store: Pick<ReviewDetailStore, "revision" | "syllabus" | "userName">
-  settings: () => SignatureSettings & { requireHolderMatch: boolean }
+  settings: () => SignatureSettings
   verify?: Verifier
   now: () => number
   newId: () => string

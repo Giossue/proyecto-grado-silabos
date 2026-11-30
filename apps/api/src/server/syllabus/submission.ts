@@ -74,7 +74,7 @@ export type SubmissionDeps = {
   store: SubmissionStore
   validate: (request: Request, syllabusId: string) => Promise<number | Response>
   payload: (request: Request, session: AppSession, syllabusId: string) => Promise<PhpRecord>
-  settings: () => SignatureSettings & { requireHolderMatch: boolean }
+  settings: () => SignatureSettings
   verify?: Verifier
   today: () => string
   now: () => number

@@ -252,7 +252,7 @@ Rutas públicas fuera de la API: `/logos/institucion`, `/logos/facultad/:id`, `/
 - **Validación:** todas las entradas pasan por esquemas Zod en el servidor.
 - **Firma digital:**
   - las aprobaciones se firman con el certificado **.p12** de cada persona;
-  - el servidor verifica la firma (CMS), la vigencia y que el titular del certificado sea quien firma;
+  - el servidor verifica la firma (CMS) y la vigencia; temporalmente no compara el titular del certificado con la cuenta (pendiente en `odd/tasks/verificacion-titular-firma.md`);
   - se puede exigir una lista de entidades certificadoras de confianza (`SIGNATURE_TRUSTED_CA_BUNDLE`).
 - **Integridad:** cada versión enviada del sílabo guarda su **huella SHA-256**, y los documentos aprobados no se modifican.
 - **Datos sensibles:** la clave de la IA se guarda cifrada (`APP_KEY`).
@@ -371,7 +371,7 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
 | Colas | `QUEUE_MAX_TIME`, `QUEUE_RETRY_AFTER` |
 | Servicios | `GOTENBERG_URL`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` |
 | IA y catálogo | `AI_DRIVER`, `AI_BASE_URL`, `AI_MODEL`, `AI_TEMPLATE_MODEL`, `AI_API_KEY`, `AI_CONNECT_TIMEOUT`, `AI_TIMEOUT`, `CATALOG_DRIVER`, `KOHA_BASE_URL` |
-| Firma | `SIGNATURE_TRUSTED_CA_BUNDLE`, `SIGNATURE_REQUIRE_HOLDER_MATCH` |
+| Firma | `SIGNATURE_TRUSTED_CA_BUNDLE` |
 
 ---
 

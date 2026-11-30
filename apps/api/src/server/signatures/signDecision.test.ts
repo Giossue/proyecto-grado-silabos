@@ -9,7 +9,7 @@ const SYLLABUS = "01a2094b-56da-719b-a847-c1c9a1aa0584"
 const REVISION = "70000000-0000-4000-8000-000000000001"
 const FINGERPRINT = "ab".repeat(32)
 const VALID = golden.cases[0].cms
-const settings: SignatureSettings & { requireHolderMatch: boolean } = { trustedBundle: null, production: false, now: () => golden.now, requireHolderMatch: true }
+const settings: SignatureSettings = { trustedBundle: null, production: false, now: () => golden.now }
 
 function fakeTx(signed: string[] = []) {
   const rows: SignatureRow[] = []
@@ -76,16 +76,12 @@ describe("SignSyllabusDecision", () => {
     )
   })
 
-  it("rejects a certificate of somebody else when the holder must match", async () => {
+  it("accepts a verified certificate even when its holder differs from the account name", async () => {
     const { tx, rows } = fakeTx()
     const other = { ...actor, name: "María Luisa Gómez Torres" }
-    expect(await rejection(() => signDecision(tx, { revision, role: "docente", signature: { statement: golden.statement, cms: VALID }, actor: other, now: 1 }, settings))).toBe(
-      "El certificado es de «ANA MARÍA PÉREZ LÓPEZ», no de María Luisa Gómez Torres.",
-    )
-    expect(rows).toEqual([])
-    const { tx: relaxed, rows: stored } = fakeTx()
-    await signDecision(relaxed, { revision, role: "docente", signature: { statement: golden.statement, cms: VALID }, actor: other, now: 1 }, { ...settings, requireHolderMatch: false })
-    expect(stored).toHaveLength(1)
+    await signDecision(tx, { revision, role: "docente", signature: { statement: golden.statement, cms: VALID }, actor: other, now: 1 }, settings)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].holder).toBe("ANA MARÍA PÉREZ LÓPEZ")
   })
 
   it("stores the verified signature without whitespace", async () => {

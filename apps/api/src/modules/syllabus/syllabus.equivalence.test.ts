@@ -316,7 +316,7 @@ function deps() {
     now: () => NOW,
     newId: () => "01a1c5ba-0000-7000-8000-000000000001",
     newKey: () => "clave",
-    settings: () => ({ requireHolderMatch: false }) as ReturnType<ReviewApprovalDeps["settings"]>,
+    settings: () => ({ trustedBundle: null, production: false, now: () => NOW }),
     store: recorder("approvals", { revision: revisionOf, syllabus: syllabusOf, userName: async () => "Coordinadora" }),
     transaction: async (work) => work(decisionTx as never),
   }
@@ -398,7 +398,7 @@ function deps() {
     today: () => "2026-11-25",
     now: () => NOW,
     newId: () => "01a1c5ba-ffff-7000-8000-000000000001",
-    settings: () => ({ requireHolderMatch: false }) as ReturnType<SubmissionDeps["settings"]>,
+    settings: () => ({ trustedBundle: null, production: false, now: () => NOW }),
     validate: async () => 0,
     payload: async () => ({}),
     store: recorder("submissions", {
