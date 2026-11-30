@@ -1,9 +1,12 @@
 "use client"
 
 import { CalendarClock } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { noticeFor, type Audience } from "@/components/domain/DeadlineBanner"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { pauseNoticeRequests } from "@/lib/pauseNotice"
 import { cn } from "@/lib/utils"
 
 type Tone = "notice" | "urgent" | "muted"
@@ -32,11 +35,34 @@ const toneClass: Record<Tone, string> = {
 export function DeadlineChip({ deadline, audience, className }: { deadline: DashboardDeadline; audience: Audience; className?: string }) {
   const { label, tone } = chipFor(deadline, audience)
   const notice = noticeFor(deadline, audience)
+  const [open, setOpen] = useState(false)
+  const [requested, setRequested] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const paused = deadline.state === "paused"
+  const { headline, detail } = notice
+
+  useEffect(() => {
+    if (!paused) return
+    return pauseNoticeRequests.subscribe(() => {
+      if (trigger.current?.checkVisibility?.() === false) {
+        toast.info(headline, { id: "pause-notice", description: detail ?? undefined })
+        return
+      }
+      setRequested(true)
+      setOpen(true)
+    })
+  }, [paused, headline, detail])
+
+  const changeOpen = (next: boolean): void => {
+    if (next) setRequested(false)
+    setOpen(next)
+  }
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <button
+          ref={trigger}
           type="button"
           data-tour="deadline"
           data-tone={tone}
@@ -47,7 +73,12 @@ export function DeadlineChip({ deadline, audience, className }: { deadline: Dash
           {label}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 text-sm">
+      <PopoverContent
+        align="end"
+        className="w-72 text-sm"
+        onOpenAutoFocus={requested ? (event) => event.preventDefault() : undefined}
+        onCloseAutoFocus={requested ? (event) => event.preventDefault() : undefined}
+      >
         <p className="font-medium">{notice.headline}</p>
         {notice.detail ? <p className="mt-1 text-muted-foreground">{notice.detail}</p> : null}
       </PopoverContent>

@@ -1,5 +1,6 @@
 "use client"
 
+import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
 import { ArrowLeft, Copy, Eye, FileSignature, FileText, Send } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
@@ -656,14 +657,16 @@ export default function TeacherSyllabusDetailPage() {
                 ) : null}
                 {syllabus.state === "correccion_solicitada" && reviewComments.length ? <ReviewCommentNotice comments={reviewComments} /> : null}
                 {showEditor && !previewing ? (
-                  <SyllabusTeacherForm
-                    sections={syllabus.sections}
-                    disabled={conflict || pausedEdit}
-                    errors={visibleValidationMessages}
-                    onValueChange={updateValue}
-                    active={activeSectionId}
-                    onActiveChange={setChosenSectionId}
-                  />
+                  <PauseBlockZone className="min-w-0">
+                    <SyllabusTeacherForm
+                      sections={syllabus.sections}
+                      disabled={conflict || pausedEdit}
+                      errors={visibleValidationMessages}
+                      onValueChange={updateValue}
+                      active={activeSectionId}
+                      onActiveChange={setChosenSectionId}
+                    />
+                  </PauseBlockZone>
                 ) : (
                   <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
                 )}
