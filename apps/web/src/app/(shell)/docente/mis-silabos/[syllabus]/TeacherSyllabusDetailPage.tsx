@@ -140,6 +140,8 @@ const blockIssueOf = (fields: SyllabusField[]): string => {
   return ""
 }
 
+const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo"
+
 const isSignatureFailure = (reason: unknown): boolean =>
   reason instanceof ApiError ? Object.keys(reason.errors).some((key) => key === "signature" || key.startsWith("signature")) : true
 
@@ -170,6 +172,8 @@ export default function TeacherSyllabusDetailPage() {
   const dirtyFields = useRef(new Set<string>())
   const queuedFields = useRef(new Set<string>())
   const recovered = useRef(false)
+  const recoveries = useRef(0)
+  const recoveriesBeforeSending = useRef(0)
   const cardFieldEdited = useRef(false)
   const pendingSave = useRef<Promise<void>>(Promise.resolve())
   const inFlight = useRef(0)
@@ -281,6 +285,7 @@ export default function TeacherSyllabusDetailPage() {
       const unsaved = [...new Set([...dirtyFields.current, ...queuedFields.current])]
       const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, unsaved) : null
       if (!merged) return false
+      recoveries.current += 1
       setSyllabus(merged)
       applyValidation(merged.validation?.results ?? NO_RESULTS)
       for (const fieldId of unsaved) saveField(fieldId)
@@ -476,6 +481,11 @@ export default function TeacherSyllabusDetailPage() {
         setSignOpen(false)
         return
       }
+      if (recoveries.current !== recoveriesBeforeSending.current) {
+        setSignOpen(false)
+        setError(CHANGED_WHILE_SENDING)
+        return
+      }
       const { id, version_bloqueo: version } = syllabusRef.current!
       let signature = null
       if (sign) {
@@ -522,6 +532,7 @@ export default function TeacherSyllabusDetailPage() {
       void showFailingBlock()
       return
     }
+    recoveriesBeforeSending.current = recoveries.current
     if (mustSign) setSignOpen(true)
     else setConfirmSubmitOpen(true)
   }

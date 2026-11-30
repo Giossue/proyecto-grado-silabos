@@ -585,7 +585,7 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("no envía el sílabo hasta que se guarde el reintento que sigue a un conflicto", async () => {
+  it("detiene el envío si el sílabo cambió mientras se enviaba, guarda lo escrito y deja volver a enviar", async () => {
     vi.useFakeTimers()
     const changed = syllabus("borrador")
     changed.version_bloqueo = 5
@@ -612,7 +612,36 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => { finishRetry() })
     await settle()
 
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(page.container.querySelector(".feedback.error")!.textContent).toContain("El sílabo cambió. Revíselo y vuelva a enviarlo")
+    expect(page.container.querySelector(".feedback.error button")).toBeNull()
+
+    await click(buttonNamed(page, "Enviar")!)
+    await click(dialogButton("Enviar")!)
+
     expect(vi.mocked(submitTeacherSyllabus).mock.lastCall?.[1]).toBe(6)
+    page.unmount()
+  })
+
+  it("tampoco envía si el cambio llega con la confirmación del envío abierta", async () => {
+    vi.useFakeTimers()
+    const changed = syllabus("borrador")
+    changed.version_bloqueo = 5
+    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
+    vi.mocked(saveTeacherField)
+      .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
+      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null, document: doc("Último cambio") })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "Último cambio")
+    await click(buttonNamed(page, "Enviar")!)
+    await advance(700)
+    await settle()
+    await click(dialogButton("Enviar")!)
+
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(page.container.querySelector(".feedback.error")!.textContent).toContain("El sílabo cambió. Revíselo y vuelva a enviarlo")
     page.unmount()
   })
 
