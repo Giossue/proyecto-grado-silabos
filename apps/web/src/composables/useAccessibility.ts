@@ -1,60 +1,67 @@
 import { signal, useSignal } from '@/lib/signal';
+import { clampFontScale, DEFAULT_SETTINGS, parseSettings, STORAGE_KEY, THEME_CYCLE, type AccessibilitySettings, type AccessibilityTheme } from '@/lib/accessibilityPreferences';
+import { isSpeechSupported, speak, startReading } from '@/lib/speech';
+import { accessibilityAnnouncement, accessibilityPanelOpen } from '@/state/accessibilityPanel';
 
-export type TextSize = '100' | '115' | '130' | '150';
-export type AccessibilitySettings = {
-    highContrast: boolean;
-    textSize: TextSize;
-    noMotion: boolean;
-    dyslexia: boolean;
-};
+export type { AccessibilitySettings, AccessibilityTheme };
 
-const STORAGE_KEY = 'silabos:accesibilidad';
-export const TEXT_SIZES: readonly TextSize[] = ['100', '115', '130', '150'];
+export const ACCESSIBILITY_SHORTCUTS = {
+    decreaseText: { code: 'ArrowDown', label: '↓', aria: 'Alt+ArrowDown' },
+    increaseText: { code: 'ArrowUp', label: '↑', aria: 'Alt+ArrowUp' },
+    cycleTheme: { code: 'KeyC', label: 'C', aria: 'Alt+C' },
+    toggleReadingMode: { code: 'KeyM', label: 'M', aria: 'Alt+M' },
+    toggleTextSpacing: { code: 'KeyE', label: 'E', aria: 'Alt+E' },
+    toggleReduceEffects: { code: 'KeyX', label: 'X', aria: 'Alt+X' },
+    toggleSpeech: { code: 'KeyL', label: 'L', aria: 'Alt+L' },
+    reset: { code: 'KeyR', label: 'R', aria: 'Alt+R' },
+    toggleMenu: { code: 'KeyJ', label: 'J', aria: 'Alt+J' },
+} as const;
 
-const prefersReducedMotion = (): boolean =>
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+export type AccessibilityShortcut = keyof typeof ACCESSIBILITY_SHORTCUTS;
 
-export const defaultSettings = (): AccessibilitySettings => ({
-    highContrast: false,
-    textSize: '100',
-    noMotion: prefersReducedMotion(),
-    dyslexia: false,
-});
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+let systemReducesMotion = false;
 
 const read = (): AccessibilitySettings => {
-    const defaults = defaultSettings();
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<AccessibilitySettings> | null;
-        if (!saved || typeof saved !== 'object') return defaults;
-        return {
-            highContrast: typeof saved.highContrast === 'boolean' ? saved.highContrast : defaults.highContrast,
-            textSize: TEXT_SIZES.includes(saved.textSize as TextSize) ? (saved.textSize as TextSize) : defaults.textSize,
-            noMotion: typeof saved.noMotion === 'boolean' ? saved.noMotion : defaults.noMotion,
-            dyslexia: typeof saved.dyslexia === 'boolean' ? saved.dyslexia : defaults.dyslexia,
-        };
+        return parseSettings(localStorage.getItem(STORAGE_KEY));
     } catch {
-        return defaults;
+        return DEFAULT_SETTINGS;
     }
 };
 
-export const applyAccessibility = (settings: AccessibilitySettings): void => {
-    const root = document.documentElement;
-    root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
-    root.dataset.textSize = settings.textSize;
-    root.dataset.motion = settings.noMotion ? 'none' : 'normal';
-    root.dataset.dyslexia = settings.dyslexia ? 'on' : 'off';
+const toggleAttribute = (name: string, value: string | null): void => {
+    if (value === null) document.documentElement.removeAttribute(name);
+    else document.documentElement.setAttribute(name, value);
 };
 
-const settings = signal<AccessibilitySettings>(defaultSettings());
+export const applyAccessibility = (settings: AccessibilitySettings): void => {
+    document.documentElement.style.setProperty('--font-scale', String(settings.fontScale));
+    toggleAttribute('data-a11y-theme', settings.theme === 'default' ? null : settings.theme);
+    toggleAttribute('data-a11y-reading-mode', settings.readingMode ? 'true' : null);
+    toggleAttribute('data-a11y-text-spacing', settings.textSpacing ? 'true' : null);
+    toggleAttribute('data-motion', settings.reduceEffects || systemReducesMotion ? 'none' : 'normal');
+};
+
+let stopReading: (() => void) | null = null;
+
+const syncReading = (enabled: boolean): void => {
+    if (enabled && !stopReading && isSpeechSupported()) stopReading = startReading();
+    if (!enabled && stopReading) {
+        stopReading();
+        stopReading = null;
+    }
+};
+
+const settings = signal<AccessibilitySettings>(DEFAULT_SETTINGS);
 
 const setSettings = (value: AccessibilitySettings): void => {
     if (JSON.stringify(value) === JSON.stringify(settings.value)) return;
     settings.value = value;
 };
 
-// Set while applying a change that did not come from this tab's user (system or another tab): nothing is saved.
 let external = false;
-// Set while restoring the defaults: the stored entry is removed instead of rewritten, so the system is followed again.
 let clearing = false;
 
 const withoutSaving = (apply: () => void): void => {
@@ -69,21 +76,14 @@ const withoutSaving = (apply: () => void): void => {
 settings.subscribe(() => {
     const value = settings.value;
     applyAccessibility(value);
+    syncReading(value.speech);
     if (external || clearing) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch { return; }
 });
 
-const hasSavedSettings = (): boolean => {
-    try {
-        return localStorage.getItem(STORAGE_KEY) !== null;
-    } catch {
-        return false;
-    }
-};
-
 const followSystemMotion = (event: MediaQueryListEvent): void => {
-    if (hasSavedSettings()) return;
-    withoutSaving(() => { setSettings({ ...settings.value, noMotion: event.matches }); });
+    systemReducesMotion = event.matches;
+    applyAccessibility(settings.value);
 };
 
 const followOtherTabs = (event: StorageEvent): void => {
@@ -91,31 +91,76 @@ const followOtherTabs = (event: StorageEvent): void => {
     withoutSaving(() => { setSettings(read()); });
 };
 
-let followingSystem = false;
+let listening = false;
 
 export function initializeAccessibility(): void {
     if (typeof window === 'undefined') return;
+    const motion = window.matchMedia?.(REDUCED_MOTION);
+    systemReducesMotion = motion?.matches === true;
     setSettings(read());
     applyAccessibility(settings.value);
-    if (followingSystem) return;
-    followingSystem = true;
-    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', followSystemMotion);
+    syncReading(settings.value.speech);
+    if (listening) return;
+    listening = true;
+    motion?.addEventListener?.('change', followSystemMotion);
     window.addEventListener('storage', followOtherTabs);
+    window.addEventListener('keydown', handleShortcut, true);
 }
 
 const update = (patch: Partial<AccessibilitySettings>): void => {
     setSettings({ ...settings.value, ...patch });
 };
 
+const changeFontScale = (steps: number): void => {
+    update({ fontScale: clampFontScale(settings.value.fontScale + steps * 0.1) });
+};
+
+const toggleSpeech = (): void => {
+    const speech = !settings.value.speech;
+    if (speech && !isSpeechSupported()) {
+        accessibilityAnnouncement.value = 'Este navegador no admite lectura de texto.';
+        return;
+    }
+    update({ speech });
+    accessibilityAnnouncement.value = speech ? 'Lectura de texto activada.' : 'Lectura de texto desactivada.';
+    if (speech) speak('Lectura de texto activada');
+};
+
 const reset = (): void => {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* the defaults still apply */ }
+    accessibilityAnnouncement.value = '';
     clearing = true;
     try {
-        setSettings(defaultSettings());
+        setSettings(DEFAULT_SETTINGS);
     } finally {
         clearing = false;
     }
 };
+
+const shortcutActions: Record<AccessibilityShortcut, () => void> = {
+    decreaseText: () => changeFontScale(-1),
+    increaseText: () => changeFontScale(1),
+    cycleTheme: () => update({ theme: THEME_CYCLE[(THEME_CYCLE.indexOf(settings.value.theme) + 1) % THEME_CYCLE.length] }),
+    toggleReadingMode: () => update({ readingMode: !settings.value.readingMode }),
+    toggleTextSpacing: () => update({ textSpacing: !settings.value.textSpacing }),
+    toggleReduceEffects: () => update({ reduceEffects: !settings.value.reduceEffects }),
+    toggleSpeech,
+    reset,
+    toggleMenu: () => { accessibilityPanelOpen.value = !accessibilityPanelOpen.value; },
+};
+
+const REPEATABLE: ReadonlySet<AccessibilityShortcut> = new Set(['decreaseText', 'increaseText']);
+
+function handleShortcut(event: KeyboardEvent): void {
+    if (!event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']"))) return;
+    const action = (Object.keys(ACCESSIBILITY_SHORTCUTS) as AccessibilityShortcut[]).find((key) => ACCESSIBILITY_SHORTCUTS[key].code === event.code);
+    if (!action) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat || REPEATABLE.has(action)) shortcutActions[action]();
+}
 
 export const accessibilitySettings = {
     get value(): AccessibilitySettings {
@@ -126,5 +171,5 @@ export const accessibilitySettings = {
 };
 
 export function useAccessibility() {
-    return { settings: useSignal(settings), update, reset };
+    return { settings: useSignal(settings), update, reset, changeFontScale, toggleSpeech };
 }

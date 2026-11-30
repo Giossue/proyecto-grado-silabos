@@ -64,7 +64,7 @@ describe('screenTours', () => {
   });
 
   it('el paso de accesibilidad abre hacia la derecha, porque su botón está abajo a la izquierda', () => {
-    expect(stepOf('/docente/mis-silabos', '[aria-label="Accesibilidad"]')?.side).toBe('right');
+    expect(stepOf('/docente/mis-silabos', '[aria-label="Abrir preferencias de accesibilidad"]')?.side).toBe('right');
   });
 
   it('perfil, seguridad y avisos tienen guía en todos los roles', () => {

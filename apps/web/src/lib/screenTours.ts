@@ -19,7 +19,7 @@ const shell = {
   menu: step('[data-sidebar="sidebar"]', 'Menú', 'Aquí están todas sus pantallas. El botón de arriba a la izquierda lo esconde o lo muestra', 'right'),
   notifications: step('[aria-label^="Notificaciones"]', 'Avisos', 'Aquí le llegan los avisos. Pulse uno para ir a donde corresponde', 'bottom'),
   user: step('[data-user-menu]', 'Su cuenta', 'Cambie de carrera o de rol, vea su perfil, use el tema claro u oscuro o cierre la sesión', 'bottom'),
-  accessibility: step('[aria-label="Accesibilidad"]', 'Accesibilidad', 'Agrande el texto, suba el contraste o quite las animaciones', 'right'),
+  accessibility: step('[aria-label="Abrir preferencias de accesibilidad"]', 'Accesibilidad', 'Cambie el tamaño del texto y los colores, o active la lectura en voz alta. Alt + J abre este panel', 'right'),
 };
 const basics = [shell.menu, shell.notifications, shell.accessibility, shell.user];
 

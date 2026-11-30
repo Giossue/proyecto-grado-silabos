@@ -162,7 +162,7 @@ describe("CurriculumCanvas", () => {
     await flush()
     expect([node("a").position.y, node("d").position.y]).toEqual([28, 266])
 
-    await act(async () => accessibilitySettings.update({ textSize: "150" }))
+    await act(async () => accessibilitySettings.update({ fontScale: 1.5 }))
     await flush()
 
     const { laneHeight: tallLane, subjectHeight: tallCard, subjectOffset: tallOffset } = canvasMetrics(1.5)

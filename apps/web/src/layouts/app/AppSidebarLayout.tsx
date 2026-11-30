@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { AccessibilityDialog } from "@/components/AccessibilityDialog"
+import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
 import { AppSidebar } from "@/components/AppSidebar"
@@ -55,7 +55,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
             </ScrollArea>
             <ScreenHelpButton anchored editorMode={editorOpen} />
             {!editorOpen ? <SetupChecklist /> : null}
-            {!editorOpen ? <AccessibilityDialog floating /> : null}
+            {!editorOpen ? <AccessibilityToolbar /> : null}
           </AppContent>
         </AppShell>
         <LogoutConfirmDialog />

@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, LogOut, Moon, PersonStanding, Settings, Sun } from "lucide-react"
+import { Building2, LogOut, Moon, Settings, Sun } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { leaveActiveRole } from "@/api/session"
@@ -8,7 +8,6 @@ import { UserInfo } from "@/components/UserInfo"
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { useAppearance } from "@/composables/useAppearance"
 import { paths, roleSetting } from "@/lib/routes"
-import { accessibilityDialogOpen } from "@/state/accessibilityDialog"
 import { sessionState, useSession } from "@/state/session"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
 import type { User } from "@/types"
@@ -52,10 +51,6 @@ export function UserMenuContent({ user }: { user: User }) {
       <DropdownMenuItem onSelect={() => updateAppearance(dark ? "light" : "dark")}>
         {dark ? <Sun data-icon="inline-start" aria-hidden="true" /> : <Moon data-icon="inline-start" aria-hidden="true" />}
         {dark ? "Tema claro" : "Tema oscuro"}
-      </DropdownMenuItem>
-      <DropdownMenuItem className="sm:hidden" onSelect={() => { accessibilityDialogOpen.value = true }}>
-        <PersonStanding data-icon="inline-start" aria-hidden="true" />
-        Accesibilidad
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" className="w-full" data-test="logout-button" onSelect={() => { logoutConfirmOpen.value = true }}>

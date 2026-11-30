@@ -2,7 +2,6 @@
 
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { Menu } from "lucide-react"
-import { AccessibilityDialog } from "@/components/AccessibilityDialog"
 import { NavUser } from "@/components/NavUser"
 import { NotificationsPopover } from "@/components/NotificationsPopover"
 import { RoleDeadlineChip } from "@/components/domain/RoleDeadlineBanner"
@@ -35,11 +34,10 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
           </Button>
         ) : null}
       </div>
-      <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 font-heading text-lg font-semibold whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
+      <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 font-heading text-[1.875rem] leading-none font-semibold whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
       <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:contents sm:gap-2">
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
         <NotificationsPopover />
-        <AccessibilityDialog remote />
         <NavUser />
       </div>
     </header>
