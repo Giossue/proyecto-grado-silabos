@@ -26,9 +26,9 @@ Supuestos del agente (decírselo al usuario al entregar):
 
 ## Tasks
 
-- [x] T1 (S1–S5) — traductor entre el árbol interno y el JSON en español, conectado a exportación e importación, con pruebas de ida y vuelta (RED primero).
-- [x] T2 (S6, S7) — esquema, plantilla oficial y documentación. Misma unidad que T1.
-- [x] T3 (S4, S6) — prueba con la plantilla local sin escribir en la base, verificador independiente (escribe la plantilla guardada al importar) y revisión de la ventana en pantalla.
+- [x] T1 (S1–S5) — traductor entre el árbol interno y el JSON en español, conectado a exportación e importación, con pruebas de ida y vuelta (RED primero). Commit f5062f7.
+- [x] T2 (S6, S7) — esquema, plantilla oficial y documentación. Misma unidad que T1. Commit f5062f7.
+- [x] T3 (S4, S6) — prueba con la plantilla local sin escribir en la base, verificador independiente (escribe la plantilla guardada al importar) y revisión de la ventana en pantalla. Commit f5062f7.
 - [ ] T4 (S8) — el asistente escribe en JSON; después de T3 y en su propio commit.
 
 Ruta: inline (tras compactar hay margen).
@@ -57,3 +57,5 @@ Ruta: inline (tras compactar hay margen).
   - Siguiente: verificador independiente y revisión en pantalla (T3).
 - L9 (2026-11-30) — Verificador independiente: 3 bloqueantes en la importación (contenido sin `tipo` respondía 500; opciones de tabla aceptadas y perdidas en el contenido de una sección; `false` en una pieza no anulaba el formato de la celda) y A3 (mezclar `blocks` con `diseño` recortaba textos). Corregidos con RED primero; en la nueva comprobación quedó el caso de una celda de tabla interior y se corrigió (RED y GREEN). Pantalla: ventana sin HTML ni barra horizontal, una celda por línea; no se aplicó nada. API 2775/2775, web 1460 (+4 omitidas), tsc 0.
   - Quedan como avisos, sin corregir: la muestra escribe `semanas.acd_h` y se necesita `semanas.*.acd_h`; `es_igual_a: ""` se sube como `null`; algunos mensajes de error añaden una línea genérica `definition: …`; `texto: ""` no valida las demás claves de la pieza; un `diseño` que mezcla líneas HTML y objetos sin `tipo` responde 500 y un predefinido sin campo ni contenido puede dar `TypeError` (las dos ya pasaban en 51a23b7).
+- L10 (2026-11-30) — Para T4, medido sin IA sobre el contenido de los 23 campos oficiales (caracteres que viajan como argumento): HTML 5778, JSON 6911 (+20 %); en la tabla más pesada para el formato (`contribucion_perfil`) 583 frente a 864 (+48 %). La comparación con la IA real usa la clave `AI_API_KEY` de `.env.local` y gasta llamadas: requiere autorización explícita antes de hacerla.
+  - Siguiente: pedir esa autorización y hacer T4.
