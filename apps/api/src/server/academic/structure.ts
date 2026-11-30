@@ -201,12 +201,13 @@ export async function curriculumBuilder(
   requestedCareerId: string | null = null,
 ): Promise<Response> {
   if (!routeAllows(request)) return unmatchedRoute(request)
-  const career = await authorizedCareer(request, deps, requestedCareerId)
-  if (career instanceof Response) return career
+  const authorized = await authorizedCareerSession(request, deps, requestedCareerId)
+  if (authorized instanceof Response) return authorized
+  const { career, session } = authorized
   const malla = isUuid(curriculumId) ? await deps.mallas.malla(career.id, curriculumId) : null
   if (malla === null) return fromController(aborted(404))
 
-  const lock = await deps.academic.careerLock(career.id)
+  const lock = session.activeRole?.role === "coordinador" ? null : await deps.academic.careerLock(career.id)
   const subjects = await deps.academic.curriculumSubjects(malla.id)
   const requirements = await deps.academic.requirements(subjects.map((subject) => subject.id))
 

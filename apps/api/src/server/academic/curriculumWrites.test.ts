@@ -172,9 +172,9 @@ describe("PATCH /api/v1/coordination/academic/curriculum/{curriculum}/configurat
     expect((await configure({ cycle_count: 31 })).json?.errors).toEqual({ cycle_count: ["El campo cantidad de ciclos no debe ser mayor que 30."] })
   })
 
-  it("refuses while a convocation is open, answers Laravel's model 404 for another curriculum and is forbidden for a teacher", async () => {
+  it("allows editing during a pause, answers 404 for another curriculum and is forbidden for a teacher", async () => {
     locked = true
-    expect((await configure({ cycle_count: 5 })).json?.errors).toEqual({ process: ["Proceso de sílabos en pausa"] })
+    expect((await configure({ cycle_count: 5 })).status).toBe(200)
     locked = false
     expect(await configure({ cycle_count: 5 }, "01a1c5bc-79ce-710d-bc0a-31ddfa3fcff9")).toMatchObject({ status: 404, text: '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Career] 01a1c5bc-79ce-710d-bc0a-31ddfa3fcff9"}' })
     expect(await configure({ cycle_count: 5 }, "abc")).toMatchObject({ status: 404, text: '{"message":"The route api/v1/coordination/academic/curriculum/abc/configuration could not be found."}' })

@@ -319,9 +319,9 @@ describe("POST /api/v1/coordination/academic/asignatura", () => {
     expect(log).toEqual([])
   })
 
-  it("refuses while a convocation of the career is open and is forbidden for an administrator", async () => {
+  it("allows subject creation during a pause and forbids an administrator without career scope", async () => {
     locked = true
-    expect((await create("asignatura", subjectBody)).json).toEqual({ message: "Proceso de sílabos en pausa", errors: { process: ["Proceso de sílabos en pausa"] } })
+    expect((await create("asignatura", subjectBody)).status).toBe(200)
     world.assignments = [makeAssignment({ role: "administrador", careerId: null })]
     expect((await create("asignatura", subjectBody)).text).toBe(FORBIDDEN)
   })
@@ -449,10 +449,10 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
     expect(log.filter((line) => line.startsWith("generate"))).toEqual([])
   })
 
-  it("is forbidden for a subject of another career, refuses while the process is paused and answers 500 for a null position, like the NOT NULL column", async () => {
+  it("forbids another career, allows a pause and rejects a null position", async () => {
     expect((await update("asignatura", OTHER_SUBJECT, { ...subjectBody, code: "OTR-101" })).text).toBe(FORBIDDEN)
     locked = true
-    expect((await update("asignatura", SUBJECT, subjectBody)).json?.errors).toEqual({ process: ["Proceso de sílabos en pausa"] })
+    expect((await update("asignatura", SUBJECT, subjectBody)).status).toBe(200)
     locked = false
     expect(await update("asignatura", SUBJECT, { ...subjectBody, position: null })).toMatchObject({ status: 500, text: '{"message":"Server Error"}' })
     expect((await update("paralelo", SUBJECT, subjectBody)).status).toBe(404)

@@ -36,3 +36,7 @@ Rama: main. Pruebas: vitest en `shared`, `api` y `web`.
 - L14 (2026-11-30) — Decisión de L11: ante la propuesta de detener el envío, el usuario respondió «ok». Hecho (RED observado, 2 pruebas): si la pantalla recupera un conflicto entre «Enviar» y el envío, no envía y avisa; al pulsar «Enviar» otra vez, sale con la versión nueva. Verificado: web 1448 + 4 omitidas, `tsc` 0, ESLint sin errores.
 - L15 (2026-11-30) — Verificación del cambio de L14: con recuperación no envía ni firma nada no visto. Corregido y recomprobado (RED observado): aviso aunque se siga escribiendo durante el reintento, «Recargar borrador» se conserva si el conflicto llega con la ventana de firma abierta y el aviso se limpia al volver a pulsar «Enviar». **Pendiente de decisión:** si no quedaba nada por guardar y el servidor rechaza el envío (409), no se envía, pero sale «Recargar borrador» en vez del aviso de S4. El intento de recargar solo se retiró sin subirlo porque la recomprobación halló que borraba lo escrito mientras llegaba la versión nueva; para hacerlo hay que fusionar como en `keepUnsaved`.
 
+
+- L14 (2026-11-30) — El usuario pide quitar el bloqueo de la malla para Coordinación cuando Administración pausa el proceso. Se permite editar la malla y sus materias durante esa pausa; se conservan los demás bloqueos y las confirmaciones por sílabos afectados.
+
+- L15 (2026-11-30) — El usuario pide permitir desactivar docentes durante el proceso sin el bloqueo, incluso en pausa. Se mantiene la confirmación que explica el efecto sobre los paralelos y sílabos.

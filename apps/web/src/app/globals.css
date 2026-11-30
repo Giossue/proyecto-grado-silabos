@@ -485,11 +485,11 @@
     --document-table-fill: #c3d4ea;
     --document-table-line: #95b3d7;
     --document-table-heading: #365f91;
-    --curriculum-unit-1-background: hsl(213 55% 47%);
+    --curriculum-unit-1-background: #245a96;
     --curriculum-unit-1-foreground: hsl(0 0% 100%);
-    --curriculum-unit-2-background: hsl(210 52% 80%);
+    --curriculum-unit-2-background: #a1c9ed;
     --curriculum-unit-2-foreground: hsl(213 45% 18%);
-    --curriculum-unit-3-background: hsl(0 0% 74%);
+    --curriculum-unit-3-background: #a3a3a3;
     --curriculum-unit-3-foreground: hsl(0 0% 12%);
     --curriculum-unit-4-background: hsl(31 62% 62%);
     --curriculum-unit-4-foreground: hsl(24 45% 16%);
@@ -1501,14 +1501,6 @@
     background-color: var(--destructive);
     border-color: var(--destructive);
     color: var(--destructive-foreground);
-    animation: setup-pulse 2.4s ease-in-out infinite;
-}
-@keyframes setup-pulse {
-    0%, 100% { box-shadow: var(--shadow-menu-value), 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent); }
-    50% { box-shadow: var(--shadow-menu-value), 0 0 0 8px color-mix(in srgb, var(--destructive) 0%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .setup-checklist.setup-pending .driver-checklist-launcher { animation: none; }
 }
 .setup-checklist .driver-checklist-panel {
     background-color: var(--card);
@@ -1698,7 +1690,7 @@ html[data-motion='none'] .driver-checklist.setup-checklist .driver-checklist-lau
     transition-property: opacity !important;
 }
 
-html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], [class*='animate-pulse'], [data-slot='skeleton'], .setup-checklist.setup-pending .driver-checklist-launcher) {
+html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], [class*='animate-pulse'], [data-slot='skeleton']) {
     animation: none !important;
 }
 

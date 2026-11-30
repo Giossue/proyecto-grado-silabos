@@ -274,7 +274,7 @@ export async function createCareerRecord(request: Request, entity: string, deps:
 /** Inserts a subject in the malla `input.malla_id` of the context career (already validated to belong to it). */
 export async function insertCareerSubject(tx: CareerWriteTx, context: CareerContext, input: PhpArray): Promise<string> {
   const careerId = context.careerId
-  if (await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
+  if (context.session.activeRole?.role !== "coordinador" && await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
   const malla = await tx.lockMalla(careerId, String(input.malla_id))
   if (malla === null) throw new Missing(MODELS.career)
   if (phpIntCast(input.cycle) > malla.cycleCount) throw invalid("cycle", "El ciclo excede la configuración de esta malla.")
@@ -311,7 +311,7 @@ export async function updateCareerRecord(request: Request, entity: string, recor
   const attributes = subjectAttributes(input)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
-      if (await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
+      if (context.session.activeRole?.role !== "coordinador" && await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
       const toggles = "generates_syllabus" in input && (await tx.subjectGeneratesSyllabus(recordId)) !== requestBoolean(input.generates_syllabus)
       const reactivatedIn = toggles && requestBoolean(input.generates_syllabus) ? openConvocation(await tx.lockCurrentConvocation(careerId)) : null
       const change = async () => {
