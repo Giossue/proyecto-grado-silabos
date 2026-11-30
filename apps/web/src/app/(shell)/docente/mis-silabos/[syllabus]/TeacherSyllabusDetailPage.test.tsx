@@ -700,6 +700,18 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("deja «Anterior» y «Siguiente» separados de la tarjeta, con la misma separación entre las partes del formulario", async () => {
+    const draft = syllabus("borrador")
+    draft.sections.push({ ...structuredClone(draft.sections[0]!), id: "section-2", title: "Segunda", fields: [field("field-2")] })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    const page = mountPage()
+    await flush()
+
+    const navigationBar = page.container.querySelector('nav[aria-label="Secciones anterior y siguiente"]')!
+    expect(navigationBar.parentElement).toHaveClass("flex", "flex-col", "gap-8")
+    page.unmount()
+  })
+
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
     draft.sections.push({
