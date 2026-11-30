@@ -5,6 +5,7 @@ import { useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
 type TeacherSelectProps = {
   teachers: Array<{ id: string; name: string }>
@@ -14,6 +15,7 @@ type TeacherSelectProps = {
   id?: string
   required?: boolean
   invalid?: boolean
+  className?: string
 }
 
 const normalize = (value: string): string =>
@@ -25,7 +27,7 @@ const normalize = (value: string): string =>
 
 const matchesName = (_value: string, search: string, keywords?: string[]): number => (normalize((keywords ?? []).join(" ")).includes(normalize(search)) ? 1 : 0)
 
-export function TeacherSelect({ teachers, label, value, onValueChange, id, required, invalid }: TeacherSelectProps) {
+export function TeacherSelect({ teachers, label, value, onValueChange, id, required, invalid, className }: TeacherSelectProps) {
   const [open, setOpen] = useState(false)
   const listId = useId()
   const selectedName = value === "none" ? "Sin docente" : (teachers.find((teacher) => teacher.id === value)?.name ?? "Elija el docente")
@@ -48,9 +50,9 @@ export function TeacherSelect({ teachers, label, value, onValueChange, id, requi
           aria-controls={listId}
           aria-required={required || undefined}
           aria-invalid={invalid || undefined}
-          className="max-w-60 min-w-40 justify-between"
+          className={cn("max-w-60 min-w-40 justify-between", className)}
         >
-          <span className="truncate">{selectedName}</span>
+          <span className="min-w-0 truncate">{selectedName}</span>
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </PopoverTrigger>

@@ -37,6 +37,7 @@ type ParallelCreationDialogProps = {
 }
 
 const NO_TEACHER = "none"
+const TEACHER_SELECT = "w-full max-w-80"
 const destructiveIcon = "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
 
 export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, teacherUsers, assignments, open, onOpenChange, onSaved, onChanged }: ParallelCreationDialogProps) {
@@ -236,12 +237,12 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
               </Alert>
             ) : null}
             <div className="overflow-hidden rounded-md ring-1 ring-surface-ring">
-              <Table label="Paralelos de la materia">
+              <Table label="Paralelos de la materia" className="sm:[&_td]:min-w-0!">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Paralelo</TableHead>
                     <TableHead>Jornada</TableHead>
-                    <TableHead>Docente</TableHead>
+                    <TableHead className="w-full">Docente</TableHead>
                     {showActions || adding ? <TableHead className="text-right">Acciones</TableHead> : null}
                   </TableRow>
                 </TableHeader>
@@ -274,7 +275,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                           )}
                           <TableCell>
                             {teacherEditable(parallel.id) ? (
-                              <TeacherSelect value={editTeacher} onValueChange={setEditTeacher} teachers={teacherChoices(parallel.id)} label={`Docente del paralelo ${parallel.code}`} />
+                              <TeacherSelect className={TEACHER_SELECT} value={editTeacher} onValueChange={setEditTeacher} teachers={teacherChoices(parallel.id)} label={`Docente del paralelo ${parallel.code}`} />
                             ) : (
                               <span>{assignmentOf(parallel.id)?.user_name ?? "Sin docente"}</span>
                             )}
@@ -342,6 +343,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                       <TableCell>{shiftSelect(shift, setShift, "Jornada del nuevo paralelo", { id: newShiftId, invalid: Boolean(error) && !shift })}</TableCell>
                       <TableCell>
                         <TeacherSelect
+                          className={TEACHER_SELECT}
                           id={newTeacherId}
                           value={newTeacher}
                           onValueChange={setNewTeacher}
