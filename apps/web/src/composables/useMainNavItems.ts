@@ -13,7 +13,7 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
             ? [
                   { title: 'Facultades y carreras', href: paths.admin.academic, activeUrls: [paths.admin.careers], icon: Building2 },
                   { title: 'Usuarios y roles', href: paths.admin.users, icon: UsersRound },
-                  { title: 'Plantilla', href: paths.admin.template, icon: FileStack },
+                  { title: 'Plantilla de sílabo', href: paths.admin.template, icon: FileStack },
                   { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
               ]
             : []),
