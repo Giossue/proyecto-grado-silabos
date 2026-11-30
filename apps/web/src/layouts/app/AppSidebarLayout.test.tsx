@@ -205,6 +205,8 @@ describe("AppSidebarLayout", () => {
 
   it("ubica ayuda y accesibilidad a la izquierda en el sílabo del docente", async () => {
     navigation.reset("/docente/mis-silabos/silabo-1")
+    vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/docente/mis-silabos/:syllabus", title: "Sílabo", content: "Ayuda" }] })
+    await act(() => screenHelpState.load())
     await mountShell()
     const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
     const accessibility = screen.getByRole("button", { name: "Abrir preferencias de accesibilidad" })
