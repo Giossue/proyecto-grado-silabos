@@ -3,7 +3,7 @@
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useAppearance } from "@/composables/useAppearance"
+import { DARK_MODE_AVAILABLE, useAppearance } from "@/composables/useAppearance"
 
 const options = [
   { value: "light", Icon: Sun, label: "Claro" },
@@ -12,6 +12,8 @@ const options = [
 
 export function AppearanceToggle() {
   const { appearance, updateAppearance } = useAppearance()
+
+  if (!DARK_MODE_AVAILABLE) return null
   const currentIndex = Math.max(0, options.findIndex((option) => option.value === appearance))
   const current = options[currentIndex]
   const next = options[(currentIndex + 1) % options.length]

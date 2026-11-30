@@ -1,3 +1,4 @@
+import { DARK_MODE_AVAILABLE } from "@/lib/darkMode"
 import { act, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -209,7 +210,7 @@ describe("AppSidebarLayout", () => {
     expect(screen.queryByRole("menuitem", { name: "Accesibilidad" })).toBeNull()
   })
 
-  it("permite alternar el tema desde el menú de usuario, no desde la barra, y conserva la preferencia", async () => {
+  it.skipIf(!DARK_MODE_AVAILABLE)("permite alternar el tema desde el menú de usuario, no desde la barra, y conserva la preferencia", async () => {
     const user = userEvent.setup()
     await mountShell()
     expect(screen.queryByRole("button", { name: /^Tema visual/ })).toBeNull()
