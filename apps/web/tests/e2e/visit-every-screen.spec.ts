@@ -85,7 +85,7 @@ test.describe("screens reached from data", () => {
     if (await latestLibraryRevision()) return
     snapshot = snapshotDatabase("before-sample-syllabus")
     const context = await browser.newContext({ storageState: storageStateOf("teacher") })
-    submitted = await submitSampleSyllabus(await context.newPage(), accounts.teacher, SAMPLE_SUBJECT)
+    submitted = await submitSampleSyllabus(await context.newPage(), SAMPLE_SUBJECT)
     await context.close()
   })
 

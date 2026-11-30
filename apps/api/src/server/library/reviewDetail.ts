@@ -68,7 +68,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
     const responsible = submission.responsibleId === null ? null : await deps.store.userName(submission.responsibleId)
     const block = decisionBlock(syllabus)
     const reviewable = submission.state === "pendiente" && syllabus.state === "en_revision" && revisionStage(entry) === LIBRARY && block === null
-    const signatures = await deps.store.signatures(syllabus.id)
+    const signatures = await deps.store.signatures(syllabus.id, bound.id)
     const snapshot = presentSnapshot(record(await deps.store.snapshot(bound.id)))
     const definition = snapshotDefinition(snapshot)
     const libraryKeys = list(definition.library_sections ?? [])

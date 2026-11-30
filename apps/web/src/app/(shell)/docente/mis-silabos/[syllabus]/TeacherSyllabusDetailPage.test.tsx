@@ -406,7 +406,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const submit = buttonNamed(page, "Enviar")!
-    expect(submit.disabled).toBe(true)
+    expect(submit.disabled).toBe(false)
     const hint = page.container.querySelector("#submit-hint")!
     expect(hint.textContent).toBe("Falta 1 campo por completar")
     expect(hint.classList.contains("sr-only")).toBe(true)
@@ -745,7 +745,7 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("deshabilita Enviar mientras algún campo del docente sigue vacío", async () => {
+  it("mantiene Enviar habilitado mientras falta un campo", async () => {
     const draft = syllabus("borrador")
     draft.sections[0]!.fields[0]!.value = null
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
@@ -754,7 +754,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
     const send = buttonNamed(page, "Enviar")
     expect(send).toBeDefined()
-    expect(send!.disabled).toBe(true)
+    expect(send!.disabled).toBe(false)
     expect(page.container.querySelector(".submit-hint")).toBeNull()
 
     await typeText(page, "Contenido")
@@ -1161,10 +1161,10 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("al primer envío firma la declaración y envía con la firma", async () => {
-    const draft = syllabus("borrador")
-    draft.teacher_signature_required = true
-    const sent = syllabus("en_revision")
+  it("al aprobar Coordinación firma y finaliza la revisión", async () => {
+    const draft = syllabus("en_revision")
+    draft.review_stage = "docente"
+    const sent = syllabus("aprobado")
     sent.signatures = [{ role: "docente", name: "Docente Demo", signed_at: "2026-09-16T10:00:00Z" }]
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     vi.mocked(getTeacherSigningStatement).mockResolvedValue({ statement: "silabos-ueb|silabo:syllabus-1|accion:envio_docente|huella:abc", required: true })
@@ -1173,7 +1173,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     expect(buttonNamed(page, "Enviar")).toBeUndefined()
-    await click(buttonNamed(page, "Firmar y enviar")!)
+    await click(buttonNamed(page, "Firmar y finalizar")!)
     await fillSignatureDialog(makeTestP12("DOCENTE DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 
@@ -1186,22 +1186,15 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("conserva «Recargar borrador» si el conflicto llega con la ventana de firma abierta", async () => {
-    const draft = syllabus("borrador")
-    draft.teacher_signature_required = true
-    draft.sections[0]!.fields[0]!.document = doc("Texto enviado")
-    const changed = structuredClone(draft)
-    changed.version_bloqueo = 5
-    changed.sections[0]!.fields[0]!.document = doc("Texto que cambió Coordinación")
-    vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: draft }).mockResolvedValue({ syllabus: changed })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+  it("ofrece recargar si la revisión cambia durante la firma final", async () => {
+    const draft = syllabus("en_revision")
+    draft.review_stage = "docente"
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    vi.mocked(getTeacherSigningStatement).mockRejectedValue(new ApiError("El sílabo cambió", 409))
     const page = mountPage()
     await flush()
 
-    await typeText(page, "Cambio local")
-    await click(buttonNamed(page, "Firmar y enviar")!)
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 800)) })
-    await flush()
+    await click(buttonNamed(page, "Firmar y finalizar")!)
     await fillSignatureDialog(makeTestP12("DOCENTE DEMO", "clave"), "clave")
     await confirmSignatureDialog()
     await flush()
@@ -1212,15 +1205,15 @@ describe("TeacherSyllabusDetailPage", () => {
   })
 
   it("muestra en el diálogo el error de firma del envío", async () => {
-    const draft = syllabus("borrador")
-    draft.teacher_signature_required = true
+    const draft = syllabus("en_revision")
+    draft.review_stage = "docente"
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     vi.mocked(getTeacherSigningStatement).mockResolvedValue({ statement: "silabos-ueb|silabo:syllabus-1|accion:envio_docente|huella:abc", required: true })
     vi.mocked(submitTeacherSyllabus).mockRejectedValue(new ApiError("Datos inválidos", 422, { signature: ["El certificado está vencido"] }))
     const page = mountPage()
     await flush()
 
-    await click(buttonNamed(page, "Firmar y enviar")!)
+    await click(buttonNamed(page, "Firmar y finalizar")!)
     await fillSignatureDialog(makeTestP12("DOCENTE DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 

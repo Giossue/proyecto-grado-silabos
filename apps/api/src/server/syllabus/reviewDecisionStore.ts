@@ -83,9 +83,9 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
       if (row.approved) return null
       return row.verified ? "coordinacion" : "biblioteca"
     },
-    async requestCorrection(revisionId, justification, stage, actorId, at) {
+    async requestCorrection(revisionId, justification, stage, actorId, at, destination) {
       await executor.$executeRaw`update "revisiones_silabo" set "correccion_justificacion" = ${justification}, "correccion_etapa" = ${stage},
-        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)}
+        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)}, "correccion_destino" = ${destination ?? null}
         where "revisiones_silabo"."revision_silabo_id" = ${revisionId}::uuid`
     },
     async markCorrectionRequested(syllabusId, version, at) {

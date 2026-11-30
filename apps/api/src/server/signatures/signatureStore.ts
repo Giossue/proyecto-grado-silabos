@@ -7,10 +7,10 @@ import type { SignatureTx } from "./signDecision"
 
 export function signatureTxOn(executor: Db): SignatureTx {
   return {
-    async signed(syllabusId, role) {
+    async signed(syllabusId, role, revisionId) {
       const [row] = await rowsOf<{ id: string }>(
         executor,
-        Prisma.sql`select "firma_silabo_id"::text as id from "firmas_silabo" where ("firmas_silabo"."silabo_id" = ${syllabusId}::uuid and "firmas_silabo"."firmado_como" = ${role}) limit 1`,
+        Prisma.sql`select "firma_silabo_id"::text as id from "firmas_silabo" where ("firmas_silabo"."silabo_id" = ${syllabusId}::uuid and "firmas_silabo"."firmado_como" = ${role} and (${revisionId ?? null}::uuid is null or "firmas_silabo"."revision_silabo_id" = ${revisionId ?? null}::uuid)) limit 1`,
       )
       return row !== undefined
     },

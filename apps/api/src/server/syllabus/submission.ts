@@ -14,6 +14,7 @@ import { isPhpArray, list, phpIntCast, record, type PhpRecord } from "../configu
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { institutionToday } from "../shared/clock"
 import { canonicalHash } from "../documents/canonicalJson"
+import { requestExport, type ExportRequestTx } from "../documents/syllabusExport"
 import { SignatureRejected, signatureSettings, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
@@ -27,9 +28,10 @@ import { requireBound, type Binder } from "./boundSession"
 
 export type SubmissionSchedule = { convocationState: string; processState: string; startsOn: string; dueOn: string }
 export type KeyedRevision = { id: string; number: number; submittedBy: string }
-export type LatestRevision = { id: string; number: number; correctionStage: string | null }
+export type LatestRevision = { id: string; number: number; correctionStage: string | null; correctionDestination?: string | null }
 export type LockedSubmission = { id: string; state: string; version: number; started?: boolean }
-export type Verification = { verifiedBy: string; verifiedAt: number; snapshot: unknown }
+export type Verification = { verifiedBy: string; verifiedAt: number; snapshot: unknown; originRevisionId?: string }
+export type FinalRevision = { id: string; number: number; fingerprint: string; approvalId: string }
 
 export type RevisionRow = {
   id: string
@@ -44,9 +46,10 @@ export type RevisionRow = {
   submittedAt: number
 }
 
-export type LibrarySubmissionRow = { revisionId: string; verifiedBy: string | null; verifiedAt: number | null; inherited: boolean }
+export type LibrarySubmissionRow = { revisionId: string; verifiedBy: string | null; verifiedAt: number | null; inherited: boolean; originRevisionId?: string | null }
 
 export interface SubmissionTx extends SignatureTx {
+  exports: ExportRequestTx
   notifications: NotificationScope
   librarians(): Promise<string[]>
   lockSyllabus(id: string): Promise<LockedSubmission | null>
@@ -57,6 +60,8 @@ export interface SubmissionTx extends SignatureTx {
   lastVerification(syllabusId: string): Promise<Verification | null>
   createLibrarySubmission(row: LibrarySubmissionRow): Promise<void>
   markSubmitted(syllabusId: string, version: number, now: number): Promise<void>
+  finalRevision(syllabusId: string): Promise<FinalRevision | null>
+  markApproved(syllabusId: string, version: number): Promise<void>
 }
 
 export interface SubmissionStore {
@@ -64,6 +69,7 @@ export interface SubmissionStore {
   schedule(syllabusId: string): Promise<SubmissionSchedule | null>
   revisionByKey(syllabusId: string, key: string): Promise<KeyedRevision | null>
   signed(syllabusId: string, role: string): Promise<boolean>
+  finalRevision(syllabusId: string): Promise<FinalRevision | null>
   snapshot(syllabusId: string): Promise<PhpRecord>
   userName(id: string): Promise<string>
   transaction<T>(work: (tx: SubmissionTx) => Promise<T>): Promise<T>
@@ -210,6 +216,12 @@ export async function submissionStatementFor(request: Request, auth: SubmissionB
   const { input, errors } = await versionInput(request, lockVersionSchema)
   if (errors !== null) return validationError(errors)
   return settled(original, deps, async () => {
+    if (auth.syllabus.state === "en_revision") {
+      if (auth.syllabus.version !== phpIntCast(input.version_bloqueo)) conflict(original, auth.syllabus.version)
+      const revision = await deps.store.finalRevision(auth.syllabus.id)
+      if (revision === null) reject("syllabus", "El sílabo todavía no está listo para la firma final.")
+      return apiJson({ statement: signingStatement(auth.syllabus.id, TEACHER, revision.fingerprint), required: true })
+    }
     await assertSubmittable(original, auth.syllabus, phpIntCast(input.version_bloqueo), deps)
     const snapshot = await deps.store.snapshot(auth.syllabus.id)
     return apiJson({
@@ -241,13 +253,25 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
     }
     const existing = await replay(await deps.store.revisionByKey(syllabus.id, key))
     if (existing !== null) return sent(original, session, syllabus.id, existing.number, deps)
+    if (syllabus.state === "en_revision") {
+      const actor = { id: session.user.id, name: await deps.store.userName(session.user.id) }
+      await deps.store.transaction(async (tx) => {
+        const locked = await tx.lockSyllabus(syllabus.id)
+        if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
+        if (locked.version !== expected) conflict(original, locked.version)
+        const revision = await tx.finalRevision(locked.id)
+        if (locked.state !== "en_revision" || revision === null) reject("syllabus", "El sílabo todavía no está listo para la firma final.")
+        await signDecision(tx, { revision: { ...revision, syllabusId: locked.id }, role: TEACHER, signature, actor, now: deps.now() }, deps.settings(), deps.verify)
+        await tx.markApproved(locked.id, locked.version + 1)
+        await requestExport(tx.exports, { revisionId: revision.id, syllabusId: locked.id, key: revision.approvalId, actor, now: deps.now(), newId: deps.newId })
+      })
+      return apiJson({ message: "Sílabo firmado y finalizado.", syllabus: await deps.payload(original, session, syllabus.id) })
+    }
     await assertSubmittable(original, syllabus, expected, deps)
     await deps.store.snapshot(syllabus.id)
     const blocking = await deps.validate(original, syllabus.id)
     if (blocking instanceof Response) throw new HttpFailure(blocking)
     if (blocking > 0) reject("validation", "Corrija los errores determinísticos antes de enviar.")
-    const settings = deps.settings()
-    const actor = { id: session.user.id, name: await deps.store.userName(session.user.id) }
     const number = await deps.store.transaction(async (tx) => {
       const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
@@ -271,9 +295,12 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
         submittedAt: now,
       }
       await tx.createRevision(revision)
-      await signDecision(tx, { revision: { id: revision.id, syllabusId: locked.id, number: revision.number, fingerprint: revision.fingerprint }, role: TEACHER, signature, actor, now }, settings, deps.verify)
-      const carried = previous?.correctionStage === "coordinacion" ? await unchangedVerification(tx, locked.id, snapshot) : null
-      await tx.createLibrarySubmission({ revisionId: revision.id, verifiedBy: carried?.verifiedBy ?? null, verifiedAt: carried?.verifiedAt ?? null, inherited: carried !== null })
+      const carried = previous?.correctionStage !== "coordinacion" || previous.correctionDestination === "biblioteca"
+        ? null
+        : previous.correctionDestination === "coordinacion"
+          ? await tx.lastVerification(locked.id)
+          : await unchangedVerification(tx, locked.id, snapshot)
+      await tx.createLibrarySubmission({ revisionId: revision.id, verifiedBy: carried?.verifiedBy ?? null, verifiedAt: carried?.verifiedAt ?? null, inherited: carried !== null, ...(carried?.originRevisionId ? { originRevisionId: carried.originRevisionId } : {}) })
       await tx.markSubmitted(locked.id, locked.version + 1, now)
       if (carried === null) {
         const event = previous?.correctionStage === "biblioteca" ? "silabo.reenviado_biblioteca" : "silabo.enviado"

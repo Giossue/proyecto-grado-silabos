@@ -235,21 +235,21 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   await expect(dialog).toBeHidden({ timeout: 60_000 })
 }
 
-export async function submitSyllabus(page: Page, account: Account): Promise<void> {
-  const signAndSend = page.getByRole("button", { name: "Firmar y enviar", exact: true })
-  if (await signAndSend.isVisible()) {
-    await expect(signAndSend).toBeEnabled()
-    await signAndSend.click()
-    await signWith(page, "Firmar y enviar", account, "Firmar y enviar")
-  } else {
-    const send = page.getByRole("button", { name: "Enviar", exact: true })
-    await expect(send).toBeEnabled()
-    await send.click()
-    const dialog = page.getByRole("dialog", { name: "¿Enviar a revisión?" })
-    await expect(dialog.getByText("No ha cambiado nada desde que pidieron la corrección")).toBeHidden()
-    await dialog.getByRole("button", { name: "Enviar", exact: true }).click()
-  }
+export async function submitSyllabus(page: Page): Promise<void> {
+  const send = page.getByRole("button", { name: "Enviar", exact: true })
+  await expect(send).toBeEnabled()
+  await send.click()
+  const dialog = page.getByRole("dialog", { name: "¿Enviar a revisión?" })
+  await expect(dialog.getByText("No ha cambiado nada desde que pidieron la corrección")).toBeHidden()
+  await dialog.getByRole("button", { name: "Enviar", exact: true }).click()
   await expect(page.getByText("Sílabo enviado correctamente")).toBeVisible()
+  await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
+}
+
+export async function signFinalSyllabus(page: Page, account: Account): Promise<void> {
+  await page.getByRole("button", { name: "Firmar y finalizar" }).click()
+  await signWith(page, "Firmar y finalizar", account, "Firmar y finalizar")
+  await expect(page.getByText("Sílabo firmado y finalizado")).toBeVisible()
   await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
 }
 
@@ -267,7 +267,7 @@ export async function addTeacherParallel(page: Page, subject: string, teacherNam
   return code
 }
 
-export async function submitSampleSyllabus(page: Page, account: Account, subject: string): Promise<boolean> {
+export async function submitSampleSyllabus(page: Page, subject: string): Promise<boolean> {
   trackAutosave(page)
   await page.goto("/docente/mis-silabos")
   const item = teacherListItem(page, subject)
@@ -280,6 +280,6 @@ export async function submitSampleSyllabus(page: Page, account: Account, subject
   await fillRichText(page)
   await fillOutcomes(page)
   await fillBibliography(page, stamp)
-  await submitSyllabus(page, account)
+  await submitSyllabus(page)
   return true
 }

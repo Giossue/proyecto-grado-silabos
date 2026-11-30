@@ -254,6 +254,7 @@ describe("CoordinationReviewDetailPage", () => {
 
     expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
       justification: "Debe precisar el resultado observado",
+      correction_destination: "biblioteca",
     })
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
   })

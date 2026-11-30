@@ -37,10 +37,10 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
   const syllabi = syllabusDetailStoreOn(executor)
   return {
     async revision(id) {
-      const [row] = await rowsOf<{ id: string; syllabusId: string; number: number; submittedAt: string; submittedBy: string | null; fingerprint: string }>(
+      const [row] = await rowsOf<{ id: string; syllabusId: string; number: number; submittedAt: string; submittedBy: string | null; fingerprint: string; finalTeacherSignature: boolean }>(
         executor,
         Prisma.sql`select "revisiones_silabo"."revision_silabo_id"::text as id, "revisiones_silabo"."silabo_id"::text as "syllabusId", "revisiones_silabo"."numero_revision" as number,
-          ${epochText(Prisma.raw('"revisiones_silabo"."enviado_en"'))} as "submittedAt", "usuarios"."nombre_usuario" as "submittedBy", "revisiones_silabo"."hash_contenido" as fingerprint
+          ${epochText(Prisma.raw('"revisiones_silabo"."enviado_en"'))} as "submittedAt", "usuarios"."nombre_usuario" as "submittedBy", "revisiones_silabo"."hash_contenido" as fingerprint, "revisiones_silabo"."firma_docente_final" as "finalTeacherSignature"
         from "revisiones_silabo" left join "usuarios" on "usuarios"."usuario_id" = "revisiones_silabo"."enviado_por"
         where ("revisiones_silabo"."revision_silabo_id" = ${id}::uuid and ${REVISION_EXISTS}) limit 1`,
       )
@@ -84,7 +84,7 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
       )
     },
     snapshot: (revisionId) => revisionSnapshotOf(executor, revisionId),
-    signatures: (syllabusId) => signaturesOf(executor, syllabusId),
+    signatures: (syllabusId, revisionId) => signaturesOf(executor, syllabusId, revisionId),
     async librarySubmission(revisionId) {
       const [row] = await rowsOf<{ sent_at: string; sent_by: string; verified_at: string | null; verified_by: string | null; state: string; outcome: string | null; responsible_id: string | null }>(
         executor,

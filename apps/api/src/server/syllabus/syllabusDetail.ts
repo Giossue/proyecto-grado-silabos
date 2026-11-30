@@ -48,6 +48,7 @@ export type DetailRevision = {
   versionOrigin: number
   correctionRequested: boolean
   fingerprint: string
+  finalTeacherSignature?: boolean
 }
 
 export type ReviewComment = { stage: string; comment: string; commented_at: string; commented_by: string; revision_number: number }
@@ -63,7 +64,7 @@ export interface SyllabusDetailStore {
   revisionSnapshot(revisionId: string): Promise<unknown>
   signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification">>
   reviewComments(id: string, stage: string | null): Promise<ReviewComment[]>
-  signatures(id: string): Promise<SignatureRecord[]>
+  signatures(id: string, revisionId?: string): Promise<SignatureRecord[]>
   copySources(syllabus: DetailSyllabus, userId: string): Promise<CopySource[]>
   identification(id: string): Promise<IdentificationSource>
   fieldContents(ids: string[]): Promise<Map<string, unknown>>
@@ -79,8 +80,8 @@ const REVIEWED_STATES = ["en_revision", "aprobado"]
 const TEACHER_RESPONSIBLES = ["docente", "carrera"]
 const COPYABLE_STATES = ["sin_iniciar", "borrador"]
 
-export function reviewStageOf(revision: Pick<DetailRevision, "approval" | "verified">): string | null {
-  if (revision.approval !== null) return null
+export function reviewStageOf(revision: Pick<DetailRevision, "approval" | "verified" | "finalTeacherSignature">): string | null {
+  if (revision.approval !== null) return revision.finalTeacherSignature ? "docente" : null
   return revision.verified ? "coordinacion" : "biblioteca"
 }
 
@@ -150,7 +151,7 @@ export async function syllabusPayload(
   const revisions = (await deps.store.revisions(syllabus.id)).sort((left, right) => left.number - right.number)
   const latest = latestRevision(revisions)
   const identification = identificationOf(await deps.store.identification(syllabus.id))
-  const signatures = await deps.store.signatures(syllabus.id)
+  const signatures = await deps.store.signatures(syllabus.id, latest?.id)
   let snapshot: PhpRecord | null = null
   if (latest !== null && REVIEWED_STATES.includes(syllabus.state)) {
     snapshot = record(await deps.store.revisionSnapshot(latest.id))
