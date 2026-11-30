@@ -36,7 +36,7 @@ vi.mock("@/components/ui/dialog", async (importOriginal) => {
 
 const search = vi.mocked(searchLibraryCatalog)
 
-const book: CatalogBook = { id: "10525", title: "Proyectos de inversión", author: "Sapag Chain, Nassir", year: "2011", place: "Santiago de Chile", publisher: "Pearson Educación", isbn: "9789563431063", call_number: "658.404 S2411p", format: "Libro físico", kind: "Libro" }
+const book: CatalogBook = { id: "10525", title: "Proyectos de inversión", author: "Sapag Chain, Nassir", year: "2011", place: "Santiago de Chile", publisher: "Pearson Educación", isbn: "9789563431063", call_number: "658.404 S2411p", format: "Libro físico", kind: "Libro", locations: ["MATRIZ", "SAN MIGUEL"] }
 const body = (): HTMLElement => document.body
 const buttonWith = (text: string): HTMLButtonElement => [...body().querySelectorAll("button")].find((item) => item.textContent?.includes(text)) as HTMLButtonElement
 const open = async (disabled = false, onPick = vi.fn()) => {
@@ -73,11 +73,21 @@ describe("búsqueda en la biblioteca", () => {
     expect(search).toHaveBeenCalledWith("author", "Sapag", 1)
     expect(body().textContent).toContain("Proyectos de inversión")
     expect([...body().querySelectorAll("th")].map((item) => item.textContent?.trim())).toEqual(["Autor", "Título", "Tipo", "Año", "Ciudad", "Editorial", "ISBN", "Código", "Agregar"])
-    expect([...body().querySelectorAll("tbody td")].map((item) => item.textContent?.trim()).slice(0, 8)).toEqual(["Sapag Chain, Nassir", "Proyectos de inversión", "Libro", "2011", "Santiago de Chile", "Pearson Educación", "9789563431063", "Libro físico"])
+    expect([...body().querySelectorAll("tbody td")].map((item) => item.textContent?.trim()).slice(0, 8)).toEqual(["Sapag Chain, Nassir", "Proyectos de inversiónUbicación: MATRIZ, SAN MIGUEL", "Libro", "2011", "Santiago de Chile", "Pearson Educación", "9789563431063", "Libro físico"])
     fireEvent.click(buttonWith("Agregar"))
     await flush()
     expect(onPick.mock.calls).toEqual([[book]])
     expect(buttonWith("Agregado").disabled).toBe(true)
+  })
+
+  it("dice junto al título en qué bibliotecas está cada libro, o que no tiene ejemplares", async () => {
+    search.mockResolvedValue(catalogResults([book, { ...book, id: "2", title: "Sin copias", locations: [] }]))
+    await open()
+
+    await searchFor("Sapag")
+
+    const titles = [...body().querySelectorAll("tbody tr")].map((row) => row.querySelectorAll("td")[1]!)
+    expect(titles.map((cell) => cell.querySelector('[data-slot="book-location"]')?.textContent)).toEqual(["Ubicación: MATRIZ, SAN MIGUEL", "Sin ejemplares registrados"])
   })
 
   it("avisa cuando no hay resultados", async () => {

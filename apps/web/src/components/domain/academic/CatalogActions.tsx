@@ -23,7 +23,6 @@ type CatalogActionsProps = {
   recordCode?: string | null
   active?: boolean
   facultyId?: string | null
-  catalogLibraries?: string[]
   startsOn?: string | null
   endsOn?: string | null
   institutionalProcess?: { id: string; state: "abierto" | "pausado" | "cerrado" } | null
@@ -36,7 +35,6 @@ type CatalogActionsProps = {
   onChanged: (message: string) => void
 }
 
-const NO_LIBRARIES: string[] = []
 
 export function CatalogActions({
   entity,
@@ -46,7 +44,6 @@ export function CatalogActions({
   recordCode,
   active,
   facultyId,
-  catalogLibraries = NO_LIBRARIES,
   startsOn,
   endsOn,
   institutionalProcess,
@@ -171,7 +168,6 @@ export function CatalogActions({
         recordName={recordName}
         recordCode={recordCode ?? null}
         facultyId={facultyId}
-        catalogLibraries={catalogLibraries}
         logoUrl={logoUrl}
         startsOn={startsOn}
         endsOn={endsOn}

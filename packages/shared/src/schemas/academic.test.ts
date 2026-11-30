@@ -6,12 +6,11 @@ import { careerSchema, CODE_FORMAT_MESSAGE, CODE_MAX, facultySchema, MALLA_STATE
 const UUID = "01a1c5ba-2222-7000-8000-999999999999"
 
 describe("academic schemas", () => {
-  it("validate a faculty and its catalog libraries", async () => {
-    expect(await schemaErrors(facultySchema({ updating: false }), { nombre: "FCA", campus: "Campus X", catalog_libraries: ["A1", "A1", "con espacio"] })).toEqual({
-      "catalog_libraries.0": ["El campo catalog_libraries.0 tiene un valor duplicado."],
-      "catalog_libraries.1": ["El campo catalog_libraries.1 tiene un valor duplicado."],
-      "catalog_libraries.2": ["El formato del campo catalog_libraries.2 no es válido."],
-    })
+  it("does not validate nor keep the faculty libraries an old client sends", async () => {
+    const schema = facultySchema({ updating: false })
+    const sent = { nombre: "FCA", catalog_libraries: ["A1", "A1", "con espacio"] }
+    expect(await schemaErrors(schema, sent)).toEqual({})
+    expect(await schema.parseAsync(sent)).not.toHaveProperty("catalog_libraries")
   })
 
   it("no longer asks for a campus nor a requirement type", async () => {

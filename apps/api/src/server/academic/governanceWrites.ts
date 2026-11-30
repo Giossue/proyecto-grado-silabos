@@ -7,7 +7,7 @@ import type { BridgeDeps, AppSession } from "../auth/types"
 import { FACULTY_LOGO, isUploadedFile, logoErrors } from "../files/logos"
 import { fitPng, PngError } from "../files/png"
 import { requestBody, postMaxSize, postTooLarge, spoofedMethod, type UploadedFile } from "../files/uploads"
-import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
+import { requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { storageWriter, type StorageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { forbidden, apiJson, validationError } from "../http/responses"
@@ -20,12 +20,12 @@ import { CONVOCATION_LOCK_REASON } from "./structure"
 import type { StoredObjectInput } from "./supportDocumentWrites"
 import { unmatchedRoute } from "../http/router"
 
-export type FacultyRow = { id: string; name: string; libraries: string | null }
+export type FacultyRow = { id: string; name: string }
 export type CareerRow = { id: string; facultyId: string; code: string; name: string }
 export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string; weeks: number | null }
 export type CareerData = { facultyId: string; code: string; name: string }
 export type PeriodData = { code: string; startsOn: string; endsOn: string; weeks: number }
-export type FacultyData = { name: string; libraries: PhpValue[] }
+export type FacultyData = { name: string }
 export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string; newLogoId: () => string }
 
 export interface GovernanceWriteTx {
@@ -98,21 +98,6 @@ type GovernanceBody = { input: PhpArray; files: Record<string, UploadedFile | nu
 
 function readGovernanceBody(request: Request): Promise<GovernanceBody> {
   return requestBody(request)
-}
-
-function phpDecoded(value: unknown): PhpValue {
-  if (Array.isArray(value)) return Object.fromEntries(value.map((item, index) => [String(index), phpDecoded(item)]))
-  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, phpDecoded(item)]))
-  return value as PhpValue
-}
-
-function decodeLibraries(input: PhpArray): void {
-  const libraries = input.catalog_libraries
-  if (typeof libraries !== "string") return
-  try {
-    const decoded: unknown = JSON.parse(libraries)
-    if (typeof decoded === "object" && decoded !== null) input.catalog_libraries = phpDecoded(decoded)
-  } catch {}
 }
 
 function logoOf(body: GovernanceBody): PhpValue | UploadedFile | undefined {
@@ -206,7 +191,6 @@ export async function createGovernanceRecord(request: Request, entity: string, d
   let errors: Record<string, string[]>
   try {
     if (entity === "facultad") {
-      decodeLibraries(input)
       errors = (await validateSchema(facultySchema({ updating: false }), input)).errors ?? {}
       const logo = logoErrors(logoOf(body), "logotipo", true)
       if (logo.length > 0) errors.logo = logo
@@ -231,7 +215,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
         async () => {
           let created: string
           if (entity === "facultad") {
-            created = await tx.createFaculty({ name: input.nombre as string, libraries: isPhpArray(input.catalog_libraries) ? Object.values(input.catalog_libraries) : [] })
+            created = await tx.createFaculty({ name: input.nombre as string })
             const objectId = await storeFacultyLogo(tx, deps, created, logoOf(body) as UploadedFile)
             await tx.updateColumns("facultad", created, { logo_archivo_id: objectId })
           } else if (entity === "carrera") {
@@ -257,19 +241,6 @@ export async function createGovernanceRecord(request: Request, entity: string, d
 
 type Dirty = { column: string; before: unknown; after: unknown }
 
-function storedLibraries(raw: string | null): unknown {
-  if (raw === null) return null
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return null
-  }
-}
-
-function sameLibraries(before: string | null, after: unknown[]): boolean {
-  return JSON.stringify(storedLibraries(before)) === JSON.stringify(after)
-}
-
 export async function updateGovernanceRecord(request: Request, entity: string, recordId: string, deps: GovernanceWriteDeps): Promise<Response> {
   const tooLarge = postTooLarge(request, deps.maxPostSize ?? postMaxSize())
   if (tooLarge !== null) return tooLarge
@@ -283,7 +254,6 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
   let errors: Record<string, string[]>
   try {
     if (entity === "facultad") {
-      decodeLibraries(input)
       errors = (await validateSchema(facultySchema({ updating: true }), input)).errors ?? {}
       const value = logoOf(body)
       const logoProblems = logoErrors(value, "logotipo", false)
@@ -346,10 +316,8 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
           confirmed,
           careers,
           async () => {
-            const libraries = input.catalog_libraries === undefined ? null : Object.values(input.catalog_libraries as PhpArray)
             const dirty: Dirty[] = []
             if (faculty.name !== input.nombre) dirty.push({ column: "nombre_facultad", before: faculty.name, after: input.nombre })
-            if (libraries !== null && !sameLibraries(faculty.libraries, libraries)) dirty.push({ column: "bibliotecas_koha_facultad", before: faculty.libraries, after: libraries })
             if (dirty.length === 0 && logo === null) return
             const columns: Record<string, unknown> = Object.fromEntries(dirty.map((item) => [item.column, item.after]))
             if (logo !== null) columns.logo_archivo_id = await storeFacultyLogo(tx, deps, faculty.id, logo)

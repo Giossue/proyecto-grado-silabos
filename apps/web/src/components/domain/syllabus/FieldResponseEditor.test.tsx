@@ -247,7 +247,7 @@ describe("FieldResponseEditor", () => {
 
   describe("bibliografía con el catálogo de la biblioteca", () => {
     const empty = { autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "", codigo: "" }
-    const found = { id: "10525", title: "Proyectos de inversión", author: "Sapag Chain, Nassir", year: "2011", place: "Santiago de Chile", publisher: "Pearson Educación", isbn: "9789563431063", call_number: "658.404 S2411p", format: "Libro físico", kind: "Libro" }
+    const found = { id: "10525", title: "Proyectos de inversión", author: "Sapag Chain, Nassir", year: "2011", place: "Santiago de Chile", publisher: "Pearson Educación", isbn: "9789563431063", call_number: "658.404 S2411p", format: "Libro físico", kind: "Libro", locations: ["MATRIZ"] }
     const mountBibliography = (disabled = false) => mountWith({ id: "campo", label: "Campo", template: block("bibliografia"), value: block("bibliografia", { libros: [empty] }), disabled })
     const buttonWith = (text: string): HTMLButtonElement | undefined => [...document.body.querySelectorAll("button")].find((item) => item.textContent?.trim() === text)
 

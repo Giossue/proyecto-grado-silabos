@@ -12,7 +12,6 @@ vi.mock("@/api/academic", () => ({
   setAcademicRecordStatus: vi.fn().mockResolvedValue({ message: "Registro desactivado sin borrar su historial." }),
   updateAcademicRecord: vi.fn(),
 }))
-vi.mock("@/api/libraryCatalog", () => ({ getCatalogLibraries: vi.fn().mockResolvedValue([]) }))
 const process = vi.hoisted(() => ({ props: null as null | { onSaved?: (message: string) => void } }))
 vi.mock("@/components/domain/syllabus/SyllabusProcessDialog", () => ({
   SyllabusProcessDialog: (props: { onSaved?: (message: string) => void }) => {

@@ -154,7 +154,6 @@ describe("authentication on the registered routes", () => {
     "/api/v1/session",
     "/api/v1/library/reviews",
     "/api/v1/library/history",
-    "/api/v1/admin/library-catalog/libraries",
     "/api/v1/teacher/library-catalog/search",
     `/api/v1/coordination/academic/curriculum/${UUID}`,
     "/api/v1/coordination/academic/teacher-assignments",

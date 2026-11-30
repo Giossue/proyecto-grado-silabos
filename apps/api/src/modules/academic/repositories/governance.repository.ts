@@ -1,10 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../../prisma/prisma.service"
-import { phpJsonDecode } from "../../../server/configuration/phpValues"
 import type { CareerRoleCount, GovernanceCareer, GovernanceFaculty, GovernancePeriod, GovernanceProcess, GovernanceRepository } from "../../../server/academic/governance"
 import { plainDate } from "./prisma-values"
 
-type FacultyRow = { id: string; name: string; libraries: string | null; has_logo: boolean; disk: string | null; path: string | null; classification: string | null; active: boolean }
+type FacultyRow = { id: string; name: string; has_logo: boolean; disk: string | null; path: string | null; classification: string | null; active: boolean }
 
 @Injectable()
 export class GovernancePrismaRepository implements GovernanceRepository {
@@ -19,7 +18,7 @@ export class GovernancePrismaRepository implements GovernanceRepository {
 
   async faculties(): Promise<GovernanceFaculty[]> {
     const found = await this.prisma.$queryRaw<FacultyRow[]>`select facultades.facultad_id::text as id, facultades.nombre_facultad as name,
-        facultades.bibliotecas_koha_facultad::text as libraries, facultades.facultad_activa as active,
+        facultades.facultad_activa as active,
         (archivos.archivo_id is not null) as has_logo, archivos.disco as disk, archivos.ruta_archivo as path, archivos.categoria as classification
       from facultades
       left join archivos on archivos.archivo_id = facultades.logo_archivo_id
@@ -27,7 +26,6 @@ export class GovernancePrismaRepository implements GovernanceRepository {
     return found.map((row) => ({
       id: row.id,
       name: row.name,
-      libraries: phpJsonDecode(row.libraries),
       active: row.active,
       logo: row.has_logo ? { disk: row.disk ?? "private", path: row.path, classification: row.classification } : null,
     }))

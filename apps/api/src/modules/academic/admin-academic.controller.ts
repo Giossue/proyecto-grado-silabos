@@ -7,7 +7,6 @@ import { deleteGovernanceRecord } from "../../server/academic/deletions"
 import { academicGovernance } from "../../server/academic/governance"
 import { createGovernanceRecord, postGovernanceRecord, setGovernanceStatus, updateGovernanceRecord } from "../../server/academic/governanceWrites"
 import { careerImportTemplate, importCareers } from "../../server/academic/structureImports"
-import { catalogLibraries } from "../../server/library/catalogHandlers"
 import { handled, SessionInHandler, unmatched, UnmatchedMethods } from "./academic-handler"
 import { AcademicDeps } from "./academic-deps"
 import { FacultyDto, PeriodDto, StatusDto } from "./dto/academic.dto"
@@ -72,12 +71,6 @@ export class AdminAcademicController {
   @UnmatchedMethods("academic/careers/import-template")
   careerImportTemplateOthers(@Req() request: ApiRequest): Promise<WebReply> {
     return unmatched(request)
-  }
-
-  @Get("library-catalog/libraries")
-  @ApiOperation({ summary: "Bibliotecas del catálogo Koha (30 consultas por minuto)." })
-  libraries(@Req() request: ApiRequest): Promise<WebReply> {
-    return handled(request, (web) => catalogLibraries(web, this.deps.catalog()))
   }
 
   @Get("academic")

@@ -1,6 +1,6 @@
 import type { Db } from "../../prisma/db"
 import { requireSession, defaultBridgeDeps } from "../auth/requireSession"
-import type { BridgeDeps, AppSession, SessionRequirements } from "../auth/types"
+import type { BridgeDeps, SessionRequirements } from "../auth/types"
 import { phpQuery, type PhpValue } from "../http/input"
 import { apiJson, validationError } from "../http/responses"
 import { sharedRateLimiter, throttle, type RateLimiter, type Throttle } from "../http/throttle"
@@ -15,7 +15,6 @@ export type CatalogDeps = {
   limiter: RateLimiter
   settings: () => Promise<CatalogSettings>
   fetch: KohaFetch
-  facultyLibraries: (careerId: string) => Promise<string[]>
 }
 
 const REQUESTS_PER_MINUTE = 30
@@ -59,27 +58,18 @@ export async function catalogSettings(db: Db): Promise<CatalogSettings> {
   }
 }
 
-async function facultyLibraries(db: Db, careerId: string): Promise<string[]> {
-  const [row] = await db.$queryRaw<{ libraries: unknown }[]>`select f.bibliotecas_koha_facultad as libraries from carreras c
-    join facultades f on f.facultad_id = c.facultad_id where c.carrera_id = ${careerId}::uuid limit 1`
-  const libraries = row?.libraries
-  if (typeof libraries !== "object" || libraries === null) return []
-  return Object.values(libraries).flatMap((code) => (typeof code === "string" ? [code] : typeof code === "number" ? [String(code)] : []))
-}
-
 export function defaultCatalogDeps(db: Db): CatalogDeps {
   return {
     bridge: defaultBridgeDeps(),
     limiter: sharedRateLimiter(),
     settings: () => catalogSettings(db),
     fetch: kohaFetch,
-    facultyLibraries: (careerId) => facultyLibraries(db, careerId),
   }
 }
 
-type Authorized = { session: AppSession; finish: (response: Response) => Response; catalog: () => Promise<BibliographicCatalog> }
+type Authorized = { finish: (response: Response) => Response; catalog: () => Promise<BibliographicCatalog> }
 
-async function authorize(request: Request, deps: CatalogDeps, role: string): Promise<Authorized | Response> {
+async function authorize(request: Request, deps: CatalogDeps): Promise<Authorized | Response> {
   let gate: Throttle | null = null
   const requirements: SessionRequirements = {
     verified: true,
@@ -92,8 +82,8 @@ async function authorize(request: Request, deps: CatalogDeps, role: string): Pro
   const session = await requireSession(request, requirements, deps.bridge)
   const finish = (response: Response) => (gate as Throttle | null)?.decorate(response) ?? response
   if (session instanceof Response) return finish(session)
-  if (!session.user.active || session.activeRole?.role !== role) return finish(apiJson({ message: FORBIDDEN }, 403))
-  return { session, finish, catalog: async () => createCatalog(await deps.settings(), deps.fetch) }
+  if (!session.user.active || session.activeRole?.role !== "docente") return finish(apiJson({ message: FORBIDDEN }, 403))
+  return { finish, catalog: async () => createCatalog(await deps.settings(), deps.fetch) }
 }
 
 function unavailable(error: unknown): Response {
@@ -107,28 +97,16 @@ function phpIntval(value: PhpValue | undefined): number {
 }
 
 export async function searchCatalog(request: Request, deps: CatalogDeps): Promise<Response> {
-  const authorized = await authorize(request, deps, "docente")
+  const authorized = await authorize(request, deps)
   if (authorized instanceof Response) return authorized
-  const { session, finish } = authorized
+  const { finish } = authorized
   const input = phpQuery(new URL(request.url))
   const { errors } = await validateSchema(catalogSearchSchema(CATALOG_FIELDS, TERM_CHARACTERS), input)
   if (errors !== null) return finish(validationError(errors))
-  const careerId = session.activeRole?.careerId ?? null
-  const libraries = careerId === null ? [] : await deps.facultyLibraries(careerId)
   try {
-    const page = await (await authorized.catalog()).search(String(input.field), String(input.q), Math.max(1, phpIntval(input.page)), libraries)
+    const page = await (await authorized.catalog()).search(String(input.field), String(input.q), Math.max(1, phpIntval(input.page)))
     return finish(apiJson({ data: page.books, meta: pageMeta(page) }))
   } catch (error) {
     return finish(unavailable(error))
-  }
-}
-
-export async function catalogLibraries(request: Request, deps: CatalogDeps): Promise<Response> {
-  const authorized = await authorize(request, deps, "administrador")
-  if (authorized instanceof Response) return authorized
-  try {
-    return authorized.finish(apiJson({ data: await (await authorized.catalog()).libraries() }))
-  } catch (error) {
-    return authorized.finish(unavailable(error))
   }
 }

@@ -3,14 +3,12 @@ import userEvent from "@testing-library/user-event"
 import { useState, type ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createAcademicRecord } from "@/api/academic"
-import { getCatalogLibraries } from "@/api/libraryCatalog"
 import { ApiError } from "@/api/client"
 import { CatalogEditDialog } from "@/components/domain/academic/CatalogEditDialog"
 import { CatalogRecordDialog } from "@/components/domain/academic/CatalogRecordDialog"
 import { buttonWithText, keepClosingDialogs } from "@/components/domain/academic/academicTestUtils"
 import { flush, renderWithProviders } from "@/test/render"
 
-vi.mock("@/api/libraryCatalog", () => ({ getCatalogLibraries: vi.fn().mockResolvedValue([]) }))
 // jsdom cannot decode images
 vi.mock("@/lib/logoPrepare", () => ({
   loadLogo: vi.fn().mockResolvedValue({ image: {}, transparent: true }),
@@ -266,7 +264,6 @@ describe("facultad nueva desde la carrera", () => {
   it("se registra desde el desplegable y queda seleccionada sin perder lo escrito de la carrera", async () => {
     URL.createObjectURL = vi.fn(() => "blob:logo")
     URL.revokeObjectURL = vi.fn()
-    vi.mocked(getCatalogLibraries).mockResolvedValue([{ id: "BGEN", name: "MATRIZ" }])
     vi.mocked(createAcademicRecord).mockReset().mockResolvedValue({ message: "Registro institucional creado.", id: NEW_ID })
     const actor = userEvent.setup()
     renderWithProviders(<Harness entity="carrera" />)
@@ -281,10 +278,8 @@ describe("facultad nueva desde la carrera", () => {
     fireEvent.change(faculty.querySelector("#catalog-name")!, { target: { value: "Salud" } })
     fireEvent.change(faculty.querySelector("#faculty-logo")!, { target: { files: [new File(["x"], "logo.png", { type: "image/png" })] } })
     await flush()
-    for (let step = 0; step < 2; step += 1) {
-      fireEvent.submit(faculty.querySelector("form")!)
-      await flush()
-    }
+    fireEvent.submit(faculty.querySelector("form")!)
+    await flush()
 
     expect(vi.mocked(createAcademicRecord).mock.calls.map(([entity]) => entity)).toEqual(["facultad"])
     expect(screen.queryByRole("dialog", { name: "Nueva facultad" })).toBeNull()

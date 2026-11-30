@@ -1,12 +1,10 @@
 "use client"
 
 import { Check, Pencil, RefreshCw } from "lucide-react"
-import { useEffect, useEffectEvent, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
-import type { CatalogLibrary } from "@/api/libraryCatalog"
 import { DatePicker } from "@/components/DatePicker"
-import { FacultyLibraryChecks } from "@/components/domain/academic/FacultyLibraryChecks"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
 import { FacultyLogoPreview } from "@/components/domain/academic/FacultyLogoPreview"
 import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
@@ -17,8 +15,6 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { initialLibraries, librariesToStore, sameLibraries, useCatalogLibraries } from "@/composables/useCatalogLibraries"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { announcePurge, purgeMessageOf } from "@/lib/purgeNotice"
@@ -41,7 +37,6 @@ type CatalogEditDialogProps = {
   logoUrl?: string | null
   showTrigger?: boolean
   actions?: DialogAction[]
-  catalogLibraries?: string[]
   open?: boolean
   onOpenChange?: (open: boolean) => void
   onSaved?: (message: string) => void
@@ -49,8 +44,7 @@ type CatalogEditDialogProps = {
 }
 
 const NO_ACTIONS: DialogAction[] = []
-const NO_LIBRARIES: string[] = []
-const FIELD_ERRORS = ["nombre", "code", "faculty_id", "starts_on", "ends_on", "logo", "catalog_libraries"]
+const FIELD_ERRORS = ["nombre", "code", "faculty_id", "starts_on", "ends_on", "logo"]
 const ENTITY_LABELS: Record<GovernanceCatalogEntity, string> = { facultad: "facultad", carrera: "carrera", periodo: "periodo académico" }
 const editSchema = (entity: GovernanceCatalogEntity, values: EditForm) =>
   entity === "facultad" ? facultySchema({ updating: true }) : entity === "carrera" ? careerSchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
@@ -70,7 +64,6 @@ export function CatalogEditDialog({
   logoUrl,
   showTrigger = true,
   actions = NO_ACTIONS,
-  catalogLibraries = NO_LIBRARIES,
   open,
   onOpenChange,
   onSaved,
@@ -92,10 +85,6 @@ export function CatalogEditDialog({
   const [viewing, setViewing] = useState(true)
   const watched = editForm.watch()
   const form: EditForm = { ...initialForm(), ...(watched as Partial<EditForm>) }
-  const [tab, setTab] = useState<"datos" | "bibliotecas">("datos")
-  const [chosenLibraries, setChosenLibraries] = useState<string[]>(catalogLibraries)
-  const [openedLibraries, setOpenedLibraries] = useState<string[]>(catalogLibraries)
-  const { libraries: koha, error: kohaError, load: loadKoha } = useCatalogLibraries()
 
   const locked = Boolean(lockReason)
   const readOnly = locked || viewing
@@ -103,7 +92,6 @@ export function CatalogEditDialog({
   const entityLabel = ENTITY_LABELS[entity]
   const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1)
   const facultyOptions = faculties.filter((faculty) => faculty.activo || faculty.id === facultyId)
-  const noLibraryChosen = (koha?.length ?? 0) > 0 && chosenLibraries.length === 0
   const logoRequired = Boolean(logoUrl) && removeLogo
 
   const reset = (): void => {
@@ -111,23 +99,8 @@ export function CatalogEditDialog({
     editForm.reset(initialForm())
     setLogo(null)
     setRemoveLogo(false)
-    setTab("datos")
-    setChosenLibraries([...catalogLibraries])
-    setOpenedLibraries([...catalogLibraries])
   }
   useOpened(isOpen, reset, true)
-  const markLibraries = useEffectEvent((found: CatalogLibrary[] | null): void => {
-    if (found === null) return
-    const initial = initialLibraries(catalogLibraries, found)
-    setChosenLibraries(initial)
-    setOpenedLibraries([...initial])
-  })
-
-  useEffect(() => {
-    if (!isOpen || entity !== "facultad") return
-    void loadKoha().then(markLibraries)
-  }, [isOpen, entity, loadKoha])
-
   const generalKey = Object.keys(errors).find((name) => !FIELD_ERRORS.some((field) => name === field || name.startsWith(`${field}.`)) && !name.startsWith("purge_"))
   const generalError = generalKey === undefined ? null : (errors[generalKey]?.[0] ?? null)
 
@@ -135,8 +108,7 @@ export function CatalogEditDialog({
   const unchanged =
     (Object.keys(initial) as (keyof EditForm)[]).every((key) => form[key] === initial[key]) &&
     logo === null &&
-    !removeLogo &&
-    (entity !== "facultad" || sameLibraries(chosenLibraries, openedLibraries))
+    !removeLogo
 
   const setField = (key: keyof EditForm, value: string): void => {
     editForm.setValue(key, value)
@@ -148,13 +120,6 @@ export function CatalogEditDialog({
     else editForm.clearErrors("logo" as keyof EditForm)
   }
 
-  const librariesToSave = (): string[] | null => {
-    if (koha === null) return null
-    const stored = librariesToStore(chosenLibraries, koha)
-
-    return sameLibraries(stored, catalogLibraries) ? null : stored
-  }
-
   const save = async (confirmPurge: boolean): Promise<void> => {
     setProcessing(true)
     const payload = new FormData()
@@ -163,8 +128,6 @@ export function CatalogEditDialog({
       payload.set(key, String(value ?? ""))
     }
     if (logo) payload.set("logo", logo)
-    const libraries = entity === "facultad" ? librariesToSave() : null
-    if (libraries !== null) payload.set("catalog_libraries", JSON.stringify(libraries))
     if (confirmPurge) payload.set("confirm_purge", "1")
     try {
       const result = await updateAcademicRecord(entity, recordId, payload)
@@ -177,8 +140,7 @@ export function CatalogEditDialog({
         await save(true)
         return
       }
-      const received = applyApiErrors(editForm.setError, reason, { fallback: "No se pudo guardar" })
-      if (entity === "facultad") setTab(Object.keys(received).some((key) => key.startsWith("catalog_libraries")) ? "bibliotecas" : "datos")
+      applyApiErrors(editForm.setError, reason, { fallback: "No se pudo guardar" })
     } finally {
       setProcessing(false)
     }
@@ -189,20 +151,9 @@ export function CatalogEditDialog({
     editForm.clearErrors()
     if (entity === "facultad" && logoRequired && !logo) {
       editForm.setError("logo" as keyof EditForm, { type: "client", message: "Cargue el logo nuevo de la facultad" })
-      setTab("datos")
       return
     }
-    if (entity === "facultad" && noLibraryChosen) {
-      editForm.setError("catalog_libraries" as keyof EditForm, { type: "client", message: "Marque al menos una biblioteca" })
-      setTab("bibliotecas")
-      return
-    }
-    await editForm.handleSubmit(
-      () => save(false),
-      () => {
-        if (entity === "facultad") setTab("datos")
-      },
-    )()
+    await editForm.handleSubmit(() => save(false))()
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -261,75 +212,57 @@ export function CatalogEditDialog({
               </Alert>
             ) : null}
             {entity === "facultad" ? (
-              <Tabs value={tab} onValueChange={(value) => setTab(value as "datos" | "bibliotecas")} className="gap-4">
-                <TabsList aria-label="Secciones de la facultad">
-                  <TabsTrigger value="datos">Datos</TabsTrigger>
-                  <TabsTrigger value="bibliotecas">Bibliotecas</TabsTrigger>
-                </TabsList>
-                <TabsContent value="datos" className="flex flex-col gap-7">
-                  {nameField}
-                  <Field data-invalid={Boolean(errors.logo)}>
-                    <FieldLabel htmlFor={`edit-faculty-logo-${recordId}`} required={logoRequired}>
-                      Logo de la facultad
-                    </FieldLabel>
-                    {currentLogo ? (
-                      <FacultyLogoPreview
-                        url={logoUrl ?? ""}
-                        name={recordName}
-                        action={
-                          !readOnly ? (
-                            <Button type="button" variant="outline" size="sm" className="bg-card/90" disabled={processing} onClick={() => setRemoveLogo(true)}>
-                              <RefreshCw data-icon="inline-start" aria-hidden="true" />
-                              Reemplazar
-                            </Button>
-                          ) : null
-                        }
-                      />
-                    ) : (
-                      <>
-                        <FacultyLogoField
-                          value={logo}
-                          onValueChange={setLogo}
-                          inputId={`edit-faculty-logo-${recordId}`}
-                          disabled={processing || readOnly}
-                          invalid={Boolean(errors.logo)}
-                          required={logoRequired}
-                          onValidationError={logoValidationError}
-                        />
-                        {logoUrl && !readOnly ? (
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            className="h-auto self-start p-0"
-                            disabled={processing}
-                            onClick={() => {
-                              setLogo(null)
-                              setRemoveLogo(false)
-                            }}
-                          >
-                            Mantener el logo actual
+              <>
+                {nameField}
+                <Field data-invalid={Boolean(errors.logo)}>
+                  <FieldLabel htmlFor={`edit-faculty-logo-${recordId}`} required={logoRequired}>
+                    Logo de la facultad
+                  </FieldLabel>
+                  {currentLogo ? (
+                    <FacultyLogoPreview
+                      url={logoUrl ?? ""}
+                      name={recordName}
+                      action={
+                        !readOnly ? (
+                          <Button type="button" variant="outline" size="sm" className="bg-card/90" disabled={processing} onClick={() => setRemoveLogo(true)}>
+                            <RefreshCw data-icon="inline-start" aria-hidden="true" />
+                            Reemplazar
                           </Button>
-                        ) : null}
-                      </>
-                    )}
-                    {!currentLogo ? <FieldDescription>{LOGO_HINT}</FieldDescription> : null}
-                    <FieldError errors={errors.logo} />
-                  </Field>
-                </TabsContent>
-                <TabsContent value="bibliotecas">
-                  <FacultyLibraryChecks
-                    value={chosenLibraries}
-                    onValueChange={setChosenLibraries}
-                    libraries={koha}
-                    error={kohaError}
-                    saved={catalogLibraries}
-                    idPrefix={`edit-library-${recordId}`}
-                    invalid={errors.catalog_libraries}
-                    disabled={readOnly}
-                  />
-                </TabsContent>
-              </Tabs>
+                        ) : null
+                      }
+                    />
+                  ) : (
+                    <>
+                      <FacultyLogoField
+                        value={logo}
+                        onValueChange={setLogo}
+                        inputId={`edit-faculty-logo-${recordId}`}
+                        disabled={processing || readOnly}
+                        invalid={Boolean(errors.logo)}
+                        required={logoRequired}
+                        onValidationError={logoValidationError}
+                      />
+                      {logoUrl && !readOnly ? (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto self-start p-0"
+                          disabled={processing}
+                          onClick={() => {
+                            setLogo(null)
+                            setRemoveLogo(false)
+                          }}
+                        >
+                          Mantener el logo actual
+                        </Button>
+                      ) : null}
+                    </>
+                  )}
+                  {!currentLogo ? <FieldDescription>{LOGO_HINT}</FieldDescription> : null}
+                  <FieldError errors={errors.logo} />
+                </Field>
+              </>
             ) : null}
             {entity === "carrera" ? (
               <>
@@ -383,7 +316,7 @@ export function CatalogEditDialog({
               <FormDialogActions
                 close={reset}
                 processing={processing}
-                disabled={unchanged || locked || (entity === "facultad" && noLibraryChosen)}
+                disabled={unchanged || locked}
                 icon={Check}
                 label="Guardar cambios"
                 secondary={<DialogActions actions={actions} onSelect={(key) => onAction?.(key)} />}

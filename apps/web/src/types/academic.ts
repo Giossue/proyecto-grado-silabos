@@ -28,7 +28,6 @@ export type CatalogRecord = {
   deactivate_block?: string | null;
   lock_reason?: string | null;
   logo_url?: string | null;
-  catalog_libraries?: string[];
 };
 
 export type GovernanceCatalogEntity = "facultad" | "carrera" | "periodo";

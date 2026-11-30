@@ -8,7 +8,7 @@ import type { StoredLogo } from "../shared/logoStore"
 import { baseOptions, CONVOCATION_LOCK_REASON, forbidden } from "./structure"
 
 export type GovernanceProcess = { id: string; periodId: string; state: string }
-export type GovernanceFaculty = { id: string; name: string; libraries: unknown; active: boolean; logo: StoredLogo | null }
+export type GovernanceFaculty = { id: string; name: string; active: boolean; logo: StoredLogo | null }
 export type GovernanceCareer = {
   id: string
   facultyId: string
@@ -79,7 +79,6 @@ async function governancePayload(request: Request, deps: GovernanceDeps): Promis
         faculties.map(async (faculty) => ({
           id: faculty.id,
           nombre: faculty.name,
-          catalog_libraries: faculty.libraries,
           activo: faculty.active,
           deactivate_block: facultyBlocks.has(faculty.id) ? FACULTY_BLOCK : null,
           lock_reason: null,

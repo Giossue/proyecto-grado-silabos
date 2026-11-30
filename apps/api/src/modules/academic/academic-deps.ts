@@ -23,7 +23,6 @@ import { createTemplateStore } from "../../server/shared/templateStore"
 import type { RateLimiter } from "../../server/http/throttle"
 import type { IdentityWriteDeps } from "../../server/identity/accountWrites"
 import type { IdentityImportDeps } from "../../server/identity/imports"
-import { type CatalogDeps, defaultCatalogDeps } from "../../server/library/catalogHandlers"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../auth/auth.tokens"
 import { IdentityDeps } from "../auth/identity.deps"
 import { IDENTITY_RUNTIME, type IdentityRuntime } from "../auth/identity.runtime"
@@ -106,9 +105,5 @@ export class AcademicDeps {
 
   teacherImports(): IdentityImportDeps {
     return { ...this.identity.set.writes, store: identityImportStoreOn(this.prisma), now: this.runtime.now, bridge: this.bridge, limiter: this.limiter }
-  }
-
-  catalog(): CatalogDeps {
-    return { ...defaultCatalogDeps(this.prisma), bridge: this.bridge, limiter: this.limiter }
   }
 }

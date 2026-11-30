@@ -1,7 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import { type Db, inTransactionAfterCommit } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { hasRows, jsonbValue } from "../../prisma/sql"
+import { hasRows } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import { systemNow } from "../shared/clock"
 import { notificationScope, type WriteOptions } from "../notifications/queries"
@@ -51,8 +51,8 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
     },
     async createFaculty(data) {
       const id = uuid7()
-      await db.$executeRaw`insert into facultades (facultad_id, nombre_facultad, bibliotecas_koha_facultad, facultad_activa)
-        values (${id}::uuid, ${data.name}, ${jsonbValue(JSON.stringify(data.libraries))}, true)`
+      await db.$executeRaw`insert into facultades (facultad_id, nombre_facultad, facultad_activa)
+        values (${id}::uuid, ${data.name}, true)`
       return id
     },
     insertObject: (row) => insertStoredObject(db, row),
@@ -65,8 +65,7 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
     lockFaculty: (id) =>
       first(
         db,
-        Prisma.sql`select facultades.facultad_id::text as id, facultades.nombre_facultad as name,
-            facultades.bibliotecas_koha_facultad::text as libraries
+        Prisma.sql`select facultades.facultad_id::text as id, facultades.nombre_facultad as name
           from facultades where facultades.facultad_id = ${id}::uuid limit 1 for update`,
       ),
     lockCareer: (id) =>

@@ -43,7 +43,6 @@ const rowColumns = {
   faculty: { label: "Facultad", value: (row: CatalogRow) => row.facultyName },
 } satisfies SortColumns<CatalogRow>
 
-const NO_LIBRARIES: string[] = []
 
 const inactiveBadge = (
   <span className="ml-2 inline-flex">
@@ -155,7 +154,6 @@ export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
           recordId={faculty.id}
           recordName={faculty.nombre}
           active={faculty.activo}
-          catalogLibraries={faculty.catalog_libraries ?? NO_LIBRARIES}
           logoUrl={faculty.logo_url}
           faculties={catalogs.faculties}
           deactivateBlockedReason={faculty.deactivate_block ?? null}

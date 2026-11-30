@@ -30,7 +30,8 @@ export const addCatalogBook = (definition: BlockDefinition, value: Record<string
     const row = emptyValue(list.schema.items, props) as Record<string, unknown>;
     for (const [field, column] of Object.entries(definition.catalog?.map ?? {})) {
         const schema = columns[column];
-        const text = ((book as Record<string, string>)[field] ?? '').trim() || MISSING;
+        const found = (book as Record<string, unknown>)[field];
+        const text = (typeof found === 'string' ? found.trim() : '') || MISSING;
         if (isText(schema)) row[column] = text.slice(0, schema.maxLength);
     }
     const rows = Array.isArray(value[list.name]) ? [...(value[list.name] as unknown[])] : [];

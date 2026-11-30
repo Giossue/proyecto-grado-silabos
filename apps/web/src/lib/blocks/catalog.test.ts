@@ -6,7 +6,7 @@ import type { BlockDefinition } from '@silabos/shared/lib/blocks/types';
 import definition from '@silabos/shared/test/fixtures/template-definition.json';
 
 const block = (definition as unknown as { blocks: Record<string, BlockDefinition> }).blocks.bibliografia!;
-const book: CatalogBook = { id: '10525', title: 'Proyectos de inversión', author: 'Sapag Chain, Nassir', year: '2011', place: 'Santiago de Chile', publisher: 'Pearson Educación', isbn: '9789563431063', call_number: '658.404 S2411p', format: 'Libro físico', kind: 'Libro' };
+const book: CatalogBook = { id: '10525', title: 'Proyectos de inversión', author: 'Sapag Chain, Nassir', year: '2011', place: 'Santiago de Chile', publisher: 'Pearson Educación', isbn: '9789563431063', call_number: '658.404 S2411p', format: 'Libro físico', kind: 'Libro', locations: ['MATRIZ'] };
 const empty = { autor: '', titulo: '', anio: '', ciudad: '', editorial: '', isbn: '', codigo: '' };
 const full = { autor: 'Sapag Chain, Nassir', titulo: 'Proyectos de inversión', anio: '2011', ciudad: 'Santiago de Chile', editorial: 'Pearson Educación', isbn: '9789563431063', codigo: 'Libro físico' };
 
@@ -23,6 +23,14 @@ describe('libros del catálogo en un bloque', () => {
 
     it('aprovecha la fila vacía del principio', () => {
         expect(addCatalogBook(block, { libros: [empty] }, book, {})).toEqual({ libros: [full] });
+    });
+
+    it('la ubicación solo sirve para buscar: no se guarda en la fila ni aunque la plantilla la pida', () => {
+        const asking = structuredClone(block);
+        asking.catalog!.map = { ...asking.catalog!.map, locations: 'codigo' };
+
+        expect(JSON.stringify(addCatalogBook(block, { libros: [empty] }, book, {}))).not.toContain('MATRIZ');
+        expect(addCatalogBook(asking, { libros: [empty] }, book, {})!.libros).toEqual([{ ...full, codigo: 'N/A' }]);
     });
 
     it('agrega al final cuando la última fila ya tiene algo', () => {

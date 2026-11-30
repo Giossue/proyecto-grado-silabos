@@ -101,8 +101,8 @@ beforeEach(() => {
   today = "2026-11-23"
   processes = [{ id: PROCESS, periodId: PERIOD, state: "abierto" }]
   faculties = [
-    { id: FACULTY, name: "Ciencias Administrativas", libraries: ["BIB-1"], active: true, logo: { disk: "private", path: `logos/facultades/${FACULTY}/logo.png`, classification: "logo_facultad" } },
-    { id: OTHER_FACULTY, name: "Ciencias Agropecuarias", libraries: [], active: true, logo: null },
+    { id: FACULTY, name: "Ciencias Administrativas", active: true, logo: { disk: "private", path: `logos/facultades/${FACULTY}/logo.png`, classification: "logo_facultad" } },
+    { id: OTHER_FACULTY, name: "Ciencias Agropecuarias", active: true, logo: null },
   ]
   careers = [career(), career({ id: IDLE_CAREER, facultyId: OTHER_FACULTY, coordinator: null, code: "AG-1", name: "Agronomía", cycleCount: null, active: false })]
   periods = [
@@ -149,7 +149,7 @@ describe("GET admin/academic/{section?}", () => {
     const text = await response.text()
     expect(text.startsWith('{"lock_reason":"Proceso de sílabos activo","convocation_in_progress":true,"catalogs":{"faculties":[{"id":"')).toBe(true)
     expect(text).toContain(
-      `{"id":"${FACULTY}","nombre":"Ciencias Administrativas","catalog_libraries":["BIB-1"],"activo":true,` +
+      `{"id":"${FACULTY}","nombre":"Ciencias Administrativas","activo":true,` +
         `"deactivate_block":"Desactive primero las carreras activas de esta facultad.","lock_reason":null,"logo_url":"http://localhost:3000/logos/facultad/${FACULTY}?v=1794318825"}`,
     )
     expect(text.endsWith('"section":"faculties"}')).toBe(true)

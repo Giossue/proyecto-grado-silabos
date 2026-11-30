@@ -29,6 +29,7 @@ export type CatalogBook = {
   call_number: string
   format: string
   kind: string
+  locations: string[]
 }
 
 export type CatalogLibrary = { id: string; name: string }
@@ -36,7 +37,7 @@ export type CatalogLibrary = { id: string; name: string }
 export type CatalogPage = { books: CatalogBook[]; total: number; page: number; perPage: number }
 
 export interface BibliographicCatalog {
-  search(field: string, term: string, page: number, libraries: string[]): Promise<CatalogPage>
+  search(field: string, term: string, page: number): Promise<CatalogPage>
   libraries(): Promise<CatalogLibrary[]>
 }
 
@@ -142,14 +143,12 @@ class KohaPublicCatalog implements BibliographicCatalog {
     private readonly fetch: KohaFetch,
   ) {}
 
-  async search(field: string, term: string, page: number, libraries: string[]): Promise<CatalogPage> {
+  async search(field: string, term: string, page: number): Promise<CatalogPage> {
     page = Math.max(1, page)
-    let query = this.query(field, term)
+    const query = this.query(field, term)
     if (query === null) return { books: [], total: 0, page, perPage: PER_PAGE }
-    const codes = [...new Set(libraries.filter((code) => LIBRARY_CODE.test(code)))]
-    if (codes.length > 0) query += ` AND (${codes.map((code) => `branch:${code}`).join(" OR ")})`
     const [ids, total] = await this.ids(query, page)
-    return { books: ids.length === 0 ? [] : await this.books(ids, codes), total, page, perPage: PER_PAGE }
+    return { books: ids.length === 0 ? [] : await this.withLibraryNames(await this.books(ids)), total, page, perPage: PER_PAGE }
   }
 
   async libraries(): Promise<CatalogLibrary[]> {
@@ -200,7 +199,7 @@ class KohaPublicCatalog implements BibliographicCatalog {
     return [[...ids.values()].slice(0, PER_PAGE), Math.max(reported, ids.size)]
   }
 
-  private async books(ids: string[], libraries: string[]): Promise<CatalogBook[]> {
+  private async books(ids: string[]): Promise<CatalogBook[]> {
     const url = this.url("/cgi-bin/koha/opac-export.pl")
     if (url === null) throw new CatalogUnavailable(FAILED)
     const responses = await pool(ids, CONCURRENT_REQUESTS, (id) =>
@@ -212,13 +211,20 @@ class KohaPublicCatalog implements BibliographicCatalog {
       if (result.status !== "fulfilled") return
       const response = result.value
       if (response.status < 200 || response.status >= 300 || !this.withinLimit(response)) return
-      const book = this.book(id, text(response.body), libraries)
+      const book = this.book(id, text(response.body))
       if (book !== null) books.push(book)
     })
     return books
   }
 
-  private book(id: string, marcXml: string, libraries: string[]): CatalogBook | null {
+  private async withLibraryNames(books: CatalogBook[]): Promise<CatalogBook[]> {
+    if (books.every((book) => book.locations.length === 0)) return books
+    const libraries = await this.libraries().catch((): CatalogLibrary[] => [])
+    const names = new Map(libraries.map((library) => [library.id, library.name]))
+    return books.map((book) => ({ ...book, locations: [...new Set(book.locations.map((code) => names.get(code) ?? code))] }))
+  }
+
+  private book(id: string, marcXml: string): CatalogBook | null {
     const xml = document(marcXml)
     if (xml === null) return null
     const marc = this.subfields(xml)
@@ -229,6 +235,9 @@ class KohaPublicCatalog implements BibliographicCatalog {
     const publication = first("264", "c") || first("260", "c")
     const isbnToken = first("020", "a").replace(/^[ (]+/, "").split(/[ (]/)[0] ?? ""
     const type = itemType(first("942", "c") || first("952", "y"))
+    const copies = this.copies(xml)
+    const itemCallNumber = copies.map((item) => clean(item.get("o") ?? "")).find((value) => value !== "")
+    const holdings = copies.map((item) => item.get("b")?.trim() || item.get("a")?.trim() || "")
     return {
       id,
       title,
@@ -237,27 +246,24 @@ class KohaPublicCatalog implements BibliographicCatalog {
       place: first("264", "a") || first("260", "a"),
       publisher: first("264", "b") || first("260", "b"),
       isbn: isbnToken.replace(/[^0-9Xx]/g, "").toUpperCase(),
-      call_number: this.itemCallNumber(xml, libraries) || clean(`${first("082", "a")} ${first("082", "b")}`),
+      call_number: itemCallNumber ?? clean(`${first("082", "a")} ${first("082", "b")}`),
       format: type.format,
       kind: type.kind,
+      locations: [...new Set(holdings.filter((code) => code !== ""))],
     }
   }
 
-  private itemCallNumber(xml: Document, libraries: string[]): string {
-    let fallback = ""
-    for (const field of elements(xml.getElementsByTagNameNS(MARC_NAMESPACE, "datafield"))) {
-      if (field.getAttribute("tag") !== "952") continue
-      const values = new Map<string, string>()
-      for (const subfield of elements(field.getElementsByTagNameNS(MARC_NAMESPACE, "subfield"))) {
-        const code = subfield.getAttribute("code") ?? ""
-        if (!values.has(code)) values.set(code, subfield.textContent ?? "")
-      }
-      const callNumber = clean(values.get("o") ?? "")
-      if (callNumber === "") continue
-      if (libraries.length === 0 || libraries.includes(values.get("a") ?? "") || libraries.includes(values.get("b") ?? "")) return callNumber
-      fallback = fallback === "" ? callNumber : fallback
-    }
-    return libraries.length === 0 ? "" : fallback
+  private copies(xml: Document): Map<string, string>[] {
+    return elements(xml.getElementsByTagNameNS(MARC_NAMESPACE, "datafield"))
+      .filter((field) => field.getAttribute("tag") === "952")
+      .map((field) => {
+        const values = new Map<string, string>()
+        for (const subfield of elements(field.getElementsByTagNameNS(MARC_NAMESPACE, "subfield"))) {
+          const code = subfield.getAttribute("code") ?? ""
+          if (!values.has(code)) values.set(code, subfield.textContent ?? "")
+        }
+        return values
+      })
   }
 
   private subfields(xml: Document): Map<string, string> {

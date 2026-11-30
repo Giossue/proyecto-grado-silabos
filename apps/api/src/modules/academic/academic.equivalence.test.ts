@@ -30,7 +30,6 @@ import { updateSubjectProfile } from "../../server/configuration/subjectProfileW
 import { applySubjectProfileBulk, showSubjectProfileBulk } from "../../server/configuration/subjectProfileBulk"
 import { destroyCareerTeacher, reactivateCareerTeacher, resendCareerTeacherActivation, storeCareerTeacher } from "../../server/identity/careerTeachers"
 import { importTeachers, teacherImportTemplate } from "../../server/identity/imports"
-import { catalogLibraries } from "../../server/library/catalogHandlers"
 import { configureApi } from "../../bootstrap"
 import { WebResponseExpressAdapter } from "../../common/http/web-response.adapter"
 import { PrismaService } from "../../prisma/prisma.service"
@@ -141,7 +140,7 @@ const fakes = {
     today: () => "2026-11-25",
     governance: {
       processes: async () => [],
-      faculties: async () => [{ id: FACULTY, name: "Ciencias", libraries: ["biblioteca"], active: true, logo: null }],
+      faculties: async () => [{ id: FACULTY, name: "Ciencias", active: true, logo: null }],
       careers: async () => [{ id: CAREER, facultyId: FACULTY, coordinator: null, modality: "presencial", code: "SW", name: "Software", active: true }],
       periods: async () => [{ id: "p-1", code: "2026-1", startsOn: "2026-04-01", endsOn: "2026-08-31", teachingWeeks: 16 }],
       facultiesWithActiveCareers: async () => [FACULTY],
@@ -219,7 +218,6 @@ const fakes = {
   }),
   careerTeachers: () => ({ bridge, limiter }),
   teacherImports: () => ({ bridge, limiter, now: () => NOW }),
-  catalog: () => ({ bridge, limiter }),
 }
 
 const fichaFakes = {
@@ -248,7 +246,6 @@ const ORACLE: Record<string, Oracle> = {
   "api/v1/admin/academic/careers/import-template:GET": (web) => careerImportTemplate(web, academic.structureImports()),
   "api/v1/admin/academic/careers/import-template:PATCH": (web) => updateGovernanceRecord(web, "careers", "import-template", academic.governanceWrites()),
   "api/v1/admin/academic/careers/import-template:DELETE": (web) => deleteGovernanceRecord(web, "careers", "import-template", academic.deletions()),
-  "api/v1/admin/library-catalog/libraries:GET": (web) => catalogLibraries(web, academic.catalog()),
   "api/v1/coordination/academic/mallas:GET": (web) => listMallas(web, academic.mallas()),
   "api/v1/coordination/academic/mallas:POST": (web) => createMalla(web, academic.mallas()),
   "api/v1/coordination/academic/mallas/[malla]:PATCH": (web, params) => updateMalla(web, p(params, "malla"), academic.mallas()),
@@ -542,9 +539,8 @@ describe("academic structure served by Nest answers exactly like the route handl
       { method: "GET", path: "/api/v1/coordination/academic/scheduled-subjects" },
       { method: "GET", path: "/api/v1/coordination/support-documents" },
       { method: "GET", path: "/api/v1/admin/academic" },
-      { method: "GET", path: "/api/v1/admin/library-catalog/libraries", headers: { accept: "text/html" } },
     )
-    expect(answers.map((answer) => answer.status)).toEqual([200, 404, 200, 200, 200, 200, 403, 403])
+    expect(answers.map((answer) => answer.status)).toEqual([200, 404, 200, 200, 200, 200, 403])
   })
 
   it("shows any career's screens to the administrator through the career routes and keeps coordinators out of them", async () => {
