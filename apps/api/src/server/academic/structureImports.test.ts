@@ -419,12 +419,12 @@ describe("POST /api/v1/coordination/academic/curriculum-import", () => {
     expect(state.subjects).toHaveLength(1)
   })
 
-  it("stops on an open convocation and creates nothing", async () => {
+  it("imports a curriculum during a pause", async () => {
     state.locked = true
     const file = await xlsx([CURRICULUM_HEADER, ["IMP-001", "Programación I", "1", "Unidad básica", "", "48", "32", "64", "3", ""]])
     const response = await curriculum(file, { confirm: "1" })
-    expect(await response.text()).toBe('{"message":"Proceso de sílabos en pausa","errors":{"process":["Proceso de sílabos en pausa"]}}')
-    expect(state.subjects).toHaveLength(1)
+    expect(response.status).toBe(200)
+    expect(state.subjects).toHaveLength(2)
   })
 })
 

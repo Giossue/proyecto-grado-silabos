@@ -12,7 +12,6 @@ type CareerTeacher = { id: string; name: string; email: string; pending_activati
 
 type CareerTeacherEditDialogProps = {
   teacher: CareerTeacher
-  removeDisabled?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onRemove: () => void
@@ -20,7 +19,7 @@ type CareerTeacherEditDialogProps = {
   onResend: () => void
 }
 
-export function CareerTeacherEditDialog({ teacher, removeDisabled, open, onOpenChange, onRemove, onReactivate, onResend }: CareerTeacherEditDialogProps) {
+export function CareerTeacherEditDialog({ teacher, open, onOpenChange, onRemove, onReactivate, onResend }: CareerTeacherEditDialogProps) {
   const actions: DialogAction[] = teacher.active
     ? [
         ...(teacher.pending_activation && teacher.invitation_expired ? [{ key: "resend", label: "Reenviar invitación", icon: MailCheck }] : []),
@@ -29,8 +28,6 @@ export function CareerTeacherEditDialog({ teacher, removeDisabled, open, onOpenC
           label: "Desactivar",
           icon: UserMinus,
           destructive: true,
-          disabled: removeDisabled,
-          disabledReason: "No se puede desactivar mientras el proceso de sílabos esté en curso",
         },
       ]
     : [{ key: "reactivate", label: "Reactivar", icon: UserCheck }]

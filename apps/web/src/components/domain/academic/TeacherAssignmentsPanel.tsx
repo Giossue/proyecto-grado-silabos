@@ -171,7 +171,6 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
           teacher={editing}
           open={sheetOpen}
           onOpenChange={changeSheet}
-          removeDisabled={Boolean(data.career.lock_reason)}
           onRemove={() => askRemoval(editing)}
           onReactivate={() => void runFromSheet(() => reactivateCareerTeacher(editing.id), "No se pudo reactivar al docente")}
           onResend={() => void runFromSheet(() => resendCareerTeacherInvitation(editing.id), "No se pudo reenviar la invitación")}

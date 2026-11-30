@@ -151,11 +151,11 @@ describe("DELETE /api/v1/coordination/academic/teachers/{user}", () => {
     expect(test.identity.sessions.some((row) => row.userId === PENDING)).toBe(false)
   })
 
-  it("waits while Administración keeps the career process paused and refuses teachers of another career", async () => {
+  it("allows deactivation during a pause and refuses teachers of another career", async () => {
     const test = coordination()
     test.identity.careers[0].locked = true
-    expect(await (await remove(test, TEACHER)).json()).toEqual({ message: "Proceso de sílabos en pausa", errors: { process: ["Proceso de sílabos en pausa"] } })
-    expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(true)
+    expect((await remove(test, TEACHER)).status).toBe(200)
+    expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(false)
     expect((await remove(test, FOREIGN)).status).toBe(403)
   })
 })

@@ -172,14 +172,14 @@ describe("GET /api/v1/coordination/academic/curriculum/{curriculum}", () => {
     expect(world.sessions.get(SESSION_ID)?.lastActivity).toBe(NOW)
   })
 
-  it("marks a career with an open convocation as locked and totals an empty curriculum with integers", async () => {
+  it("allows a coordinator to edit during a pause and totals an empty curriculum with integers", async () => {
     lock = { period: "Noviembre-Marzo 2026-2027", deliveryOn: "2026-12-10" }
     subjects = []
     careers.set(CAREER, { id: CAREER, name: "Software", cycleCount: 4 })
     const text = await (await curriculumBuilder(get(`/api/v1/coordination/academic/curriculum/${OLD_MALLA}`), OLD_MALLA, deps())).text()
     expect(text).toContain(
-      `"career":{"id":"${CAREER}","name":"Software"},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada","modality":{"value":"presencial","label":"Presencial"}},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":false,"lock_reason":"Proceso de sílabos en pausa",` +
-        '"lock":{"scope":"convocation","period":"Noviembre-Marzo 2026-2027","delivery_on":"2026-12-10"}}',
+      `"career":{"id":"${CAREER}","name":"Software"},"malla":{"id":"${OLD_MALLA}","code":"SW-8","state":"cerrada","modality":{"value":"presencial","label":"Presencial"}},"curriculum":{"id":"${OLD_MALLA}","cycle_count":9,"editable":true,"lock_reason":null,` +
+        '"lock":null}',
     )
     expect(text).toContain(
       '"fixedFieldTotals":[{"id":"horas_ac","label":"ACD","value":0},{"id":"horas_pae","label":"APE","value":0},{"id":"horas_aa","label":"AA","value":0},{"id":"creditos","label":"CRED","value":0},{"id":"horas_totales","label":"TOTAL","value":0}],"subjects":[],"requirements":[]',

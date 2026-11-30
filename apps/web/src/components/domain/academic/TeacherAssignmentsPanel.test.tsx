@@ -236,13 +236,12 @@ describe("TeacherAssignmentsPanel", () => {
     expect(changed.mock.calls[0]).toEqual(["Docente reactivado en su carrera."])
   })
 
-  it("con el periodo en curso no deja desactivar y dice por qué", async () => {
+  it("permite desactivar durante el proceso", async () => {
     mountPanel({ ...data, career: { ...data.career, lock_reason: "Proceso de sílabos activo" } })
     await openRow("Docente activo")
 
     const dialog = screen.getByRole("dialog")
-    expect(dialog.querySelector('button[aria-label="Desactivar"]')).toBeDisabled()
-    expect(dialog.textContent).toContain("No se puede desactivar mientras el proceso de sílabos esté en curso")
+    expect(dialog.querySelector('button[aria-label="Desactivar"]')).toBeEnabled()
   })
 
   it("la ficha del docente se retira cuando termina la animación de salida", async () => {
