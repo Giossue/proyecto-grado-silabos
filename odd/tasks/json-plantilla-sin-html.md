@@ -29,7 +29,7 @@ Supuestos del agente (decírselo al usuario al entregar):
 - [x] T1 (S1–S5) — traductor entre el árbol interno y el JSON en español, conectado a exportación e importación, con pruebas de ida y vuelta (RED primero). Commit f5062f7.
 - [x] T2 (S6, S7) — esquema, plantilla oficial y documentación. Misma unidad que T1. Commit f5062f7.
 - [x] T3 (S4, S6) — prueba con la plantilla local sin escribir en la base, verificador independiente (escribe la plantilla guardada al importar) y revisión de la ventana en pantalla. Commit f5062f7.
-- [ ] T4 (S8) — el asistente escribe en JSON; después de T3 y en su propio commit.
+- T4 (S8) — el asistente escribe en JSON: no se hizo aquí; queda pendiente en `odd/tasks/asistente-plantilla-en-json.md`.
 
 Ruta: inline (tras compactar hay margen).
 
@@ -59,3 +59,4 @@ Ruta: inline (tras compactar hay margen).
   - Quedan como avisos, sin corregir: la muestra escribe `semanas.acd_h` y se necesita `semanas.*.acd_h`; `es_igual_a: ""` se sube como `null`; algunos mensajes de error añaden una línea genérica `definition: …`; `texto: ""` no valida las demás claves de la pieza; un `diseño` que mezcla líneas HTML y objetos sin `tipo` responde 500 y un predefinido sin campo ni contenido puede dar `TypeError` (las dos ya pasaban en 51a23b7).
 - L10 (2026-11-30) — Para T4, medido sin IA sobre el contenido de los 23 campos oficiales (caracteres que viajan como argumento): HTML 5778, JSON 6911 (+20 %); en la tabla más pesada para el formato (`contribucion_perfil`) 583 frente a 864 (+48 %). La comparación con la IA real usa la clave `AI_API_KEY` de `.env.local` y gasta llamadas: requiere autorización explícita antes de hacerla.
   - Siguiente: pedir esa autorización y hacer T4.
+- L11 (2026-11-30) — Sobre la autorización para comparar con la IA real: «por ahora no, pero dejalo pedniente para luego en un md». Este documento queda cerrado con T1–T3; S8 pasa a `odd/tasks/asistente-plantilla-en-json.md`.
