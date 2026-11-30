@@ -50,7 +50,7 @@ import { cn } from "@/lib/utils"
 import { templateEditorState } from "@/state/templateEditor"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import { scrollBehavior } from "@/lib/motion"
-import { useAppearance } from "@/composables/useAppearance"
+import { DARK_MODE_AVAILABLE, useAppearance } from "@/composables/useAppearance"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type Sections = TemplateSectionPayload[]
@@ -968,10 +968,12 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                         <Braces aria-hidden="true" />
                         Editar JSON
                       </DropdownMenuItem>
-                      <DropdownMenuItem data-theme-toggle onSelect={() => updateAppearance(dark ? "light" : "dark")}>
-                        {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-                        {dark ? "Tema claro" : "Tema oscuro"}
-                      </DropdownMenuItem>
+                      {DARK_MODE_AVAILABLE ? (
+                        <DropdownMenuItem data-theme-toggle onSelect={() => updateAppearance(dark ? "light" : "dark")}>
+                          {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+                          {dark ? "Tema claro" : "Tema oscuro"}
+                        </DropdownMenuItem>
+                      ) : null}
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>

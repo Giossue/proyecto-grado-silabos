@@ -177,7 +177,7 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     expect(byText("button", "Más")!.getAttribute("data-tour")).toBe("template-more")
 
     await press(byText("button", "Más"))
-    expect(menuItems().map((item) => item.textContent!.trim())).toEqual(["Editar JSON", "Tema oscuro"])
+    expect(menuItems().map((item) => item.textContent!.trim())).toEqual(["Editar JSON"])
   })
 
   it("la sección vacía no pone el punto para agregar un campo dentro de un párrafo", async () => {

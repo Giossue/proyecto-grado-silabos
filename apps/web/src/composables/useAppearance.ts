@@ -1,3 +1,4 @@
+import { DARK_MODE_AVAILABLE } from '@/lib/darkMode';
 import { signal, useSignal } from '@/lib/signal';
 import type { Appearance, ResolvedAppearance } from '@/types';
 
@@ -11,6 +12,8 @@ export type UseAppearanceReturn = {
 
 export const DEFAULT_APPEARANCE: Appearance = 'light';
 
+export { DARK_MODE_AVAILABLE };
+
 const isAppearance = (value: unknown): value is Appearance =>
     value === 'light' || value === 'dark';
 
@@ -19,7 +22,7 @@ export function updateTheme(value: Appearance): void {
         return;
     }
 
-    document.documentElement.classList.toggle('dark', value === 'dark');
+    document.documentElement.classList.toggle('dark', DARK_MODE_AVAILABLE && value === 'dark');
 }
 
 const setCookie = (name: string, value: string, days = 365) => {
