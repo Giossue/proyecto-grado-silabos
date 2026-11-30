@@ -702,7 +702,7 @@
             justify-content: flex-start !important;
         }
 
-        table[data-cards='true'] > tbody > tr > :is(th, td) ul.-mx-2 > li {
+        table[data-cards='true'] > tbody > tr > :is(th, td) ul.-mx-5 > li {
             padding-inline: 0 !important;
         }
 
@@ -816,8 +816,12 @@
 
 @layer utilities {
     @media (width >= 40rem) {
-        table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role]:not([data-card-role='title']) {
+        table[data-slot='table'][data-cards='true'] > tbody > tr > td:is([data-card-role='select'], [data-card-role='actions']) {
             width: 1%;
+            white-space: nowrap;
+        }
+
+        table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role='data'] {
             white-space: nowrap;
         }
 

@@ -322,11 +322,11 @@ export default function AdminUsersPage() {
                       </TableCell>
                       <TableCell className="h-px py-0" data-card-hide="true">
                         {blocks.length ? (
-                          <ul className="-mx-2 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
+                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
                             {blocks.map((block) => (
                               <li
                                 key={block.roles.join()}
-                                className="flex flex-col justify-center border-border px-2 not-first:border-t"
+                                className="flex flex-col justify-center border-border px-5 not-first:border-t"
                                 style={{ gridRow: `span ${block.careers.length}` }}
                               >
                                 {block.roles.map((name) => (
@@ -341,12 +341,12 @@ export default function AdminUsersPage() {
                       </TableCell>
                       <TableCell className="h-px py-0" data-card-hide="true">
                         {blocks.length ? (
-                          <ul className="-mx-2 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)] text-base">
+                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
                             {blocks.flatMap((block) =>
                               block.careers.map((career) => (
                                 <li
                                   key={`${block.roles.join()}-${career}`}
-                                  className={cn("flex items-center border-border px-2 not-first:border-t", !block.scoped && "text-muted-foreground")}
+                                  className={cn("flex items-center border-border px-5 not-first:border-t", !block.scoped && "text-muted-foreground")}
                                 >
                                   {career}
                                 </li>

@@ -12,6 +12,8 @@ type TableSection = "header" | "body" | "footer"
 
 const TableSectionContext = React.createContext<TableSection>("header")
 
+const TableListContext = React.createContext(true)
+
 function Table({
   className,
   label,
@@ -34,15 +36,17 @@ function Table({
           overflows ? (label ?? "Tabla con desplazamiento horizontal") : undefined
         }
       >
-        <table
-          data-slot="table"
-          role="table"
-          aria-label={label}
-          data-overflows={overflows ? "true" : "false"}
-          data-cards={cards ? "true" : "false"}
-          className={cn("w-full caption-bottom text-base", className)}
-          {...props}
-        />
+        <TableListContext.Provider value={cards}>
+          <table
+            data-slot="table"
+            role="table"
+            aria-label={label}
+            data-overflows={overflows ? "true" : "false"}
+            data-cards={cards ? "true" : "false"}
+            className={cn("w-full caption-bottom", cards ? "text-sm" : "text-base", className)}
+            {...props}
+          />
+        </TableListContext.Provider>
       </div>
       <div
         data-table-edge="left"
@@ -183,13 +187,16 @@ function TableRow({
 }
 
 function TableHead({ className, scope, ...props }: React.ComponentProps<"th">) {
+  const list = React.useContext(TableListContext)
+
   return (
     <th
       data-slot="table-head"
       role={scope === "row" ? "rowheader" : "columnheader"}
       scope={scope}
       className={cn(
-        "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "h-10 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        list ? "px-5 py-3 text-xs text-muted-foreground" : "px-2 text-foreground",
         className
       )}
       {...props}
@@ -198,12 +205,15 @@ function TableHead({ className, scope, ...props }: React.ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  const list = React.useContext(TableListContext)
+
   return (
     <td
       data-slot="table-cell"
       role="cell"
       className={cn(
-        "p-2 align-middle whitespace-normal break-words [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "align-middle whitespace-normal break-words [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        list ? "px-5 py-4" : "p-2",
         className
       )}
       {...props}
