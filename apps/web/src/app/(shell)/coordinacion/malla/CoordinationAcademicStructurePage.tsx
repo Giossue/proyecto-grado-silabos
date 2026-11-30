@@ -1,5 +1,6 @@
 "use client"
 
+import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { ArrowLeft, Pencil, PencilLine, Save, Undo2, UserPlus } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
@@ -303,10 +304,12 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
             />
           ) : null}
           {mode === "curriculum" && !editingCurriculum && curriculum ? (
-            <Button disabled={openingEditor || curriculumLocked} onClick={() => void openCurriculumEditor()}>
-              {openingEditor ? <Spinner data-icon="inline-start" /> : <Pencil data-icon="inline-start" aria-hidden="true" />}
-              {openingEditor ? "Comprobando…" : "Editar malla"}
-            </Button>
+            <PauseBlockZone className="inline-flex">
+              <Button disabled={openingEditor || curriculumLocked} onClick={() => void openCurriculumEditor()}>
+                {openingEditor ? <Spinner data-icon="inline-start" /> : <Pencil data-icon="inline-start" aria-hidden="true" />}
+                {openingEditor ? "Comprobando…" : "Editar malla"}
+              </Button>
+            </PauseBlockZone>
           ) : null}
         </>
       }
