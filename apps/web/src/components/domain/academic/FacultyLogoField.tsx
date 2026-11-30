@@ -119,7 +119,7 @@ export function FacultyLogoField({ inputId, value, onValueChange, onValidationEr
         onValidationError={onValidationError}
       />
       {message ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-text" role="alert">
           {message}
         </p>
       ) : null}

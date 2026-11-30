@@ -26,7 +26,7 @@ export function DialogActions({ actions, onSelect }: { actions: DialogAction[]; 
         <Button
           type="button"
           variant="outline"
-          className={cn(action.destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive")}
+          className={cn(action.destructive && "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text")}
           aria-label={action.label}
           aria-describedby={explained ? `dialog-action-reason-${action.key}` : undefined}
           disabled={action.disabled || action.loading}

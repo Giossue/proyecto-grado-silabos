@@ -42,7 +42,7 @@ describe("Límite de caracteres del docente", () => {
     rerender(<SyllabusTeacherForm sections={section(doc("Hola mundo", "Hola mundo"), 20)} />)
     await flush()
     expect(counter().textContent).toBe("20 / 20")
-    expect(counter()).toHaveClass("text-destructive")
+    expect(counter()).toHaveClass("text-destructive-text")
 
     rerender(<SyllabusTeacherForm sections={section(doc("Hola mundo", "Hola mundo", "más"), 20)} />)
     await flush()

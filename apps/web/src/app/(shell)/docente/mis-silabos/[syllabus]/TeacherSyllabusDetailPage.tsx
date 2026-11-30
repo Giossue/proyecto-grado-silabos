@@ -582,7 +582,7 @@ export default function TeacherSyllabusDetailPage() {
         actions={
           <>
             {saveFailed && canEdit ? (
-              <span className="save-status flex items-center gap-2 text-sm text-destructive">
+              <span className="save-status flex items-center gap-2 text-sm text-destructive-text">
                 Sin guardar
                 <Button type="button" size="sm" variant="outline" disabled={conflict} onClick={() => void retrySave()}>
                   Reintentar

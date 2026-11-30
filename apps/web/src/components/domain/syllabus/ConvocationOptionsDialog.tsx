@@ -87,7 +87,7 @@ export function ConvocationOptionsDialog({ row, open, onOpenChange, onAction }: 
                         variant="ghost"
                         className={cn(
                           "h-auto w-full items-start justify-start gap-3 whitespace-normal px-3 py-2.5 text-left font-normal",
-                          action.destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive",
+                          action.destructive && "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text",
                         )}
                         disabled={action.disabled}
                         aria-describedby={`option-effect-${action.key}`}
@@ -96,7 +96,7 @@ export function ConvocationOptionsDialog({ row, open, onOpenChange, onAction }: 
                         <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="font-medium">{action.label}</span>
-                          <span id={`option-effect-${action.key}`} className={cn("text-sm", action.destructive ? "text-destructive/80" : "text-muted-foreground")}>
+                          <span id={`option-effect-${action.key}`} className={cn("text-sm", action.destructive ? "text-destructive-text/80" : "text-muted-foreground")}>
                             {action.disabled && action.disabledReason ? withoutFinalPeriod(action.disabledReason) : EFFECTS[action.key]}
                           </span>
                         </span>

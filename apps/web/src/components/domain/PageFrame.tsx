@@ -116,18 +116,18 @@ export function PageFrame({
               {loading ? (
                 <div className="flex min-w-0 flex-col gap-1">
                   {title ? <h1 className="sr-only">{title}</h1> : null}
-                  <Skeleton data-skeleton="page-title" className="h-8 w-72 max-w-full" />
+                  <Skeleton data-skeleton="page-title" className="h-7 w-72 max-w-full" />
                   {description === undefined ? null : <Skeleton data-skeleton="page-description" className="h-6 w-96 max-w-full" />}
                 </div>
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">
                   {title && titleBadge ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+                      <h1 className="text-xl font-semibold text-balance">{title}</h1>
                       {titleBadge}
                     </div>
                   ) : title ? (
-                    <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+                    <h1 className="text-xl font-semibold text-balance">{title}</h1>
                   ) : null}
                   {description ? <p className="max-w-3xl text-muted-foreground">{withoutEndPeriod(description)}</p> : null}
                 </div>

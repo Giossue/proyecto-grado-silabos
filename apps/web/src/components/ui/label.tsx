@@ -14,14 +14,14 @@ function Label({
     <LabelPrimitive.Root
       data-slot="label"
       className={cn(
-        "flex items-center gap-1 text-sm leading-none font-medium select-none has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50 group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+        "flex items-center gap-1 text-base leading-none font-medium select-none has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50 group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
         className
       )}
       {...props}
     >
       {children}
       {required && (
-        <span className="text-destructive" aria-hidden="true">
+        <span className="text-destructive-text" aria-hidden="true">
           *
         </span>
       )}

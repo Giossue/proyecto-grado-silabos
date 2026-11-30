@@ -13,7 +13,7 @@ export function ReviewCommentNotice({ comments }: { comments: ReviewComment[] })
   const lines = latest.stage === "biblioteca" ? libraryCommentLines(latest.comment) : []
 
   return (
-    <Alert className="review-comment bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning">
+    <Alert className="review-comment bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning-soft-foreground">
       <MessageSquareWarning aria-hidden="true" />
       <AlertTitle>{STAGE_NAME[latest.stage]} pidió correcciones</AlertTitle>
       <AlertDescription className="flex flex-col gap-1 text-notice-foreground/80">

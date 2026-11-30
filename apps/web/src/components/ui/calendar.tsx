@@ -84,7 +84,7 @@ function Calendar({
         ),
         dropdown: cn("absolute inset-0 opacity-0", defaultClassNames.dropdown),
         caption_label: cn(
-          "text-sm font-medium select-none",
+          "text-base font-medium select-none",
           captionLayout !== "label" &&
             "flex h-full items-center gap-1 pr-1 pl-2 font-normal [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:opacity-50",
           defaultClassNames.caption_label
@@ -97,7 +97,7 @@ function Calendar({
         ),
         week: cn("mt-2 flex w-full", defaultClassNames.week),
         day: cn(
-          "relative flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 data-[selected=true]:rounded-md data-[selected=true]:bg-muted",
+          "relative flex-1 p-0 text-center text-base focus-within:relative focus-within:z-20 data-[selected=true]:rounded-md data-[selected=true]:bg-muted",
           defaultClassNames.day
         ),
         hidden: cn("invisible", defaultClassNames.hidden),

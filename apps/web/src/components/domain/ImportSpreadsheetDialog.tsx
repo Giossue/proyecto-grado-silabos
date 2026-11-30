@@ -116,7 +116,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
                   {result.valid ? (
                     <p className="text-sm">Todas las filas son válidas ({result.rows.length}). Confirme para importarlas</p>
                   ) : (
-                    <p className="text-sm text-destructive">{failedRows} fila(s) con errores. Corrija el archivo y vuelva a subirlo; no se importó nada</p>
+                    <p className="text-sm text-destructive-text">{failedRows} fila(s) con errores. Corrija el archivo y vuelva a subirlo; no se importó nada</p>
                   )}
                   <Table label="Vista previa de la importación">
                     <TableHeader>
@@ -135,7 +135,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
                           {columns.map((column) => (
                             <TableCell key={column.key}>{row.values[column.key]}</TableCell>
                           ))}
-                          <TableCell className={row.errors.length ? "text-destructive" : "text-muted-foreground"}>{row.errors.length ? row.errors.join(" ") : "Válida"}</TableCell>
+                          <TableCell className={row.errors.length ? "text-destructive-text" : "text-muted-foreground"}>{row.errors.length ? row.errors.join(" ") : "Válida"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
