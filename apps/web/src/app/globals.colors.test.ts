@@ -85,15 +85,22 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(resolve(light, "input")).toBe("oklch(0.62 0.004 250)")
     expect(resolve(dark, "destructive")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(dark, "success")).toBe("oklch(0.47 0.12 129.7)")
-    expect(resolve(dark, "input")).toBe("oklch(0.52 0.005 250)")
     expect(resolve(light, "sidebar-background")).toBe("oklch(0.2 0.045 250)")
     expect(resolve(light, "sidebar-accent")).toBe("oklch(0.452 0.127 20.7)")
     expect(resolve(light, "navbar-border")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(light, "destructive")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(light, "background")).toBe("#fafafa")
     expect(resolve(light, "foreground")).toBe("oklch(0.33 0.004 17)")
-    expect(resolve(dark, "background")).toBe("oklch(0.16 0.005 250)")
     expect(resolve(dark, "primary")).toBe("oklch(0.74 0.075 252.5)")
+  })
+
+  it("el tema oscuro no es casi negro y separa fondo, tarjetas, ventanas y bordes", () => {
+    const level = (token: string): number => Number(/^oklch\(([\d.]+) /.exec(resolve(dark, token))![1])
+    expect(level("background")).toBeGreaterThanOrEqual(0.22)
+    expect(level("card") - level("background")).toBeGreaterThanOrEqual(0.045)
+    expect(level("popover") - level("card")).toBeGreaterThanOrEqual(0.025)
+    expect(level("border") - level("card")).toBeGreaterThanOrEqual(0.11)
+    expect(level("muted")).toBeGreaterThan(level("card"))
   })
 
   it.each([
