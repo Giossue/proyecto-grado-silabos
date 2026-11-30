@@ -123,7 +123,7 @@ describe("AppSidebarLayout", () => {
     expect(document.body.textContent).toContain("Usuarios")
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
     expect(sidebar.textContent).not.toContain("Panel")
-    expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-horizontal")
+    expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-escudo")
     const current = sidebar.querySelector('a[href="/admin/periodos"]')!
     expect(current.getAttribute("data-active")).toBe("true")
     expect(current.getAttribute("aria-current")).toBe("page")
