@@ -64,6 +64,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
     },
     values: async () => copy(world.values),
     academicContext: async () => copy(world.context),
+    curriculum: async () => copy(world.curriculum),
     allowedKeys: async () => new Set(world.allowed),
   }
   const locks = new Map<string, Promise<void>>()

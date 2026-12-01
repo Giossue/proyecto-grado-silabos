@@ -2,6 +2,7 @@ import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpVa
 import type { AiToolCall, AiToolSpec } from "./gateway"
 import { strLimit } from "./php"
 import { applyToTarget, proposalText, sendable, type AssistantSnapshot, type AssistantTarget, type ReadableField, type TargetKind } from "./teacherContext"
+import { curriculumView } from "./teacherCurriculum"
 import { toolError, toolFinish, toolOk, ANSWER, type ToolResult } from "./templateTools"
 
 const FIELD_CHARACTERS = 20000
@@ -59,6 +60,21 @@ const readFields: TeacherTool = {
   },
 }
 
+const readCurriculum: TeacherTool = {
+  spec: {
+    name: "leer_malla",
+    description: "Muestra la malla de la carrera de esta asignatura: asignaturas por ciclo con código, créditos, horas, prerrequisitos y de cuáles es prerrequisito.",
+    parameters: object({ ciclo: { type: "integer", description: "Ciclo que quiere ver; 0 para toda la malla." } }),
+  },
+  run(args, session) {
+    const curriculum = session.snapshot.curriculum
+    if (curriculum === null) return toolError("La malla de esta asignatura no está disponible.")
+    const cycle = args.ciclo ?? 0
+    if (typeof cycle !== "number" || !Number.isInteger(cycle) || cycle < 0 || cycle > curriculum.cycles) return toolError(`«ciclo» debe ser un número entero de 0 a ${curriculum.cycles}.`)
+    return toolOk(curriculumView(curriculum, cycle === 0 ? null : cycle))
+  },
+}
+
 function proposalOf(raw: unknown, position: number, session: TeacherToolSession, taken: OfferedProposal[]): OfferedProposal | string {
   const given = record(raw)
   const refuse = (reason: string) => `Propuesta ${position}: ${reason}`
@@ -113,7 +129,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, respond]
 
 export function runTeacherTool(call: AiToolCall, session: TeacherToolSession): ToolResult {
   const tool = TEACHER_TOOLS.find((candidate) => candidate.spec.name === call.name)

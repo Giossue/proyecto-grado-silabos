@@ -42,7 +42,7 @@ const everythingSent = () => JSON.stringify(gateway.requests)
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
 
 describe("what the teacher assistant sends first", () => {
-  it("uses its own Spanish instructions, two tools and the pseudonym of the teacher", async () => {
+  it("uses its own Spanish instructions, three tools and the pseudonym of the teacher", async () => {
     script([answer("Hola.")])
 
     await run()
@@ -51,7 +51,7 @@ describe("what the teacher assistant sends first", () => {
     expect(request.system).toBe(teacherSystemPrompt())
     expect(request.system).not.toBe(templateSystemPrompt())
     expect(request.system).toContain("asistente del docente")
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
     expect(request.userTag).toBe("doc-seudonimo")
   })
 
@@ -62,7 +62,7 @@ describe("what the teacher assistant sends first", () => {
 
     const opening = gateway.requests[0].messages.at(-1)!.content!
     expect(gateway.requests[0].messages).toHaveLength(1)
-    expect(opening).toContain('{"asignatura":"Redes de computadoras","horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
+    expect(opening).toContain('{"asignatura":"Redes de computadoras","codigo":"SW-701","ciclo":"7","carrera":"Software","malla":"Malla SW-8","prerrequisitos":["SW-601 Sistemas operativos"],"horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
     expect(opening).toMatch(/^- descripcion \| .+ \| Descripción \| propuestas: sí$/m)
     expect(opening).toMatch(/^- unidades \| .+ \| propuestas: no$/m)
     expect(opening).not.toContain("conducta_etica")
@@ -77,6 +77,50 @@ describe("what the teacher assistant sends first", () => {
     await run('<div data-block="identificacion">SECRETO-3</div>', [poisoned])
 
     expect(everythingSent()).not.toContain("SECRETO")
+  })
+})
+
+describe("reading the curriculum", () => {
+  const curriculumCall = (ciclo: unknown) => call("leer_malla", { ciclo })
+
+  it("returns every subject of the curriculum with its prerequisites and what it is a prerequisite of", async () => {
+    script([curriculumCall(0), answer("Leída.")])
+
+    await run("¿Cuál es el requisito de la asignatura Inteligencia Artificial?")
+
+    const result = resultOf(1)
+    expect(result.malla).toBe("Malla SW-8")
+    expect(result.ciclos).toBe(8)
+    expect((result.asignaturas as PhpRecord[]).map((subject) => subject.codigo)).toEqual(["SW-601", "SW-602", "SW-701", "SW-801"])
+    expect((result.asignaturas as PhpRecord[])[2]).toEqual({
+      codigo: "SW-701",
+      nombre: "Redes de computadoras",
+      ciclo: 7,
+      unidad: "Unidad profesional",
+      creditos: "3",
+      horas: { docencia: "48", practicas: "32", autonomas: "64" },
+      prerrequisitos: ["SW-601"],
+      es_prerrequisito_de: ["SW-801"],
+    })
+  })
+
+  it("can show a single cycle", async () => {
+    script([curriculumCall(6), answer("Leída.")])
+
+    await run()
+
+    expect((resultOf(1).asignaturas as PhpRecord[]).map((subject) => subject.nombre)).toEqual(["Sistemas operativos", "Inteligencia artificial"])
+  })
+
+  it("refuses a cycle outside the curriculum and says when there is no curriculum", async () => {
+    script([curriculumCall(9), answer("Sin malla.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "«ciclo» debe ser un número entero de 0 a 8." })
+
+    world.curriculum = null
+    script([curriculumCall(0), answer("Sin malla.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "La malla de esta asignatura no está disponible." })
   })
 })
 
