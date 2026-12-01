@@ -42,6 +42,20 @@ describe("screen help about who fills each field", () => {
   })
 })
 
+describe("screen help about «El docente puede editar» and the options", () => {
+  it("explains the switch and the options on the career project of a subject, without undecided fields or spaces", () => {
+    for (const path of ["/coordinacion/proyecto-carrera/:malla/:subject", "/admin/carreras/:career/proyecto-carrera/:malla/:subject"] as const) {
+      const text = catalog[path].content
+      for (const part of ["«El docente puede editar»", "«Elegir una»", "«Elegir varias»"]) expect(text, part).toContain(part)
+    }
+    for (const path of CAREER_PROJECT_SCREENS) expect(JSON.stringify(catalog[path])).not.toMatch(/Sin definir|Texto libre|tuerca|estén todos definidos|Todo debe estar completo|Complete todo/)
+  })
+
+  it("tells the teacher how to paste an option", () => {
+    expect(catalog["/docente/mis-silabos/:syllabus"].content).toContain("«Insertar opción»")
+  })
+})
+
 describe("screen help about what the teacher assistant may read", () => {
   it("explains the per-field switch, that changing it needs the period paused and what is never read", () => {
     const text = catalog["/admin/plantilla"].content

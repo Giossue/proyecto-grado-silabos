@@ -116,6 +116,28 @@ describe("ParallelBulkActions", () => {
     expect(clear).toHaveBeenCalledTimes(1)
   })
 
+  it("no agrega paralelos a la materia que ya tiene de la A a la D y lo avisa", async () => {
+    api.createParallels.mockResolvedValue({ message: "ok" })
+    const actor = userEvent.setup()
+    const full = ["A", "B", "C", "D"].map((code) => ({ id: `f${code}`, code, shift: "matutina" }))
+    mountBar({ items: [item("Física", full), item("s2", [])] })
+    await openAdd(actor)
+    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Docente de los nuevos paralelos"]')!)
+    await flush()
+    fireEvent.click(document.body.querySelector<HTMLElement>('[data-slot="command-item"]')!)
+    await flush()
+    vi.useFakeTimers()
+    fireEvent.click(buttonWithText("Agregar paralelos")!)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DIALOG_EXIT_MS)
+    })
+
+    expect(clear).toHaveBeenCalledTimes(1)
+    expect(api.createParallels).toHaveBeenCalledTimes(1)
+    expect(api.createParallels).toHaveBeenCalledWith({ subject_id: "s2", codes: ["A"], shift: "matutina", user_id: TEACHER_ID }, "unconfirmed")
+    expect(failed.mock.calls[0]).toEqual(["1 de 2 cambios aplicados. Física ya tiene los paralelos de la A a la D"])
+  })
+
   it("«Agregar paralelos» queda deshabilitado mientras falte la jornada o el docente", async () => {
     const actor = userEvent.setup()
     mountBar()

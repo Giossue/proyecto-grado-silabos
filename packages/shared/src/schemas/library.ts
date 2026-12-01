@@ -16,37 +16,61 @@ export const LIBRARY_COMMENT_REASONS: Record<string, string> = {
 
 export const OTHER_REASON_MIN = 5
 
-type CommentTexts = { chooseReason: string; otherRequired: string; otherMin: string }
+type CommentTexts = { chooseReason: string; chooseBookReason: string; otherRequired: string; otherMin: string }
 
 const SERVER_TEXTS: CommentTexts = {
-  chooseReason: "Elija al menos un motivo.",
+  chooseReason: "Elija al menos un libro o un motivo.",
+  chooseBookReason: "Elija al menos un motivo para este libro.",
   otherRequired: "Escriba el otro motivo.",
   otherMin: "Escriba el otro motivo con al menos 5 caracteres.",
 }
 
 const FORM_OTHER = "Escriba el otro motivo (mínimo 5 caracteres)"
-const FORM_TEXTS: CommentTexts = { chooseReason: "Elija al menos un motivo", otherRequired: FORM_OTHER, otherMin: FORM_OTHER }
+const FORM_TEXTS: CommentTexts = {
+  chooseReason: "Elija al menos un libro o un motivo",
+  chooseBookReason: "Elija al menos un motivo para este libro",
+  otherRequired: FORM_OTHER,
+  otherMin: FORM_OTHER,
+}
+
+export type LibraryBookComment = { field: string; index: number; reasons: string[]; other?: string | null }
 
 const chosenReasons = (reasons: unknown): unknown[] =>
   typeof reasons === "object" && reasons !== null ? Object.values(reasons) : reasons === undefined || reasons === null ? [] : [reasons]
 
 const trimmedOrNull = (value: unknown): unknown => (typeof value === "string" ? value.trim() || null : value)
 
+const reasonChecks = [is.string(), is.distinct(), is.oneOf(Object.keys(LIBRARY_COMMENT_REASONS), "El motivo elegido no es válido.")]
+
+async function checkOther(context: z.RefinementCtx, path: (string | number)[], reasons: unknown, other: unknown, texts: CommentTexts, normalize: (value: unknown) => unknown): Promise<void> {
+  const failures = await fieldFailures(normalize(other), "otro motivo", [is.string(), is.min(OTHER_REASON_MIN, texts.otherMin), is.max(1000)], {
+    required: chosenReasons(reasons).includes(OTHER_REASON),
+    requiredMessage: texts.otherRequired,
+    nullable: true,
+  })
+  addFailures(context, path, failures)
+}
+
 function commentSchema(texts: CommentTexts, normalize: (value: unknown) => unknown) {
   return z
     .object({
-      reasons: field<string[]>("motivos", [is.array(), is.min(1, texts.chooseReason)], { required: true, requiredMessage: texts.chooseReason }),
+      reasons: field<string[]>("motivos", [is.array()]),
       other: anyValue<string | null>().optional(),
+      books: field<LibraryBookComment[]>("libros", [is.array(), is.max(80)]),
     })
     .superRefine(async (input, context) => {
-      await checkItems(context, itemsAt(input.reasons, ["reasons"]), "motivo", [is.string(), is.distinct(), is.oneOf(Object.keys(LIBRARY_COMMENT_REASONS), "El motivo elegido no es válido.")])
-      const required = chosenReasons(input.reasons).includes(OTHER_REASON)
-      const failures = await fieldFailures(normalize(input.other), "otro motivo", [is.string(), is.min(OTHER_REASON_MIN, texts.otherMin), is.max(1000)], {
-        required,
-        requiredMessage: texts.otherRequired,
-        nullable: true,
-      })
-      addFailures(context, ["other"], failures)
+      const books = chosenReasons(input.books)
+      if (chosenReasons(input.reasons).length === 0 && books.length === 0) addFailures(context, ["reasons"], [texts.chooseReason])
+      await checkItems(context, itemsAt(input.reasons, ["reasons"]), "motivo", reasonChecks)
+      await checkOther(context, ["other"], input.reasons, input.other, texts, normalize)
+      for (const [position, book] of books.entries()) {
+        const item = typeof book === "object" && book !== null ? (book as Record<string, unknown>) : {}
+        addFailures(context, ["books", position, "field"], await fieldFailures(item.field, "libro", [is.string(), is.max(120)], { required: true }))
+        addFailures(context, ["books", position, "index"], await fieldFailures(item.index, "posición del libro", [is.integer(), is.min(0)], { required: true }))
+        if (chosenReasons(item.reasons).length === 0) addFailures(context, ["books", position, "reasons"], [texts.chooseBookReason])
+        await checkItems(context, itemsAt(item.reasons, ["books", String(position), "reasons"]), "motivo", reasonChecks)
+        await checkOther(context, ["books", position, "other"], item.reasons, item.other, texts, normalize)
+      }
     })
 }
 

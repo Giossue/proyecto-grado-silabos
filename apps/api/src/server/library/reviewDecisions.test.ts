@@ -25,6 +25,25 @@ const STATEMENT = `silabos-ueb|silabo:${SYLLABUS}|accion:aprobacion_biblioteca|h
 const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 
+const books = (...titulos: string[]) => ({
+  type: "doc",
+  content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: [], value: { libros: titulos.map((titulo) => ({ autor: "Autor", titulo })) } } }],
+})
+const DRAWN_TABLE = { type: "doc", content: [{ type: "table", content: [] }] }
+const SNAPSHOT = {
+  sections: [
+    {
+      key: "bibliografia",
+      title: "Bibliografía",
+      fields: [
+        { key: "bibliografia", label: "Básica", value: DRAWN_TABLE, document: books("Álgebra lineal", "Cálculo") },
+        { key: "bibliografia_complementaria", label: "Complementaria", value: DRAWN_TABLE, document: books("Ejercicios") },
+      ],
+    },
+  ],
+}
+
+let snapshot: unknown
 let world: FakeWorld
 let notices: NotificationWorld
 let syllabus: DetailSyllabus
@@ -46,6 +65,7 @@ function deps(): LibraryDecisionDeps {
       revision: async (id) => (revision !== null && revision.id === id ? revision : null),
       syllabus: async () => syllabus,
       userName: async () => "Rosa Elena Yánez Campos",
+      snapshot: async () => snapshot,
     },
     settings: () => ({ trustedBundle: null, production: false, now: () => NOW, requireHolderMatch: true }),
     verify: async (content, cms) => {
@@ -111,6 +131,7 @@ const verify = (body: unknown, id?: string) => post(verifyLibraryReview, "verify
 const comment = (body: unknown, id?: string) => post(commentLibraryReview, "comments", body, id)
 
 beforeEach(() => {
+  snapshot = { sections: [] }
   world = {
     sessions: new Map([[golden.sessionId, { id: golden.sessionId, userId: golden.userId, payload: sessionPayload(loggedInAttributes()), lastActivity: NOW }]]),
     users: [makeUser()],
@@ -220,9 +241,42 @@ describe("POST library/reviews/{r}/comments", () => {
     expect(notices.notifications.map((row) => [row.userId, row.key])).toEqual([[TEACHER, `flujo:silabo.correccion_solicitada:${REVISION}`]])
   })
 
+  it("names each book the librarian points out, with its own reasons", async () => {
+    snapshot = SNAPSHOT
+    const response = await comment({
+      books: [
+        { field: "bibliografia", index: 1, reasons: ["isbn_incorrecto", "otro"], other: "Falta la editorial" },
+        { field: "bibliografia_complementaria", index: 0, reasons: ["libro_no_disponible"] },
+      ],
+    })
+    expect(response).toMatchObject({ status: 201 })
+    expect(log).toContain(
+      `correction:${REVISION}:biblioteca:${golden.userId}:${NOW}:Básica, libro 2: el ISBN es incorrecto y falta la editorial; Complementaria, libro 1: el libro no está disponible en biblioteca.`,
+    )
+  })
+
+  it("with books in the bibliography, asks for a book and takes no general reasons", async () => {
+    snapshot = SNAPSHOT
+    expect((await comment({ reasons: ["isbn_incorrecto"] })).json).toEqual({ message: "Elija al menos un libro.", errors: { books: ["Elija al menos un libro."] } })
+    expect((await comment({ reasons: ["otro"], other: "Revise todo", books: [{ field: "bibliografia", index: 0, reasons: ["isbn_incorrecto"] }] })).json).toEqual({
+      message: "Marque los motivos en el libro que corresponde.",
+      errors: { reasons: ["Marque los motivos en el libro que corresponde."] },
+    })
+    expect(log).toEqual([])
+  })
+
+  it("refuses a book that is not in the bibliography it reviews", async () => {
+    snapshot = SNAPSHOT
+    expect((await comment({ books: [{ field: "bibliografia", index: 2, reasons: ["isbn_incorrecto"] }] })).json).toEqual({
+      message: "El libro elegido no está en la bibliografía.",
+      errors: { "books.0": ["El libro elegido no está en la bibliografía."] },
+    })
+    expect(log).toEqual([])
+  })
+
   it("validates the reasons with the Laravel messages", async () => {
-    expect((await comment({})).json).toEqual({ message: "Elija al menos un motivo.", errors: { reasons: ["Elija al menos un motivo."] } })
-    expect((await comment({ reasons: [] })).json).toEqual({ message: "Elija al menos un motivo.", errors: { reasons: ["Elija al menos un motivo."] } })
+    expect((await comment({})).json).toEqual({ message: "Elija al menos un libro o un motivo.", errors: { reasons: ["Elija al menos un libro o un motivo."] } })
+    expect((await comment({ reasons: [] })).json).toEqual({ message: "Elija al menos un libro o un motivo.", errors: { reasons: ["Elija al menos un libro o un motivo."] } })
     expect((await comment({ reasons: ["otro"] })).json).toEqual({ message: "Escriba el otro motivo.", errors: { other: ["Escriba el otro motivo."] } })
     expect((await comment({ reasons: ["otro"], other: "abc" })).json).toEqual({
       message: "Escriba el otro motivo con al menos 5 caracteres.",

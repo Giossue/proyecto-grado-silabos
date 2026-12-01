@@ -200,7 +200,7 @@ function convocationHint(readiness: CoordinatorReadiness): string {
 export async function coordinatorSetup(careerId: string | null, readiness: CoordinatorReadiness | null, setup: SetupRepository): Promise<SetupChecklist> {
   if (careerId === null || readiness === null) return build("Antes de empezar", "", [])
   const period = readiness.process?.period ?? null
-  const { scheduledTotal, scheduledWithParallels, parallelTotal, parallelsWithTeacher, subjectsWithoutProfile } = readiness
+  const { scheduledTotal, scheduledWithParallels, parallelTotal, parallelsWithTeacher } = readiness
   const warning = parallelsWithTeacher > 0 ? " No impide empezar." : " Se necesita al menos uno."
   return build(
     "Antes de empezar",
@@ -233,16 +233,6 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
             ? `${scheduledWithParallels} de ${scheduledTotal} materias programadas tienen paralelos.${warning}`
             : `${parallelsWithTeacher} de ${parallelTotal} paralelos tienen un docente vigente.${warning}`,
         scheduledTotal > 0 && scheduledWithParallels === scheduledTotal && parallelTotal > 0 && parallelsWithTeacher === parallelTotal,
-      ),
-      step(
-        "career_project",
-        "Completar el proyecto de carrera",
-        scheduledTotal === 0
-          ? "Primero programe las materias del período."
-          : subjectsWithoutProfile > 0
-            ? `Falta en ${subjectsWithoutProfile} de ${scheduledTotal} materias.`
-            : `Completo en las ${scheduledTotal} materias.`,
-        scheduledTotal > 0 && subjectsWithoutProfile === 0,
       ),
     ],
     step("convocation", "Abrir el proceso de sílabos de la carrera", convocationHint(readiness), readiness.convocation !== null, readiness.canOpen ? "open_convocation" : null),

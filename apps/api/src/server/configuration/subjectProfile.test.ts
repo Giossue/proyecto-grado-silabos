@@ -64,7 +64,7 @@ beforeEach(() => {
 })
 
 describe("GET academic/asignaturas/{asignatura}/ficha", () => {
-  it("lists career fields with free text by default for the coordinator", async () => {
+  it("lists career fields without a value until Coordinación writes one", async () => {
     asRole("coordinador", CAREER)
 
     const response = await read(await get())
@@ -72,7 +72,8 @@ describe("GET academic/asignaturas/{asignatura}/ficha", () => {
     expect(response.status).toBe(200)
     const body = JSON.parse(response.text)
     expect(body.fields).toEqual(JSON.parse(expectedBody("{}", false)).fields)
-    expect(body.values[fieldId(goldenFields.findIndex((field) => field.key === "descripcion"))]).toMatchObject({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto" } }] }] })
+    expect(body.values[fieldId(goldenFields.findIndex((field) => field.key === "descripcion"))]).toBeUndefined()
+    expect(body.complete).toBe(true)
   })
 
   it("the administrator sees the profile of any career with the stored values following the template", async () => {
@@ -91,13 +92,12 @@ describe("GET academic/asignaturas/{asignatura}/ficha", () => {
 
     const values = `{"${fieldId(respuestas)}":${ok(goldenFields[respuestas].expected.follow)},"${fieldId(descripcion)}":${ok(goldenFields[descripcion].expected.follow)}}`
     expect(response.status).toBe(200)
-    // The other career fields are still empty, so the project is not complete.
     const body = JSON.parse(response.text)
     expect(body.fields).toEqual(JSON.parse(expectedBody(values, false)).fields)
     expect(body.values).toMatchObject(JSON.parse(values))
   })
 
-  it("a stored value that is not a document uses free text", async () => {
+  it("a stored value that is not a document is read as empty", async () => {
     asRole("coordinador", CAREER)
     const descripcion = goldenFields.findIndex((field) => field.key === "descripcion")
     templates.values = [{ fieldId: fieldId(descripcion), subjectId: SUBJECT, value: "texto suelto" }]
@@ -105,7 +105,7 @@ describe("GET academic/asignaturas/{asignatura}/ficha", () => {
     const response = await read(await get())
 
     const body = JSON.parse(response.text)
-    expect(body.values[fieldId(descripcion)]).toMatchObject({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto" } }] }] })
+    expect(body.values[fieldId(descripcion)]).toBeNull()
   })
 
   it("another career, a teacher and an inactive career get abort(403) with an empty message", async () => {

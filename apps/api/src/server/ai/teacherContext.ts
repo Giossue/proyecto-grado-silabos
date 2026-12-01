@@ -20,7 +20,7 @@ import {
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
-import { draftDocument, draftFieldLimit, draftLimitProblem } from "../syllabus/draftField"
+import { draftDocument } from "../syllabus/draftField"
 import { buildIdentification } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
 
@@ -73,7 +73,7 @@ export type AssistantTarget = {
   text: string
   maxCharacters: number | null
 }
-export type ReadableField = { field: TemplateField; sectionTitle: string; label: string; document: PhpRecord; text: string; limit: number | null; targets: AssistantTarget[] }
+export type ReadableField = { field: TemplateField; sectionTitle: string; label: string; document: PhpRecord; text: string; targets: AssistantTarget[] }
 export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[] }
 
 type Space = { path: number[]; mold: PhpRecord; node: PhpRecord }
@@ -181,7 +181,7 @@ function targetsOf(key: string, source: unknown, document: PhpRecord, rendering:
     space: index + 1,
     path,
     text: textOf(node),
-    maxCharacters: node.type === RESPONSE_NODE ? Number(record(node.attrs).maxLength ?? RESPONSE_CHARACTERS) : null,
+    maxCharacters: node.type === RESPONSE_NODE ? RESPONSE_CHARACTERS : null,
   }))
 }
 
@@ -207,7 +207,6 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
       label: sendable(field.label.trim(), definition) || sectionTitle,
       document: current.document,
       text: sendable(tidy(rendered(current.document, { ...base, markers }, [])), definition),
-      limit: draftFieldLimit(field, templates[field.id], definition),
       targets,
     })
   }
@@ -281,16 +280,10 @@ export function applyToTarget(snapshot: AssistantSnapshot, readable: ReadableFie
           node.type === RESPONSE_NODE ? { ...node, attrs: { ...record(node.attrs), value: written } } : { ...node, content: lines(written) },
         )
   const { field } = readable
-  let document: PhpRecord
   try {
-    document = draftDocument(field, snapshot.templates[field.id], value, definition)
+    return { value: draftDocument(field, snapshot.templates[field.id], value, definition) }
   } catch (error) {
     if (error instanceof TemplateValidationError) return { problem: Object.values(error.errors).flat()[0] ?? INVALID_PROPOSAL }
     throw error
   }
-  if (readable.limit !== null) {
-    const problem = draftLimitProblem({ template: snapshot.template, field, templates: snapshot.templates }, readable.limit, snapshot.values, document)
-    if (problem !== null) return { problem }
-  }
-  return { value: document }
 }

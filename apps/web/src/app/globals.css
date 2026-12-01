@@ -380,12 +380,12 @@
 .theme-light,
 .template-sheet {
     color-scheme: light;
-    --background: #fafafa;
-    --field: oklch(0.972 0.001 247.3);
+    --background: oklch(0.945 0.004 247.3);
+    --field: oklch(0.96 0.003 247.3);
     --foreground: oklch(0.33 0.004 17);
-    --card: oklch(1 0 0);
+    --card: oklch(0.985 0.002 247.3);
     --card-foreground: oklch(0.33 0.004 17);
-    --popover: oklch(1 0 0);
+    --popover: oklch(0.99 0.002 247.3);
     --popover-foreground: oklch(0.33 0.004 17);
     --primary: oklch(0.391 0.06 248);
     --primary-foreground: oklch(1 0 0);
@@ -396,7 +396,7 @@
     --selection-foreground: oklch(1 0 0);
     --secondary: oklch(0.881 0.003 228.5);
     --secondary-foreground: oklch(0.391 0.06 248);
-    --muted: color-mix(in oklab, oklch(0.937 0.002 247.3) 45%, oklch(1 0 0));
+    --muted: color-mix(in oklab, oklch(0.937 0.002 247.3) 45%, oklch(0.985 0.002 247.3));
     --muted-foreground: oklch(0.5 0.005 271.2);
     --accent: oklch(0.937 0.002 247.3);
     --accent-foreground: oklch(0.33 0.004 17);
@@ -409,8 +409,8 @@
     --success-foreground: oklch(1 0 0);
     --warning: oklch(0.773 0.143 80.5);
     --warning-foreground: oklch(0.33 0.004 17);
-    --notice: color-mix(in oklab, oklch(0.773 0.143 80.5) 20%, oklch(1 0 0));
-    --notice-border: color-mix(in oklab, oklch(0.773 0.143 80.5) 45%, oklch(1 0 0));
+    --notice: color-mix(in oklab, oklch(0.773 0.143 80.5) 20%, oklch(0.985 0.002 247.3));
+    --notice-border: color-mix(in oklab, oklch(0.773 0.143 80.5) 45%, oklch(0.985 0.002 247.3));
     --notice-foreground: oklch(0.536 0.07 55);
     --border: oklch(0.881 0.003 228.5);
     --input: oklch(0.62 0.004 250);
@@ -596,6 +596,28 @@
         background-color: var(--selection-background);
         color: var(--selection-foreground);
         text-shadow: none;
+    }
+
+    .ProseMirror-hideselection *::selection {
+        background-color: transparent;
+        color: inherit;
+    }
+
+    .ProseMirror :is(td, th) {
+        position: relative;
+    }
+
+    .ProseMirror :is(td, th).selectedCell::after {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        content: '';
+        pointer-events: none;
+        background-color: color-mix(in oklab, var(--selection-background) 22%, transparent);
+    }
+
+    .teacher-form :is(td, th) textarea {
+        resize: none;
     }
 
     button,

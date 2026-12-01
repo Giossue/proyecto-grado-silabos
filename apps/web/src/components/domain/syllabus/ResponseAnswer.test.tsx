@@ -101,10 +101,10 @@ describe("Responder un tipo de respuesta", () => {
 })
 
 describe("Ajustes de la respuesta para el docente", () => {
-  it("la ayuda se ve debajo y el texto respeta su límite de caracteres", () => {
-    const { container } = answer({ kind: "texto", options: [], value: "", help: "Indique días y horas.", maxLength: 200 })
+  it("la ayuda se ve debajo y el texto admite hasta 3000 caracteres, aunque guarde un límite antiguo", () => {
+    const { container } = answer({ kind: "texto", options: [], value: "", help: "Indique días y horas.", ...({ maxLength: 200 } as object) })
     expect(container.querySelector("[data-response-help]")!.textContent).toBe("Indique días y horas.")
-    expect(container.querySelector('textarea[aria-label="Técnica"]')!.getAttribute("maxlength")).toBe("200")
+    expect(container.querySelector('textarea[aria-label="Técnica"]')!.getAttribute("maxlength")).toBe("3000")
     expect(answer({ kind: "texto", options: [], value: "" }).container.querySelector("[data-response-help]")).toBeNull()
   })
 

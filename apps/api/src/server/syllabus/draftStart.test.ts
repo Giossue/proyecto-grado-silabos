@@ -7,6 +7,7 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import { fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { teacherTemplateOf } from "../configuration/subjectProfileFields"
 import { definitionHash } from "../ficha/definitionHash"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
 import { copySyllabusContent, startDraft, type DraftStartDeps, type DraftStartTx } from "./draftStart"
@@ -229,7 +230,8 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     expect(fingerprints.get(techniques)).toBe(definitionHash(goldenFields[fieldIndex("tecnicas_ensenanza")].content))
     expect(rows.get(TARGET)!.state).toBe("sin_iniciar")
     expect([...rows.get(TARGET)!.values.keys()]).toEqual(inherited)
-    expect(rows.get(TARGET)!.values.get(techniques)).toEqual(fieldResponseNormalize(goldenFields[fieldIndex("tecnicas_ensenanza")].content, answer, definition()))
+    const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
+    expect(rows.get(TARGET)!.values.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), answer, definition(), "value", content))
   })
 
   it("opening an already prepared syllabus again returns it as it is, without copying anything or changing its state", async () => {
@@ -297,9 +299,8 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, iniciado_en: "2026-11-21T10:00:00+00:00", guardado_en: NOW_ISO })
     const copied = rows.get(TARGET)!.values
     expect([...copied.keys()]).toEqual([techniques])
-    expect(copied.get(techniques)).toEqual(
-      fieldResponseNormalize(goldenFields[fieldIndex("tecnicas_ensenanza")].content, goldenFields[fieldIndex("tecnicas_ensenanza")].stored, definition()),
-    )
+    const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
+    expect(copied.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), goldenFields[fieldIndex("tecnicas_ensenanza")].stored, definition(), "value", content))
     expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${techniques}`, "copied", "commit"])
   })
 

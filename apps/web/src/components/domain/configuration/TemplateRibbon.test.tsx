@@ -83,11 +83,12 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     await selectField("f1")
     expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Campo"])
     expect(tab("Campo")!.getAttribute("aria-selected")).toBe("true")
-    expect(groups(activePanel())).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente", "Reglas", "Organizar"])
+    expect(groups(activePanel())).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
     expect(activePanel().querySelector<HTMLInputElement>("[data-field-name-input]")!.value).toBe("Primero")
     expect([...activePanel().querySelectorAll("[data-field-filler] [data-filler]")].map((item) => item.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Coordinación", "Solo el docente"])
     expect(activePanel().querySelector('[data-filler="carrera"]')!.getAttribute("data-state")).toBe("on")
-    expect(activePanel().querySelector("[data-field-limit-tool]")!.textContent).toBe("Límite de caracteres")
+    expect(activePanel().querySelector("[data-field-limit-tool]")).toBeNull()
+    expect(ribbon().textContent).not.toContain("Límite de caracteres")
     expect(activePanel().querySelector("[data-field-condition-tool]")).toBeNull()
     for (const label of ["Subir el campo Primero", "Bajar el campo Primero", "Duplicar el campo Primero", "Mover el campo Primero a otra sección", "Eliminar el campo Primero"]) {
       expect(activePanel().querySelector(`button[aria-label="${label}"]`)).not.toBeNull()
@@ -149,15 +150,9 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     expect(ribbon().className).not.toContain("rounded")
   })
 
-  it("la pestaña Campo cambia nombre, si se puede editar y el límite, y se guarda igual que antes", async () => {
+  it("la pestaña Campo cambia nombre y quién lo llena, y se guarda igual que antes", async () => {
     await mountBuilder({ template, presets })
     await selectField("f1")
-
-    await click(activePanel().querySelector("[data-field-limit-tool]"))
-    fireEvent.change(body().querySelector<HTMLInputElement>("[data-field-limit-input]")!, { target: { value: "300" } })
-    await settle()
-    await click(body().querySelector("[data-field-limit-apply]"))
-    expect(body().querySelector('[data-field-limit="f1"]')!.textContent).toBe("Hasta 300 caracteres")
 
     fireEvent.change(activePanel().querySelector<HTMLInputElement>("[data-field-name-input]")!, { target: { value: "Primero bis" } })
     await settle()

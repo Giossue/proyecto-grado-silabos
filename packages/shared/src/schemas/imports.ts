@@ -3,8 +3,9 @@ import { checkItems, field, is, itemsAt, nullableField, requiredField, sometimes
 
 export const spreadsheetOptionsSchema = z.object({ confirm: sometimesField("confirmación", [is.boolean()]) })
 
-export const BULK_UNDECIDED = "Escriba el contenido del campo o use «Configurar campo» antes de aplicar."
 export const BULK_NO_OPTIONS = "Agregue al menos una opción a la elección antes de aplicar."
+
+export const OWN_TEXT_LOSS_MODE = "texto_propio"
 
 export const subjectProfileBulkSchema = z
   .object({

@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { PencilLine } from "lucide-react"
+import { ArrowLeft, PencilLine, TriangleAlert } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { academicCareerScope } from "@/api/careerScope"
 import { ApiError } from "@/api/client"
@@ -9,6 +9,8 @@ import { fillBulkField, getBulkFields, type BulkField } from "@/api/ficha-bulk"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
+import { TeacherChoiceEditor } from "@/components/domain/syllabus/TeacherChoiceEditor"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -16,10 +18,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useOpened } from "@/composables/useModelOpen"
+import { namesList, ownTextLossOf, type OwnTextLoss } from "@/lib/purgeNotice"
 import { queryErrorMessage } from "@/lib/queryClient"
+import { keepDocumentMarks, withoutDocumentMarks } from "@/lib/teacherEdits"
 import { withoutFinalPeriod } from "@/lib/utils"
-import { BULK_NO_OPTIONS, BULK_UNDECIDED } from "@silabos/shared/schemas/imports"
-import { RESPONSE_NODE, careerFieldUndecided, responseAttrs, responseNeedsOptions } from "@silabos/shared/lib/responseKinds"
+import { BULK_NO_OPTIONS } from "@silabos/shared/schemas/imports"
+import { RESPONSE_NODE, TEACHER_LOCKED_EMPTY, TEACHER_OPTIONS_EMPTY, responseAttrs, responseNeedsOptions, teacherChoiceOf, teacherLockedEmpty, withinResponse, withTeacherChoice } from "@silabos/shared/lib/responseKinds"
 import { nodesOfType, type DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export type BulkSubject = { id: string; name: string; code: string }
@@ -42,10 +46,11 @@ const startOf = (field: BulkField): DocumentNode => (field.template ?? field.con
 const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many)
 const subjectsText = (count: number): string => `${count} ${plural(count, "materia", "materias")}`
 
-const problemOf = (field: BulkField, value: DocumentNode): string | null => {
+const problemOf = (value: DocumentNode): string | null => {
   if (nodesOfType(value, RESPONSE_NODE).some((node) => responseNeedsOptions(responseAttrs(node)))) return BULK_NO_OPTIONS
 
-  return careerFieldUndecided(startOf(field), value) ? BULK_UNDECIDED : null
+  if (teacherLockedEmpty(value)) return TEACHER_LOCKED_EMPTY
+  return teacherChoiceOf(value).options?.options.every((option) => option.trim() === "") ? TEACHER_OPTIONS_EMPTY : null
 }
 
 const focus = (id: string): void => document.getElementById(id)?.focus()
@@ -55,12 +60,14 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
   const [value, setValue] = useState<DocumentNode | null>(null)
   const [problems, setProblems] = useState<Problems>({})
   const [saving, setSaving] = useState(false)
+  const [loss, setLoss] = useState<OwnTextLoss | null>(null)
   const query = useQuery({ queryKey: ["career-academics", "bulk-fields", academicCareerScope()], queryFn: getBulkFields, enabled: open, staleTime: 0, gcTime: 0 })
 
   useOpened(open, () => {
     setFieldId(null)
     setValue(null)
     setProblems({})
+    setLoss(null)
   })
 
   const fields = query.data?.fields ?? []
@@ -70,11 +77,14 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
   const sections = [...new Set(fields.map(sectionOf))]
   const missingIn = (candidate: BulkField): number => subjects.filter((subject) => !candidate.filled_subjects.includes(subject.id)).length
 
+  const lostNames = (found: OwnTextLoss): string[] => subjects.filter((subject) => found.subjects.includes(subject.id)).map((subject) => subject.name)
+
   const chooseField = (id: string): void => {
     if (id === fieldId) return
     setFieldId(id)
     setValue(null)
     setProblems({})
+    setLoss(null)
   }
 
   const submit = async (event: FormEvent): Promise<void> => {
@@ -86,7 +96,7 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
       return
     }
     const written = value ?? startOf(field)
-    const problem = problemOf(field, written)
+    const problem = problemOf(written)
     if (problem) {
       setProblems({ value: withoutFinalPeriod(problem) })
       focus("bulk-value")
@@ -94,11 +104,16 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
     }
     setSaving(true)
     setProblems({})
+    const payload = { field_id: field.id, value: written, subjects: subjects.map((subject) => subject.id) }
     try {
-      const { applied } = await fillBulkField({ field_id: field.id, value: written, subjects: subjects.map((subject) => subject.id) })
+      const { applied } = await (loss ? fillBulkField(payload, true) : fillBulkField(payload))
+      setLoss(null)
       onApplied(`Campo llenado en ${subjectsText(applied)}`)
       onOpenChange(false)
     } catch (reason) {
+      const lost = reason instanceof ApiError ? ownTextLossOf(reason.errors) : null
+      setLoss(lost)
+      if (lost) return
       if (!(reason instanceof ApiError)) setProblems({ request: "No se pudo llenar el campo" })
       else {
         const { value: onValue, ...others } = reason.errors
@@ -135,6 +150,17 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
             ) : (
               <FieldGroup>
                 {problems.request ? <FeedbackAlert message={problems.request} /> : null}
+                {loss ? (
+                  <Alert variant="destructive" data-bulk-confirmation>
+                    <TriangleAlert aria-hidden="true" />
+                    <AlertTitle>Antes de llenar</AlertTitle>
+                    <AlertDescription>
+                      <p>{loss.message}</p>
+                      {lostNames(loss).length > 0 ? <p>Pierden lo que tenían: {namesList(lostNames(loss))}</p> : null}
+                      <p>Pulse «Reemplazar y llenar» para seguir o «Volver» para revisar</p>
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
                 <Field data-invalid={Boolean(problems.field)}>
                   <FieldLabel htmlFor="bulk-field" required>
                     Campo
@@ -173,17 +199,30 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
                         <FieldResponseEditor
                           key={field.id}
                           id={`bulk-editor-${field.id}`}
+                          fieldKey={field.key}
                           template={field.template}
                           label={nameOf(field)}
                           career
                           askFor="a Administración"
-                          value={value ?? startOf(field)}
+                          value={withoutDocumentMarks(value ?? startOf(field))}
                           onValueChange={(next) => {
-                            setValue(next)
+                            setValue((current) => keepDocumentMarks(next, current, startOf(field)))
                             setProblems((previous) => ({ ...previous, value: undefined }))
+                            setLoss(null)
                           }}
                         />
                       </div>
+                      {withinResponse(startOf(field)) ? null : (
+                        <TeacherChoiceEditor
+                          id={`bulk-editor-${field.id}`}
+                          value={teacherChoiceOf(value)}
+                          onValueChange={(choice) => {
+                            setValue((current) => withTeacherChoice(current ?? startOf(field), choice))
+                            setProblems((previous) => ({ ...previous, value: undefined }))
+                            setLoss(null)
+                          }}
+                        />
+                      )}
                       {problems.value ? (
                         <div id="bulk-value-error">
                           <FieldError errors={[problems.value]} />
@@ -196,13 +235,20 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
             )}
           </div>
           <DialogFooter className="mx-0 mb-0">
-            <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
-              {lockReason ? "Cerrar" : "Cancelar"}
-            </Button>
+            {loss ? (
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setLoss(null)}>
+                <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+                Volver
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
+                {lockReason ? "Cerrar" : "Cancelar"}
+              </Button>
+            )}
             {query.data && !lockReason ? (
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" variant={loss ? "destructive" : "default"} disabled={saving}>
                 {saving ? <Spinner data-icon="inline-start" /> : <PencilLine data-icon="inline-start" aria-hidden="true" />}
-                {field ? `Llenar ${subjectsText(subjects.length)}` : "Llenar materias"}
+                {loss ? "Reemplazar y llenar" : field ? `Llenar ${subjectsText(subjects.length)}` : "Llenar materias"}
               </Button>
             ) : null}
           </DialogFooter>

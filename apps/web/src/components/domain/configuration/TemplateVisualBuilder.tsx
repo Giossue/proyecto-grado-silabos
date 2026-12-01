@@ -11,7 +11,6 @@ import { TemplateAiReadSwitch } from "@/components/domain/configuration/Template
 import { TemplateFieldConditionTool } from "@/components/domain/configuration/TemplateFieldConditionTool"
 import { TemplateDesignTools } from "@/components/domain/configuration/TemplateDesignTools"
 import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
-import { TemplateFieldLimitTool } from "@/components/domain/configuration/TemplateFieldLimitTool"
 import { TemplateFormatTools, TemplateTextTableTool, TemplateVariableTool } from "@/components/domain/configuration/TemplateFormatTools"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { TemplateInlineText } from "@/components/domain/configuration/TemplateInlineText"
@@ -41,7 +40,6 @@ import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { documentTextStyles, layoutOf, layoutStyle, sheetPixels, styleDraftOf, withStyleDraft, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
-import { limitLabel } from "@/lib/fieldLimits"
 import { conditionLabel, conditionSources, newResponseId, responseIds, withNewResponseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { drawnInDocument } from "@silabos/shared/lib/teacherFormation"
@@ -366,7 +364,6 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
       quien_llena: field.quien_llena,
       content: field.content,
       ...(field.show_if ? { show_if: field.show_if } : {}),
-      ...(field.max_length && field.quien_llena !== "institucional" ? { max_length: field.max_length } : {}),
     })),
   }))
   const newFields = unsavedKeys(draft)
@@ -445,7 +442,6 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
         ...(teacherKeys.has(field.key) && field.quien_llena !== "institucional" ? { teacher_only: true } : {}),
         content: field.content,
         ...(field.show_if ? { show_if: field.show_if } : {}),
-        ...(field.max_length ? { max_length: field.max_length } : {}),
       })),
     })))
     setAssistantMarks({
@@ -708,13 +704,8 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     const response = source ? claimSource(source) : null
     patchSelectedField({ show_if: response ? { response, options: choices } : null })
   }
-  const setSelectedLimit = (limit: number | null): void => {
-    if (!selectedTemplateField) return
-    record()
-    patchSelectedField({ max_length: limit })
-  }
   const setSelectedFiller = (filler: FieldFiller): void => {
-    if (filler === "institucional") patchSelectedField({ quien_llena: filler, teacher_only: undefined, max_length: null })
+    if (filler === "institucional") patchSelectedField({ quien_llena: filler, teacher_only: undefined })
     else patchSelectedField({ quien_llena: "carrera", teacher_only: filler === "docente" ? true : undefined })
   }
   const setSelectedName = (label: string): void => patchSelectedField({ label })
@@ -910,7 +901,6 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
 
   const editingDisabled = locked || busy || previewing
   const shownTab: RibbonTab = ribbonTab === "seleccion" && !selection ? "inicio" : ribbonTab
-  const limitTool = <TemplateFieldLimitTool selected={selection?.kind === "field"} editable={editableField} disabled={editingDisabled} text="Límite de caracteres" limit={selectedTemplateField?.max_length ?? null} onApply={setSelectedLimit} />
   const fieldConditionSources = sourcesBefore(selectedField)
   const conditionApplies = fieldConditionSources.length > 0 || Boolean(selectedTemplateField?.show_if)
   const conditionTool = <TemplateFieldConditionTool allowed={selection?.kind === "field"} disabled={editingDisabled} text="Mostrar solo si…" condition={selectedTemplateField?.show_if ?? null} sources={fieldConditionSources} onApply={setSelectedCondition} />
@@ -1030,12 +1020,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                   onRemove={removeSelected}
                   onOrientation={toggleOrientation}
                 >
-                  {selection.kind === "field" && (editableField || conditionApplies) ? (
-                    <TemplateRibbonGroup label="Reglas">
-                      {editableField ? limitTool : null}
-                      {conditionApplies ? conditionTool : null}
-                    </TemplateRibbonGroup>
-                  ) : null}
+                  {selection.kind === "field" && conditionApplies ? <TemplateRibbonGroup label="Reglas">{conditionTool}</TemplateRibbonGroup> : null}
                   {selection.kind === "field" && fieldTables.length ? (
                     <>
                       <TemplateRibbonDivider />
@@ -1206,7 +1191,6 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                             />
                           )}
                           {!readOnly && field.show_if ? <p className="mt-1 font-sans text-xs text-muted-foreground" data-field-condition={field.id}>{conditionLabel(field.show_if, allSources)}</p> : null}
-                          {!readOnly && field.max_length && field.quien_llena !== "institucional" ? <p className="mt-1 font-sans text-xs text-muted-foreground" data-field-limit={field.id}>{limitLabel(field.max_length)}</p> : null}
                           {fieldProblems.length ? (
                             <ul className="mt-1 flex flex-col gap-1 font-sans text-xs text-destructive-text" data-field-problems={field.id}>
                               {fieldProblems.map((problem, index) => (

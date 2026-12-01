@@ -134,7 +134,7 @@ describe("the job that answers the teacher", () => {
 
   it.each([
     ["the reading permission is removed", () => void world.allowed.delete("objetivo_general")],
-    ["Coordination closes the field", () => coordinationWrites(world, "objetivo_general", docOf(line("Texto cerrado.")))],
+    ["Coordination closes the field", () => coordinationWrites(world, "objetivo_general", { ...docOf(line("Texto cerrado.")), attrs: { teacherLocked: true } })],
     ["a condition hides the field", () => {
       teacherWrites(world, "nombre_campus", docOf(para({ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }], value: null, id: "control" } })))
       world.template.definition.field_conditions = { objetivo_general: { response: "control", options: ["o1"] } }

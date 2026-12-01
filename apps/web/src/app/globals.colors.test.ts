@@ -89,9 +89,17 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(resolve(light, "sidebar-accent")).toBe("oklch(0.452 0.127 20.7)")
     expect(resolve(light, "navbar-border")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(light, "destructive")).toBe("oklch(0.533 0.165 25.1)")
-    expect(resolve(light, "background")).toBe("#fafafa")
     expect(resolve(light, "foreground")).toBe("oklch(0.33 0.004 17)")
     expect(resolve(dark, "primary")).toBe("oklch(0.74 0.075 252.5)")
+  })
+
+  it("el tema claro no usa blanco puro y el fondo queda un poco más oscuro que las tarjetas", () => {
+    const level = (token: string): number => Number(/^oklch\(([\d.]+) /.exec(resolve(light, token))![1])
+    for (const token of ["background", "card", "popover"]) expect(level(token)).toBeLessThan(1)
+    expect(level("background")).toBeLessThanOrEqual(0.95)
+    expect(level("card") - level("background")).toBeGreaterThanOrEqual(0.03)
+    expect(level("popover")).toBeGreaterThanOrEqual(level("card"))
+    expect(resolve(light, "document-sheet-paper")).toBe("#ffffff")
   })
 
   it("el tema oscuro no es casi negro y separa fondo, tarjetas, ventanas y bordes", () => {

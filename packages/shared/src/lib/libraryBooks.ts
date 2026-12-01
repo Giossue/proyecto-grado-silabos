@@ -1,0 +1,44 @@
+import { LIBRARY_COMMENT_REASONS, OTHER_REASON } from "../schemas/library"
+
+export type LibraryBook = { field: string; label: string; index: number; title: string; author: string; year: string; publisher: string }
+
+type FieldLike = { key?: unknown; label?: unknown; value?: unknown; document?: unknown }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "")
+
+function bookRows(node: unknown): Record<string, unknown>[] {
+  if (!isRecord(node)) return []
+  const books = isRecord(node.attrs) && isRecord(node.attrs.value) ? node.attrs.value.libros : undefined
+  if (Array.isArray(books)) return books.map((book) => (isRecord(book) ? book : {}))
+  return Array.isArray(node.content) ? node.content.flatMap(bookRows) : []
+}
+
+export function libraryBooks(fields: readonly FieldLike[]): LibraryBook[] {
+  return fields.flatMap((field) => {
+    const key = text(field.key)
+    const label = text(field.label) || "Bibliografía"
+    const rows = bookRows(field.document)
+    return (rows.length > 0 ? rows : bookRows(field.value)).map((book, index) => ({ field: key, label, index, title: text(book.titulo), author: text(book.autor), year: text(book.anio), publisher: text(book.editorial) }))
+  })
+}
+
+const withoutSemicolons = (value: string): string => value.replace(/\s*;\s*/g, ", ")
+
+const lowerFirst = (value: string): string => value.charAt(0).toLocaleLowerCase("es") + value.slice(1)
+
+const spanishList = (items: string[]): string => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`)
+
+export function bookName(book: LibraryBook): string {
+  return `${book.label}, libro ${book.index + 1}`
+}
+
+export function bookCommentLine(book: LibraryBook, codes: readonly string[], other: string | null): string {
+  const reasons = Object.keys(LIBRARY_COMMENT_REASONS)
+    .filter((code) => code !== OTHER_REASON && codes.includes(code))
+    .map((code) => lowerFirst(LIBRARY_COMMENT_REASONS[code]!))
+  const written = withoutSemicolons((other ?? "").trim()).replace(/[. ]+$/, "")
+  if (codes.includes(OTHER_REASON) && written) reasons.push(lowerFirst(written))
+  return `${bookName(book)}: ${spanishList(reasons)}`
+}

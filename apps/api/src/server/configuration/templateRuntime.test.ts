@@ -86,3 +86,17 @@ describe("fieldDocumentIsEmpty", () => {
     expect(fieldDocumentIsEmpty(doc("Contenido"), definition)).toBe(false)
   })
 })
+
+describe("a «Texto libre» response with an old character limit", () => {
+  const answered = (value: string): PhpRecord => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value, maxLength: 5 } }] }],
+  })
+  const answerOf = (document: PhpRecord) => ((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord
+
+  it("loads and accepts an answer past the old limit, up to the internal 3000 characters", () => {
+    expect(answerOf(normalizeFieldDocument(answered("Más de cinco caracteres"), definition)).value).toBe("Más de cinco caracteres")
+    expect(answerOf(normalizeFieldDocument(answered("x".repeat(3000)), definition)).value).toHaveLength(3000)
+    expect(attempt(() => normalizeFieldDocument(answered("x".repeat(3001)), definition))).toMatchObject({ errors: { content: ["Escriba una respuesta de hasta 3000 caracteres."] } })
+  })
+})

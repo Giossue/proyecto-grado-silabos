@@ -6,7 +6,8 @@ import { GenerationRejected } from "../syllabus/inProgressWorkHelpers"
 import type { PhpRecord } from "./phpValues"
 import type { Db } from "../../prisma/db"
 import { careerProfileBlock } from "./subjectProfile"
-import { BULK_NO_OPTIONS, BULK_UNDECIDED } from "@silabos/shared/schemas/imports"
+import { TEACHER_OPTIONS_EMPTY, TEACHER_OPTIONS_LOCKED } from "@silabos/shared/lib/responseKinds"
+import { OWN_TEXT_LOSS_MODE } from "@silabos/shared/schemas/imports"
 import { applySubjectProfileBulk, BULK_FOREIGN_SUBJECT, showSubjectProfileBulk, type SubjectProfileBulkDeps } from "./subjectProfileBulk"
 import { FIELD_GONE, type SubjectProfileTx } from "./subjectProfileWrites"
 import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
@@ -33,8 +34,9 @@ const question = (kind: "texto" | "una" | "varias", options: string[] = []): Php
   type: "response",
   attrs: { kind, options: options.map((title, position) => ({ const: `o${position + 1}`, title })), value: kind === "varias" ? [] : kind === "texto" ? "" : null },
 })
-const teacherWrites = () => doc(paragraph(question("texto")))
-const choices = (options: string[]) => doc(paragraph(question("varias", options)))
+const teacherWrites = () => doc(paragraph(words("Texto para el docente")))
+const choices = (options: string[], kind = "varias") => ({ ...doc(paragraph(words("Elija el enfoque"))), attrs: { teacherOptions: { kind, options } } })
+const locked = (text: string) => ({ ...doc(paragraph(words(text))), attrs: { teacherLocked: true } })
 
 let world: FakeWorld
 let templates: FakeTemplateWorld
@@ -56,7 +58,10 @@ function deps(): SubjectProfileBulkDeps {
       return careerId === undefined ? null : { careerId }
     },
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
-    deleteValue: async () => void log.push("delete"),
+    deleteValue: async (subjectId, field) => {
+      log.push(`delete:${subjectId.slice(-2)}`)
+      templates.values = templates.values.filter((value) => !(value.subjectId === subjectId && value.fieldId === field))
+    },
     saveValue: async (subjectId, field, document) => {
       log.push(`save:${subjectId.slice(-2)}`)
       templates.values = [...templates.values.filter((value) => !(value.subjectId === subjectId && value.fieldId === field)), { fieldId: field, subjectId, value: document }]
@@ -121,7 +126,7 @@ beforeEach(() => {
   purge = null
   log = []
   put(WRITTEN, doc(paragraph(words("Texto que ya escribió Coordinación"))))
-  put(NO_OPTIONS_YET, choices([]))
+  put(NO_OPTIONS_YET, doc(paragraph(question("varias"))))
 })
 
 describe("GET ficha-bulk", () => {
@@ -139,17 +144,12 @@ describe("GET ficha-bulk", () => {
     expect(log).toEqual([])
   })
 
-  it("counts a choice without options as something when the subject also has its own text", async () => {
+  it("counts options and a field the teacher may not edit as something, and an old «Texto libre» space alone as nothing", async () => {
     templates.values = []
-    put(EMPTY, doc(paragraph(words("Elija el enfoque")), paragraph(question("varias"))))
+    put(EMPTY, { ...doc(paragraph()), attrs: { teacherLocked: true } })
     put(WRITTEN, choices(["Aula invertida"]))
+    put(NO_OPTIONS_YET, doc(paragraph(question("texto"))))
     expect(filledOf((await catalog()).json).toSorted()).toEqual([EMPTY, WRITTEN])
-  })
-
-  it("counts every subject as filled when the template already decides the field", async () => {
-    const field = templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((item) => item.id === OBJETIVO)!
-    field.content = teacherWrites() as never
-    expect(filledOf((await catalog()).json, OBJETIVO).toSorted()).toEqual(ALL)
   })
 
   it("is only for the career coordinator and the administrator of the asked career, with the lock reason", async () => {
@@ -168,13 +168,56 @@ describe("GET ficha-bulk", () => {
 })
 
 describe("POST ficha-bulk", () => {
-  it("writes the field in every chosen subject, also over what it already had", async () => {
-    const response = await apply(fill(choices(["Aula invertida", "Estudio de casos"])))
+  const ownTextWarning = (count: number, subjects: string[]) => ({
+    purge_required: [count === 1 ? "Este cambio reemplazará lo que ya tiene 1 materia en este campo." : `Este cambio reemplazará lo que ya tienen ${count} materias en este campo.`],
+    purge_count: ["0"],
+    purge_mode: [OWN_TEXT_LOSS_MODE],
+    purge_subjects: subjects,
+  })
+
+  it("asks before replacing what a chosen subject already had, and writes nothing until confirmed", async () => {
+    const before = structuredClone(stored(WRITTEN))
+    const warned = await apply(fill(choices(["Aula invertida", "Estudio de casos"])))
+    expect(warned.status).toBe(422)
+    expect(errorsOf(warned.json)).toEqual(ownTextWarning(1, [WRITTEN]))
+    expect(stored(WRITTEN)).toEqual(before)
+    expect(stored(EMPTY)).toBeNull()
+
+    const response = await apply(fill(choices(["Aula invertida", "Estudio de casos"]), { confirm_purge: true }))
     expect(response).toEqual({ status: 200, json: { message: "Campo llenado.", applied: 3 } })
     for (const id of ALL) expect(JSON.stringify(stored(id))).toContain("Estudio de casos")
     expect(JSON.stringify(stored(WRITTEN))).not.toContain("ya escribió")
     expect(JSON.stringify(stored(EMPTY, OBJETIVO))).toBe("null")
-    expect(log).toEqual(["lock:a1", "lock:a2", "lock:a3", `keep:false:${CAREER}:a1,a2,a3`, "save:a1", "save:a2", "save:a3"])
+    expect(log.slice(-7)).toEqual(["lock:a1", "lock:a2", "lock:a3", `keep:true:${CAREER}:a1,a2,a3`, "save:a1", "save:a2", "save:a3"])
+  })
+
+  it("asks before clearing back to the template what the chosen subjects had", async () => {
+    put(EMPTY, locked("Texto fijo"))
+    const warned = await apply(fill(null))
+    expect(errorsOf(warned.json)).toEqual(ownTextWarning(2, [EMPTY, WRITTEN]))
+    expect(stored(WRITTEN)).not.toBeNull()
+    expect((await apply(fill(null, { confirm_purge: true }))).json).toEqual({ message: "Campo llenado.", applied: 3 })
+    for (const id of ALL) expect(stored(id)).toBeNull()
+  })
+
+  it("adds the warning about syllabi going back to draft to the one about the subjects' text", async () => {
+    purge = { purge_required: ["Este cambio devolverá 1 sílabo enviado o aprobado a borrador."], purge_count: ["1"] }
+    const warned = await apply(fill())
+    expect(errorsOf(warned.json)).toEqual({
+      purge_required: ["Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Este cambio reemplazará lo que ya tiene 1 materia en este campo."],
+      purge_count: ["1"],
+      purge_mode: [OWN_TEXT_LOSS_MODE],
+      purge_subjects: [WRITTEN],
+    })
+    expect(stored(EMPTY)).toBeNull()
+  })
+
+  it("writes without asking when no chosen subject loses what it had", async () => {
+    const response = await apply(fill(teacherWrites(), { subjects: [EMPTY, NO_OPTIONS_YET] }))
+    expect(response).toEqual({ status: 200, json: { message: "Campo llenado.", applied: 2 } })
+    expect(log).toEqual(["lock:a1", "lock:a3", `keep:false:${CAREER}:a1,a3`, "save:a1", "save:a3"])
+    expect((await apply(fill(teacherWrites(), { subjects: [WRITTEN], confirm_purge: true }))).status).toBe(200)
+    expect((await apply(fill(teacherWrites(), { subjects: [WRITTEN] }))).json).toEqual({ message: "Campo llenado.", applied: 1 })
   })
 
   it("leaves the subjects that were not chosen as they were", async () => {
@@ -183,17 +226,31 @@ describe("POST ficha-bulk", () => {
     expect(stored(WRITTEN)).toEqual(before)
   })
 
-  it("does not apply a field that is still undecided", async () => {
-    const cases: [unknown, string][] = [
-      [null, BULK_UNDECIDED],
-      [doc({ type: "paragraph" }), BULK_UNDECIDED],
-      [choices([]), BULK_NO_OPTIONS],
+  it("writes the field closed to the teacher in every chosen subject", async () => {
+    expect((await apply(fill(locked("Texto fijo"), { confirm_purge: true }))).json).toEqual({ message: "Campo llenado.", applied: 3 })
+    for (const id of ALL) expect(stored(id)).toMatchObject({ attrs: { teacherLocked: true } })
+  })
+
+  it("leaves the template text, open to the teacher, when the value is the template or empty", async () => {
+    for (const value of [null, doc({ type: "paragraph" })]) {
+      expect((await apply(fill(value, { confirm_purge: true }))).json).toEqual({ message: "Campo llenado.", applied: 3 })
+      for (const id of ALL) expect(stored(id)).toBeNull()
+    }
+    expect(log.filter((entry) => entry.startsWith("save"))).toEqual([])
+  })
+
+  it("refuses options without text, options in a closed field and a new «Texto libre» space", async () => {
+    const cases: [unknown, string | null][] = [
+      [choices([" "]), TEACHER_OPTIONS_EMPTY],
+      [{ ...locked("Texto"), attrs: { teacherLocked: true, teacherOptions: { kind: "una", options: ["Taller"] } } }, TEACHER_OPTIONS_LOCKED],
+      [doc(paragraph(question("texto"))), null],
     ]
     for (const [value, message] of cases) {
       const response = await apply(fill(value))
-      expect({ status: response.status, errors: errorsOf(response.json) }).toEqual({ status: 422, errors: { value: [message] } })
+      expect(response.status).toBe(422)
+      if (message !== null) expect(errorsOf(response.json)).toEqual({ value: [message] })
     }
-    expect(log.filter((entry) => entry.startsWith("save") || entry === "delete")).toEqual([])
+    expect(log.filter((entry) => entry.startsWith("save") || entry.startsWith("delete"))).toEqual([])
   })
 
   it("accepts only subjects of the career and fields filled by the career", async () => {
@@ -210,7 +267,7 @@ describe("POST ficha-bulk", () => {
     expect({ status: blocked.status, errors: errorsOf(blocked.json) }).toEqual({ status: 422, errors: { process: [await blockedReason()] } })
     expect(stored(EMPTY)).toBeNull()
     world.assignments = [makeAssignment({ role: "administrador", careerId: null })]
-    expect((await apply(fill(), CAREER)).json).toMatchObject({ applied: 3 })
+    expect((await apply(fill(teacherWrites(), { confirm_purge: true }), CAREER)).json).toMatchObject({ applied: 3 })
   })
 
   it("refuses other roles and a coordinator who names another career", async () => {
@@ -223,11 +280,11 @@ describe("POST ficha-bulk", () => {
 
   it("asks to confirm before touching a finalized period and applies once confirmed", async () => {
     purge = { purge_mode: ["convocatoria_finalizada"] }
-    const warned = await apply(fill())
+    const warned = await apply(fill(teacherWrites(), { subjects: [EMPTY] }))
     expect(warned.status).toBe(422)
     expect(errorsOf(warned.json).purge_mode).toEqual(["convocatoria_finalizada"])
     expect(stored(EMPTY)).toBeNull()
-    expect((await apply(fill(teacherWrites(), { confirm_purge: true }))).json).toMatchObject({ applied: 3 })
+    expect((await apply(fill(teacherWrites(), { subjects: [EMPTY], confirm_purge: true }))).json).toMatchObject({ applied: 1 })
   })
 
   it("writes nothing when one of the subjects left the career in the meantime", async () => {

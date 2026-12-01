@@ -1,4 +1,4 @@
-import { OWN_TEXT, responseAttrs, responseLines, TEACHER_EDITS, TEACHER_FILLS } from "@silabos/shared/lib/responseKinds"
+import { cleanTeacherOptions, OWN_TEXT, responseAttrs, responseLines, TEACHER_EDITS, TEACHER_FILLS, TEACHER_LOCKED, TEACHER_OPTIONS, teacherChoiceOf, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { isPhpArray, phpEquals, type PhpRecord } from "./phpValues"
 
@@ -22,6 +22,23 @@ export function markTeacherEdits(document: PhpRecord): PhpRecord {
   return { ...document, attrs: { ...attrs, [TEACHER_EDITS]: true } }
 }
 
+export function teacherLocked(value: unknown): boolean {
+  return rootAttr(value, TEACHER_LOCKED) === true
+}
+
+export function teacherOptions(value: unknown): TeacherOptions | null {
+  const options = teacherChoiceOf(isPhpArray(value) ? (value as never) : null).options
+  return options === null ? null : cleanTeacherOptions(options)
+}
+
+export function markTeacherLocked(document: PhpRecord): PhpRecord {
+  return { ...document, attrs: { [TEACHER_LOCKED]: true } }
+}
+
+export function markTeacherChoice(document: PhpRecord, options: TeacherOptions | null): PhpRecord {
+  return { ...document, attrs: { [TEACHER_EDITS]: true, ...(options === null || options.options.length === 0 ? {} : { [TEACHER_OPTIONS]: options }) } }
+}
+
 export function teacherFills(value: unknown): boolean {
   return rootAttr(value, TEACHER_FILLS) === true
 }
@@ -42,7 +59,7 @@ export function markOwnText(document: PhpRecord): PhpRecord {
   return { ...document, attrs: { [OWN_TEXT]: true } }
 }
 
-const OWN_RULES = ["maxLength", "showIf", "required"]
+const OWN_RULES = ["showIf", "required"]
 
 function nodesIn(node: unknown): PhpRecord[] {
   const content = isPhpArray(node) ? (node as PhpRecord).content : null
@@ -118,6 +135,13 @@ function withoutEmptyParts(node: PhpRecord): PhpRecord {
   return { type: node.type, ...(node.type === "doc" || node.attrs === undefined ? {} : { attrs: node.attrs }), content: kept.map(withoutEmptyParts) }
 }
 
+export function withoutSpaces(value: unknown): unknown {
+  if (!isPhpArray(value) || (value as PhpRecord).type !== "doc" || !hasNode(value, "response")) return value
+  const attrs = (value as PhpRecord).attrs
+  const plain = responsesAsText(spaceAsText(value) as PhpRecord)
+  return attrs === undefined ? plain : { ...plain, attrs }
+}
+
 export function addsNothing(template: unknown, value: unknown): boolean {
   return phpEquals(withoutEmptyParts(template as PhpRecord), withoutEmptyParts(value as PhpRecord))
 }
@@ -128,11 +152,12 @@ function teacherHeld(template: unknown, value: unknown): unknown {
   const plain = hasNode(document, "response") ? responsesAsText(spaceAsText(document) as PhpRecord) : document
   if (!teacherEdits(template)) return plain
   if (hasOwnText(document)) return document
-  if (teacherDefault(document) || written(plain) === "" || addsNothing(template, plain)) return template
+  const copied = teacherDefault(document) || ((teacherEdits(document) || teacherLocked(document)) && !teacherDefault(template))
+  if (copied || written(plain) === "" || addsNothing(template, plain)) return template
   return markOwnText(plain)
 }
 
 export function writtenValue(template: unknown, value: unknown): unknown {
-  if (teacherDefault(template)) return teacherHeld(template, value)
+  if (teacherDefault(template) || teacherEdits(template)) return teacherHeld(template, value)
   return openShape(template) === template ? value : spaceAsText(value)
 }

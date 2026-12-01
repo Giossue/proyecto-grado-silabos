@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
-import { fieldPending, profileTemplates, profileValues } from "./subjectProfileFields"
+import { profileTemplates, profileValues } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
 import { fieldResponseNormalize } from "./templateRehearsal"
 import { careerResponse, fieldCarried, fieldFits, followTemplate, normalizeFieldDocument, responseTemplate, type TemplateDefinition } from "./templateRuntime"
@@ -45,12 +45,11 @@ const contextFor = (stored: PhpRecord | null) => ({
 })
 
 describe("«El docente llena esta tabla»", () => {
-  it("guarda la marca, la conserva al leer y deja de estar «Sin definir»", async () => {
+  it("guarda la marca antigua y la conserva al leer", async () => {
     const saved = save(list, filling(list))
     expect(teacherFills(saved)).toBe(true)
     expect(teacherFills(read(list, saved))).toBe(true)
     expect(teacherFills((await profileValues(contextFor(saved), "m")).get("f"))).toBe(true)
-    expect(fieldPending(list, saved, definition)).toBe(false)
   })
 
   it("conserva la marca aunque lo guardado traiga además «aceptada la plantilla»", async () => {
@@ -58,10 +57,10 @@ describe("«El docente llena esta tabla»", () => {
     expect(teacherFills((await profileValues(contextFor(stored), "m")).get("f"))).toBe(true)
   })
 
-  it("sin la marca, la tabla vacía también se asigna al docente por defecto", () => {
-    expect(fieldPending(list, null, definition)).toBe(false)
+  it("sin la marca, la tabla vacía también la llena el docente", async () => {
+    expect(teacherEditable(field, await profileTemplates(contextFor(null), "m"))).toBe(true)
     const saved = save(list, grid(row("", ""), row("", "")))
-    expect(fieldPending(list, saved, definition)).toBe(false)
+    expect(teacherEditable(field, await profileTemplates(contextFor(saved), "m"))).toBe(true)
     expect(rowsOf(saved)).toHaveLength(2)
   })
 
@@ -70,9 +69,10 @@ describe("«El docente llena esta tabla»", () => {
     const template = templates.f ?? list
     expect(teacherEditable(field, templates)).toBe(true)
     expect(teacherFills(templates.f)).toBe(false)
-    const written = fieldResponseNormalize(template, grid(row("Lectura", "2"), row("Foro", "1"), row("Taller", "3")), definition)
+    expect(teacherEdits(templates.f)).toBe(true)
+    const written = fieldResponseNormalize(template, grid(row("Lectura", "2"), row("Foro", "1"), row("Taller", "3")), definition, "value", list)
     expect(rowsOf(written)).toHaveLength(4)
-    expect(rowsOf(fieldResponseNormalize(template, grid(row("Lectura", "2")), definition))).toHaveLength(2)
+    expect(rowsOf(fieldResponseNormalize(template, grid(row("Lectura", "2")), definition, "value", list))).toHaveLength(2)
   })
 
   it("la marca se descarta si Coordinación escribió en la tabla o no quedan celdas vacías", () => {
@@ -91,9 +91,9 @@ describe("«El docente llena esta tabla»", () => {
     const own = clean(grid(row("Lectura", "2"), row("Foro", "1")))
     const templates = await profileTemplates(contextFor(save(list, filling(list))), "m")
     const template = templates.f ?? list
-    expect(fieldFits(template, own, definition)).toBe(true)
-    expect(rowsOf(fieldCarried(filling(list), own, definition))).toHaveLength(3)
-    expect(rowsOf(fieldCarried(filling(list), own, definition))[2]).toEqual(["Foro", "1"])
+    expect(rowsOf(fieldCarried(template, own, definition, list))).toHaveLength(3)
+    expect(rowsOf(fieldCarried(template, own, definition, list))[2]).toEqual(["Foro", "1"])
+    expect(hasOwnText(fieldCarried(template, own, definition, list))).toBe(true)
   })
 
   it("al cambiar la plantilla de Administración la marca se mantiene solo si la tabla sigue sin escribir", () => {
@@ -105,12 +105,12 @@ describe("«El docente llena esta tabla»", () => {
 })
 
 describe("filas de una tabla que admite filas", () => {
-  it("Coordinación agrega filas y, al escribir, la tabla queda fija para el docente", async () => {
+  it("Coordinación agrega filas y el docente las puede seguir cambiando", async () => {
     const saved = save(list, grid(row("Lectura", "2"), row("Foro", "1")))
     expect(rowsOf(saved)).toHaveLength(3)
     const templates = await profileTemplates(contextFor(saved), "m")
-    expect(teacherEditable(field, templates)).toBe(false)
-    expect(() => fieldResponseNormalize(templates.f, grid(row("Lectura", "2"), row("Foro", "1"), row("Otro", "")), definition)).toThrow()
+    expect(teacherEditable(field, templates)).toBe(true)
+    expect(rowsOf(fieldResponseNormalize(templates.f, grid(row("Lectura", "2"), row("Foro", "1"), row("Otro", "")), definition, "value", list))).toHaveLength(4)
   })
 
   it("Coordinación agrega y quita filas también cuando editó el texto del campo", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
 import { NEW_PARALLELS_INCOMPLETE, newParallelsSchema, supportDocumentFormSchema } from "./academic"
 import { signingFormSchema } from "./signature"
-import { CONDITION_OPTIONS_REQUIRED, RESPONSE_OPTIONS_REQUIRED, assistantMessageSchema, conditionChoiceSchema, fieldLimitFormSchema, responseToolSchema, tableDesignSchema, tableDesignerSchema } from "./template"
+import { CONDITION_OPTIONS_REQUIRED, RESPONSE_OPTIONS_REQUIRED, assistantMessageSchema, conditionChoiceSchema, responseToolSchema, tableDesignSchema, tableDesignerSchema } from "./template"
 
 const UUID = "01a1c5ba-2222-7000-8000-999999999999"
 
@@ -35,12 +35,6 @@ describe("client form schemas", () => {
     expect(NEW_PARALLELS_INCOMPLETE).toBe("Elija la jornada y el docente de los nuevos paralelos")
   })
 
-  it("accept a whole field limit inside the allowed range", async () => {
-    const schema = fieldLimitFormSchema("Fuera de rango")
-    expect(await schemaErrors(schema, { limit: " 500 " })).toEqual({})
-    for (const limit of ["", "0", "50001", "12.5", "abc"]) expect(await schemaErrors(schema, { limit })).toEqual({ limit: ["Fuera de rango"] })
-  })
-
   it("need at least one option once a condition source is chosen", async () => {
     expect(await schemaErrors(conditionChoiceSchema, { source: "", options: [] })).toEqual({})
     expect(await schemaErrors(conditionChoiceSchema, { source: "campo", options: [] })).toEqual({ options: [CONDITION_OPTIONS_REQUIRED] })
@@ -49,12 +43,12 @@ describe("client form schemas", () => {
 })
 
 describe("response tool schema", () => {
-  const values = { kind: "texto", options: [], required: true, help: "", maxLength: "", minChoices: "", maxChoices: "", display: "lista", condition: { source: "", options: [] } }
+  const values = { kind: "texto", options: [], required: true, help: "", minChoices: "", maxChoices: "", display: "lista", condition: { source: "", options: [] } }
   const two = [{ const: "o1", title: "Aula" }, { const: "o2", title: "Campo" }]
 
-  it("checks the character limit and how many choices to pick against the options", async () => {
+  it("checks how many choices to pick against the options", async () => {
     const free = responseToolSchema({ fixed: false, conditional: false, current: null })
-    expect(await schemaErrors(free, { ...values, maxLength: "5000" })).toEqual({ settings: ["El límite de caracteres va de 1 a 3000."] })
+    expect(await schemaErrors(free, values)).toEqual({})
     expect(await schemaErrors(free, { ...values, kind: "varias", minChoices: "1" })).toEqual({ settings: ["Escriba las opciones antes de fijar cuántas elegir."] })
     expect(await schemaErrors(free, { ...values, kind: "varias", options: two, minChoices: "3" })).toEqual({ settings: ["Cuántas elegir va de 1 a 2, el número de opciones."] })
     expect(await schemaErrors(free, { ...values, kind: "varias", options: two, minChoices: "2", maxChoices: "1" })).toEqual({ settings: ["El mínimo para elegir no puede superar el máximo."] })
@@ -77,7 +71,7 @@ describe("response tool schema", () => {
 
   it("turns the written settings into numbers", () => {
     const parsed = responseToolSchema({ fixed: false, conditional: false, current: null }).parse({ ...values, kind: "varias", options: two, help: "Ayuda", minChoices: " 1 ", maxChoices: "" })
-    expect(parsed.settings).toEqual({ required: true, help: "Ayuda", maxLength: undefined, minChoices: 1, maxChoices: undefined, display: "lista" })
+    expect(parsed.settings).toEqual({ required: true, help: "Ayuda", minChoices: 1, maxChoices: undefined, display: "lista" })
   })
 })
 

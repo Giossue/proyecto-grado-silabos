@@ -614,7 +614,7 @@ export default function TeacherSyllabusDetailPage() {
         titleBadge={syllabus ? <SyllabusStateBadge state={syllabus.state} /> : undefined}
         tools={
           <>
-            {syllabus && syllabus.state !== "aprobado" ? <SupportDocumentsButton /> : null}
+            {showEditor ? <SupportDocumentsButton /> : null}
             {syllabus && showEditor ? (
               <Button
                 type="button"

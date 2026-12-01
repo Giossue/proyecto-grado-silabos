@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto"
 import { defineBlock, given } from "../configuration/blockDefinition"
 import { documentFromHtml, documentLines } from "../configuration/documentHtml"
-import { formatLimit } from "../configuration/fieldLimit"
 import { isPhpArray, isRecord, list, mbStrlen, phpEquals, phpIdentical, phpShape, phpString, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
 import { buildTable, designWithKeys, drawnLayout, guardTable, readTable } from "../configuration/repeatableTable"
 import { conditionProblems, contentForField, exportedBlock, RESPONSIBLES, responsibleOf, toRuntime } from "../configuration/templateDraft"
@@ -12,11 +11,7 @@ import { withBlocks } from "../configuration/templateDefinition"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import {
   defineCondition,
-  FIELD_LIMIT_MAX,
-  FIELD_LIMIT_MIN,
   fieldConditions,
-  fieldLimits,
-  limitAllowed,
   normalizeFieldDocument,
   plainText,
   RESPONSE_NODE,
@@ -31,7 +26,6 @@ export type AssistantField = {
   quien_llena: string
   content: PhpRecord
   show_if?: PhpRecord
-  max_length?: number
 }
 
 export type AssistantSection = { key: string; title: string; orientation: string; fields: AssistantField[] }
@@ -55,9 +49,6 @@ export const START = "(inicio)"
 export const END = "(final)"
 export const RESPONSIBLE_LABELS: Record<string, string> = { carrera: "Carrera", institucional: "Institucional" }
 
-const FIELD_LIMIT_INVALID = "El límite de caracteres debe ser un número entero entre 1 y 50 000."
-const FIELD_LIMIT_ONLY_CAREER = "Un campo «Nadie (texto fijo)» no puede tener límite de caracteres."
-
 type Located = { section: AssistantSection; field: AssistantField }
 
 function flatten(error: TemplateValidationError): string[] {
@@ -66,7 +57,6 @@ function flatten(error: TemplateValidationError): string[] {
 
 function sectionsOf(template: SyllabusTemplate, definition: TemplateDefinition): AssistantSection[] {
   const conditions = fieldConditions(definition)
-  const limits = fieldLimits(definition)
   return template.sections.map((section) => ({
     key: section.key,
     title: section.title,
@@ -78,7 +68,6 @@ function sectionsOf(template: SyllabusTemplate, definition: TemplateDefinition):
         quien_llena: field.responsible,
         content: field.content as PhpRecord,
         ...(conditions[field.key] !== undefined ? { show_if: conditions[field.key] } : {}),
-        ...(limits[field.key] !== undefined && limitAllowed(field.responsible) ? { max_length: limits[field.key] } : {}),
       })),
     ),
   }))
@@ -255,7 +244,6 @@ export class AssistantDraft {
         quien_llena: field.quien_llena,
         resumen: this.summary(field.content),
         ...(field.show_if !== undefined ? { mostrar_solo_si: field.show_if } : {}),
-        ...(field.max_length !== undefined ? { limite_caracteres: field.max_length } : {}),
       })),
     }))
   }
@@ -270,24 +258,7 @@ export class AssistantDraft {
       seccion: this.sections[sectionIndex].key,
       contenido_html: documentLines(field.content).join("\n"),
       ...(field.show_if !== undefined ? { mostrar_solo_si: field.show_if } : {}),
-      ...(field.max_length !== undefined ? { limite_caracteres: field.max_length } : {}),
     }
-  }
-
-  limitField(key: string, limit: number): string {
-    const [sectionIndex, fieldIndex] = this.locateField(key)
-    if (limit === 0) {
-      this.changeField(sectionIndex, fieldIndex, (field) => {
-        const { max_length: _removed, ...rest } = field
-        void _removed
-        return rest
-      })
-      return key
-    }
-    if (!limitAllowed(this.sections[sectionIndex].fields[fieldIndex].quien_llena)) throw new TemplateDraftError(FIELD_LIMIT_ONLY_CAREER)
-    if (limit < FIELD_LIMIT_MIN || limit > FIELD_LIMIT_MAX) throw new TemplateDraftError(FIELD_LIMIT_INVALID)
-    this.changeField(sectionIndex, fieldIndex, (field) => ({ ...field, max_length: limit }))
-    return key
   }
 
   showFieldIf(key: string, response: string, options: string[]): string {
@@ -464,7 +435,7 @@ export class AssistantDraft {
     const [sectionIndex, fieldIndex] = this.locateField(key)
     const value = this.responsible(responsible)
     this.allowResponses(value, this.sections[sectionIndex].fields[fieldIndex].content)
-    this.changeField(sectionIndex, fieldIndex, (field) => keepingLimit({ ...field, quien_llena: value }))
+    this.changeField(sectionIndex, fieldIndex, (field) => ({ ...field, quien_llena: value }))
     return key
   }
 
@@ -536,7 +507,7 @@ export class AssistantDraft {
     const preset = list(this.definition().presets).find((item) => isPhpArray(item) && phpEquals(record(item).key, presetKey))
     if (preset === undefined) throw new TemplateDraftError(`No existe el contenido listo «${presetKey}». Use listar_presets para ver los disponibles.`)
     const found = record(preset)
-    this.changeField(sectionIndex, fieldIndex, (field) => keepingLimit({ ...field, quien_llena: phpString(found.quien_llena), content: found.content as PhpRecord }))
+    this.changeField(sectionIndex, fieldIndex, (field) => ({ ...field, quien_llena: phpString(found.quien_llena), content: found.content as PhpRecord }))
     return key
   }
 
@@ -581,13 +552,6 @@ export class AssistantDraft {
           showIf !== undefined
             ? `«${name}» se mostrará solo si la respuesta «${phpString(showIf.response)}» tiene: ${list(showIf.options).map(phpString).join(", ")}.`
             : `«${name}» se mostrará siempre.`,
-        )
-      }
-      if ((before.field.max_length ?? null) !== (item.field.max_length ?? null)) {
-        changes.push(
-          item.field.max_length !== undefined
-            ? `«${name}» admitirá hasta ${formatLimit(item.field.max_length)} caracteres del docente.`
-            : `«${name}» ya no tendrá límite de caracteres.`,
         )
       }
       if (before.section.key !== item.section.key) changes.push(`«${name}» pasa a la sección «${item.section.title}».`)
@@ -765,13 +729,6 @@ export class AssistantDraft {
     for (let number = 2; used.includes(key); number++) key = `${start}_${number}`
     return key
   }
-}
-
-function keepingLimit(field: AssistantField): AssistantField {
-  if (limitAllowed(field.quien_llena)) return field
-  const { max_length: _removed, ...rest } = field
-  void _removed
-  return rest
 }
 
 function withoutContent(field: AssistantField): PhpRecord {

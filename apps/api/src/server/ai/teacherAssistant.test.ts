@@ -9,7 +9,7 @@ import { userTag, STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./templateAssi
 import { runTeacherAssistant, teacherHistory, TEACHER_NOT_ALLOWED, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER, SIMULATED_TEXT } from "./teacherGateway"
 import { teacherSystemPrompt } from "./teacherPrompt"
-import { answerSpace, coordinationWrites, docOf, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
+import { answerSpace, docOf, fieldByKey, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
 import { call, calls, resetCallSequence, scriptedGateway, testConfig, type ScriptedGateway } from "./testing"
 
 let world: TeacherWorld
@@ -94,7 +94,6 @@ describe("reading fields", () => {
         seccion: expect.any(String),
         nombre: "Objetivo general",
         contenido: "Comprender el funcionamiento de las redes.",
-        limite_de_caracteres: null,
         destinos: [{ destino: "objetivo_general", tipo: "campo completo", maximo_caracteres: null }],
       },
     ])
@@ -111,15 +110,15 @@ describe("reading fields", () => {
     expect(outcome.sentFields).toEqual([])
   })
 
-  it("shows the current text of each space of a field with fixed text", async () => {
-    coordinationWrites(world, "descripcion", docOf(line("Fijo."), para(words("Enfoque: "), answerSpace({ maxLength: 40 }))))
+  it("shows the current text of each space of a field with fixed text and only the internal cap of a space", async () => {
+    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(words("Enfoque: "), answerSpace({ maxLength: 40 })))
     script([read("descripcion"), answer("Leído.")])
 
     await run()
 
     expect((resultOf(1).campos as PhpRecord[])[0]).toMatchObject({
       contenido: "Fijo.\nEnfoque: [destino descripcion#1: vacío]",
-      destinos: [{ destino: "descripcion#1", tipo: "espacio", texto_actual: "", maximo_caracteres: 40 }],
+      destinos: [{ destino: "descripcion#1", tipo: "espacio", texto_actual: "", maximo_caracteres: 3000 }],
     })
   })
 })
@@ -179,13 +178,24 @@ describe("proposals", () => {
   })
 
   it("are refused when the save rules of the field refuse them, with the reason", async () => {
-    world.template.definition.field_limits = { descripcion: 10 }
-    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion", "Una descripción demasiado larga")]), answer("Corta.", [proposal("descripcion", "Redes")])])
+    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(words("Enfoque: "), answerSpace()))
+    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion#1", "a".repeat(3001))]), answer("Corta.", [proposal("descripcion#1", "Redes")])])
 
     const outcome = await run()
 
-    expect(resultOf(2)).toEqual({ error: "Propuesta 1: Este campo admite hasta 10 caracteres." })
+    expect(resultOf(2)).toEqual({ error: "Propuesta 1: Escriba una respuesta de hasta 3000 caracteres." })
     expect(outcome.proposals.map((item) => item.text)).toEqual(["Redes"])
+  })
+
+  it("are accepted over a character limit saved before for the field", async () => {
+    world.template.definition.field_limits = { descripcion: 10 }
+    world.template.definition.teacher_fields = [...((world.template.definition.teacher_fields as string[] | undefined) ?? []), "descripcion"]
+    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion", "Una descripción demasiado larga")])])
+
+    const outcome = await run()
+
+    expect(JSON.stringify(resultOf(1))).not.toContain("limite_de_caracteres")
+    expect(outcome.proposals.map((item) => item.text)).toEqual(["Una descripción demasiado larga"])
   })
 
   it.each([
@@ -372,13 +382,9 @@ describe("the simulated driver of the teacher assistant", () => {
     expect(await simulate()).toEqual(outcome)
   })
 
-  it("fits its text in the space and answers without proposals when nothing fits or nothing is readable", async () => {
-    coordinationWrites(world, "descripcion", docOf(line("Fijo."), para(answerSpace({ maxLength: 12 }))))
-    expect((await simulate()).proposals.map((item) => item.text)).toEqual([SIMULATED_TEXT.slice(0, 12).trimEnd()])
-
-    world = teacherWorld(["descripcion"])
-    world.template.definition.field_limits = { descripcion: 3 }
-    expect(await simulate()).toMatchObject({ status: "completado", proposals: [], message: SIMULATED_ANSWER })
+  it("writes its whole text in a space whatever limit it once had and answers without proposals when nothing is readable", async () => {
+    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(answerSpace({ maxLength: 12 })))
+    expect((await simulate()).proposals.map((item) => item.text)).toEqual([SIMULATED_TEXT])
 
     world = teacherWorld()
     expect(await simulate()).toMatchObject({ status: "completado", proposals: [], steps: 1 })
