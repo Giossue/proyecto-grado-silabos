@@ -10,6 +10,7 @@ import { allowedAiKeysOn } from "./readPermissionStore"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn, OfferedProposal, ProposalTarget } from "./teacherAssistant"
 import type { SyllabusReading } from "./teacherContext"
+import { curriculumOn } from "./teacherCurriculum"
 
 export type TeacherMessageState = "pendiente" | "en_ejecucion" | "completado" | "fallido"
 export type TeacherProposalState = "pendiente" | "aceptada" | "descartada" | "reemplazada"
@@ -124,6 +125,7 @@ function readingOn(db: Db): SyllabusReading {
       const [row] = await db.$queryRaw<{ context: string | null }[]>`select datos_academicos_silabo::text as context from silabos where silabo_id = ${syllabusId}::uuid`
       return phpJsonDecode(row?.context ?? null)
     },
+    curriculum: (syllabusId) => curriculumOn(db, syllabusId),
     allowedKeys: (templateId) => allowedAiKeysOn(db, templateId),
   }
 }

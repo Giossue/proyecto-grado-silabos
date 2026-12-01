@@ -23,6 +23,7 @@ import type { TemplateStore } from "../shared/templateStore"
 import { draftDocument } from "../syllabus/draftField"
 import { buildIdentification } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
+import { subjectLabel, type Curriculum } from "./teacherCurriculum"
 
 export const SYSTEM_DATA = "[dato del sistema]"
 export const OMITTED = "[contenido omitido]"
@@ -41,6 +42,11 @@ const LEFT = { textAlign: "left" }
 
 export type SubjectData = {
   asignatura: string
+  codigo: string
+  ciclo: string
+  carrera: string
+  malla: string
+  prerrequisitos: string[]
   horas_docencia: string
   horas_practicas: string
   horas_autonomas: string
@@ -55,12 +61,14 @@ export type SnapshotSource = {
   values: Map<string, unknown>
   allowedKeys: ReadonlySet<string>
   academicContext: unknown
+  curriculum: Curriculum | null
 }
 
 export type SyllabusReading = {
   templates: TemplateStore
   values(syllabusId: string): Promise<Map<string, unknown>>
   academicContext(syllabusId: string): Promise<unknown>
+  curriculum(syllabusId: string): Promise<Curriculum | null>
   allowedKeys(templateId: string): Promise<Set<string>>
 }
 
@@ -83,11 +91,29 @@ export function sendable(text: string, definition: TemplateDefinition): string {
   return holdsDisabilityData(text, definition) ? OMITTED : text
 }
 
-function subjectData(context: unknown, definition: TemplateDefinition): SubjectData {
+const contextText = (context: unknown, ...path: string[]): string => {
+  let value: unknown = context
+  for (const key of path) value = typeof value === "object" && value !== null ? (value as PhpRecord)[key] : undefined
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
+}
+
+function subjectData(context: unknown, curriculum: Curriculum | null, definition: TemplateDefinition): SubjectData {
   const found = buildIdentification(context, [], [], [])
   const safe = (value: string) => sendable(value, definition)
+  const code = contextText(context, "subject", "code")
+  const live = curriculum?.subjects.find((subject) => subject.code === code)
+  const stored = (() => {
+    const given = typeof context === "object" && context !== null ? (context as PhpRecord).subject : undefined
+    const codes = typeof given === "object" && given !== null ? (given as PhpRecord).prerequisites : undefined
+    return Array.isArray(codes) ? codes.filter((item): item is string => typeof item === "string") : []
+  })()
   return {
     asignatura: safe(found.subject),
+    codigo: safe(code),
+    ciclo: safe(contextText(context, "subject", "cycle")),
+    carrera: safe(contextText(context, "career", "name")),
+    malla: safe(curriculum?.name ?? contextText(context, "curriculum", "name")),
+    prerrequisitos: (live?.prerequisites ?? stored).map((item) => safe(subjectLabel(curriculum, item))),
     horas_docencia: safe(found.hours_ac),
     horas_practicas: safe(found.hours_pae),
     horas_autonomas: safe(found.hours_aa),
@@ -210,7 +236,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
       targets,
     })
   }
-  return { ...source, subject: subjectData(source.academicContext, definition), fields }
+  return { ...source, subject: subjectData(source.academicContext, source.curriculum, definition), fields }
 }
 
 export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: { id: string; subjectId: string }): Promise<AssistantSnapshot | null> {
@@ -222,6 +248,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     values: await reading.values(syllabus.id),
     allowedKeys: await reading.allowedKeys(template.id),
     academicContext: await reading.academicContext(syllabus.id),
+    curriculum: await reading.curriculum(syllabus.id),
   })
 }
 

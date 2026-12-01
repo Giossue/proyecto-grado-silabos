@@ -124,7 +124,7 @@ describe("the job that answers the teacher", () => {
 
     expect(gateway.requests).toHaveLength(2)
     for (const request of gateway.requests) expect(request.userTag).toBe(userTag(TEACHER, "clave-de-prueba", "doc"))
-    for (const forbidden of [TEACHER_NAME, TEACHER_EMAIL, COORDINATOR_NAME, LIBRARIAN_NAME, TEACHER, SYLLABUS_ID, CAREER_ID, "Ana Pérez", "PROTEGID", "SW-701", "Ciencias Administrativas", "Firma del docente"]) {
+    for (const forbidden of [TEACHER_NAME, TEACHER_EMAIL, COORDINATOR_NAME, LIBRARIAN_NAME, TEACHER, SYLLABUS_ID, CAREER_ID, "Ana Pérez", "PROTEGID", "Ciencias Administrativas", "Firma del docente"]) {
       expect(sent(), forbidden).not.toContain(forbidden)
     }
     for (const variable of SYSTEM_VARIABLES) expect(sent(), variable).not.toContain(variable)

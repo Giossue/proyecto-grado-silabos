@@ -4,6 +4,7 @@ import { profileTemplates } from "../configuration/subjectProfileFields"
 import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import type { StoredValue } from "../shared/templateStore"
 import { assistantSnapshot, type AssistantSnapshot } from "./teacherContext"
+import type { Curriculum } from "./teacherCurriculum"
 import { officialTemplate } from "./testing"
 
 export const SUBJECT_ID = "a1000000-0000-4000-8000-000000000001"
@@ -37,6 +38,30 @@ export const academicContext = {
   teacher: { name: TEACHER_NAME, email: TEACHER_EMAIL },
 }
 
+const course = (code: string, name: string, cycle: number, prerequisites: string[] = []) => ({
+  id: `s-${code}`,
+  code,
+  name,
+  cycle,
+  credits: "3",
+  hoursAc: "48",
+  hoursPae: "32",
+  hoursAa: "64",
+  unit: "Unidad profesional",
+  prerequisites,
+})
+
+export const curriculum: Curriculum = {
+  name: "Malla SW-8",
+  cycles: 8,
+  subjects: [
+    course("SW-601", "Sistemas operativos", 6),
+    course("SW-602", "Inteligencia artificial", 6),
+    course("SW-701", "Redes de computadoras", 7, ["SW-601"]),
+    course("SW-801", "Seguridad informática", 8, ["SW-701"]),
+  ],
+}
+
 export const para = (...content: unknown[]): PhpRecord => ({ type: "paragraph", ...(content.length === 0 ? {} : { content }) })
 export const words = (value: string): PhpRecord => ({ type: "text", text: value })
 export const line = (value: string): PhpRecord => (value === "" ? para() : para(words(value)))
@@ -50,10 +75,11 @@ export type TeacherWorld = {
   values: Map<string, unknown>
   allowed: Set<string>
   context: unknown
+  curriculum: Curriculum | null
 }
 
 export function teacherWorld(allowed: string[] = []): TeacherWorld {
-  return { template: officialTemplate(), subjectValues: [], values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext) }
+  return { template: officialTemplate(), subjectValues: [], values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext), curriculum: structuredClone(curriculum) }
 }
 
 export function fieldByKey(template: SyllabusTemplate, key: string): TemplateField {
@@ -77,5 +103,5 @@ export function templatesOf(world: TeacherWorld): Promise<Record<string, PhpReco
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
-  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context })
+  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum })
 }
