@@ -5,7 +5,6 @@ export type TextSegment = { kind: 'text'; nodes: DocumentNode[] };
 export type TableSegment = { kind: 'table'; node: DocumentNode; order: number };
 export type FieldSegment = TextSegment | TableSegment;
 
-export const LEVEL_FIELD = 'contribucion_perfil';
 export const MAX_TABLE_ROWS = 100;
 
 export const hasTopTables = (document: DocumentNode | null | undefined): boolean => (document?.content ?? []).some((node) => node.type === 'table');
@@ -92,58 +91,4 @@ export const columnNames = (table: DocumentNode): string[] => {
         });
     });
     return Array.from(names, (name) => name ?? '');
-};
-
-export type LevelColumns = { columns: number[]; labels: string[] };
-
-const LEVELS = [/^alta\b/iu, /^media\b/iu, /^baja\b/iu];
-
-export const levelColumns = (fieldKey: string | null | undefined, table: DocumentNode): LevelColumns | null => {
-    if (fieldKey !== LEVEL_FIELD) return null;
-    const rows = table.content ?? [];
-    const headers = headerRowCount(table);
-    const starts = cellColumns(table);
-    for (let rowIndex = 0; rowIndex + 1 < headers; rowIndex++) {
-        const group = (rows[rowIndex]!.content ?? []).findIndex((cell) => span(cell, 'colspan') === 3);
-        if (group < 0) continue;
-        const first = starts[rowIndex]![group]!;
-        const columns = [first, first + 1, first + 2];
-        const below = columns.map((column) => (rows[rowIndex + 1]!.content ?? []).find((cell, index) => starts[rowIndex + 1]![index] === column && span(cell, 'colspan') === 1));
-        const labels = below.map((cell) => (cell ? nodeText(cell).trim() : ''));
-        if (labels.every((label, index) => LEVELS[index]!.test(label))) return { columns, labels };
-    }
-    return null;
-};
-
-export type RowLevel = { kind: 'none' } | { kind: 'chosen'; index: number } | { kind: 'many' } | { kind: 'text' };
-
-const CHOSEN = /^\s*[xX✓]\s*$/u;
-
-export const levelCells = (table: DocumentNode, rowIndex: number, level: LevelColumns): number[] | null => {
-    const row = table.content?.[rowIndex];
-    const starts = cellColumns(table)[rowIndex] ?? [];
-    const found = level.columns.map((column) => starts.findIndex((start, index) => start === column && row?.content?.[index]?.type === 'tableCell' && span(row.content[index]!, 'colspan') === 1 && span(row.content[index]!, 'rowspan') === 1));
-    return found.every((index) => index >= 0) ? found : null;
-};
-
-export const rowLevel = (table: DocumentNode, rowIndex: number, level: LevelColumns): RowLevel => {
-    const cells = levelCells(table, rowIndex, level);
-    if (cells === null) return { kind: 'text' };
-    const texts = cells.map((index) => cellText(table.content![rowIndex]!.content![index]!));
-    if (texts.some((text) => text === null || (text.trim() !== '' && !CHOSEN.test(text)))) return { kind: 'text' };
-    const chosen = texts.flatMap((text, index) => (CHOSEN.test(text!) ? [index] : []));
-    if (chosen.length === 0) return { kind: 'none' };
-    return chosen.length === 1 ? { kind: 'chosen', index: chosen[0]! } : { kind: 'many' };
-};
-
-export const withRowLevel = (table: DocumentNode, rowIndex: number, level: LevelColumns, choice: number | null): DocumentNode => {
-    const row = table.content![rowIndex]!;
-    const cells = levelCells(table, rowIndex, level) ?? [];
-    return {
-        ...row,
-        content: (row.content ?? []).map((cell, index) => {
-            const position = cells.indexOf(index);
-            return position < 0 ? cell : withCellText(cell, position === choice ? 'X' : '');
-        }),
-    };
 };

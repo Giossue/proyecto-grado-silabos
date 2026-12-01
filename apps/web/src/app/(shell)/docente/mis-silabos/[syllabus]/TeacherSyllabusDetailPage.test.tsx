@@ -712,6 +712,25 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("«Enviar» sale al final del formulario y solo en la última sección, no arriba", async () => {
+    const draft = syllabus("borrador")
+    draft.sections.push({ ...structuredClone(draft.sections[0]!), id: "section-2", title: "Segunda", fields: [field("field-2")] })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    const page = mountPage()
+    await flush()
+
+    const navigationBar = () => page.container.querySelector('nav[aria-label="Secciones anterior y siguiente"]')!
+    expect(buttonNamed(page, "Enviar")).toBeUndefined()
+    expect(navigationBar().textContent).toContain("Siguiente")
+
+    await click(buttonNamed(page, "Siguiente")!)
+    const submit = buttonNamed(page, "Enviar")!
+    expect(navigationBar().contains(submit)).toBe(true)
+    expect(navigationBar().textContent).not.toContain("Siguiente")
+    expect(page.container.querySelector("header")?.contains(submit) ?? false).toBe(false)
+    page.unmount()
+  })
+
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
     draft.sections.push({

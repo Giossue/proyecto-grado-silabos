@@ -154,7 +154,7 @@ export async function formatTemplateOf(original: Request, bound: SyllabusTemplat
       const template = await lockedTemplate(tx, bound.id)
       const readable = await tx.aiReadableKeys(template.id)
       await retireStructure(tx, template.id)
-      await buildStructure(tx, deps, template.id, officialSections(), template.definition ?? officialDefinition())
+      await buildStructure(tx, deps, template.id, officialSections(), officialDefinition())
       await tx.saveDefinition(template.id, officialDefinition())
       await tx.allowAiReading(template.id, [...readable])
     })

@@ -596,6 +596,31 @@ export default function TeacherSyllabusDetailPage() {
     }
   }, [queryClient, syllabusId])
 
+  const submitButton = syllabus && canEdit ? (
+              <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
+                {submitHint ? (
+                  <>
+                    <IconTooltip label={submitHint}>
+                      <span className="inline-flex" tabIndex={0} aria-describedby="submit-hint">
+                        <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
+                            {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
+                            {submitLabel}
+                  </Button>
+                      </span>
+                    </IconTooltip>
+                    <span id="submit-hint" className="sr-only">
+                      {submitHint}
+                    </span>
+                  </>
+                ) : (
+                  <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
+                    {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
+                    {submitLabel}
+                  </Button>
+                )}
+              </span>
+  ) : null
+
   return (
     <>
       <PageFrame
@@ -661,30 +686,6 @@ export default function TeacherSyllabusDetailPage() {
                 Copiar desde paralelo {source.parallel}
               </Button>
             ))}
-            {syllabus && canEdit ? (
-              <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
-                {submitHint ? (
-                  <>
-                    <IconTooltip label={submitHint}>
-                      <span className="inline-flex" tabIndex={0} aria-describedby="submit-hint">
-                        <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                            {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
-                            {submitLabel}
-                  </Button>
-                      </span>
-                    </IconTooltip>
-                    <span id="submit-hint" className="sr-only">
-                      {submitHint}
-                    </span>
-                  </>
-                ) : (
-                  <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                    {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
-                    {submitLabel}
-                  </Button>
-                )}
-              </span>
-            ) : null}
           </>
         }
       >
@@ -730,10 +731,14 @@ export default function TeacherSyllabusDetailPage() {
                       onValueChange={updateValue}
                       active={activeSectionId}
                       onActiveChange={setChosenSectionId}
+                      finish={submitButton}
                     />
                   </PauseBlockZone>
                 ) : (
-                  <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
+                  <>
+                    <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
+                    {submitButton ? <div className="flex justify-end">{submitButton}</div> : null}
+                  </>
                 )}
               </div>
             ) : null}

@@ -23,18 +23,20 @@ describe("Formulario del docente", () => {
     expect(title.textContent).toBe("Formación y experiencia académica-investigativa")
     expect(title).toHaveClass("uppercase")
     expect(container.querySelector("section.teacher-form")).toHaveClass("[&_[data-slot=field-label]]:uppercase")
+    const sectionTitle = container.querySelector("section.teacher-form h2")!
+    expect(sectionTitle.textContent).toBe("Identificación")
+    expect(sectionTitle).toHaveClass("uppercase")
   })
 
-  it("en correquisitos avisa que se escriba «Ninguno» si la asignatura no tiene", async () => {
-    const { container } = render(<SyllabusTeacherForm sections={sections("correquisitos_asignatura", "Correquisitos")} />)
+  it("en correquisitos no hay aviso fijo: el docente ve escrito el texto que trae la plantilla", async () => {
+    const ninguno: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Ninguno" }] }] }
+    const fields = sections("correquisitos_asignatura", "Correquisitos")
+    fields[0]!.fields[0] = { ...fields[0]!.fields[0]!, template: ninguno, value: ninguno, teacher_edits: true }
+    const { container } = render(<SyllabusTeacherForm sections={fields} />)
     await flush()
-    expect(container.querySelector('[data-field-key="correquisitos_asignatura"]')!.textContent).toContain(NOTICE)
-  })
-
-  it("los demás campos no muestran ese aviso", async () => {
-    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
-    await flush()
-    expect(container.textContent).not.toContain(NOTICE)
+    const field = container.querySelector('[data-field-key="correquisitos_asignatura"]')!
+    expect(field.textContent).not.toContain(NOTICE)
+    expect(field.querySelector(".free-text-editor__content")!.textContent).toBe("Ninguno")
   })
 
   it("revisa la ortografía en español en el editor y en las casillas de texto", async () => {

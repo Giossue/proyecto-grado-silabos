@@ -2,24 +2,45 @@ import { fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { fillBulkField, getBulkFields } from "@/api/ficha-bulk"
 import { BulkFieldDialog } from "@/components/domain/academic/BulkFieldDialog"
+import { setTemplateRuntime } from "@/lib/blocks/runtime"
+import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+import definition from "@silabos/shared/test/fixtures/template-definition.json"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/ficha-bulk", () => ({ getBulkFields: vi.fn(), fillBulkField: vi.fn() }))
 vi.mock("@/components/ui/select", async () => (await import("@/components/domain/academic/curriculum/curriculumTestUtils")).selectStub)
 
-const cell = (type: string, text: string, attrs: Record<string, unknown> = {}): DocumentNode => ({ type, attrs: { colspan: 1, rowspan: 1, ...attrs }, content: [{ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) }] })
-const level: DocumentNode = {
-  type: "doc",
-  content: [{ type: "table", content: [
-    { type: "tableRow", content: [cell("tableHeader", "Resultados de la asignatura", { rowspan: 2 }), cell("tableHeader", "Nivel de contribución", { colspan: 3 }), cell("tableHeader", "Aporte al perfil", { rowspan: 2 })] },
-    { type: "tableRow", content: [cell("tableHeader", "ALTA (A)"), cell("tableHeader", "MEDIA (M)"), cell("tableHeader", "BAJA (B)")] },
-    { type: "tableRow", content: ["", "", "", "", ""].map((text) => cell("tableCell", text)) },
-  ] }],
-}
+const text = (title: string) => ({ type: "string", title, maxLength: 1000, multiline: true })
+const contribution = {
+  label: "Relación con el perfil de egreso",
+  props: {},
+  value: {
+    filas: {
+      type: "array",
+      title: "resultado",
+      minItems: 1,
+      maxItems: 100,
+      initial: 1,
+      items: {
+        type: "object",
+        properties: {
+          resultado: text("Resultados de aprendizaje de la asignatura"),
+          nivel: { type: "string", title: "Nivel de contribución", oneOf: [{ const: "alta", title: "ALTA (A)" }, { const: "media", title: "MEDIA (M)" }, { const: "baja", title: "BAJA (B)" }] },
+          perfil: text("Resultados de aprendizaje que aportan al perfil de egreso de la carrera"),
+        },
+      },
+    },
+  },
+  rules: [],
+  layout: [],
+} as unknown as BlockDefinition
+const level: DocumentNode = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "contribucion_perfil", props: {}, value: { filas: [{ resultado: "", nivel: null, perfil: "" }] } } }] }
 
-describe("«Llenar un campo» con una tabla de la plantilla", () => {
-  it("la llena como formulario fuera del editor, con el nivel elegido por fila en el punto 9", async () => {
+describe("«Llenar un campo» con una tabla repetible de la plantilla", () => {
+  it("llena el punto 9 como formulario fuera del editor, con el nivel elegido por fila", async () => {
+    const official = definition as unknown as TemplateDefinitionPayload
+    setTemplateRuntime({ ...official, blocks: { ...official.blocks, contribucion_perfil: contribution } }, {})
     vi.mocked(getBulkFields).mockResolvedValue({
       fields: [{ id: "f9", key: "contribucion_perfil", label: "Perfil de egreso", section: "Perfil", quien_llena: "carrera", content: level, template: level, filled_subjects: [] }],
       lock_reason: null,
@@ -28,16 +49,18 @@ describe("«Llenar un campo» con una tabla de la plantilla", () => {
     renderWithProviders(<BulkFieldDialog open onOpenChange={vi.fn()} subjects={[{ id: "s1", name: "Álgebra", code: "SW-2" }]} onApplied={vi.fn()} />)
     await flush()
     fireEvent.click(document.body.querySelector('[data-value="f9"]')!)
-    await vi.waitFor(() => expect(screen.getByRole("radiogroup", { name: "Fila 1" })).toBeTruthy())
+    const group = { name: "Nivel de contribución, resultado 1" }
+    await vi.waitFor(() => expect(screen.getByRole("radiogroup", group)).toBeTruthy())
     await flush()
 
     expect(document.body.querySelector(".free-text-editor")).toBeNull()
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Fila 1" })).getByRole("radio", { name: "MEDIA (M)" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Resultados de aprendizaje de la asignatura, resultado 1" }), { target: { value: "Analiza datos" } })
+    fireEvent.click(within(screen.getByRole("radiogroup", group)).getByRole("radio", { name: "MEDIA (M)" }))
     await flush()
     fireEvent.click(document.body.querySelector('button[type="submit"]')!)
     await flush()
 
     const sent = JSON.stringify(vi.mocked(fillBulkField).mock.calls.at(-1))
-    expect(sent).toContain('"text":"X"')
+    expect(sent).toContain('"filas":[{"resultado":"Analiza datos","nivel":"media","perfil":""}]')
   })
 })

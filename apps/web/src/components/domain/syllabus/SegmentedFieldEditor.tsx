@@ -18,12 +18,11 @@ type SegmentedFieldEditorProps = {
   value: DocumentNode
   disabled?: boolean
   options?: TeacherOptions | null
-  fieldKey?: string | null
   rowTemplates?: Array<DocumentNode | null>
   onValueChange?: (value: DocumentNode) => void
 }
 
-export function SegmentedFieldEditor({ id, label, value, disabled = false, options = null, fieldKey = null, rowTemplates = [], onValueChange }: SegmentedFieldEditorProps) {
+export function SegmentedFieldEditor({ id, label, value, disabled = false, options = null, rowTemplates = [], onValueChange }: SegmentedFieldEditorProps) {
   const segments = useMemo(() => fieldSegments(value), [value])
   const texts = useMemo(() => segments.map((segment): DocumentNode | null => (segment.kind === "text" ? { type: "doc", content: segment.nodes } : null)), [segments])
   const [written, setWritten] = useState<ReadonlySet<number>>(() => new Set())
@@ -44,7 +43,6 @@ export function SegmentedFieldEditor({ id, label, value, disabled = false, optio
             label={label}
             table={segment.node}
             newRow={rowTemplates[segment.order] ?? null}
-            fieldKey={fieldKey}
             disabled={disabled}
             onChange={(node) => change(index, { ...segment, node })}
           />

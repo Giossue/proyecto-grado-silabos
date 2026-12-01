@@ -287,7 +287,7 @@ describe("S7: la plantilla oficial", () => {
     expect(nobody).toEqual(["indicadores_evaluacion", "componentes_evaluacion", "verificacion_bibliografia", "firmas"])
   })
 
-  it("el docente recibe el punto 9 con tabla que admite filas y el punto 10 como texto editable", () => {
+  it("el docente recibe el punto 9 como tabla repetible de la plantilla y el punto 10 como texto editable", () => {
     const official = officialDefinition()
     const received = (key: string) => {
       const source = fields.find((item) => item.key === key)!
@@ -295,14 +295,16 @@ describe("S7: la plantilla oficial", () => {
       const section = { id: "s", key: "s", title: "S", orientation: "portrait", position: 1, blocks: [{ id: key, key, title: "", position: 1, fields: [target] }] }
       return (syllabusSectionPayload(section, () => source.content, {}, official).fields as PhpRecord[])[0]
     }
-    expect(received("contribucion_perfil")).toMatchObject({ teacher_edits: true, row_tables: [true] })
+    expect(received("contribucion_perfil")).toMatchObject({ teacher_editable: true, value: { content: [{ type: "documentBlock", attrs: { kind: "contribucion_perfil" } }] } })
+    expect(received("contribucion_perfil")).not.toHaveProperty("teacher_edits")
     expect(received("conducta_etica")).toMatchObject({ teacher_edits: true, teacher_editable: true })
     expect(received("unidades")).not.toHaveProperty("teacher_edits")
   })
 
   it("el punto 9 empieza con cuatro filas vacías", () => {
     const nine = fields.find((field) => field.key === "contribucion_perfil")!
-    expect(rowsOf(nine.content).slice(2)).toEqual(Array.from({ length: 4 }, () => ["", "", "", "", ""]))
+    const [block] = normalizeFieldDocument(nine.content, officialDefinition()).content as PhpRecord[]
+    expect((block.attrs as PhpRecord).value).toEqual({ filas: Array.from({ length: 4 }, () => ({ resultado: "", nivel: null, perfil: "" })) })
   })
 })
 

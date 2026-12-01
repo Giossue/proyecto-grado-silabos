@@ -4,7 +4,7 @@ import type { Db } from "../../prisma/db"
 import { profileFields } from "../configuration/subjectProfileFields"
 import { fakeTemplateStore, goldenTemplate, withFormation } from "../configuration/testing"
 import { definitionHash } from "../ficha/definitionHash"
-import { CAMPUS_FIELD, carryTeacherFields, COREQUISITES_FIELD, FORMATION_FIELD, formationDocument, documentText, joinedDocuments, teacherFieldKeys } from "./teacherFields"
+import { CAMPUS_FIELD, carryTeacherFields, COREQUISITES_FIELD, FORMATION_FIELD, formationDocument, documentText, joinedDocuments, teacherFieldKeys, teacherFieldText } from "./teacherFields"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
 const EMPTY = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }] }
@@ -128,5 +128,28 @@ describe("carry over of the teacher fields", () => {
     const { db, queries } = recordingDb((query) => (text(query).startsWith("select docentes_vigentes_silabo.usuario_id") ? [{ id: "t1" }] : []))
     await carryTeacherFields(db, SYLLABUS, withFormation(), () => "new-id")
     expect(queries.map(text).some((sql) => sql.startsWith("update") || sql.startsWith("insert"))).toBe(false)
+  })
+})
+
+describe("the identification card shows the teacher field as the teacher sees it", () => {
+  const NINGUNO = paragraphs("Ninguno")
+  const cardDb = (stored: unknown | undefined, template: unknown) =>
+    recordingDb((query) => {
+      const sql = text(query)
+      if (sql.startsWith("select valores_campo.valor_campo::text as value")) return stored === undefined ? [] : [{ value: JSON.stringify(stored) }]
+      if (sql.startsWith("select definiciones_campo.contenido_definicion_campo::text as content")) return [{ content: JSON.stringify(template) }]
+      return []
+    })
+
+  it("shows the «Ninguno» of the template while the teacher has not written their own corequisites", async () => {
+    expect(await teacherFieldText(cardDb(undefined, NINGUNO).db, SYLLABUS, COREQUISITES_FIELD)).toBe("Ninguno")
+    expect(await teacherFieldText(cardDb({ ...EMPTY, attrs: { teacherDefault: true } }, NINGUNO).db, SYLLABUS, COREQUISITES_FIELD)).toBe("Ninguno")
+    expect(await teacherFieldText(cardDb(EMPTY, NINGUNO).db, SYLLABUS, COREQUISITES_FIELD)).toBe("Ninguno")
+  })
+
+  it("shows what the teacher wrote, and an empty template still gives no text", async () => {
+    expect(await teacherFieldText(cardDb(paragraphs("MAT-201"), NINGUNO).db, SYLLABUS, COREQUISITES_FIELD)).toBe("MAT-201")
+    expect(await teacherFieldText(cardDb(undefined, EMPTY).db, SYLLABUS, FORMATION_FIELD)).toBeNull()
+    expect(await teacherFieldText(cardDb(EMPTY, EMPTY).db, SYLLABUS, FORMATION_FIELD)).toBe("")
   })
 })

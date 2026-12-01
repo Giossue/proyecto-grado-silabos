@@ -620,6 +620,11 @@
         resize: none;
     }
 
+    :is(td, th) textarea {
+        overflow-wrap: anywhere;
+        min-width: 0;
+    }
+
     button,
     summary,
     label[for],

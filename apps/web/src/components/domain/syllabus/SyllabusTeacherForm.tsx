@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
@@ -14,11 +14,8 @@ import { focusCellControl } from "@/lib/cellFocus"
 import { responseDocument } from "@/lib/fieldResponses"
 import { syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
-import { COREQUISITES_FIELD } from "@silabos/shared/lib/teacherFormation"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
-
-const COREQUISITES_NOTICE = "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
 
 type Section = SyllabusDetail["sections"][number]
 
@@ -29,6 +26,7 @@ export type SyllabusTeacherFormProps = {
   onValueChange?: (field: SyllabusField, value: DocumentNode) => void
   active?: string
   onActiveChange?: (id: string) => void
+  finish?: ReactNode
 }
 
 const NO_ERRORS = (): string[] => []
@@ -43,6 +41,7 @@ export function SyllabusTeacherForm({
   onValueChange,
   active,
   onActiveChange,
+  finish,
 }: SyllabusTeacherFormProps) {
   const [localActive, setLocalActive] = useState("")
   const activeSectionId = active ?? localActive
@@ -94,7 +93,7 @@ export function SyllabusTeacherForm({
           className="teacher-form flex scroll-mt-6 [&_[data-slot=field-label]]:uppercase flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
         >
           <header className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">{section.title}</h2>
+            <h2 className="text-lg font-semibold uppercase">{section.title}</h2>
             {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
           </header>
           <FieldGroup>
@@ -119,13 +118,11 @@ export function SyllabusTeacherForm({
                           <FieldLabel htmlFor={`input-${field.id}`} required className="sr-only">
                             {fieldTitle(field, section)}
                           </FieldLabel>
-                          {field.key === COREQUISITES_FIELD ? <p className="text-sm text-muted-foreground">{COREQUISITES_NOTICE}</p> : null}
                           <FieldResponseEditor
                             required
                             rewrite={field.teacher_edits}
                             options={field.teacher_options}
                             rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
-                            fieldKey={field.key}
                             template={field.template}
                             label={fieldTitle(field, section)}
                             value={field.value}
@@ -153,7 +150,7 @@ export function SyllabusTeacherForm({
           </FieldGroup>
         </section>
       ))}
-      {previousSection || nextSection ? (
+      {previousSection || nextSection || finish ? (
         <nav className="-mt-4 flex items-center justify-between gap-2" aria-label="Secciones anterior y siguiente">
           {previousSection ? (
             <Button type="button" variant="outline" onClick={() => goToSection(previousSection.id)}>
@@ -168,7 +165,7 @@ export function SyllabusTeacherForm({
               Siguiente
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
-          ) : null}
+          ) : (finish ?? null)}
         </nav>
       ) : null}
     </>
