@@ -173,7 +173,7 @@ describe("template assistant tables in the short form", () => {
     const result = await use(tools, "escribir_tabla", { clave: "unidades", tabla: JSON.stringify({ ...units, titulo: "Unidades" }) })
 
     expect(shown.data.se_puede_cambiar).toBe(false)
-    expect(units.reglas).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden"])
+    expect(units.reglas).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden"])
     expect(result.failed).toBe(true)
     expect(String(result.data.error)).toContain("La tabla «Distribución y planificación de las unidades» no se puede cambiar desde el editor.")
     expect(draft.payload().block_changes).toBeUndefined()

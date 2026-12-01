@@ -746,10 +746,8 @@
                 }
             },
             "reglas": [
-                "semanas_maximas",
                 "unidades_sin_nombre",
                 "unidades_sin_semanas",
-                "semanas_unidades_incompletas",
                 "horas_unidades_no_coinciden"
             ],
             "diseño": [
@@ -804,17 +802,7 @@
                                             "filas_combinadas": 3
                                         },
                                         {
-                                            "contenido": [
-                                                {
-                                                    "texto": "Semanas ("
-                                                },
-                                                {
-                                                    "variable": "semanas_periodo"
-                                                },
-                                                {
-                                                    "texto": ")"
-                                                }
-                                            ],
+                                            "texto": "Semanas",
                                             "estilo": "encabezado_azul_claro",
                                             "filas_combinadas": 3
                                         },

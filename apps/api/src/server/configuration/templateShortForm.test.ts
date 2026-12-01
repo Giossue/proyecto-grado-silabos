@@ -8,6 +8,7 @@ import { buildTable, designWithKeys } from "./repeatableTable"
 import { defineTemplate } from "./templateDefinition"
 import { DraftRequest, exportedBlock, fieldDocument, prepareDraft, toRuntime } from "./templateDraft"
 import { templateInSpanish } from "./templateSpanish"
+import { RULE_CATALOG } from "./templateShortForm"
 import type { SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { expandBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
@@ -136,7 +137,7 @@ describe("template JSON blocks in short form", () => {
     const blocks = blocksOf(exported())
     const units = blocks.unidades
 
-    expect(units.reglas).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden"])
+    expect(units.reglas).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden"])
     expect(blocks.bibliografia.reglas).toEqual(["libros_sin_titulo"])
     const list = (units.campos as PhpRecord).unidades as PhpRecord
     expect(list).toMatchObject({ tipo: "lista", titulo: "unidad", minimo: 1, maximo: 8, inicial: 4, mensaje_error: "La planificación admite de 1 a 8 unidades." })
@@ -191,14 +192,13 @@ describe("template JSON blocks in short form", () => {
   it("keeps a rule that differs from the catalog as a full object", () => {
     const official = officialDefinition()
     const units = official.blocks.unidades as PhpRecord
-    const rules = structuredClone(units.rules) as PhpRecord[]
-    rules[0] = { ...rules[0], message: "Hay más semanas que en el período." }
+    const rules = [{ ...RULE_CATALOG.semanas_maximas, message: "Hay más semanas que en el período." }, ...(structuredClone(units.rules) as PhpRecord[])]
     const definition: TemplateDefinition = { ...official, blocks: { ...official.blocks, unidades: { ...units, rules } } }
 
     const reglas = blocksOf(exported(definition)).unidades.reglas as unknown[]
 
     expect(reglas[0]).toEqual({ codigo: "semanas_maximas", al: "guardar", mensaje: "Hay más semanas que en el período.", comprobaciones: [{ contar: "unidades.*.semanas", maximo: { variable: "semanas_periodo" } }] })
-    expect(reglas.slice(1)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden"])
+    expect(reglas.slice(1)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden"])
     expect(imported(exported(definition), definition).blocks).toEqual(definition.blocks)
   })
 
@@ -266,7 +266,7 @@ describe("template JSON in Spanish", () => {
 
     expect(legacyUnitsText(short)).toMatch(/"campos":\{"units":/)
     expect(legacyUnitsText(full)).toMatch(/"value":\{"units":/)
-    expect(legacyUnitsText(full)).toMatch(/"count":"units\.\*\.semanas"/)
+    expect(legacyUnitsText(full)).toMatch(/"filled":"units\.\*\.semanas"/)
     expect(imported(short)).toEqual(definition)
     expect(imported(full)).toEqual(definition)
     const nodes = legacyUnits({ ...htmlExport(definition), tablas: asJson(definition.blocks) })

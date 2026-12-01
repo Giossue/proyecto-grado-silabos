@@ -2191,19 +2191,6 @@
       },
       "rules": [
         {
-          "code": "semanas_maximas",
-          "on": "save",
-          "message": "Las unidades suman más semanas que el período.",
-          "checks": [
-            {
-              "count": "unidades.*.semanas",
-              "max": {
-                "variable": "semanas_periodo"
-              }
-            }
-          ]
-        },
-        {
           "code": "unidades_sin_nombre",
           "on": "submit",
           "message": "Escriba el nombre y el resultado de aprendizaje de cada unidad: {detail}.",
@@ -2239,20 +2226,6 @@
             }
           ],
           "hint": "Cada unidad necesita al menos una semana para poder enviar"
-        },
-        {
-          "code": "semanas_unidades_incompletas",
-          "on": "submit",
-          "message": "Las unidades deben repartir las {expected} semanas del período: tienen {actual}.",
-          "checks": [
-            {
-              "count": "unidades.*.semanas",
-              "equals": {
-                "variable": "semanas_periodo"
-              },
-              "label": "Semanas"
-            }
-          ]
         },
         {
           "code": "horas_unidades_no_coinciden",
@@ -2588,40 +2561,7 @@
                           "content": [
                             {
                               "type": "text",
-                              "text": "Semanas (",
-                              "marks": [
-                                {
-                                  "type": "bold"
-                                },
-                                {
-                                  "type": "textStyle",
-                                  "attrs": {
-                                    "color": "#365F91"
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "variable",
-                              "attrs": {
-                                "id": "semanas_periodo",
-                                "label": "semanas_periodo"
-                              },
-                              "marks": [
-                                {
-                                  "type": "bold"
-                                },
-                                {
-                                  "type": "textStyle",
-                                  "attrs": {
-                                    "color": "#365F91"
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "text": ")",
+                              "text": "Semanas",
                               "marks": [
                                 {
                                   "type": "bold"
