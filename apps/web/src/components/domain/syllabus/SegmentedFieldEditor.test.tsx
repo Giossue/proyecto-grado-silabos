@@ -154,11 +154,10 @@ describe("el nivel de contribución del punto 9", () => {
     expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "", "X", "P1"])
   })
 
-  it("se puede quitar el nivel elegido", async () => {
-    const { last } = await mountTeacher(levelDoc(body("Analiza datos", "", "X", "", "P1")))
-    fireEvent.click(screen.getByRole("button", { name: "Quitar nivel de Analiza datos" }))
-    await flush()
-    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "", "", "P1"])
+  it("no ofrece quitar el nivel elegido: siempre queda uno", async () => {
+    await mountTeacher(levelDoc(body("Analiza datos", "", "X", "", "P1")))
+    expect(radio("Analiza datos", "MEDIA (M)").getAttribute("aria-checked")).toBe("true")
+    expect(screen.queryByRole("button", { name: /Quitar nivel/u })).toBeNull()
   })
 
   it("una fila sin texto en la primera celda se nombra por su número", async () => {
