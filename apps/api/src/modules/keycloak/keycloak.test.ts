@@ -263,12 +263,18 @@ describe("Keycloak login", () => {
     expect(current.world.db.user.filter((entry) => entry.email === "nueva@ueb.edu.ec")).toHaveLength(1)
   })
 
-  it("does not register a new account without a verified email claim", async () => {
+  it.each([
+    ["without a verification claim", {}],
+    ["marked as unverified, as the UEB realm sends it", { email_verified: false }],
+  ])("registers a new account whose email comes %s", async (_case, verification) => {
     current = await harness(ENABLED)
-    grantsIdentity({ email: "nueva@ueb.edu.ec" })
+    grantsIdentity({ email: "nueva@ueb.edu.ec", name: "Nueva Docente", ...verification })
     const response = await loginThroughKeycloak(current.app)
-    expect(response.headers.location).toBe(`${ORIGIN}/ingresar?error=keycloak_correo_no_verificado`)
-    expect(current.world.db.user.some((entry) => entry.email === "nueva@ueb.edu.ec")).toBe(false)
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    const user = current.world.db.user.find((entry) => entry.email === "nueva@ueb.edu.ec")
+    expect(user).toMatchObject({ name: "Nueva Docente", active: true })
+    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
   })
 
   it.each([
@@ -287,12 +293,14 @@ describe("Keycloak login", () => {
     expect(current.world.db.user).toHaveLength(users)
   })
 
-  it("does not accept an explicitly unverified email", async () => {
+  it("signs in an existing user whose email is marked as unverified", async () => {
     current = await harness(ENABLED)
     grantsIdentity({ email: EMAIL, email_verified: false })
+    const users = current.world.db.user.length
     const response = await loginThroughKeycloak(current.app)
-    expect(response.headers.location).toBe(`${ORIGIN}/ingresar?error=keycloak_correo_no_verificado`)
-    expect(current.world.db.session).toHaveLength(0)
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([USER])
+    expect(current.world.db.user).toHaveLength(users)
   })
 
   it("rejects a callback without the transient cookie or with a failed exchange", async () => {
