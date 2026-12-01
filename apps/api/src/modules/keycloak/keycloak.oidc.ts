@@ -3,7 +3,7 @@ import type { EnabledKeycloakSettings } from "./keycloak.config"
 
 export type KeycloakFlow = { verifier: string; state: string; nonce: string }
 
-export type KeycloakIdentity = { email: string | null; emailPresent: boolean; emailVerified: boolean; name: string | null; idToken: string | null }
+export type KeycloakIdentity = { email: string | null; name: string | null; idToken: string | null }
 
 export interface KeycloakOidc {
   authorization(): Promise<{ url: URL; flow: KeycloakFlow }>
@@ -13,8 +13,9 @@ export interface KeycloakOidc {
 
 export const SCOPE = "openid email profile"
 
+// The UEB realm sends email_verified: false for real institutional accounts, so the email is trusted as the realm gives it.
 const emailOf = (claims: Record<string, unknown> | undefined): string | null => {
-  if (!claims || claims.email_verified === false) return null
+  if (!claims) return null
   return typeof claims.email === "string" && claims.email.trim() !== "" ? claims.email : null
 }
 
@@ -63,7 +64,7 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
         }
       }
       const name = typeof source?.name === "string" ? source.name.trim().replace(/\s+/g, " ").slice(0, 255) : ""
-      return { email, emailPresent: typeof source?.email === "string" && source.email.trim() !== "", emailVerified: source?.email_verified === true, name: name || null, idToken: tokens.id_token ?? null }
+      return { email, name: name || null, idToken: tokens.id_token ?? null }
     },
     async endSession(idToken) {
       return client.buildEndSessionUrl(await configuration(), {
