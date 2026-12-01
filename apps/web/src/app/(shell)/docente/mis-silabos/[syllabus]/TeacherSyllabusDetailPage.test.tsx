@@ -84,7 +84,7 @@ const field = (id: string, quien_llena: StoredResponsible = "docente", overrides
   required: true, teacher_editable: quien_llena === "docente" || quien_llena === "carrera", value: doc("Texto enviado"), ...overrides,
 })
 
-const syllabus = (state: "borrador" | "en_revision" | "correccion_solicitada" | "aprobado", quien_llena: StoredResponsible = "docente"): SyllabusDetail => ({
+const syllabus = (state: "sin_iniciar" | "borrador" | "en_revision" | "correccion_solicitada" | "aprobado", quien_llena: StoredResponsible = "docente"): SyllabusDetail => ({
   id: "syllabus-1",
   subject: "Inteligencia Artificial",
   code: "SW-01",
@@ -872,8 +872,8 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("ofrece «Documentos de apoyo» mientras el sílabo no está aprobado y lo quita al aprobarse", async () => {
-    for (const [state, offered] of [["borrador", true], ["en_revision", true], ["correccion_solicitada", true], ["aprobado", false]] as const) {
+  it("ofrece «Documentos de apoyo» solo mientras el docente llena el sílabo", async () => {
+    for (const [state, offered] of [["sin_iniciar", true], ["borrador", true], ["correccion_solicitada", true], ["en_revision", false], ["aprobado", false]] as const) {
       vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus(state) })
       const page = mountPage()
       await flush()

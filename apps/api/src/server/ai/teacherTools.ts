@@ -33,7 +33,6 @@ function fieldView(readable: ReadableField): PhpRecord {
     seccion: readable.sectionTitle,
     nombre: readable.label,
     contenido: tooLong(readable) ? cut(readable.text, FIELD_CHARACTERS) + CUT : readable.text,
-    limite_de_caracteres: readable.limit,
     destinos: offeredTargets(readable).map((target) => ({
       destino: target.name,
       tipo: target.kind === "campo" ? "campo completo" : "espacio",

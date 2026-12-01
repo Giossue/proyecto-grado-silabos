@@ -11,16 +11,14 @@ describe('nextParallelCode', () => {
     });
 
     it('sin letras libres no propone ninguna', () => {
-        expect(nextParallelCode(used(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'))).toBe('');
+        expect(nextParallelCode(used(...'ABCD'))).toBe('');
     });
 });
 
 describe('parallelCodeChoices', () => {
-    it('ofrece de la A a la Z sin las letras usadas, sin importar mayúsculas ni espacios', () => {
-        const choices = parallelCodeChoices(used('a', ' B ', 'C1'));
-        expect(choices[0]).toBe('C');
-        expect(choices).toHaveLength(24);
-        expect(choices.at(-1)).toBe('Z');
+    it('ofrece de la A a la D sin las letras usadas, sin importar mayúsculas ni espacios', () => {
+        expect(parallelCodeChoices(used('a', ' B ', 'C1'))).toEqual(['C', 'D']);
+        expect(parallelCodeChoices([])).toEqual(['A', 'B', 'C', 'D']);
     });
 
     it('el código actual que no está entre las letras libres encabeza la lista tal como está escrito', () => {

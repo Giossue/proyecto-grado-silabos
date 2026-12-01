@@ -27,7 +27,7 @@ describe("DeadlineBanner", () => {
   it("dice para qué son los días y hasta cuándo, sin barra ni botones", () => {
     const element = banner({})
 
-    expect(element.textContent).toBe("Quedan 2 días para enviar sus sílabos a revisiónHasta el 28 de septiembre de 2026")
+    expect(element.textContent).toBe("Quedan 2 días para enviar sus sílabos a revisiónPlazo máximo: 28 de septiembre de 2026")
     expect(element.querySelector('[role="progressbar"], button, a')).toBeNull()
   })
 
@@ -42,8 +42,8 @@ describe("DeadlineBanner", () => {
   })
 
   it.each([
-    ["coordinador", "Quedan 2 días para recibir y revisar los sílabos de su carreraHasta el 28 de septiembre de 2026"],
-    ["bibliotecario", "Quedan 2 días para revisar y firmar los sílabosHasta el 28 de septiembre de 2026"],
+    ["coordinador", "Quedan 2 días para recibir y revisar los sílabos de su carreraPlazo máximo: 28 de septiembre de 2026"],
+    ["bibliotecario", "Quedan 2 días para revisar y firmar los sílabosPlazo máximo: 28 de septiembre de 2026"],
   ] as const)("dice a %s qué le toca hacer antes del plazo", (audience, notice) => {
     expect(banner({}, audience).textContent).toBe(notice)
   })

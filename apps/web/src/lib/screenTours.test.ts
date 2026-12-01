@@ -26,9 +26,11 @@ describe('screenTours', () => {
     expect([...new Set(wanted)].filter((name) => !new RegExp(`(data-tour|tour)["']?[=:] ?["'{]*["']?${name}["']`).test(sources))).toEqual([]);
   });
 
-  it('en el proyecto de una materia se explica cómo decidir qué responde el docente', () => {
+  it('en el proyecto de una materia se explica «El docente puede editar» y las opciones, sin la tuerca', () => {
     for (const screen of ['/coordinacion/proyecto-carrera/:malla/:subject', '/admin/carreras/:career/proyecto-carrera/:malla/:subject']) {
-      expect(stepOf(screen, '[aria-label="Configurar campo"]')?.description, screen).toContain('«Elegir varias»');
+      expect(stepOf(screen, '[data-tour="career-teacher-choice"]')?.description, screen).toContain('«El docente puede editar»');
+      expect(stepOf(screen, '[data-tour="career-teacher-choice"]')?.description, screen).toContain('opciones');
+      expect(stepOf(screen, '[aria-label="Configurar campo"]'), screen).toBeUndefined();
       expect(screenTours[screen]?.at(-1)?.title, screen).toBe('Guardar información');
     }
   });

@@ -248,14 +248,105 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.body.querySelector("#library-comment-form")).not.toBeNull()
   })
 
-  it("no devuelve sin motivos", async () => {
+  it("no devuelve sin motivos y lo dice al enviar", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     await mountPage()
 
     await openReturn()
-    expect(document.querySelector<HTMLButtonElement>('#library-comment-form button[type="submit"]')!.disabled).toBe(true)
+    expect(document.querySelector<HTMLButtonElement>('#library-comment-form button[type="submit"]')!.disabled).toBe(false)
     await submitReturn()
 
+    expect(document.body.textContent).toContain("Elija al menos un libro o un motivo")
+    expect(commentLibraryReview).not.toHaveBeenCalled()
+  })
+
+  const withBooks = (): Partial<LibraryReviewDetail> => {
+    const block = (...titulos: string[]) => ({
+      type: "doc",
+      content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: [], value: { libros: titulos.map((titulo) => ({ autor: "Autor de prueba", titulo })) } } }],
+    })
+    return {
+      sections: [{
+        key: "bibliografia",
+        title: "Bibliografía",
+        fields: [
+          { key: "bibliografia", label: "Básica", quien_llena: "docente", value: block("Álgebra lineal", "Cálculo") },
+          { key: "bibliografia_complementaria", label: "Complementaria", quien_llena: "docente", value: block("Ejercicios") },
+        ],
+      }] as unknown as LibraryReviewDetail["sections"],
+      comment_reasons: [
+        { code: "isbn_incorrecto", label: "El ISBN es incorrecto" },
+        { code: "otro", label: "Otro motivo" },
+      ],
+    }
+  }
+  const click = async (id: string): Promise<void> => {
+    fireEvent.click(document.getElementById(id)!)
+    await flush()
+  }
+
+  it("lista cada libro de Básica y Complementaria y devuelve el libro marcado con sus motivos", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail(withBooks()) })
+    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Comentario enviado al docente" })
+    await mountPage()
+    await openReturn()
+
+    const form = document.querySelector("#library-comment-form")!
+    expect(form.textContent).toContain("Básica")
+    expect(form.textContent).toContain("1. Álgebra lineal")
+    expect(form.textContent).toContain("2. Cálculo")
+    expect(form.textContent).toContain("Complementaria")
+    expect(form.textContent).toContain("1. Ejercicios")
+    expect(document.getElementById("library-book-bibliografia-1-isbn_incorrecto")).toBeNull()
+    expect(document.getElementById("library-reason-isbn_incorrecto")).toBeNull()
+    expect(document.getElementById("library-reason-otro")).toBeNull()
+    expect(form.textContent).not.toContain("Otro problema")
+
+    await click("library-book-bibliografia-1")
+    await click("library-book-bibliografia-1-isbn_incorrecto")
+    await click("library-book-bibliografia-1-otro")
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#library-book-bibliografia-1-other")!, { target: { value: "Falta la editorial" } })
+    await flush()
+    await submitReturn()
+
+    expect(commentLibraryReview).toHaveBeenCalledWith("revision-2", {
+      reasons: [],
+      books: [{ field: "bibliografia", index: 1, reasons: ["isbn_incorrecto", "otro"], other: "Falta la editorial" }],
+    })
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+  })
+
+  it("con libros en la bibliografía pide marcar al menos uno", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail(withBooks()) })
+    await mountPage()
+    await openReturn()
+    await submitReturn()
+
+    expect(document.body.textContent).toContain("Elija al menos un libro")
+    expect(document.body.textContent).not.toContain("o un motivo")
+    expect(commentLibraryReview).not.toHaveBeenCalled()
+  })
+
+  it("un libro sin título se reconoce por su autor, año y editorial", async () => {
+    const review = detail(withBooks())
+    const book = (review.sections[0]!.fields[0] as unknown as { value: { content: { attrs: { value: { libros: Record<string, string>[] } } }[] } }).value.content[0]!.attrs.value.libros
+    book[0] = { autor: "Young, Barbara", titulo: "", anio: "1996", editorial: "Elsevier" }
+    vi.mocked(getLibraryReview).mockResolvedValue({ review })
+    await mountPage()
+    await openReturn()
+
+    expect(document.querySelector('label[for="library-book-bibliografia-0"]')!.textContent).toBe("1. Sin título · Young, Barbara · 1996 · Elsevier")
+  })
+
+  it("pide al menos un motivo para el libro marcado", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail(withBooks()) })
+    await mountPage()
+    await openReturn()
+
+    await click("library-book-bibliografia_complementaria-0")
+    await submitReturn()
+
+    expect(document.body.textContent).toContain("Elija al menos un motivo para este libro")
     expect(commentLibraryReview).not.toHaveBeenCalled()
   })
 

@@ -7,7 +7,6 @@ import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { aborted, apiJson } from "../http/responses"
-import { fieldLimitCount, fieldLimitExceeded } from "../configuration/fieldLimit"
 import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpValues"
 import { clearHidden, shownResponses, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { profileTemplates } from "../configuration/subjectProfileFields"
@@ -19,10 +18,8 @@ import {
   fieldDocumentIsEmpty,
   blank,
   fieldConditions,
-  fieldLimits,
   foundResponses,
   isDocument,
-  limitAllowed,
   listTable,
   pendingResponses,
   RESPONSE_NODE,
@@ -127,7 +124,6 @@ function fieldIssues(
   original: unknown,
   stored: unknown,
   answers: Answers,
-  limit: number | null,
   variables: Record<string, string>,
   definition: TemplateDefinition,
 ): ValidationIssue[] {
@@ -155,8 +151,6 @@ function fieldIssues(
       issue("estructura_respuesta_modificada", "El formato de este campo cambió. Complete las respuestas en la estructura vigente.")
     }
   }
-  const written = limit === null ? 0 : fieldLimitCount(original, stored, answers, definition)
-  if (limit !== null && written > limit) issue("campo_supera_limite", fieldLimitExceeded(name, limit, written))
   return [...issues, ...blockIssues(field, stored, variables, definition)]
 }
 
@@ -170,14 +164,12 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const variables = resolveVariables(definition, { identification: identificationOf(await tx.identification(locked.id)) })
   const templates = await profileTemplates({ template, definition, store: tx.templateStore }, locked.subjectId)
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
-  const limits = fieldLimits(definition)
   const issues: ValidationIssue[] = []
   for (const field of await tx.documentFields(locked.id)) {
     if (!teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, templates) || conditions.hidden.has(field.id)) continue
-    const limit = limitAllowed(field.responsible) && !teacherEdits(templates[field.id]) ? (limits[field.key] ?? null) : null
     const source = templates[field.id] ?? field.content
     const held = writtenValue(source, values.get(field.id) ?? null)
-    issues.push(...fieldIssues(field, openShape(source), held, conditions.answers, limit, variables, definition))
+    issues.push(...fieldIssues(field, openShape(source), held, conditions.answers, variables, definition))
   }
   return { version: locked.version, issues }
 }

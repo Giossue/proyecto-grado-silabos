@@ -158,6 +158,8 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
         value={text}
         disabled={disabled}
         maxLength={schema.maxLength}
+        spellCheck
+        lang="es"
         aria-label={ariaLabel}
         className={flat}
         onChange={(event) => write(path, event.target.value)}

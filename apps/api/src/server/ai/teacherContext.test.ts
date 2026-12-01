@@ -63,7 +63,7 @@ describe("what the teacher assistant is given about the subject", () => {
 describe("the fields the teacher assistant reads", () => {
   it("are those with permission that this teacher may edit in this syllabus", async () => {
     const world = teacherWorld(["asignatura", "descripcion", "objetivo_general", "indicadores_evaluacion"])
-    coordinationWrites(world, "objetivo_general", docOf(line("Texto cerrado por Coordinación.")))
+    coordinationWrites(world, "objetivo_general", { ...docOf(line("Texto cerrado por Coordinación.")), attrs: { teacherLocked: true } })
 
     expect(keys(await snapshotOf(world))).toEqual(["descripcion"])
   })
@@ -72,10 +72,10 @@ describe("the fields the teacher assistant reads", () => {
     const world = teacherWorld(["objetivo_general"])
     expect(keys(await snapshotOf(world))).toEqual(["objetivo_general"])
 
-    coordinationWrites(world, "objetivo_general", docOf(line("Texto cerrado.")))
+    coordinationWrites(world, "objetivo_general", { ...docOf(line("Texto cerrado.")), attrs: { teacherLocked: true } })
     expect(keys(await snapshotOf(world))).toEqual([])
 
-    coordinationWrites(world, "objetivo_general", docOf(line("Texto con espacio."), para(answerSpace())))
+    coordinationWrites(world, "objetivo_general", docOf(line("Texto abierto.")))
     expect(keys(await snapshotOf(world))).toEqual(["objetivo_general"])
   })
 
@@ -158,11 +158,11 @@ describe("where the teacher assistant may propose text", () => {
     expect(targetNames(snapshot, "descripcion")).toEqual([])
   })
 
-  it("offers only the free text spaces of a field with fixed text, wherever they are", async () => {
+  it("offers only the free text spaces of a field whose template asks for answers, wherever they are", async () => {
     const world = teacherWorld(["descripcion"])
     const choice = { type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }], value: null } }
     const cell = (...content: unknown[]) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content })
-    coordinationWrites(
+    withContent(
       world,
       "descripcion",
       docOf(
@@ -185,30 +185,33 @@ describe("where the teacher assistant may propose text", () => {
     const world = teacherWorld(["descripcion"])
     const header = { type: "tableHeader", attrs: { colspan: 1, rowspan: 1 }, content: [para(words("Criterio"))] }
     const empty = { type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [para()] }
-    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después."), { type: "table", content: [{ type: "tableRow", content: [header] }, { type: "tableRow", content: [empty] }] }))
+    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después."), para(answerSpace()), { type: "table", content: [{ type: "tableRow", content: [header] }, { type: "tableRow", content: [empty] }] }))
 
-    expect(targetNames(await snapshotOf(world), "descripcion")).toEqual(["descripcion#1:espacio"])
+    expect(targetNames(await snapshotOf(world), "descripcion")).toEqual(["descripcion#1:espacio", "descripcion#2:espacio"])
+  })
+
+  it("offers the whole field of Coordinación text the teacher may edit", async () => {
+    const world = teacherWorld(["descripcion"])
+    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después.")))
+
+    expect(targetNames(await snapshotOf(world), "descripcion")).toEqual(["descripcion:campo"])
   })
 })
 
 describe("a field whose stored value is not shaped like its spaces", () => {
-  it("offers the line the save adds after a fixed text that was never answered", async () => {
+  it("offers the whole field when the stored value is the untouched template text", async () => {
     const world = teacherWorld(["descripcion"])
     withContent(world, "descripcion", docOf(line("Solo texto fijo.")))
     teacherWrites(world, "descripcion", docOf(line("Solo texto fijo.")))
     const snapshot = await snapshotOf(world)
 
-    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion#1:espacio"])
-    const { value } = applied(snapshot, "descripcion", "descripcion#1", "Añadido") as { value: { content: PhpRecord[] } }
-    expect(value.content).toEqual([
-      { type: "paragraph", attrs: LEFT, content: [words("Solo texto fijo.")] },
-      { type: "paragraph", attrs: LEFT, content: [words("Añadido")] },
-    ])
+    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion:campo"])
+    const { value } = applied(snapshot, "descripcion", "descripcion", "Añadido") as { value: PhpRecord }
     const { field } = readableOf(snapshot, "descripcion")
     expect(draftDocument(field, snapshot.templates[field.id], value, snapshot.template.definition)).toEqual(value)
   })
 
-  it("is read as it is, with nowhere to propose, when it no longer fits the template", async () => {
+  it("reads an older stored text as the teacher's own and offers the whole field", async () => {
     const world = teacherWorld(["descripcion"])
     withContent(world, "descripcion", docOf(line("Fijo nuevo."), line("")))
     teacherWrites(world, "descripcion", docOf(line("Texto anterior que ya no encaja.")))
@@ -216,14 +219,14 @@ describe("a field whose stored value is not shaped like its spaces", () => {
     const snapshot = await snapshotOf(world)
 
     expect(readableOf(snapshot, "descripcion").text).toBe("Texto anterior que ya no encaja.")
-    expect(targetNames(snapshot, "descripcion")).toEqual([])
+    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion:campo"])
   })
 })
 
 describe("placing a proposal in a field", () => {
   const closing = async () => {
     const world = teacherWorld(["descripcion"])
-    coordinationWrites(world, "descripcion", docOf(line("Texto de Coordinación."), para(words("Enfoque: "), answerSpace()), para(words("Cierre: "), answerSpace({ maxLength: 20 }))))
+    withContent(world, "descripcion", docOf(line("Texto de Coordinación."), para(words("Enfoque: "), answerSpace()), para(words("Cierre: "), answerSpace({ maxLength: 20 }))))
     const written = structuredClone((await snapshotOf(world)).templates[fieldByKey(world.template, "descripcion").id]) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
     written.content[1].content[1].attrs!.value = "Lo que ya escribió el docente"
     teacherWrites(world, "descripcion", written)
@@ -250,17 +253,30 @@ describe("placing a proposal in a field", () => {
     expect(draftDocument(readable.field, snapshot.templates[readable.field.id], outcome.value, snapshot.template.definition)).toEqual(outcome.value)
   })
 
+  it("ignores the character limit a space had and offers it up to the internal cap", async () => {
+    const snapshot = await closing()
+    const long = "Una propuesta demasiado larga para el espacio"
+
+    expect(readableOf(snapshot, "descripcion").targets.map((target) => target.maxCharacters)).toEqual([3000, 3000])
+    const outcome = applied(snapshot, "descripcion", "descripcion#2", long) as { value: PhpRecord }
+    expect(JSON.stringify(outcome.value)).toContain(long)
+  })
+
   it("refuses a text the draft save rules refuse for that space", async () => {
-    expect(applied(await closing(), "descripcion", "descripcion#2", "Una propuesta demasiado larga para el espacio")).toEqual({
-      problem: "Escriba una respuesta de hasta 20 caracteres.",
+    expect(applied(await closing(), "descripcion", "descripcion#2", "a".repeat(3001))).toEqual({
+      problem: "Escriba una respuesta de hasta 3000 caracteres.",
     })
   })
 
-  it("refuses a text over the character limit of the field", async () => {
+  it("ignores a character limit saved before for the field", async () => {
     const world = teacherWorld(["descripcion"])
     world.template.definition.field_limits = { descripcion: 10 }
+    world.template.definition.teacher_fields = [...((world.template.definition.teacher_fields as string[] | undefined) ?? []), "descripcion"]
+    const snapshot = await snapshotOf(world)
 
-    expect(applied(await snapshotOf(world), "descripcion", "descripcion", "Un texto que pasa el límite")).toEqual({ problem: "Este campo admite hasta 10 caracteres." })
+    expect(readableOf(snapshot, "descripcion")).not.toHaveProperty("limit")
+    const { value } = applied(snapshot, "descripcion", "descripcion", "Un texto que pasa el límite") as { value: PhpRecord }
+    expect(JSON.stringify(value)).toContain("Un texto que pasa el límite")
   })
 
   it("writes plain paragraphs and lists, never marks, variables or other nodes", async () => {
@@ -284,17 +300,18 @@ describe("placing a proposal in a field", () => {
           { type: "orderedList", content: [item("Primero"), item("Segundo")] },
           block('<span data-variable="nombre_docente"></span> **negrita**'),
         ],
+        attrs: { ownText: true },
       },
     })
   })
 
   it("keeps the line breaks of a text placed in an empty line", async () => {
     const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después.")))
+    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después."), para(answerSpace())))
 
     const outcome = applied(await snapshotOf(world), "descripcion", "descripcion#1", "Uno\nDos") as { value: { content: PhpRecord[] } }
 
-    expect(outcome.value.content).toEqual([
+    expect(outcome.value.content.slice(0, 3)).toEqual([
       { type: "paragraph", attrs: LEFT, content: [words("Antes.")] },
       { type: "paragraph", attrs: LEFT, content: [words("Uno"), { type: "hardBreak" }, words("Dos")] },
       { type: "paragraph", attrs: LEFT, content: [words("Después.")] },

@@ -1,11 +1,9 @@
-import { hasOwnText, markTeacherDefault, openShape, teacherDefault, teacherEdits, writtenValue } from "./teacherText"
+import { hasOwnText, markTeacherDefault, openShape, teacherEdits, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
 import {
   blank,
   fieldConditions,
-  fieldLimits,
   INSTITUTIONAL,
-  limitAllowed,
   normalizeFieldDocument,
   openTemplate,
   resolveDocument,
@@ -139,16 +137,14 @@ export function teacherTemplate(field: Pick<TemplateField, "key" | "responsible"
 }
 
 export function teacherEditable(field: TemplateField, templates: Record<string, unknown>): boolean {
-  return isCareerField(field) && (!(field.id in templates) || teacherEdits(templates[field.id]) || openTemplate(templates[field.id]))
+  if (!isCareerField(field)) return false
+  if (!(field.id in templates)) return true
+  return !teacherLocked(templates[field.id]) && (teacherEdits(templates[field.id]) || openTemplate(templates[field.id]))
 }
 
-function conditionAndLimit(definition: TemplateDefinition, field: TemplateField): PhpRecord {
+function conditionOf(definition: TemplateDefinition, field: TemplateField): PhpRecord {
   const conditions = fieldConditions(definition)
-  const limits = fieldLimits(definition)
-  return {
-    ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
-    ...(field.key in limits && limitAllowed(field.responsible) ? { max_length: limits[field.key] } : {}),
-  }
+  return field.key in conditions ? { show_if: conditions[field.key] } : {}
 }
 
 export function presentSections(template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord[] {
@@ -165,7 +161,7 @@ export function presentSections(template: SyllabusTemplate, definition: Template
         quien_llena: field.responsible,
         content: field.content,
         ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
-        ...conditionAndLimit(definition, field),
+        ...conditionOf(definition, field),
       })),
     ),
   }))
@@ -194,9 +190,9 @@ export function syllabusSectionPayload(
         const template = normalizeFieldDocument(isCareerField(field) ? openShape(source) : source, definition)
         const held = field.responsible === INSTITUTIONAL ? field.content : writtenValue(source, stored(field))
         const modified = rewritable && hasOwnText(held)
-        const document = rewritable && !modified ? template : normalizeFieldDocument(held, definition)
-        const admitsRows = rewritable ? rowTables(field.content, definition, teacherDefault(source)) : []
-        const { max_length: maxLength, ...rules } = conditionAndLimit(definition, field)
+        const document = (rewritable && !modified) || teacherLocked(source) ? template : normalizeFieldDocument(held, definition)
+        const admitsRows = rewritable ? rowTables(field.content, definition, true) : []
+        const options = rewritable ? teacherOptions(source) : null
         return {
           id: field.id,
           key: field.key,
@@ -204,13 +200,13 @@ export function syllabusSectionPayload(
           quien_llena: field.responsible,
           ...(responsesEnabled(definition) && field.responsible !== INSTITUTIONAL && !rewritable ? { template: editable ? responseTemplate(template) : template } : {}),
           ...(rewritable ? { teacher_edits: true } : {}),
+          ...(options === null ? {} : { teacher_options: options }),
           ...(admitsRows.includes(true) ? { row_tables: admitsRows } : {}),
           teacher_editable: editable,
           required: field.responsible !== INSTITUTIONAL,
           value: document,
           document: resolveDocument(document, variables, definition),
-          ...rules,
-          ...(maxLength === undefined || rewritable ? {} : { max_length: maxLength }),
+          ...conditionOf(definition, field),
         }
       }),
     ),

@@ -224,8 +224,6 @@ type DraftOptions = {
   contentFailures: Failures
 }
 
-const validLimit = (value: unknown) => (typeof value !== "number" || !Number.isInteger(value) || value < FIELD_LIMIT_MIN || value > FIELD_LIMIT_MAX ? [FIELD_LIMIT_INVALID] : [])
-
 export function templateDraftSchema(options: DraftOptions) {
   const roots = Object.fromEntries(
     DRAFT_ROOT_KEYS.map((key) => [key, key === "response_policy" ? sometimesField(ROOT_LABELS[key], [is.oneOf(["protected"])]) : sometimesField(ROOT_LABELS[key], [is.array()])]),
@@ -267,7 +265,6 @@ export function templateDraftSchema(options: DraftOptions) {
       await checkItems(context, nestedItems(fields, "label"), "nombre del campo", [is.string(), is.max(TITLE_MAX)], { nullable: true })
       await checkItems(context, nestedItems(fields, "quien_llena"), "quién lo llena", [is.oneOf(RESPONSIBLES)], { required: true })
       await checkItems(context, nestedItems(fields, "show_if"), "mostrar solo si", [is.array()], { sometimes: true, nullable: true })
-      await checkItems(context, nestedItems(fields, "max_length"), "límite de caracteres", [is.refined(validLimit)], { sometimes: true, nullable: true })
       await checkItems(context, nestedItems(fields, "content"), "contenido", [is.refined(options.contentFailures)], { required: true })
     })
 }
@@ -299,14 +296,6 @@ export function assistantRequestSchema({ messageCharacters, readable, unreadable
 export const assistantMessageSchema = (messageCharacters: number) =>
   z.object({ message: requiredField<string>("pedido", [is.string(), is.max(messageCharacters)]) })
 
-export const fieldLimitFormSchema = (message: string) =>
-  z.object({
-    limit: z
-      .string()
-      .trim()
-      .refine((value) => /^\d+$/.test(value) && Number(value) >= FIELD_LIMIT_MIN && Number(value) <= FIELD_LIMIT_MAX, message),
-  })
-
 export const CONDITION_OPTIONS_REQUIRED = "Elija al menos una opción"
 
 export const conditionChoiceSchema = z
@@ -324,9 +313,9 @@ const inRange = (text: string, max: number): boolean => text.trim() === "" || ((
 const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 type ResponseToolContext = { fixed: boolean; conditional: boolean; current: Pick<ResponseSettings, "minChoices" | "maxChoices"> | null }
-type ResponseToolValues = { kind: string; options: unknown[]; maxLength: string; minChoices: string; maxChoices: string }
+type ResponseToolValues = { kind: string; options: unknown[]; minChoices: string; maxChoices: string }
 
-function responseSettingsError({ kind, options, maxLength, minChoices, maxChoices }: ResponseToolValues, { fixed, current }: ResponseToolContext): string {
+function responseSettingsError({ kind, options, minChoices, maxChoices }: ResponseToolValues, { fixed, current }: ResponseToolContext): string {
   const count = options.length
   if (fixed) {
     const min = current?.minChoices
@@ -336,7 +325,6 @@ function responseSettingsError({ kind, options, maxLength, minChoices, maxChoice
     return ""
   }
   const names = responseSettingNames(kind)
-  if (names.includes("maxLength") && !inRange(maxLength, RESPONSE_TEXT_LENGTH)) return `El límite de caracteres va de 1 a ${RESPONSE_TEXT_LENGTH}.`
   if (names.includes("minChoices") && (minChoices.trim() || maxChoices.trim())) {
     if (count === 0) return "Escriba las opciones antes de fijar cuántas elegir."
     if (!inRange(minChoices, count) || !inRange(maxChoices, count)) return `Cuántas elegir va de 1 a ${count}, el número de opciones.`
@@ -354,7 +342,6 @@ export function responseToolSchema(context: ResponseToolContext) {
       options: z.array(responseOptionSchema),
       required: z.boolean(),
       help: z.string(),
-      maxLength: z.string(),
       minChoices: z.string(),
       maxChoices: z.string(),
       display: z.enum(["lista", "desplegable"]),
@@ -371,7 +358,6 @@ export function responseToolSchema(context: ResponseToolContext) {
       settings: {
         required: values.required,
         help: values.help,
-        maxLength: wholeOrNull(values.maxLength) ?? undefined,
         minChoices: wholeOrNull(values.minChoices) ?? undefined,
         maxChoices: wholeOrNull(values.maxChoices) ?? undefined,
         display: values.display as ResponseDisplay,

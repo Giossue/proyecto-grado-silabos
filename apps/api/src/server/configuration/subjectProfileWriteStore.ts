@@ -8,10 +8,8 @@ import { notificationScope, type WriteOptions } from "../notifications/queries"
 import type { AfterCommit } from "../queue/dispatch"
 import { keepContent } from "../syllabus/finalizedChangeNotice"
 import { InProgressWork } from "../syllabus/inProgressWork"
-import { GenerationRejected } from "../syllabus/inProgressWorkHelpers"
 import { phpShape } from "./phpValues"
 import { careerProfileBlock } from "./subjectProfile"
-import { pendingProfileFields } from "./subjectProfileFields"
 import type { SubjectProfileTx, SubjectProfileWriteDeps } from "./subjectProfileWrites"
 
 export async function careerDataLocked(db: Db, careerId: string): Promise<boolean> {
@@ -20,20 +18,6 @@ export async function careerDataLocked(db: Db, careerId: string): Promise<boolea
         and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
           and proceso.estado_convocatoria_universidad = 'pausado')) as locked`
   return row?.locked === true
-}
-
-export const DECIDED_FIELD_REMOVED = "Con el proceso de sílabos abierto no puede dejar campos «Sin definir» en una materia que ya tiene sílabos."
-
-export async function keepDecided<T>(work: Pick<InProgressWork, "subjectsInProgress" | "profileContext">, careerId: string, subjectIds: string[], change: () => Promise<T>): Promise<T> {
-  const subjects = await work.subjectsInProgress(careerId, subjectIds)
-  if (subjects.length === 0) return change()
-  const context = await work.profileContext()
-  const before = await pendingProfileFields(context, subjects)
-  const result = await change()
-  for (const [subjectId, pending] of await pendingProfileFields(context, subjects)) {
-    if ([...pending].some((fieldId) => !before.get(subjectId)?.has(fieldId))) throw new GenerationRejected({ values: [DECIDED_FIELD_REMOVED] })
-  }
-  return result
 }
 
 async function subjectValue(db: Db, subjectId: string, fieldId: string): Promise<{ id: string } | undefined> {
@@ -64,7 +48,7 @@ export function subjectProfileTx(db: Db, afterCommit: AfterCommit, now: number, 
           values (${uuid7()}::uuid, ${subjectId}::uuid, ${fieldId}::uuid, ${jsonbValue(encoded)})`
     },
     async keepContent(confirmed, careerId, subjectIds, change) {
-      const result = await keepContent(work, confirmed, careerId, () => keepDecided(work, careerId, subjectIds, change), subjectIds)
+      const result = await keepContent(work, confirmed, careerId, change, subjectIds)
       await work.generateCompleted(careerId, subjectIds)
       return result
     },

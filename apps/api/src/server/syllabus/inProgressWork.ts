@@ -1,6 +1,7 @@
-import { hasOwnText, teacherEdits, writtenValue } from "../configuration/teacherText"
+import { hasOwnText, teacherEdits, teacherLocked, writtenValue } from "../configuration/teacherText"
 import { MODELS } from "../http/models"
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
+import { OWN_TEXT_LOSS_MODE } from "@silabos/shared/schemas/imports"
 import { failServerError, Missing } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
@@ -112,15 +113,22 @@ function subjectNames(subjects: string[]): string {
   return subjects.length > 1 ? `${subjects.slice(0, -1).join(", ")} y ${subjects[subjects.length - 1]}` : (subjects[0] ?? "")
 }
 
-function backToDraftRequired(count: number): Record<string, string[]> {
-  return {
-    purge_required: [
-      count === 1
-        ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva lo escrito; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
-        : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva lo escrito; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`,
-    ],
-    purge_count: [String(count)],
-  }
+function backToDraftMessage(count: number): string {
+  return count === 1
+    ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva lo escrito; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
+    : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva lo escrito; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`
+}
+
+function teacherTextLossMessage(syllabi: number, teachers: number): string {
+  const people = teachers === 0 ? "" : teachers === 1 ? " (1 docente)" : ` (${teachers} docentes)`
+  return syllabi === 1
+    ? `Este cambio quitará el texto propio del docente en 1 sílabo${people}: los campos que ya no puede editar mostrarán solo el texto de Coordinación.`
+    : `Este cambio quitará el texto propio de los docentes en ${syllabi} sílabos${people}: los campos que ya no pueden editar mostrarán solo el texto de Coordinación.`
+}
+
+function confirmationRequired(backToDraft: number, losingText: number, teachers: number, affected: number): Record<string, string[]> {
+  const messages = [...(backToDraft > 0 ? [backToDraftMessage(backToDraft)] : []), ...(losingText > 0 ? [teacherTextLossMessage(losingText, teachers)] : [])]
+  return { purge_required: [messages.join(" ")], purge_count: [String(affected)], ...(losingText > 0 ? { purge_mode: [OWN_TEXT_LOSS_MODE] } : {}) }
 }
 
 const WORK_SYLLABUS_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.convocatoria_carrera_id::text as convocation_id, silabos.paralelo_id::text as parallel_id,
@@ -509,6 +517,7 @@ export class InProgressWork {
     const context = profilesBefore.size === 0 ? null : await this.profileContext()
     const fields = context === null ? [] : profileFields(context)
     const profilesAfter = await this.profilesFor([...profilesBefore.keys()])
+    const losingText = new Set<string>()
     const pending = await this.pendingChanges(syllabi, async (parallel, syllabus) => {
       const documents = new Map<string, unknown>()
       if (context === null) return documents
@@ -517,16 +526,31 @@ export class InProgressWork {
         const after = profilesAfter.get(parallel.subject_id)?.get(field.id) ?? null
         if (phpEquals(before, after)) continue
         const template = teacherTemplateOf(field.content, after, context.definition)
-        if (template === null || teacherEdits(template) || openTemplate(template)) {
-          for (const [id, document] of await this.rebuilt(syllabus, field, template ?? field.content, context)) if (!documents.has(id)) documents.set(id, document)
-        } else if (!documents.has(field.id)) documents.set(field.id, template)
+        if (!teacherLocked(template) && (teacherEdits(template) || openTemplate(template))) {
+          for (const [id, document] of await this.rebuilt(syllabus, field, template, context)) if (!documents.has(id)) documents.set(id, document)
+        } else if (!documents.has(field.id)) {
+          if (await this.holdsTeacherText(syllabus, field, teacherTemplateOf(field.content, before, context.definition))) losingText.add(syllabus.id)
+          documents.set(field.id, template)
+        }
       }
       return documents
     })
-    const count = pending.filter((item) => item.backToDraft).length
-    if (count > 0 && !confirmed) throw new GenerationRejected(backToDraftRequired(count))
+    const returning = pending.filter((item) => item.backToDraft).map((item) => item.syllabus.id)
+    if ((returning.length > 0 || losingText.size > 0) && !confirmed) {
+      const teachers = losingText.size === 0 ? 0 : new Set([...(await this.currentTeachers([...losingText])).values()].flat()).size
+      throw new GenerationRejected(confirmationRequired(returning.length, losingText.size, teachers, new Set([...returning, ...losingText]).size))
+    }
     await this.applyChanges(pending)
-    return count
+    return returning.length
+  }
+
+  private async holdsTeacherText(syllabus: WorkSyllabus, field: TemplateField, previous: unknown): Promise<boolean> {
+    if (teacherLocked(previous) || !teacherEdits(previous)) return false
+    const [row] = await rowsOf<{ value: string | null }>(
+      this.executor,
+      Prisma.sql`select valor_campo::text as value from valores_campo where silabo_id = ${syllabus.id}::uuid and definicion_campo_id = ${field.id}::uuid limit 1`,
+    )
+    return row !== undefined && hasOwnText(writtenValue(previous, phpJsonDecode(row.value)))
   }
 
   async returningToDraft(syllabi: WorkSyllabus[]): Promise<string[]> {

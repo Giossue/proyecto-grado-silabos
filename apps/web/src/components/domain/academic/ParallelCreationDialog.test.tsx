@@ -76,7 +76,7 @@ const openAddRow = async (): Promise<void> => {
   fireEvent.click(buttonContaining("Agregar paralelo")!)
   await flush()
 }
-const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+const ALPHABET = [..."ABCD"]
 const lettersBut = (...taken: string[]): string[] => ALPHABET.filter((letter) => !taken.includes(letter))
 const withCodes = (...codes: string[]) => codes.map((code, index) => ({ id: `p-${index}`, code, shift: "matutina", editable: true, deletable: true }))
 
@@ -148,7 +148,7 @@ describe("ParallelCreationDialog", () => {
     expect(api.createParallels).toHaveBeenCalledTimes(1)
   })
 
-  it("el paralelo se elige de una lista, sin casilla de texto, con las letras de la A a la Z que la materia no usa", async () => {
+  it("el paralelo se elige de una lista, sin casilla de texto, con las letras de la A a la D que la materia no usa", async () => {
     await mountDialog()
     await openAddRow()
 

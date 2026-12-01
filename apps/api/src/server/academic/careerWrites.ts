@@ -5,7 +5,7 @@ import { ROLE_COMBINATION_MESSAGE, roleCombinationConflicts } from "../identity/
 import { isJsonRequest, isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { forbidden, apiJson, validationError } from "../http/responses"
 import { phpIsNumeric } from "@silabos/shared/schemas/php"
-import { mallaTargetSchema, parallelSchema, parallelsSchema, parallelTeacherSchema, subjectSchema, teacherAssignmentSchema } from "@silabos/shared/schemas/academic"
+import { isParallelLetter, mallaTargetSchema, PARALLEL_LETTER_MESSAGE, parallelSchema, parallelsSchema, parallelTeacherSchema, subjectSchema, teacherAssignmentSchema } from "@silabos/shared/schemas/academic"
 import { validateSchema } from "../http/schemaValidation"
 import { requestBoolean, type WorkScope } from "../syllabus/inProgressWorkHelpers"
 import { Missing, Rejected, settle } from "../syllabus/reviewDecisions"
@@ -391,6 +391,7 @@ export async function updateParallel(request: Request, parallelId: string, deps:
         confirmed,
         context.careerId,
         async () => {
+          if (code.toUpperCase() !== parallel.code.toUpperCase() && !isParallelLetter(code)) throw invalid("code", PARALLEL_LETTER_MESSAGE)
           if (await tx.parallelCodeTaken(parallel.subjectId, parallel.id, code.toUpperCase())) throw invalid("code", `Ya existe el paralelo ${code} en esta materia.`)
           if (parallel.code === code && parallel.shift === input.shift) return
           const sent = await tx.parallelHasSentSyllabus(parallel.id)

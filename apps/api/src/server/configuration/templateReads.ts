@@ -10,7 +10,7 @@ import { list, phpCount, phpShape, record, type PhpRecord } from "./phpValues"
 import { encodeElements, notationNames } from "./templateNotation"
 import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
-import { fieldConditions, fieldLimits, limitAllowed, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
+import { fieldConditions, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
@@ -122,7 +122,6 @@ function withoutUntouchedTables(node: unknown, definition: TemplateDefinition): 
 
 export function templateExport(request: Request, template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord {
   const conditions = fieldConditions(definition)
-  const limits = fieldLimits(definition)
   const contents = new Map(
     template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => [field, record(withoutUntouchedTables(field.content, definition))] as const))),
   )
@@ -153,7 +152,6 @@ export function templateExport(request: Request, template: SyllabusTemplate, def
           quien_llena: field.responsible,
           content: encodeElements(list(contents.get(field)?.content ?? []), names),
           ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
-          ...(field.key in limits && limitAllowed(field.responsible) ? { max_length: limits[field.key] } : {}),
         })),
       ),
     })),

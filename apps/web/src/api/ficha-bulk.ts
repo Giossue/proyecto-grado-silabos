@@ -22,7 +22,7 @@ export const getBulkFields = () =>
     return response;
   });
 
-export const fillBulkField = (payload: BulkFill) =>
-  withPurgeConfirmation((confirmPurge) =>
-    api<{ message: string; applied: number }>(fichaBulkPath(), { method: "POST", body: jsonBody(payload, confirmPurge) }),
-  );
+export const fillBulkField = (payload: BulkFill, confirmed = false) => {
+  const send = (confirmPurge: boolean) => api<{ message: string; applied: number }>(fichaBulkPath(), { method: "POST", body: jsonBody(payload, confirmPurge) });
+  return confirmed ? send(true) : withPurgeConfirmation(send);
+};

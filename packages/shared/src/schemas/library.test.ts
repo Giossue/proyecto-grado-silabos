@@ -5,7 +5,7 @@ import { catalogSearchSchema, libraryCommentSchema, libraryReviewFiltersSchema }
 
 describe("libraryCommentSchema", () => {
   it("asks for at least one known reason and for the other reason when it is chosen", async () => {
-    expect(await schemaErrors(libraryCommentSchema, {})).toEqual({ reasons: ["Elija al menos un motivo."] })
+    expect(await schemaErrors(libraryCommentSchema, {})).toEqual({ reasons: ["Elija al menos un libro o un motivo."] })
     expect(await schemaErrors(libraryCommentSchema, { reasons: ["otro", "x", "otro"] })).toEqual({
       other: ["Escriba el otro motivo."],
       "reasons.0": ["El campo motivo tiene un valor duplicado."],
@@ -14,6 +14,26 @@ describe("libraryCommentSchema", () => {
     })
     expect(await schemaErrors(libraryCommentSchema, { reasons: ["otro"], other: "abc" })).toEqual({ other: ["Escriba el otro motivo con al menos 5 caracteres."] })
     expect(await schemaErrors(libraryCommentSchema, { reasons: ["isbn_incorrecto"] })).toEqual({})
+  })
+
+  it("accepts reasons per book instead of general reasons and checks each book", async () => {
+    expect(await schemaErrors(libraryCommentSchema, { books: [{ field: "bibliografia", index: 0, reasons: ["isbn_incorrecto"] }] })).toEqual({})
+    expect(await schemaErrors(libraryCommentSchema, { reasons: [], books: [] })).toEqual({ reasons: ["Elija al menos un libro o un motivo."] })
+    expect(
+      await schemaErrors(libraryCommentSchema, {
+        books: [
+          { field: "bibliografia", index: 0, reasons: [] },
+          { field: "bibliografia", index: 1, reasons: ["otro", "nada"] },
+          { field: "", index: -1, reasons: ["isbn_incorrecto"] },
+        ],
+      }),
+    ).toEqual({
+      "books.0.reasons": ["Elija al menos un motivo para este libro."],
+      "books.1.other": ["Escriba el otro motivo."],
+      "books.1.reasons.1": ["El motivo elegido no es válido."],
+      "books.2.field": ["El campo libro es obligatorio."],
+      "books.2.index": ["El campo posición del libro debe ser al menos 0."],
+    })
   })
 })
 

@@ -52,12 +52,6 @@ function stringArg(args: PhpRecord, name: string): string {
   return value
 }
 
-function integerArg(args: PhpRecord, name: string): number {
-  const value = args[name]
-  if (!isInt(value)) throw new TemplateDraftError(`Falta el parámetro «${name}» como número entero.`)
-  return value
-}
-
 function isPhpListOf(value: unknown): value is unknown[] {
   return Array.isArray(value) || (isRecord(value) && Object.keys(value).every((key, index) => key === String(index)))
 }
@@ -257,11 +251,6 @@ export class TemplateTools {
           opciones: { type: "array", items: { type: "string" }, description: "Opciones de esa respuesta que muestran el campo, por su texto («Sí») o su clave («o1»). Vacío si quita la condición." },
         },
       ),
-      spec(
-        "limite_caracteres",
-        "Pone un límite de caracteres a lo que el docente escribe en un campo Carrera: suma su texto libre y sus respuestas de texto; no cuentan las tablas repetibles, el texto fijo ni lo que respondió Coordinación. Con «limite» 0 quita el límite.",
-        { clave: key, limite: { type: "integer", description: "Caracteres permitidos, de 1 a 50000. 0 quita el límite." } },
-      ),
       spec("validar_borrador", "Revisa el borrador con las mismas reglas de guardar y lista los cambios hechos.", {}),
       spec("responder", "Termina el turno con un mensaje para el administrador: resume los cambios del borrador o responde su pregunta.", { mensaje: { type: "string" } }),
       spec("preguntar", "Termina el turno pidiendo una aclaración cuando el pedido es ambiguo.", { pregunta: { type: "string" } }),
@@ -336,8 +325,6 @@ export class TemplateTools {
         }
         case "mostrar_solo_si":
           return apply("Condición actualizada.", () => draft.showFieldIf(stringArg(args, "clave"), stringArg(args, "respuesta"), stringsArg(args, "opciones")))
-        case "limite_caracteres":
-          return apply("Límite actualizado.", () => draft.limitField(stringArg(args, "clave"), integerArg(args, "limite")))
         case "validar_borrador":
           return toolOk(await this.validation())
         case "responder":

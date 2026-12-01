@@ -1,6 +1,6 @@
-import { teacherFillsAllowed } from "@silabos/shared/lib/responseKinds"
+import { TEACHER_LOCKED, TEACHER_LOCKED_EMPTY, TEACHER_OPTIONS, TEACHER_OPTIONS_LOCKED, teacherFillsAllowed, teacherLockedEmpty, teacherOptionsProblem } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
+import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { Scope } from "@silabos/shared/lib/blocks/scope"
@@ -278,12 +278,7 @@ export function responseAttrs(attrs: unknown): PhpRecord {
     return { kind, options, value: emptyResponseValue(kind), ...settings, ...logic }
   }
   const own = at(attrs, OWN_OPTIONS) === true ? { [OWN_OPTIONS]: true } : {}
-  let error = entry.error
-  let maxLength = TEXT_LENGTH
-  if (typeof settings.maxLength === "number") {
-    maxLength = settings.maxLength
-    error = `Escriba una respuesta de hasta ${maxLength} caracteres.`
-  }
+  const error = entry.error
   if (entry.type === "array" && raw !== null && !isList(raw)) fail(error)
   let value: unknown
   if (entry.type === "array") {
@@ -301,7 +296,7 @@ export function responseAttrs(attrs: unknown): PhpRecord {
     else value = raw
   } else {
     if (raw === null) value = ""
-    else if (typeof raw !== "string" || mbStrlen(raw) > maxLength) fail(error)
+    else if (typeof raw !== "string" || mbStrlen(raw) > TEXT_LENGTH) fail(error)
     else value = phpTrim(raw)
   }
   if (Array.isArray(value) && value.length > 0) assertChoices(value.length, setting(settings, "minChoices"), setting(settings, "maxChoices"))
@@ -1135,18 +1130,39 @@ export function keepTeacherFills(definitionContent: unknown, document: PhpRecord
 }
 
 export function careerResponse(definitionContent: unknown, value: unknown, definition: TemplateDefinition, attribute = "value", saving = true): PhpRecord {
+  if (saving) assertTeacherChoice(value, attribute)
   const written = careerShape(definitionContent, value, definition, attribute, saving)
   const shaped = saving ? withoutBlankRows(responseTemplate(normalizeFieldDocument(definitionContent, definition)), written) : written
-  if (teacherEdits(value)) return foundResponses(shaped).length === 0 ? markTeacherEdits(shaped) : shaped
-  return keepTeacherFills(definitionContent, shaped, value, definition)
+  if (teacherEdits(value)) return withTeacherChoice(foundResponses(shaped).length === 0 ? markTeacherEdits(shaped) : shaped, value)
+  return withTeacherChoice(keepTeacherFills(definitionContent, shaped, value, definition), value)
+}
+
+function assertTeacherChoice(value: unknown, attribute: string): void {
+  if (teacherLockedEmpty(value as DocumentNode)) fail(TEACHER_LOCKED_EMPTY, attribute)
+  const raw = at(at(value, "attrs"), TEACHER_OPTIONS)
+  if (raw === undefined || raw === null) return
+  if (teacherLocked(value)) fail(TEACHER_OPTIONS_LOCKED, attribute)
+  const problem = teacherOptionsProblem(raw)
+  if (problem !== null) fail(problem, attribute)
+}
+
+function withTeacherChoice(document: PhpRecord, value: unknown): PhpRecord {
+  const options = teacherLocked(value) ? null : teacherOptions(value)
+  if (!teacherLocked(value) && (options === null || options.options.length === 0)) return document
+  const attrs = isPhpArray(document.attrs) ? record(document.attrs) : {}
+  return { ...document, attrs: { ...attrs, ...(teacherLocked(value) ? { [TEACHER_LOCKED]: true } : { [TEACHER_OPTIONS]: options }) } }
+}
+
+export function assertNoNewSpaces(definitionContent: unknown, document: unknown, definition: TemplateDefinition, attribute: string): void {
+  if (!responseWithin(normalizeFieldDocument(definitionContent, definition)) && responseWithin(document)) fail(NO_NEW_SPACES, attribute)
 }
 
 export function teacherOwnText(template: unknown, value: unknown, definition: TemplateDefinition, attribute = "value", definitionContent: unknown = null): PhpRecord {
   const base = normalizeFieldDocument(template, definition, attribute)
   const document = normalizeFieldDocument(value, definition, attribute)
-  if (phpEquals(withoutExtraTail(base, document), base)) return teacherDefault(template) ? record(template) : base
+  if (phpEquals(withoutExtraTail(base, document), base)) return teacherDefault(template) ? record(template) : markTeacherEdits(base)
   if (foundResponses(document).length > 0) fail(NO_NEW_SPACES, attribute)
-  assertCareerEdit(base, document, attribute, true, definitionContent === null ? [] : rowTables(definitionContent, definition, teacherDefault(template)))
+  assertCareerEdit(base, document, attribute, true, definitionContent === null ? [] : rowTables(definitionContent, definition, true))
   return markOwnText(document)
 }
 
@@ -1273,8 +1289,8 @@ export function templateFor(definitionContent: unknown, stored: unknown, definit
 export function followTemplate(definitionContent: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
   const followed = followShape(definitionContent, stored, definition)
   if (followed === null) return null
-  if (teacherEdits(stored)) return foundResponses(followed).length === 0 ? markTeacherEdits(followed) : followed
-  return keepTeacherFills(definitionContent, followed, stored, definition)
+  if (teacherEdits(stored)) return withTeacherChoice(foundResponses(followed).length === 0 ? markTeacherEdits(followed) : followed, stored)
+  return withTeacherChoice(keepTeacherFills(definitionContent, followed, stored, definition), stored)
 }
 
 function followShape(definitionContent: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
@@ -1475,22 +1491,6 @@ export function fieldConditions(definition: TemplateDefinition): Record<string, 
     }
   }
   return conditions
-}
-
-export const FIELD_LIMIT_MIN = 1
-export const FIELD_LIMIT_MAX = 50000
-
-export function fieldLimits(definition: TemplateDefinition): Record<string, number> {
-  const limits: Record<string, number> = {}
-  const raw = definition.field_limits
-  for (const [key, limit] of Object.entries(isPhpArray(raw) ? (Array.isArray(raw) ? { ...raw } : raw) : {})) {
-    if (isInt(limit) && limit >= FIELD_LIMIT_MIN && limit <= FIELD_LIMIT_MAX) limits[key] = limit
-  }
-  return limits
-}
-
-export function limitAllowed(responsible: string): boolean {
-  return (["docente", "coordinacion"].includes(responsible) ? CAREER : responsible) === CAREER
 }
 
 export function withoutOwnOptionsDocument(document: PhpRecord): PhpRecord {

@@ -151,6 +151,7 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
     const template = goldenTemplate()
     if (template.definition) delete template.definition.response_policy
     templates.template = template
+    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "nombre_docente" } }] }] } }]
     const value = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Docente: " }, { type: "variable", attrs: { id: "nombre_docente" } }] }] }
     const { status, text, json } = await patch({ version_bloqueo: 3, value })
     expect(status).toBe(200)
@@ -158,6 +159,7 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
     const normalized = {
       type: "doc",
       content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Docente: " }, { type: "variable", attrs: { id: "nombre_docente", label: "nombre_docente" } }] }],
+      attrs: { ownText: true },
     }
     expect(saved).toEqual([{ syllabusId: SYLLABUS, fieldId: TEXT_FIELD, document: normalized, newId: NEW_VALUE }])
     expect(drafts).toEqual([{ id: SYLLABUS, version: 4, savedAt: Date.parse(SAVED_AT) / 1000 }])
@@ -247,13 +249,13 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
   it("saves the empty document when the value is null", async () => {
     const { status } = await patch({ version_bloqueo: 3, value: null })
     expect(status).toBe(200)
-    expect(saved[0].document).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }] })
+    expect(saved[0].document).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }], attrs: { teacherEdits: true } })
   })
 
-  it("only lets the teacher answer when the template protects its responses", async () => {
+  it("does not let the teacher add system data that the field does not bring", async () => {
     const { status, json } = await patch({ version_bloqueo: 3, value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "nombre_docente" } }] }] } })
     expect(status).toBe(422)
-    expect(json?.errors).toEqual({ value: ["Complete solo los espacios de respuesta. El texto, los encabezados y la estructura los define Administración."] })
+    expect(json?.errors).toEqual({ value: ["Use solo los datos del sistema que ya trae este campo en la plantilla."] })
     expect(log).toContain("rollback")
     expect(saved).toEqual([])
   })
@@ -354,42 +356,38 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
   })
 })
 
-describe("PATCH a field with a character limit", () => {
+describe("PATCH a field whose old template stored a character limit", () => {
   const limitTo = (limit: number) => {
     const template = goldenTemplate()
     template.definition!.field_limits = { tecnicas_ensenanza: limit }
+    template.definition!.teacher_fields = ["tecnicas_ensenanza"]
     templates.template = template
   }
 
-  it("saves an answer within the limit like any other field", async () => {
-    limitTo(50)
+  it("saves a text longer than the stored limit: limits no longer apply", async () => {
+    limitTo(5)
+    values.set(`${SYLLABUS}:${TEXT_FIELD}`, doc("abc"))
     const result = await patch({ version_bloqueo: 3, value: doc("Aprendizaje basado en problemas") })
+    expect(result.status).toBe(200)
+    expect(JSON.stringify(values.get(`${SYLLABUS}:${TEXT_FIELD}`))).toContain("Aprendizaje basado en problemas")
+    expect(committed).toBe(true)
+  })
+
+  it("opens the field without a character counter limit", () => {
+    limitTo(5)
+    const template = templates.template!
+    const section = template.sections.find((item) => item.blocks.some((block) => block.fields.some((field) => field.id === TEXT_FIELD)))!
+    const field = (syllabusSectionPayload(section, () => doc("Texto"), {}, template.definition!, {}).fields as PhpRecord[]).find((item) => item.id === TEXT_FIELD)!
+    expect(field.teacher_editable).toBe(true)
+    expect(field).not.toHaveProperty("max_length")
+  })
+
+  it("still saves a short answer like any other field", async () => {
+    limitTo(50)
+    const result = await patch({ version_bloqueo: 3, value: doc("Debate") })
     expect(result.status).toBe(200)
     expect(saved).toHaveLength(1)
     expect(committed).toBe(true)
-  })
-
-  it("rejects an answer that grows past the limit and keeps the stored value", async () => {
-    limitTo(5)
-    values.set(`${SYLLABUS}:${TEXT_FIELD}`, doc("abc"))
-    const result = await patch({ version_bloqueo: 3, value: doc("Aprendizaje") })
-    expect(result).toMatchObject({ status: 422, json: { message: "Este campo admite hasta 5 caracteres.", errors: { value: ["Este campo admite hasta 5 caracteres."] } } })
-    expect(values.get(`${SYLLABUS}:${TEXT_FIELD}`)).toEqual(doc("abc"))
-    expect(drafts).toEqual([])
-    expect(committed).toBe(false)
-  })
-
-  it("lets the teacher shorten an answer that was already over the limit", async () => {
-    limitTo(5)
-    values.set(`${SYLLABUS}:${TEXT_FIELD}`, doc("Aprendizaje basado"))
-    expect((await patch({ version_bloqueo: 3, value: doc("Aprendizaje") })).status).toBe(200)
-    expect(committed).toBe(true)
-  })
-
-  it("formats large limits with a space between thousands", async () => {
-    limitTo(1000)
-    const result = await patch({ version_bloqueo: 3, value: doc("x".repeat(1001)) })
-    expect(result.json).toMatchObject({ errors: { value: ["Este campo admite hasta 1 000 caracteres."] } })
   })
 })
 
@@ -426,7 +424,7 @@ describe("un campo que Coordinación deja editable al docente", () => {
     const read = (held: unknown) =>
       (syllabusSectionPayload(section, () => held, {}, template.definition!, { [TEXT_FIELD]: original }).fields as PhpRecord[]).find((field) => field.id === TEXT_FIELD)!
 
-    const untouched = read(doc("Una versión anterior sin tocar"))
+    const untouched = read({ ...doc("Una versión anterior sin tocar"), attrs: { teacherEdits: true } })
     expect(untouched).toMatchObject({ teacher_editable: true, teacher_edits: true })
     expect(untouched).not.toHaveProperty("template")
     expect(untouched).not.toHaveProperty("max_length")
@@ -436,11 +434,14 @@ describe("un campo que Coordinación deja editable al docente", () => {
     expect(JSON.stringify(own.value)).toContain("Mi texto")
   })
 
-  it("sin la marca, el docente no puede cambiarlo", async () => {
-    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...doc("Texto fijo"), attrs: { edited: true } } }]
+  it("con «El docente puede editar» apagado no puede cambiarlo; sin marca sí", async () => {
+    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...doc("Texto fijo"), attrs: { edited: true, teacherLocked: true } } }]
     const { status } = await patch({ version_bloqueo: 3, value: doc("Mi texto") })
     expect(status).toBe(422)
     expect(saved).toEqual([])
+    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...doc("Texto fijo"), attrs: { edited: true } } }]
+    expect((await patch({ version_bloqueo: 3, value: doc("Mi texto") })).status).toBe(200)
+    expect(ownMark()).toBe(true)
   })
 })
 

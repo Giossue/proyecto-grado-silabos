@@ -6,7 +6,7 @@ import type { PreviewSection } from '@/components/domain/syllabus/previewSection
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 import { api, ApiError } from "@/api/client";
 import { careerAcademicPath } from "@/api/careerScope";
-import { announcePurge, purgeMessageOf } from "@/lib/purgeNotice";
+import { announcePurge, ownTextLossOf, purgeMessageOf } from "@/lib/purgeNotice";
 import type { Malla, MallaState } from "@/types/academic";
 
 export function withPurgeConfirmation<T>(
@@ -14,7 +14,7 @@ export function withPurgeConfirmation<T>(
 ): Promise<T> {
   return send(false).catch((reason: unknown) => {
     const purgeMessage = reason instanceof ApiError ? purgeMessageOf(reason.errors) : undefined;
-    if (!purgeMessage) throw reason;
+    if (!purgeMessage || ownTextLossOf((reason as ApiError).errors)) throw reason;
     announcePurge(purgeMessage);
     return send(true);
   });
@@ -138,11 +138,13 @@ export type SubjectProfilePreview = { presentation: DocumentPresentation; sectio
 export const getSubjectProfilePreview = (subjectId: string) =>
   api<SubjectProfilePreview>(`/academic/asignaturas/${subjectId}/ficha/vista-previa`);
 
-export const saveSubjectProfile = (subjectId: string, values: Record<string, DocumentNode | null>) =>
-  withPurgeConfirmation((confirmPurge) => api<SubjectProfile>(`/academic/asignaturas/${subjectId}/ficha`, {
+export const saveSubjectProfile = (subjectId: string, values: Record<string, DocumentNode | null>, confirmed = false) => {
+  const send = (confirmPurge: boolean) => api<SubjectProfile>(`/academic/asignaturas/${subjectId}/ficha`, {
     method: "PUT",
     body: jsonBody({ values }, confirmPurge),
-  }));
+  });
+  return confirmed ? send(true) : withPurgeConfirmation(send);
+};
 
 export type TeacherAssignments = {
   canCreateTeacher: boolean;

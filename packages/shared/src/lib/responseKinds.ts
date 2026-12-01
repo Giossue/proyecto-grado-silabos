@@ -12,7 +12,7 @@ export const RESPONSE_HELP_LENGTH = 200;
 
 export type ResponseOption = { const: string; title: string };
 export type ResponseDisplay = 'lista' | 'desplegable';
-export type ResponseSettings = { required?: boolean; help?: string; maxLength?: number; minChoices?: number; maxChoices?: number; display?: ResponseDisplay };
+export type ResponseSettings = { required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay };
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
 export type ResponseAttrs = { kind: string; options: ResponseOption[]; value: unknown } & ResponseSettings & ResponseLogic;
@@ -24,13 +24,13 @@ const choice: ChoiceSchema = { type: 'string', oneOf: [] };
 export const RESPONSE_TEXT_LENGTH = 3000;
 
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
-    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['maxLength'] },
+    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: [] },
     una: { label: 'Elegir una', schema: choice, settings: ['display'] },
     varias: { label: 'Elegir varias', schema: { type: 'array', minItems: 0, maxItems: 100, initial: 0, items: choice }, settings: ['minChoices', 'maxChoices'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
-    required: true, help: '', maxLength: RESPONSE_TEXT_LENGTH, minChoices: null, maxChoices: null, display: 'lista',
+    required: true, help: '', minChoices: null, maxChoices: null, display: 'lista',
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -74,7 +74,6 @@ export const responseSchema = (kind: string, options: ResponseOption[], settings
     if (!schema) return null;
     if (isChoice(schema)) return { ...schema, oneOf: options };
     if (schema.type === 'array' && isChoice(schema.items)) return { ...schema, maxItems: settings.maxChoices ?? schema.maxItems, items: { ...schema.items, oneOf: options } };
-    if (schema.type === 'string' && settings.maxLength) return { ...schema, maxLength: settings.maxLength };
     return schema;
 };
 
@@ -181,7 +180,78 @@ export const templateAccepted = (document: DocumentNode | null | undefined): boo
 export const teacherFillsAllowed = (template: DocumentNode, document: DocumentNode): boolean =>
     !withinResponse(document) && emptyCell(document) && writtenIn(document) === writtenIn(template);
 
-/** A subject's Carrera field nobody has decided about: not accepted as is, no type of answer in it and no text beyond the template's. */
-export const careerFieldUndecided = (template: DocumentNode, document: DocumentNode): boolean =>
-    !templateAccepted(document) && !teacherEditsAllowed(document) && !(teacherFillsMarked(document) && teacherFillsAllowed(template, document))
-    && !withinResponse(document) && writtenIn(document) === writtenIn(template);
+export const TEACHER_LOCKED = 'teacherLocked';
+
+export const TEACHER_OPTIONS = 'teacherOptions';
+
+export const TEACHER_CAN_EDIT = 'El docente puede editar';
+
+export type TeacherOptionKind = 'una' | 'varias';
+export type TeacherOptions = { kind: TeacherOptionKind; options: string[] };
+export type TeacherChoice = { locked: boolean; options: TeacherOptions | null };
+
+export const TEACHER_OPTION_KINDS: Array<{ kind: TeacherOptionKind; label: string }> = [{ kind: 'una', label: 'Elegir una' }, { kind: 'varias', label: 'Elegir varias' }];
+
+export const TEACHER_OPTIONS_EMPTY = 'Agregue al menos una opción o quite las opciones.';
+export const TEACHER_OPTIONS_INVALID = `Escriba hasta ${RESPONSE_MAX_OPTIONS} opciones de hasta ${RESPONSE_OPTION_LENGTH} caracteres.`;
+export const TEACHER_OPTIONS_LOCKED = `Con «${TEACHER_CAN_EDIT}» apagado, el campo no lleva opciones.`;
+export const TEACHER_LOCKED_EMPTY = `Con «${TEACHER_CAN_EDIT}» apagado, escriba el texto que verá el docente.`;
+
+const writtenText = (node: unknown): boolean => {
+    if (typeof node !== 'object' || node === null) return false;
+    const record = node as { type?: unknown; text?: unknown; content?: unknown };
+    if (record.type === 'text') return typeof record.text === 'string' && record.text.trim() !== '';
+    if (record.type === 'documentBlock' || record.type === 'variable') return true;
+    return Array.isArray(record.content) && record.content.some(writtenText);
+};
+
+export const teacherLockedEmpty = (document: DocumentNode | null | undefined): boolean => teacherLockedMarked(document) && !writtenText(document);
+
+const rootAttrs = (document: DocumentNode | null | undefined): Record<string, unknown> =>
+    typeof document?.attrs === 'object' && document.attrs !== null ? (document.attrs as Record<string, unknown>) : {};
+
+const optionKind = (kind: unknown): TeacherOptionKind | null => TEACHER_OPTION_KINDS.find((entry) => entry.kind === kind)?.kind ?? null;
+
+const optionText = (option: unknown): string => (typeof option === 'string' ? option.replace(/\s+/g, ' ').trim() : '');
+
+export const cleanTeacherOptions = ({ kind, options }: TeacherOptions): TeacherOptions => {
+    const seen = new Set<string>();
+    return {
+        kind,
+        options: options.map(optionText).filter((option) => {
+            const key = option.toLowerCase();
+            if (option === '' || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        }),
+    };
+};
+
+export const teacherOptionsProblem = (raw: unknown): string | null => {
+    if (raw === undefined || raw === null) return null;
+    const record = typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    const kind = optionKind(record.kind);
+    if (kind === null || !Array.isArray(record.options) || record.options.some((option) => typeof option !== 'string')) return TEACHER_OPTIONS_INVALID;
+    const { options } = cleanTeacherOptions({ kind, options: record.options as string[] });
+    if (options.length === 0) return TEACHER_OPTIONS_EMPTY;
+    return options.length > RESPONSE_MAX_OPTIONS || options.some((option) => option.length > RESPONSE_OPTION_LENGTH) ? TEACHER_OPTIONS_INVALID : null;
+};
+
+export const teacherLockedMarked = (document: DocumentNode | null | undefined): boolean => rootAttrs(document)[TEACHER_LOCKED] === true;
+
+export const teacherChoiceOf = (document: DocumentNode | null | undefined): TeacherChoice => {
+    if (teacherLockedMarked(document)) return { locked: true, options: null };
+    const raw = rootAttrs(document)[TEACHER_OPTIONS];
+    const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+    const kind = optionKind(record.kind);
+    if (kind === null) return { locked: false, options: null };
+    return { locked: false, options: { kind, options: Array.isArray(record.options) ? record.options.filter((option): option is string => typeof option === 'string') : [] } };
+};
+
+export const withTeacherChoice = (document: DocumentNode, choice: TeacherChoice): DocumentNode => {
+    const kept = Object.fromEntries(Object.entries(rootAttrs(document)).filter(([name]) => name !== TEACHER_LOCKED && name !== TEACHER_OPTIONS));
+    const attrs = { ...kept, ...(choice.locked ? { [TEACHER_LOCKED]: true } : choice.options ? { [TEACHER_OPTIONS]: choice.options } : {}) };
+    const { attrs: _previous, ...node } = document;
+    void _previous;
+    return Object.keys(attrs).length > 0 ? { ...node, attrs } : node;
+};

@@ -19,7 +19,6 @@ const CAPABILITIES = [
   "ver_tabla",
   "escribir_tabla",
   "mostrar_solo_si",
-  "limite_caracteres",
   "cambiar_responsable_campo",
   "usar_preset",
   "renumerar",
@@ -59,6 +58,7 @@ describe("template assistant scenarios", () => {
       }
     }
     expect(CAPABILITIES.filter((capability) => !called.has(capability))).toEqual([])
+    expect(called.has("limite_caracteres")).toBe(false)
     expect(AssistantDraft.fingerprint(template)).toBe(before)
   }, 120_000)
 

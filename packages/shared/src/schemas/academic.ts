@@ -23,6 +23,9 @@ export const CODE_MAX = 80
 export const NAME_MAX = 180
 export const PARALLEL_CODE_MAX = 30
 export const PARALLEL_CODES_MAX = 50
+export const PARALLEL_LETTERS = ["A", "B", "C", "D"] as const
+export const PARALLEL_LETTER_MESSAGE = "Elija un paralelo de la A a la D."
+export const isParallelLetter = (code: string): boolean => (PARALLEL_LETTERS as readonly string[]).includes(code.trim().toUpperCase())
 
 type Exists = (value: unknown) => Promise<boolean>
 
@@ -156,7 +159,7 @@ export function parallelsSchema({ subjectExists, userExists }: { subjectExists?:
       }),
     })
     .superRefine(async (input, context) => {
-      await checkItems(context, itemsAt(input.codes, ["codes"]), "código de paralelo", [is.string(), is.max(PARALLEL_CODE_MAX), is.distinct()], { required: true })
+      await checkItems(context, itemsAt(input.codes, ["codes"]), "código de paralelo", [is.string(), is.max(PARALLEL_CODE_MAX), is.distinct(), is.matches(/^[A-D]$/i, PARALLEL_LETTER_MESSAGE)], { required: true })
     })
 }
 

@@ -59,6 +59,6 @@ describe("DeadlineChip", () => {
     await user.click(chip({}))
 
     expect(await screen.findByText("Quedan 15 días para recibir y revisar los sílabos de su carrera")).toBeTruthy()
-    expect(screen.getByText("Hasta el 28 de septiembre de 2026")).toBeTruthy()
+    expect(screen.getByText("Plazo máximo: 28 de septiembre de 2026")).toBeTruthy()
   })
 })

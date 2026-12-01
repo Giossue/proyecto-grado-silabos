@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { careerFieldUndecided } from "@silabos/shared/lib/responseKinds"
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import type { PhpRecord } from "./phpValues"
-import { fieldPending, profileTemplateOf } from "./subjectProfileFields"
+import { profileTemplateOf, teacherTemplateOf } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type TemplateField } from "./templatePresentation"
 import { fieldResponseNormalize } from "./templateRehearsal"
 import { careerResponse, fieldCarried, fieldFits, followTemplate, normalizeFieldDocument, responseIsEmpty, type TemplateDefinition } from "./templateRuntime"
@@ -24,7 +22,7 @@ const textOf = (value: unknown): string => JSON.stringify((value as PhpRecord).c
 const institutional = doc("Texto de la plantilla")
 const coordinator = () => careerResponse(institutional, marked(doc("Texto de Coordinación")), definition)
 
-describe("coordinación marca «El docente puede editar este texto»", () => {
+describe("«El docente puede editar» en un texto de Coordinación", () => {
   it("guarda la marca junto al texto", () => {
     const saved = coordinator()
     expect(teacherEdits(saved)).toBe(true)
@@ -36,22 +34,21 @@ describe("coordinación marca «El docente puede editar este texto»", () => {
     expect(teacherEdits(profileTemplateOf(institutional, coordinator(), definition))).toBe(true)
   })
 
-  it("cuenta como definido aunque deje el texto de la plantilla", () => {
-    const saved = careerResponse(institutional, marked(institutional), definition)
-    expect(fieldPending(institutional, saved, definition)).toBe(false)
-    expect(careerFieldUndecided(institutional as unknown as DocumentNode, marked(institutional) as unknown as DocumentNode)).toBe(false)
-    expect(fieldPending(institutional, null, definition)).toBe(true)
+  it("sin la marca el docente también puede editar el texto", () => {
+    expect(teacherEdits(teacherTemplateOf(institutional, null, definition))).toBe(true)
+    expect(teacherEdits(teacherTemplateOf(institutional, careerResponse(institutional, doc("Texto de Coordinación"), definition), definition))).toBe(true)
   })
 
   it("en un campo con espacios de respuesta la marca antigua se descarta", () => {
     expect(teacherEdits(careerResponse(institutional, marked(space()), definition))).toBe(false)
   })
 
-  it("sin la marca, el texto sigue bloqueado para el docente", () => {
-    const saved = careerResponse(institutional, doc("Texto de Coordinación"), definition)
-    expect(teacherEdits(saved)).toBe(false)
-    expect(teacherEditable({ id: "f", responsible: "carrera" } as TemplateField, { f: saved })).toBe(false)
-    expect(() => fieldResponseNormalize(saved, doc("Cambio del docente"), definition)).toThrow()
+  it("con «El docente puede editar» apagado, el texto queda bloqueado para el docente", () => {
+    const saved = careerResponse(institutional, { ...doc("Texto de Coordinación"), attrs: { teacherLocked: true } }, definition)
+    const template = teacherTemplateOf(institutional, saved, definition)
+    expect(teacherEdits(template)).toBe(false)
+    expect(teacherEditable({ id: "f", responsible: "carrera" } as TemplateField, { f: template })).toBe(false)
+    expect(() => fieldResponseNormalize(template, doc("Cambio del docente"), definition)).toThrow()
   })
 })
 
@@ -70,15 +67,16 @@ describe("texto del docente", () => {
     expect(hasOwnText(restored)).toBe(false)
   })
 
-  it("no puede quitar columnas de las tablas ni agregar espacios", () => {
+  it("no puede quitar columnas de las tablas y un espacio que llegue queda como texto", () => {
     const template = careerResponse(table("Uno", "Dos"), marked(table("Uno", "Dos")), definition)
     expect(() => fieldResponseNormalize(template, table("Uno"), definition)).toThrow()
     expect(textOf(fieldResponseNormalize(template, table("Uno", "Cambiado"), definition))).toContain("Cambiado")
-    expect(() => fieldResponseNormalize(coordinator(), space(), definition)).toThrow()
+    expect(JSON.stringify(fieldResponseNormalize(coordinator(), space(), definition))).not.toContain("response")
   })
 
   it("si no lo tocó, recibe el texto nuevo de Coordinación", () => {
-    const before = normalizeFieldDocument(coordinator(), definition)
+    const before = fieldResponseNormalize(coordinator(), doc("Texto de Coordinación"), definition)
+    expect(hasOwnText(before)).toBe(false)
     const next = careerResponse(institutional, marked(doc("Texto nuevo")), definition)
     expect(fieldFits(next, before, definition)).toBe(false)
     expect(textOf(fieldCarried(next, before, definition))).toContain("Texto nuevo")
@@ -134,8 +132,14 @@ describe("un campo que es entero «Texto libre» se escribe con formato", () => 
     expect(responseIsEmpty(lone(""), list, definition)).toBe(false)
   })
 
-  it("una respuesta con límite propio sigue como respuesta", () => {
-    const field = section(lone("", { maxLength: 50 }), lone("", { maxLength: 50 }))
+  it("una respuesta con un límite de caracteres antiguo se lee como texto, igual que las demás", () => {
+    const field = section(lone("Ya escrito", { maxLength: 5 }), lone("", { maxLength: 5 }))
+    expect(JSON.stringify(field.template)).not.toContain("response")
+    expect(JSON.stringify(field.value)).toContain("Ya escrito")
+  })
+
+  it("una respuesta con su propia condición sigue como respuesta", () => {
+    const field = section(lone("", { showIf: { response: "modalidad", options: ["virtual"] } }), lone("", { showIf: { response: "modalidad", options: ["virtual"] } }))
     expect(JSON.stringify(field.template)).toContain("response")
   })
 })
