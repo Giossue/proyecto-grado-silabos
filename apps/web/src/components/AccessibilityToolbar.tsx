@@ -8,7 +8,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ACCESSIBILITY_SHORTCUTS, useAccessibility, type AccessibilityShortcut, type AccessibilityTheme } from "@/composables/useAccessibility"
 import { MAX_FONT_SCALE, MIN_FONT_SCALE } from "@/lib/accessibilityPreferences"
 import { useSignal } from "@/lib/signal"
-import { cn } from "@/lib/utils"
 import { accessibilityAnnouncement, accessibilityPanelOpen } from "@/state/accessibilityPanel"
 
 const colors: { value: AccessibilityTheme; label: string; swatch: string }[] = [
@@ -55,7 +54,7 @@ const keepOpen = (event: Event): void => {
   event.preventDefault()
 }
 
-export function AccessibilityToolbar({ left = false }: { left?: boolean }) {
+export function AccessibilityToolbar({ inHeader = false }: { inHeader?: boolean }) {
   const { settings, update, reset, changeFontScale, toggleSpeech } = useAccessibility()
   const open = useSignal(accessibilityPanelOpen)
   const announcement = useSignal(accessibilityAnnouncement)
@@ -76,17 +75,24 @@ export function AccessibilityToolbar({ left = false }: { left?: boolean }) {
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button type="button" size="icon" data-floating-tool="" data-accessibility-trigger="" data-floating-left={left ? "" : undefined} className={cn("absolute bottom-4 z-40 size-12 rounded-full shadow-menu max-sm:fixed max-sm:scroll-lock-offset max-sm:left-4 max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]", left ? "left-4" : "right-4")} aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
-                  <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full border-2 border-current">
-                    <PersonStanding className="size-5" />
-                  </span>
-                </Button>
+                {inHeader ? (
+                  <Button type="button" variant={open ? "secondary" : "ghost"} size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+                    <PersonStanding aria-hidden="true" />
+                    <span className="text-xs font-medium sm:hidden" aria-hidden="true">Accesibilidad</span>
+                  </Button>
+                ) : (
+                  <Button type="button" size="icon" data-floating-tool="" data-accessibility-trigger="" className="absolute right-4 bottom-4 z-40 size-12 rounded-full shadow-menu max-sm:fixed max-sm:scroll-lock-offset max-sm:left-4 max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+                    <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full border-2 border-current">
+                      <PersonStanding className="size-5" />
+                    </span>
+                  </Button>
+                )}
               </DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent side={left ? "right" : "left"}>Accesibilidad <span aria-hidden="true">Alt + {ACCESSIBILITY_SHORTCUTS.toggleMenu.label}</span></TooltipContent>
+            <TooltipContent side={inHeader ? "bottom" : "left"}>Accesibilidad <span aria-hidden="true">Alt + {ACCESSIBILITY_SHORTCUTS.toggleMenu.label}</span></TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <DropdownMenuContent side="top" align={left ? "start" : "end"} collisionPadding={8} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
+        <DropdownMenuContent side={inHeader ? "bottom" : "top"} align="end" collisionPadding={8} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
           <DropdownMenuGroup>
             <DropdownMenuLabel className={labelClassName}>Tamaño del texto<span className="font-medium tracking-normal normal-case">{Math.round(settings.fontScale * 100)}%</span></DropdownMenuLabel>
             <DropdownMenuItem className={itemClassName} disabled={settings.fontScale <= MIN_FONT_SCALE} onSelect={(event) => { keepOpen(event); changeFontScale(-1) }} aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.decreaseText.aria}>
