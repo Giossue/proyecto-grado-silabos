@@ -33,6 +33,7 @@ let storage: StorageWriter
 let documents: Map<string, SupportDocumentInput>
 let objects: Map<string, StoredObjectInput>
 let dispatched: string[]
+let texted: string[]
 let ids: number
 let converted: { filename: string; content: Buffer }[]
 let converterEnabled: boolean
@@ -83,6 +84,7 @@ const deps = (): SupportDocumentWriteDeps => ({
   newDocumentId: () => `0000000${++ids}-81b0-45fa-b5a4-70f744af0244`,
   newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${ids}`,
   dispatchView: async (id) => void dispatched.push(id),
+  dispatchText: async (id) => void texted.push(id),
   maxPostSize: 32 * 1024 * 1024,
 })
 
@@ -116,6 +118,7 @@ const viewDeps = (): SupportDocumentViewDeps => ({
     return Buffer.from(PDF)
   },
   newObjectId: () => "01a1c5bc-0000-7000-8000-0000000000ff",
+  dispatchText: async (id) => void texted.push(id),
   now: () => NOW,
   warn: () => undefined,
 })
@@ -151,6 +154,7 @@ beforeEach(() => {
   documents = new Map()
   objects = new Map()
   dispatched = []
+  texted = []
   ids = 0
   converted = []
   converterEnabled = true
@@ -187,6 +191,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     ])
     expect(documents.get(id)).toMatchObject({ careerId: CAREER, title: "Proyecto de carrera", previewId: "01a1c5bc-0000-7000-8000-000000000001", view: "lista", uploadedBy: golden.userId })
     expect(dispatched).toEqual([])
+    expect(texted).toEqual([id])
 
     asRole("docente")
     const view = await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())
@@ -203,6 +208,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     const id = created.document.id as string
     expect(created.document.view).toBe("pendiente")
     expect(dispatched).toEqual([id])
+    expect(texted).toEqual([])
     expect(objects.get("01a1c5bc-0000-7000-8000-000000000001")?.mime).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
     await prepareSupportDocumentView(id, viewDeps())
@@ -212,7 +218,19 @@ describe("POST /api/v1/coordination/support-documents", () => {
     const preview = objects.get(document.previewId as string) as StoredObjectInput
     expect(preview).toMatchObject({ classification: "documento_apoyo_vista", name: "habilidades.pdf", mime: "application/pdf", path: `documentos-apoyo/${CAREER}/${id}/vista.pdf` })
     expect(readFileSync(storage.path("private", preview.path), "latin1")).toBe(PDF)
+    expect(texted).toEqual([id])
     expect((await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())).status).toBe(200)
+  })
+
+  it("still saves a PDF when its text reading cannot be queued", async () => {
+    asRole("coordinador")
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    const failing = { ...deps(), dispatchText: async () => Promise.reject(new Error("cola caída")) }
+    const response = await storeSupportDocument(upload("Proyecto", { name: "proyecto.pdf", content: PDF }), failing)
+    expect(response.status).toBe(201)
+    expect(documents.size).toBe(1)
+    expect(warned).toHaveBeenCalledWith("No se pudo encolar la lectura del texto del documento de apoyo.", { documento_apoyo_id: "00000001-81b0-45fa-b5a4-70f744af0244", error: "cola caída" })
+    warned.mockRestore()
   })
 
   it("fits every Excel sheet to the page width before converting", async () => {

@@ -82,10 +82,24 @@ export type SupportDocumentWriteDeps = {
   newDocumentId: () => string
   newObjectId: () => string
   dispatchView: (documentId: string, originalId: string) => Promise<unknown>
+  dispatchText: (documentId: string, originalId: string) => Promise<unknown>
   maxPostSize: number
 }
 
-export function defaultSupportDocumentWriteDeps(store: SupportDocumentWriteStore, dispatchView: SupportDocumentWriteDeps["dispatchView"]): SupportDocumentWriteDeps {
+/** Reading the text is a later extra: if it cannot be queued, the document is still saved. */
+export async function queueSupportDocumentText(dispatchText: SupportDocumentWriteDeps["dispatchText"], documentId: string, originalId: string): Promise<void> {
+  try {
+    await dispatchText(documentId, originalId)
+  } catch (error) {
+    console.warn("No se pudo encolar la lectura del texto del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
+export function defaultSupportDocumentWriteDeps(
+  store: SupportDocumentWriteStore,
+  dispatchView: SupportDocumentWriteDeps["dispatchView"],
+  dispatchText: SupportDocumentWriteDeps["dispatchText"],
+): SupportDocumentWriteDeps {
   return {
     bridge: defaultBridgeDeps(),
     store,
@@ -95,6 +109,7 @@ export function defaultSupportDocumentWriteDeps(store: SupportDocumentWriteStore
     newDocumentId: randomUUID,
     newObjectId: uuid7,
     dispatchView,
+    dispatchText,
     maxPostSize: postMaxSize(),
   }
 }
@@ -294,7 +309,8 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
     await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
     throw error
   }
-  if (!isPdf) await deps.dispatchView(id, objectId)
+  if (isPdf) await queueSupportDocumentText(deps.dispatchText, id, objectId)
+  else await deps.dispatchView(id, objectId)
   return finish(
     apiJson(
       { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
@@ -366,7 +382,8 @@ export async function updateSupportDocument(request: Request, documentId: string
                 console.warn("No se pudo borrar el archivo anterior de un documento de apoyo.", { documento_apoyo_id: locked.id, error: error instanceof Error ? error.message : String(error) })
               }
             }
-            if (!isPdf) await deps.dispatchView(locked.id, objectId)
+            if (isPdf) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
+            else await deps.dispatchView(locked.id, objectId)
           })
         })
       } catch (error) {
