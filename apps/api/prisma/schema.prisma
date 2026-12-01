@@ -276,7 +276,6 @@ model envios_biblioteca {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model fragmentos_documento_apoyo {
   fragmento_documento_apoyo_id String                   @id @db.Uuid
   documento_apoyo_id           String                   @db.Uuid
@@ -294,6 +293,7 @@ model fragmentos_documento_apoyo {
   @@index([busqueda_fragmento], map: "fragmentos_documento_apoyo_busqueda_idx", type: Gin)
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model exportaciones_silabo {
   exportacion_silabo_id String            @id @db.Uuid
   revision_silabo_id    String            @db.Uuid

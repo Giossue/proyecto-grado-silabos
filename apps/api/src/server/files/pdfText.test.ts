@@ -17,6 +17,15 @@ const hasPoppler = available("pdftotext", ["-v"]) !== null || available("pdfinfo
 const hasSpanishOcr = (available("tesseract", ["--list-langs"]) ?? "").split("\n").includes("spa")
 
 describe("reading the text of a PDF", () => {
+  it.skipIf(!hasPoppler)("fails on a file that is not a PDF and leaves no temporary files", async () => {
+    const { readdirSync } = await import("node:fs")
+    const { tmpdir } = await import("node:os")
+    const before = readdirSync(tmpdir()).filter((name) => name.startsWith("silabos-pdf-")).length
+
+    await expect(pdfPageTexts(Buffer.from("esto no es un PDF"))).rejects.toThrow(/pdftotext/)
+    expect(readdirSync(tmpdir()).filter((name) => name.startsWith("silabos-pdf-"))).toHaveLength(before)
+  })
+
   it.skipIf(!hasPoppler)("returns the text of each page and marks the scanned page it could not read without OCR", async () => {
     const read = await pdfPageTexts(fixture("texto-y-escaneo.pdf"))
 
