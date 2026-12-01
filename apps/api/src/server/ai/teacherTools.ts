@@ -3,6 +3,7 @@ import type { AiToolCall, AiToolSpec } from "./gateway"
 import { strLimit } from "./php"
 import { applyToTarget, proposalText, sendable, type AssistantSnapshot, type AssistantTarget, type ReadableField, type TargetKind } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
+import { MAX_HITS } from "./teacherDocuments"
 import { toolError, toolFinish, toolOk, ANSWER, type ToolResult } from "./templateTools"
 
 const FIELD_CHARACTERS = 20000
@@ -17,7 +18,7 @@ export type OfferedProposal = { fieldId: string; target: ProposalTarget; text: s
 
 export type TeacherToolSession = { snapshot: AssistantSnapshot; read: Set<string>; delivered: ReadonlySet<string>; proposals: OfferedProposal[] }
 
-export type TeacherTool = { spec: AiToolSpec; run(args: PhpRecord, session: TeacherToolSession): ToolResult }
+export type TeacherTool = { spec: AiToolSpec; run(args: PhpRecord, session: TeacherToolSession): ToolResult | Promise<ToolResult> }
 
 const object = (properties: PhpRecord) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false })
 const items = (value: unknown): unknown[] | null => (isPhpArray(value) && Object.keys(value).every((key, index) => key === String(index)) ? list(value) : null)
@@ -75,6 +76,28 @@ const readCurriculum: TeacherTool = {
   },
 }
 
+const QUERY_CHARACTERS = 200
+
+const searchDocuments: TeacherTool = {
+  spec: {
+    name: "buscar_en_documentos",
+    description: `Busca en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos con su documento y página.`,
+    parameters: object({ consulta: { type: "string", description: "Palabras clave en español, por ejemplo «evaluación examen final ponderación»." } }),
+  },
+  async run(args, session) {
+    const documents = session.snapshot.documents
+    if (documents === null) return toolError("La carrera no tiene documentos de apoyo con texto.")
+    const query = typeof args.consulta === "string" ? proposalText(args.consulta) : ""
+    if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
+    const definition = session.snapshot.template.definition
+    const hits = await documents.search(query)
+    return toolOk({
+      fragmentos: hits.map((hit) => ({ documento: sendable(hit.title, definition), pagina: hit.page, texto: sendable(hit.text, definition) })),
+      ...(hits.length === 0 ? { aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." } : {}),
+    })
+  },
+}
+
 function proposalOf(raw: unknown, position: number, session: TeacherToolSession, taken: OfferedProposal[]): OfferedProposal | string {
   const given = record(raw)
   const refuse = (reason: string) => `Propuesta ${position}: ${reason}`
@@ -129,9 +152,9 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, respond]
 
-export function runTeacherTool(call: AiToolCall, session: TeacherToolSession): ToolResult {
+export async function runTeacherTool(call: AiToolCall, session: TeacherToolSession): Promise<ToolResult> {
   const tool = TEACHER_TOOLS.find((candidate) => candidate.spec.name === call.name)
   if (tool === undefined) return toolError("Esa función no existe.")
   return call.arguments === null ? toolError("Los argumentos no son un objeto JSON válido.") : tool.run(call.arguments, session)

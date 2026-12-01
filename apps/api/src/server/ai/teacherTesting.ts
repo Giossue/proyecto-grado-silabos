@@ -5,6 +5,7 @@ import { templateFields, type SyllabusTemplate, type TemplateField } from "../co
 import type { StoredValue } from "../shared/templateStore"
 import { assistantSnapshot, type AssistantSnapshot } from "./teacherContext"
 import type { Curriculum } from "./teacherCurriculum"
+import type { SupportDocuments } from "./teacherDocuments"
 import { officialTemplate } from "./testing"
 
 export const SUBJECT_ID = "a1000000-0000-4000-8000-000000000001"
@@ -76,10 +77,11 @@ export type TeacherWorld = {
   allowed: Set<string>
   context: unknown
   curriculum: Curriculum | null
+  documents: SupportDocuments | null
 }
 
 export function teacherWorld(allowed: string[] = []): TeacherWorld {
-  return { template: officialTemplate(), subjectValues: [], values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext), curriculum: structuredClone(curriculum) }
+  return { template: officialTemplate(), subjectValues: [], values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext), curriculum: structuredClone(curriculum), documents: null }
 }
 
 export function fieldByKey(template: SyllabusTemplate, key: string): TemplateField {
@@ -103,5 +105,5 @@ export function templatesOf(world: TeacherWorld): Promise<Record<string, PhpReco
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
-  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum })
+  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents })
 }

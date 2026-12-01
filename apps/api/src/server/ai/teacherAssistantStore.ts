@@ -11,6 +11,7 @@ import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn, OfferedProposal, ProposalTarget } from "./teacherAssistant"
 import type { SyllabusReading } from "./teacherContext"
 import { curriculumOn } from "./teacherCurriculum"
+import { supportDocumentsOn } from "./teacherDocuments"
 
 export type TeacherMessageState = "pendiente" | "en_ejecucion" | "completado" | "fallido"
 export type TeacherProposalState = "pendiente" | "aceptada" | "descartada" | "reemplazada"
@@ -126,6 +127,7 @@ function readingOn(db: Db): SyllabusReading {
       return phpJsonDecode(row?.context ?? null)
     },
     curriculum: (syllabusId) => curriculumOn(db, syllabusId),
+    documents: (syllabusId) => supportDocumentsOn(db, syllabusId),
     allowedKeys: (templateId) => allowedAiKeysOn(db, templateId),
   }
 }

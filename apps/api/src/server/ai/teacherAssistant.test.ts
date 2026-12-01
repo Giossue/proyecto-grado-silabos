@@ -42,7 +42,7 @@ const everythingSent = () => JSON.stringify(gateway.requests)
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
 
 describe("what the teacher assistant sends first", () => {
-  it("uses its own Spanish instructions, three tools and the pseudonym of the teacher", async () => {
+  it("uses its own Spanish instructions, four tools and the pseudonym of the teacher", async () => {
     script([answer("Hola.")])
 
     await run()
@@ -51,7 +51,7 @@ describe("what the teacher assistant sends first", () => {
     expect(request.system).toBe(teacherSystemPrompt())
     expect(request.system).not.toBe(templateSystemPrompt())
     expect(request.system).toContain("asistente del docente")
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "responder"])
     expect(request.userTag).toBe("doc-seudonimo")
   })
 
@@ -121,6 +121,67 @@ describe("reading the curriculum", () => {
     script([curriculumCall(0), answer("Sin malla.")])
     await run()
     expect(resultOf(1)).toEqual({ error: "La malla de esta asignatura no está disponible." })
+  })
+})
+
+describe("searching the support documents", () => {
+  const search = (consulta: unknown) => call("buscar_en_documentos", { consulta })
+  const asked: string[] = []
+  const documents = (hits: { title: string; page: number; text: string }[]) => ({
+    titles: ["Reglamento de evaluación", "Perfil de egreso"],
+    search: async (query: string) => {
+      asked.push(query)
+      return hits
+    },
+  })
+
+  beforeEach(() => {
+    asked.length = 0
+  })
+
+  it("lists the titles of the documents in the opening, and nothing when the career has none", async () => {
+    world.documents = documents([])
+    script([answer("Hola.")])
+    await run("¿Cuánto pesa el examen final?")
+    const opening = gateway.requests[0].messages.at(-1)!.content!
+    expect(opening).toContain("Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n- Reglamento de evaluación\n- Perfil de egreso\n\nPedido del docente:")
+
+    world.documents = null
+    script([answer("Hola.")])
+    await run()
+    expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
+  })
+
+  it("returns the fragments found with their document and page", async () => {
+    world.documents = documents([{ title: "Reglamento de evaluación", page: 4, text: "El examen final pesa el 30 % de la nota." }])
+    script([search("  examen final  "), answer("El examen pesa 30 %.")])
+
+    await run("¿Cuánto pesa el examen final?")
+
+    expect(asked).toEqual(["examen final"])
+    expect(resultOf(1)).toEqual({ fragmentos: [{ documento: "Reglamento de evaluación", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
+  })
+
+  it("suggests other words when nothing is found", async () => {
+    world.documents = documents([])
+    script([search("rúbrica"), answer("No encontré.")])
+
+    await run()
+
+    expect(resultOf(1)).toEqual({ fragmentos: [], aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." })
+  })
+
+  it("refuses an empty query and says when the career has no documents with text", async () => {
+    world.documents = documents([])
+    script([search("   "), answer("Sin consulta.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "Escriba en «consulta» de 1 a 200 caracteres." })
+    expect(asked).toEqual([])
+
+    world.documents = null
+    script([search("examen"), answer("Sin documentos.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "La carrera no tiene documentos de apoyo con texto." })
   })
 })
 
