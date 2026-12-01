@@ -23,7 +23,7 @@ import { KeycloakModule } from "./keycloak.module"
 import type { KeycloakFlow } from "./keycloak.oidc"
 import type { KeycloakStore } from "./keycloak.store"
 import { KEYCLOAK_ACCOUNTS, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
-import { staffGroup } from "../../server/identity/keycloakAccess"
+import { isUebStaff } from "../../server/identity/keycloakAccess"
 
 const ISSUER = "https://auth.ueb.edu.ec/auth/realms/SAC"
 const METADATA = {
@@ -134,8 +134,7 @@ async function harness(env: Record<string, string>): Promise<Harness> {
     .overrideProvider(KEYCLOAK_ACCOUNTS)
     .useValue({
       authorizedUserId: async ({ email, name, groups }: { email: string; name: string; groups: string[] }) => {
-        const staff = staffGroup(groups)
-        if (staff === null) return null
+        if (!isUebStaff(groups)) return null
         let user = world.db.user.find((entry) => String(entry.email).toLowerCase() === email)
         if (user && user.active !== true) return null
         if (!user) {
@@ -143,12 +142,7 @@ async function harness(env: Record<string, string>): Promise<Harness> {
           user = { id: NEW_USER, email, name, emailVerified: true, active: true, createdAt: now, updatedAt: now }
           world.db.user.push(user)
         }
-        const id = String(user.id)
-        const mine = world.assignments.filter((role) => role.userId === id)
-        if (staff.role !== null && !mine.some((role) => role.role === staff.role) && !mine.some((role) => role.role === "docente" || role.role === "coordinador")) {
-          world.assignments.push({ id: `role-${id}`, userId: id, role: staff.role, careerId: null, careerLabel: null })
-        }
-        return id
+        return String(user.id)
       },
     })
     .compile()
@@ -297,16 +291,19 @@ describe("Keycloak login", () => {
     expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
   })
 
-  it("registers a new member of Administrativos with the librarian role", async () => {
+  it("registers a new member of Administrativos without a role, so Administración picks admin or librarian", async () => {
     current = await harness(ENABLED)
-    grantsIdentity({ email: "biblioteca@ueb.edu.ec", name: "Persona Biblioteca", rol: ["/Administrativos"] })
+    grantsIdentity({ email: "administrativo@ueb.edu.ec", name: "Persona Administrativa", rol: ["/Administrativos"] })
+    const roles = current.world.assignments.length
 
     const response = await loginThroughKeycloak(current.app)
 
     expect(response.headers.location).toBe(`${ORIGIN}/rol`)
-    const user = current.world.db.user.find((entry) => entry.email === "biblioteca@ueb.edu.ec")
-    expect(current.world.assignments.filter((role) => role.userId === user?.id).map((role) => [role.role, role.careerId])).toEqual([["bibliotecario", null]])
-    expect(current.world.db.session[0].activeRoleAssignmentId).toBe(`role-${user?.id}`)
+    const user = current.world.db.user.find((entry) => entry.email === "administrativo@ueb.edu.ec")
+    expect(user).toMatchObject({ name: "Persona Administrativa", active: true })
+    expect(current.world.assignments).toHaveLength(roles)
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
+    expect(current.world.db.session[0].activeRoleAssignmentId ?? null).toBeNull()
   })
 
   it("keeps the roles of an existing staff user and does not duplicate the user", async () => {
