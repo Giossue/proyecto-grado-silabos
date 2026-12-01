@@ -32,13 +32,14 @@ let signedRoles: string[]
 let snapshot: () => Record<string, unknown>
 let blocking: number | Response
 let locked: { id: string; state: string; version: number; started?: boolean } | null
-let latest: { id: string; number: number; correctionStage: string | null } | null
-let verification: { verifiedBy: string; verifiedAt: number; snapshot: unknown } | null
+let latest: { id: string; number: number; correctionStage: string | null; correctionDestination?: string | null } | null
+let verification: { verifiedBy: string; verifiedAt: number; snapshot: unknown; originRevisionId?: string } | null
 let today: string
 let log: string[]
 let revisions: RevisionRow[]
 let submissions: LibrarySubmissionRow[]
 let stored: SignatureRow[]
+let finalCandidate: { id: string; number: number; fingerprint: string; approvalId: string } | null
 
 function deps(): SubmissionDeps {
   return {
@@ -48,6 +49,7 @@ function deps(): SubmissionDeps {
       schedule: async () => schedule,
       revisionByKey: async (_id, key) => (key === KEY ? keyed : null),
       signed: async (_id, role) => signedRoles.includes(role),
+      finalRevision: async () => finalCandidate,
       snapshot: async () => snapshot(),
       userName: async () => "Ana María Pérez López",
       async transaction(work) {
@@ -55,6 +57,14 @@ function deps(): SubmissionDeps {
         const staged = { revisions: [] as RevisionRow[], submissions: [] as LibrarySubmissionRow[], stored: [] as SignatureRow[] }
         const result = await fakeNotificationTransaction(notices, NOW, (notifications) =>
           work({
+            exports: {
+              existingArtifact: async () => null,
+              lockSyllabus: async () => true,
+              lockRevision: async () => finalCandidate ? { syllabusId: SYLLABUS, number: finalCandidate.number } : null,
+              approved: async () => finalCandidate !== null,
+              insertArtifact: async () => void log.push("export"),
+              dispatchExport: () => void log.push("dispatch"),
+            },
             notifications,
             librarians: async () => [LIBRARIAN],
             lockSyllabus: async (id) => {
@@ -68,6 +78,8 @@ function deps(): SubmissionDeps {
             lastVerification: async () => verification,
             createLibrarySubmission: async (row) => void staged.submissions.push(row),
             markSubmitted: async (id, version, now) => void log.push(`submitted:${id}:${version}:${now}`),
+            finalRevision: async () => finalCandidate,
+            markApproved: async () => void log.push("approved"),
             signed: async (_id, role) => signedRoles.includes(role),
             insertSignature: async (row) => {
               staged.stored.push(row)
@@ -88,6 +100,7 @@ function deps(): SubmissionDeps {
     },
     payload: async (_request, _session, id) => ({ id, state: "en_revision" }),
     settings: () => ({ trustedBundle: null, production: false, now: () => signatures.now, requireHolderMatch: true }),
+    verify: async () => ({ holder: "DOCENTE", serial: "1", issuer: "EC", validTo: NOW + 1000 }),
     today: () => today,
     now: () => NOW,
     newId: () => NEW_ID,
@@ -153,6 +166,7 @@ beforeEach(() => {
   revisions = []
   submissions = []
   stored = []
+  finalCandidate = null
 })
 
 describe("POST teacher/syllabi/{s}/signing-statement", () => {
@@ -177,7 +191,7 @@ describe("POST teacher/syllabi/{s}/signing-statement", () => {
   it("validates the lock version, the state, the calendar and the version like Laravel", async () => {
     expect((await statementOf({})).json).toEqual({ message: "El campo versión de edición es obligatorio.", errors: { version_bloqueo: ["El campo versión de edición es obligatorio."] } })
     syllabus = draft({ state: "en_revision" })
-    expect((await statementOf({ version_bloqueo: 7 })).json).toEqual({ message: "El expediente no está listo para envío.", errors: { syllabus: ["El expediente no está listo para envío."] } })
+    expect((await statementOf({ version_bloqueo: 7 })).json).toEqual({ message: "El sílabo todavía no está listo para la firma final.", errors: { syllabus: ["El sílabo todavía no está listo para la firma final."] } })
     syllabus = draft()
     schedule = { ...schedule, startsOn: "2026-11-30" }
     expect((await statementOf({ version_bloqueo: 7 })).json).toMatchObject({ errors: { deadline: ["El proceso de sílabos todavía no inicia; podrá enviar a partir del 30/11/2026."] } })
@@ -199,6 +213,20 @@ describe("POST teacher/syllabi/{s}/signing-statement", () => {
 
 describe("POST teacher/syllabi/{s}/submit", () => {
   const signature = () => ({ statement: teacherStatement, cms: "firma" })
+
+  it("requires the final signature after coordination approves and only then generates the document", async () => {
+    syllabus = draft({ state: "en_revision" })
+    locked = { id: SYLLABUS, state: "en_revision", version: 7 }
+    finalCandidate = { id: PREVIOUS, number: 2, fingerprint: FINGERPRINT, approvalId: KEY }
+    expect((await statementOf({ version_bloqueo: 7 })).json).toEqual({ statement: teacherStatement, required: true })
+    expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).status).toBe(422)
+    expect(stored).toHaveLength(0)
+    const result = await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature() })
+    expect(result.status).toBe(200)
+    expect(stored).toMatchObject([{ revisionId: PREVIOUS, role: "docente" }])
+    expect(log).toContain("approved")
+    expect(log).toContain("export")
+  })
 
   it("rejects people who cannot submit and malformed requests before anything else", async () => {
     syllabus = draft({ currentTeacher: false })
@@ -231,16 +259,11 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(log).toEqual(["validate"])
   })
 
-  it("asks for the signature on the first submission and rolls everything back", async () => {
-    expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).json).toEqual({ message: "Firme con su firma electrónica.", errors: { signature: ["Firme con su firma electrónica."] } })
-    expect(revisions).toEqual([])
-    expect(log).toEqual(["validate", "begin", `lock:${SYLLABUS}`])
-  })
-
-  it("rejects a signature that does not verify", async () => {
-    const response = await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature() })
-    expect(response.json).toEqual({ message: "La firma no es válida.", errors: { signature: ["La firma no es válida."] } })
-    expect(revisions).toEqual([])
+  it("sends the first revision without requiring the teacher's signature", async () => {
+    const response = await submit({ version_bloqueo: 7, idempotency_key: KEY })
+    expect(response.status).toBe(200)
+    expect(revisions).toHaveLength(1)
+    expect(stored).toEqual([])
   })
 
   it("sends the first revision: snapshot, fingerprint, signature, library submission, state and notice", async () => {
@@ -296,6 +319,27 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     notices.notifications = []
     await submit({ version_bloqueo: 7, idempotency_key: KEY })
     expect(notices.notifications).toEqual([])
+  })
+
+  it.each(["biblioteca", "coordinacion"] as const)("follows coordination's explicit destination: %s", async (destination) => {
+    signedRoles = ["docente"]
+    syllabus = draft({ state: "correccion_solicitada" })
+    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
+    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion", correctionDestination: destination }
+    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: { ...SNAPSHOT, sections: [] } }
+    await submit({ version_bloqueo: 7, idempotency_key: KEY })
+    expect(submissions[0]).toMatchObject(destination === "coordinacion"
+      ? { verifiedBy: VERIFIER, inherited: true }
+      : { verifiedBy: null, inherited: false })
+  })
+
+  it("keeps the original library revision when coordination sends a correction directly back to itself", async () => {
+    syllabus = draft({ state: "correccion_solicitada" })
+    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
+    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion", correctionDestination: "coordinacion" }
+    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: SNAPSHOT, originRevisionId: PREVIOUS }
+    await submit({ version_bloqueo: 7, idempotency_key: KEY })
+    expect(submissions[0]).toMatchObject({ inherited: true, originRevisionId: PREVIOUS })
   })
 
   it("re-checks the version and the state under the lock", async () => {

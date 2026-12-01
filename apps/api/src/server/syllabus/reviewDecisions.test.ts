@@ -66,8 +66,9 @@ function deps(): ReviewDecisionDeps {
               return lockedRevision
             },
             revisionStage: async () => stage,
-            requestCorrection: async (id, justification, requestedStage, actor, now) => {
+            requestCorrection: async (id, justification, requestedStage, actor, now, destination) => {
               log.push(`correction:${id}:${requestedStage}:${actor}:${now}:${justification}`)
+              if (destination) log.push(`destination:${destination}`)
             },
             markCorrectionRequested: async (id, version, now) => {
               log.push(`syllabus:${id}:correccion_solicitada:${version}:${now}`)
@@ -138,6 +139,13 @@ beforeEach(() => {
 })
 
 describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () => {
+  it.each(["biblioteca", "coordinacion"])("records the chosen destination %s while returning the syllabus to the teacher", async (destination) => {
+    const response = await post({ justification: JUSTIFICATION, correction_destination: destination })
+    expect(response.status).toBe(200)
+    expect(log).toContain(`destination:${destination}`)
+    expect(log).toContain(`syllabus:${SYLLABUS}:correccion_solicitada:5:${NOW}`)
+  })
+
   it("requests the correction, bumps the draft version and notifies the teacher after commit", async () => {
     const response = await post({ justification: `  ${JUSTIFICATION}  ` })
     expect(response.status).toBe(200)

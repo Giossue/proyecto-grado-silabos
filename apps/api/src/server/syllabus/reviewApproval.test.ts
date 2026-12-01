@@ -5,6 +5,7 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { canonicalHash } from "../documents/canonicalJson"
 import { SignatureRejected } from "../signatures/cmsVerifier"
 import type { SignatureRow } from "../signatures/signDecision"
+import { fakeNotificationTransaction, notificationWorld } from "../notifications/testing"
 import { approveReview, type ReviewApprovalDeps } from "./reviewApproval"
 import type { ReviewRevision } from "./reviewDetails"
 import type { DetailSyllabus } from "./syllabusDetail"
@@ -58,7 +59,9 @@ function deps(): ReviewApprovalDeps {
     newKey: () => KEY,
     async transaction(work) {
       const staged = { signatures: [] as SignatureRow[], reviews: [] as typeof reviews, approvals: [] as typeof approvals, artifacts: [] as typeof artifacts, dispatched: [] as string[], log: [] as string[] }
-      const result = await work({
+      const result = await fakeNotificationTransaction(notificationWorld({ subjects: new Map([[SYLLABUS, "Biología"]]) }), NOW, (notifications) => work({
+        notifications,
+        teachersFor: async () => [],
         lockedDecisionBlock: async () => {
           staged.log.push("lock:process+convocation")
           return lockedBlock
@@ -90,7 +93,7 @@ function deps(): ReviewApprovalDeps {
           insertArtifact: async (row) => void staged.artifacts.push(row),
           dispatchExport: (id) => void staged.dispatched.push(id),
         },
-      })
+      }))
       signatures.push(...staged.signatures)
       reviews.push(...staged.reviews)
       approvals.push(...staged.approvals)
@@ -158,6 +161,17 @@ beforeEach(() => {
 })
 
 describe("POST coordination/reviews/{revision}/approve", () => {
+  it("keeps the new workflow pending until the teacher signs", async () => {
+    revision.finalTeacherSignature = true
+    const response = await approve(signature())
+    expect(response.status).toBe(200)
+    expect(response.text).toContain("Queda pendiente la firma del docente")
+    expect(approvals).toHaveLength(1)
+    expect(signatures).toHaveLength(1)
+    expect(artifacts).toHaveLength(0)
+    expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
+  })
+
   it("signs, records the review and the approval, approves the syllabus and requests the PDF after commit", async () => {
     expect(await approve(signature())).toEqual({ status: 200, text: APPROVED })
     expect(log).toEqual([`verify:${STATEMENT}`, "lock:process+convocation", `lock:syllabus:${SYLLABUS}`, `syllabus:${SYLLABUS}:aprobado:8`])

@@ -85,7 +85,11 @@ function opening(snapshot: AssistantSnapshot, request: string): string {
     fields.length === 0
       ? "No hay campos del sílabo que pueda leer."
       : `Campos del sílabo que puede leer con leer_campos (clave | sección | nombre | si admite propuestas):\n${fields.join("\n")}`
-  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\nPedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
+  const documents =
+    snapshot.documents === null
+      ? ""
+      : `Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n${snapshot.documents.titles.map((title) => `- ${inline(sendable(title, snapshot.template.definition))}`).join("\n")}\n\n`
+  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${documents}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }
 
 export async function runTeacherAssistant(
@@ -149,7 +153,7 @@ export async function runTeacherAssistant(
     let reply: string | null = null
     let wrong = false
     for (const call of calls) {
-      const result = runTeacherTool(call, session)
+      const result = await runTeacherTool(call, session)
       record(step, call.name, !result.failed)
       messages.push({ role: "tool", tool_call_id: call.id, content: result.content })
       wrong = wrong || result.failed

@@ -22,6 +22,7 @@ import { sessionState } from "@/state/session"
 
 const KEYCLOAK_ERRORS = new Map([
   ["keycloak_sin_cuenta", "Tu cuenta institucional no está registrada en el sistema. Pide acceso a Administración."],
+  ["keycloak_sin_correo", "Keycloak no proporcionó un correo institucional. Contacta a Administración."],
   ["keycloak_error", "No se pudo ingresar con la cuenta institucional. Intenta de nuevo."],
 ])
 

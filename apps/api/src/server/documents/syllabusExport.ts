@@ -81,7 +81,7 @@ export interface ExportJobStore {
   subject(artifactId: string): Promise<ExportSubject | null>
   approval(revisionId: string): Promise<{ approver: string; at: number } | null>
   signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification">>
-  signatures(syllabusId: string): Promise<SignatureRecord[]>
+  signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   findObject(disk: string, path: string): Promise<StoredObjectRow | null>
   firstOrCreateObject(row: NewStoredObject): Promise<StoredObjectRow>
 }
@@ -134,7 +134,7 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
   const approval = await deps.store.approval(subject.revision.id)
   if (approval === null) throw new Error(NO_LONGER_APPROVED)
   const facts = await deps.store.signedFacts(subject.syllabusId, subject.revision)
-  const signatures = await deps.store.signatures(subject.syllabusId)
+  const signatures = await deps.store.signatures(subject.syllabusId, subject.revision.id)
   const snapshot = {
     ...subject.snapshot,
     template_variables: signedDocumentVariables(subject.snapshot, { ...facts, submittedAt: subject.revision.submittedAt, approval, signatures }),

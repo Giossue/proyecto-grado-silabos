@@ -4,6 +4,7 @@ import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
+import { dispatchSupportDocumentText } from "./supportDocumentTextJob"
 import { failSupportDocumentView, prepareSupportDocumentView, type SupportDocumentViewDeps } from "./supportDocumentView"
 import { createSupportDocumentViewStore } from "./supportDocumentWriteStore"
 
@@ -16,6 +17,7 @@ export function defaultSupportDocumentViewDeps(prisma: PrismaService): SupportDo
     converterEnabled: () => gotenbergEnabled(gotenbergSettings()),
     convertFile: (content, filename) => convertFile(content, filename),
     newObjectId: uuid7,
+    dispatchText: dispatchSupportDocumentText,
     now: () => Math.floor(Date.now() / 1000),
     warn: (message, context) => console.warn(message, context),
   }

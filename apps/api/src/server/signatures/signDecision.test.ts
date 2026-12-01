@@ -62,6 +62,19 @@ describe("DecisionSignature::from", () => {
 })
 
 describe("SignSyllabusDecision", () => {
+  it("checks for an existing signature on the revision being signed", async () => {
+    const checked: Array<[string, string, string | undefined]> = []
+    const tx: SignatureTx = {
+      signed: async (syllabusId, role, revisionId) => {
+        checked.push([syllabusId, role, revisionId])
+        return false
+      },
+      insertSignature: async () => "signature",
+    }
+    expect(await rejection(() => signDecision(tx, { revision, role: "docente", signature: null, actor, now: 1 }, settings))).toBe("Firme con su firma electrónica.")
+    expect(checked).toEqual([[SYLLABUS, "docente", REVISION]])
+  })
+
   it("does nothing when the role already signed the syllabus", async () => {
     const { tx, rows } = fakeTx(["docente"])
     expect(await signDecision(tx, { revision, role: "docente", signature: null, actor, now: 1_800_000_000 }, settings)).toBeNull()

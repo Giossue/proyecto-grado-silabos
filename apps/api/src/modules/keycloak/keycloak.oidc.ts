@@ -3,7 +3,7 @@ import type { EnabledKeycloakSettings } from "./keycloak.config"
 
 export type KeycloakFlow = { verifier: string; state: string; nonce: string }
 
-export type KeycloakIdentity = { email: string | null; idToken: string | null }
+export type KeycloakIdentity = { email: string | null; name: string | null; idToken: string | null }
 
 export interface KeycloakOidc {
   authorization(): Promise<{ url: URL; flow: KeycloakFlow }>
@@ -13,8 +13,9 @@ export interface KeycloakOidc {
 
 export const SCOPE = "openid email profile"
 
+// The UEB realm sends email_verified: false for real institutional accounts, so the email is trusted as the realm gives it.
 const emailOf = (claims: Record<string, unknown> | undefined): string | null => {
-  if (!claims || claims.email_verified === false) return null
+  if (!claims) return null
   return typeof claims.email === "string" && claims.email.trim() !== "" ? claims.email : null
 }
 
@@ -48,11 +49,22 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
         idTokenExpected: true,
       })
       const claims = tokens.claims()
-      let email = emailOf(claims)
-      if (email === null && claims && claims.email_verified !== false && tokens.access_token) {
-        email = emailOf(await client.fetchUserInfo(config, tokens.access_token, claims.sub))
+      let source: Record<string, unknown> | undefined = claims
+      let email = emailOf(source)
+      if (claims && claims.email_verified !== false && tokens.access_token && (email === null || claims.email_verified === undefined)) {
+        const info = await Promise.resolve().then(() => client.fetchUserInfo(config, tokens.access_token!, claims.sub)).catch((error: unknown) => {
+          if (email === null) throw error
+          return null
+        })
+        if (info && email === null) {
+          source = info
+          email = emailOf(info)
+        } else if (info && email && info.email_verified === true && emailOf(info)?.trim().toLowerCase() === email.trim().toLowerCase()) {
+          source = { ...claims, ...info, email }
+        }
       }
-      return { email, idToken: tokens.id_token ?? null }
+      const name = typeof source?.name === "string" ? source.name.trim().replace(/\s+/g, " ").slice(0, 255) : ""
+      return { email, name: name || null, idToken: tokens.id_token ?? null }
     },
     async endSession(idToken) {
       return client.buildEndSessionUrl(await configuration(), {

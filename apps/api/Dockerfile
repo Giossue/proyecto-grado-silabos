@@ -21,6 +21,10 @@ RUN pnpm --filter @silabos/api build
 
 FROM build AS runtime
 ENV NODE_ENV=production API_PORT=8000 PUBLIC_ASSETS_PATH=/app/assets STORAGE_PATH=/data/storage
+# Text of support documents for the teacher assistant: pdftotext/pdftoppm and Spanish OCR.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-spa \
+  && rm -rf /var/lib/apt/lists/*
 COPY assets /app/assets
 RUN mkdir -p /data/storage && chown -R node:node /data
 WORKDIR /app/apps/api

@@ -44,7 +44,7 @@ describe("submission store", () => {
     const { db, queries } = recordingDb()
     const tx = await submissionTx(db)
     await tx.createRevision({ id: "r1", syllabusId: SYLLABUS, previousId: null, number: 1, key: "k1", version: 5, snapshot: { b: 1, a: 2 }, fingerprint: "f", submittedBy: "u1", submittedAt: 1700000000 })
-    expect(text(queries[0])).toMatch(/^insert into revisiones_silabo .* \$7::jsonb, \$8, \$9::uuid, to_timestamp\(\$10\)\)$/)
+    expect(text(queries[0])).toMatch(/^insert into revisiones_silabo .* \$7::jsonb, \$8, \$9::uuid, to_timestamp\(\$10\), true\)$/)
     expect(queries[0].values).toEqual(["r1", SYLLABUS, null, 1, "k1", 5, '{"a":2,"b":1}', "f", "u1", 1700000000])
   })
 })

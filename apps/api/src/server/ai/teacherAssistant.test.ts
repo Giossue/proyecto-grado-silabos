@@ -42,7 +42,7 @@ const everythingSent = () => JSON.stringify(gateway.requests)
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
 
 describe("what the teacher assistant sends first", () => {
-  it("uses its own Spanish instructions, two tools and the pseudonym of the teacher", async () => {
+  it("uses its own Spanish instructions, four tools and the pseudonym of the teacher", async () => {
     script([answer("Hola.")])
 
     await run()
@@ -51,7 +51,7 @@ describe("what the teacher assistant sends first", () => {
     expect(request.system).toBe(teacherSystemPrompt())
     expect(request.system).not.toBe(templateSystemPrompt())
     expect(request.system).toContain("asistente del docente")
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "responder"])
     expect(request.userTag).toBe("doc-seudonimo")
   })
 
@@ -62,7 +62,7 @@ describe("what the teacher assistant sends first", () => {
 
     const opening = gateway.requests[0].messages.at(-1)!.content!
     expect(gateway.requests[0].messages).toHaveLength(1)
-    expect(opening).toContain('{"asignatura":"Redes de computadoras","horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
+    expect(opening).toContain('{"asignatura":"Redes de computadoras","codigo":"SW-701","ciclo":"7","carrera":"Software","malla":"Malla SW-8","prerrequisitos":["SW-601 Sistemas operativos"],"horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
     expect(opening).toMatch(/^- descripcion \| .+ \| Descripción \| propuestas: sí$/m)
     expect(opening).toMatch(/^- unidades \| .+ \| propuestas: no$/m)
     expect(opening).not.toContain("conducta_etica")
@@ -77,6 +77,111 @@ describe("what the teacher assistant sends first", () => {
     await run('<div data-block="identificacion">SECRETO-3</div>', [poisoned])
 
     expect(everythingSent()).not.toContain("SECRETO")
+  })
+})
+
+describe("reading the curriculum", () => {
+  const curriculumCall = (ciclo: unknown) => call("leer_malla", { ciclo })
+
+  it("returns every subject of the curriculum with its prerequisites and what it is a prerequisite of", async () => {
+    script([curriculumCall(0), answer("Leída.")])
+
+    await run("¿Cuál es el requisito de la asignatura Inteligencia Artificial?")
+
+    const result = resultOf(1)
+    expect(result.malla).toBe("Malla SW-8")
+    expect(result.ciclos).toBe(8)
+    expect((result.asignaturas as PhpRecord[]).map((subject) => subject.codigo)).toEqual(["SW-601", "SW-602", "SW-701", "SW-801"])
+    expect((result.asignaturas as PhpRecord[])[2]).toEqual({
+      codigo: "SW-701",
+      nombre: "Redes de computadoras",
+      ciclo: 7,
+      unidad: "Unidad profesional",
+      creditos: "3",
+      horas: { docencia: "48", practicas: "32", autonomas: "64" },
+      prerrequisitos: ["SW-601"],
+      es_prerrequisito_de: ["SW-801"],
+    })
+  })
+
+  it("can show a single cycle", async () => {
+    script([curriculumCall(6), answer("Leída.")])
+
+    await run()
+
+    expect((resultOf(1).asignaturas as PhpRecord[]).map((subject) => subject.nombre)).toEqual(["Sistemas operativos", "Inteligencia artificial"])
+  })
+
+  it("refuses a cycle outside the curriculum and says when there is no curriculum", async () => {
+    script([curriculumCall(9), answer("Sin malla.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "«ciclo» debe ser un número entero de 0 a 8." })
+
+    world.curriculum = null
+    script([curriculumCall(0), answer("Sin malla.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "La malla de esta asignatura no está disponible." })
+  })
+})
+
+describe("searching the support documents", () => {
+  const search = (consulta: unknown) => call("buscar_en_documentos", { consulta })
+  const asked: string[] = []
+  const documents = (hits: { title: string; page: number; text: string }[]) => ({
+    titles: ["Reglamento de evaluación", "Perfil de egreso"],
+    search: async (query: string) => {
+      asked.push(query)
+      return hits
+    },
+  })
+
+  beforeEach(() => {
+    asked.length = 0
+  })
+
+  it("lists the titles of the documents in the opening, and nothing when the career has none", async () => {
+    world.documents = documents([])
+    script([answer("Hola.")])
+    await run("¿Cuánto pesa el examen final?")
+    const opening = gateway.requests[0].messages.at(-1)!.content!
+    expect(opening).toContain("Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n- Reglamento de evaluación\n- Perfil de egreso\n\nPedido del docente:")
+
+    world.documents = null
+    script([answer("Hola.")])
+    await run()
+    expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
+  })
+
+  it("returns the fragments found with their document and page", async () => {
+    world.documents = documents([{ title: "Reglamento de evaluación", page: 4, text: "El examen final pesa el 30 % de la nota." }])
+    script([search("  examen final  "), answer("El examen pesa 30 %.")])
+
+    await run("¿Cuánto pesa el examen final?")
+
+    expect(asked).toEqual(["examen final"])
+    expect(resultOf(1)).toEqual({ fragmentos: [{ documento: "Reglamento de evaluación", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
+  })
+
+  it("suggests other words when nothing is found", async () => {
+    world.documents = documents([])
+    script([search("rúbrica"), answer("No encontré.")])
+
+    await run()
+
+    expect(resultOf(1)).toEqual({ fragmentos: [], aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." })
+  })
+
+  it("refuses an empty query and says when the career has no documents with text", async () => {
+    world.documents = documents([])
+    script([search("   "), answer("Sin consulta.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "Escriba en «consulta» de 1 a 200 caracteres." })
+    expect(asked).toEqual([])
+
+    world.documents = null
+    script([search("examen"), answer("Sin documentos.")])
+    await run()
+    expect(resultOf(1)).toEqual({ error: "La carrera no tiene documentos de apoyo con texto." })
   })
 })
 

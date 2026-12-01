@@ -15,7 +15,7 @@ async function coordinationActed(executor: Executor, syllabus: WorkSyllabus, rev
     executor,
     Prisma.sql`select exists (select 1 from aprobaciones where revision_silabo_id = ${revisionId}::uuid)
         or exists (select 1 from revisiones_coordinacion where revision_silabo_id = ${revisionId}::uuid)
-        or exists (select 1 from firmas_silabo where silabo_id = ${syllabus.id}::uuid and firmado_como = ${ROLE_COORDINATION}) as acted`,
+        or exists (select 1 from firmas_silabo where revision_silabo_id = ${revisionId}::uuid and firmado_como = ${ROLE_COORDINATION}) as acted`,
   )
   return row?.acted === true
 }
@@ -34,7 +34,7 @@ export async function decidedHandovers(executor: Executor, syllabi: WorkSyllabus
   return decided
 }
 
-async function undoDecisions(executor: Executor, afterCommit: AfterCommit, syllabusId: string, revisionId: string): Promise<void> {
+async function undoDecisions(executor: Executor, afterCommit: AfterCommit, revisionId: string): Promise<void> {
   await executor.$executeRaw(Prisma.sql`SET LOCAL app.reinicio_institucional = 'on'`)
   const exports = await rowsOf<{ object_id: string | null }>(
     executor,
@@ -45,7 +45,7 @@ async function undoDecisions(executor: Executor, afterCommit: AfterCommit, sylla
     objectIds.length === 0
       ? []
       : await rowsOf<{ disk: string; path: string }>(executor, Prisma.sql`select disco as disk, ruta_archivo as path from archivos where archivo_id in (${uuidList(objectIds)})`)
-  await executor.$executeRaw(Prisma.sql`delete from firmas_silabo where silabo_id = ${syllabusId}::uuid and firmado_como = ${ROLE_COORDINATION}`)
+  await executor.$executeRaw(Prisma.sql`delete from firmas_silabo where revision_silabo_id = ${revisionId}::uuid and firmado_como = ${ROLE_COORDINATION}`)
   await executor.$executeRaw(Prisma.sql`delete from exportaciones_silabo where revision_silabo_id = ${revisionId}::uuid`)
   if (objectIds.length > 0) await executor.$executeRaw(Prisma.sql`delete from archivos where archivo_id in (${uuidList(objectIds)})`)
   await executor.$executeRaw(Prisma.sql`delete from aprobaciones where revision_silabo_id = ${revisionId}::uuid`)
@@ -67,7 +67,7 @@ export async function returnApprovals(executor: Executor, afterCommit: AfterComm
       and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id))`)
   const returned: string[] = []
   for (const { syllabus, revisionId } of await decidedHandovers(executor, syllabi)) {
-    await undoDecisions(executor, afterCommit, syllabus.id, revisionId)
+    await undoDecisions(executor, afterCommit, revisionId)
     await executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = 'en_revision', version_borrador = ${syllabus.version + 1} where silabo_id = ${syllabus.id}::uuid`)
     returned.push(syllabus.id)
   }

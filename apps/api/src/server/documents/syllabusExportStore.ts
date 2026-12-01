@@ -45,7 +45,7 @@ export function exportRequestTxOn(executor: Db, afterCommit: AfterCommit, dispat
       return row ? { syllabusId: row.syllabusId, number: Number(row.number) } : null
     },
     async approved(revisionId) {
-      return hasRows(rowsOf(executor, Prisma.sql`select "aprobacion_id" from "aprobaciones" where "aprobaciones"."revision_silabo_id" = ${revisionId}::uuid limit 1`))
+      return hasRows(rowsOf(executor, Prisma.sql`select aprobaciones.aprobacion_id from aprobaciones join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones.revision_silabo_id join silabos on silabos.silabo_id = revisiones_silabo.silabo_id where aprobaciones.revision_silabo_id = ${revisionId}::uuid and (not revisiones_silabo.firma_docente_final or silabos.estado_silabo = 'aprobado') limit 1`))
     },
     async insertArtifact(row) {
       await executor.$executeRaw`insert into "exportaciones_silabo" ("exportacion_silabo_id", "revision_silabo_id", "clave_solicitud", "estado_exportacion", "solicitado_por", "solicitado_en")
@@ -158,7 +158,7 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
       return row ? { approver: row.approver ?? "", at: Number(row.at) } : null
     },
     signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),
-    signatures: (syllabusId) => signaturesOf(executor, syllabusId),
+    signatures: (syllabusId, revisionId) => signaturesOf(executor, syllabusId, revisionId),
     findObject,
     async firstOrCreateObject(row) {
       const existing = await findObject(row.disk, row.path)

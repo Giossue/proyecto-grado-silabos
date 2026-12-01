@@ -21,6 +21,8 @@ export function reviewApprovalTx(executor: Db, afterCommit: AfterCommit, now: nu
   const decisions = reviewDecisionTx(executor, afterCommit, now, options.mail)
   return {
     ...signatureTxOn(executor),
+    notifications: decisions.notifications,
+    teachersFor: decisions.teachersFor,
     exports: exportRequestTxOn(executor, afterCommit, options.dispatch ?? dispatchSyllabusExport),
     lockedDecisionBlock: decisions.lockedDecisionBlock,
     lockSyllabus: decisions.lockSyllabus,

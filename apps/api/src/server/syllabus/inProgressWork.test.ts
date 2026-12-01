@@ -86,7 +86,7 @@ describe("InProgressWork locking", () => {
     expect(returned).toEqual([SYLLABUS])
     expect(statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text)).toEqual([
       "SET LOCAL app.reinicio_institucional = 'on'",
-      "delete from firmas_silabo where silabo_id = $1::uuid and firmado_como = $2",
+      "delete from firmas_silabo where revision_silabo_id = $1::uuid and firmado_como = $2",
       "delete from exportaciones_silabo where revision_silabo_id = $1::uuid",
       "delete from aprobaciones where revision_silabo_id = $1::uuid",
       "delete from revisiones_coordinacion where revision_silabo_id = $1::uuid",

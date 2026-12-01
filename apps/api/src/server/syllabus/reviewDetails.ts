@@ -22,7 +22,7 @@ import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 
-export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string }
+export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string; finalTeacherSignature?: boolean }
 
 export type HistoryEntry = {
   id: string
@@ -43,7 +43,7 @@ export interface ReviewDetailStore {
   teachers(syllabusId: string): Promise<string[]>
   history(syllabusId: string): Promise<HistoryEntry[]>
   snapshot(revisionId: string): Promise<unknown>
-  signatures(syllabusId: string): Promise<SignatureRecord[]>
+  signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   librarySubmission(revisionId: string): Promise<LibrarySubmissionRow | null>
   userName(id: string): Promise<string | null>
   comments(syllabusId: string, stage: string): Promise<ReviewComment[]>
@@ -157,7 +157,7 @@ export async function coordinationReviewDetailFor(
     const fotografia = record(await deps.store.snapshot(revision.id))
     const definition = snapshotDefinition(fotografia)
     const canDecide = block === null && stage !== null && stage === myStage
-    const signatures = await deps.store.signatures(syllabus.id)
+    const signatures = await deps.store.signatures(syllabus.id, revision.id)
     const mustSign = canDecide && myStage === COORDINATION && !signatures.some((signature) => signature.role === COORDINATION)
     const current = history.find((item) => item.id === revision.id)
     const correction = current?.correction ?? null

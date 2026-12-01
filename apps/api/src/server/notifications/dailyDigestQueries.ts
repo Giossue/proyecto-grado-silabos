@@ -29,7 +29,13 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
   const teachers = await db.$queryRaw<PersonRow[]>`select ${PERSON} from usuarios
     where usuarios.usuario_activo = true and exists (select 1 from docentes_vigentes_silabo
       inner join silabos on silabos.silabo_id = docentes_vigentes_silabo.silabo_id
-      where docentes_vigentes_silabo.usuario_id = usuarios.usuario_id and silabos.estado_silabo in ('sin_iniciar', 'borrador', 'correccion_solicitada') and ${open})`
+      where docentes_vigentes_silabo.usuario_id = usuarios.usuario_id and
+        (silabos.estado_silabo in ('sin_iniciar', 'borrador', 'correccion_solicitada') or
+          (silabos.estado_silabo = 'en_revision' and exists (
+            select 1 from revisiones_silabo revision join aprobaciones on aprobaciones.revision_silabo_id = revision.revision_silabo_id
+            where revision.silabo_id = silabos.silabo_id and revision.firma_docente_final
+              and revision.revision_silabo_id = (select r.revision_silabo_id from revisiones_silabo r where r.silabo_id = silabos.silabo_id order by r.numero_revision desc limit 1)
+          ))) and ${open})`
 
   const coordinations = await db.$queryRaw<(PersonRow & { careerId: string })[]>`select ${PERSON}, asignaciones_rol.carrera_id::text as "careerId" from usuarios
     inner join asignaciones_rol on asignaciones_rol.usuario_id = usuarios.usuario_id
