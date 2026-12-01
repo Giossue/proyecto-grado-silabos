@@ -32,7 +32,7 @@ export function createTeacherAnswerJob(deps: () => TeacherAnswerDeps) {
     name: "AnswerTeacherAssistantJob",
     queue: "ia",
     tries: 1,
-    timeout: 180,
+    timeout: 300,
     uniqueId: (data) => data.messageId,
     runsOnce: true,
     handle: (data) => answerTeacherAssistant(data.messageId, deps()),
