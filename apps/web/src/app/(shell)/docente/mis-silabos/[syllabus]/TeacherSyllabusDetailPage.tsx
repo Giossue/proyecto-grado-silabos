@@ -194,8 +194,8 @@ export default function TeacherSyllabusDetailPage() {
       ? "El sílabo pasa a revisión. Asegúrese de que esté completo"
       : `El sílabo pasa a revisión. Asegúrese de haber hecho los arreglos que pidió ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
   const unchangedSinceCorrection = syllabus?.unchanged_since_correction === true && !editedHere
-  const mustSign = syllabus?.teacher_signature_required === true
-  const submitLabel = mustSign ? "Firmar y enviar" : "Enviar"
+  const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
+  const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const emptyParts = allFields.filter((field) => field.required && isTeacherField(field)).filter(isFieldEmpty).length
   const blockIssue = blockIssueOf(allFields)
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
@@ -501,7 +501,7 @@ export default function TeacherSyllabusDetailPage() {
       submitKey.reset()
       setSignOpen(false)
       setValidationResults(NO_RESULTS)
-      toast.success("Sílabo enviado correctamente")
+      toast.success(mustSign ? "Sílabo firmado y finalizado" : "Sílabo enviado correctamente")
       await afterDialogExit()
       router.push(paths.teacher.syllabi)
     } catch (reason) {
@@ -533,7 +533,11 @@ export default function TeacherSyllabusDetailPage() {
   }
 
   const askSubmit = (): void => {
-    if (blockIssue !== "") {
+    if (mustSign) {
+      setSignOpen(true)
+      return
+    }
+    if (blockIssue !== "" || emptyParts > 0) {
       void showFailingBlock()
       return
     }
@@ -596,30 +600,32 @@ export default function TeacherSyllabusDetailPage() {
     }
   }, [queryClient, syllabusId])
 
-  const submitButton = syllabus && canEdit ? (
-              <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
-                {submitHint ? (
-                  <>
-                    <IconTooltip label={submitHint}>
-                      <span className="inline-flex" tabIndex={0} aria-describedby="submit-hint">
-                        <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                            {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
-                            {submitLabel}
-                  </Button>
-                      </span>
-                    </IconTooltip>
-                    <span id="submit-hint" className="sr-only">
-                      {submitHint}
-                    </span>
-                  </>
-                ) : (
-                  <Button disabled={processingAction || conflict || emptyParts > 0} onClick={askSubmit}>
-                    {processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />}
-                    {submitLabel}
-                  </Button>
-                )}
-              </span>
-  ) : null
+  const formShown = Boolean(syllabus && (startedOf(syllabus) || pausedEdit) && showEditor && !previewing)
+  const submitIcon = processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />
+  const submitButton = (
+    <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
+      {submitHint ? (
+        <>
+          <IconTooltip label={submitHint}>
+            <span className="inline-flex" tabIndex={0} aria-describedby="submit-hint">
+              <Button disabled={processingAction || conflict} onClick={askSubmit}>
+                {submitIcon}
+                {submitLabel}
+              </Button>
+            </span>
+          </IconTooltip>
+          <span id="submit-hint" className="sr-only">
+            {submitHint}
+          </span>
+        </>
+      ) : (
+        <Button disabled={processingAction || conflict} onClick={askSubmit}>
+          {submitIcon}
+          {submitLabel}
+        </Button>
+      )}
+    </span>
+  )
 
   return (
     <>
@@ -686,6 +692,7 @@ export default function TeacherSyllabusDetailPage() {
                 Copiar desde paralelo {source.parallel}
               </Button>
             ))}
+            {syllabus && (canEdit || mustSign) && !formShown ? submitButton : null}
           </>
         }
       >
@@ -731,14 +738,11 @@ export default function TeacherSyllabusDetailPage() {
                       onValueChange={updateValue}
                       active={activeSectionId}
                       onActiveChange={setChosenSectionId}
-                      finish={submitButton}
+                      finalAction={canEdit || mustSign ? submitButton : undefined}
                     />
                   </PauseBlockZone>
                 ) : (
-                  <>
-                    <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
-                    {submitButton ? <div className="flex justify-end">{submitButton}</div> : null}
-                  </>
+                  <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
                 )}
               </div>
             ) : null}
@@ -777,7 +781,7 @@ export default function TeacherSyllabusDetailPage() {
             onForbidden={blockFromAssistant}
           />
         ) : null}
-        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y enviar" confirmLabel="Firmar y enviar" run={(sign) => submit(sign)} />
+        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign) => submit(sign)} />
         <Dialog
           open={copySource !== null}
           onOpenChange={(open) => {

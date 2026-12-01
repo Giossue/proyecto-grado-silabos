@@ -62,7 +62,7 @@ describe("Seleccionar ámbito de trabajo", () => {
     renderWithProviders(<WorkspacePage />)
 
     expect(await screen.findByText("No tiene asignaciones vigentes")).toBeInTheDocument()
-    expect(screen.getByText("Contáctese con el coordinador de la carrera")).toBeInTheDocument()
+    expect(screen.getByText("Solicite a Administración que le asigne un rol y, si corresponde, una carrera")).toBeInTheDocument()
   })
 
   it("si no carga la sesión ofrece reintentar", async () => {

@@ -11,7 +11,7 @@ const SIGNATURE_LABELS: Record<string, string> = { docente: "Firma del docente",
 const SIGNATURE_ROLES: Record<string, string> = { docente: "Docente", coordinacion: "Coordinación", biblioteca: "Biblioteca" }
 const SIGNING_ACTIONS: Record<string, string> = { docente: "envio_docente", coordinacion: "aprobacion_coordinacion", biblioteca: "aprobacion_biblioteca" }
 
-export type SignatureRecord = { role: string; name: string; signedAt: number; certificateName: string; serial: string; issuer: string }
+export type SignatureRecord = { role: string; name: string; signedAt: number; certificateName: string; serial: string; issuer: string; revisionNumber?: number }
 
 export function snapshotDefinition(snapshot: PhpRecord): TemplateDefinition {
   if (isPhpArray(snapshot.template_definition)) return trustedDefinition(record(snapshot.template_definition))
@@ -85,7 +85,8 @@ function stamp(signature: SignatureRecord): string {
   const match = /(?:^|,\s*)CN=([^,]+)/.exec(signature.issuer)
   const issuer = match ? phpTrimmed(match[1]) : signature.issuer
   const { date, time } = guayaquil(signature.signedAt)
-  return `\n\nFirmado electrónicamente por ${signature.certificateName} · ${SIGNATURE_ROLES[signature.role]} · ${date} ${time} · certificado N.º ${signature.serial} · ${issuer}\n${SIGNATURE_LABELS[signature.role]}`
+  const revision = signature.revisionNumber === undefined ? "" : ` · revisión ${signature.revisionNumber}`
+  return `\n\nFirmado electrónicamente por ${signature.certificateName} · ${SIGNATURE_ROLES[signature.role]}${revision} · ${date} ${time} · certificado N.º ${signature.serial} · ${issuer}\n${SIGNATURE_LABELS[signature.role]}`
 }
 
 function phpTrimmed(value: string): string {

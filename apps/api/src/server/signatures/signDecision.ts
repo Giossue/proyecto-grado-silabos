@@ -17,7 +17,7 @@ export type SignatureRow = {
 }
 
 export interface SignatureTx {
-  signed(syllabusId: string, role: string): Promise<boolean>
+  signed(syllabusId: string, role: string, revisionId?: string): Promise<boolean>
   insertSignature(row: SignatureRow): Promise<string>
 }
 
@@ -26,8 +26,8 @@ export type Signer = { id: string; name: string }
 export type DecisionToSign = { revision: SignedRevision; role: string; signature: DecisionSignature | null; actor: Signer; now: number }
 export type Verifier = (content: string, signature: string, settings: SignatureSettings) => Promise<SignerCertificate>
 
-export async function signatureRequired(tx: Pick<SignatureTx, "signed">, syllabusId: string, role: string): Promise<boolean> {
-  return !(await tx.signed(syllabusId, role))
+export async function signatureRequired(tx: Pick<SignatureTx, "signed">, syllabusId: string, role: string, revisionId?: string): Promise<boolean> {
+  return !(await tx.signed(syllabusId, role, revisionId))
 }
 
 export async function signDecision(
@@ -37,7 +37,7 @@ export async function signDecision(
   verify: Verifier = verifyCmsSignature,
 ): Promise<string | null> {
   const { revision, role, signature, actor } = decision
-  if (!(await signatureRequired(tx, revision.syllabusId, role))) return null
+  if (!(await signatureRequired(tx, revision.syllabusId, role, revision.id))) return null
   if (signature === null) throw new SignatureRejected("Firme con su firma electrónica.")
   const expected = signingStatement(revision.syllabusId, role, revision.fingerprint)
   if (expected !== signature.statement) throw new SignatureRejected("La declaración firmada no corresponde. Vuelva a firmar.")

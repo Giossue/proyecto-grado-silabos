@@ -37,11 +37,16 @@ function applied(snapshot: AssistantSnapshot, key: string, name: string, text: s
 }
 
 describe("what the teacher assistant is given about the subject", () => {
-  it("is only the name, hours, credits and weeks", async () => {
+  it("is the name, code, cycle, career, curriculum, prerequisites with their names, hours, credits and weeks", async () => {
     const snapshot = await snapshotOf(teacherWorld())
 
     expect(snapshot.subject).toEqual({
       asignatura: "Redes de computadoras",
+      codigo: "SW-701",
+      ciclo: "7",
+      carrera: "Software",
+      malla: "Malla SW-8",
+      prerrequisitos: ["SW-601 Sistemas operativos"],
       horas_docencia: "48",
       horas_practicas: "32",
       horas_autonomas: "64",
@@ -57,6 +62,22 @@ describe("what the teacher assistant is given about the subject", () => {
     world.context = { subject: { name: "Redes" }, offering: { teaching_weeks: 15 } }
 
     expect((await snapshotOf(world)).subject.semanas).toBe("15")
+  })
+
+  it("takes the prerequisites from the stored codes when the curriculum cannot be read", async () => {
+    const world = teacherWorld()
+    world.curriculum = null
+
+    const subject = (await snapshotOf(world)).subject
+    expect(subject.prerrequisitos).toEqual(["SW-601"])
+    expect(subject.malla).toBe("Malla SW-8")
+  })
+
+  it("prefers the live prerequisites of the curriculum over the stored copy", async () => {
+    const world = teacherWorld()
+    world.curriculum!.subjects.find((subject) => subject.code === "SW-701")!.prerequisites = ["SW-601", "SW-602"]
+
+    expect((await snapshotOf(world)).subject.prerrequisitos).toEqual(["SW-601 Sistemas operativos", "SW-602 Inteligencia artificial"])
   })
 })
 
@@ -103,6 +124,8 @@ describe("the fields the teacher assistant reads", () => {
       values: world.values,
       allowedKeys: world.allowed,
       academicContext: world.context,
+      curriculum: world.curriculum,
+      documents: world.documents,
     })
 
     expect(keys(snapshot)).toEqual(["objetivo_general"])

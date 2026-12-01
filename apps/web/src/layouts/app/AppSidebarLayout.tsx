@@ -56,9 +56,9 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
             <ScrollArea data-app-scroll className="min-h-0 flex-1">
               {children}
             </ScrollArea>
-            <ScreenHelpButton anchored editorMode={editorOpen} left={teacherSyllabus} />
+            {!teacherSyllabus ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
             {!editorOpen ? <SetupChecklist /> : null}
-            {!editorOpen ? <AccessibilityToolbar left={teacherSyllabus} /> : null}
+            {!editorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
           </AppContent>
         </AppShell>
         <LogoutConfirmDialog />

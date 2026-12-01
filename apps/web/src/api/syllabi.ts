@@ -81,7 +81,7 @@ export type SyllabusDetail = {
     fields: SyllabusField[];
     orientation: 'portrait' | 'landscape';
   }>;
-  review_stage?: "biblioteca" | "coordinacion" | null;
+  review_stage?: "biblioteca" | "coordinacion" | "docente" | null;
   signatures?: SignatureSummary[];
   teacher_signature_required?: boolean;
   /** En corrección solicitada: el docente no ha cambiado nada desde que se la pidieron. */

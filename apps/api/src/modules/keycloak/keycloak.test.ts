@@ -10,6 +10,7 @@ import { configureApi } from "../../bootstrap"
 import { API_PREFIX } from "../../config/api.config"
 import { WebResponseExpressAdapter } from "../../common/http/web-response.adapter"
 import { createMemoryAttemptLimiter } from "../../server/auth/attemptLimiter"
+import { requireSession } from "../../server/auth/requireSession"
 import { authWorld, cookieHeaderFrom, ORIGIN, type AuthWorld } from "../../server/auth/betterAuthTesting"
 import { bcryptVerify } from "../../server/auth/bcrypt"
 import { createRateLimiter } from "../../server/http/throttle"
@@ -21,7 +22,7 @@ import { keycloakSettings } from "./keycloak.config"
 import { KeycloakModule } from "./keycloak.module"
 import type { KeycloakFlow } from "./keycloak.oidc"
 import type { KeycloakStore } from "./keycloak.store"
-import { KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
+import { KEYCLOAK_ACCOUNTS, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
 
 const ISSUER = "https://auth.ueb.edu.ec/auth/realms/SAC"
 const METADATA = {
@@ -128,6 +129,13 @@ async function harness(env: Record<string, string>): Promise<Harness> {
     .useValue(keycloakSettings(env))
     .overrideProvider(KEYCLOAK_STORE)
     .useValue(store)
+    .overrideProvider(KEYCLOAK_ACCOUNTS)
+    .useValue({ register: async (email: string, name: string) => {
+      if (!world.db.user.some((user) => String(user.email).toLowerCase() === email)) {
+        const now = new Date()
+        world.db.user.push({ id: "0193a3c2-1111-7000-8000-000000000099", email, name, emailVerified: true, active: true, createdAt: now, updatedAt: now })
+      }
+    } })
     .compile()
   const app = moduleRef.createNestApplication<NestExpressApplication>(new WebResponseExpressAdapter(), { bodyParser: false, logger: false })
   configureApi(app)
@@ -237,10 +245,40 @@ describe("Keycloak login", () => {
     expect(vi.mocked(client.fetchUserInfo).mock.calls[0].slice(1)).toEqual(["access-token", "kc-1"])
   })
 
+  it("creates an institutional account without roles for a verified new email", async () => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: "Nueva@ueb.edu.ec", email_verified: true, name: "Nueva Docente" })
+    const response = await loginThroughKeycloak(current.app)
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    const user = current.world.db.user.find((entry) => entry.email === "nueva@ueb.edu.ec")
+    expect(user).toMatchObject({ name: "Nueva Docente", emailVerified: true, active: true })
+    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
+    expect(current.world.db.account.filter((account) => account.userId === user?.id)).toEqual([])
+    const cookie = cookieHeaderFrom([cookieNamed(response, SESSION_COOKIE) ?? ""])
+    const restricted = await requireSession(new Request(`${ORIGIN}/api/v1/coordination/academic/scheduled-subjects`, { headers: { cookie, origin: ORIGIN } }), { verified: true, activeRole: "required" }, current.world.deps)
+    expect(restricted).toBeInstanceOf(Response)
+    expect((restricted as Response).status).toBe(409)
+    const again = await loginThroughKeycloak(current.app)
+    expect(again.headers.location).toBe(`${ORIGIN}/rol`)
+    expect(current.world.db.user.filter((entry) => entry.email === "nueva@ueb.edu.ec")).toHaveLength(1)
+  })
+
   it.each([
-    ["an unknown email", { email: "nadie@ueb.edu.ec", email_verified: true }],
-    ["an inactive user", { email: "inactivo@ueb.edu.ec" }],
-    ["an unverified email", { email: EMAIL, email_verified: false }],
+    ["without a verification claim", {}],
+    ["marked as unverified, as the UEB realm sends it", { email_verified: false }],
+  ])("registers a new account whose email comes %s", async (_case, verification) => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: "nueva@ueb.edu.ec", name: "Nueva Docente", ...verification })
+    const response = await loginThroughKeycloak(current.app)
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    const user = current.world.db.user.find((entry) => entry.email === "nueva@ueb.edu.ec")
+    expect(user).toMatchObject({ name: "Nueva Docente", active: true })
+    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
+  })
+
+  it.each([
+    ["an inactive user", { email: "inactivo@ueb.edu.ec", email_verified: true }],
   ])("sends %s back to the login page without creating a session or a user", async (_case, claims) => {
     current = await harness(ENABLED)
     grantsIdentity(claims)
@@ -252,6 +290,16 @@ describe("Keycloak login", () => {
     expect(response.headers.location).toBe(`${ORIGIN}/ingresar?error=keycloak_sin_cuenta`)
     expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined()
     expect(current.world.db.session).toHaveLength(0)
+    expect(current.world.db.user).toHaveLength(users)
+  })
+
+  it("signs in an existing user whose email is marked as unverified", async () => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: EMAIL, email_verified: false })
+    const users = current.world.db.user.length
+    const response = await loginThroughKeycloak(current.app)
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([USER])
     expect(current.world.db.user).toHaveLength(users)
   })
 

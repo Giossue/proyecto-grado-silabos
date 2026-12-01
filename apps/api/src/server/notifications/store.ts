@@ -6,6 +6,7 @@ import { workflowMessage } from "./workflowMessages"
 
 const IN_APP_EVENTS = new Set([
   "silabo.correccion_solicitada",
+  "silabo.pendiente_firma",
   "silabo.devuelto_borrador",
   "silabo.regenerado",
   "silabo.eliminado",

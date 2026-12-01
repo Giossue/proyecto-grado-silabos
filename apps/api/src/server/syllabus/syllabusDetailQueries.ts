@@ -19,17 +19,25 @@ export function phpCompareStrings(left: string, right: string): number {
 
 const epoch = (column: string) => Prisma.raw(`extract(epoch from ${column})::bigint`)
 
-export async function signaturesOf(executor: Executor, syllabusId: string): Promise<SignatureRecord[]> {
-  const rows = await rowsOf<{ role: string; name: string | null; signedAt: string; certificateName: string; serial: string; issuer: string }>(
+export async function signaturesOf(executor: Executor, syllabusId: string, revisionId?: string): Promise<SignatureRecord[]> {
+  const rows = await rowsOf<{ role: string; name: string | null; signedAt: string; certificateName: string; serial: string; issuer: string; revisionNumber: number; revisionId: string }>(
     executor,
     Prisma.sql`select firmas_silabo.firmado_como as role, usuarios.nombre_usuario as name, ${epochText(Prisma.raw("firmas_silabo.firmado_en"))} as "signedAt",
-        firmas_silabo.nombre_en_certificado as "certificateName", firmas_silabo.numero_certificado as serial, firmas_silabo.entidad_emisora as issuer
-      from firmas_silabo left join usuarios on usuarios.usuario_id = firmas_silabo.usuario_id
-      where firmas_silabo.silabo_id = ${syllabusId}::uuid`,
+        firmas_silabo.nombre_en_certificado as "certificateName", firmas_silabo.numero_certificado as serial, firmas_silabo.entidad_emisora as issuer,
+        firmada.numero_revision as "revisionNumber", firmada.revision_silabo_id::text as "revisionId"
+      from firmas_silabo join revisiones_silabo firmada on firmada.revision_silabo_id = firmas_silabo.revision_silabo_id
+        left join usuarios on usuarios.usuario_id = firmas_silabo.usuario_id
+      where firmas_silabo.silabo_id = ${syllabusId}::uuid
+        and (${revisionId ?? null}::uuid is null or firmas_silabo.revision_silabo_id = ${revisionId ?? null}::uuid or
+          (firmas_silabo.firmado_como = 'biblioteca' and exists (
+            select 1 from envios_biblioteca envio where envio.revision_silabo_id = ${revisionId ?? null}::uuid and envio.verificacion_heredada
+              and (envio.verificacion_origen_id = firmas_silabo.revision_silabo_id or
+                (envio.verificacion_origen_id is null and envio.verificado_por = firmas_silabo.usuario_id and envio.verificado_en = firmas_silabo.firmado_en))
+          )))`,
   )
   const rank = (role: string) => Math.max(SIGNATURE_ORDER.indexOf(role), 0)
   return rows
-    .map((row) => ({ ...row, name: row.name as string, signedAt: Number(row.signedAt) }))
+    .map(({ revisionId: signedRevision, revisionNumber, ...row }) => ({ ...row, name: row.name as string, signedAt: Number(row.signedAt), ...(revisionId && signedRevision !== revisionId ? { revisionNumber: Number(revisionNumber) } : {}) }))
     .sort((left, right) => rank(left.role) - rank(right.role))
 }
 
@@ -58,6 +66,7 @@ type RevisionRow = {
   version_origin: number
   correction: boolean
   fingerprint: string
+  final_teacher_signature: boolean
 }
 
 export async function revisionsOf(executor: Executor, syllabusId: string): Promise<DetailRevision[]> {
@@ -67,7 +76,7 @@ export async function revisionsOf(executor: Executor, syllabusId: string): Promi
         remitente.nombre_usuario as submitted_by, ${epoch("aprobacion.aprobado_en")} as approved_at, aprobador.nombre_usuario as approver,
         exists (select 1 from envios_biblioteca where envios_biblioteca.revision_silabo_id = revisiones_silabo.revision_silabo_id and envios_biblioteca.verificado_en is not null) as verified,
         revisiones_silabo.version_borrador as version_origin, revisiones_silabo.correccion_solicitada_en is not null as correction,
-        revisiones_silabo.hash_contenido as fingerprint
+        revisiones_silabo.hash_contenido as fingerprint, revisiones_silabo.firma_docente_final as final_teacher_signature
       from revisiones_silabo
         left join usuarios remitente on remitente.usuario_id = revisiones_silabo.enviado_por
         left join lateral (select aprobaciones.aprobado_en, aprobaciones.aprobado_por from aprobaciones
@@ -85,6 +94,7 @@ export async function revisionsOf(executor: Executor, syllabusId: string): Promi
     versionOrigin: Number(row.version_origin),
     correctionRequested: row.correction,
     fingerprint: row.fingerprint,
+    finalTeacherSignature: row.final_teacher_signature,
   }))
 }
 
@@ -162,7 +172,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
     revisionSnapshot: (revisionId) => revisionSnapshotOf(executor, revisionId),
     signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),
     reviewComments: (id, stage) => reviewCommentsOf(executor, id, stage),
-    signatures: (id) => signaturesOf(executor, id),
+    signatures: (id, revisionId) => signaturesOf(executor, id, revisionId),
     async copySources(syllabus, userId) {
       const rows = await rowsOf<{ id: string; parallel: string; state: string }>(
         executor,

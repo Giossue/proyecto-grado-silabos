@@ -91,7 +91,7 @@ export default function WorkspacePage() {
           <Alert>
             <AlertTitle>No tiene asignaciones vigentes</AlertTitle>
             <AlertDescription>
-              Contáctese con el coordinador de la carrera
+              Solicite a Administración que le asigne un rol y, si corresponde, una carrera
             </AlertDescription>
           </Alert>
         ) : (

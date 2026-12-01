@@ -5,7 +5,7 @@ import { accounts, mailLogPaths } from "./support/accounts"
 import { userName } from "./support/db"
 import { rowNamed } from "./support/ui"
 import { expect, test, watchPage } from "./support/fixtures"
-import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, restartFromReview, settleAutosave, teacherListItem, signWith, submitSyllabus, trackAutosave } from "./support/syllabus"
+import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, restartFromReview, settleAutosave, teacherListItem, signWith, signFinalSyllabus, submitSyllabus, trackAutosave } from "./support/syllabus"
 
 const subject = "Cálculo III"
 
@@ -27,7 +27,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(item).toContainText(/Sin iniciar|Borrador/)
   })
 
-  test("teacher fills every field type, autosaves and submits with a signature", async ({ actor }) => {
+  test("teacher fills every field type, autosaves and submits without a signature", async ({ actor }) => {
     const page = await actor("teacher")
     const health = watchPage(page)
     trackAutosave(page)
@@ -47,8 +47,8 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(page.getByRole("textbox", { name: "Breve descripción (obligatorio)" })).toHaveValue(description)
     await expect(page.getByRole("textbox", { name: /^Formación y experiencia académica-investigativa/ })).not.toHaveText("")
 
-    await expect(page.getByRole("button", { name: "Firmar y enviar" })).toBeVisible()
-    await submitSyllabus(page, accounts.teacher)
+    await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeVisible()
+    await submitSyllabus(page)
     health.expectClean()
   })
 
@@ -80,7 +80,7 @@ test.describe.serial("syllabus lifecycle", () => {
     const complementary = page.getByRole("group", { name: "Complementaria", exact: true }).getByRole("region", { name: "Libro" })
     await complementary.getByRole("textbox", { name: "Título, libro 1" }).fill(`Ecuaciones diferenciales, 2.ª edición ${Date.now()}`)
     await settleAutosave(page)
-    await submitSyllabus(page, accounts.teacher)
+    await submitSyllabus(page)
     health.expectClean()
   })
 
@@ -124,7 +124,7 @@ test.describe.serial("syllabus lifecycle", () => {
       .getByRole("textbox", { name: "Resultados de aprendizaje (obligatorio)" })
       .fill(`Aplica derivadas parciales a problemas de optimización (${Date.now()})`)
     await settleAutosave(page)
-    await submitSyllabus(page, accounts.teacher)
+    await submitSyllabus(page)
     health.expectClean()
   })
 
@@ -148,6 +148,12 @@ test.describe.serial("syllabus lifecycle", () => {
     await signWith(page, "Firmar y aprobar", accounts.coordinator, "Firmar y aprobar")
     await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
     health.expectClean()
+  })
+
+  test("teacher signs the approved syllabus", async ({ actor }) => {
+    const page = await actor("teacher")
+    await openTeacherSyllabus(page, subject)
+    await signFinalSyllabus(page, accounts.teacher)
   })
 
   test("worker generates the PDF and the coordinator downloads it with three signature stamps", async ({ actor }) => {
@@ -262,7 +268,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(dialog).toBeHidden()
     await openSection(page, "1. Identificación institucional")
     await expect(page.getByRole("textbox", { name: "Breve descripción (obligatorio)" })).toHaveValue(/Se adaptan materiales con letra ampliada/)
-    await submitSyllabus(page, accounts.teacher)
+    await submitSyllabus(page)
     health.expectClean()
   })
 
@@ -288,6 +294,14 @@ test.describe.serial("syllabus lifecycle", () => {
       await page.getByRole("button", { name: "Firmar y aprobar" }).click()
       await signWith(page, "Firmar y aprobar", accounts.coordinator, "Firmar y aprobar")
     }
+
+    const signingTeacher = await actor("teacher")
+    await signingTeacher.goto("/docente/mis-silabos")
+    await signingTeacher.getByRole("list", { name: "Mis sílabos" }).getByRole("listitem")
+      .filter({ has: signingTeacher.getByRole("heading", { name: subject, exact: true }) })
+      .filter({ hasNot: signingTeacher.getByText("Paralelo: A", { exact: true }) })
+      .getByRole("heading", { name: subject, exact: true }).click()
+    await signFinalSyllabus(signingTeacher, accounts.teacher)
 
     await page.goto("/coordinacion/revisiones?tab=seguimiento")
     await rowNamed(page.getByRole("table", { name: "Seguimiento del periodo académico" }), subject)

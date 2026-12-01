@@ -27,6 +27,7 @@ const TEACHER_EVENTS = [
   "convocatoria.reanudada",
   "silabo.asignado",
   "silabo.correccion_solicitada",
+  "silabo.pendiente_firma",
   "silabo.devuelto_borrador",
   "silabo.eliminado",
   "silabo.regenerado",

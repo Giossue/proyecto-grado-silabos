@@ -100,7 +100,7 @@ function call(method: "get" | "head" | "post", path: string, body?: object, sign
 }
 
 async function seedProposals(): Promise<void> {
-  const snapshot = assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context })
+  const snapshot = assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents })
   const readable = snapshot.fields[0]
   const target = readable.targets[0]
   const base = { syllabusId: SYLLABUS_ID, userId: golden.userId, sentFields: [], proposals: [], errorCode: null, createdAt: world.clock }

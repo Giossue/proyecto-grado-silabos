@@ -54,6 +54,7 @@ model archivos {
   documentos_apoyo_documentos_apoyo_archivo_vista_idToarchivos documentos_apoyo[]    @relation("documentos_apoyo_archivo_vista_idToarchivos")
   exportaciones_silabo                                         exportaciones_silabo?
   facultades                                                   facultades[]
+  fragmentos_documento_apoyo                                   fragmentos_documento_apoyo[]
 
   @@unique([disco, ruta_archivo], map: "archivos_disco_ruta_archivo_unica")
   @@index([categoria, almacenado_en])
@@ -249,6 +250,7 @@ model documentos_apoyo {
   archivos_documentos_apoyo_archivo_vista_idToarchivos archivos? @relation("documentos_apoyo_archivo_vista_idToarchivos", fields: [archivo_vista_id], references: [archivo_id], onDelete: Restrict, onUpdate: NoAction, map: "documentos_apoyo_archivo_vista_id_fk")
   carreras                                             carreras  @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "documentos_apoyo_carrera_id_fk")
   usuarios                                             usuarios  @relation(fields: [subido_por], references: [usuario_id], onUpdate: NoAction, map: "documentos_apoyo_subido_por_fk")
+  fragmentos_documento_apoyo                           fragmentos_documento_apoyo[]
 
   @@index([archivo_vista_id])
   @@index([carrera_id, subido_en])
@@ -264,10 +266,31 @@ model envios_biblioteca {
   actualizado_en        DateTime          @default(now()) @db.Timestamptz(6)
   verificado_en         DateTime?         @db.Timestamptz(6)
   verificacion_heredada Boolean           @default(false)
+  verificacion_origen_id String?           @db.Uuid
   revisiones_silabo     revisiones_silabo @relation(fields: [revision_silabo_id], references: [revision_silabo_id], onUpdate: NoAction, map: "envios_biblioteca_revision_silabo_id_fk")
+  verificacion_origen    revisiones_silabo? @relation("VerificacionOrigen", fields: [verificacion_origen_id], references: [revision_silabo_id], onDelete: Restrict, onUpdate: NoAction, map: "envios_biblioteca_verificacion_origen_id_fk")
   usuarios              usuarios?         @relation(fields: [verificado_por], references: [usuario_id], onDelete: Restrict, onUpdate: NoAction, map: "envios_biblioteca_verificado_por_fk")
 
   @@index([verificado_por])
+  @@index([verificacion_origen_id], map: "envios_biblioteca_verificacion_origen_id_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model fragmentos_documento_apoyo {
+  fragmento_documento_apoyo_id String                   @id @db.Uuid
+  documento_apoyo_id           String                   @db.Uuid
+  archivo_id                   String                   @db.Uuid
+  pagina_fragmento             Int                      @db.SmallInt
+  posicion_fragmento           Int                      @db.SmallInt
+  texto_fragmento              String
+  busqueda_fragmento           Unsupported("tsvector")? @default(dbgenerated("to_tsvector('spanish'::regconfig, translate(lower(texto_fragmento), 'áéíóúüñ'::text, 'aeiouun'::text))"))
+  creado_en                    DateTime                 @default(now()) @db.Timestamptz(6)
+  documentos_apoyo             documentos_apoyo         @relation(fields: [documento_apoyo_id], references: [documento_apoyo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_documento_apoyo_id_fk")
+  archivos                     archivos                 @relation(fields: [archivo_id], references: [archivo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_archivo_id_fk")
+
+  @@unique([documento_apoyo_id, posicion_fragmento], map: "fragmentos_documento_apoyo_posicion_unica")
+  @@index([archivo_id])
+  @@index([busqueda_fragmento], map: "fragmentos_documento_apoyo_busqueda_idx", type: Gin)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -322,7 +345,7 @@ model firmas_silabo {
   revisiones_silabo        revisiones_silabo @relation(fields: [revision_silabo_id, silabo_id], references: [revision_silabo_id, silabo_id], onUpdate: NoAction, map: "firmas_silabo_revision_silabo_id_silabo_id_fk")
   usuarios                 usuarios          @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "firmas_silabo_usuario_id_fk")
 
-  @@unique([silabo_id, firmado_como], map: "firmas_silabo_silabo_id_firmado_como_unica")
+  @@unique([revision_silabo_id, firmado_como], map: "firmas_silabo_revision_silabo_id_firmado_como_unica")
   @@index([revision_silabo_id])
   @@index([usuario_id])
 }
@@ -517,10 +540,13 @@ model revisiones_silabo {
   enviado_en                                                     DateTime                 @db.Timestamptz(0)
   correccion_justificacion                                       String?
   correccion_etapa                                               String?                  @db.VarChar(16)
+  correccion_destino                                             String?                  @db.VarChar(16)
+  firma_docente_final                                            Boolean                  @default(false)
   correccion_solicitada_por                                      String?                  @db.Uuid
   correccion_solicitada_en                                       DateTime?                @db.Timestamptz(6)
   aprobaciones                                                   aprobaciones?
   envios_biblioteca                                              envios_biblioteca?
+  verificaciones_heredadas                                       envios_biblioteca[]       @relation("VerificacionOrigen")
   exportaciones_silabo                                           exportaciones_silabo[]
   firmas_silabo                                                  firmas_silabo[]
   revisiones_coordinacion                                        revisiones_coordinacion?

@@ -27,7 +27,10 @@ export function reviewHistorySchema(periodExists?: Exists) {
 export const JUSTIFICATION_MIN = 10
 export const JUSTIFICATION_MAX = 10000
 
-export const changeRequestSchema = z.object({ justification: requiredField("justificación", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]) })
+export const changeRequestSchema = z.object({
+  justification: requiredField("justificación", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]),
+  correction_destination: sometimesField("destino de la corrección", [is.oneOf(["biblioteca", "coordinacion"])]),
+})
 
 export function convocationSchema(openProcessExists?: Exists) {
   return z.object({ process_id: requiredField("proceso", [is.uuid(), ...(openProcessExists ? [is.existing(openProcessExists)] : [])]) })

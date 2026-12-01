@@ -131,7 +131,7 @@ export const compareReviews = (beforeId: string, afterId: string) =>
   api<ReviewComparison>(`/coordination/reviews/${beforeId}/compare/${afterId}`);
 export const requestCorrection = (
   revisionId: string,
-  payload: { justification: string },
+  payload: { justification: string; correction_destination: "biblioteca" | "coordinacion" },
 ) =>
   api<{ message: string }>(
     `/coordination/reviews/${revisionId}/request-correction`,
