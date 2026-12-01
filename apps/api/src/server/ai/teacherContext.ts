@@ -24,6 +24,7 @@ import { draftDocument } from "../syllabus/draftField"
 import { buildIdentification } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
+import type { SupportDocuments } from "./teacherDocuments"
 
 export const SYSTEM_DATA = "[dato del sistema]"
 export const OMITTED = "[contenido omitido]"
@@ -62,6 +63,7 @@ export type SnapshotSource = {
   allowedKeys: ReadonlySet<string>
   academicContext: unknown
   curriculum: Curriculum | null
+  documents: SupportDocuments | null
 }
 
 export type SyllabusReading = {
@@ -69,6 +71,7 @@ export type SyllabusReading = {
   values(syllabusId: string): Promise<Map<string, unknown>>
   academicContext(syllabusId: string): Promise<unknown>
   curriculum(syllabusId: string): Promise<Curriculum | null>
+  documents(syllabusId: string): Promise<SupportDocuments | null>
   allowedKeys(templateId: string): Promise<Set<string>>
 }
 
@@ -249,6 +252,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     allowedKeys: await reading.allowedKeys(template.id),
     academicContext: await reading.academicContext(syllabus.id),
     curriculum: await reading.curriculum(syllabus.id),
+    documents: await reading.documents(syllabus.id),
   })
 }
 

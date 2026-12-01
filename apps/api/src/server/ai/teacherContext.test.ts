@@ -125,6 +125,7 @@ describe("the fields the teacher assistant reads", () => {
       allowedKeys: world.allowed,
       academicContext: world.context,
       curriculum: world.curriculum,
+      documents: world.documents,
     })
 
     expect(keys(snapshot)).toEqual(["objetivo_general"])
