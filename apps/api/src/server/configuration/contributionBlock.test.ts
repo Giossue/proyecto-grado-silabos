@@ -162,6 +162,17 @@ describe("point 9 is a repeatable table of the template", () => {
     expect(content).toHaveLength(1)
     expect(content[0]).toMatchObject({ type: "paragraph", content: [{ type: "text", text: "Ninguno" }] })
   })
+
+  it("the library verification is only the library signature, without a table", () => {
+    const definition = officialDefinition()
+
+    const content = normalizeFieldDocument(fieldOf("verificacion_bibliografia").content, definition).content as PhpRecord[]
+
+    expect(content).toEqual([{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "variable", attrs: { id: "firma_bibliotecario", label: "firma_bibliotecario" } }] }])
+    expect(resolveDocument({ type: "doc", content }, { firma_bibliotecario: "\n\n\n\nFirma de biblioteca" }, definition).content).toEqual([
+      { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "\n\n\n\nFirma de biblioteca", marks: [] }] },
+    ])
+  })
 })
 
 describe("point 9 as a Coordinación field", () => {

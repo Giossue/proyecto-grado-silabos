@@ -3,6 +3,7 @@ import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { RESPONSE_NODE, responseAnswered, responseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { fieldFiller, fillerLabel } from "@/types/configuration"
+import { isSignatureVariable, signatureLabel } from "@/lib/signatureVariables"
 
 type TemplateFieldContentProps = { field: TemplateField; preview?: boolean; variables?: TemplateVariable[] }
 
@@ -10,9 +11,15 @@ export function TemplateFieldContent({ field, preview = false, variables }: Temp
   const shown = (node: DocumentNode): DocumentNode[] => {
     if (node.type === RESPONSE_NODE && preview && !responseAnswered(responseAttrs(node))) return []
     if (node.type !== "variable") return [{ ...node, ...(node.content ? { content: node.content.flatMap(shown) } : {}) }]
+    const id = String(node.attrs?.id ?? "")
+    const label = variables?.find((item) => item.key === id)?.label
+    if (preview && isSignatureVariable(id)) {
+      const name = label || signatureLabel(id)
+      return [{ type: "text", text: `(Espacio para ${name.charAt(0).toLowerCase()}${name.slice(1)})` }]
+    }
     if (preview) return []
 
-    return [{ type: "text", text: variables?.find((item) => item.key === node.attrs?.id)?.label || "Dato del sistema" }]
+    return [{ type: "text", text: label || "Dato del sistema" }]
   }
   const content = shown(field.content)[0] ?? field.content
 

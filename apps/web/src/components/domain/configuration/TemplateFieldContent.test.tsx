@@ -18,6 +18,18 @@ describe("TemplateFieldContent", () => {
     expect(container.textContent).not.toContain("Software")
   })
 
+  it("en la vista marca el espacio de cada firma, en vez de «Sin contenido»", () => {
+    const signature: TemplateField = {
+      id: "f2", key: "verificacion_bibliografia", label: "", quien_llena: "institucional",
+      content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "firma_bibliotecario" } }] }] },
+    }
+
+    const { container } = render(<TemplateFieldContent field={signature} variables={[{ key: "firma_bibliotecario", label: "Firma de biblioteca", sample: "" }]} preview />)
+
+    expect(body(container).trim()).toBe("(Espacio para firma de biblioteca)")
+    expect(container.textContent).not.toContain("Sin contenido")
+  })
+
   it("al editar nombra cada dato del sistema", () => {
     const { container } = render(<TemplateFieldContent field={field} variables={variables} />)
 
