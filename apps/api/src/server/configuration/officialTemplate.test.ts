@@ -52,6 +52,14 @@ describe("official template seed", () => {
     expect(file("officialTemplate.json")).toBe(`${JSON.stringify({ ...exported, $schema: "./plantilla.schema.json" }, null, 4)}\n`)
   })
 
+  it("lets the units add weeks without tying them to the period weeks and titles the column «Semanas»", () => {
+    const units = officialDefinition().blocks.unidades as PhpRecord
+    expect((units.rules as PhpRecord[]).map((rule) => rule.code)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden"])
+    const layout = JSON.stringify(units.layout)
+    expect(layout).not.toContain("semanas_periodo")
+    expect(layout).toContain('"text":"Semanas"')
+  })
+
   it("keeps the six known rules by name", () => {
     expect(Object.keys(RULE_CATALOG)).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden", "libros_sin_titulo"])
   })

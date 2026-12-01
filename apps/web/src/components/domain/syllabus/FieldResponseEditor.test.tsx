@@ -104,10 +104,24 @@ describe("FieldResponseEditor", () => {
     const { container } = mountEditor(block("unidades"), block("unidades", { units: filled }))
 
     const first = get(container, '[aria-label="Unidad 1"]')
-    expect(heads(first)).toEqual(["Contenidos temáticos", "ACD", "APE", "AA", "Aprendizaje en contacto con el docente (ACD)", "Aprendizaje práctico-experimental (APE)", "Aprendizaje autónomo (AA)", "Evaluación de los aprendizajes"])
+    expect(heads(first)).toEqual(["Contenidos temáticos", "Semanas", "ACD", "APE", "AA", "Aprendizaje en contacto con el docente (ACD)", "Aprendizaje práctico-experimental (APE)", "Aprendizaje autónomo (AA)", "Evaluación de los aprendizajes"])
     expect(precedes(get(container, "#campo-0-units-0-nombre"), get(container, "#campo-0-units-0-resultado"))).toBe(true)
     expect(precedes(get(container, "#campo-0-units-0-resultado"), first.querySelector("table")!)).toBe(true)
     expect(get(container, '[aria-label="Unidad 2"]').textContent).toContain("Falta: nombre de la unidad, resultados de aprendizaje, semanas")
+  })
+
+  it("cada semana muestra su número en la columna «Semanas» de la plantilla, seguido entre unidades", async () => {
+    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
+    const list = [2, 3].map((count) => ({ nombre: "", resultado: "", semanas: Array.from({ length: count }, week) }))
+    const { container } = mountEditor(block("unidades"), block("unidades", { units: list }))
+    fireEvent.click(get(container, '[aria-label="Unidad 2"] button'))
+    await flush()
+
+    const numbers = (unit: string) => [...get(container, `[aria-label="${unit}"]`).querySelectorAll("tbody tr")].map((row) => row.children[1]!.textContent)
+    expect(heads(get(container, '[aria-label="Unidad 1"]')).slice(0, 3)).toEqual(["Contenidos temáticos", "Semanas (16)", "ACD"])
+    expect(numbers("Unidad 1")).toEqual(["1", "2"])
+    expect(numbers("Unidad 2")).toEqual(["3", "4", "5"])
+    expect(get(container, '[aria-label="Unidad 1"] [data-slot="table-footer"] tr').children).toHaveLength(heads(get(container, '[aria-label="Unidad 1"]')).length + 1)
   })
 
   it("la bibliografía sigue el orden de la tabla y no muestra horas", () => {
@@ -169,8 +183,8 @@ describe("FieldResponseEditor", () => {
     const { container } = mountEditor(block("unidades"), block("unidades", { units: withHours([[0, 0, "acd_h", "2"], [0, 1, "acd_h", "1,5"], [0, 0, "aa_h", "3"], [1, 0, "acd_h", "7"]]) }))
 
     const cells = [...get(container, '[aria-label="Unidad 1"]').querySelectorAll('[data-slot="table-footer"] [data-slot="table-cell"]')].map((entry) => entry.textContent)
-    expect(cells.slice(0, 4)).toEqual(["Total de horas", "3.5", "0", "3"])
-    expect(cells.slice(4).every((text) => text === "")).toBe(true)
+    expect(cells.slice(0, 5)).toEqual(["Total de horas", "", "3.5", "0", "3"])
+    expect(cells.slice(5).every((text) => text === "")).toBe(true)
   })
 
   it("el docente agrega unidades hasta las que permite la plantilla", () => {

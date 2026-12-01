@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { addCatalogBook, canAddCatalogBook } from "@/lib/blocks/catalog"
+import { counterColumns, counterTitle } from "@/lib/blocks/counterColumns"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { valueInLayoutOrder } from "@silabos/shared/lib/blocks/order"
 import { ruleFailures, sumBudgets, sumOf, type SumBudget } from "@silabos/shared/lib/blocks/rules"
@@ -88,6 +89,7 @@ export function GuardedNumberInput({ schema, ...props }: Omit<ComponentProps<typ
 export function BlockForm({ id, kind, blockProps, value, disabled = false, required = false, onValueChange }: BlockFormProps) {
   const definition = blockDefinition(kind)
   const variables = templateRuntime().variables
+  const counters = counterColumns(definition)
   const budgets = definition ? sumBudgets(definition.rules, value, variables) : []
   const summedPaths = new Set(budgets.map((budget) => budget.path))
 
@@ -272,20 +274,29 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
     const resizable = schema.minItems < schema.maxItems
     const clearable = path.length === 1 && definition?.catalog?.list === path[0]
     const columns = Object.entries(rows.properties) as Array<[string, Scalar]>
-    const rowPath = [...path.map((segment) => (typeof segment === "number" ? "*" : segment)), "*"].join(".")
+    const listPath = path.map((segment) => (typeof segment === "number" ? "*" : segment)).join(".")
+    const rowPath = `${listPath}.*`
     const totalled = columns.map(([key]) => summedPaths.has(`${rowPath}.${key}`))
     const narrowText = columns.filter(([, column]) => column.type !== "number").length > 5
+    const counter = counters[listPath]
+    const counterAt = counter ? columns.findIndex(([key]) => key === counter.after) + 1 : -1
+    const withCounter = (cells: ReactNode[], cell: ReactNode): ReactNode[] => (counterAt < 0 ? cells : [...cells.slice(0, counterAt), cell, ...cells.slice(counterAt)])
 
     return (
       <div className="flex min-w-0 flex-col gap-3">
         <Table label={capitalize(name)} cards={false}>
           <TableHeader>
             <TableRow>
-              {columns.map(([key, column]) => (
-                <TableHead key={key} className={column.type === "number" ? "w-20 text-center" : cn(narrowText ? "min-w-28" : "min-w-48", "whitespace-normal")}>
-                  {column.title ?? key}
-                </TableHead>
-              ))}
+              {withCounter(
+                columns.map(([key, column]) => (
+                  <TableHead key={key} className={column.type === "number" ? "w-20 text-center" : cn(narrowText ? "min-w-28" : "min-w-48", "whitespace-normal")}>
+                    {column.title ?? key}
+                  </TableHead>
+                )),
+                <TableHead key="#counter" className="w-20 text-center whitespace-normal">
+                  {counter ? counterTitle(counter, variables) : null}
+                </TableHead>,
+              )}
               {resizable ? (
                 <TableHead className={clearable ? "w-20" : "w-10"} data-sticky-end="">
                   <span className="sr-only">Acciones</span>
@@ -299,11 +310,16 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
               const rowName = `${name} ${first + index + 1}`
               return (
                 <TableRow key={index}>
-                  {columns.map(([key, column]) => (
-                    <TableCell key={key} className="align-top">
-                      {applies(column, [...itemPath, key]) ? input(column, [...itemPath, key], `${column.title ?? key}, ${rowName}`, true) : null}
-                    </TableCell>
-                  ))}
+                  {withCounter(
+                    columns.map(([key, column]) => (
+                      <TableCell key={key} className="align-top">
+                        {applies(column, [...itemPath, key]) ? input(column, [...itemPath, key], `${column.title ?? key}, ${rowName}`, true) : null}
+                      </TableCell>
+                    )),
+                    <TableCell key="#counter" className="align-top">
+                      <span className="flex h-(--control-height) items-center justify-center tabular-nums">{first + index + 1}</span>
+                    </TableCell>,
+                  )}
                   {resizable ? (
                     <TableCell className="align-top" data-sticky-end="">
                       {clearable ? (
@@ -323,15 +339,18 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
           {totalled.includes(true) ? (
             <TableFooter>
               <TableRow>
-                {columns.map(([key], position) => (
-                  <TableCell key={key}>
-                    {totalled[position] ? (
-                      <span className="block w-20 text-center tabular-nums">{formatTotal(sumOf(items.map((item) => (isRecord(item) ? item[key] : undefined))))}</span>
-                    ) : position === 0 ? (
-                      "Total de horas"
-                    ) : null}
-                  </TableCell>
-                ))}
+                {withCounter(
+                  columns.map(([key], position) => (
+                    <TableCell key={key}>
+                      {totalled[position] ? (
+                        <span className="block w-20 text-center tabular-nums">{formatTotal(sumOf(items.map((item) => (isRecord(item) ? item[key] : undefined))))}</span>
+                      ) : position === 0 ? (
+                        "Total de horas"
+                      ) : null}
+                    </TableCell>
+                  )),
+                  <TableCell key="#counter" />,
+                )}
                 {resizable ? <TableCell data-sticky-end="" /> : null}
               </TableRow>
             </TableFooter>
