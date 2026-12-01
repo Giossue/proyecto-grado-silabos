@@ -317,6 +317,28 @@ describe("Keycloak login", () => {
     expect(current.world.db.session).toHaveLength(0)
   })
 
+  it("logs the error code Keycloak returns from the token endpoint, without the secret", async () => {
+    current = await harness(ENABLED)
+    const rejected = new client.ResponseBodyError("server responded with an error in the response body", {
+      cause: { error: "unauthorized_client", error_description: "Invalid client secret" },
+      response: new Response(null, { status: 401 }),
+    })
+    vi.mocked(client.authorizationCodeGrant).mockRejectedValue(rejected)
+
+    const failed = await loginThroughKeycloak(current.app)
+
+    expect(failed.headers.location).toBe(`${ORIGIN}/ingresar?error=keycloak_error`)
+    const logged = JSON.parse(String(vi.mocked(console.error).mock.calls.at(-1)?.[0]))
+    expect(logged).toEqual({
+      message: "keycloak-login-failed",
+      error: "ResponseBodyError: server responded with an error in the response body",
+      status: 401,
+      keycloak_error: "unauthorized_client",
+      keycloak_error_description: "Invalid client secret",
+    })
+    expect(JSON.stringify(logged)).not.toContain("test-secret")
+  })
+
   it("answers 404 and providers false when the flag is off", async () => {
     current = await harness({ ...ENABLED, KEYCLOAK_ENABLED: "false" })
     const server = current.app.getHttpServer()

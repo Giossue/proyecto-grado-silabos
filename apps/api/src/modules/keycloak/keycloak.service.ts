@@ -37,6 +37,17 @@ const redirect = (location: string, cookies: string[] = []): Response => {
   return response
 }
 
+// The token endpoint answers with an OAuth error code (invalid_client, invalid_grant, ...) that openid-client keeps on the error.
+const keycloakErrorDetail = (error: unknown): Record<string, string | number> => {
+  if (typeof error !== "object" || error === null) return {}
+  const { status, error: code, error_description: description } = error as { status?: unknown; error?: unknown; error_description?: unknown }
+  return {
+    ...(typeof status === "number" ? { status } : {}),
+    ...(typeof code === "string" ? { keycloak_error: code } : {}),
+    ...(typeof description === "string" ? { keycloak_error_description: description } : {}),
+  }
+}
+
 @Injectable()
 export class KeycloakService {
   constructor(
@@ -83,7 +94,7 @@ export class KeycloakService {
     } catch (error) {
       if (error instanceof NoAccount) return redirect(`${settings.loginUrl}?error=${NO_ACCOUNT}`, [cleared])
       if (error instanceof NoEmail) return redirect(`${settings.loginUrl}?error=${NO_EMAIL}`, [cleared])
-      console.error(JSON.stringify({ message: "keycloak-login-failed", error: error instanceof Error ? `${error.name}: ${error.message}` : "unknown" }))
+      console.error(JSON.stringify({ message: "keycloak-login-failed", error: error instanceof Error ? `${error.name}: ${error.message}` : "unknown", ...keycloakErrorDetail(error) }))
       return redirect(`${settings.loginUrl}?error=${FAILED}`, [cleared])
     }
   }
