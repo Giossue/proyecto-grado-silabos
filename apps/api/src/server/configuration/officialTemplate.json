@@ -2064,63 +2064,8 @@
                     "quien_llena": "institucional",
                     "contenido": [
                         {
-                            "tipo": "tabla",
-                            "filas": [
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": "Bibliografía verificada por",
-                                            "estilo": "encabezado"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "contenido": [
-                                                {
-                                                    "tipo": "parrafo",
-                                                    "texto": "Firma:"
-                                                },
-                                                {
-                                                    "tipo": "parrafo",
-                                                    "variable": "firma_bibliotecario"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "contenido": [
-                                                {
-                                                    "tipo": "parrafo",
-                                                    "variable": "nombre_bibliotecario"
-                                                },
-                                                {
-                                                    "tipo": "parrafo",
-                                                    "texto": "Biblioteca"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "contenido": [
-                                                {
-                                                    "texto": "Fecha de verificación: "
-                                                },
-                                                {
-                                                    "variable": "fecha_verificacion"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                }
-                            ]
+                            "tipo": "parrafo",
+                            "variable": "firma_bibliotecario"
                         }
                     ]
                 }

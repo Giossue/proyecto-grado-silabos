@@ -1190,127 +1190,13 @@
           "type": "doc",
           "content": [
             {
-              "type": "table",
+              "type": "paragraph",
               "content": [
                 {
-                  "type": "tableRow",
-                  "content": [
-                    {
-                      "type": "tableHeader",
-                      "attrs": {
-                        "colspan": 1,
-                        "rowspan": 1
-                      },
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "text",
-                              "text": "Bibliografía verificada por"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableRow",
-                  "content": [
-                    {
-                      "type": "tableCell",
-                      "attrs": {
-                        "colspan": 1,
-                        "rowspan": 1
-                      },
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "text",
-                              "text": "Firma:"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "variable",
-                              "attrs": {
-                                "id": "firma_bibliotecario"
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableRow",
-                  "content": [
-                    {
-                      "type": "tableCell",
-                      "attrs": {
-                        "colspan": 1,
-                        "rowspan": 1
-                      },
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "variable",
-                              "attrs": {
-                                "id": "nombre_bibliotecario"
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "text",
-                              "text": "Biblioteca"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableRow",
-                  "content": [
-                    {
-                      "type": "tableCell",
-                      "attrs": {
-                        "colspan": 1,
-                        "rowspan": 1
-                      },
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "content": [
-                            {
-                              "type": "text",
-                              "text": "Fecha de verificación: "
-                            },
-                            {
-                              "type": "variable",
-                              "attrs": {
-                                "id": "fecha_verificacion"
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
+                  "type": "variable",
+                  "attrs": {
+                    "id": "firma_bibliotecario"
+                  }
                 }
               ]
             }
