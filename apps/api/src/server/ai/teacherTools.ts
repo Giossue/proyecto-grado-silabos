@@ -124,7 +124,7 @@ const respond: TeacherTool = {
     name: ANSWER,
     description: "Termina el turno con un mensaje para el docente y, si corresponde, sus propuestas.",
     parameters: object({
-      mensaje: { type: "string", description: "Respuesta para el docente en hasta tres frases cortas: lo principal o su pregunta." },
+      mensaje: { type: "string", description: "Respuesta para el docente en hasta tres frases cortas: lo principal o su pregunta; si pidió datos concretos, la lista completa." },
       propuestas: {
         type: "array",
         description: `De 0 a ${MAX_PROPOSALS} propuestas.`,
