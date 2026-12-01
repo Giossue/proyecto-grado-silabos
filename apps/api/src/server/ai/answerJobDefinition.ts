@@ -31,7 +31,7 @@ export function createAnswerJob(deps: () => AnswerDeps) {
     name: "AnswerTemplateAssistantJob",
     queue: "ia",
     tries: 1,
-    timeout: 180,
+    timeout: 300,
     uniqueId: (data) => data.messageId,
     runsOnce: true,
     handle: (data) => answerTemplateAssistant(data.messageId, deps()),

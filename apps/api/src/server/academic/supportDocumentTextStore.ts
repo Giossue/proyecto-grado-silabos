@@ -16,7 +16,7 @@ export function createSupportDocumentTextStore(prisma: PrismaService): SupportDo
           inner join archivos original on original.archivo_id = documento.archivo_id
           left join archivos vista on vista.archivo_id = documento.archivo_vista_id
         where documento.documento_apoyo_id = ${documentId}::uuid limit 1`
-      if (!row || (row.view === VIEW_PENDING && row.disk === null)) return null
+      if (!row || (row.view === VIEW_PENDING && row.disk === null && !row.originalPath.toLowerCase().endsWith(".xlsx"))) return null
       return {
         originalId: row.original,
         original: { disk: row.originalDisk, path: row.originalPath },
