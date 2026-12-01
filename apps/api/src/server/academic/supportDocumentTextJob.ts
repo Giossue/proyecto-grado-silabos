@@ -1,5 +1,6 @@
 import type { PrismaService } from "../../prisma/prisma.service"
 import { pdfPageTexts } from "../files/pdfText"
+import { spreadsheetPages } from "../files/spreadsheetText"
 import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { dispatch } from "../queue/dispatch"
@@ -14,6 +15,7 @@ export function defaultSupportDocumentTextDeps(prisma: PrismaService): SupportDo
     store: createSupportDocumentTextStore(prisma),
     storage: storageWriter(),
     readPdf: pdfPageTexts,
+    readSpreadsheet: spreadsheetPages,
     newId: uuid7,
     warn: (message, context) => console.warn(message, context),
   }

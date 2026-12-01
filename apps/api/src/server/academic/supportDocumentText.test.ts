@@ -41,6 +41,7 @@ describe("extracting the text of a support document", () => {
       },
       storage: { get: vi.fn(async () => Buffer.from("%PDF")) } as unknown as SupportDocumentTextDeps["storage"],
       readPdf: vi.fn(async () => ({ pages: ["Primera página", "Segunda página"], ocrPages: [2], ocrFailed: [] })),
+      readSpreadsheet: vi.fn(async () => ["Hoja: Laboratorios\nLaboratorio de Inteligencia Artificial | 25 puestos"]),
       newId: () => `id-${++ids}`,
       warn: vi.fn(),
     }
@@ -48,7 +49,7 @@ describe("extracting the text of a support document", () => {
   }
 
   it("reads the PDF of the document and saves its chunks for that original", async () => {
-    const { deps, saved } = world({ originalId: "o-1", pdf: { disk: "private", path: "documentos-apoyo/c/d/original.pdf" } })
+    const { deps, saved } = world({ originalId: "o-1", original: { disk: "private", path: "documentos-apoyo/c/d/original.pdf" }, pdf: { disk: "private", path: "documentos-apoyo/c/d/original.pdf" } })
 
     await extractSupportDocumentText("d-1", deps)
 
@@ -71,17 +72,39 @@ describe("extracting the text of a support document", () => {
     expect(pending.saved).toEqual([])
     expect(pending.deps.readPdf).not.toHaveBeenCalled()
 
-    const without = world({ originalId: "o-1", pdf: null })
+    const without = world({ originalId: "o-1", original: { disk: "private", path: "documentos-apoyo/c/d/original.docx" }, pdf: null })
     await extractSupportDocumentText("d-1", without.deps)
     expect(without.saved).toEqual([{ documentId: "d-1", originalId: "o-1", chunks: [] }])
   })
 
   it("warns about the pages OCR could not read", async () => {
-    const { deps } = world({ originalId: "o-1", pdf: { disk: "private", path: "x.pdf" } })
+    const { deps } = world({ originalId: "o-1", original: { disk: "private", path: "x.pdf" }, pdf: { disk: "private", path: "x.pdf" } })
     deps.readPdf = async () => ({ pages: ["Texto suficiente para no leer con OCR."], ocrPages: [], ocrFailed: [3, 4] })
 
     await extractSupportDocumentText("d-1", deps)
 
     expect(deps.warn).toHaveBeenCalledWith("No se pudo leer con OCR algunas páginas del documento de apoyo.", { documento_apoyo_id: "d-1", paginas: "3,4" })
+  })
+
+  const workbook = { originalId: "o-1", original: { disk: "private", path: "d/original.xlsx" }, pdf: { disk: "private", path: "d/vista.pdf" } }
+
+  it("reads the cells of an .xlsx workbook instead of its PDF view, which can cut long cells", async () => {
+    const { deps, saved } = world(workbook)
+
+    await extractSupportDocumentText("d-1", deps)
+
+    expect(deps.storage.get).toHaveBeenCalledWith("private", "d/original.xlsx")
+    expect(deps.readPdf).not.toHaveBeenCalled()
+    expect(saved[0].chunks).toEqual([{ page: 1, position: 1, text: "Hoja: Laboratorios\nLaboratorio de Inteligencia Artificial | 25 puestos" }])
+  })
+
+  it("falls back to the PDF view when the workbook cannot be read", async () => {
+    const { deps, saved } = world(workbook)
+    deps.readSpreadsheet = async () => Promise.reject(new Error("libro dañado"))
+
+    await extractSupportDocumentText("d-1", deps)
+
+    expect(deps.warn).toHaveBeenCalledWith("No se pudo leer el libro de Excel; se usa su vista en PDF.", { documento_apoyo_id: "d-1", error: "libro dañado" })
+    expect(saved[0].chunks.map((chunk) => chunk.text)).toEqual(["Primera página", "Segunda página"])
   })
 })

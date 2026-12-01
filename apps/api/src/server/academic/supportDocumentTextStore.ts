@@ -9,12 +9,19 @@ const INSERT_BATCH = 200
 export function createSupportDocumentTextStore(prisma: PrismaService): SupportDocumentTextStore {
   return {
     async source(documentId) {
-      const [row] = await prisma.$queryRaw<{ original: string; view: string; disk: string | null; path: string | null }[]>`select documento.archivo_id::text as original,
+      const [row] = await prisma.$queryRaw<{ original: string; originalDisk: string; originalPath: string; view: string; disk: string | null; path: string | null }[]>`select
+          documento.archivo_id::text as original, original.disco as "originalDisk", original.ruta_archivo as "originalPath",
           documento.estado_vista as view, vista.disco as disk, vista.ruta_archivo as path
-        from documentos_apoyo documento left join archivos vista on vista.archivo_id = documento.archivo_vista_id
+        from documentos_apoyo documento
+          inner join archivos original on original.archivo_id = documento.archivo_id
+          left join archivos vista on vista.archivo_id = documento.archivo_vista_id
         where documento.documento_apoyo_id = ${documentId}::uuid limit 1`
       if (!row || (row.view === VIEW_PENDING && row.disk === null)) return null
-      return { originalId: row.original, pdf: row.disk === null || row.path === null ? null : { disk: row.disk, path: row.path } }
+      return {
+        originalId: row.original,
+        original: { disk: row.originalDisk, path: row.originalPath },
+        pdf: row.disk === null || row.path === null ? null : { disk: row.disk, path: row.path },
+      }
     },
     replaceChunks: (documentId, originalId, chunks, newId) =>
       inTransaction(prisma, async (tx) => {

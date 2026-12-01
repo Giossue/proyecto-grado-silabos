@@ -6,8 +6,10 @@ export const MAX_CHUNKS = 5000
 
 export type TextChunk = { page: number; position: number; text: string }
 
-/** The PDF to read: the original when it is a PDF, otherwise its converted view. `null` means there is nothing to read yet. */
-export type TextSource = { originalId: string; pdf: { disk: string; path: string } | null }
+export type StoredFile = { disk: string; path: string }
+
+/** The uploaded original and the PDF to read (the original when it is a PDF, otherwise its converted view). `null` means there is nothing to read yet. */
+export type TextSource = { originalId: string; original: StoredFile; pdf: StoredFile | null }
 
 export interface SupportDocumentTextStore {
   source(documentId: string): Promise<TextSource | null>
@@ -18,6 +20,7 @@ export type SupportDocumentTextDeps = {
   store: SupportDocumentTextStore
   storage: StorageWriter
   readPdf: (pdf: Buffer) => Promise<PdfPages>
+  readSpreadsheet: (content: Buffer) => Promise<string[]>
   newId: () => string
   warn: (message: string, context: Record<string, string>) => void
 }
@@ -73,7 +76,14 @@ export async function extractSupportDocumentText(documentId: string, deps: Suppo
   const source = await deps.store.source(documentId)
   if (source === null) return
   let chunks: TextChunk[] = []
-  if (source.pdf !== null) {
+  if (source.original.path.toLowerCase().endsWith(".xlsx")) {
+    try {
+      chunks = chunksOf(await deps.readSpreadsheet(await deps.storage.get(source.original.disk, source.original.path))).slice(0, MAX_CHUNKS)
+    } catch (error) {
+      deps.warn("No se pudo leer el libro de Excel; se usa su vista en PDF.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  if (chunks.length === 0 && source.pdf !== null) {
     const read = await deps.readPdf(await deps.storage.get(source.pdf.disk, source.pdf.path))
     chunks = chunksOf(read.pages).slice(0, MAX_CHUNKS)
     if (read.ocrFailed.length > 0) deps.warn("No se pudo leer con OCR algunas páginas del documento de apoyo.", { documento_apoyo_id: documentId, paginas: read.ocrFailed.join(",") })
