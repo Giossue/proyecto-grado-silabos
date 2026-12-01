@@ -98,6 +98,55 @@ describe("hosted AI gateway", () => {
     expect((tool.function.parameters as Record<string, unknown>).additionalProperties).toBe(false)
   })
 
+  it("turns on thinking with the configured effort, lets the model choose the tool and returns its reasoning", async () => {
+    env.AI_REASONING_EFFORT = "High"
+    fake(
+      BETA,
+      json({
+        choices: [{ message: { role: "assistant", content: null, reasoning_content: "Primero leo el campo.", tool_calls: [{ id: "call-1", type: "function", function: { name: "ver_campo", arguments: "{}" } }] }, finish_reason: "tool_calls" }],
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+      }),
+    )
+
+    const step = await gatewayFor(config(), http).step(request())
+
+    expect(step.reasoning).toBe("Primero leo el campo.")
+    const data = body()
+    expect(data.thinking).toEqual({ type: "enabled" })
+    expect(data.reasoning_effort).toBe("high")
+    expect(data.tool_choice).toBe("auto")
+    expect(data).not.toHaveProperty("temperature")
+    expect(data.max_tokens).toBe(32768)
+  })
+
+  it("sends the reasoning of earlier steps back with their assistant messages", async () => {
+    env.AI_REASONING_EFFORT = "low"
+    fake(BETA, toolAnswer("ver_campo", "{}"))
+    const call = { id: "call-1", name: "ver_campo", arguments: {}, rawArguments: "{}" }
+
+    await gatewayFor(config(), http).step(
+      request([
+        { role: "user", content: "Pedido" },
+        { role: "assistant", content: null, tool_calls: [call], reasoning_content: "Pienso en el campo." },
+        { role: "tool", tool_call_id: "call-1", content: "{}" },
+        { role: "assistant", content: "Respuesta anterior" },
+      ]),
+    )
+
+    const messages = body().messages as Record<string, unknown>[]
+    expect(messages[2]).toMatchObject({ role: "assistant", reasoning_content: "Pienso en el campo." })
+    expect(messages[4]).toEqual({ role: "assistant", content: "Respuesta anterior" })
+  })
+
+  it("keeps thinking off, and the earlier limits, unless an effort is configured", () => {
+    for (const value of [undefined, "", "none", "medio"]) {
+      env.AI_REASONING_EFFORT = value
+      expect(config()).toMatchObject({ reasoningEffort: "none", maxOutputTokens: 8192, maxSeconds: 120 })
+    }
+    env.AI_REASONING_EFFORT = "max"
+    expect(config()).toMatchObject({ reasoningEffort: "max", maxOutputTokens: 32768, maxSeconds: 240 })
+  })
+
   it("sends the configured temperature without reasoning", async () => {
     env.AI_TEMPERATURE = "0.3"
     fake(BETA, toolAnswer("ver_plantilla", "{}"))
