@@ -144,7 +144,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente', 'Pida ideas, copie la que le sirva y péguela en su campo. Revise las respuestas y no escriba datos personales', 'left'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Cuando termine, envíelo a revisión. Después de la aprobación de Coordinación, vuelva para firmarlo', 'bottom'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Cuando termine, envíelo a revisión. Después de la aprobación de Coordinación, vuelva para firmarlo', 'top'),
   ],
   '/docente/historial': [
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),

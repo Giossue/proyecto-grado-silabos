@@ -1078,11 +1078,13 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
     expect(buttonNamed(page, "Anterior")).toBeUndefined()
     expect(buttonNamed(page, "Siguiente")!.closest(".teacher-form")).toBeNull()
+    expect(buttonNamed(page, "Enviar")).toBeUndefined()
 
     await click(buttonNamed(page, "Siguiente")!)
     expect(page.container.querySelector("#field-field-2")).not.toBeNull()
     expect(page.container.querySelector("#field-field-1")).toBeNull()
     expect(buttonNamed(page, "Siguiente")).toBeUndefined()
+    expect(buttonNamed(page, "Enviar")!.closest('nav[aria-label="Secciones anterior y siguiente"]')).not.toBeNull()
 
     await click(buttonNamed(page, "Anterior")!)
     expect(page.container.querySelector("#field-field-1")).not.toBeNull()

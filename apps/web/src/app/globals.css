@@ -1422,11 +1422,11 @@
     color: var(--card-foreground);
 }
 @media (width >= 40rem) {
-    body:has(.setup-checklist .driver-checklist-launcher, [data-floating-anchor]) [data-floating-tool]:not([data-floating-left]) {
+    body:has(.setup-checklist .driver-checklist-launcher, [data-floating-anchor]) [data-floating-tool] {
         translate: 0 -4rem;
     }
 
-    body:has([data-assistant-panel]) [data-floating-tool]:not([data-floating-left]) {
+    body:has([data-assistant-panel]) [data-floating-tool] {
         visibility: hidden;
     }
 }

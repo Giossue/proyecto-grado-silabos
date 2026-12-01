@@ -203,19 +203,16 @@ describe("AppSidebarLayout", () => {
     expect(screen.getAllByRole("button", { name: /accesibilidad/i })).toHaveLength(1)
   })
 
-  it("ubica ayuda y accesibilidad a la izquierda en el sílabo del docente", async () => {
+  it("en el sílabo del docente quita la ayuda y lleva la accesibilidad a la barra superior", async () => {
     navigation.reset("/docente/mis-silabos/silabo-1")
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/docente/mis-silabos/:syllabus", title: "Sílabo", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
-    const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
-    const accessibility = screen.getByRole("button", { name: "Abrir preferencias de accesibilidad" })
-    expect(help).toHaveClass("left-4")
-    expect(help).not.toHaveClass("sm:right-4")
-    expect(accessibility).toHaveClass("left-4")
-    expect(accessibility).not.toHaveClass("right-4")
-    expect(help).toHaveAttribute("data-floating-left")
-    expect(accessibility).toHaveAttribute("data-floating-left")
+    expect(screen.queryByRole("button", { name: "Ayuda de esta pantalla" })).toBeNull()
+    const accessibility = screen.getAllByRole("button", { name: "Abrir preferencias de accesibilidad" })
+    expect(accessibility).toHaveLength(1)
+    expect(accessibility[0]!.closest("header")).not.toBeNull()
+    expect(accessibility[0]).not.toHaveAttribute("data-floating-tool")
   })
 
   it("el menú de usuario no repite la entrada de accesibilidad", async () => {

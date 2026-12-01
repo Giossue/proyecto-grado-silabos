@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
@@ -27,6 +27,7 @@ export type SyllabusTeacherFormProps = {
   onValueChange?: (field: SyllabusField, value: DocumentNode) => void
   active?: string
   onActiveChange?: (id: string) => void
+  finalAction?: ReactNode
 }
 
 const NO_ERRORS = (): string[] => []
@@ -41,6 +42,7 @@ export function SyllabusTeacherForm({
   onValueChange,
   active,
   onActiveChange,
+  finalAction,
 }: SyllabusTeacherFormProps) {
   const [localActive, setLocalActive] = useState("")
   const activeSectionId = active ?? localActive
@@ -157,7 +159,7 @@ export function SyllabusTeacherForm({
           </FieldGroup>
         </section>
       ))}
-      {previousSection || nextSection ? (
+      {previousSection || nextSection || finalAction ? (
         <nav className="-mt-4 flex items-center justify-between gap-2" aria-label="Secciones anterior y siguiente">
           {previousSection ? (
             <Button type="button" variant="outline" onClick={() => goToSection(previousSection.id)}>
@@ -172,7 +174,7 @@ export function SyllabusTeacherForm({
               Siguiente
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
-          ) : null}
+          ) : finalAction}
         </nav>
       ) : null}
     </>
