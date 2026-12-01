@@ -24,7 +24,7 @@ export function createSupportDocumentTextJob(deps: () => SupportDocumentTextDeps
     name: "ExtractSupportDocumentTextJob",
     queue: "documentos",
     tries: 2,
-    timeout: 900,
+    timeout: 1800,
     backoff: [60],
     uniqueId: (data) => `${data.documentId}:${data.originalId}`,
     runsOnce: true,
