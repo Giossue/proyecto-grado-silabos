@@ -29,7 +29,7 @@ describe("the jobs the worker processes", () => {
   it("answers a teacher once, on the AI queue", () => {
     const job = jobs.find((candidate) => candidate.name === "AnswerTeacherAssistantJob")!
 
-    expect(job).toMatchObject({ queue: "ia", tries: 1, timeout: 180, runsOnce: true })
+    expect(job).toMatchObject({ queue: "ia", tries: 1, timeout: 300, runsOnce: true })
     expect(job.uniqueId!({ messageId: "m-1" } as never)).toBe("m-1")
     expect(job.failed).toBeTypeOf("function")
   })

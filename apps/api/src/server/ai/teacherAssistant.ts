@@ -149,7 +149,7 @@ export async function runTeacherAssistant(
     usage = { prompt: usage.prompt + answer.usage.prompt, completion: usage.completion + answer.usage.completion, cached: usage.cached + answer.usage.cached }
     const calls = answer.toolCalls.length > 0 ? answer.toolCalls : [implicit(answer)]
     session.delivered = new Set(session.read)
-    messages.push({ role: "assistant", content: answer.content, tool_calls: calls })
+    messages.push({ role: "assistant", content: answer.content, tool_calls: calls, ...(answer.reasoning == null ? {} : { reasoning_content: answer.reasoning }) })
     let reply: string | null = null
     let wrong = false
     for (const call of calls) {

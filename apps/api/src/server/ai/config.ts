@@ -8,6 +8,8 @@ export type AiConfig = {
   templateModel: string
   strictTools: boolean
   temperature: number | null
+  /** DeepSeek thinking mode: "none" keeps it off; "low", "high" or "max" turn it on with that effort. */
+  reasoningEffort: ReasoningEffort
   maxOutputTokens: number
   maxSteps: number
   maxSeconds: number
@@ -16,6 +18,10 @@ export type AiConfig = {
   responseBytes: number
   chatMessageCharacters: number
 }
+
+export type ReasoningEffort = "none" | "low" | "high" | "max"
+
+const EFFORTS: ReasoningEffort[] = ["none", "low", "high", "max"]
 
 type Env = Record<string, string | undefined>
 
@@ -60,7 +66,16 @@ function temperature(value: string | boolean | null | undefined): number | null 
   return Number(value.trim())
 }
 
+function reasoningEffort(value: string | boolean | null | undefined): ReasoningEffort {
+  const given = typeof value === "string" ? value.trim().toLowerCase() : ""
+  return EFFORTS.find((effort) => effort === given) ?? "none"
+}
+
+export const thinks = (config: Pick<AiConfig, "reasoningEffort">): boolean => config.reasoningEffort !== "none"
+
 export function aiConfig(env: Env = process.env): AiConfig {
+  const effort = reasoningEffort(envValue(env, "AI_REASONING_EFFORT"))
+  const thinking = effort !== "none"
   return {
     driver: text(envValue(env, "AI_DRIVER") ?? "disabled"),
     baseUrl: text(envValue(env, "AI_BASE_URL")),
@@ -71,12 +86,13 @@ export function aiConfig(env: Env = process.env): AiConfig {
     templateModel: text(envValue(env, "AI_TEMPLATE_MODEL")),
     strictTools: phpBool(envValue(env, "AI_TOOLS_STRICT"), true),
     temperature: temperature(envValue(env, "AI_TEMPERATURE")),
-    maxOutputTokens: 8192,
+    reasoningEffort: effort,
+    maxOutputTokens: thinking ? 32768 : 8192,
     maxSteps: 8,
-    maxSeconds: 120,
+    maxSeconds: thinking ? 240 : 120,
     maxConsecutiveErrors: 3,
     retryDelaysMs: [2000, 5000],
-    responseBytes: 262144,
+    responseBytes: thinking ? 1048576 : 262144,
     chatMessageCharacters: 4000,
   }
 }

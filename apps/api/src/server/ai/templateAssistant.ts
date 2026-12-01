@@ -178,7 +178,7 @@ export class TemplateAssistant {
       }
       this.account(answer)
       const calls = answer.toolCalls.length > 0 ? answer.toolCalls : [this.implicitAnswer(answer)]
-      messages.push({ role: "assistant", content: answer.content, tool_calls: calls })
+      messages.push({ role: "assistant", content: answer.content, tool_calls: calls, ...(answer.reasoning == null ? {} : { reasoning_content: answer.reasoning }) })
       let finish: ToolResult | null = null
       let failed = false
       for (const call of calls) {
