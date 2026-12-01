@@ -1,18 +1,19 @@
 import type { PhpRecord } from "../configuration/phpValues"
-import type { AiConfig } from "./config"
+import { thinks, type AiConfig } from "./config"
 import { isPhpFloat, phpJson, phpJsonDecode } from "./php"
 
 export type AiToolSpec = { name: string; description: string; parameters: PhpRecord }
 
 export type AiToolCall = { id: string; name: string; arguments: PhpRecord | null; rawArguments: string }
 
-export type AiMessage = { role: string; content?: string | null; tool_calls?: AiToolCall[]; tool_call_id?: string }
+export type AiMessage = { role: string; content?: string | null; tool_calls?: AiToolCall[]; tool_call_id?: string; reasoning_content?: string | null }
 
 export type AiAgentRequest = { system: string; messages: AiMessage[]; tools: AiToolSpec[]; userTag: string }
 
 export type AiUsage = { prompt: number; completion: number; cached: number }
 
-export type AiAgentStep = { gatewayVersion: string; content: string | null; toolCalls: AiToolCall[]; usage: AiUsage }
+/** `reasoning` is the thinking-mode reasoning; it must go back in later requests of the same turn. */
+export type AiAgentStep = { gatewayVersion: string; content: string | null; toolCalls: AiToolCall[]; usage: AiUsage; reasoning?: string | null }
 
 export interface AiAgentGateway {
   version(): string
@@ -127,14 +128,16 @@ function toolPayload(tool: AiToolSpec, strict: boolean): PhpRecord {
 function messagePayload(message: AiMessage): PhpRecord {
   if (message.role === "tool") return { role: "tool", tool_call_id: message.tool_call_id ?? "", content: message.content ?? "" }
   const calls = message.tool_calls ?? []
+  const reasoning = message.role === "assistant" && typeof message.reasoning_content === "string" ? { reasoning_content: message.reasoning_content } : {}
   if (message.role === "assistant" && calls.length > 0) {
     return {
       role: "assistant",
       content: message.content ?? "",
+      ...reasoning,
       tool_calls: calls.map((call) => ({ id: call.id, type: "function", function: { name: call.name, arguments: call.rawArguments } })),
     }
   }
-  return { role: message.role, content: message.content ?? "" }
+  return { role: message.role, content: message.content ?? "", ...reasoning }
 }
 
 export function hostedPayload(config: AiConfig, request: AiAgentRequest, strict: boolean): PhpRecord {
@@ -142,9 +145,9 @@ export function hostedPayload(config: AiConfig, request: AiAgentRequest, strict:
     model: modelOf(config),
     messages: [{ role: "system", content: request.system }, ...request.messages.map(messagePayload)],
     tools: request.tools.map((tool) => toolPayload(tool, strict)),
-    tool_choice: "required",
-    thinking: { type: "disabled" },
-    ...(config.temperature === null ? {} : { temperature: config.temperature }),
+    ...(thinks(config)
+      ? { tool_choice: "auto", thinking: { type: "enabled" }, reasoning_effort: config.reasoningEffort }
+      : { tool_choice: "required", thinking: { type: "disabled" }, ...(config.temperature === null ? {} : { temperature: config.temperature }) }),
     max_tokens: config.maxOutputTokens,
     user_id: request.userTag,
   }
@@ -249,11 +252,14 @@ function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
   }
   const text = (message as PhpRecord).content
   const content = typeof text === "string" && phpTrim(text) !== "" ? phpTrim(text) : null
+  const thought = (message as PhpRecord).reasoning_content
+  const reasoning = typeof thought === "string" ? thought : null
   if (calls.length === 0 && content === null) throw new AiContractException("El proveedor devolvió una respuesta en blanco.")
   return {
     gatewayVersion: version,
     content,
     toolCalls: calls,
+    ...(reasoning === null ? {} : { reasoning }),
     usage: {
       prompt: phpInt(at(envelope, ["usage", "prompt_tokens"])),
       completion: phpInt(at(envelope, ["usage", "completion_tokens"])),
