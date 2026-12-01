@@ -297,6 +297,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   const id = deps.newDocumentId()
   const path = `${documentDirectory(careerId, id)}/original.${extension}`
   const isPdf = extension === "pdf"
+  const readsItself = isPdf || extension === "xlsx"
   await deps.storage.put(SUPPORT_DISK, path, content)
   const now = deps.now()
   const objectId = deps.newObjectId()
@@ -309,8 +310,8 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
     await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
     throw error
   }
-  if (isPdf) await queueSupportDocumentText(deps.dispatchText, id, objectId)
-  else await deps.dispatchView(id, objectId)
+  if (!isPdf) await deps.dispatchView(id, objectId)
+  if (readsItself) await queueSupportDocumentText(deps.dispatchText, id, objectId)
   return finish(
     apiJson(
       { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
@@ -349,6 +350,7 @@ export async function updateSupportDocument(request: Request, documentId: string
   const now = deps.now()
   const extension = upload === null ? "" : clientExtension(upload.originalName).toLowerCase()
   const isPdf = extension === "pdf"
+  const readsItself = isPdf || extension === "xlsx"
   const objectId = upload === null ? null : deps.newObjectId()
   const directory = documentDirectory(careerId, documentId)
   const path = upload === null ? null : `${directory}/${objectId}/original.${extension}`
@@ -382,8 +384,8 @@ export async function updateSupportDocument(request: Request, documentId: string
                 console.warn("No se pudo borrar el archivo anterior de un documento de apoyo.", { documento_apoyo_id: locked.id, error: error instanceof Error ? error.message : String(error) })
               }
             }
-            if (isPdf) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
-            else await deps.dispatchView(locked.id, objectId)
+            if (!isPdf) await deps.dispatchView(locked.id, objectId)
+            if (readsItself) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
           })
         })
       } catch (error) {

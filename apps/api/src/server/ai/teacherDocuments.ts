@@ -5,7 +5,8 @@ const MAX_TERMS = 12
 
 export type DocumentHit = { title: string; page: number; text: string }
 
-/** Support documents of the syllabus's career that have text: their titles, and a search over their chunks. */
+/** Support documents of the syllabus's career that have text: their titles, and a search over their chunks.
+ * Chunks that contain more distinct words of the query come first, so a chunk naming the subject beats one that only repeats a common word. */
 export type SupportDocuments = { titles: string[]; search(query: string): Promise<DocumentHit[]> }
 
 /** Words of a query as an OR text-search query, without accents like the stored `tsvector`. */
@@ -38,7 +39,8 @@ export async function supportDocumentsOn(db: Db, syllabusId: string): Promise<Su
           inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id,
           to_tsquery('spanish', ${terms}) consulta
         where documento.carrera_id = ${career.id}::uuid and fragmento.busqueda_fragmento @@ consulta
-        order by ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
+        order by (select count(*) from unnest(string_to_array(${terms}, ' | ')) palabra where fragmento.busqueda_fragmento @@ to_tsquery('spanish', palabra)) desc,
+          ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
         limit ${MAX_HITS}`
       return rows.map((row) => ({ title: row.title, page: Number(row.page), text: row.text }))
     },
