@@ -30,4 +30,14 @@ describe("tablas del documento", () => {
 
     expect(container.querySelector("colgroup")).toBeNull()
   })
+
+  it("un texto con saltos de línea, como una celda de tabla repetible con varios párrafos, se ve en varias líneas", () => {
+    const document = { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [cell("Primera línea\nSegunda línea")] }] }] }
+    const { container } = render(<FreeTextContent value={document} />)
+    const paragraph = container.querySelector("td p")!
+
+    expect(paragraph.querySelectorAll("br")).toHaveLength(1)
+    expect(paragraph.textContent).toBe("Primera líneaSegunda línea")
+  })
 })
+

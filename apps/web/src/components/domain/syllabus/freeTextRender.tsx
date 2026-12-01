@@ -97,7 +97,8 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
   if (node.type === "documentBlock") return renderBlock(node, options)
   if (node.type === "text") {
     const marks = new Set((node.marks ?? []).map((mark) => mark.type))
-    let content: ReactNode = node.text ?? ""
+    const lines = (node.text ?? "").split("\n")
+    let content: ReactNode = lines.length === 1 ? lines[0] : createElement(Fragment, null, ...lines.flatMap((line, index) => (index === 0 ? [line] : [createElement("br", { key: `br-${index}` }), line])))
     if (marks.has("italic")) content = element("em", null, [content])
     if (marks.has("underline")) content = element("u", null, [content])
     if (marks.has("bold")) content = element("strong", null, [content])

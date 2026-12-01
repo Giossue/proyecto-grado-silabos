@@ -6,10 +6,7 @@ import {
   emptyText,
   fieldSegments,
   joinSegments,
-  levelColumns,
-  rowLevel,
   withCellText,
-  withRowLevel,
   type FieldSegment,
 } from "@/lib/fieldSegments"
 
@@ -103,41 +100,5 @@ describe("el texto de una celda", () => {
 describe("las columnas de la tabla", () => {
   it("nombra cada columna por su encabezado más bajo", () => {
     expect(columnNames(levelTable(body("", "", "", "", "")))).toEqual(["Resultados de aprendizaje de la asignatura", "ALTA (A)", "MEDIA (M)", "BAJA (B)", "Resultados que aportan al perfil"])
-  })
-})
-
-describe("el nivel de contribución del punto 9", () => {
-  const table = levelTable(body("R1", "x", "", "", "P1"), body("R2", "", "X", "", "P2"), body("R3", "", "", "✓", "P3"), body("R4", "", "", "", "P4"), body("R5", "x", "x", "X", "P5"), body("R6", "", "Bastante", "", "P6"))
-  const rows = table.content!
-
-  it("reconoce las columnas ALTA, MEDIA y BAJA bajo el encabezado agrupado", () => {
-    expect(levelColumns("contribucion_perfil", table)).toEqual({ columns: [1, 2, 3], labels: ["ALTA (A)", "MEDIA (M)", "BAJA (B)"] })
-  })
-
-  it("solo en el campo del punto 9 y con esa forma de tabla", () => {
-    expect(levelColumns("otro_campo", table)).toBeNull()
-    const plain: DocumentNode = { type: "table", content: [row(header("A"), header("B")), body("", "")] }
-    expect(levelColumns("contribucion_perfil", plain)).toBeNull()
-  })
-
-  it("lee la «X» o la «x» como la opción elegida, y avisa cuando hay varias", () => {
-    const level = levelColumns("contribucion_perfil", table)!
-    expect(rows.slice(2).map((item) => rowLevel(table, rows.indexOf(item), level))).toEqual([
-      { kind: "chosen", index: 0 },
-      { kind: "chosen", index: 1 },
-      { kind: "chosen", index: 2 },
-      { kind: "none" },
-      { kind: "many" },
-      { kind: "text" },
-    ])
-  })
-
-  it("elegir escribe «X» en esa columna y vacía las otras dos", () => {
-    const level = levelColumns("contribucion_perfil", table)!
-    const next = withRowLevel(table, 6, level, 1)
-    expect(next.content!.slice(0, 5).map((item) => cellText(item))).toEqual(["R5", "", "X", "", "P5"])
-    expect(next.content![0]).toBe(rows[6]!.content![0])
-    expect(next.content![4]).toBe(rows[6]!.content![4])
-    expect(withRowLevel(table, 2, level, null).content!.map((item) => cellText(item))).toEqual(["R1", "", "", "", "P1"])
   })
 })

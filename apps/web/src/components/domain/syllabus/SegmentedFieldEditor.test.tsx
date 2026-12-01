@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
@@ -43,7 +43,6 @@ const mountTeacher = async (value: DocumentNode, patch: Partial<SyllabusField> =
 }
 const tableOf = (document: DocumentNode): DocumentNode => document.content!.find((node) => node.type === "table")!
 const rowTexts = (document: DocumentNode, index: number): Array<string | null> => tableOf(document).content![index]!.content!.map(cellText)
-const radio = (group: string, option: string): HTMLElement => within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name: option })
 
 describe("el campo con tablas del docente", () => {
   it("deja el texto en su editor y la tabla aparte, fuera de la barra de formato", async () => {
@@ -117,7 +116,7 @@ describe("un campo que es solo una tabla", () => {
 describe("borrar todo el texto del campo", () => {
   function Controlled({ start }: { start: DocumentNode }) {
     const [value, setValue] = useState(start)
-    return <FieldResponseEditor id="campo" label="Perfil" rewrite fieldKey="contribucion_perfil" value={value} onValueChange={setValue} />
+    return <FieldResponseEditor id="campo" label="Perfil" rewrite value={value} onValueChange={setValue} />
   }
 
   it("deja su editor a la vista para seguir escribiendo", async () => {
@@ -132,74 +131,25 @@ describe("borrar todo el texto del campo", () => {
   })
 })
 
-describe("el nivel de contribución del punto 9", () => {
-  it("elige uno por fila: la «x» guardada sale marcada y elegir otro escribe «X» solo en esa columna", async () => {
-    const value = levelDoc(body("Analiza datos", "x", "", "", "P1"), body("Diseña modelos", "", "", "", "P2"))
-    const { last } = await mountTeacher(value)
-    expect(radio("Analiza datos", "ALTA (A)").getAttribute("aria-checked")).toBe("true")
-    expect(radio("Diseña modelos", "ALTA (A)").getAttribute("aria-checked")).toBe("false")
-    fireEvent.click(radio("Analiza datos", "MEDIA (M)"))
-    await flush()
-    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "X", "", "P1"])
-    expect(tableOf(last()).content![3]).toEqual(tableOf(value).content![3])
-  })
-
-  it("una fila con varios niveles marcados sale sin opción y con aviso, y no cambia hasta elegir", async () => {
-    const { onValueChange, last } = await mountTeacher(levelDoc(body("Analiza datos", "x", "X", "x", "P1")))
-    expect(screen.getByText("Marcó varios niveles; elija uno")).toBeTruthy()
-    for (const level of ["ALTA (A)", "MEDIA (M)", "BAJA (B)"]) expect(radio("Analiza datos", level).getAttribute("aria-checked")).toBe("false")
-    expect(onValueChange).not.toHaveBeenCalled()
-    fireEvent.click(radio("Analiza datos", "BAJA (B)"))
-    await flush()
-    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "", "X", "P1"])
-  })
-
-  it("se puede quitar el nivel elegido", async () => {
-    const { last } = await mountTeacher(levelDoc(body("Analiza datos", "", "X", "", "P1")))
-    fireEvent.click(screen.getByRole("button", { name: "Quitar nivel de Analiza datos" }))
-    await flush()
-    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "", "", "P1"])
-  })
-
-  it("una fila sin texto en la primera celda se nombra por su número", async () => {
-    await mountTeacher(levelDoc(body("", "", "", "", "")))
-    expect(screen.getByRole("radiogroup", { name: "Fila 1" })).toBeTruthy()
-    expect(screen.queryByRole("button", { name: /Quitar nivel/u })).toBeNull()
-  })
-
-  it("si una celda del nivel tiene otro texto, la fila se llena con casillas", async () => {
-    const { last } = await mountTeacher(levelDoc(body("Analiza datos", "", "Bastante", "", "P1")))
-    expect(screen.queryByRole("radiogroup", { name: "Analiza datos" })).toBeNull()
-    const box = screen.getByRole("textbox", { name: "MEDIA (M), fila 1" }) as HTMLTextAreaElement
-    expect(box.value).toBe("Bastante")
-    fireEvent.change(box, { target: { value: "X" } })
-    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "", "X", "", "P1"])
-  })
-
-  it("en otro campo con la misma tabla las columnas siguen siendo casillas", async () => {
-    await mountTeacher(levelDoc(body("Analiza datos", "x", "", "", "P1")), { key: "otro_campo" })
+describe("una tabla de texto con columnas ALTA, MEDIA y BAJA", () => {
+  it("el docente la llena con casillas también en el campo del punto 9: el nivel lo define la plantilla, no el nombre del campo", async () => {
+    const { last } = await mountTeacher(levelDoc(body("Analiza datos", "x", "", "", "P1")))
     expect(screen.queryByRole("radiogroup")).toBeNull()
-    expect((screen.getByRole("textbox", { name: "ALTA (A), fila 1" }) as HTMLTextAreaElement).value).toBe("x")
+    const box = screen.getByRole("textbox", { name: "ALTA (A), fila 1" }) as HTMLTextAreaElement
+    expect(box.value).toBe("x")
+    fireEvent.change(screen.getByRole("textbox", { name: "MEDIA (M), fila 1" }), { target: { value: "X" } })
+    expect(rowTexts(last(), 2)).toEqual(["Analiza datos", "x", "X", "", "P1"])
   })
 
-  it("con el sílabo bloqueado no deja elegir", async () => {
-    render(<SyllabusTeacherForm sections={sections(field(levelDoc(body("Analiza datos", "x", "", "", "P1"))))} disabled />)
-    await flush()
-    await vi.waitFor(() => expect(screen.getByRole("radiogroup", { name: "Analiza datos" })).toBeTruthy())
-    expect(radio("Analiza datos", "MEDIA (M)").hasAttribute("disabled")).toBe(true)
-  })
-})
-
-describe("Coordinación llena las tablas igual que el docente", () => {
-  it("la tabla del punto 9 sale como formulario con elección por fila, fuera del editor", async () => {
+  it("Coordinación la llena con casillas fuera del editor", async () => {
     const onValueChange = vi.fn()
     const template = levelDoc(body("", "", "", "", ""))
-    const { container } = render(<FieldResponseEditor id="ficha-f9" label="Perfil" career fieldKey="contribucion_perfil" template={template} value={null} onValueChange={onValueChange} />)
+    const { container } = render(<FieldResponseEditor id="ficha-f9" label="Perfil" career template={template} value={null} onValueChange={onValueChange} />)
     await vi.waitFor(() => expect(container.querySelector(".free-text-editor__content")).not.toBeNull())
     await flush()
     for (const editor of container.querySelectorAll(".free-text-editor")) expect(editor.querySelector("table")).toBeNull()
-    fireEvent.click(radio("Fila 1", "ALTA (A)"))
-    await flush()
+    expect(screen.queryByRole("radiogroup")).toBeNull()
+    fireEvent.change(screen.getByRole("textbox", { name: "ALTA (A), fila 1" }), { target: { value: "X" } })
     expect(rowTexts(onValueChange.mock.calls.at(-1)![0] as DocumentNode, 2)).toEqual(["", "X", "", "", ""])
   })
 })

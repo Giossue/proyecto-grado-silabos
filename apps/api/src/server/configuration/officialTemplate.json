@@ -1360,6 +1360,102 @@
                     ]
                 }
             ]
+        },
+        "contribucion_perfil": {
+            "titulo": "Relación con el perfil de egreso",
+            "campos": {
+                "filas": {
+                    "tipo": "lista",
+                    "titulo": "resultado",
+                    "minimo": 4,
+                    "maximo": 100,
+                    "inicial": 4,
+                    "campos": {
+                        "resultado": {
+                            "tipo": "texto largo",
+                            "titulo": "Resultados de aprendizaje de la asignatura"
+                        },
+                        "nivel": {
+                            "tipo": "opciones",
+                            "titulo": "Nivel de contribución",
+                            "opciones": {
+                                "alta": "ALTA (A)",
+                                "media": "MEDIA (M)",
+                                "baja": "BAJA (B)"
+                            }
+                        },
+                        "perfil": {
+                            "tipo": "texto largo",
+                            "titulo": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera"
+                        }
+                    }
+                }
+            },
+            "diseño": [
+                {
+                    "tipo": "tabla",
+                    "filas": [
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "Resultados de aprendizaje de la asignatura",
+                                    "estilo": "encabezado",
+                                    "filas_combinadas": 2
+                                },
+                                {
+                                    "texto": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)",
+                                    "estilo": "encabezado",
+                                    "columnas_combinadas": 3
+                                },
+                                {
+                                    "texto": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
+                                    "estilo": "encabezado",
+                                    "filas_combinadas": 2
+                                }
+                            ]
+                        },
+                        {
+                            "celdas": [
+                                {
+                                    "texto": "ALTA (A)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "MEDIA (M)",
+                                    "estilo": "encabezado"
+                                },
+                                {
+                                    "texto": "BAJA (B)",
+                                    "estilo": "encabezado"
+                                }
+                            ]
+                        },
+                        {
+                            "repetir_por": "filas",
+                            "celdas": [
+                                {
+                                    "campo": "resultado"
+                                },
+                                {
+                                    "campo": "nivel",
+                                    "opcion": "alta"
+                                },
+                                {
+                                    "campo": "nivel",
+                                    "opcion": "media"
+                                },
+                                {
+                                    "campo": "nivel",
+                                    "opcion": "baja"
+                                },
+                                {
+                                    "campo": "perfil"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
         }
     },
     "secciones_obligatorias": [
@@ -1455,7 +1551,8 @@
                     "quien_llena": "carrera",
                     "contenido": [
                         {
-                            "tipo": "parrafo"
+                            "tipo": "parrafo",
+                            "texto": "Ninguno"
                         }
                     ]
                 },
@@ -1765,120 +1862,8 @@
                     "quien_llena": "carrera",
                     "contenido": [
                         {
-                            "tipo": "tabla",
-                            "filas": [
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": "Resultados de aprendizaje de la asignatura",
-                                            "estilo": "encabezado",
-                                            "filas_combinadas": 2
-                                        },
-                                        {
-                                            "texto": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)",
-                                            "estilo": "encabezado",
-                                            "columnas_combinadas": 3
-                                        },
-                                        {
-                                            "texto": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
-                                            "estilo": "encabezado",
-                                            "filas_combinadas": 2
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": "ALTA (A)",
-                                            "estilo": "encabezado"
-                                        },
-                                        {
-                                            "texto": "MEDIA (M)",
-                                            "estilo": "encabezado"
-                                        },
-                                        {
-                                            "texto": "BAJA (B)",
-                                            "estilo": "encabezado"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        }
-                                    ]
-                                },
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        },
-                                        {
-                                            "texto": ""
-                                        }
-                                    ]
-                                }
-                            ]
+                            "tipo": "tabla_definida",
+                            "tabla": "contribucion_perfil"
                         }
                     ]
                 }

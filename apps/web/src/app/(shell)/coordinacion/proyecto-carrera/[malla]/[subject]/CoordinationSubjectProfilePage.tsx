@@ -361,7 +361,6 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                   </div>
                   <FieldResponseEditor
                     id={`ficha-${field.id}`}
-                    fieldKey={field.key}
                     template={field.template}
                     label={field.label.trim() || sectionOf(field)}
                     disabled={locked}

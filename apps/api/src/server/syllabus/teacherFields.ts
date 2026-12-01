@@ -3,7 +3,7 @@ import { Prisma } from "../../generated/prisma/client"
 import { definitionHash } from "../ficha/definitionHash"
 import { isPhpArray, list, phpJsonDecode, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
 import { isCareerField, isTeacherField, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
-import { teacherEdits } from "../configuration/teacherText"
+import { teacherDefault, teacherEdits } from "../configuration/teacherText"
 import { isDocument, plainText, type TemplateDefinition } from "../configuration/templateRuntime"
 import { draftTx } from "./draftFieldStore"
 import { SYLLABUS_EXISTS, writtenBySql } from "./syllabusSql"
@@ -92,6 +92,16 @@ export async function carryTeacherFields(executor: Executor, syllabusId: string,
   }
 }
 
+async function templateText(executor: Executor, key: string): Promise<string> {
+  const [row] = await rowsOf<{ content: string | null }>(
+    executor,
+    Prisma.sql`select definiciones_campo.contenido_definicion_campo::text as content from definiciones_campo
+        inner join campos_plantilla on campos_plantilla.campo_plantilla_id = definiciones_campo.campo_plantilla_id
+      where campos_plantilla.clave_campo_plantilla = ${key} and campos_plantilla.vigente_en_plantilla and definiciones_campo.vigente_en_plantilla limit 1`,
+  )
+  return row === undefined ? "" : documentText(phpJsonDecode(row.content))
+}
+
 export async function teacherFieldText(executor: Executor, syllabusId: string, key: string): Promise<string | null> {
   const [row] = await rowsOf<{ value: string | null }>(
     executor,
@@ -99,7 +109,10 @@ export async function teacherFieldText(executor: Executor, syllabusId: string, k
       where valores_campo.silabo_id = ${syllabusId}::uuid and campos_plantilla.clave_campo_plantilla = ${key}
       order by definiciones_campo.vigente_en_plantilla desc, campos_plantilla.vigente_en_plantilla desc limit 1`,
   )
-  if (row === undefined) return null
-  const value = phpJsonDecode(row.value)
+  const value = row === undefined ? null : phpJsonDecode(row.value)
+  const written = isPhpArray(value) && !teacherDefault(value) ? documentText(value) : ""
+  if (written !== "") return written
+  const fallback = await templateText(executor, key)
+  if (fallback !== "") return fallback
   return isPhpArray(value) ? documentText(value) : null
 }

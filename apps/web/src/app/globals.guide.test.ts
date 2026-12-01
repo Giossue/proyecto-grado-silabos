@@ -60,5 +60,9 @@ describe("tipografía y formas de la guía de la UEB", () => {
   it("las casillas dentro de una celda del formulario no muestran el tirador para cambiar su tamaño", () => {
     expect(css).toMatch(/\.teacher-form :is\(td, th\) textarea\s*\{\s*resize: none;/)
   })
+
+  it("una palabra larga dentro de una casilla de tabla salta de línea y no ensancha la tabla", () => {
+    expect(css).toMatch(/:is\(td, th\) textarea\s*\{[^}]*overflow-wrap: anywhere;[^}]*min-width: 0;/)
+  })
 })
 

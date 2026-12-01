@@ -1,30 +1,16 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { Eraser, Plus, Trash2 } from "lucide-react"
-import { Fragment, type ReactNode } from "react"
+import { Plus, Trash2 } from "lucide-react"
+import type { ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { focusCellControl } from "@/lib/cellFocus"
 import { cloneResponse } from "@/lib/fieldResponses"
-import {
-  MAX_TABLE_ROWS,
-  cellColumns,
-  cellText,
-  columnNames,
-  headerRowCount,
-  levelCells,
-  levelColumns,
-  nodeText,
-  rowLevel,
-  withCellText,
-  withRowLevel,
-  type LevelColumns,
-} from "@/lib/fieldSegments"
+import { MAX_TABLE_ROWS, cellColumns, cellText, columnNames, headerRowCount, nodeText, withCellText } from "@/lib/fieldSegments"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 const FreeTextEditor = dynamic(() => import("@/components/domain/syllabus/FreeTextEditor").then((module) => module.FreeTextEditor), {
@@ -36,19 +22,17 @@ type TableFormProps = {
   label: string
   table: DocumentNode
   newRow?: DocumentNode | null
-  fieldKey?: string | null
   disabled?: boolean
   onChange: (table: DocumentNode) => void
 }
 
 const spanOf = (cell: DocumentNode, name: "colspan" | "rowspan"): number => Math.max(1, Number(cell.attrs?.[name] ?? 1) || 1)
 
-export function TableForm({ id, label, table, newRow = null, fieldKey = null, disabled = false, onChange }: TableFormProps) {
+export function TableForm({ id, label, table, newRow = null, disabled = false, onChange }: TableFormProps) {
   const rows = table.content ?? []
   const headers = headerRowCount(table)
   const starts = cellColumns(table)
   const names = columnNames(table)
-  const level = levelColumns(fieldKey, table)
   const bodyCount = rows.length - headers
   const growing = newRow !== null
 
@@ -97,43 +81,11 @@ export function TableForm({ id, label, table, newRow = null, fieldKey = null, di
     )
   }
 
-  const levelCell = (rowIndex: number, number: number, columns: LevelColumns): ReactNode => {
-    const state = rowLevel(table, rowIndex, columns)
-    const rowName = nodeText(rows[rowIndex]!.content?.[0] ?? { type: "paragraph" }).trim() || `Fila ${number}`
-    return (
-      <TableCell colSpan={3} className="align-top">
-        <div className="flex flex-col items-center gap-2">
-          <RadioGroup
-            aria-label={rowName}
-            value={state.kind === "chosen" ? String(state.index) : ""}
-            disabled={disabled}
-            className="grid w-full grid-cols-3 justify-items-center py-2"
-            onValueChange={(choice) => replaceRow(rowIndex, withRowLevel(table, rowIndex, columns, Number(choice)))}
-          >
-            {columns.labels.map((option, index) => (
-              <RadioGroupItem key={option} value={String(index)} aria-label={option} />
-            ))}
-          </RadioGroup>
-          {state.kind === "many" ? <p className="text-center text-sm text-destructive-text">Marcó varios niveles; elija uno</p> : null}
-          {state.kind === "chosen" || state.kind === "many" ? (
-            <Button type="button" variant="ghost" size="sm" disabled={disabled} aria-label={`Quitar nivel de ${rowName}`} onClick={() => replaceRow(rowIndex, withRowLevel(table, rowIndex, columns, null))}>
-              <Eraser data-icon="inline-start" aria-hidden="true" />
-              Quitar nivel
-            </Button>
-          ) : null}
-        </div>
-      </TableCell>
-    )
-  }
-
   const bodyRow = (row: DocumentNode, rowIndex: number): ReactNode => {
     const number = rowIndex - headers + 1
-    const chosen = level && rowLevel(table, rowIndex, level).kind !== "text" ? levelCells(table, rowIndex, level) : null
     return (
       <TableRow key={rowIndex}>
         {(row.content ?? []).map((cell, cellIndex) => {
-          if (chosen && cellIndex === chosen[0]) return <Fragment key={cellIndex}>{levelCell(rowIndex, number, level!)}</Fragment>
-          if (chosen?.includes(cellIndex)) return null
           const colSpan = spanOf(cell, "colspan")
           const rowSpan = spanOf(cell, "rowspan")
           const column = starts[rowIndex]![cellIndex]!

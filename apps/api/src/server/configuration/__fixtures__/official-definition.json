@@ -5832,6 +5832,403 @@
           "format": "codigo"
         }
       }
+    },
+    "contribucion_perfil": {
+      "label": "Relación con el perfil de egreso",
+      "props": {},
+      "value": {
+        "filas": {
+          "type": "array",
+          "title": "resultado",
+          "minItems": 4,
+          "maxItems": 100,
+          "initial": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "resultado": {
+                "type": "string",
+                "title": "Resultados de aprendizaje de la asignatura",
+                "maxLength": 1000,
+                "multiline": true
+              },
+              "nivel": {
+                "type": "string",
+                "title": "Nivel de contribución",
+                "oneOf": [
+                  {
+                    "const": "alta",
+                    "title": "ALTA (A)"
+                  },
+                  {
+                    "const": "media",
+                    "title": "MEDIA (M)"
+                  },
+                  {
+                    "const": "baja",
+                    "title": "BAJA (B)"
+                  }
+                ]
+              },
+              "perfil": {
+                "type": "string",
+                "title": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
+                "maxLength": 1000,
+                "multiline": true
+              }
+            }
+          }
+        }
+      },
+      "rules": [],
+      "layout": [
+        {
+          "type": "table",
+          "content": [
+            {
+              "type": "tableRow",
+              "content": [
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 2,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Resultados de aprendizaje de la asignatura"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 3,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 2,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableRow",
+              "content": [
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "ALTA (A)"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "MEDIA (M)"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "BAJA (B)"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableRow",
+              "attrs": {
+                "repeat": {
+                  "value": "filas"
+                }
+              },
+              "content": [
+                {
+                  "type": "tableCell",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "value": "resultado"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "value": "nivel",
+                            "option": "alta"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "value": "nivel",
+                            "option": "media"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "value": "nivel",
+                            "option": "baja"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": null,
+                    "backgroundColor": null,
+                    "textColor": null,
+                    "textAlign": null,
+                    "bold": null,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "value": "perfil"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "required_sections": [

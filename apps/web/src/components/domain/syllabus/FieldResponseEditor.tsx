@@ -42,7 +42,6 @@ type FieldResponseEditorProps = {
   rewrite?: boolean
   options?: TeacherOptions | null
   rowTables?: boolean[]
-  fieldKey?: string | null
   askFor?: string
   answers?: Record<string, unknown> | null
   onValueChange?: (value: DocumentNode) => void
@@ -89,13 +88,13 @@ export function FieldResponseEditor({
   rewrite = false,
   options = null,
   rowTables,
-  fieldKey = null,
   askFor = "al coordinador",
   answers = null,
   onValueChange,
 }: FieldResponseEditorProps) {
-  if (career || rewrite) {
-    const shown = career ? (value ?? template) : value
+  const shown = career ? (value ?? template) : rewrite ? value : null
+  const blocksOnly = shown !== null && onlyBlocks(shown)
+  if ((career || rewrite) && !blocksOnly) {
     const choices = career ? null : options
     if (shown && hasTopTables(shown)) {
       return (
@@ -105,7 +104,6 @@ export function FieldResponseEditor({
           value={shown}
           disabled={disabled}
           options={choices}
-          fieldKey={fieldKey}
           rowTemplates={career ? (template ? templateRows(template) : []) : rowTables ? emptiedRows(shown, rowTables) : []}
           onValueChange={(next) => onValueChange?.(next)}
         />
@@ -125,7 +123,7 @@ export function FieldResponseEditor({
       />
     )
   }
-  const document = template ? responseDocument(template, value) : value
+  const document = blocksOnly ? shown : template ? responseDocument(template, value) : value
   const keyOf = (path: number[]): string => `${id}-${path.join("-")}`
 
   const update = (path: number[], next: DocumentNode): void => {
@@ -336,10 +334,10 @@ export function FieldResponseEditor({
     ))
   }
 
-  if ((!template || blankResponse(template)) && value && onlyBlocks(value)) {
+  if (blocksOnly || ((!template || blankResponse(template)) && value && onlyBlocks(value))) {
     return (
       <div id={id} className="flex min-w-0 flex-col gap-4" role="group" aria-label={label}>
-        {(value.content ?? []).map((node, index) =>
+        {(document!.content ?? []).map((node, index) =>
           node.type === "documentBlock" ? (
             <Fragment key={index}>{renderNode(node, [index])}</Fragment>
           ) : null,

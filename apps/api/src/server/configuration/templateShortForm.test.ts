@@ -122,7 +122,7 @@ describe("template JSON blocks in short form", () => {
     const payload = exported(definition)
     const blocks = blocksOf(payload)
 
-    expect(Object.keys(blocks)).toEqual(["identificacion", "unidades", "evaluacion", "bibliografia"])
+    expect(Object.keys(blocks)).toEqual(["identificacion", "unidades", "evaluacion", "bibliografia", "contribucion_perfil"])
     for (const block of Object.values(blocks)) {
       expect(block).toHaveProperty("titulo")
       expect(block).not.toHaveProperty("label")

@@ -199,7 +199,6 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
                         <FieldResponseEditor
                           key={field.id}
                           id={`bulk-editor-${field.id}`}
-                          fieldKey={field.key}
                           template={field.template}
                           label={nameOf(field)}
                           career
