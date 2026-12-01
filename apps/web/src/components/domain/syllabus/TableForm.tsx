@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { Eraser, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -115,12 +115,6 @@ export function TableForm({ id, label, table, newRow = null, fieldKey = null, di
             ))}
           </RadioGroup>
           {state.kind === "many" ? <p className="text-center text-sm text-destructive-text">Marcó varios niveles; elija uno</p> : null}
-          {state.kind === "chosen" || state.kind === "many" ? (
-            <Button type="button" variant="ghost" size="sm" disabled={disabled} aria-label={`Quitar nivel de ${rowName}`} onClick={() => replaceRow(rowIndex, withRowLevel(table, rowIndex, columns, null))}>
-              <Eraser data-icon="inline-start" aria-hidden="true" />
-              Quitar nivel
-            </Button>
-          ) : null}
         </div>
       </TableCell>
     )
