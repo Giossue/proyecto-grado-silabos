@@ -10,7 +10,7 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «condition_problems» draft 1`] = `"7b331132480b5f69683040d8835de56a3038e6a1a194f1ecb690c673abc7dc5f"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «conditions» draft 1`] = `"ad4777a08a21b637d71261a1b75b1c26ea6590b4ce7dbe9e57b32d94fd396d11"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «conditions» draft 1`] = `"981d9c981687c0d3dd58ae2a7d93b687dc9ba5069694b1e6ea6d1579b5f53696"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «html_content» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
 
@@ -20,7 +20,7 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «invalid_rules» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «legacy_responsible» draft 1`] = `"71948c7bc1ef77187f2293f53c241e5f652998f9d17dc64633c9ff4a51d2beb4"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «legacy_responsible» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_bad_limits» draft 1`] = `"error: {"definition":["«unidad»: el máximo debe ser al menos 1 y no menor que el mínimo."]}"`;
 

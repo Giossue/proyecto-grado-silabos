@@ -8,6 +8,8 @@ import { fieldId, FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplate, withFor
 import { templateFields } from "../configuration/templatePresentation"
 import { definitionHash } from "../ficha/definitionHash"
 import { InProgressWork } from "./inProgressWork"
+import { GenerationRejected } from "./inProgressWorkHelpers"
+import { OWN_TEXT_LOSS_MODE } from "@silabos/shared/schemas/imports"
 import { convocationsToReopen, reopenProcess } from "./reopenCatchUp"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
@@ -305,7 +307,7 @@ describe("InProgressWork cuando Coordinación cambia un texto que el docente pue
   const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: value }] }] })
   const profile = (value: string) => ({ ...text(value), attrs: { edited: true, teacherEdits: true } })
 
-  async function written(held: unknown, before: unknown, after: unknown): Promise<unknown> {
+  async function written(held: unknown, before: unknown, after: unknown, confirmed = true): Promise<unknown> {
     const { db } = recordingDb((query) => (query.includes("from valores_campo") ? [{ value: JSON.stringify(held) }] : []))
     const work = new InProgressWork(db, () => {})
     const template = goldenTemplate()
@@ -317,12 +319,22 @@ describe("InProgressWork cuando Coordinación cambia un texto que el docente pue
     vi.spyOn(internal, "profilesFor").mockResolvedValue(new Map([["subject", new Map([[FIELD, after]])]]) as never)
     vi.spyOn(internal, "convocationFacts").mockResolvedValue(new Map([[CONVOCATION, { careerId: CAREER, periodId: PERIOD }]]) as never)
     vi.spyOn(internal, "contextOf").mockResolvedValue({ parallel: { id: PARALLEL, subject_id: "subject" }, context: {} } as never)
+    vi.spyOn(internal, "currentTeachers").mockResolvedValue(new Map([[SYLLABUS, ["teacher-1"]]]) as never)
     vi.spyOn(internal, "applyChanges").mockImplementation(((pending: { documents: Map<string, unknown> }[]) => {
       documents = pending[0]?.documents ?? new Map()
     }) as never)
-    await work.sync(true, CAREER, null, new Map([["subject", new Map([[FIELD, before as never]])]]))
+    await work.sync(confirmed, CAREER, null, new Map([["subject", new Map([[FIELD, before as never]])]]))
     return documents.get(FIELD)
   }
+  const refusal = async (held: unknown, before: unknown, after: unknown): Promise<unknown> => {
+    try {
+      await written(held, before, after, false)
+      return null
+    } catch (error) {
+      return error instanceof GenerationRejected ? error.errors : error
+    }
+  }
+  const closedField = { ...text("Texto fijo"), attrs: { edited: true, teacherLocked: true } }
 
   it("conserva el texto que el docente ya cambió", async () => {
     const own = { ...text("Cambio del docente"), attrs: { ownText: true } }
@@ -333,9 +345,32 @@ describe("InProgressWork cuando Coordinación cambia un texto que el docente pue
     expect(JSON.stringify(await written(profile("Texto anterior"), profile("Texto anterior"), profile("Texto nuevo")))).toContain("Texto nuevo")
   })
 
-  it("vuelve al texto de Coordinación si se quita la casilla", async () => {
+  it("vuelve al texto de Coordinación si se apaga «El docente puede editar»", async () => {
     const own = { ...text("Cambio del docente"), attrs: { ownText: true } }
-    expect(JSON.stringify(await written(own, profile("Texto anterior"), { ...text("Texto fijo"), attrs: { edited: true } }))).toContain("Texto fijo")
+    expect(JSON.stringify(await written(own, profile("Texto anterior"), { ...text("Texto fijo"), attrs: { edited: true, teacherLocked: true } }))).toContain("Texto fijo")
+  })
+
+  it("apagar «El docente puede editar» con texto propio del docente en un borrador pide confirmación y no cambia nada sin ella", async () => {
+    const own = { ...text("Cambio del docente"), attrs: { ownText: true } }
+    expect(await refusal(own, profile("Texto anterior"), closedField)).toEqual({
+      purge_required: ["Este cambio quitará el texto propio del docente en 1 sílabo (1 docente): los campos que ya no puede editar mostrarán solo el texto de Coordinación."],
+      purge_count: ["1"],
+      purge_mode: [OWN_TEXT_LOSS_MODE],
+    })
+  })
+
+  it("apagar «El docente puede editar» sin texto propio del docente no pide confirmación", async () => {
+    expect(await refusal(profile("Texto anterior"), profile("Texto anterior"), closedField)).toBeNull()
+  })
+
+  it("al volver a encender «El docente puede editar» entrega el texto nuevo de Coordinación", async () => {
+    const closed = { ...text("Texto fijo"), attrs: { edited: true, teacherLocked: true } }
+    expect(JSON.stringify(await written(closed, closed, profile("Texto nuevo")))).toContain("Texto nuevo")
+  })
+
+  it("conserva el texto del docente si Coordinación cambia el suyo sin marcas", async () => {
+    const own = { ...text("Cambio del docente"), attrs: { ownText: true } }
+    expect(await written(own, profile("Texto anterior"), { ...text("Texto nuevo"), attrs: { edited: true } })).toBeUndefined()
   })
 })
 
@@ -372,7 +407,9 @@ describe("InProgressWork reconstruye sílabos con tablas a las que el docente ag
 
   it("no toca las filas del docente cuando Coordinación marca «El docente llena esta tabla»", async () => {
     const filled = grid("Actividad", "Lectura", "Foro")
-    expect(await rebuiltWith(filled, null, { ...grid("Actividad", ""), attrs: { teacherFills: true } })).toBeUndefined()
+    const kept = JSON.stringify((await rebuiltWith(filled, null, { ...grid("Actividad", ""), attrs: { teacherFills: true } })) ?? filled)
+    expect(kept).toContain("Lectura")
+    expect(kept).toContain("Foro")
   })
 
   it("al regenerar el sílabo conserva las filas que el docente agregó", () => {

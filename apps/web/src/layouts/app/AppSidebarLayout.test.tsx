@@ -85,7 +85,7 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const banner = (await screen.findByText(/Quedan 3 días/)).closest<HTMLElement>('[role="status"]')!
-    expect(banner.textContent).toBe("Quedan 3 días para recibir y revisar los sílabos de su carreraHasta el 30 de octubre de 2026")
+    expect(banner.textContent).toBe("Quedan 3 días para recibir y revisar los sílabos de su carreraPlazo máximo: 30 de octubre de 2026")
     expect(banner.compareDocumentPosition(document.querySelector("header")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
     const calls = getDeadline.mock.calls.length
 

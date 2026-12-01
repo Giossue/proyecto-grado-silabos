@@ -64,6 +64,10 @@ describe("academic schemas", () => {
       "codes.0": ["El campo código de paralelo tiene un valor duplicado."],
       "codes.1": ["El campo código de paralelo tiene un valor duplicado."],
     })
+    expect(await schemaErrors(parallelsSchema(), { subject_id: UUID, codes: ["d", "E", "A1"], shift: "matutina", user_id: UUID })).toEqual({
+      "codes.1": ["Elija un paralelo de la A a la D."],
+      "codes.2": ["Elija un paralelo de la A a la D."],
+    })
   })
 
   it("validate a new malla: code unique in the career, modality and cycles, without a state", async () => {

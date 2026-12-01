@@ -6,14 +6,15 @@ import { Fragment, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BlockForm } from "@/components/domain/syllabus/BlockForm"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { SegmentedFieldEditor } from "@/components/domain/syllabus/SegmentedFieldEditor"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { templateRuntime } from "@/lib/blocks/runtime"
-import { fieldCharacters, fitCharacters, textCharacters } from "@/lib/fieldLimits"
 import { blankResponse, cloneResponse, emptiedRows, replaceResponse, responseAt, responseDocument, responseListTable, responseText, templateRows } from "@/lib/fieldResponses"
+import { hasTopTables } from "@/lib/fieldSegments"
 import { onlyHiddenResponses, responseShown } from "@/lib/responseConditions"
 import {
   RESPONSE_NODE,
@@ -21,6 +22,7 @@ import {
   responseAttrs,
   responseLines,
   withinResponse,
+  type TeacherOptions,
 } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -38,10 +40,11 @@ type FieldResponseEditorProps = {
   required?: boolean
   career?: boolean
   rewrite?: boolean
+  options?: TeacherOptions | null
   rowTables?: boolean[]
+  fieldKey?: string | null
   askFor?: string
   answers?: Record<string, unknown> | null
-  limit?: number | null
   onValueChange?: (value: DocumentNode) => void
 }
 
@@ -84,43 +87,45 @@ export function FieldResponseEditor({
   required = false,
   career = false,
   rewrite = false,
+  options = null,
   rowTables,
+  fieldKey = null,
   askFor = "al coordinador",
   answers = null,
-  limit = null,
   onValueChange,
 }: FieldResponseEditorProps) {
-  if (career) {
+  if (career || rewrite) {
+    const shown = career ? (value ?? template) : value
+    const choices = career ? null : options
+    if (shown && hasTopTables(shown)) {
+      return (
+        <SegmentedFieldEditor
+          id={id}
+          label={label}
+          value={shown}
+          disabled={disabled}
+          options={choices}
+          fieldKey={fieldKey}
+          rowTemplates={career ? (template ? templateRows(template) : []) : rowTables ? emptiedRows(shown, rowTables) : []}
+          onValueChange={(next) => onValueChange?.(next)}
+        />
+      )
+    }
     return (
       <FreeTextEditor
         id={id}
+        plainPaste
         label={label}
-        value={value ?? template}
-        disabled={disabled}
-        allowTables={false}
-        spaces
-        rowTables={template ? templateRows(template) : undefined}
-        onValueChange={(next) => onValueChange?.(next)}
-      />
-    )
-  }
-  if (rewrite) {
-    return (
-      <FreeTextEditor
-        id={id}
-        label={label}
-        value={value}
+        value={shown}
         disabled={disabled}
         allowTables={false}
         lockTables
-        rowTables={rowTables && value ? emptiedRows(value, rowTables) : undefined}
+        options={choices}
         onValueChange={(next) => onValueChange?.(next)}
       />
     )
   }
   const document = template ? responseDocument(template, value) : value
-  const used = limit === null ? 0 : fieldCharacters(template, document, answers ?? {})
-  const budget = (): number | null => (limit === null ? null : limit - used)
   const keyOf = (path: number[]): string => `${id}-${path.join("-")}`
 
   const update = (path: number[], next: DocumentNode): void => {
@@ -143,7 +148,6 @@ export function FieldResponseEditor({
         label={name}
         disabled={disabled}
         askFor={askFor}
-        budget={budget()}
         onValueChange={(next) => update(path, { ...current, attrs: { ...current.attrs, value: next as never } })}
       />
     )
@@ -169,10 +173,7 @@ export function FieldResponseEditor({
     const current = responseAt(document!, path)
     const paragraph = source.type === "paragraph"
     const text = paragraph ? lineText(current) : (current.content ?? []).map(lineText).join("\n")
-    const room = budget()
-    const own = textCharacters(current)
-    const write = (raw: string): void => {
-      const next = room === null ? raw : fitCharacters(raw, Math.max(own, own + room), false)
+    const write = (next: string): void => {
       update(
         path,
         paragraph
@@ -187,7 +188,6 @@ export function FieldResponseEditor({
           id={slotId}
           value={text}
           disabled={disabled}
-          maxLength={room === null ? undefined : text.length + Math.max(0, room)}
           className={visibleLabel ? "min-h-9" : "min-h-9 border-transparent bg-transparent shadow-none"}
           aria-label={visibleLabel ? undefined : name}
           onChange={(event) => write(event.target.value)}
@@ -351,11 +351,11 @@ export function FieldResponseEditor({
     return (
       <FreeTextEditor
         id={id}
+        plainPaste
         label={label}
         value={value ?? template}
         disabled={disabled}
         allowTables={false}
-        limit={limit}
         onValueChange={(next) => onValueChange?.(next)}
       />
     )

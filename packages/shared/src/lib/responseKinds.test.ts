@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESPONSE_KINDS, TEMPLATE_ACCEPTED, careerFieldUndecided, teacherFillsAllowed, emptyResponse, responseRequired, responseSetting, nextOptionKey, responseAnswered, responseAttrs, responseHasOptions, responseKindOptions, responseLabel, responseLines, responseNeedsOptions, responseSchema, keptAnswer, responseAdjustable, sameResponseOptions } from './responseKinds';
+import { RESPONSE_KINDS, RESPONSE_OPTION_LENGTH, TEACHER_LOCKED, TEACHER_OPTIONS, TEACHER_OPTIONS_EMPTY, TEACHER_OPTIONS_INVALID, TEACHER_OPTIONS_LOCKED, TEMPLATE_ACCEPTED, cleanTeacherOptions, teacherLockedEmpty, teacherChoiceOf, teacherOptionsProblem, withTeacherChoice, teacherFillsAllowed, emptyResponse, responseRequired, responseSetting, nextOptionKey, responseAnswered, responseAttrs, responseHasOptions, responseKindOptions, responseLabel, responseLines, responseNeedsOptions, responseSchema, responseSettingNames, keptAnswer, responseAdjustable, sameResponseOptions } from './responseKinds';
 import type { DocumentNode } from './templateDocument';
 
 const options = [{ const: 'o1', title: 'Presencial' }, { const: 'o2', title: 'En línea' }];
@@ -43,10 +43,17 @@ describe('Catálogo de tipos de respuesta', () => {
         expect(responseLabel(responseAttrs(node('varias', [], [])))).toBe('Elegir varias: sin opciones');
     });
 
+    it('un «Texto libre» guardado con «Caracteres máximos» se lee sin ese límite: queda en 3000', () => {
+        const old = responseAttrs({ type: 'response', attrs: { kind: 'texto', options: [], value: '', maxLength: 200 } });
+        expect(old).not.toHaveProperty('maxLength');
+        expect(responseSettingNames('texto')).toEqual(['required', 'help']);
+        expect(responseSchema('texto', [], old)).toMatchObject({ maxLength: 3000 });
+    });
+
     it('los ajustes de cada respuesta solo se guardan si cambian lo de siempre', () => {
-        expect(emptyResponse('texto', [], { required: true, help: '', maxLength: 3000 }).attrs).toEqual({ kind: 'texto', options: [], value: '' });
-        expect(emptyResponse('texto', [], { required: false, help: '  Horario  de atención ', maxLength: 500, display: 'desplegable' }).attrs)
-            .toEqual({ kind: 'texto', options: [], value: '', required: false, help: 'Horario de atención', maxLength: 500 });
+        expect(emptyResponse('texto', [], { required: true, help: '' }).attrs).toEqual({ kind: 'texto', options: [], value: '' });
+        expect(emptyResponse('texto', [], { required: false, help: '  Horario  de atención ', display: 'desplegable' }).attrs)
+            .toEqual({ kind: 'texto', options: [], value: '', required: false, help: 'Horario de atención' });
         expect(emptyResponse('una', options, { display: 'desplegable', minChoices: 1 }).attrs).toEqual({ kind: 'una', options, value: null, display: 'desplegable' });
         expect(emptyResponse('varias', options, { minChoices: 1, maxChoices: 2, display: 'lista' }).attrs).toEqual({ kind: 'varias', options, value: [], minChoices: 1, maxChoices: 2 });
         const legacy = responseAttrs(node('una', null));
@@ -58,7 +65,7 @@ describe('Catálogo de tipos de respuesta', () => {
     });
 
     it('los límites cambian el esquema de la respuesta', () => {
-        expect(responseSchema('texto', [], { maxLength: 200 })).toMatchObject({ maxLength: 200 });
+        expect(responseSchema('texto', [])).toMatchObject({ maxLength: 3000 });
         expect(responseSchema('varias', options, { maxChoices: 1 })).toMatchObject({ maxItems: 1 });
         expect(responseSchema('varias', options)).toMatchObject({ maxItems: 100 });
     });
@@ -76,38 +83,37 @@ describe('Catálogo de tipos de respuesta', () => {
     });
 });
 
-describe('Campo de Carrera sin definir', () => {
-    const paragraph = (...content: DocumentNode[]): DocumentNode => (content.length ? { type: 'paragraph', content } : { type: 'paragraph' });
-    const doc = (...content: DocumentNode[]): DocumentNode => ({ type: 'doc', content });
-    const text = (value: string): DocumentNode => ({ type: 'text', text: value });
-    const blank = doc(paragraph());
-    const table = (cell: DocumentNode): DocumentNode => doc({ type: 'table', content: [
-        { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph(text('Técnica'))] }] },
-        { type: 'tableRow', content: [{ type: 'tableCell', content: [cell] }] },
-    ] });
-    const block = (value: unknown): DocumentNode => doc({ type: 'documentBlock', attrs: { kind: 'unidades', value: value as never } });
+describe('«El docente puede editar» y las opciones del campo', () => {
+    const doc = (text: string): DocumentNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
-    it('lo está mientras no tenga texto propio ni un tipo de respuesta', () => {
-        expect(careerFieldUndecided(blank, blank)).toBe(true);
-        expect(careerFieldUndecided(blank, doc(paragraph(), paragraph(text('   '))))).toBe(true);
-        expect(careerFieldUndecided(table(paragraph()), table(paragraph()))).toBe(true);
-        expect(careerFieldUndecided(block({}), block({ rows: [{ title: '', hours: null }] }))).toBe(true);
+    it('sin marca, el docente puede editar y no hay opciones', () => {
+        expect(teacherChoiceOf(doc('Texto'))).toEqual({ locked: false, options: null });
+        expect(teacherChoiceOf(null)).toEqual({ locked: false, options: null });
     });
 
-    it('queda definido cuando Coordinación aceptó el texto de la plantilla tal cual', () => {
-        const template = doc(paragraph(text('Texto de la plantilla')));
-        expect(careerFieldUndecided(template, template)).toBe(true);
-        expect(careerFieldUndecided(template, { ...template, attrs: { [TEMPLATE_ACCEPTED]: true } })).toBe(false);
+    it('apagado queda marcado y quita las opciones', () => {
+        const options = { kind: 'una' as const, options: ['Taller'] };
+        const locked = withTeacherChoice(withTeacherChoice(doc('Texto'), { locked: false, options }), { locked: true, options });
+        expect(locked.attrs).toEqual({ [TEACHER_LOCKED]: true });
+        expect(teacherChoiceOf(locked)).toEqual({ locked: true, options: null });
     });
 
-    it('queda definido con texto, con un tipo de respuesta o con una respuesta que puso Administración', () => {
-        expect(careerFieldUndecided(blank, doc(paragraph(text('Apuntes'))))).toBe(false);
-        expect(careerFieldUndecided(blank, doc(paragraph(emptyResponse('texto'))))).toBe(false);
-        expect(careerFieldUndecided(blank, doc(paragraph(emptyResponse('una'))))).toBe(false);
-        expect(careerFieldUndecided(table(paragraph()), table(paragraph(text('Taller'))))).toBe(false);
-        expect(careerFieldUndecided(block({}), block({ rows: [{ title: 'Unidad 1' }] }))).toBe(false);
-        const placed = doc(paragraph(emptyResponse('una', options)));
-        expect(careerFieldUndecided(placed, placed)).toBe(false);
+    it('encendido guarda las opciones y conserva las otras marcas', () => {
+        const options = { kind: 'varias' as const, options: ['Taller', 'Lectura'] };
+        const marked = withTeacherChoice({ ...doc('Texto'), attrs: { [TEMPLATE_ACCEPTED]: true } }, { locked: false, options });
+        expect(marked.attrs).toEqual({ [TEMPLATE_ACCEPTED]: true, [TEACHER_OPTIONS]: options });
+        expect(teacherChoiceOf(marked)).toEqual({ locked: false, options });
+        expect(withTeacherChoice(doc('Texto'), { locked: false, options: null })).toEqual(doc('Texto'));
+    });
+
+    it('las opciones necesitan un tipo y al menos una opción, y no van con el campo apagado', () => {
+        expect(teacherOptionsProblem(undefined)).toBeNull();
+        expect(teacherOptionsProblem({ kind: 'una', options: ['  Taller  '] })).toBeNull();
+        expect(teacherOptionsProblem({ kind: 'una', options: ['  '] })).toBe(TEACHER_OPTIONS_EMPTY);
+        expect(teacherOptionsProblem({ kind: 'texto', options: ['Taller'] })).toBe(TEACHER_OPTIONS_INVALID);
+        expect(teacherOptionsProblem({ kind: 'una', options: ['x'.repeat(RESPONSE_OPTION_LENGTH + 1)] })).toBe(TEACHER_OPTIONS_INVALID);
+        expect(cleanTeacherOptions({ kind: 'varias', options: [' Taller ', 'taller', 'Lectura  en  grupo'] })).toEqual({ kind: 'varias', options: ['Taller', 'Lectura en grupo'] });
+        expect(TEACHER_OPTIONS_LOCKED).toContain('El docente puede editar');
     });
 });
 
@@ -117,7 +123,6 @@ describe('«El docente llena esta tabla»', () => {
         { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph('Actividad')] }] },
         ...cells.map((text) => ({ type: 'tableRow', content: [{ type: 'tableCell', content: [paragraph(text)] }] })),
     ] }] });
-    const marked = (document: DocumentNode): DocumentNode => ({ ...document, attrs: { teacherFills: true } });
 
     it('se admite solo en una tabla sin escribir y con celdas vacías', () => {
         expect(teacherFillsAllowed(table(''), table(''))).toBe(true);
@@ -127,9 +132,17 @@ describe('«El docente llena esta tabla»', () => {
         expect(teacherFillsAllowed({ type: 'doc', content: [paragraph('')] }, { type: 'doc', content: [paragraph('')] })).toBe(false);
     });
 
-    it('marcada deja de estar «Sin definir»; sin marcar sigue igual', () => {
-        expect(careerFieldUndecided(table(''), table(''))).toBe(true);
-        expect(careerFieldUndecided(table(''), marked(table('')))).toBe(false);
-        expect(careerFieldUndecided({ type: 'doc', content: [paragraph('Texto')] }, marked({ type: 'doc', content: [paragraph('Texto')] }))).toBe(true);
+    describe('teacherLockedEmpty', () => {
+        const paragraph = (text?: string): DocumentNode => ({ type: 'paragraph', ...(text === undefined ? {} : { content: [{ type: 'text', text }] }) });
+        const locked = (...content: DocumentNode[]): DocumentNode => ({ type: 'doc', attrs: { [TEACHER_LOCKED]: true }, content });
+
+        it('solo marca un campo apagado sin texto escrito', () => {
+            expect(teacherLockedEmpty(locked(paragraph()))).toBe(true);
+            expect(teacherLockedEmpty(locked(paragraph('   ')))).toBe(true);
+            expect(teacherLockedEmpty(locked(paragraph('Texto fijo')))).toBe(false);
+            expect(teacherLockedEmpty(locked({ type: 'documentBlock', attrs: { kind: 'bibliografia' } }))).toBe(false);
+            expect(teacherLockedEmpty({ type: 'doc', content: [paragraph()] })).toBe(false);
+            expect(teacherLockedEmpty(null)).toBe(false);
+        });
     });
 });

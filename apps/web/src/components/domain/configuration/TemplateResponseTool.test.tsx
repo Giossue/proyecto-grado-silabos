@@ -121,7 +121,7 @@ describe("Tipo de respuesta en la cinta de la plantilla", () => {
     expect(last().content![0]!.content).toEqual([{ type: "text", text: "Horas: " }, { type: "response", attrs: { kind: "texto", options: [], value: "" } }])
   })
 
-  it("en «Más opciones» marca si es obligatoria, la ayuda y el límite de caracteres", async () => {
+  it("en «Más opciones» marca si es obligatoria y la ayuda, sin «Caracteres máximos»", async () => {
     const { editor, last } = await editorFor({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Horario: " }] }] })
     editor.commands.setTextSelection(editor.state.doc.content.size - 1)
     const tool = mountTool(editor)
@@ -130,13 +130,11 @@ describe("Tipo de respuesta en la cinta de la plantilla", () => {
     await press("[data-response-more]")
     await press("[data-response-required]")
     await type("[data-response-help]", "Indique días y horas.")
-    await type("[data-response-max-length]", "5000")
-    expect(document.querySelector("[data-response-settings-error]")!.textContent).toContain("El límite de caracteres va de 1 a 3000.")
-    expect(document.querySelector<HTMLButtonElement>("[data-response-insert]")!.disabled).toBe(true)
-    await type("[data-response-max-length]", "500")
+    expect(document.querySelector("[data-response-max-length]")).toBeNull()
+    expect(document.body.textContent).not.toContain("Caracteres máximos")
     await press("[data-response-insert]")
 
-    expect(JSON.parse(JSON.stringify(nodesOfType(last(), "response")[0]!.attrs))).toEqual({ kind: "texto", options: [], value: "", required: false, help: "Indique días y horas.", maxLength: 500 })
+    expect(JSON.parse(JSON.stringify(nodesOfType(last(), "response")[0]!.attrs))).toEqual({ kind: "texto", options: [], value: "", required: false, help: "Indique días y horas." })
   })
 
   it("elegir una puede ir como desplegable", async () => {

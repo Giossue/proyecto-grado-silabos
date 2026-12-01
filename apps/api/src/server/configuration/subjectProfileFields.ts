@@ -1,12 +1,10 @@
-import { careerFieldUndecided, emptyResponse, teacherFillsAllowed, TEMPLATE_ACCEPTED, templateAccepted } from "@silabos/shared/lib/responseKinds"
+import { TEMPLATE_ACCEPTED, templateAccepted } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { phpEquals, type PhpRecord } from "./phpValues"
+import { isPhpArray, phpEquals, type PhpRecord } from "./phpValues"
 import {
   followTemplate,
   isDocument,
   normalizeFieldDocument,
-  pendingResponses,
-  plainText,
   responsesEnabled,
   responseTemplate,
   responseWithin,
@@ -17,7 +15,7 @@ import {
 } from "./templateRuntime"
 import { fieldSection, isCareerField, isTeacherField, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { markTeacherEdits, markTeacherFills, teacherEdits, teacherFills, withoutTeacherFills } from "./teacherText"
+import { markTeacherChoice, markTeacherEdits, markTeacherLocked, teacherEdits, teacherFills, teacherLocked, teacherOptions, withoutSpaces, withoutTeacherFills } from "./teacherText"
 
 export type ProfileContext = { template: SyllabusTemplate; definition: TemplateDefinition; store: TemplateStore }
 
@@ -51,10 +49,27 @@ export function profileTemplateOf(content: unknown, stored: unknown, definition:
   return withoutOwnOptions(template) as PhpRecord
 }
 
-export function teacherTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
+function legacyTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
   const template = profileTemplateOf(content, stored, definition)
   if (template === null || !teacherFills(template)) return template
   return profileTemplateOf(content, withoutTeacherFills(template), definition)
+}
+
+export function careerValue(content: unknown, stored: unknown, definition: TemplateDefinition): unknown {
+  return responseWithin(normalizeFieldDocument(content, definition)) ? stored : withoutSpaces(stored)
+}
+
+function withoutMarks(document: PhpRecord): PhpRecord {
+  const { attrs: _marks, ...rest } = document
+  void _marks
+  return rest
+}
+
+export function teacherTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord {
+  const career = profileTemplateOf(content, careerValue(content, stored, definition), definition)
+  const document = withoutMarks(career ?? normalizeFieldDocument(content, definition))
+  if (teacherLocked(stored)) return markTeacherLocked(document)
+  return responseWithin(document) ? document : markTeacherChoice(document, teacherOptions(stored))
 }
 
 function keyByField<T extends { fieldId: string }>(items: T[]): Map<string, T> {
@@ -73,14 +88,11 @@ export async function profileTemplates(context: ProfileContext, subjectId: strin
     if (template !== null) templates[field.id] = template
   }
   const stored = keyByField((await context.store.subjectValues(subjectId)).filter((row) => !teachers.has(row.fieldId)))
-  for (const field of profileFields(context)) {
-    const defaultValue = defaultCareerValue(field.content, stored.get(field.id)?.value ?? null, context.definition)
-    if (defaultValue !== null) templates[field.id] = teacherFills(defaultValue) ? withoutTeacherFills(defaultValue) : defaultValue
-  }
+  for (const field of profileFields(context)) templates[field.id] = teacherTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
   if (stored.size === 0) return templates
   for (const field of await context.store.liveFields([...stored.keys()], true)) {
     if (field.id in templates) continue
-    const template = teacherTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
+    const template = legacyTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
     if (template !== null) templates[field.id] = template
   }
   return templates
@@ -94,18 +106,11 @@ export async function profileValues(context: ProfileContext, subjectId: string):
     const definition = definitions.get(row.fieldId)
     let value: PhpRecord | null
     if (!isDocument(row.value)) value = null
-    else if (definition) value = followTemplate(definition.content, row.value, context.definition)
+    else if (definition) value = followTemplate(definition.content, careerValue(definition.content, row.value, context.definition), context.definition)
     else value = normalizeFieldDocument(row.value, context.definition)
-    const filled = teacherFills(value)
-    if (value !== null && storedAccepted(row.value)) value = { ...value, attrs: { [TEMPLATE_ACCEPTED]: true } }
-    if (value !== null && filled) value = markTeacherFills(value)
-    if (value !== null && teacherEdits(row.value)) value = markTeacherEdits(value)
+    if (value !== null && storedAccepted(row.value)) value = { ...value, attrs: { ...(isPhpArray(value.attrs) ? (value.attrs as PhpRecord) : {}), [TEMPLATE_ACCEPTED]: true } }
+    if (value !== null && teacherEdits(row.value) && !teacherEdits(value)) value = markTeacherEdits(value)
     values.set(row.fieldId, value)
-  }
-  for (const field of profileFields(context)) {
-    const stored = rows.find((row) => row.fieldId === field.id)?.value ?? null
-    const fallback = defaultCareerValue(field.content, stored, context.definition)
-    if (fallback !== null) values.set(field.id, fallback)
   }
   return values
 }
@@ -114,73 +119,13 @@ export function storedAccepted(stored: unknown): boolean {
   return isDocument(stored) && templateAccepted(stored as DocumentNode)
 }
 
-/** A career field is pending while Coordinación has not decided it, or while one of its choices has no options. */
-function undecidedField(content: unknown, stored: unknown, definition: TemplateDefinition): boolean {
-  const blank = responseTemplate(normalizeFieldDocument(content, definition))
-  const document = profileTemplateOf(content, stored, definition) ?? blank
-  if (pendingResponses(document).without_options > 0) return true
-  return !storedAccepted(stored) && careerFieldUndecided(blank as unknown as DocumentNode, document as unknown as DocumentNode)
-}
-
-function defaultCareerValue(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
-  if (!undecidedField(content, stored, definition)) return null
-  const template = responseTemplate(normalizeFieldDocument(content, definition))
-  if (responseWithin(profileTemplateOf(content, stored, definition) ?? template)) return null
-  const hasTable = (node: unknown): boolean => {
-    if (node === null || typeof node !== "object") return false
-    const record = node as Record<string, unknown>
-    return record.type === "table" || (Array.isArray(record.content) && record.content.some(hasTable))
-  }
-  if (hasTable(template)) {
-    return teacherFillsAllowed(template as unknown as DocumentNode, template as unknown as DocumentNode) ? markTeacherFills(template) : null
-  }
-  if (plainText(template, definition).trim() !== "") return null
-  return { type: "doc", content: [{ type: "paragraph", content: [emptyResponse("texto")] }] } as unknown as PhpRecord
-}
-
-export function fieldPending(content: unknown, stored: unknown, definition: TemplateDefinition): boolean {
-  return defaultCareerValue(content, stored, definition) === null && undecidedField(content, stored, definition)
-}
-
-const writtenText = (document: PhpRecord, definition: TemplateDefinition): string => plainText(document, definition).replace(/\s+/gu, " ").trim()
-
 export function subjectKeepsWork(field: TemplateField, stored: unknown, definition: TemplateDefinition): boolean {
-  if (!undecidedField(field.content, stored, definition)) return true
-  const own = profileTemplateOf(field.content, stored, definition)
-  return own !== null && writtenText(own, definition) !== writtenText(responseTemplate(normalizeFieldDocument(field.content, definition)), definition)
-}
-
-export async function pendingProfileFields(context: ProfileContext, subjectIds: string[]): Promise<Map<string, Set<string>>> {
-  const fields = profileFields(context)
-  const untouched = new Map(fields.map((field) => [field.id, fieldPending(field.content, null, context.definition)]))
-  const stored =
-    fields.length === 0 || subjectIds.length === 0
-      ? []
-      : await context.store.valuesForSubjects(
-          subjectIds,
-          fields.map((field) => field.id),
-        )
-  const bySubject = new Map<string, Map<string, { value: unknown }>>()
-  for (const row of stored) {
-    const subject = bySubject.get(row.subjectId ?? "") ?? new Map<string, { value: unknown }>()
-    subject.set(row.fieldId, row)
-    bySubject.set(row.subjectId ?? "", subject)
-  }
-  const pending = new Map<string, Set<string>>()
-  for (const subjectId of subjectIds) {
-    const rows = bySubject.get(subjectId) ?? new Map<string, { value: unknown }>()
-    const undecided = fields.filter((field) => {
-      const row = rows.get(field.id)
-      return row === undefined ? untouched.get(field.id) : fieldPending(field.content, row.value, context.definition)
-    })
-    pending.set(subjectId, new Set(undecided.map((field) => field.id)))
-  }
-  return pending
+  return isDocument(stored) && profileTemplateOf(field.content, careerValue(field.content, stored, definition), definition) !== null
 }
 
 export async function profileProgress(context: ProfileContext, subjectIds: string[]): Promise<Map<string, { filled: number; total: number }>> {
   const total = profileFields(context).length
-  return new Map([...(await pendingProfileFields(context, subjectIds))].map(([subjectId, pending]) => [subjectId, { filled: total - pending.size, total }]))
+  return new Map(subjectIds.map((subjectId) => [subjectId, { filled: total, total }]))
 }
 
 export async function profileComplete(context: ProfileContext, subjectIds: string[]): Promise<Map<string, boolean>> {

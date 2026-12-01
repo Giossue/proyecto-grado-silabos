@@ -1,3 +1,4 @@
+import { TEACHER_LOCKED_EMPTY } from "@silabos/shared/lib/responseKinds"
 import { fireEvent } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getScheduledSubjects, getSubjectProfile, getSubjectProfilePreview, saveSubjectProfile, type ScheduledSubjects, type SubjectProfile } from "@/api/career-academics"
@@ -6,6 +7,8 @@ import { trackNavigation } from "@/lib/goBack"
 import { navigation } from "@/test/nextNavigation"
 import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
+import { ApiError } from "@/api/client"
+import { toast } from "@/lib/toast"
 import CoordinationSubjectProfilePage from "./CoordinationSubjectProfilePage"
 
 const route = vi.hoisted(() => ({ params: { malla: "SW-9", subject: "M-2" } as Record<string, string> }))
@@ -114,14 +117,14 @@ describe("Página del proyecto de carrera de una materia", () => {
     expect(document.querySelector("fieldset")!.closest(".hidden")).not.toBeNull()
   })
 
-  it("muestra las secciones a la izquierda, el editor con el botón de espacios a la derecha y guarda lo escrito", async () => {
+  it("muestra las secciones a la izquierda, el editor de texto a la derecha y guarda lo escrito", async () => {
     vi.mocked(saveSubjectProfile).mockResolvedValue(profile({ values: { f1: written, f2: written } }))
     await mountPage()
 
     expect(getSubjectProfile).toHaveBeenCalledWith("m2")
     expect(document.body.textContent).toContain("Proyecto de carrera de Matemática Discreta")
-    expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(["Descripción", "Metodología● (con campos pendientes)"])
-    expect(document.querySelector('[data-id="ficha-f1"]')).toHaveAttribute("data-spaces", "true")
+    expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(["Descripción", "Metodología"])
+    expect(document.querySelector('[data-id="ficha-f1"]')).toHaveAttribute("data-spaces", "false")
     expect(button("Guardar información")).toBeDisabled()
     expect(button("Guardar información").querySelector("svg")).not.toBeNull()
 
@@ -154,7 +157,7 @@ describe("Página del proyecto de carrera de una materia", () => {
     const editors = document.querySelectorAll('[data-id="ficha-f3"]')
     expect(editors).toHaveLength(1)
     expect(JSON.parse(editors[0]!.getAttribute("data-document")!)).toEqual(ethics)
-    expect(editors[0]).toHaveAttribute("data-spaces", "true")
+    expect(editors[0]).toHaveAttribute("data-spaces", "false")
     expect(document.querySelector("fieldset textarea")).toBeNull()
     expect(document.querySelector("fieldset")!.textContent).not.toContain("Se aplicará el código de ética")
 
@@ -166,19 +169,99 @@ describe("Página del proyecto de carrera de una materia", () => {
     expect(saveSubjectProfile).toHaveBeenCalledWith("m2", { f3: edited })
   })
 
-  it("marca «Sin definir» el campo que nadie ha definido y su sección, y lo quita al escribir", async () => {
+  it("no marca campos «Sin definir»: un campo vacío queda para el docente", async () => {
     await mountPage()
     const tabs = (): string[] => [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent!)
-    expect(tabs()).toEqual(["Descripción", "Metodología● (con campos pendientes)"])
-    expect(document.body.textContent).not.toContain("Sin definir")
-
+    expect(tabs()).toEqual(["Descripción", "Metodología"])
     fireEvent.mouseDown(document.querySelectorAll('[role="tab"]')[1]!, { button: 0 })
     await flush()
-    expect(document.body.textContent).toContain("Sin definir")
-    fireEvent.click(document.querySelector('[data-id="ficha-f2"]')!)
-    await flush()
     expect(document.body.textContent).not.toContain("Sin definir")
-    expect(tabs()).toEqual(["Descripción", "Metodología"])
+    expect(document.querySelector('[role="switch"]')).toHaveAttribute("aria-checked", "true")
+  })
+
+  it("«El docente puede editar» viene encendido; al apagarlo no hay opciones y se guarda la marca", async () => {
+    vi.mocked(saveSubjectProfile).mockResolvedValue(profile())
+    await mountPage()
+    const toggle = document.querySelector<HTMLButtonElement>('[role="switch"]')!
+    expect(document.querySelector(`label[for="${toggle.id}"]`)!.textContent).toBe("El docente puede editar")
+    expect(document.body.textContent).toContain("Elegir una")
+
+    fireEvent.click(toggle)
+    await flush()
+    expect(toggle).toHaveAttribute("aria-checked", "false")
+    expect(document.body.textContent).not.toContain("Elegir una")
+    fireEvent.click(button("Guardar información"))
+    await flush()
+
+    expect(saveSubjectProfile).toHaveBeenCalledWith("m2", { f1: { ...written, attrs: { teacherLocked: true } }, f2: blank })
+  })
+
+  it("apagado y sin texto marca el campo y no guarda, porque el docente no tendría nada que hacer", async () => {
+    vi.mocked(getSubjectProfile).mockResolvedValue(profile({ values: {} }))
+    await mountPage()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[role="switch"]')!)
+    await flush()
+    expect(document.body.textContent).toContain("Falta el texto")
+    fireEvent.click(button("Guardar información"))
+    await flush()
+
+    expect(saveSubjectProfile).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain(TEACHER_LOCKED_EMPTY)
+  })
+
+  it("al apagar «El docente puede editar» sobre texto de los docentes pide confirmación y solo guarda si se confirma", async () => {
+    const loss = new ApiError("Este cambio quitará el texto propio del docente en 1 sílabo (1 docente)", 422, {
+      purge_required: ["Este cambio quitará el texto propio del docente en 1 sílabo (1 docente): los campos que ya no puede editar mostrarán solo el texto de Coordinación."],
+      purge_count: ["1"],
+      purge_mode: ["texto_propio"],
+    })
+    vi.mocked(saveSubjectProfile).mockRejectedValueOnce(loss).mockResolvedValueOnce(profile())
+    await mountPage()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[role="switch"]')!)
+    await flush()
+    fireEvent.click(button("Guardar información"))
+    await flush()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain("Este cambio quitará el texto propio del docente en 1 sílabo (1 docente)")
+    expect(saveSubjectProfile).toHaveBeenCalledTimes(1)
+    expect(toast.success).not.toHaveBeenCalled()
+
+    fireEvent.click(button("Guardar y quitar el texto"))
+    await flush()
+    expect(saveSubjectProfile).toHaveBeenLastCalledWith("m2", { f1: { ...written, attrs: { teacherLocked: true } }, f2: blank }, true)
+    expect(toast.success).toHaveBeenCalledWith("Proyecto de carrera guardado")
+  })
+
+  it("«Seguir editando» cierra el aviso sin guardar y conserva el cambio", async () => {
+    vi.mocked(saveSubjectProfile).mockRejectedValueOnce(new ApiError("Pierde texto", 422, { purge_required: ["Pierde texto."], purge_mode: ["texto_propio"] }))
+    await mountPage()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[role="switch"]')!)
+    await flush()
+    fireEvent.click(button("Guardar información"))
+    await flush()
+    fireEvent.click(button("Seguir editando"))
+    await flush()
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(saveSubjectProfile).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[role="switch"]')).toHaveAttribute("aria-checked", "false")
+    expect(document.body.textContent).not.toContain("Pierde texto")
+  })
+
+  it("con «Elegir una» guarda las opciones que escribe Coordinación junto al texto", async () => {
+    vi.mocked(saveSubjectProfile).mockResolvedValue(profile())
+    await mountPage()
+    fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((item) => item.textContent === "Elegir una")!)
+    await flush()
+    expect(document.body.textContent).toContain("Faltan opciones")
+    fireEvent.change(document.querySelector('input[aria-label="Opción 1"]')!, { target: { value: "Aula invertida" } })
+    await flush()
+    expect(document.body.textContent).not.toContain("Faltan opciones")
+    fireEvent.click(button("Guardar información"))
+    await flush()
+
+    expect(saveSubjectProfile).toHaveBeenCalledWith("m2", { f1: { ...written, attrs: { teacherOptions: { kind: "una", options: ["Aula invertida"] } } }, f2: blank })
   })
 
   it.each([
@@ -204,9 +287,9 @@ describe("Página del proyecto de carrera de una materia", () => {
     expect(document.querySelector("fieldset")).not.toBeDisabled()
   })
 
-  it("marca el campo con un espacio de elegir sin opciones y abre la vista previa con su botón de icono y texto", async () => {
-    const choice: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [], value: null } }] }] }
-    vi.mocked(getSubjectProfile).mockResolvedValue(profile({ values: { f1: choice }, complete: false }))
+  it("marca el campo con opciones para el docente sin escribir y abre la vista previa con su botón de icono y texto", async () => {
+    const choice: DocumentNode = { ...written, attrs: { teacherOptions: { kind: "varias", options: [] } } }
+    vi.mocked(getSubjectProfile).mockResolvedValue(profile({ values: { f1: choice } }))
     vi.mocked(getSubjectProfilePreview).mockResolvedValue({ presentation: {}, sections: [] } as never)
     await mountPage()
 
@@ -323,15 +406,37 @@ describe("Página del proyecto de carrera de una materia", () => {
     expect(document.querySelector('[data-testid="not-found"]')).toBeNull()
   })
 
-  it.each([["teacherEdits"], ["teacherFills"]])("no ofrece casillas y conserva la marca antigua «%s» al guardar, sin enviarla al editor", async (mark) => {
+  it.each([["teacherEdits"], ["teacherFills"]])("conserva la marca antigua «%s» al guardar, sin enviarla al editor", async (mark) => {
     const cell: DocumentNode = { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph" }] }] }] }] }
     const stored: DocumentNode = { ...cell, attrs: { [mark]: true } }
     vi.mocked(getSubjectProfile).mockResolvedValue(profile({ fields: [{ id: "f1", key: "carga", label: "Carga", section: "Carga", quien_llena: "carrera", content: cell, template: cell, position: 1 }], values: { f1: stored } }))
     vi.mocked(saveSubjectProfile).mockResolvedValue(profile({ values: {} }))
     await mountPage()
     expect(document.querySelector('[role="checkbox"]')).toBeNull()
-    expect(document.body.textContent).not.toContain("El docente")
-    expect(document.querySelector('[data-id="ficha-f1"]')!.getAttribute("data-document")).toBe(JSON.stringify(cell))
+    expect(document.querySelector('[data-id="ficha-f1"]')).toBeNull()
+    expect(document.querySelector('table[aria-label="Carga"]')).not.toBeNull()
+    expect(document.querySelector("#ficha-f1")!.getAttribute("role")).toBe("group")
     expect(document.body.textContent).not.toContain("Sin definir")
+  })
+
+  it("llena las tablas de la plantilla como formulario, fuera del editor, y guarda lo escrito en la celda", async () => {
+    const cellOf = (type: string, text: string): DocumentNode => ({ type, attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) }] })
+    const grid: DocumentNode = { type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "Carga horaria" }] },
+      { type: "table", content: [{ type: "tableRow", content: [cellOf("tableHeader", "Actividad")] }, { type: "tableRow", content: [cellOf("tableCell", "")] }] },
+    ] }
+    vi.mocked(getSubjectProfile).mockResolvedValue(profile({ fields: [{ id: "f1", key: "carga", label: "Carga", section: "Carga", quien_llena: "carrera", content: grid, template: grid, position: 1 }], values: {} }))
+    vi.mocked(saveSubjectProfile).mockResolvedValue(profile({ values: {} }))
+    await mountPage()
+
+    expect(document.querySelector('[data-id="ficha-f1"]')!.getAttribute("data-document")).not.toContain("table")
+    fireEvent.change(document.querySelector('textarea[aria-label="Actividad, fila 1"]')!, { target: { value: "Lectura" } })
+    await flush()
+    fireEvent.click(button("Guardar información"))
+    await flush()
+
+    const saved = vi.mocked(saveSubjectProfile).mock.calls.at(-1)![1] as Record<string, DocumentNode>
+    expect(saved.f1!.content![0]).toEqual(grid.content![0])
+    expect(saved.f1!.content![1]!.content![1]!.content![0]!.content).toEqual([{ type: "paragraph", content: [{ type: "text", text: "Lectura" }] }])
   })
 })

@@ -409,16 +409,23 @@ describe("the whole template JSON in Spanish", () => {
     }
   })
 
-  it("writes the field condition and character limit in Spanish and reads the limit back", () => {
+  it("writes the field condition in Spanish and accepts an old character limit without using it", async () => {
     const official = officialDefinition()
     const definition = { ...official, field_conditions: { descripcion: { response: "modalidad", options: ["virtual"] } }, field_limits: { descripcion: 900 } } as TemplateDefinition
     const fieldsOf = (payload: PhpRecord) => (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
 
-    expect(fieldsOf(exported(definition)).find((item) => item.clave === "descripcion")).toMatchObject({ mostrar_si: { respuesta: "modalidad", opciones: ["virtual"] }, max_caracteres: 900 })
+    const described = fieldsOf(exported(definition)).find((item) => item.clave === "descripcion") as PhpRecord
+    expect(described).toMatchObject({ mostrar_si: { respuesta: "modalidad", opciones: ["virtual"] } })
+    expect(described).not.toHaveProperty("max_caracteres")
     const payload = exported(official)
     const objective = fieldsOf(payload).find((item) => item.clave === "objetivo_general") as PhpRecord
     objective.max_caracteres = 700
-    expect(imported(payload).field_limits).toEqual({ objetivo_general: 700 })
+    const fixed = fieldsOf(payload).find((item) => item.quien_llena === "institucional") as PhpRecord
+    fixed.max_caracteres = 300
+    expect(imported(payload)).not.toHaveProperty("field_limits")
+    expect(imported(payload, definition)).not.toHaveProperty("field_limits")
+    const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), official).errors()
+    expect(JSON.stringify(errors)).not.toContain("límite de caracteres")
   })
 
   it("imports its own export back to the identical definition, with and without an admin-designed table", () => {

@@ -94,7 +94,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/coordinacion/proyecto-carrera': [
     step(TABS, 'Materias y documentos', 'Materias y archivos para sus docentes', 'bottom'),
     step(MALLA, 'Malla', 'Elija qué malla ver', 'bottom'),
-    step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Reemplaza lo que tengan', 'bottom'),
+    step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Si alguna ya tiene su texto, le pide confirmar', 'bottom'),
     step('[data-tour="career-subjects"]', 'Materias por ciclo', 'Pulse una materia para llenarla', 'top'),
     step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
     step(TABLE, 'Documentos de apoyo', 'Pulse un archivo para verlo', 'top'),
@@ -140,7 +140,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Corríjalo y vuelva a enviar', 'bottom'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Pase de una parte del sílabo a otra', 'bottom'),
-    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Todo se guarda solo', 'top'),
+    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Todo se guarda solo', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente', 'Pida ideas, copie la que le sirva y péguela en su campo. Revise las respuestas y no escriba datos personales', 'left'),
@@ -160,8 +160,8 @@ export const screenTours: Record<string, TourStep[]> = {
 
 screenTours['/coordinacion/proyecto-carrera/:malla/:subject'] = [
   step('[aria-label="Cambiar de materia"]', 'Materia', 'Cambie de materia sin volver atrás', 'bottom'),
-  step('[aria-label="Secciones del proyecto de carrera"]', 'Secciones', 'Elija qué escribir. Las pendientes salen marcadas', 'right'),
-  step('[aria-label="Configurar campo"]', 'Qué responde el docente', 'Use la tuerca. «Texto libre»: escribe el docente y se borra su texto. «Elegir varias»: marca de su lista', 'bottom'),
+  step('[aria-label="Secciones del proyecto de carrera"]', 'Secciones', 'Elija qué sección escribir', 'right'),
+  step('[data-tour="career-teacher-choice"]', 'Lo que hace el docente', '«El docente puede editar» viene encendido. Apáguelo si solo debe leer: si un docente ya escribió, le pide confirmar. Si deja opciones, el docente las pega en su texto', 'bottom'),
   step('[data-tour="career-preview"]', 'Vista previa', 'Así lo verá el docente', 'bottom'),
   step('[data-tour="career-save"]', 'Guardar información', 'Guarde antes de salir', 'bottom'),
 ];
@@ -172,7 +172,7 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes', 'proyecto-ca
 }
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step(MALLA, 'Malla', 'Elija qué malla ver', 'bottom'),
-  step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Reemplaza lo que tengan', 'bottom'),
+  step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Si alguna ya tiene su texto, le pide confirmar', 'bottom'),
   step('[data-tour="career-subjects"]', 'Materias por ciclo', 'Pulse una materia para llenarla', 'top'),
 ];
 

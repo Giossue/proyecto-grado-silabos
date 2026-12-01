@@ -15,19 +15,13 @@ import { phpIntCast, toRuntime } from "../configuration/templateDraft"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { fieldResponseNormalize, sameStructure } from "../configuration/templateRehearsal"
 import { resolveVariables, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
-import { fieldLimitCount, fieldLimitMessage } from "../configuration/fieldLimit"
-import { syllabusConditions } from "../configuration/responseConditions"
 import {
-  fieldConditions,
-  fieldLimits,
-  limitAllowed,
   normalizeFieldDocument,
   resolveDocument,
   TemplateValidationError,
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
-import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import { record, phpEquals, type PhpRecord } from "../configuration/phpValues"
 import { institutionToday } from "../shared/clock"
 import { identificationOf, type IdentificationSource } from "./identificationCard"
@@ -131,22 +125,6 @@ export function draftDocument(field: Pick<DraftFieldRecord, "content">, profileT
   return document
 }
 
-export function draftFieldLimit(field: Pick<DraftFieldRecord, "responsible" | "key">, profileTemplate: unknown, definition: TemplateDefinition): number | null {
-  return limitAllowed(field.responsible) && !teacherEdits(profileTemplate) ? (fieldLimits(definition)[field.key] ?? null) : null
-}
-
-export type DraftLimitContext = { template: SyllabusTemplate; field: Pick<DraftFieldRecord, "id" | "content">; templates: Record<string, unknown> }
-
-export function draftLimitProblem({ template, field, templates }: DraftLimitContext, limit: number, values: Map<string, unknown>, document: PhpRecord): string | null {
-  const definition = template.definition
-  const fieldTemplate = templates[field.id] ?? field.content
-  const conditions = (found: Map<string, unknown>) => syllabusConditions(template, fieldConditions(definition), found, templates)
-  const before = fieldLimitCount(fieldTemplate, values.get(field.id) ?? null, conditions(values).answers, definition)
-  const after = conditions(new Map([...values, [field.id, document]]))
-  const written = after.hidden.has(field.id) ? 0 : fieldLimitCount(fieldTemplate, document, after.answers, definition)
-  return written > limit && written > before ? fieldLimitMessage(limit) : null
-}
-
 async function save(input: PhpArray, auth: DraftFieldBound, deps: DraftFieldDeps, tx: DraftFieldTx, original: Request): Promise<{ version: number; savedAt: number; state: string; definition: TemplateDefinition }> {
   const locked = await tx.lockSyllabus(auth.syllabus.id)
   if (locked === null) throw new Missing(MODELS.syllabus, auth.syllabus.id)
@@ -163,15 +141,10 @@ async function save(input: PhpArray, auth: DraftFieldBound, deps: DraftFieldDeps
   const profileTemplate = templates[field.id]
   const value = input.value === undefined || input.value === null ? EMPTY_DOCUMENT : input.value
   const document = draftDocument(field, profileTemplate, value, definition)
-  const limit = draftFieldLimit(field, profileTemplate, definition)
   const notStarted = locked.state === "sin_iniciar"
-  const storedValues = limit === null && !notStarted ? null : await tx.values(locked.id)
+  const storedValues = notStarted ? await tx.values(locked.id) : null
   const state = notStarted && storedValues !== null && changesStored(templates[field.id] ?? field.content, storedValues.get(field.id), document, definition, field.content) ? "borrador" : locked.state
   await tx.saveValue(locked.id, field.id, document, deps.newId(), fieldFingerprint(field.content))
-  if (limit !== null && storedValues !== null) {
-    const problem = draftLimitProblem({ template, field, templates }, limit, storedValues, document)
-    if (problem !== null) reject("value", problem)
-  }
   const version = locked.version + 1
   const savedAt = deps.now()
   await tx.saveDraft(locked.id, version, savedAt, state)

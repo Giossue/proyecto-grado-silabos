@@ -117,21 +117,15 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
     })
   })
 
-  it("flags answers over the character limit", async () => {
+  it("no longer flags answers over a character limit stored in an old template", async () => {
     templates.template!.definition!.field_limits = { metodologia: 10 }
+    templates.template!.definition!.teacher_fields = ["metodologia"]
     values = new Map([
       [METHODS.id, doc("Aprendizaje basado en problemas")],
       [TECHNIQUES.id, doc("Debate")],
     ])
     const { json } = await validate()
-    expect(json!.validation.results).toEqual([
-      {
-        field_id: METHODS.id,
-        code: "campo_supera_limite",
-        severity: "error",
-        message: `«${METHODS.displayName}» tiene 31 caracteres y admite hasta 10. Recorte el texto antes de enviar.`,
-      },
-    ])
+    expect(json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
   })
 
   it("asks for the teacher formation like any other empty field and no longer for a profile formation", async () => {

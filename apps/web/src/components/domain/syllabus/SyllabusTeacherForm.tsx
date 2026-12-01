@@ -10,13 +10,15 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { counterLabel, fieldCharacters } from "@/lib/fieldLimits"
+import { focusCellControl } from "@/lib/cellFocus"
 import { responseDocument } from "@/lib/fieldResponses"
 import { syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
+import { COREQUISITES_FIELD } from "@silabos/shared/lib/teacherFormation"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { cn } from "@/lib/utils"
 import { scrollBehavior } from "@/lib/motion"
+
+const COREQUISITES_NOTICE = "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
 
 type Section = SyllabusDetail["sections"][number]
 
@@ -65,7 +67,6 @@ export function SyllabusTeacherForm({
     flushSync(() => setActive(id))
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
-  const written = (field: SyllabusField): number => fieldCharacters(field.template ?? null, documentOf(field), conditions.answers)
 
   return (
     <>
@@ -91,7 +92,8 @@ export function SyllabusTeacherForm({
         <section
           key={section.id}
           id={`section-${section.id}`}
-          className="teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
+          onMouseDown={(event) => focusCellControl(event.nativeEvent)}
+          className="teacher-form flex scroll-mt-6 [&_[data-slot=field-label]]:uppercase flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
         >
           <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">{section.title}</h2>
@@ -101,13 +103,11 @@ export function SyllabusTeacherForm({
             <div className="flex flex-col divide-y">
               {shownFields(section).map((field) => {
                 const fieldErrors = errors(field.id)
-                const limit = field.max_length ?? null
-                const count = limit ? written(field) : 0
                 return (
                   <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
                     {field.label.trim() ? (
                       <h3 className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
+                          <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
                           {isTeacherField(field) ? (
                             <span className="text-destructive-text" aria-hidden="true">
                               *
@@ -117,29 +117,25 @@ export function SyllabusTeacherForm({
                     ) : null}
                     <div className="flex flex-col gap-3">
                       {isTeacherField(field) ? (
-                        <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0 || (Boolean(limit) && count > limit!)}>
+                        <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
                           <FieldLabel htmlFor={`input-${field.id}`} required className="sr-only">
                             {fieldTitle(field, section)}
                           </FieldLabel>
+                          {field.key === COREQUISITES_FIELD ? <p className="text-sm text-muted-foreground">{COREQUISITES_NOTICE}</p> : null}
                           <FieldResponseEditor
                             required
                             rewrite={field.teacher_edits}
+                            options={field.teacher_options}
                             rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
+                            fieldKey={field.key}
                             template={field.template}
                             label={fieldTitle(field, section)}
                             value={field.value}
                             id={`input-${field.id}`}
                             disabled={disabled}
                             answers={conditions.answers}
-                            limit={limit}
                             onValueChange={(value) => onValueChange?.(field, value)}
                           />
-                          {limit ? (
-                            <p className={cn("text-sm tabular-nums", count >= limit ? "text-destructive-text" : "text-muted-foreground")} data-field-counter={field.id} aria-live="polite">
-                              {counterLabel(count, limit)}
-                              {count > limit ? " · Supera el límite: recorte el texto para enviar" : null}
-                            </p>
-                          ) : null}
                         </Field>
                       ) : (
                         <div className="flex cursor-not-allowed flex-col gap-2" data-locked-field={field.id} aria-disabled="true">

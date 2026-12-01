@@ -24,7 +24,7 @@ let template: SyllabusTemplate | null
 
 type DashboardBody = {
   metrics: unknown[]
-  setup: { done: number; steps: Record<string, unknown>[] }
+  setup: { done: number; total: number; steps: Record<string, unknown>[] }
   deadline: unknown
   coordination_convocation: unknown
 }
@@ -338,11 +338,11 @@ describe("dashboard", () => {
     expect(response.status).toBe(200)
     const body = response.json as unknown as DashboardBody
     expect(body.metrics).toEqual([])
-    expect(body.setup.steps.map((item) => item.key)).toEqual(["curriculum", "scheduled_subjects", "teachers", "parallels", "career_project", "convocation"])
+    expect(body.setup.steps.map((item) => item.key)).toEqual(["curriculum", "scheduled_subjects", "teachers", "parallels", "convocation"])
     expect(body.setup.steps[1].hint).toBe("Registre las materias que se impartirán en 2026-2.")
     expect(body.setup.steps[3]).toMatchObject({ key: "parallels", done: false, hint: "1 de 2 paralelos tienen un docente vigente. No impide empezar." })
-    expect(body.setup.steps[4]).toMatchObject({ done: true, hint: "Completo en las 2 materias." })
-    expect(body.setup.steps[5]).toEqual({
+    expect(body.setup.total).toBe(5)
+    expect(body.setup.steps[4]).toEqual({
       key: "convocation",
       label: "Abrir el proceso de sílabos de la carrera",
       hint: "Administración debe cargar el logo de la facultad.",
@@ -355,20 +355,23 @@ describe("dashboard", () => {
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
   })
 
-  it("requires a complete career project before opening the convocation", async () => {
+  it("no longer lists completing the career project among Coordination's pending steps", async () => {
     asRole("coordinador")
     template = goldenTemplate()
-    const steps = ((await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { steps: Record<string, unknown>[] }).steps
-    expect(steps[4]).toMatchObject({ label: "Completar el proyecto de carrera", done: false, hint: "Falta en 2 de 2 materias." })
-    expect(steps[5].hint).toBe("Administración debe cargar el logo de la facultad.")
+    const setupBody = (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { steps: Record<string, unknown>[]; total: number; done: number }
+    expect(setupBody.steps.map((item) => item.label)).not.toContain("Completar el proyecto de carrera")
+    expect(setupBody.total).toBe(setupBody.steps.length)
+    expect(setupBody.done).toBe(setupBody.steps.filter((item) => item.done).length)
+    expect(setupBody.steps[4].hint).toBe("Administración debe cargar el logo de la facultad.")
   })
 
   it("shows Coordination its open convocation and no checklist action once opened", async () => {
     asRole("coordinador")
     convocation = { id: CONVOCATION, state: "abierto" }
     const body = (await call(dashboardIndex, "/api/v1/dashboard")).json as unknown as DashboardBody
-    expect(body.setup.done).toBe(5)
-    expect(body.setup.steps[5]).toMatchObject({ done: true, action: null, hint: "Administración debe cargar el logo de la facultad." })
+    expect(body.setup.done).toBe(4)
+    expect(body.setup.total).toBe(5)
+    expect(body.setup.steps[4]).toMatchObject({ done: true, action: null, hint: "Administración debe cargar el logo de la facultad." })
     expect(body.deadline).toEqual(deadline({ convocation_id: CONVOCATION }))
     expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: CONVOCATION, can_open: false, state: "abierto", process_open: true })
   })
@@ -380,7 +383,7 @@ describe("dashboard", () => {
     expect(body.deadline).toBeNull()
     expect(body.coordination_convocation).toBeNull()
     expect(body.setup.steps[1].hint).toBe("Espera a que Administración abra el proceso de sílabos para saber cuál es.")
-    expect(body.setup.steps[5].hint).toBe("Espera a que Administración abra el proceso de sílabos.")
+    expect(body.setup.steps[4].hint).toBe("Espera a que Administración abra el proceso de sílabos.")
   })
 
   it("answers Laravel's model 404 for a missing career and uses the official definition for a template without one", async () => {

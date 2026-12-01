@@ -23,7 +23,6 @@ import {
   RESPONSE_DISPLAYS,
   RESPONSE_HELP_LENGTH,
   RESPONSE_NODE,
-  RESPONSE_TEXT_LENGTH,
   emptyResponse,
   keptAnswer,
   responseAttrs,
@@ -68,7 +67,6 @@ const fresh = (kind: string): ResponseToolValuesInput => ({
   options: [],
   required: true,
   help: "",
-  maxLength: "",
   minChoices: "",
   maxChoices: "",
   display: "lista",
@@ -80,7 +78,6 @@ const fromAttrs = (attrs: ResponseAttrs, condition: ConditionChoice): ResponseTo
   options: attrs.options ?? [],
   required: attrs.required !== false,
   help: attrs.help ?? "",
-  maxLength: attrs.maxLength ? String(attrs.maxLength) : "",
   minChoices: attrs.minChoices ? String(attrs.minChoices) : "",
   maxChoices: attrs.maxChoices ? String(attrs.maxChoices) : "",
   display: attrs.display ?? "lista",
@@ -403,20 +400,6 @@ export function TemplateResponseTool({
                           data-response-help
                         />
                       </Field>
-                      {settingNames.includes("maxLength") ? (
-                        <Field>
-                          <FieldLabel htmlFor={`${id}-max-length`}>Caracteres máximos</FieldLabel>
-                          <Input
-                            id={`${id}-max-length`}
-                            {...form.register("maxLength")}
-                            inputMode="numeric"
-                            autoComplete="off"
-                            placeholder={String(RESPONSE_TEXT_LENGTH)}
-                            disabled={fixed}
-                            data-response-max-length
-                          />
-                        </Field>
-                      ) : null}
                       {settingNames.includes("display") ? (
                         <Field>
                           <FieldLabel>Cómo se muestra</FieldLabel>

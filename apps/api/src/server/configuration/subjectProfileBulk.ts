@@ -1,4 +1,4 @@
-import { BULK_NO_OPTIONS, BULK_UNDECIDED, subjectProfileBulkSchema } from "@silabos/shared/schemas/imports"
+import { BULK_NO_OPTIONS, OWN_TEXT_LOSS_MODE, subjectProfileBulkSchema } from "@silabos/shared/schemas/imports"
 import { activeCareerId, resolveCareerScope } from "../academic/careerScope"
 import { fromController } from "../auth/controllerResponse"
 import { requireSession } from "../auth/requireSession"
@@ -9,11 +9,11 @@ import { MODELS } from "../http/models"
 import { apiJson, jsonError, validationError } from "../http/responses"
 import { routeAllows, unmatchedRoute } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
-import { requestBoolean } from "../syllabus/inProgressWorkHelpers"
+import { GenerationRejected, requestBoolean } from "../syllabus/inProgressWorkHelpers"
 import { Rejected, settle } from "../syllabus/reviewDecisions"
 import { phpEquals, phpShape, phpObject } from "./phpValues"
 import { careerProfileLockReason, profileContext, writableProfileContext } from "./subjectProfile"
-import { fieldPending, presentedProfileFields, profileFields, subjectKeepsWork } from "./subjectProfileFields"
+import { presentedProfileFields, profileFields, subjectKeepsWork } from "./subjectProfileFields"
 import { careerFieldDocument, FIELD_GONE, lockCareerSubject, usedProfileOptions, type SubjectProfileTx, type SubjectProfileWriteDeps } from "./subjectProfileWrites"
 import { presentDefinition, variableCatalog } from "./templatePresentation"
 import { normalizeFieldDocument, pendingResponses, responseTemplate, TemplateValidationError } from "./templateRuntime"
@@ -73,15 +73,42 @@ async function fillSubjects(tx: SubjectProfileTx, session: AppSession, careerId:
   const context = await writableProfileContext(tx.store)
   const field = profileFields(context).find((candidate) => candidate.id === String(input.field_id))
   if (field === undefined) rejectWith({ field_id: [FIELD_GONE] })
-  const document = careerFieldDocument(field, input.value, context, usedProfileOptions(context), "value")
+  const document = careerFieldDocument(field, input.value ?? responseTemplate(normalizeFieldDocument(field.content, context.definition)), context, usedProfileOptions(context), "value")
   if (document !== null && pendingResponses(document).without_options > 0) rejectWith({ value: [BULK_NO_OPTIONS] })
-  if (document === null || phpEquals(document, responseTemplate(normalizeFieldDocument(field.content, context.definition))) || fieldPending(field.content, document, context.definition)) {
-    rejectWith({ value: [BULK_UNDECIDED] })
-  }
-  return tx.keepContent(requestBoolean(input.confirm_purge), careerId, ordered, async () => {
-    for (const subjectId of ordered) await tx.saveValue(subjectId, field.id, document)
-    return ordered.length
+  const asTemplate = document === null || phpEquals(document, responseTemplate(normalizeFieldDocument(field.content, context.definition)))
+  const confirmed = requestBoolean(input.confirm_purge)
+  const held = new Map((await tx.store.valuesForSubjects(ordered, [field.id])).map((row) => [row.subjectId, row.value]))
+  const losing = ordered.filter((subjectId) => {
+    const stored = held.get(subjectId) ?? null
+    return subjectKeepsWork(field, stored, context.definition) && (asTemplate || !phpEquals(stored, document))
   })
+  const change = async () => {
+    for (const subjectId of ordered) {
+      if (asTemplate) await tx.deleteValue(subjectId, field.id)
+      else await tx.saveValue(subjectId, field.id, document)
+    }
+    return ordered.length
+  }
+  if (confirmed || losing.length === 0) return tx.keepContent(confirmed, careerId, ordered, change)
+  let others: Record<string, string[]> = {}
+  try {
+    await tx.keepContent(false, careerId, ordered, change)
+  } catch (error) {
+    if (!(error instanceof GenerationRejected)) throw error
+    others = error.errors
+  }
+  throw new GenerationRejected(ownTextLoss(others, losing))
+}
+
+function ownTextLoss(others: Record<string, string[]>, losing: string[]): Record<string, string[]> {
+  const count = losing.length
+  const message = count === 1 ? "Este cambio reemplazará lo que ya tiene 1 materia en este campo." : `Este cambio reemplazará lo que ya tienen ${count} materias en este campo.`
+  return {
+    purge_required: [[...(others.purge_required ?? []), message].join(" ")],
+    purge_count: others.purge_count ?? ["0"],
+    purge_mode: [OWN_TEXT_LOSS_MODE],
+    purge_subjects: losing,
+  }
 }
 
 export async function applySubjectProfileBulk(request: Request, deps: SubjectProfileBulkDeps, requestedCareerId: string | null = null): Promise<Response> {
