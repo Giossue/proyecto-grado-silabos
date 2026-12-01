@@ -85,7 +85,8 @@ export class KeycloakService {
       const { email, name, groups, idToken } = await oidc.identity(callback, flow)
       if (email === null) throw new NoEmail()
       // Primer filtro: el grupo de Keycloak debe ser del personal de la UEB (D_Titulares, D_Contratados,
-      // D_Nivelacion o Administrativos). Si lo es, se registra en `usuarios` (si no existía); si su cuenta está desactivada, no entra.
+      // D_Nivelacion o Administrativos). Si lo es, se registra en `usuarios` sin rol (si no existía); si su cuenta
+      // está desactivada, no entra. Los roles los asigna el sistema.
       const normalizedEmail = email.trim().toLowerCase()
       const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name || normalizedEmail, groups })
       if (userId === null) throw new NoAccount()
