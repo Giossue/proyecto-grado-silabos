@@ -8,7 +8,6 @@ import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { characters, fitCharacters } from "@/lib/fieldLimits"
 import { RESPONSE_KINDS, responseMany, responseRequired, responseSchema, responseSetting, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { cn } from "@/lib/utils"
 
@@ -17,7 +16,6 @@ type ResponseAnswerProps = {
   label: string
   disabled?: boolean
   askFor?: string
-  budget?: number | null
   onValueChange: (value: unknown) => void
 }
 
@@ -35,7 +33,7 @@ const limitsOf = (attrs: ResponseAttrs): string => {
   return ""
 }
 
-export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al coordinador", budget = null, onValueChange }: ResponseAnswerProps) {
+export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al coordinador", onValueChange }: ResponseAnswerProps) {
   const [open, setOpen] = useState(false)
   const listId = useId()
   const schema = responseSchema(attrs.kind, attrs.options, attrs)
@@ -45,19 +43,10 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
   const limits = limitsOf(attrs)
   const text = schema?.type === "string" && !("oneOf" in schema && schema.oneOf) ? schema : null
   const written = typeof attrs.value === "string" ? attrs.value : ""
-  const own = text?.maxLength
-  const maxLength = budget === null ? own : own === undefined ? written.length + Math.max(0, budget) : Math.min(own, written.length + Math.max(0, budget))
+  const maxLength = text?.maxLength
   const chosen = Array.isArray(attrs.value) ? attrs.value.filter(isKey) : isKey(attrs.value) ? [attrs.value] : []
   const title = (key: string): string => attrs.options.find((option) => option.const === key)?.title ?? key
 
-  const write = (value: string): void => {
-    if (budget === null) {
-      onValueChange(value)
-      return
-    }
-    const count = characters(written)
-    onValueChange(fitCharacters(value, Math.max(count, count + budget)))
-  }
   const choose = (value: unknown): void => {
     if (disabled) return
     if (many) {
@@ -92,7 +81,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
           maxLength={maxLength}
           value={written}
           disabled={disabled}
-          onChange={(event) => write(event.target.value)}
+          onChange={(event) => onValueChange(event.target.value)}
         />
       ) : dropdown ? (
         <div className="flex min-w-0 items-center gap-1" data-response-dropdown>

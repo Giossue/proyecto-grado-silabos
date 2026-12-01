@@ -2,25 +2,25 @@
 
 import { Extension, type Editor } from "@tiptap/core"
 import type { Node as ProseNode } from "@tiptap/pm/model"
-import { Plugin } from "@tiptap/pm/state"
+import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state"
+import type { EditorView } from "@tiptap/pm/view"
 import { Table, TableRow } from "@tiptap/extension-table"
 import TextAlign from "@tiptap/extension-text-align"
 import { Color, TextStyle } from "@tiptap/extension-text-style"
 import { EditorContent, useEditor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
-import { Bold, Braces, ChevronDown, Italic, List, ListOrdered, Plus, Settings, Table2, Trash2, Underline } from "lucide-react"
-import { useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react"
+import { Bold, Braces, ChevronDown, Italic, List, ListOrdered, ListPlus, Plus, Settings, Table2, Underline } from "lucide-react"
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react"
 import { TemplateResponseTool } from "@/components/domain/configuration/TemplateResponseTool"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { DocumentBlock, DocumentResponse, DocumentTableCell, DocumentTableHeader, DocumentVariable, DocumentWithBlocks, variableNode } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { characterLimitPlugin } from "@/lib/editorCharacterLimit"
 import { pageSpacersPlugin } from "@/lib/editorPageSpacers"
 import { onlyTeacherWrites } from "@/lib/fieldResponses"
 import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
-import { RESPONSE_NODE } from "@silabos/shared/lib/responseKinds"
+import { RESPONSE_NODE, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { cn } from "@/lib/utils"
 import { emptyDocument } from "@/types/configuration"
@@ -42,21 +42,40 @@ type FreeTextEditorProps = {
   align?: boolean
   spaces?: boolean
   lockTables?: boolean
-  limit?: number | null
-  rowTables?: Array<DocumentNode | null>
+  options?: TeacherOptions | null
+  plainPaste?: boolean
   ref?: Ref<FreeTextEditorHandle>
 }
 
 type Slash = { open: boolean; left: number; top: number; query: string; index: number }
 
 const NO_VARIABLES: TemplateVariable[] = []
-const NO_ROW_TABLES: Array<DocumentNode | null> = []
-const ROW_ADDED = "rowAdded"
-const MAX_TABLE_ROWS = 100
 const CLOSED: Slash = { open: false, left: 0, top: 0, query: "", index: 0 }
 const SLASH_PATTERN = /(?:^|\s)\/([\p{L}\p{N}_ ]{0,24})$/u
 
 const PageSpacers = Extension.create({ name: "pageSpacers", addProseMirrorPlugins: () => [pageSpacersPlugin()] })
+
+const CellClick = Extension.create({
+  name: "cellClick",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        handleDOMEvents: {
+          mousedown: (view, event) => {
+            if (event.button !== 0 || event.shiftKey || !view.editable || !(event.target instanceof Element)) return false
+            const cell = event.target.closest("td, th")
+            if (cell === null || event.target !== cell || !view.dom.contains(cell)) return false
+            const end = view.posAtDOM(cell, cell.childNodes.length)
+            view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(end), -1)))
+            view.focus()
+            event.preventDefault()
+            return true
+          },
+        },
+      },
+    }),
+  ],
+})
 
 const spaceCount = (document: { descendants: (visit: (node: { type: { name: string } }) => void) => void }): number => {
   let count = 0
@@ -72,101 +91,38 @@ const OneSpace = Extension.create({
   addProseMirrorPlugins: () => [
     new Plugin({
       filterTransaction: (transaction, state) =>
-        !transaction.docChanged || Boolean(transaction.getMeta("preventUpdate")) || Boolean(transaction.getMeta(ROW_ADDED)) || spaceCount(transaction.doc) <= Math.max(1, spaceCount(state.doc)),
+        !transaction.docChanged || Boolean(transaction.getMeta("preventUpdate")) || spaceCount(transaction.doc) <= Math.max(1, spaceCount(state.doc)),
     }),
   ],
 })
 
-const isHeaderRow = (row: ProseNode): boolean => {
-  for (let index = 0; index < row.childCount; index++) if (row.child(index).type.name !== "tableHeader") return false
-  return true
-}
-
 const childrenOf = (node: ProseNode): ProseNode[] => Array.from({ length: node.childCount }, (_, index) => node.child(index))
-
-const headerCount = (table: ProseNode): number => {
-  const first = childrenOf(table).findIndex((row) => !isHeaderRow(row))
-  return first < 0 ? table.childCount : first
-}
 
 const rowShape = (row: ProseNode): string =>
   JSON.stringify(childrenOf(row).map((cell) => [cell.type.name, cell.attrs.colspan ?? 1, cell.attrs.rowspan ?? 1, cell.type.name === "tableHeader" ? cell.textContent : null]))
 
-const fixedShape = (document: ProseNode, admitsRows: boolean[]): string => {
+const fixedShape = (document: ProseNode): string => {
   const parts: unknown[] = []
-  let table = 0
   document.descendants((node) => {
     if (node.type.name === "documentBlock") parts.push(["block", node.attrs.kind, node.attrs.props])
     if (node.type.name !== "table") return true
-    const rows = childrenOf(node).map(rowShape)
-    if (admitsRows[table++]) {
-      const headers = headerCount(node)
-      const body = rows.slice(headers)
-      parts.push(["table", rows.slice(0, headers), body.length > 0 ? [...new Set(body)] : null])
-    } else parts.push(["table", rows])
+    parts.push(["table", childrenOf(node).map(rowShape)])
     return false
   })
   return JSON.stringify(parts)
 }
 
-const protectedTables = (admitsRows: boolean[]) =>
-  Extension.create({
-    name: "protectedTables",
-    addProseMirrorPlugins: () => [
-      new Plugin({
-        filterTransaction: (transaction, state) =>
-          !transaction.docChanged || Boolean(transaction.getMeta("preventUpdate")) || fixedShape(transaction.doc, admitsRows) === fixedShape(state.doc, admitsRows),
-      }),
-    ],
-  })
-
-type RowPlace = { table: ProseNode; position: number; index: number | null }
-
-const rowPlace = (editor: Editor, rowTables: Array<DocumentNode | null>): RowPlace | null => {
-  const cursor = editor.state.selection.from
-  const found: RowPlace[] = []
-  let under: RowPlace | null = null
-  let count = 0
-  editor.state.doc.descendants((node, position) => {
-    if (node.type.name !== "table") return true
-    if (rowTables[count++]) {
-      const place: RowPlace = { table: node, position, index: null }
-      let start = position + 1
-      childrenOf(node).forEach((row, index) => {
-        if (cursor > start && cursor < start + row.nodeSize) under = { ...place, index: index < headerCount(node) ? null : index }
-        start += row.nodeSize
-      })
-      found.push(place)
-    }
-    return false
-  })
-  return under ?? found[0] ?? null
-}
-
-const rowPosition = (place: RowPlace, index: number): number =>
-  childrenOf(place.table).slice(0, index).reduce((position, row) => position + row.nodeSize, place.position + 1)
-
-const rowTemplateOf = (editor: Editor, place: RowPlace, rowTables: Array<DocumentNode | null>): DocumentNode | null => {
-  const tables: number[] = []
-  editor.state.doc.descendants((node, position) => {
-    if (node.type.name !== "table") return true
-    tables.push(position)
-    return false
-  })
-  return rowTables[tables.indexOf(place.position)] ?? null
-}
-
-type LimitStorage = { limit: number | null }
-type SlashStorage = { handle: ((event: KeyboardEvent) => boolean) | null }
-
-const CharacterLimit = Extension.create<unknown, LimitStorage>({
-  name: "characterLimit",
-  addStorage: () => ({ limit: null }),
-  addProseMirrorPlugins() {
-    const storage = this.storage
-    return [characterLimitPlugin(() => storage.limit)]
-  },
+const ProtectedTables = Extension.create({
+  name: "protectedTables",
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      filterTransaction: (transaction, state) =>
+        !transaction.docChanged || Boolean(transaction.getMeta("preventUpdate")) || fixedShape(transaction.doc) === fixedShape(state.doc),
+    }),
+  ],
 })
+
+type SlashStorage = { handle: ((event: KeyboardEvent) => boolean) | null }
 
 const SlashKeys = Extension.create<unknown, SlashStorage>({
   name: "slashKeys",
@@ -177,14 +133,14 @@ const SlashKeys = Extension.create<unknown, SlashStorage>({
   },
 })
 
-const storageOf = (editor: Editor): { characterLimit: LimitStorage; slashKeys: SlashStorage } =>
-  editor.storage as unknown as { characterLimit: LimitStorage; slashKeys: SlashStorage }
+const storageOf = (editor: Editor): { slashKeys: SlashStorage } =>
+  editor.storage as unknown as { slashKeys: SlashStorage }
 
-type ExtensionOptions = { bare: boolean; align: boolean; spaces: boolean; lockTables: boolean; admitsRows: boolean[]; blocks: "configure" | "fill"; labels: Record<string, string> }
+type ExtensionOptions = { bare: boolean; align: boolean; spaces: boolean; lockTables: boolean; blocks: "configure" | "fill"; labels: Record<string, string> }
 
-const editorExtensions = ({ bare, align, spaces, lockTables, admitsRows, blocks, labels }: ExtensionOptions) => [
+const editorExtensions = ({ bare, align, spaces, lockTables, blocks, labels }: ExtensionOptions) => [
   ...(spaces ? [OneSpace] : []),
-  ...(spaces || lockTables ? [protectedTables(admitsRows)] : []),
+  ...(spaces || lockTables ? [ProtectedTables] : []),
   StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, ...(bare ? { trailingNode: false } : {}) }),
   ...(align ? [TextAlign.configure({ types: ["paragraph"], alignments: ["left", "center", "right", "justify"] })] : []),
   TextStyle,
@@ -195,7 +151,7 @@ const editorExtensions = ({ bare, align, spaces, lockTables, admitsRows, blocks,
   DocumentTableCell,
   DocumentWithBlocks,
   PageSpacers,
-  CharacterLimit,
+  CellClick,
   SlashKeys,
   DocumentBlock.configure({ mode: blocks }),
   DocumentVariable.configure({ labels }),
@@ -235,11 +191,12 @@ export function FreeTextEditor({
   align = false,
   spaces = false,
   lockTables = false,
-  limit = null,
-  rowTables = NO_ROW_TABLES,
+  options = null,
+  plainPaste = false,
   ref,
 }: FreeTextEditorProps) {
   const [slash, setSlash] = useState<Slash>(CLOSED)
+  const pasted = useRef<{ from: number; to: number; text: string } | null>(null)
 
   const closeSlash = (): void => setSlash((current) => (current.open ? { ...current, open: false } : current))
   const refreshSlash = (current: Editor): void => {
@@ -260,15 +217,20 @@ export function FreeTextEditor({
     content: value ?? emptyDocument(),
     editorProps: {
       handleDrop: () => true,
+      handlePaste: (view: EditorView, event: ClipboardEvent) => {
+        if (!plainPaste || !event.clipboardData?.types.includes("text/html")) return false
+        view.pasteText(event.clipboardData.getData("text/plain"), new Event("paste") as ClipboardEvent)
+        return true
+      },
       handleDOMEvents: {
         dragstart: (_view: unknown, event: DragEvent) => {
           event.preventDefault()
           return true
         },
       },
-      attributes: { id, "aria-label": label, role: "textbox", "aria-multiline": "true", class: "free-text-editor__content" },
+      attributes: { id, "aria-label": label, role: "textbox", "aria-multiline": "true", spellcheck: "true", lang: "es", class: "free-text-editor__content" },
     },
-    extensions: editorExtensions({ bare, align, spaces, lockTables, admitsRows: rowTables.map(Boolean), blocks, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
+    extensions: editorExtensions({ bare, align, spaces, lockTables, blocks, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
   }))
 
   const editorProps = useMemo(() => ({ ...setup.editorProps, attributes: { ...setup.editorProps.attributes, "aria-label": label } }), [setup, label])
@@ -320,7 +282,6 @@ export function FreeTextEditor({
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
     const storage = storageOf(editor)
-    storage.characterLimit.limit = limit
     storage.slashKeys.handle = onSlashKey
   })
 
@@ -350,19 +311,34 @@ export function FreeTextEditor({
     })
     if (lastCell >= 0) editor.chain().focus().setTextSelection(lastCell + 2).addRowAfter().run()
   }
-  const place = editor && rowTables.some(Boolean) ? rowPlace(editor, rowTables) : null
-  const bodyRows = place ? place.table.childCount - headerCount(place.table) : 0
-  const addRow = (): void => {
-    if (!editor || !place || readOnly) return
-    const row = rowTemplateOf(editor, place, rowTables)
-    if (!row) return
-    const at = rowPosition(place, place.index === null ? place.table.childCount : place.index + 1)
-    editor.view.dispatch(editor.state.tr.insert(at, editor.schema.nodeFromJSON(row)).setMeta(ROW_ADDED, true))
-  }
-  const removeRow = (): void => {
-    if (!editor || !place || place.index === null || bodyRows <= 1 || readOnly) return
-    const at = rowPosition(place, place.index)
-    editor.view.dispatch(editor.state.tr.delete(at, at + place.table.child(place.index).nodeSize))
+  useEffect(() => {
+    if (!editor) return
+    const follow = ({ transaction }: { transaction: Transaction }): void => {
+      const range = pasted.current
+      if (range === null || !transaction.docChanged) return
+      pasted.current = { ...range, from: transaction.mapping.map(range.from, -1), to: transaction.mapping.map(range.to, 1) }
+    }
+    editor.on("transaction", follow)
+    return () => {
+      editor.off("transaction", follow)
+    }
+  }, [editor])
+  const choices = (options?.options ?? []).filter((option) => option.trim() !== "")
+  const insertOption = (text: string): void => {
+    if (!editor || readOnly || !options) return
+    const node = { type: "text", text }
+    const previous = pasted.current
+    const intact = options.kind === "una" && previous !== null && previous.to <= editor.state.doc.content.size && editor.state.doc.textBetween(previous.from, previous.to) === previous.text
+    if (intact) {
+      editor.chain().focus().insertContentAt({ from: previous.from, to: previous.to }, node).run()
+      pasted.current = { from: previous.from, to: previous.from + text.length, text }
+      return
+    }
+    const before = editor.state.selection.$from.nodeBefore?.text?.slice(-1) ?? ""
+    const spaced = before !== "" && !/\s/u.test(before)
+    editor.chain().focus().insertContent(spaced ? { type: "text", text: ` ${text}` } : node).run()
+    const end = editor.state.selection.from
+    pasted.current = { from: end - text.length, to: end, text }
   }
   const insertVariable = (key: string): void => {
     const variable = variables.find((item) => item.key === key)
@@ -402,6 +378,28 @@ export function FreeTextEditor({
                 hint=""
                 optionsHint="Escriba las opciones que podrá elegir el docente"
               />
+            </>
+          ) : null}
+          {choices.length > 0 ? (
+            <>
+              <Separator />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="sm" disabled={readOnly} onMouseDown={(event) => event.preventDefault()}>
+                    <ListPlus data-icon="inline-start" aria-hidden="true" />
+                    Insertar opción
+                    <ChevronDown data-icon="inline-end" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="max-h-72 max-w-80 overflow-y-auto">
+                  <DropdownMenuLabel>{options?.kind === "una" ? "Elija una opción" : "Elija las opciones"}</DropdownMenuLabel>
+                  {choices.map((option) => (
+                    <DropdownMenuItem key={option} className="whitespace-normal" onSelect={() => insertOption(option)}>
+                      {option}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : null}
           {allowTables ? (
@@ -481,18 +479,6 @@ export function FreeTextEditor({
           <Button type="button" variant="outline" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={addTableRow}>
             <Plus data-icon="inline-start" aria-hidden="true" />
             Agregar fila
-          </Button>
-        </div>
-      ) : null}
-      {toolbar && place && !readOnly ? (
-        <div className="flex flex-wrap gap-2 px-3 pb-2">
-          <Button type="button" variant="outline" size="sm" disabled={place.table.childCount >= MAX_TABLE_ROWS} onMouseDown={(event) => event.preventDefault()} onClick={addRow}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Agregar fila
-          </Button>
-          <Button type="button" variant="outline" size="sm" disabled={place.index === null || bodyRows <= 1} onMouseDown={(event) => event.preventDefault()} onClick={removeRow}>
-            <Trash2 data-icon="inline-start" aria-hidden="true" />
-            Quitar fila
           </Button>
         </div>
       ) : null}

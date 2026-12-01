@@ -36,14 +36,12 @@ export function validatedDraft(input: PhpRecord, definition: TemplateDefinition)
     const section = record(raw)
     const fields = list(section.fields).map((item): AssistantField => {
       const field = record(item)
-      const limit = field.max_length
       return {
         key: phpString(field.key),
         label: phpTrim(phpString(field.label ?? "")),
         quien_llena: phpString(field.quien_llena),
         content: normalizeFieldDocument(field.content, definition),
         ...condition(field.show_if),
-        ...(typeof limit === "number" && Number.isInteger(limit) ? { max_length: limit } : {}),
       }
     })
     return { key: phpString(section.key), title: phpTrim(phpString(section.title ?? "")), orientation: phpString(section.orientation), fields }

@@ -141,7 +141,11 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
       setAddOpen(false)
       const purge = purgeHandling()
       await run(
-        items.map((item) => () => createParallels({ subject_id: item.subject_id, codes: [nextParallelCode(item.parallels)], shift: String(shift), user_id: String(userId) }, purge)),
+        items.map((item) => {
+          const code = nextParallelCode(item.parallels)
+          if (code === "") return () => Promise.reject(new ApiError(`${item.subject_name} ya tiene los paralelos de la A a la D`, 422))
+          return () => createParallels({ subject_id: item.subject_id, codes: [code], shift: String(shift), user_id: String(userId) }, purge)
+        }),
         `Paralelo agregado a ${items.length} ${items.length === 1 ? "materia" : "materias"}`,
         "No hay materias seleccionadas",
         afterDialogExit(),

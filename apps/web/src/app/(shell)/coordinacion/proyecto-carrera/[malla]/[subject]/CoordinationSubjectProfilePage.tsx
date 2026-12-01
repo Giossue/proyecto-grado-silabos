@@ -13,11 +13,13 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
+import { TeacherChoiceEditor } from "@/components/domain/syllabus/TeacherChoiceEditor"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -26,7 +28,8 @@ import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
 import { sameCode, useCodeLookup } from "@/composables/useCodeLookup"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { goBack } from "@/lib/goBack"
-import { RESPONSE_NODE, careerFieldUndecided, responseAttrs, responseNeedsOptions } from "@silabos/shared/lib/responseKinds"
+import { ownTextLossOf, type OwnTextLoss } from "@/lib/purgeNotice"
+import { RESPONSE_NODE, responseAttrs, responseNeedsOptions, TEACHER_LOCKED_EMPTY, teacherChoiceOf, teacherLockedEmpty, withinResponse, withTeacherChoice } from "@silabos/shared/lib/responseKinds"
 import { keepDocumentMarks, withoutDocumentMarks } from "@/lib/teacherEdits"
 import { paths } from "@/lib/routes"
 import { nodesOfType, type DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -119,6 +122,7 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loss, setLoss] = useState<OwnTextLoss | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [view, setView] = useState<"editar" | "vista-previa">("editar")
   const [preview, setPreview] = useState<SubjectProfilePreview | null>(null)
@@ -138,9 +142,10 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
   const activeSection = chosen !== null && sections.includes(chosen) ? chosen : (sections[0] ?? "")
   const shownFields = fields.filter((field) => sectionOf(field) === activeSection)
   const missingOptions = (field: SubjectProfileField): boolean =>
-    nodesOfType(values[field.id] ?? field.template ?? field.content, RESPONSE_NODE).some((node) => responseNeedsOptions(responseAttrs(node)))
-  const undecided = (field: SubjectProfileField): boolean => careerFieldUndecided(blankOf(field), values[field.id] ?? blankOf(field))
-  const sectionPending = (section: string): boolean => fields.some((field) => sectionOf(field) === section && (undecided(field) || missingOptions(field)))
+    nodesOfType(values[field.id] ?? field.template ?? field.content, RESPONSE_NODE).some((node) => responseNeedsOptions(responseAttrs(node))) ||
+    teacherChoiceOf(values[field.id]).options?.options.every((option) => option.trim() === "") === true
+  const missingText = (field: SubjectProfileField): boolean => teacherLockedEmpty(values[field.id])
+  const sectionPending = (section: string): boolean => fields.some((field) => sectionOf(field) === section && (missingOptions(field) || missingText(field)))
   const canSave = !saving && !locked && fields.length > 0 && changed
 
   const fetchProfile = useCallback(async (): Promise<void> => {
@@ -224,19 +229,28 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
     }),
   }))
 
-  const save = async (): Promise<void> => {
+  const save = async (confirmed = false): Promise<void> => {
     if (!canSave) return
+    const empty = fields.find(missingText)
+    if (empty) {
+      setChosen(sectionOf(empty))
+      setError(TEACHER_LOCKED_EMPTY)
+      return
+    }
     setSaving(true)
     setError(null)
+    setLoss(null)
     try {
-      const profile = await saveSubjectProfile(subjectId, values)
+      const profile = await (confirmed ? saveSubjectProfile(subjectId, values, true) : saveSubjectProfile(subjectId, values))
       const next = valuesFrom(fields, profile.values)
       setValues(next)
       setLoaded(JSON.stringify(next))
       setPreview(null)
       toast.success("Proyecto de carrera guardado")
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "No se pudo guardar el proyecto de carrera")
+      const lost = reason instanceof ApiError ? ownTextLossOf(reason.errors) : null
+      if (lost) setLoss(lost)
+      else setError(reason instanceof ApiError ? reason.message : "No se pudo guardar el proyecto de carrera")
     } finally {
       setSaving(false)
     }
@@ -342,11 +356,12 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                     <FieldLabel htmlFor={`ficha-${field.id}`} className={cn(!field.label.trim() && "sr-only")}>
                       {field.label.trim() || sectionOf(field)}
                     </FieldLabel>
-                    {undecided(field) ? <StatusBadge label="Sin definir" tone="warning" /> : null}
                     {missingOptions(field) ? <StatusBadge label="Faltan opciones" tone="warning" /> : null}
+                    {missingText(field) ? <StatusBadge label="Falta el texto" tone="warning" /> : null}
                   </div>
                   <FieldResponseEditor
                     id={`ficha-${field.id}`}
+                    fieldKey={field.key}
                     template={field.template}
                     label={field.label.trim() || sectionOf(field)}
                     disabled={locked}
@@ -355,12 +370,37 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                     value={values[field.id] ? withoutDocumentMarks(values[field.id]!) : values[field.id]}
                     onValueChange={(next) => setValues((current) => ({ ...current, [field.id]: keepDocumentMarks(next, current[field.id], blankOf(field)) }))}
                   />
+                  {withinResponse(blankOf(field)) ? null : (
+                    <TeacherChoiceEditor
+                      id={`ficha-${field.id}`}
+                      value={teacherChoiceOf(values[field.id])}
+                      disabled={locked}
+                      onValueChange={(choice) => setValues((current) => ({ ...current, [field.id]: withTeacherChoice(current[field.id] ?? blankOf(field), choice) }))}
+                    />
+                  )}
                 </Field>
               ))}
             </fieldset>
           </div>
         </div>
       )}
+      <Dialog open={loss !== null} onOpenChange={(open) => (open ? undefined : setLoss(null))}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>¿Quitar el texto de los docentes?</DialogTitle>
+            <DialogDescription>{loss?.message}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLoss(null)}>
+              Seguir editando
+            </Button>
+            <Button type="button" variant="destructive" disabled={saving} onClick={() => void save(true)}>
+              <Save data-icon="inline-start" aria-hidden="true" />
+              Guardar y quitar el texto
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <UnsavedChangesDialog
         open={discardOpen}
         title="Hay cambios sin guardar"

@@ -51,7 +51,7 @@ export const noticeFor = (deadline: DashboardDeadline, audience: Audience): Noti
     return { headline: `${upcoming} ${when}`, detail: until(due) }
   }
   if (toDue === 0) return { headline: `Hoy es el último día para ${task}`, detail: null }
-  return { headline: `${toDue === 1 ? "Queda 1 día" : `Quedan ${toDue} días`} para ${task}`, detail: `Hasta el ${due}` }
+  return { headline: `${toDue === 1 ? "Queda 1 día" : `Quedan ${toDue} días`} para ${task}`, detail: `Plazo máximo: ${due}` }
 }
 
 export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; "data-tour"?: string }) {

@@ -3,7 +3,7 @@
 import { ArrowLeft, FileSignature, FileText, MessageSquareText, Send, UserCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
 import { commentLibraryReview, verifyLibraryReview } from "@/api/library"
 import { EmptyState } from "@/components/domain/EmptyState"
@@ -31,13 +31,15 @@ import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
 import { paths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
-import { libraryCommentFormSchema, OTHER_REASON, OTHER_REASON_MIN, type LibraryCommentValues } from "@silabos/shared/schemas/library"
+import { LibraryBookReasons } from "@/components/domain/library/LibraryBookReasons"
+import { libraryBooks } from "@silabos/shared/lib/libraryBooks"
+import { libraryCommentFormSchema, OTHER_REASON, type LibraryCommentValues } from "@silabos/shared/schemas/library"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { libraryReviewQuery } from "@/queries/library"
 
 type LibraryAction = "return" | "sign" | "send"
 
-const EMPTY_COMMENT: LibraryCommentValues = { reasons: [], other: "" }
+const EMPTY_COMMENT: LibraryCommentValues = { reasons: [], other: "", books: [] }
 
 const cameFrom = (listPath: string): boolean => {
   let back = false
@@ -69,11 +71,17 @@ export default function LibraryReviewDetailPage() {
   const otherSelected = selectedReasons.includes(OTHER_REASON)
   const canSign = Boolean(review?.can_verify && review.signing_statement)
   const canSendWithoutSigning = Boolean(review?.can_verify && !review.signing_statement)
-  const canReturn = selectedReasons.length > 0 && (!otherSelected || otherReason.trim().length >= OTHER_REASON_MIN)
   // Library only checks the books: the signature box is read in the whole document, once Coordination approves it.
   const fields = (review?.sections ?? []).flatMap((section) =>
     section.fields.filter((field) => !isSignatureField(field as unknown as SyllabusField)).map((field) => ({ ...field, title: field.label.trim() || section.title })),
   )
+  const books = libraryBooks(fields.map((field) => ({ key: field.key, label: field.title, value: field.value, document: field.document })))
+  const markedBooks = commentForm.watch("books") ?? []
+  const booksError = errorMessages(commentErrors.books) ?? []
+  const bookErrors = (position: number) => {
+    const entry = (commentErrors.books as unknown as Record<number, Record<string, unknown>> | undefined)?.[position]
+    return { reasons: errorMessages(entry?.reasons), other: errorMessages(entry?.other) }
+  }
   const approvedDocument = review?.approved_document ?? null
   const approvedSections: PreviewSection[] = (approvedDocument?.sections ?? []).map((section) => ({
     id: section.key,
@@ -143,10 +151,17 @@ export default function LibraryReviewDetailPage() {
   const sendReturn = async (values: LibraryCommentValues): Promise<void> => {
     if (!review) return
     const reasons = values.reasons ?? []
+    const marked = (values.books ?? []).map(({ field, index, reasons: own, other }) => ({
+      field,
+      index,
+      reasons: own,
+      ...(own.includes(OTHER_REASON) ? { other: (other ?? "").trim() } : {}),
+    }))
     try {
       const result = await commentLibraryReview(review.revision_id, {
         reasons,
         ...(reasons.includes(OTHER_REASON) ? { other: (values.other ?? "").trim() } : {}),
+        ...(marked.length > 0 ? { books: marked } : {}),
       })
       setReturnOpen(false)
       toast.success(result.message)
@@ -156,6 +171,15 @@ export default function LibraryReviewDetailPage() {
       applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo devolver el sílabo", aliases: { "reasons.0": "reasons" } })
       if (failure instanceof ApiError) commentForm.setError(SERVER_ERROR, { type: "server", message: failure.message })
     }
+  }
+
+  const submitReturn = (event: FormEvent<HTMLFormElement>): void => {
+    if (books.length > 0 && (commentForm.getValues("books") ?? []).length === 0) {
+      event.preventDefault()
+      commentForm.setError("books", { type: "client", message: "Elija al menos un libro" })
+      return
+    }
+    void commentForm.handleSubmit(sendReturn)(event)
   }
 
   const approve = async (sign: StatementSigner): Promise<void> => {
@@ -245,9 +269,25 @@ export default function LibraryReviewDetailPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Devolver al docente</DialogTitle>
-              <DialogDescription>Marque los motivos para avisar al docente y que lo corrija</DialogDescription>
+              <DialogDescription>{books.length > 0 ? "Marque el libro que está mal y sus motivos, para que el docente sepa cuál corregir" : "Marque los motivos para avisar al docente y que lo corrija"}</DialogDescription>
             </DialogHeader>
-            <form id="library-comment-form" className="flex flex-col gap-4" noValidate onSubmit={commentForm.handleSubmit(sendReturn)}>
+            <form id="library-comment-form" className="flex flex-col gap-4" noValidate onSubmit={submitReturn}>
+              {books.length > 0 ? (
+                <Field data-invalid={booksError.length > 0}>
+                  <FieldLabel required>Libros</FieldLabel>
+                  <LibraryBookReasons
+                    books={books}
+                    reasons={review.comment_reasons}
+                    value={markedBooks}
+                    errors={bookErrors}
+                    onChange={(next) => {
+                      commentForm.clearErrors("books")
+                      commentForm.setValue("books", next)
+                    }}
+                  />
+                  <FieldError errors={booksError} />
+                </Field>
+              ) : (
               <Field data-invalid={reasonErrors.length > 0}>
                 <FieldLabel required>Motivos</FieldLabel>
                 <div className="flex flex-col gap-3" role="group" aria-label="Motivos de la devolución">
@@ -264,6 +304,7 @@ export default function LibraryReviewDetailPage() {
                 </div>
                 <FieldError errors={reasonErrors} />
               </Field>
+              )}
               {otherSelected ? (
                 <Field data-invalid={otherErrors.length > 0}>
                   <FieldLabel htmlFor="library-other-reason" required>
@@ -291,7 +332,7 @@ export default function LibraryReviewDetailPage() {
                     Cancelar
                   </Button>
                 </DialogClose>
-                <Button type="submit" variant="destructive" disabled={sending || !canReturn}>
+                <Button type="submit" variant="destructive" disabled={sending}>
                   {sending ? <Spinner data-icon="inline-start" /> : <MessageSquareText data-icon="inline-start" aria-hidden="true" />}
                   Devolver al docente
                 </Button>

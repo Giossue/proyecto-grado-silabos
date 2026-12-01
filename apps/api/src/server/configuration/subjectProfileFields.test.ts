@@ -25,33 +25,41 @@ const context = (stored: Partial<Record<keyof typeof contents, unknown>>): Profi
 const progress = async (stored: Parameters<typeof context>[0]) => (await profileProgress(context(stored), [SUBJECT])).get(SUBJECT)
 
 describe("avance del proyecto de carrera de una materia", () => {
-  it("los campos vacíos son texto libre por defecto", async () => {
+  it("los campos vacíos no quedan pendientes y el docente los edita", async () => {
     expect(await progress({})).toEqual({ filled: 3, total: 3 })
     expect((await profileComplete(context({}), [SUBJECT])).get(SUBJECT)).toBe(true)
     const values = await profileValues(context({}), SUBJECT)
-    expect(values.get(id("vacio"))).toEqual(doc(paragraph(response("texto", ""))))
-    expect((await profileTemplates(context({}), SUBJECT))[id("vacio")]).toEqual(doc(paragraph(response("texto", ""))))
+    expect(values.get(id("vacio"))).toBeUndefined()
+    const templates = await profileTemplates(context({}), SUBJECT)
+    expect(templates[id("vacio")]).toMatchObject({ type: "doc", attrs: { teacherEdits: true } })
+    expect(JSON.stringify(templates[id("vacio")])).not.toContain("response")
   })
 
-  it("los valores vacíos existentes también usan texto libre", async () => {
+  it("los valores vacíos existentes tampoco quedan pendientes", async () => {
     expect(await progress({ vacio: doc(paragraph(), paragraph()), otro: doc(paragraph(text("   "))) })).toEqual({ filled: 3, total: 3 })
   })
 
-  it("se define con texto o con «Texto libre», y entonces el proyecto queda completo", async () => {
+  it("con texto o con un espacio «Texto libre» guardado, el proyecto queda completo", async () => {
     const stored = { vacio: doc(paragraph(text("Apuntes"))), otro: doc(paragraph(response("texto", ""))) }
     expect(await progress(stored)).toEqual({ filled: 3, total: 3 })
     expect((await profileComplete(context(stored), [SUBJECT])).get(SUBJECT)).toBe(true)
   })
 
-  it("conserva una decisión y el texto guardados en lugar del valor por defecto", async () => {
+  it("conserva el texto guardado y lee sin espacios una elección que Coordinación dejó", async () => {
     const stored = { vacio: doc(paragraph(text("Contenido de coordinación"))), otro: doc(paragraph(response("varias", [], OPTIONS))) }
     const values = await profileValues(context(stored), SUBJECT)
     expect(JSON.stringify(values.get(id("vacio")))).toContain("Contenido de coordinación")
-    expect(JSON.stringify(values.get(id("otro")))).toContain("varias")
+    expect(JSON.stringify(values.get(id("otro")))).not.toContain("response")
   })
 
-  it("una elección sigue pendiente hasta que tenga opciones", async () => {
-    expect(await progress({ vacio: doc(paragraph(response("una", null))), otro: doc(paragraph(response("varias", [], OPTIONS))) })).toEqual({ filled: 2, total: 3 })
+  it("una elección sin opciones ya no deja el campo pendiente", async () => {
+    expect(await progress({ vacio: doc(paragraph(response("una", null))), otro: doc(paragraph(response("varias", [], OPTIONS))) })).toEqual({ filled: 3, total: 3 })
+  })
+
+  it("una respuesta que puso Administración en la plantilla la sigue contestando el docente", async () => {
+    const templates = await profileTemplates(context({}), SUBJECT)
+    expect(JSON.stringify(templates[id("puesta")])).toContain("response")
+    expect((templates[id("puesta")] as { attrs?: unknown }).attrs).toBeUndefined()
   })
 })
 

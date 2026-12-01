@@ -1,4 +1,6 @@
-const LETTERS = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index));
+import { PARALLEL_LETTERS } from '@silabos/shared/schemas/academic';
+
+const LETTERS: readonly string[] = PARALLEL_LETTERS;
 
 const freeLetters = (parallels: ReadonlyArray<{ code: string }>): string[] => {
   const used = new Set(parallels.map((parallel) => parallel.code.trim().toUpperCase()));

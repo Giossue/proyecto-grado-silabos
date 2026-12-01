@@ -8,6 +8,7 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { fakeTemplateStore, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import { phpShape, type PhpRecord } from "../configuration/phpValues"
 import { presentDefinition, resolveVariables, syllabusSectionPayload } from "../configuration/templatePresentation"
+import { profileTemplates } from "../configuration/subjectProfileFields"
 import { identificationOf } from "./identificationCard"
 import { teacherSyllabusDetail, type CopySource, type DetailRevision, type DetailSyllabus, type ReviewComment, type SyllabusDetailStore } from "./syllabusDetail"
 import type { SignatureRecord } from "./snapshotDocuments"
@@ -202,8 +203,9 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect((payload.presentation as PhpRecord).appearance).toMatchObject({ font_family: "Arial", margin_cm: 1.5, accent_color: "#2F5496", title_alignment: "center" })
     expect(payload.template_variables).toEqual(phpShape(resolveVariables(definition, { identification })))
     expect(payload.definition).toEqual(phpShape(presentDefinition(definition)))
+    const setups = await profileTemplates({ template, definition, store: fakeTemplateStore(templateWorld) }, "a0000000-0000-4000-8000-000000000001")
     const expected = template.sections.map((section) =>
-      syllabusSectionPayload(section, (field) => values.get(field.id) ?? field.content, { identification }, definition, {}),
+      syllabusSectionPayload(section, (field) => values.get(field.id) ?? field.content, { identification }, definition, setups),
     )
     expect(payload.sections).toEqual(JSON.parse(JSON.stringify(phpShape(expected))))
   })

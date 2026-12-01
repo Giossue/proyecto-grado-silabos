@@ -1,11 +1,9 @@
-import { FIELD_LIMIT_INVALID, KEY_PATTERN, RESPONSIBLES, templateDraftSchema } from "@silabos/shared/schemas/template"
+import { KEY_PATTERN, RESPONSIBLES, templateDraftSchema } from "@silabos/shared/schemas/template"
 import { validateSchema } from "../http/schemaValidation"
 import { isList, isPhpArray, isRecord, list, phpCount, phpIntCast, phpShape, phpString, phpTrim, record, type PhpRecord } from "./phpValues"
 import {
   CAREER,
   defineCondition,
-  FIELD_LIMIT_MAX,
-  FIELD_LIMIT_MIN,
   foundResponses,
   INSTITUTIONAL,
   normalizeFieldDocument,
@@ -25,8 +23,7 @@ import { legacyUnitsDocument } from "./legacyUnits"
 import { templateFromAnyLanguage } from "./templateSpanish"
 
 export const FORMAT_VERSION = 2
-export { FIELD_LIMIT_INVALID, KEY_PATTERN, RESPONSIBLES }
-const FIELD_LIMIT_ONLY_CAREER = "Un campo «Nadie (texto fijo)» no puede tener límite de caracteres."
+export { KEY_PATTERN, RESPONSIBLES }
 const ROOT_KEYS = DEFINITION_KEYS
 const SOURCE_KINDS = ["una", "varias"]
 const INSTITUTIONAL_RESPONSES = "Un campo «Nadie (texto fijo)» no lleva tipos de respuesta. Cambie «¿Quién lo llena?» o quite la respuesta."
@@ -144,9 +141,8 @@ export function withFieldConditions(definition: TemplateDefinition, conditions: 
   return Object.keys(conditions).length === 0 ? rest : ({ ...rest, field_conditions: ksorted(conditions) } as TemplateDefinition)
 }
 
-export function withFieldLimits(definition: TemplateDefinition, limits: Record<string, number>): TemplateDefinition {
-  const rest = Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_limits")) as TemplateDefinition
-  return Object.keys(limits).length === 0 ? rest : ({ ...rest, field_limits: ksorted(limits) } as TemplateDefinition)
+export function withoutFieldLimits(definition: TemplateDefinition): TemplateDefinition {
+  return Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_limits")) as TemplateDefinition
 }
 
 export function withDocument(definition: TemplateDefinition, document: PhpRecord): TemplateDefinition {
@@ -224,10 +220,6 @@ export function contentForField(responsible: string, content: PhpRecord): PhpRec
   return withoutOwnOptions(unanswered(content)) as PhpRecord
 }
 
-export function fieldLimitAllowed(responsible: unknown): boolean {
-  return responsibleOf(responsible) === CAREER
-}
-
 export class DraftRequest {
   private definitionCache: TemplateDefinition | null = null
   private definitionErrors: string[] | null = null
@@ -258,21 +250,6 @@ export class DraftRequest {
     return conditions
   }
 
-  fieldLimits(): Record<string, number> {
-    const limits: Record<string, number> = {}
-    for (const section of this.sectionList()) {
-      for (const field of list(fieldsOf(section))) {
-        const limit = isPhpArray(field) ? given(field, "max_length") : null
-        const key = given(field, "key")
-        const responsible = given(field, "quien_llena")
-        if (typeof key !== "string" || typeof limit !== "number" || !Number.isInteger(limit) || limit < FIELD_LIMIT_MIN || limit > FIELD_LIMIT_MAX) continue
-        if (typeof responsible !== "string" || !fieldLimitAllowed(responsible)) continue
-        limits[key] = limit
-      }
-    }
-    return limits
-  }
-
   private withTitleAndLayout(base: TemplateDefinition): TemplateDefinition {
     let document = base.document
     let definition = base
@@ -301,7 +278,7 @@ export class DraftRequest {
 
   private draftDefinition(): TemplateDefinition {
     if (phpIntCast(this.input.version) !== FORMAT_VERSION) {
-      return definingErrors(() => withFieldLimits(withFieldConditions(this.withTitleAndLayout(this.withTeacherFields(this.current)), this.fieldConditions()), this.fieldLimits()))
+      return definingErrors(() => withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(this.withTeacherFields(this.current)), this.fieldConditions())))
     }
     const sections = this.sectionList().map((section) => ({
       key: given(section, "key"),
@@ -318,7 +295,7 @@ export class DraftRequest {
       const missing = list(wanted).filter((key) => !keys.includes(phpString(key)))
       if (missing.length > 0) throw new TemplateValidationError({ definition: [`«${name}» nombra secciones que no están en la plantilla: ${missing.map(phpString).join(", ")}.`] })
     }
-    return definingErrors(() => withFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions()), this.fieldLimits()))
+    return definingErrors(() => withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions())))
   }
 
   definition(): TemplateDefinition {
@@ -413,14 +390,6 @@ export class DraftRequest {
       return errors
     }
     for (const problem of conditionProblems(this.conditionFields(definition))) add(problem.path, problem.message)
-    this.sectionList().forEach((section, sectionIndex) => {
-      list(fieldsOf(section)).forEach((field, fieldIndex) => {
-        const responsible = given(field, "quien_llena")
-        if (isPhpArray(field) && given(field, "max_length") !== null && typeof responsible === "string" && !fieldLimitAllowed(responsible)) {
-          add(`sections.${sectionIndex}.fields.${fieldIndex}.max_length`, FIELD_LIMIT_ONLY_CAREER)
-        }
-      })
-    })
     return errors
   }
 }

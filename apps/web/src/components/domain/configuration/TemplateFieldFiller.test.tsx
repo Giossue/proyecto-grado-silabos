@@ -12,7 +12,7 @@ const plain: DocumentNode = { type: "doc", content: [{ type: "paragraph" }] }
 const template: Template = {
   id: "t1", name: "Plantilla", description: null, titleBlock: { text: "SÍLABO" },
   sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
-    { id: "f1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain, max_length: 80 },
+    { id: "f1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain, ...({ max_length: 80 } as object) },
     { id: "f2", key: "conducta", label: "Conducta", quien_llena: "carrera", teacher_only: true, content: plain },
   ] }],
 }
@@ -42,7 +42,7 @@ describe("«¿Quién lo llena?» en el editor de la plantilla", () => {
     await chooseFiller("Solo el docente")
     expect(checked()).toBe("Solo el docente")
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
-    expect(payload().sections[0]!.fields[0]).toEqual({ key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain, max_length: 80 })
+    expect(payload().sections[0]!.fields[0]).toEqual({ key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain })
   })
 
   it("«Coordinación» y «Nadie (texto fijo)» sacan el campo de la lista del docente", async () => {

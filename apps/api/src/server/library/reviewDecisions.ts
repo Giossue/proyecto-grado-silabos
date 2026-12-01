@@ -6,7 +6,8 @@ import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { LIBRARY_COMMENT_REASONS, libraryCommentSchema, OTHER_REASON } from "@silabos/shared/schemas/library"
 import { signatureSchema } from "@silabos/shared/schemas/signature"
-import { list } from "../configuration/phpValues"
+import { list, record } from "../configuration/phpValues"
+import { bookCommentLine, libraryBooks } from "@silabos/shared/lib/libraryBooks"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { SignatureRejected, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
@@ -37,7 +38,7 @@ export interface LibraryDecisionTx extends SignatureTx {
 
 export type LibraryDecisionDeps = {
   bridge: BridgeDeps
-  store: Pick<ReviewDetailStore, "revision" | "syllabus" | "userName">
+  store: Pick<ReviewDetailStore, "revision" | "syllabus" | "userName" | "snapshot">
   settings: () => SignatureSettings
   verify?: Verifier
   now: () => number
@@ -85,10 +86,29 @@ function phpTrim(value: string): string {
   return value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
 }
 
-export function commentText(codes: string[], other: string | null): string {
-  const parts = codes.filter((code) => code !== OTHER).map((code) => LIBRARY_COMMENT_REASONS[code])
+export function commentText(codes: string[], other: string | null, bookLines: string[] = []): string {
+  const parts = [...bookLines, ...codes.filter((code) => code !== OTHER).map((code) => LIBRARY_COMMENT_REASONS[code])]
   if (codes.includes(OTHER)) parts.push(phpTrim(other ?? "").replace(/[. ]+$/, ""))
   return `${parts.join("; ")}.`
+}
+
+const NO_SUCH_BOOK = "El libro elegido no está en la bibliografía."
+const CHOOSE_BOOK = "Elija al menos un libro."
+const REASONS_ON_BOOKS = "Marque los motivos en el libro que corresponde."
+
+function bookLinesFor(snapshot: unknown, input: PhpArray): string[] | Response {
+  const sections = list(record(snapshot).sections ?? [])
+  const known = libraryBooks(sections.flatMap((section) => list(record(section).fields ?? []).map(record)))
+  if (known.length > 0 && list(input.books ?? []).length === 0) return validationError({ books: [CHOOSE_BOOK] })
+  if (known.length > 0 && list(input.reasons ?? []).length > 0) return validationError({ reasons: [REASONS_ON_BOOKS] })
+  const lines: string[] = []
+  for (const [position, entry] of list(input.books ?? []).entries()) {
+    const item = record(entry)
+    const book = known.find((candidate) => candidate.field === item.field && candidate.index === Number(item.index))
+    if (book === undefined) return validationError({ [`books.${position}`]: [NO_SUCH_BOOK] })
+    lines.push(bookCommentLine(book, list(item.reasons ?? []) as string[], typeof item.other === "string" ? item.other : null))
+  }
+  return lines
 }
 
 async function signedSettle(original: Request, deps: LibraryDecisionDeps, work: () => Promise<Response>): Promise<Response> {
@@ -166,7 +186,9 @@ export async function commentLibraryReview(request: Request, revisionId: string,
 }
 
 export async function commentBoundRevision(original: Request, session: AppSession, { revision }: BoundRevision, input: PhpArray, deps: LibraryDecisionDeps): Promise<Response> {
-  const justification = commentText(list(input.reasons) as string[], typeof input.other === "string" ? input.other : null)
+  const bookLines = bookLinesFor(await deps.store.snapshot(revision.id), input)
+  if (bookLines instanceof Response) return bookLines
+  const justification = commentText(list(input.reasons ?? []) as string[], typeof input.other === "string" ? input.other : null, bookLines)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
       const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)

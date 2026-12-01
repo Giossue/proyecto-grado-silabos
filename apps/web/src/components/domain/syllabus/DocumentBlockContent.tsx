@@ -140,6 +140,8 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
         disabled={disabled}
         maxLength={isText(schema) ? schema.maxLength : 1000}
         className="h-7 w-full min-w-0 px-2 py-0"
+        spellCheck
+        lang="es"
         aria-label={label}
         onChange={(event) => write(slot.path, event.target.value)}
       />

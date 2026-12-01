@@ -20,10 +20,6 @@ export function iso8601(seconds: number): string {
   return `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 }
 
-function isPhpInt(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value)
-}
-
 export function messageDraft(message: StoredMessage): AssistantSection[] | null {
   const raw = record(message.content.entrada).borrador
   if (!Array.isArray(raw) && (typeof raw !== "object" || raw === null)) return null
@@ -46,7 +42,6 @@ export function messageDraft(message: StoredMessage): AssistantSection[] | null 
         quien_llena: phpString(responsibleOf(field.quien_llena ?? "")),
         content: keyed,
         ...(typeof showIf === "object" && showIf !== null ? { show_if: showIf as PhpRecord } : {}),
-        ...(isPhpInt(field.max_length) ? { max_length: field.max_length } : {}),
       })
     }
     sections.push({ key: phpString(section.key ?? ""), title: phpString(section.title ?? ""), orientation: phpString(section.orientation ?? "portrait"), fields })

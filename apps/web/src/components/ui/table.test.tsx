@@ -1,4 +1,5 @@
 import { cleanup, render } from "@testing-library/react"
+import { TableCardLine } from "@/components/domain/TableCardLine"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
@@ -45,6 +46,30 @@ describe("TableRow", () => {
       "data",
     ])
     expect(cells[2]).toHaveAttribute("data-card-wide", "true")
+  })
+
+  it("el texto que solo se ve en la tarjeta del celular no vuelve ancha la columna", () => {
+    const { container } = render(
+      <Table label="Revisiones">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Carrera</TableHead>
+            <TableHead>Asignatura</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>Software</TableCell>
+            <TableCell>
+              Álgebra lineal
+              <TableCardLine>Facultad de Ciencias Administrativas · Software</TableCardLine>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+
+    expect(container.querySelectorAll("tbody td")[1]).toHaveAttribute("data-card-wide", "false")
   })
 
   it("una celda marcada no lleva etiqueta en la tarjeta y las demás conservan su encabezado", () => {

@@ -139,8 +139,9 @@ const annotateCardRow = (node: HTMLTableRowElement): void => {
       role === "data" && cell.dataset.cardNoLabel !== "true" ? name : ""
     cell.dataset.cardRole = role
     selectable ||= isSelect
+    const shown = [...cell.querySelectorAll("[data-card-line]")].reduce((rest, line) => rest.replace(line.textContent ?? "", ""), cell.textContent ?? "").trim()
     const wide =
-      text.length > 22 ||
+      shown.length > 22 ||
       cell.querySelector('input, select, textarea, [role="combobox"], table') !==
         null ||
       cell.dataset.cardSpan === "full"

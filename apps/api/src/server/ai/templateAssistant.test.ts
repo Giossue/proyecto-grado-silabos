@@ -205,27 +205,18 @@ describe("template assistant", () => {
     expect(record(node(imported(outcome, "laboratorio"), 1, 1).attrs).showIf).toEqual({ response: "usa_laboratorio", options: ["o1"] })
   })
 
-  it("sets and removes a character limit only on editable fields", async () => {
-    script([
-      calls(
-        ["limite_caracteres", { clave: "firmas", limite: 500 }],
-        ["limite_caracteres", { clave: "descripcion", limite: 50001 }],
-        ["limite_caracteres", { clave: "descripcion", limite: 500 }],
-        ["limite_caracteres", { clave: "objetivo_general", limite: 800 }],
-        ["limite_caracteres", { clave: "objetivo_general", limite: 0 }],
-      ),
-      call("responder", { mensaje: "Listo." }),
-    ])
+  it("offers no character limit for a field or a free text space", async () => {
+    template.definition!.field_limits = { descripcion: 500 }
+    script([calls(["limite_caracteres", { clave: "descripcion", limite: 500 }], ["ver_campo", { clave: "descripcion" }]), call("responder", { mensaje: "No se puede." })])
 
     const outcome = await run("Que en la descripción el docente escriba hasta 500 caracteres")
 
-    const [institutional, outOfRange, valid] = gateway.toolResults(1)
-    expect(institutional).toContain("Un campo «Nadie (texto fijo)» no puede tener límite de caracteres.")
-    expect(outOfRange).toContain("El límite de caracteres debe ser un número entero entre 1 y 50 000.")
-    expect(valid).toContain('"ok":true')
-    expect(outcome.proposal?.changes).toContain("«Descripción» admitirá hasta 500 caracteres del docente.")
-    const limits = Object.fromEntries(sectionsOf(outcome).flatMap((section) => section.fields.filter((field) => field.max_length !== undefined).map((field) => [field.key, field.max_length])))
-    expect(limits).toEqual({ descripcion: 500 })
+    const [missing, shown] = gateway.toolResults(1)
+    expect(missing).toContain("No existe la función «limite_caracteres».")
+    expect(shown).not.toContain("limite_caracteres")
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("limite_caracteres")
+    expect(templateSystemPrompt()).not.toMatch(/limite_caracteres|Límite de caracteres|Caracteres máximos|maxLength/)
+    expect(JSON.stringify(sectionsOf(outcome))).not.toContain("max_length")
   })
 
   it("duplicates a field and a section with new keys and response ids", async () => {

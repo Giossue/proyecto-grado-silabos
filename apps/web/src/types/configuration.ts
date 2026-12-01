@@ -1,4 +1,5 @@
 import type { ResponseCondition } from '@/lib/responseConditions';
+import type { TeacherOptions } from '@silabos/shared/lib/responseKinds';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
 export type FieldResponsible = 'carrera' | 'institucional';
@@ -13,9 +14,9 @@ export type DocumentField = {
     template?: DocumentNode;
     teacher_editable?: boolean;
     teacher_edits?: boolean;
+    teacher_options?: TeacherOptions;
     required?: boolean;
     show_if?: ResponseCondition | null;
-    max_length?: number | null;
 };
 export type FieldFiller = FieldResponsible | 'docente';
 export const FIELD_FILLERS: Array<{ value: FieldFiller; label: string }> = [

@@ -130,7 +130,7 @@ describe("template assistant API", () => {
   it("marks only the assistant changes over the editor draft and sends them to the editor", async () => {
     script([addField("Competencias"), call("responder", { mensaje: "Propongo **Competencias**." })])
     const sections = draft()
-    sections[1].fields.push({ key: "sin_guardar", label: "Sin guardar", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] }, max_length: 400 })
+    sections[1].fields.push(Object.assign({ key: "sin_guardar", label: "Sin guardar", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] } }, { max_length: 400 }))
 
     expect((await ask("Agrega Competencias", null, sections, "sesion-1:7")).status).toBe(202)
 
@@ -152,7 +152,7 @@ describe("template assistant API", () => {
     expect(shown.draft_version).toBe("sesion-1:7")
     expect(shown.changed).toEqual({ sections: [], fields: ["competencias"] })
     expect(shownSections[1].fields[1].key).toBe("sin_guardar")
-    expect(shownSections[1].fields[1].max_length).toBe(400)
+    expect(shownSections[1].fields[1]).not.toHaveProperty("max_length")
     expect(shownSections[3].fields[1].key).toBe("competencias")
 
     expect((await apply(proposalId)).status).toBe(200)

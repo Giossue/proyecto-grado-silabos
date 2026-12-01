@@ -1581,10 +1581,10 @@
     ]
   },
   {
-    "nombre": "Respuesta opcional de texto con límite",
+    "nombre": "Respuesta opcional de texto",
     "turnos": [
       {
-        "mensaje": "Agrega al final de evaluación un espacio opcional de observaciones de máximo 300 caracteres con la ayuda «Solo si hay algo que aclarar»",
+        "mensaje": "Agrega al final de evaluación un espacio opcional de observaciones con la ayuda «Solo si hay algo que aclarar»",
         "espera": {
           "resultado": "propuesta",
           "funciones": [
@@ -1603,7 +1603,7 @@
                   "seccion": "evaluacion",
                   "nombre": "Observaciones",
                   "quien_llena": "carrera",
-                  "contenido_html": "<p>Observaciones: <span data-response='{\"kind\":\"texto\",\"required\":false,\"maxLength\":300,\"help\":\"Solo si hay algo que aclarar\"}'></span></p>",
+                  "contenido_html": "<p>Observaciones: <span data-response='{\"kind\":\"texto\",\"required\":false,\"help\":\"Solo si hay algo que aclarar\"}'></span></p>",
                   "despues_de": "(final)"
                 }
               }
@@ -2149,7 +2149,7 @@
               {
                 "funcion": "responder",
                 "argumentos": {
-                  "mensaje": "No hay respuesta de tipo número: solo texto libre, elegir una o elegir varias. ¿Le pongo un texto libre con límite de caracteres?"
+                  "mensaje": "No hay respuesta de tipo número: solo texto libre, elegir una o elegir varias. ¿Le pongo un texto libre o elegir una con rangos?"
                 }
               }
             ]
@@ -2176,49 +2176,6 @@
                 "funcion": "responder",
                 "argumentos": {
                   "mensaje": "Seleccione el campo y abra «Tabla repetible» en la cinta; en «En este campo» elija la tabla."
-                }
-              }
-            ]
-          ]
-        }
-      }
-    ]
-  },
-  {
-    "nombre": "Límite de caracteres",
-    "turnos": [
-      {
-        "mensaje": "Que en la descripción de la asignatura el docente pueda escribir como máximo 500 caracteres",
-        "espera": {
-          "resultado": "propuesta",
-          "funciones": [
-            "limite_caracteres"
-          ],
-          "cambios": [
-            "hasta 500 caracteres"
-          ]
-        },
-        "guion": {
-          "pasos": [
-            [
-              {
-                "funcion": "limite_caracteres",
-                "argumentos": {
-                  "clave": "descripcion",
-                  "limite": 500
-                }
-              }
-            ],
-            [
-              {
-                "funcion": "validar_borrador"
-              }
-            ],
-            [
-              {
-                "funcion": "responder",
-                "argumentos": {
-                  "mensaje": "La descripción admitirá hasta 500 caracteres del docente."
                 }
               }
             ]
