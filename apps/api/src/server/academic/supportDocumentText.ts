@@ -8,7 +8,7 @@ export type TextChunk = { page: number; position: number; text: string }
 
 export type StoredFile = { disk: string; path: string }
 
-/** The uploaded original and the PDF to read (the original when it is a PDF, otherwise its converted view). `null` means there is nothing to read yet. */
+/** The uploaded original and the PDF to read (the original when it is a PDF, otherwise its converted view). `null` means there is nothing to read yet; an .xlsx is read from its cells even before its view is ready. */
 export type TextSource = { originalId: string; original: StoredFile; pdf: StoredFile | null }
 
 export interface SupportDocumentTextStore {

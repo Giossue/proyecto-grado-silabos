@@ -233,6 +233,13 @@ describe("POST /api/v1/coordination/support-documents", () => {
     warned.mockRestore()
   })
 
+  it("queues the text of an .xlsx at once, read from its cells, without waiting for its view", async () => {
+    asRole("coordinador")
+    const id = JSON.parse((await read(await storeSupportDocument(upload("TIC TAC", { name: "tic.xlsx", content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
+    expect(dispatched).toEqual([id])
+    expect(texted).toEqual([id])
+  })
+
   it("fits every Excel sheet to the page width before converting", async () => {
     asRole("coordinador")
     const id = JSON.parse((await read(await storeSupportDocument(upload("TIC TAC", { name: "tic.xlsx", content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
