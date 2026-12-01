@@ -54,6 +54,7 @@ model archivos {
   documentos_apoyo_documentos_apoyo_archivo_vista_idToarchivos documentos_apoyo[]    @relation("documentos_apoyo_archivo_vista_idToarchivos")
   exportaciones_silabo                                         exportaciones_silabo?
   facultades                                                   facultades[]
+  fragmentos_documento_apoyo                                   fragmentos_documento_apoyo[]
 
   @@unique([disco, ruta_archivo], map: "archivos_disco_ruta_archivo_unica")
   @@index([categoria, almacenado_en])
@@ -249,6 +250,7 @@ model documentos_apoyo {
   archivos_documentos_apoyo_archivo_vista_idToarchivos archivos? @relation("documentos_apoyo_archivo_vista_idToarchivos", fields: [archivo_vista_id], references: [archivo_id], onDelete: Restrict, onUpdate: NoAction, map: "documentos_apoyo_archivo_vista_id_fk")
   carreras                                             carreras  @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "documentos_apoyo_carrera_id_fk")
   usuarios                                             usuarios  @relation(fields: [subido_por], references: [usuario_id], onUpdate: NoAction, map: "documentos_apoyo_subido_por_fk")
+  fragmentos_documento_apoyo                           fragmentos_documento_apoyo[]
 
   @@index([archivo_vista_id])
   @@index([carrera_id, subido_en])
@@ -274,6 +276,24 @@ model envios_biblioteca {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model fragmentos_documento_apoyo {
+  fragmento_documento_apoyo_id String                   @id @db.Uuid
+  documento_apoyo_id           String                   @db.Uuid
+  archivo_id                   String                   @db.Uuid
+  pagina_fragmento             Int                      @db.SmallInt
+  posicion_fragmento           Int                      @db.SmallInt
+  texto_fragmento              String
+  busqueda_fragmento           Unsupported("tsvector")? @default(dbgenerated("to_tsvector('spanish'::regconfig, translate(lower(texto_fragmento), 'áéíóúüñ'::text, 'aeiouun'::text))"))
+  creado_en                    DateTime                 @default(now()) @db.Timestamptz(6)
+  documentos_apoyo             documentos_apoyo         @relation(fields: [documento_apoyo_id], references: [documento_apoyo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_documento_apoyo_id_fk")
+  archivos                     archivos                 @relation(fields: [archivo_id], references: [archivo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_archivo_id_fk")
+
+  @@unique([documento_apoyo_id, posicion_fragmento], map: "fragmentos_documento_apoyo_posicion_unica")
+  @@index([archivo_id])
+  @@index([busqueda_fragmento], map: "fragmentos_documento_apoyo_busqueda_idx", type: Gin)
+}
+
 model exportaciones_silabo {
   exportacion_silabo_id String            @id @db.Uuid
   revision_silabo_id    String            @db.Uuid
