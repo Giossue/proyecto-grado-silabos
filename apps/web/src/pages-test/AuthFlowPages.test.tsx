@@ -148,7 +148,7 @@ describe("authentication pages", () => {
   })
 
   it.each([
-    ["keycloak_sin_cuenta", "Tu cuenta institucional no está registrada en el sistema. Pide acceso a Administración."],
+    ["keycloak_sin_cuenta", "Tu cuenta institucional no tiene acceso al sistema. Pide acceso a Administración."],
     ["keycloak_error", "No se pudo ingresar con la cuenta institucional. Intenta de nuevo."],
     ["keycloak_sin_correo", "Keycloak no proporcionó un correo institucional. Contacta a Administración."],
   ])("explains the Keycloak error %s with the login error alert", (code, message) => {

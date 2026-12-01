@@ -35,6 +35,7 @@ const keycloakEnvironment = z.object({
 
 const blankAsMissing = (env: Environment): Environment => Object.fromEntries(Object.entries(env).map(([name, value]) => [name, value?.trim() === "" ? undefined : value]))
 
+// Lee las variables KEYCLOAK_* del entorno. Si KEYCLOAK_ENABLED no es true, el botón institucional no existe.
 export function keycloakSettings(env: Environment = process.env): KeycloakSettings {
   const enabled = flag.safeParse(env.KEYCLOAK_ENABLED?.trim().toLowerCase())
   if (!enabled.success) throw new Error("KEYCLOAK_ENABLED must be true or false.")

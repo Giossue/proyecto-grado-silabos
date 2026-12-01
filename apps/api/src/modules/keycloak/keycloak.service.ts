@@ -5,7 +5,7 @@ import { setSessionCookie } from "better-auth/cookies"
 import { z } from "zod"
 import { controllerJson } from "../../server/auth/controllerResponse"
 import { withSetCookies } from "../../server/auth/cookieQueue"
-import type { InstitutionalAccounts } from "../../server/identity/keycloakRegistration"
+import type { InstitutionalAccess } from "../../server/identity/keycloakAccess"
 import { answerFor } from "../../server/identity/authentication"
 import { IdentityDeps } from "../auth/identity.deps"
 import { cookieValue, serializeCookie } from "./keycloak.cookies"
@@ -37,7 +37,7 @@ const redirect = (location: string, cookies: string[] = []): Response => {
   return response
 }
 
-// The token endpoint answers with an OAuth error code (invalid_client, invalid_grant, ...) that openid-client keeps on the error.
+// Keycloak responde con un código de error OAuth (invalid_client, invalid_grant…) que openid-client guarda en el error.
 const keycloakErrorDetail = (error: unknown): Record<string, string | number> => {
   if (typeof error !== "object" || error === null) return {}
   const { status, error: code, error_description: description } = error as { status?: unknown; error?: unknown; error_description?: unknown }
@@ -55,13 +55,14 @@ export class KeycloakService {
     @Inject(KEYCLOAK_OIDC) private readonly oidc: KeycloakOidc | null,
     @Inject(KEYCLOAK_STORE) private readonly store: KeycloakStore,
     @Inject(IdentityDeps) private readonly identity: IdentityDeps,
-    @Inject(KEYCLOAK_ACCOUNTS) private readonly accounts: InstitutionalAccounts,
+    @Inject(KEYCLOAK_ACCOUNTS) private readonly access: InstitutionalAccess,
   ) {}
 
   get enabled(): boolean {
     return this.settings.enabled && this.oidc !== null
   }
 
+  // Botón «Ingresar con cuenta institucional»: guarda el flujo en Redis por 10 minutos y redirige al login de la UEB.
   async begin(): Promise<Response> {
     const { settings, oidc } = this.active()
     const { url, flow } = await oidc.authorization()
@@ -70,6 +71,7 @@ export class KeycloakService {
     return redirect(url.href, [this.flowCookie(settings, id, FLOW_SECONDS)])
   }
 
+  // Vuelta desde la UEB (/auth/callback): aquí se decide si la persona entra.
   async complete(web: Request): Promise<Response> {
     const { settings, oidc } = this.active()
     const cleared = this.flowCookie(settings, "", 0)
@@ -79,16 +81,16 @@ export class KeycloakService {
       if (flow === null) throw new Error("The Keycloak login flow expired or is unknown.")
       const callback = new URL(settings.redirectUri)
       callback.search = new URL(web.url).search
-      const { email, name, idToken } = await oidc.identity(callback, flow)
+      // Keycloak ya autenticó a la persona; recibimos su correo, nombre y grupos.
+      const { email, name, groups, idToken } = await oidc.identity(callback, flow)
       if (email === null) throw new NoEmail()
+      // Primer filtro: el grupo de Keycloak debe ser del personal de la UEB (D_Titulares, D_Contratados,
+      // D_Nivelacion o Administrativos). Si lo es, se registra en `usuarios` (si no existía); si su cuenta está desactivada, no entra.
       const normalizedEmail = email.trim().toLowerCase()
-      let credential = await this.identity.set.authentication.credentials.findActiveUserByEmail(normalizedEmail)
-      if (credential === null && z.email().max(255).safeParse(normalizedEmail).success) {
-        await this.accounts.register(normalizedEmail, name || normalizedEmail)
-        credential = await this.identity.set.authentication.credentials.findActiveUserByEmail(normalizedEmail)
-      }
-      if (credential === null) throw new NoAccount()
-      const session = await this.signIn(credential.id, web)
+      const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name || normalizedEmail, groups })
+      if (userId === null) throw new NoAccount()
+      // Abre la sesión del sistema (cookie httpOnly). Desde aquí mandan nuestros roles, no Keycloak.
+      const session = await this.signIn(userId, web)
       if (idToken !== null) await this.store.putLogout(session.id, idToken, LOGOUT_HINT_SECONDS)
       return redirect(settings.homeUrl, [cleared, ...session.cookies])
     } catch (error) {

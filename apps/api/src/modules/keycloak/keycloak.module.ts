@@ -1,6 +1,6 @@
 import { Global, Module } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
-import { institutionalAccounts } from "../../server/identity/keycloakRegistration"
+import { institutionalAccess } from "../../server/identity/keycloakAccess"
 import { sharedRedis } from "../../server/redis/connection"
 import { keycloakSettings, type KeycloakSettings } from "./keycloak.config"
 import { KeycloakController } from "./keycloak.controller"
@@ -15,7 +15,7 @@ import { KEYCLOAK_ACCOUNTS, KEYCLOAK_OIDC, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } f
   providers: [
     { provide: KEYCLOAK_SETTINGS, useFactory: () => keycloakSettings() },
     { provide: KEYCLOAK_OIDC, useFactory: (settings: KeycloakSettings) => (settings.enabled ? keycloakOidc(settings) : null), inject: [KEYCLOAK_SETTINGS] },
-    { provide: KEYCLOAK_ACCOUNTS, useFactory: (db: PrismaService) => institutionalAccounts(db), inject: [PrismaService] },
+    { provide: KEYCLOAK_ACCOUNTS, useFactory: (db: PrismaService) => institutionalAccess(db), inject: [PrismaService] },
     { provide: KEYCLOAK_STORE, useFactory: () => redisKeycloakStore(sharedRedis) },
     KeycloakService,
   ],

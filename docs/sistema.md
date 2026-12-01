@@ -381,6 +381,8 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
 | IA y catálogo | `AI_DRIVER`, `AI_BASE_URL`, `AI_MODEL`, `AI_TEMPLATE_MODEL`, `AI_API_KEY`, `AI_CONNECT_TIMEOUT`, `AI_TIMEOUT`, `AI_REASONING_EFFORT`, `CATALOG_DRIVER`, `KOHA_BASE_URL` |
 | Firma | `SIGNATURE_TRUSTED_CA_BUNDLE`, `SIGNATURE_TEST_CERT_SHA256` |
 
+**Ingreso con Keycloak.** Solo entra el personal de la UEB: el claim `rol` del token debe traer uno de los grupos `D_Titulares`, `D_Contratados`, `D_Nivelacion` o `Administrativos`. Si la persona no existe en `usuarios`, se registra con el nombre y el correo de Keycloak. `Administrativos` recibe el rol Bibliotecario si no tiene ya Docente o Coordinador; los docentes quedan sin rol hasta que su coordinador los agregue a su carrera, porque el rol docente exige carrera. Una cuenta desactivada no entra. El correo se acepta aunque llegue con `email_verified: false`.
+
 ---
 
 ## 11. Calidad

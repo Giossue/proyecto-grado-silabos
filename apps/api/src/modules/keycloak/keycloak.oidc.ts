@@ -3,7 +3,7 @@ import type { EnabledKeycloakSettings } from "./keycloak.config"
 
 export type KeycloakFlow = { verifier: string; state: string; nonce: string }
 
-export type KeycloakIdentity = { email: string | null; name: string | null; idToken: string | null }
+export type KeycloakIdentity = { email: string | null; name: string | null; groups: string[]; idToken: string | null }
 
 export interface KeycloakOidc {
   authorization(): Promise<{ url: URL; flow: KeycloakFlow }>
@@ -11,9 +11,10 @@ export interface KeycloakOidc {
   endSession(idToken: string): Promise<URL>
 }
 
+// Datos que se piden a Keycloak: identidad (openid), correo y perfil (nombre).
 export const SCOPE = "openid email profile"
 
-// The UEB realm sends email_verified: false for real institutional accounts, so the email is trusted as the realm gives it.
+// El realm de la UEB manda email_verified: false en cuentas institucionales reales, así que se usa el correo tal como llega.
 const emailOf = (claims: Record<string, unknown> | undefined): string | null => {
   if (!claims) return null
   return typeof claims.email === "string" && claims.email.trim() !== "" ? claims.email : null
@@ -28,6 +29,8 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
     }))
 
   return {
+    // Paso 1: arma el enlace al login de la UEB.
+    // PKCE (verifier/challenge), state y nonce son valores aleatorios que impiden robar o reutilizar el código de acceso.
     async authorization() {
       const flow = { verifier: client.randomPKCECodeVerifier(), state: client.randomState(), nonce: client.randomNonce() }
       const url = client.buildAuthorizationUrl(await configuration(), {
@@ -40,6 +43,8 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
       })
       return { url, flow }
     },
+    // Paso 2: al volver de la UEB, cambia el código por los tokens enviando el client_secret.
+    // Valida que state, nonce y PKCE coincidan con los del paso 1 y que el token esté firmado por Keycloak.
     async identity(callback, flow) {
       const config = await configuration()
       const tokens = await client.authorizationCodeGrant(config, callback, {
@@ -63,8 +68,12 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
           source = { ...claims, ...info, email }
         }
       }
+      // Solo se usan el correo y el nombre del token. Los grupos de la UEB (claim rol) no dan permisos aquí.
       const name = typeof source?.name === "string" ? source.name.trim().replace(/\s+/g, " ").slice(0, 255) : ""
-      return { email, name: name || null, idToken: tokens.id_token ?? null }
+      // Grupos de la UEB que Keycloak manda en el claim `rol` (por ejemplo /D_Titulares o /E_Pregrado).
+      const rol = source?.rol ?? claims?.rol
+      const groups = Array.isArray(rol) ? rol.filter((group): group is string => typeof group === "string") : []
+      return { email, name: name || null, groups, idToken: tokens.id_token ?? null }
     },
     async endSession(idToken) {
       return client.buildEndSessionUrl(await configuration(), {

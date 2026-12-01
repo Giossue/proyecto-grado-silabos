@@ -78,6 +78,7 @@ type Listing = { session: AppSession; input: PhpArray }
 export async function authorizeListing(request: Request, deps: LibraryReviewDeps, afterAuthentication?: SessionRequirements["afterAuthentication"]): Promise<Listing | Response> {
   const session = await requireSession(request, { verified: true, activeRole: "required", afterAuthentication }, deps.bridge)
   if (session instanceof Response) return session
+  // Permiso por rol: solo Biblioteca revisa la bibliografía.
   if (session.activeRole?.role !== "bibliotecario") return apiJson({ message: "No tiene permiso para hacer esto." }, 403)
   const input = phpQuery(new URL(request.url))
   let errors: Record<string, string[]> | null
