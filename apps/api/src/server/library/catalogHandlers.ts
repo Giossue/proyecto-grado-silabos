@@ -82,6 +82,7 @@ async function authorize(request: Request, deps: CatalogDeps): Promise<Authorize
   const session = await requireSession(request, requirements, deps.bridge)
   const finish = (response: Response) => (gate as Throttle | null)?.decorate(response) ?? response
   if (session instanceof Response) return finish(session)
+  // Permiso por rol: solo un docente activo consulta el catálogo.
   if (!session.user.active || session.activeRole?.role !== "docente") return finish(apiJson({ message: FORBIDDEN }, 403))
   return { finish, catalog: async () => createCatalog(await deps.settings(), deps.fetch) }
 }

@@ -11,7 +11,9 @@ import { jsonError, serverError, unauthenticated } from "../http/responses"
 
 export const ROLE_REQUIRED = "Seleccione un rol vigente."
 
+// Se ejecuta en CADA petición protegida del API.
 export async function authenticate(request: Request, requirements: SessionRequirements, deps: BridgeDeps): Promise<{ outcome: AppSession | Response; cookies: string[] }> {
+  // 1) Debe venir de nuestra web y traer una sesión válida.
   if (!(await deps.sessions.fromWebApp(request))) return { outcome: unauthenticated(), cookies: [] }
   const session = await deps.sessions.resolve(request)
   if (session === null) return { outcome: unauthenticated(), cookies: [] }
@@ -22,6 +24,7 @@ export async function authenticate(request: Request, requirements: SessionRequir
   const early = requirements.afterAuthentication ? await requirements.afterAuthentication(user) : null
   if (early) return finish(early)
 
+  // 2) Cuenta desactivada: se cierran todas sus sesiones y se responde 403.
   if (!user.active) {
     await deps.sessions.revokeUser(user.id)
     return { outcome: jsonError(403, INACTIVE_ACCOUNT), cookies: [] }
@@ -32,7 +35,9 @@ export async function authenticate(request: Request, requirements: SessionRequir
   }
 
   if (!requirements.activeRole) return finish({ user, activeRole: null, eligibleRoles: [], session })
+  // 3) Calcula los roles vigentes del usuario y cuál está usando.
   const established = await establish(session, user, deps)
+  // 4) Si la acción exige un rol y no tiene ninguno vigente, responde 409.
   if (requirements.activeRole === "required" && established.activeRole === null) return finish(fromController(jsonError(409, ROLE_REQUIRED)))
   return finish(established)
 }

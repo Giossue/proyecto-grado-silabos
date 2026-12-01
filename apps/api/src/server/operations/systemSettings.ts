@@ -89,6 +89,7 @@ export function describeSettings(stored: Map<string, unknown>, environment: Sett
 export async function showSystemSettings(request: Request, deps: SystemSettingsDeps): Promise<Response> {
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
+  // Permiso por rol: solo Administración ve los ajustes del sistema.
   if (session.activeRole?.role !== "administrador") return apiJson({ message: FORBIDDEN }, 403)
   return systemSettingsOf(deps)
 }

@@ -23,6 +23,7 @@ import { KeycloakModule } from "./keycloak.module"
 import type { KeycloakFlow } from "./keycloak.oidc"
 import type { KeycloakStore } from "./keycloak.store"
 import { KEYCLOAK_ACCOUNTS, KEYCLOAK_SETTINGS, KEYCLOAK_STORE } from "./keycloak.tokens"
+import { staffGroup } from "../../server/identity/keycloakAccess"
 
 const ISSUER = "https://auth.ueb.edu.ec/auth/realms/SAC"
 const METADATA = {
@@ -48,6 +49,7 @@ const USER = "0193a3c2-1111-7000-8000-000000000001"
 const OTHER = "0193a3c2-1111-7000-8000-000000000002"
 const INACTIVE = "0193a3c2-1111-7000-8000-000000000003"
 const ROLE = "0193a3c2-2222-7000-8000-000000000001"
+const NEW_USER = "0193a3c2-1111-7000-8000-000000000099"
 const EMAIL = "docente@ueb.edu.ec"
 const PASSWORD = "Demo-2026!"
 const FLOW_COOKIE = "silabos-ueb.keycloak_flow"
@@ -130,12 +132,25 @@ async function harness(env: Record<string, string>): Promise<Harness> {
     .overrideProvider(KEYCLOAK_STORE)
     .useValue(store)
     .overrideProvider(KEYCLOAK_ACCOUNTS)
-    .useValue({ register: async (email: string, name: string) => {
-      if (!world.db.user.some((user) => String(user.email).toLowerCase() === email)) {
-        const now = new Date()
-        world.db.user.push({ id: "0193a3c2-1111-7000-8000-000000000099", email, name, emailVerified: true, active: true, createdAt: now, updatedAt: now })
-      }
-    } })
+    .useValue({
+      authorizedUserId: async ({ email, name, groups }: { email: string; name: string; groups: string[] }) => {
+        const staff = staffGroup(groups)
+        if (staff === null) return null
+        let user = world.db.user.find((entry) => String(entry.email).toLowerCase() === email)
+        if (user && user.active !== true) return null
+        if (!user) {
+          const now = new Date()
+          user = { id: NEW_USER, email, name, emailVerified: true, active: true, createdAt: now, updatedAt: now }
+          world.db.user.push(user)
+        }
+        const id = String(user.id)
+        const mine = world.assignments.filter((role) => role.userId === id)
+        if (staff.role !== null && !mine.some((role) => role.role === staff.role) && !mine.some((role) => role.role === "docente" || role.role === "coordinador")) {
+          world.assignments.push({ id: `role-${id}`, userId: id, role: staff.role, careerId: null, careerLabel: null })
+        }
+        return id
+      },
+    })
     .compile()
   const app = moduleRef.createNestApplication<NestExpressApplication>(new WebResponseExpressAdapter(), { bodyParser: false, logger: false })
   configureApi(app)
@@ -151,8 +166,9 @@ const setCookies = (response: request.Response): string[] => {
 
 const cookieNamed = (response: request.Response, name: string): string | undefined => setCookies(response).find((cookie) => cookie.startsWith(`${name}=`))
 
+// Por defecto el ingreso es de un docente de la UEB, salvo que la prueba indique sus propios grupos en `rol`.
 function grantsIdentity(claims: Record<string, unknown>, idToken = "id-token-1") {
-  vi.mocked(client.authorizationCodeGrant).mockResolvedValue({ id_token: idToken, access_token: "access-token", token_type: "bearer", claims: () => ({ sub: "kc-1", ...claims }) } as never)
+  vi.mocked(client.authorizationCodeGrant).mockResolvedValue({ id_token: idToken, access_token: "access-token", token_type: "bearer", claims: () => ({ sub: "kc-1", rol: ["/D_Titulares"], ...claims }) } as never)
 }
 
 async function begin(app: NestExpressApplication): Promise<{ flowCookie: string; state: string }> {
@@ -245,44 +261,18 @@ describe("Keycloak login", () => {
     expect(vi.mocked(client.fetchUserInfo).mock.calls[0].slice(1)).toEqual(["access-token", "kc-1"])
   })
 
-  it("creates an institutional account without roles for a verified new email", async () => {
-    current = await harness(ENABLED)
-    grantsIdentity({ email: "Nueva@ueb.edu.ec", email_verified: true, name: "Nueva Docente" })
-    const response = await loginThroughKeycloak(current.app)
-    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
-    const user = current.world.db.user.find((entry) => entry.email === "nueva@ueb.edu.ec")
-    expect(user).toMatchObject({ name: "Nueva Docente", emailVerified: true, active: true })
-    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
-    expect(current.world.db.account.filter((account) => account.userId === user?.id)).toEqual([])
-    const cookie = cookieHeaderFrom([cookieNamed(response, SESSION_COOKIE) ?? ""])
-    const restricted = await requireSession(new Request(`${ORIGIN}/api/v1/coordination/academic/scheduled-subjects`, { headers: { cookie, origin: ORIGIN } }), { verified: true, activeRole: "required" }, current.world.deps)
-    expect(restricted).toBeInstanceOf(Response)
-    expect((restricted as Response).status).toBe(409)
-    const again = await loginThroughKeycloak(current.app)
-    expect(again.headers.location).toBe(`${ORIGIN}/rol`)
-    expect(current.world.db.user.filter((entry) => entry.email === "nueva@ueb.edu.ec")).toHaveLength(1)
-  })
-
   it.each([
-    ["without a verification claim", {}],
-    ["marked as unverified, as the UEB realm sends it", { email_verified: false }],
-  ])("registers a new account whose email comes %s", async (_case, verification) => {
+    ["a student, even with a role in the system", (world: AuthWorld) => {
+      world.assignments.push({ id: "role-student", userId: OTHER, role: "docente", careerId: "c-1", careerLabel: "Software" })
+      return { email: "otro@ueb.edu.ec", rol: ["/E_Pregrado", "/Estudiantes Nivelación"] }
+    }],
+    ["a login without any UEB group", () => ({ email: "nadie@ueb.edu.ec", rol: [] })],
+    ["an inactive staff user", () => ({ email: "Inactivo@ueb.edu.ec", email_verified: true, rol: ["/D_Titulares"] })],
+  ])("sends %s back to the login page without creating a session, a user or a role", async (_case, arrange) => {
     current = await harness(ENABLED)
-    grantsIdentity({ email: "nueva@ueb.edu.ec", name: "Nueva Docente", ...verification })
-    const response = await loginThroughKeycloak(current.app)
-    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
-    const user = current.world.db.user.find((entry) => entry.email === "nueva@ueb.edu.ec")
-    expect(user).toMatchObject({ name: "Nueva Docente", active: true })
-    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
-    expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
-  })
-
-  it.each([
-    ["an inactive user", { email: "inactivo@ueb.edu.ec", email_verified: true }],
-  ])("sends %s back to the login page without creating a session or a user", async (_case, claims) => {
-    current = await harness(ENABLED)
-    grantsIdentity(claims)
+    grantsIdentity({ name: "Alguien", ...arrange(current.world) })
     const users = current.world.db.user.length
+    const roles = current.world.assignments.length
 
     const response = await loginThroughKeycloak(current.app)
 
@@ -291,6 +281,45 @@ describe("Keycloak login", () => {
     expect(cookieNamed(response, SESSION_COOKIE)).toBeUndefined()
     expect(current.world.db.session).toHaveLength(0)
     expect(current.world.db.user).toHaveLength(users)
+    expect(current.world.assignments).toHaveLength(roles)
+  })
+
+  it.each([["/D_Titulares"], ["/D_Contratados"], ["/D_Nivelacion"], ["d_titulares"]])("registers a new teacher of the group %s without a role", async (group) => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: "Nueva.Docente@ueb.edu.ec", name: "Nueva Docente", rol: ["/Otro", group] })
+
+    const response = await loginThroughKeycloak(current.app)
+
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    const user = current.world.db.user.find((entry) => entry.email === "nueva.docente@ueb.edu.ec")
+    expect(user).toMatchObject({ name: "Nueva Docente", active: true })
+    expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
+    expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
+  })
+
+  it("registers a new member of Administrativos with the librarian role", async () => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: "biblioteca@ueb.edu.ec", name: "Persona Biblioteca", rol: ["/Administrativos"] })
+
+    const response = await loginThroughKeycloak(current.app)
+
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    const user = current.world.db.user.find((entry) => entry.email === "biblioteca@ueb.edu.ec")
+    expect(current.world.assignments.filter((role) => role.userId === user?.id).map((role) => [role.role, role.careerId])).toEqual([["bibliotecario", null]])
+    expect(current.world.db.session[0].activeRoleAssignmentId).toBe(`role-${user?.id}`)
+  })
+
+  it("keeps the roles of an existing staff user and does not duplicate the user", async () => {
+    current = await harness(ENABLED)
+    grantsIdentity({ email: EMAIL, rol: ["/Administrativos"] })
+    const users = current.world.db.user.length
+
+    const response = await loginThroughKeycloak(current.app)
+
+    expect(response.headers.location).toBe(`${ORIGIN}/rol`)
+    expect(current.world.db.user).toHaveLength(users)
+    expect(current.world.assignments.filter((role) => role.userId === USER).map((role) => role.role)).toEqual(["docente"])
+    expect(current.world.db.session[0].activeRoleAssignmentId).toBe(ROLE)
   })
 
   it("signs in an existing user whose email is marked as unverified", async () => {
