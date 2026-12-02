@@ -40,15 +40,15 @@
                     "options": [
                       {
                         "const": "matriz",
-                        "title": "Campus Matriz Dr. Gabriel Galarza López"
+                        "title": "Matriz Dr. Gabriel Galarza López"
                       },
                       {
                         "const": "laguacoto",
-                        "title": "Campus Laguacoto"
+                        "title": "Laguacoto"
                       },
                       {
                         "const": "ceni",
-                        "title": "Campus CENI (Centro de Eventos Nacionales e Internacionales)"
+                        "title": "CENI (Centro de Eventos Nacionales e Internacionales)"
                       },
                       {
                         "const": "san_miguel",

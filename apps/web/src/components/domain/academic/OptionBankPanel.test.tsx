@@ -17,8 +17,8 @@ vi.mock("@/api/option-bank", async (importOriginal) => ({
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const TARGETS = [
-  { id: "habilidades", label: "Habilidades blandas", group: "Datos generales" },
-  { id: "metodologia", label: "Metodología", group: "Datos generales" },
+  { id: "habilidades", label: "Habilidades blandas", group: "2. Datos generales" },
+  { id: "metodologia", label: "7.1 Metodología", group: "2. Datos generales" },
   { id: "unidades/unidades.semanas.contenidos", label: "Unidades · Contenidos", group: "Planificación" },
 ]
 const BANK: OptionBank = {
@@ -74,19 +74,17 @@ describe("Banco de opciones", () => {
     vi.mocked(deleteOptionEntry).mockResolvedValue({ message: "Opciones eliminadas." })
   })
 
-  it("lista cada fila con sus dos primeras opciones, cuántas faltan y los campos donde aparecen", async () => {
+  it("lista cada fila con cuántas opciones tiene y el número y nombre de cada campo donde aparecen", async () => {
     await mount()
 
     expect(getOptionBank).toHaveBeenCalledWith(null)
     expect([...document.querySelectorAll('[data-slot="table-header"] th')].map((cell) => cell.textContent)).toEqual(["Opciones", "Dónde aparece", "Acciones"])
     expect(rows()).toHaveLength(2)
     const first = rows()[0]!
-    expect([...first.querySelectorAll("td:first-child li")].map((item) => item.textContent)).toEqual(["Trabajo en equipo", "Liderazgo"])
-    expect(first.querySelector("td")?.textContent).toContain("y 2 más")
-    expect(rows()[1]!.querySelector("td")?.textContent).toBe("Aprendizaje basado en problemas")
-    expect([...first.querySelectorAll('[data-slot="badge"]')].map((chip) => chip.textContent)).toEqual(["Habilidades blandas", "Unidades · Contenidos"])
-    expect(first.textContent).toContain("Datos generales")
-    expect(first.textContent).toContain("Planificación")
+    expect(first.querySelector("td")?.textContent).toBe("4 opciones")
+    expect(rows()[1]!.querySelector("td")?.textContent).toBe("1 opción")
+    expect([...first.querySelectorAll("td:nth-child(2) li")].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Unidades · Contenidos"])
+    expect(first.textContent).not.toContain("Datos generales")
   })
 
   it("sin opciones invita a agregar las primeras", async () => {
@@ -108,14 +106,14 @@ describe("Banco de opciones", () => {
     expect(document.activeElement).toBe(optionBox(2))
     await press(button("Agregar otra opción", dialog()))
     expect(optionValues()).toEqual(["  Una  ", "Otra", ""])
-    await press(box("Metodología"))
+    await press(box("7.1 Metodología"))
     await press(box("Unidades · Contenidos"))
     await press(button("Guardar", dialog()))
 
     expect(createOptionEntry).toHaveBeenCalledWith({ options: ["Una", "Otra"], targets: ["metodologia", "unidades/unidades.semanas.contenidos"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones agregadas.")
     expect(screen.queryByRole("dialog")).toBeNull()
-    expect(rows().map((row) => row.querySelector("td")?.textContent)).toContain("UnaOtra")
+    expect(rows().map((row) => row.querySelector("td")?.textContent)).toEqual(["4 opciones", "1 opción", "2 opciones"])
   })
 
   it("muestra el contador de una opción solo cuando es larga", async () => {
@@ -154,9 +152,9 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
 
-    const group = within(dialog()).getByRole("group", { name: "Datos generales" })
+    const group = within(dialog()).getByRole("group", { name: "2. Datos generales" })
     await press(within(group).getByRole("button", { name: "Marcar todo el grupo" }))
-    expect([box("Habilidades blandas"), box("Metodología"), box("Unidades · Contenidos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
+    expect([box("Habilidades blandas"), box("7.1 Metodología"), box("Unidades · Contenidos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
     await press(within(group).getByRole("button", { name: "Quitar todo el grupo" }))
     expect(box("Habilidades blandas").getAttribute("aria-checked")).toBe("false")
   })
@@ -178,7 +176,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await fill(["Una"])
-    await press(box("Metodología"))
+    await press(box("7.1 Metodología"))
     await press(button("Guardar", dialog()))
 
     expect(within(dialog()).getByRole("group", { name: /¿Dónde aparece\?/ }).textContent).toContain("Uno de los campos marcados ya no está en la plantilla")
@@ -190,7 +188,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await fill(["Una"])
-    await press(box("Metodología"))
+    await press(box("7.1 Metodología"))
     await press(button("Guardar", dialog()))
 
     expect(within(dialog()).getByRole("group", { name: "Opciones" }).textContent).toContain("Escriba hasta 50 opciones")
@@ -201,7 +199,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await fill(["Una"])
-    await press(box("Metodología"))
+    await press(box("7.1 Metodología"))
     await press(button("Guardar", dialog()))
 
     expect(dialog().textContent).toContain("El proyecto de carrera no se puede editar con el proceso de sílabos finalizado")
@@ -223,7 +221,7 @@ describe("Banco de opciones", () => {
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o1", { options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
-    expect(rows()[0]!.querySelector("td")?.textContent).toBe("Trabajo colaborativoLiderazgo")
+    expect(rows()[0]!.querySelector("td")?.textContent).toBe("2 opciones")
   })
 
   it("elimina las opciones después de confirmar, diciendo cuántas son", async () => {
@@ -255,7 +253,7 @@ describe("Banco de opciones", () => {
 
     await openAdd()
     await fill(["Una"])
-    await press(box("Metodología"))
+    await press(box("7.1 Metodología"))
     await press(button("Guardar", dialog()))
     expect(createOptionEntry).toHaveBeenCalledWith({ options: ["Una"], targets: ["metodologia"] }, "carrera-9")
 

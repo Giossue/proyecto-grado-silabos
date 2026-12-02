@@ -98,7 +98,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/coordinacion/proyecto-carrera': [
     step(TABS, 'Opciones y documentos', 'Textos para pegar y archivos para sus docentes', 'bottom'),
     step(ACTIONS, 'Agregar', 'En el banco, agregue opciones. En documentos, suba un archivo', 'left'),
-    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice qué opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
+    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice cuántas opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
     step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo', 'top'),
   ],
   '/coordinacion/historial': [
@@ -174,7 +174,7 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes', 'proyecto-ca
 }
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Agregar opciones', 'Escriba las opciones, una en cada recuadro, y marque en qué campos las verá el docente', 'left'),
-  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice qué opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
+  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice cuántas opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
 /** Pantallas que tienen todos los roles. */

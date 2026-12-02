@@ -1782,9 +1782,9 @@
                                     "respuesta": "una",
                                     "id": "campus",
                                     "opciones": {
-                                        "matriz": "Campus Matriz Dr. Gabriel Galarza López",
-                                        "laguacoto": "Campus Laguacoto",
-                                        "ceni": "Campus CENI (Centro de Eventos Nacionales e Internacionales)",
+                                        "matriz": "Matriz Dr. Gabriel Galarza López",
+                                        "laguacoto": "Laguacoto",
+                                        "ceni": "CENI (Centro de Eventos Nacionales e Internacionales)",
                                         "san_miguel": "Extensión San Miguel",
                                         "chimbo": "Sede Chimbo"
                                     },
