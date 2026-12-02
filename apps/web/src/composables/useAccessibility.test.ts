@@ -22,13 +22,17 @@ describe("accesibilidad", () => {
   it("ignora valores guardados que no son válidos", () => {
     localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: "grande", theme: "rosa", readingMode: "sí", textSize: "999" }))
     initializeAccessibility()
-    expect(accessibilitySettings.value).toEqual({ fontScale: 1, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
 
     localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: 9 }))
     initializeAccessibility()
     expect(accessibilitySettings.value.fontScale).toBe(1.5)
 
     localStorage.setItem("silabos:accesibilidad", "{roto")
+    initializeAccessibility()
+    expect(accessibilitySettings.value.fontScale).toBe(1.15)
+
+    localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: 1 }))
     initializeAccessibility()
     expect(accessibilitySettings.value.fontScale).toBe(1)
   })
@@ -150,7 +154,7 @@ describe("varias pestañas", () => {
     expect(document.documentElement.dataset.a11yTheme).toBe("high-contrast")
 
     fromOtherTab(null)
-    expect(accessibilitySettings.value).toMatchObject({ theme: "default", fontScale: 1, textSpacing: false })
+    expect(accessibilitySettings.value).toMatchObject({ theme: "default", fontScale: 1.15, textSpacing: false })
     expect(document.documentElement.dataset.a11yTheme).toBeUndefined()
     expect(localStorage.getItem("silabos:accesibilidad")).toBeNull()
   })

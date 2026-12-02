@@ -84,7 +84,8 @@
               ]
             }
           ]
-        }
+        },
+        "help": "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
       },
       {
         "key": "formacion_docente",

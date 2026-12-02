@@ -458,6 +458,7 @@
     --destructive-soft-foreground: oklch(0.452 0.127 20.7);
     --success-soft: oklch(0.958 0.03 129.7);
     --success-soft-foreground: oklch(0.38 0.1 129.7);
+    --hours-complete: oklch(0.52 0.16 145);
     --warning-soft: oklch(0.955 0.029 80.5);
     --warning-soft-foreground: oklch(0.536 0.07 55);
     --info: oklch(0.512 0.079 252.5);
@@ -570,6 +571,7 @@
     --destructive-soft-foreground: oklch(0.88 0.06 25.1);
     --success-soft: oklch(0.4 0.07 129.7);
     --success-soft-foreground: oklch(0.88 0.08 129.7);
+    --hours-complete: oklch(0.8 0.18 145);
     --warning-soft: oklch(0.41 0.07 80.5);
     --warning-soft-foreground: oklch(0.9 0.08 80.5);
     --info-soft: oklch(0.4 0.06 252.5);
@@ -1719,7 +1721,7 @@ tbody tr:hover > [data-sticky-end] {
 }
 
 html {
-    font-size: calc(100% * var(--font-scale, 1));
+    font-size: calc(100% * var(--font-scale, 1.15));
 }
 
 html[data-motion='none'] *,

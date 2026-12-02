@@ -214,6 +214,15 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(payload.sections).toEqual(JSON.parse(JSON.stringify(phpShape(expected))))
   })
 
+  it("carries the template's help of a field to the teacher's form and nothing on the fields without help", async () => {
+    const fields = templateWorld.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
+    const [helped, plain] = [fields[0]!, fields[1]!]
+    templateWorld.template!.definition!.field_help = { [helped.key]: "Si la asignatura no tiene correquisitos, escriba «Ninguno»." }
+    const shown = ((await show()).json!.syllabus.sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
+    expect(shown.find((field) => field.key === helped.key)!.help).toBe("Si la asignatura no tiene correquisitos, escriba «Ninguno».")
+    expect(shown.find((field) => field.key === plain.key)).not.toHaveProperty("help")
+  })
+
   it("brings the option bank of the syllabus' career, not of another one", async () => {
     const own = [
       { id: "0a000000-0000-4000-8000-000000000001", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "unidades/unidades.semanas.contenidos"] },

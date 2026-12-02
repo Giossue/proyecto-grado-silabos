@@ -141,7 +141,7 @@ describe("FieldResponseEditor", () => {
     expect(headRows(first)).toEqual(groupedHeader("Semanas"))
     expect(precedes(get(container, "#campo-0-units-0-nombre"), get(container, "#campo-0-units-0-resultado"))).toBe(true)
     expect(precedes(get(container, "#campo-0-units-0-resultado"), first.querySelector("table")!)).toBe(true)
-    expect(get(container, '[aria-label="Unidad 2"]').textContent).toContain("Falta: nombre de la unidad, resultados de aprendizaje, semanas")
+    expect(get(container, '[aria-label="Unidad 2"]').textContent).not.toContain("Falta")
   })
 
   it("cada semana muestra su número en la columna «Semanas» de la plantilla, seguido entre unidades", async () => {
@@ -214,14 +214,29 @@ describe("FieldResponseEditor", () => {
     expect(container.querySelector('[data-slot="table-footer"]')).toBeNull()
   })
 
+  it("las celdas de texto corto crecen con su contenido como las de la tabla 6, sin saltos de línea", () => {
+    const books = [{ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "", codigo: "" }]
+    const { container, emitted } = mountWith({ id: "campo", label: "Campo", template: block("bibliografia"), value: block("bibliografia", { libros: books }) })
+
+    const title = get(container, "#campo-0-libros-0-titulo")
+    expect(title.tagName).toBe("TEXTAREA")
+    expect(title.className).toContain("field-sizing-content")
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+    title.dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(true)
+    fireEvent.change(title, { target: { value: "Wheater histología\nfuncional" } })
+    const attrs = emitted().content![0]!.attrs as unknown as { value: { libros: Array<Record<string, string>> } }
+    expect(attrs.value.libros[0]!.titulo).toBe("Wheater histología funcional")
+  })
+
   it("muestra cuántas horas de la asignatura lleva y cuántas faltan o sobran entre todas las unidades", () => {
     subjectHours("32", "16", "48")
     const { container, update } = mountEditor(block("unidades"), block("unidades", { units: withHours([[0, 0, "acd_h", "10"], [1, 0, "acd_h", "2,5"], [0, 1, "ape_h", "16"], [2, 0, "aa_h", "52"]]) }))
 
     expect(container.querySelector("[data-hours-budget]")!.textContent).toContain("Horas de la asignatura")
     expect(hourLines(container)).toEqual(["ACD 12.5 de 32 · faltan 19.5", "APE 16 de 16 · completo", "AA 52 de 48 · sobran 4"])
-    const lines = [...container.querySelectorAll("[data-hours-budget] li")]
-    expect(lines.map((line) => line.classList.contains("text-success-soft-foreground"))).toEqual([false, true, false])
+    const lines = [...container.querySelectorAll<HTMLElement>("[data-hours-budget] li")]
+    expect(lines.map((line) => line.style.color === "var(--hours-complete)")).toEqual([false, true, false])
     expect(container.querySelector("[data-hours-budget]")!.textContent).not.toMatch(/Nombres|Resultados|Semanas/)
 
     update({ value: block("unidades", { units: withHours([[0, 0, "acd_h", "31"], [0, 1, "ape_h", "17"], [2, 0, "aa_h", "0.1"], [2, 1, "aa_h", "0.2"]]) }) })
@@ -276,14 +291,13 @@ describe("FieldResponseEditor", () => {
     expect((emitted().content![0]!.attrs!.value as { units: unknown[] }).units).toHaveLength(5)
   })
 
-  it("dice qué falta en cada unidad, sin badges", () => {
+  it("el encabezado de cada unidad solo dice su número, sin el nombre ni lo que falta", () => {
     const filled = units().map((unit, index) => (index === 0 ? { ...unit, nombre: "Matrices", resultado: "Resuelve sistemas" } : index === 3 ? { ...unit, semanas: [] } : unit))
     const { container } = mountEditor(block("unidades"), block("unidades", { units: filled }))
 
-    const items = [...container.querySelectorAll('[aria-label^="Unidad "]')]
-    expect(items[0]!.textContent).not.toContain("Falta")
-    expect(items[1]!.textContent).toContain("Falta: nombre de la unidad, resultados de aprendizaje")
-    expect(items[3]!.textContent).toContain("Falta: nombre de la unidad, resultados de aprendizaje, semanas")
+    const triggers = [...container.querySelectorAll('[aria-label^="Unidad "] [data-slot="accordion-trigger"]')]
+    expect(triggers.map((trigger) => trigger.textContent)).toEqual(["Unidad 1", "Unidad 2", "Unidad 3", "Unidad 4"])
+    expect(container.textContent).not.toContain("Falta")
     expect(container.textContent).not.toContain("Pendiente")
     expect(container.querySelector("[data-block-summary]")).toBeNull()
   })

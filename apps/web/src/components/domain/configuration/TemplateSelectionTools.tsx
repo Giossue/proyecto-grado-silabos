@@ -9,7 +9,7 @@ import { TemplateRibbonDivider, TemplateRibbonGroup } from "@/components/domain/
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
-import { TemplateFillerToggle, TemplateFieldNameInput } from "@/components/domain/configuration/TemplateFieldControls"
+import { TemplateFillerToggle, TemplateFieldHelpInput, TemplateFieldNameInput } from "@/components/domain/configuration/TemplateFieldControls"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { FieldFiller } from "@/types/configuration"
 
@@ -28,6 +28,7 @@ type TemplateSelectionToolsProps = {
   aiRead?: ReactNode
   onFiller: (value: FieldFiller) => void
   onName: (label: string) => void
+  onHelp: (help: string) => void
   onLabelInDocument: (shown: boolean) => void
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
@@ -83,7 +84,7 @@ function LabelInDocumentSwitch({ field, disabled, onChange }: { field: TemplateF
   )
 }
 
-export function TemplateSelectionTools({ selection, locked, busy, targets, children, aiRead, onFiller, onName, onLabelInDocument, onMove, onRemove, onOrientation, onDuplicate, onMoveTo }: TemplateSelectionToolsProps) {
+export function TemplateSelectionTools({ selection, locked, busy, targets, children, aiRead, onFiller, onName, onHelp, onLabelInDocument, onMove, onRemove, onOrientation, onDuplicate, onMoveTo }: TemplateSelectionToolsProps) {
   if (selection?.kind === "field") {
     const fieldName = nameOf(selection.field)
     return (
@@ -91,6 +92,10 @@ export function TemplateSelectionTools({ selection, locked, busy, targets, child
         <TemplateRibbonGroup label="Nombre">
           <TemplateFieldNameInput field={selection.field} disabled={locked} className="w-44" onName={onName} />
           <LabelInDocumentSwitch field={selection.field} disabled={locked} onChange={onLabelInDocument} />
+        </TemplateRibbonGroup>
+        <TemplateRibbonDivider />
+        <TemplateRibbonGroup label="Ayuda">
+          <TemplateFieldHelpInput field={selection.field} disabled={locked} className="w-56" onHelp={onHelp} />
         </TemplateRibbonGroup>
         <TemplateRibbonDivider />
         <TemplateRibbonGroup label="¿Quién lo llena?">

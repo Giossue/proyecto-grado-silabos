@@ -380,6 +380,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
       content: field.content,
       ...(field.show_if ? { show_if: field.show_if } : {}),
       ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
+      ...(field.help?.trim() ? { help: field.help.trim() } : {}),
     })),
   }))
   const newFields = unsavedKeys(draft)
@@ -457,6 +458,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     const fieldIds = new Map(draft.flatMap((section) => section.fields.map((field) => [field.key, field.id] as const)))
     const teacherKeys = new Set(draft.flatMap((section) => section.fields).filter((field) => field.teacher_only).map((field) => field.key))
     const unlabeled = new Set(draft.flatMap((section) => section.fields).filter((field) => field.label_in_document === false).map((field) => field.key))
+    const helps = new Map(draft.flatMap((section) => section.fields).filter((field) => field.help).map((field) => [field.key, field.help!] as const))
     updateDraft(() => proposal.sections.map((section) => ({
       id: sectionIds.get(section.key) ?? temporaryId(),
       key: section.key,
@@ -471,6 +473,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
         content: field.content,
         ...(field.show_if ? { show_if: field.show_if } : {}),
         ...(unlabeled.has(field.key) ? { label_in_document: false as const } : {}),
+        ...(helps.has(field.key) ? { help: helps.get(field.key) } : {}),
       })),
     })))
     setAssistantMarks({
@@ -704,6 +707,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
         content: field.content,
         ...(field.show_if ? { show_if: field.show_if } : {}),
         ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
+        ...(field.help ? { help: field.help } : {}),
       })),
     }))
     const kept = new Set(applied.fields.map((field) => ids.get(field.key)).filter(Boolean))
@@ -796,6 +800,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     else patchSelectedField({ quien_llena: "carrera", teacher_only: true })
   }
   const setSelectedName = (label: string): void => patchSelectedField({ label })
+  const setSelectedHelp = (help: string): void => patchSelectedField({ help: help === "" ? undefined : help })
   const setSelectedLabelInDocument = (shown: boolean): void => {
     record()
     patchSelectedField({ label_in_document: shown ? undefined : false })
@@ -1134,6 +1139,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                   onMoveTo={moveSelectedTo}
                   onFiller={setSelectedFiller}
                   onName={setSelectedName}
+                  onHelp={setSelectedHelp}
                   onLabelInDocument={setSelectedLabelInDocument}
                   onMove={moveSelected}
                   onRemove={removeSelected}

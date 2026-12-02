@@ -541,7 +541,7 @@ describe("the whole template JSON in Spanish", () => {
         key: section.key,
         title: section.title,
         orientation: section.orientation,
-        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(hidden.includes(item.key) ? { label_in_document: false } : {}) })),
+        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(hidden.includes(item.key) ? { label_in_document: false } : {}), ...(item.help === undefined ? {} : { help: item.help }) })),
       })),
     })
     expect(new DraftRequest(prepareDraft(toRuntime(visual(["descripcion", "objetivo_general"])) as PhpRecord), definition).definition()).toEqual(definition)
@@ -551,6 +551,50 @@ describe("the whole template JSON in Spanish", () => {
     const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), definition).errors()
     const index = (payload.secciones as PhpRecord[]).findIndex((section) => (section.campos as PhpRecord[]).some((item) => item.clave === "descripcion"))
     expect(errors[`secciones.${index}.campos.0.etiqueta_en_documento`]).toEqual(["«Mostrar el nombre en el documento» debe ser verdadero o falso."])
+  })
+
+  it("writes «ayuda» only on the fields that have one, reads it back, drops it when empty and rejects more than 200 characters", async () => {
+    const official = officialDefinition()
+    const fieldsOf = (payload: PhpRecord) => (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
+    const definition = { ...official, field_help: { ...(official.field_help as Record<string, string>), objetivo_general: "Escriba un solo objetivo." } } as TemplateDefinition
+
+    const payload = exported(definition)
+    const byKey = (key: string) => fieldsOf(payload).find((item) => item.clave === key) as PhpRecord
+    expect(Object.keys(byKey("objetivo_general"))).toEqual(["clave", "etiqueta", "quien_llena", "contenido", "ayuda"])
+    expect(byKey("objetivo_general").ayuda).toBe("Escriba un solo objetivo.")
+    expect(byKey("bibliografia")).not.toHaveProperty("ayuda")
+    expect(imported(payload, definition)).toEqual(definition)
+
+    byKey("objetivo_general").ayuda = "   "
+    expect(imported(payload, definition).field_help).toEqual(official.field_help)
+
+    const visual = (help: Record<string, string>) => ({
+      version: 1,
+      sections: officialSections().map((section) => ({
+        key: section.key,
+        title: section.title,
+        orientation: section.orientation,
+        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(item.label_in_document === false ? { label_in_document: false } : {}), ...(item.key in help ? { help: help[item.key] } : {}) })),
+      })),
+    })
+    expect(new DraftRequest(prepareDraft(toRuntime(visual(definition.field_help as Record<string, string>)) as PhpRecord), definition).definition()).toEqual(definition)
+    expect(new DraftRequest(prepareDraft(toRuntime(visual({})) as PhpRecord), definition).definition()).not.toHaveProperty("field_help")
+
+    byKey("objetivo_general").ayuda = "a".repeat(201)
+    const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), definition).errors()
+    const index = (payload.secciones as PhpRecord[]).findIndex((section) => (section.campos as PhpRecord[]).some((item) => item.clave === "objetivo_general"))
+    const position = ((payload.secciones as PhpRecord[])[index]!.campos as PhpRecord[]).findIndex((item) => item.clave === "objetivo_general")
+    expect(errors[`secciones.${index}.campos.${position}.ayuda`]).toEqual(["El campo ayuda no debe tener más de 200 caracteres."])
+  })
+
+  it("exports a field without «ayuda» exactly as before and keeps the definition without help when no field has one", () => {
+    const official = officialDefinition()
+    const { field_help: _help, ...bare } = official
+    const payload = exported(bare as TemplateDefinition)
+    const fields = (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
+    expect(fields.some((item) => "ayuda" in item)).toBe(false)
+    expect(Object.keys(fields.find((item) => item.clave === "correquisitos_asignatura")!)).toEqual(["clave", "etiqueta", "quien_llena", "contenido"])
+    expect(imported(payload, bare as TemplateDefinition)).toEqual(bare)
   })
 
   it("imports its own export back to the identical definition, with and without an admin-designed table", () => {

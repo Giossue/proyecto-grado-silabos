@@ -590,11 +590,13 @@
                 "mostrar_si": { "$ref": "#/$defs/showIf" },
                 "max_caracteres": { "$ref": "#/$defs/maxCharacters" },
                 "etiqueta_en_documento": { "type": "boolean", "description": "false: el documento no imprime el nombre del campo; el formulario lo sigue mostrando. Por omisión, true." },
+                "ayuda": { "type": "string", "maxLength": 200, "description": "Texto corto que el formulario del docente muestra bajo el nombre del campo. El documento no lo imprime." },
                 "key": { "$ref": "#/$defs/key", "description": "Nombre anterior de «clave»." },
                 "label": { "type": ["string", "null"], "maxLength": 180, "description": "Nombre anterior de «etiqueta»." },
                 "content": { "$ref": "#/$defs/html", "description": "Nombre anterior de «contenido»." },
                 "show_if": { "$ref": "#/$defs/showIf", "description": "Nombre anterior de «mostrar_si»." },
-                "max_length": { "$ref": "#/$defs/maxCharacters", "description": "Nombre anterior de «max_caracteres»." }
+                "max_length": { "$ref": "#/$defs/maxCharacters", "description": "Nombre anterior de «max_caracteres»." },
+                "help": { "type": "string", "maxLength": 200, "description": "Nombre anterior de «ayuda»." }
             }
         },
         "section": {

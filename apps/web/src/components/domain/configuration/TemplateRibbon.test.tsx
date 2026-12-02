@@ -83,7 +83,7 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     await selectField("f1")
     expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Datos y contenidos", "Campo", "Código"])
     expect(tab("Campo")!.getAttribute("aria-selected")).toBe("true")
-    expect(groups(activePanel())).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
+    expect(groups(activePanel())).toEqual(["Nombre", "Ayuda", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
     expect(activePanel().querySelector<HTMLInputElement>("[data-field-name-input]")!.value).toBe("Primero")
     expect([...activePanel().querySelectorAll("[data-field-filler] [data-filler]")].map((item) => item.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
     expect(activePanel().querySelector('[data-filler="docente"]')!.getAttribute("data-state")).toBe("on")
@@ -109,7 +109,7 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
   it("un campo No editable sin respuestas antes no muestra reglas, y sin tablas repetibles no hay grupo de tablas", async () => {
     await mountBuilder({ template, presets })
     await selectField("f2")
-    expect(groups(activePanel())).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
+    expect(groups(activePanel())).toEqual(["Nombre", "Ayuda", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
     expect(activePanel().querySelector('[data-filler="institucional"]')!.getAttribute("data-state")).toBe("on")
     expect(activePanel().querySelector("[data-field-limit-tool]")).toBeNull()
     expect(activePanel().querySelector("[data-field-condition-tool]")).toBeNull()

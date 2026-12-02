@@ -390,6 +390,26 @@ describe("TemplateVisualBuilder", () => {
     expect(payload().sections[0]!.fields[0]).not.toHaveProperty("label_in_document")
   })
 
+  it("la casilla «Ayuda» de la pestaña Campo guarda el texto que el docente ve bajo el nombre del campo", async () => {
+    const helped: Template = { ...template, sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [{ ...field("f1", "Primero"), help: "Escriba «Ninguno» si no aplica." }, field("f2", "Segundo")] }, template.sections[1]!] }
+    const { payload } = await mountBuilder({ template: helped })
+    expect(payload().sections[0]!.fields.map((item) => item.help)).toEqual(["Escriba «Ninguno» si no aplica.", undefined])
+    expect(body().querySelector("[data-unsaved]")).toBeNull()
+
+    const input = (): HTMLInputElement => body().querySelector<HTMLInputElement>('[role="tabpanel"][data-state="active"] input[aria-label="Ayuda del campo"]')!
+    await selectField("f1")
+    expect(input().value).toBe("Escriba «Ninguno» si no aplica.")
+    expect(input().maxLength).toBe(200)
+    await selectField("f2")
+    expect(input().value).toBe("")
+    fireEvent.change(input(), { target: { value: "Una línea por objetivo." } })
+    await settle()
+    expect(payload().sections[0]!.fields[1]!.help).toBe("Una línea por objetivo.")
+    fireEvent.change(input(), { target: { value: "   " } })
+    await settle()
+    expect(payload().sections[0]!.fields[1]).not.toHaveProperty("help")
+  })
+
   it("en la vista muestra el título y los logos sin controles de edición", async () => {
     await mountBuilder({ template, logos: { institution: "/institution.png", faculty: "/faculty.png", institution_size: { width: 120, height: 40 }, faculty_size: { width: 120, height: 40 } } }, { edit: false })
     expect(body().querySelector("h2")?.textContent).toBe("SÍLABO")

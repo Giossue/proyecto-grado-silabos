@@ -29,7 +29,7 @@ describe("preferencias antes de pintar", () => {
 
   it.each([null, "{roto", JSON.stringify({ fontScale: "x", theme: "rosa" })])("no aplica nada si lo guardado no sirve (%s)", (stored) => {
     run(stored)
-    expect(root.style.getPropertyValue("--font-scale")).toBe("1")
+    expect(root.style.getPropertyValue("--font-scale")).toBe("1.15")
     expect({ ...root.dataset }).toEqual({ motion: "normal" })
   })
 })

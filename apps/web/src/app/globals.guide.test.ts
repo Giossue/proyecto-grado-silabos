@@ -25,7 +25,7 @@ describe("tipografía y formas de la guía de la UEB", () => {
   })
 
   it("el tamaño del texto escala la raíz y el texto espaciado deja el documento como está", () => {
-    expect(css).toMatch(/html\s*\{\s*font-size: calc\(100% \* var\(--font-scale, 1\)\);/)
+    expect(css).toMatch(/html\s*\{\s*font-size: calc\(100% \* var\(--font-scale, 1\.15\)\);/)
     expect(css).toContain("body :where(*:not(.template-sheet, .template-sheet *))")
     expect(css).toMatch(/\.template-sheet\s*\{\s*letter-spacing: normal;\s*word-spacing: normal;/)
   })

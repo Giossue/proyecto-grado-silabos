@@ -137,19 +137,29 @@ export function SyllabusTeacherForm({
                 const fieldErrors = errors(field.id)
                 const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
                 const titled = field.label.trim() !== ""
+                const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
                 return (
                   <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-                    {titled ? (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
-                          {isTeacherField(field) ? (
-                            <span className="text-destructive-text" aria-hidden="true">
-                              *
-                            </span>
-                          ) : null}
-                        </h3>
-                        {statusNode}
+                    {titled || helpId ? (
+                      <div className="flex flex-col gap-1">
+                        {titled ? (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <h3 className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
+                              {isTeacherField(field) ? (
+                                <span className="text-destructive-text" aria-hidden="true">
+                                  *
+                                </span>
+                              ) : null}
+                            </h3>
+                            {statusNode}
+                          </div>
+                        ) : null}
+                        {helpId ? (
+                          <p id={helpId} data-field-help="" className="text-sm text-muted-foreground">
+                            {field.help}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
                     <div className="flex flex-col gap-3">
@@ -168,6 +178,7 @@ export function SyllabusTeacherForm({
                               label={fieldTitle(field, section)}
                               value={field.value}
                               id={`input-${field.id}`}
+                              describedBy={helpId}
                               disabled={disabled}
                               answers={conditions.answers}
                               aside={titled ? undefined : statusNode}

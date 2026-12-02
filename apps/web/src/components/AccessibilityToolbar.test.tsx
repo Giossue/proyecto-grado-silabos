@@ -39,7 +39,7 @@ describe("panel de accesibilidad", () => {
   it("muestra las secciones, las opciones y los atajos de la plantilla en orden", async () => {
     await openPanel()
     const menu = screen.getByRole("menu", { name: "Preferencias de accesibilidad" })
-    expect(menu).toHaveTextContent("Tamaño del texto100%")
+    expect(menu).toHaveTextContent("Tamaño del texto115%")
     expect(menu).toHaveTextContent("Colores")
     const rows = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
     expect(rows.map((element) => element.querySelector("[data-label]")?.textContent)).toEqual([
@@ -53,16 +53,17 @@ describe("panel de accesibilidad", () => {
     expect([...menu.querySelectorAll("kbd")].map((key) => key.textContent).join(" ")).toBe("Alt ↓ Alt ↑ Alt C Alt M Alt E Alt X Alt L Alt R")
   })
 
-  it("cambia el tamaño del texto de 80 % a 150 % de diez en diez, lo guarda y no cierra el panel", async () => {
+  it("empieza en 115 % y cambia el tamaño del texto de 80 % a 150 % de cinco en cinco, lo guarda y no cierra el panel", async () => {
     const user = await openPanel()
+    expect(screen.getByRole("menu")).toHaveTextContent("115%")
     await user.click(row("Aumentar texto"))
-    expect(screen.getByRole("menu")).toHaveTextContent("110%")
-    expect(root().style.getPropertyValue("--font-scale")).toBe("1.1")
-    expect(stored()).toMatchObject({ fontScale: 1.1 })
-    for (let step = 0; step < 4; step++) await user.click(row("Aumentar texto"))
+    expect(screen.getByRole("menu")).toHaveTextContent("120%")
+    expect(root().style.getPropertyValue("--font-scale")).toBe("1.2")
+    expect(stored()).toMatchObject({ fontScale: 1.2 })
+    for (let step = 0; step < 6; step++) await user.click(row("Aumentar texto"))
     expect(stored()).toMatchObject({ fontScale: 1.5 })
     expect(row("Aumentar texto")).toHaveAttribute("aria-disabled", "true")
-    for (let step = 0; step < 7; step++) await user.click(row("Reducir texto"))
+    for (let step = 0; step < 14; step++) await user.click(row("Reducir texto"))
     expect(stored()).toMatchObject({ fontScale: 0.8 })
     expect(row("Reducir texto")).toHaveAttribute("aria-disabled", "true")
   })
@@ -130,7 +131,7 @@ describe("panel de accesibilidad", () => {
     accessibilitySettings.update({ fontScale: 1.3, theme: "tritanopia", readingMode: true, textSpacing: true, reduceEffects: true })
     const user = await openPanel()
     await user.click(row("Restablecer"))
-    expect(accessibilitySettings.value).toEqual({ fontScale: 1, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
     expect(localStorage.getItem(KEY)).toBeNull()
     expect(root()).not.toHaveAttribute("data-a11y-theme")
     expect(screen.queryByRole("menu")).toBeNull()
@@ -141,7 +142,7 @@ describe("panel de accesibilidad", () => {
     shortcut("ArrowUp")
     shortcut("ArrowUp")
     shortcut("ArrowDown")
-    expect(accessibilitySettings.value.fontScale).toBe(1.1)
+    expect(accessibilitySettings.value.fontScale).toBe(1.2)
     const themes = ["deuteranopia", "protanopia", "tritanopia", "high-contrast", "default"]
     for (const theme of themes) {
       shortcut("KeyC")
@@ -152,7 +153,7 @@ describe("panel de accesibilidad", () => {
     shortcut("KeyX")
     expect(accessibilitySettings.value).toMatchObject({ readingMode: true, textSpacing: true, reduceEffects: true })
     shortcut("KeyR")
-    expect(accessibilitySettings.value).toMatchObject({ fontScale: 1, readingMode: false, textSpacing: false, reduceEffects: false })
+    expect(accessibilitySettings.value).toMatchObject({ fontScale: 1.15, readingMode: false, textSpacing: false, reduceEffects: false })
   })
 
   it("abre y cierra el panel con Alt+J", async () => {

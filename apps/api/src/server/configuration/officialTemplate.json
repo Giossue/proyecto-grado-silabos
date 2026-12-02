@@ -1803,7 +1803,8 @@
                             "tipo": "parrafo",
                             "texto": "Ninguno"
                         }
-                    ]
+                    ],
+                    "ayuda": "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
                 },
                 {
                     "clave": "formacion_docente",

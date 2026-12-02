@@ -201,6 +201,7 @@ export function tableDesignSchema(input: unknown) {
     })
 }
 
+export const FIELD_HELP_MAX = 200
 export const FIELD_LIMIT_MIN = 1
 export const FIELD_LIMIT_MAX = 50000
 export const FIELD_LIMIT_INVALID = "El límite de caracteres debe ser un número entero entre 1 y 50 000."
@@ -265,6 +266,7 @@ export function templateDraftSchema(options: DraftOptions) {
       await checkItems(context, nestedItems(fields, "label"), "nombre del campo", [is.string(), is.max(TITLE_MAX)], { nullable: true })
       await checkItems(context, nestedItems(fields, "quien_llena"), "quién lo llena", [is.oneOf(RESPONSIBLES)], { required: true })
       await checkItems(context, nestedItems(fields, "show_if"), "mostrar solo si", [is.array()], { sometimes: true, nullable: true })
+      await checkItems(context, nestedItems(fields, "help"), "ayuda", [is.string(), is.max(FIELD_HELP_MAX)], { sometimes: true, nullable: true })
       await checkItems(context, nestedItems(fields, "content"), "contenido", [is.refined(options.contentFailures)], { required: true })
     })
 }

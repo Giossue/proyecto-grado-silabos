@@ -18,6 +18,7 @@ export type DocumentField = {
     required?: boolean;
     show_if?: ResponseCondition | null;
     label_in_document?: false;
+    help?: string | null;
 };
 export type FieldFiller = FieldResponsible | 'docente';
 /** Coordinación ya no llena campos: arma el banco de opciones de la carrera. Un campo que no es texto fijo lo llena el docente. */

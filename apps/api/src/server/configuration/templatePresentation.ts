@@ -150,6 +150,21 @@ export function withHiddenLabels(definition: TemplateDefinition, keys: string[])
   return keys.length === 0 ? rest : ({ ...rest, hidden_labels: [...new Set(keys)].sort() } as TemplateDefinition)
 }
 
+export function fieldHelp(definition: TemplateDefinition): Record<string, string> {
+  return Object.fromEntries(Object.entries(record(definition.field_help)).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== ""))
+}
+
+export function helpOf(definition: TemplateDefinition, key: string): PhpRecord {
+  const help = fieldHelp(definition)[key]
+  return help === undefined ? {} : { help }
+}
+
+export function withFieldHelp(definition: TemplateDefinition, help: Record<string, string>): TemplateDefinition {
+  const rest = Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_help")) as TemplateDefinition
+  const keys = Object.keys(help).sort()
+  return keys.length === 0 ? rest : ({ ...rest, field_help: Object.fromEntries(keys.map((key) => [key, help[key]])) } as TemplateDefinition)
+}
+
 function conditionOf(definition: TemplateDefinition, field: TemplateField): PhpRecord {
   const conditions = fieldConditions(definition)
   return field.key in conditions ? { show_if: conditions[field.key] } : {}
@@ -171,6 +186,7 @@ export function presentSections(template: SyllabusTemplate, definition: Template
         ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
         ...conditionOf(definition, field),
         ...labelInDocument(definition, field.key),
+        ...helpOf(definition, field.key),
       })),
     ),
   }))
@@ -217,6 +233,7 @@ export function syllabusSectionPayload(
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),
           ...labelInDocument(definition, field.key),
+          ...helpOf(definition, field.key),
         }
       }),
     ),
