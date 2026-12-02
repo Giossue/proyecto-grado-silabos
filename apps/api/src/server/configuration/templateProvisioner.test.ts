@@ -125,7 +125,7 @@ describe("official template", () => {
     const sections = officialSections()
     expect(sections.map((section) => section.key)).toEqual(officialJson.secciones.map((section) => section.clave))
     expect(sections.every((section) => section.fields.every((field) => typeof field.content === "object" && !Array.isArray(field.content)))).toBe(true)
-    expect(Object.keys(officialDefinition())).toEqual(["response_policy", "document", "variables", "blocks", "required_sections", "library_sections", "presets", "teacher_fields", "hidden_labels"])
+    expect(Object.keys(officialDefinition())).toEqual(["response_policy", "document", "variables", "blocks", "required_sections", "library_sections", "presets", "teacher_fields", "hidden_labels", "field_help"])
   })
 })
 

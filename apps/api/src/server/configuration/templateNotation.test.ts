@@ -9,7 +9,7 @@ import { phpShape, record, type PhpRecord } from "./phpValues"
 import { DraftRequest, exportedBlock, prepareDraft, toRuntime, validatedSections } from "./templateDraft"
 import { decodeElements, encodeElements, notationNames } from "./templateNotation"
 import { defineAnyBlock, notationBlock } from "./templateShortForm"
-import { labelInDocument, type SyllabusTemplate } from "./templatePresentation"
+import { helpOf, labelInDocument, type SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { normalizeBlock, normalizeFieldDocument, normalizeTemplateDocument, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { templateInSpanish } from "./templateSpanish"
@@ -66,7 +66,7 @@ function htmlExport(template: SyllabusTemplate): PhpRecord {
         title: section.title,
         orientation: section.orientation,
         fields: section.blocks.flatMap((block) =>
-          block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: documentLines(field.content), ...labelInDocument(definition, field.key) })),
+          block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: documentLines(field.content), ...labelInDocument(definition, field.key), ...helpOf(definition, field.key) })),
         ),
       })),
     }),

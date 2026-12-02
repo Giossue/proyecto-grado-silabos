@@ -101,6 +101,7 @@ const FIELD: Shape = {
     show_if: entry("mostrar_si", { keys: { response: entry("respuesta"), options: entry("opciones") } }),
     max_length: entry("max_caracteres"),
     label_in_document: entry("etiqueta_en_documento"),
+    help: entry("ayuda"),
   },
 }
 

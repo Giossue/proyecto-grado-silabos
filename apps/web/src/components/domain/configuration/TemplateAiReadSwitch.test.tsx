@@ -57,7 +57,7 @@ describe("«La IA puede leerlo» en el editor de la plantilla", () => {
     await selectField("f1")
 
     expect(switches().map(labelOf)).toEqual(["Mostrar el nombre en el documento", "La IA puede leerlo"])
-    expect(ribbonGroups().slice(0, 3)).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente"])
+    expect(ribbonGroups().slice(0, 4)).toEqual(["Nombre", "Ayuda", "¿Quién lo llena?", "Asistente del docente"])
     expect(state()).toEqual({ checked: "true", disabled: false, description: "" })
     expect(templateApi.getTemplateAiPermissions).toHaveBeenCalledWith("t1")
 

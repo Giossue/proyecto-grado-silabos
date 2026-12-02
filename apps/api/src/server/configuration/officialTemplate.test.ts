@@ -205,6 +205,13 @@ describe("official template seed", () => {
     expect(printed.map((node) => node.content!.map((item) => [item.type, text(item)]))).toEqual([[["listItem", "Analizar datos"]], [["listItem", "Diseñar redes"]]])
   })
 
+  it("tells the teacher in Correquisitos to write «Ninguno» when the subject has none, and no other field has help", () => {
+    expect(officialDefinition().field_help).toEqual({ correquisitos_asignatura: "Si la asignatura no tiene correquisitos, escriba «Ninguno»." })
+    const seed = JSON.parse(file("officialTemplate.json")) as { secciones: { campos: PhpRecord[] }[] }
+    const corequisites = seed.secciones.flatMap((section) => section.campos).find((field) => field.clave === "correquisitos_asignatura")!
+    expect(corequisites.ayuda).toBe("Si la asignatura no tiene correquisitos, escriba «Ninguno».")
+  })
+
   it("keeps the six known rules by name", () => {
     expect(Object.keys(RULE_CATALOG)).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden", "libros_sin_titulo"])
   })

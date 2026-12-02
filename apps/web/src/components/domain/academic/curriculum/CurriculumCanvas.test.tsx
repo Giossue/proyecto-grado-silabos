@@ -151,8 +151,11 @@ describe("CurriculumCanvas", () => {
     deleteSubjectRequirement.mockReset()
     vi.mocked(toast.error).mockReset()
     localStorage.clear()
+    // The layout numbers below are measured at 100 % text size, not the 115 % default.
+    act(() => accessibilitySettings.update({ fontScale: 1 }))
   })
   afterEach(() => {
+    act(() => accessibilitySettings.reset())
     vi.restoreAllMocks()
   })
 

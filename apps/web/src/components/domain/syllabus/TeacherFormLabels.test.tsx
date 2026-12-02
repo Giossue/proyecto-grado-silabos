@@ -39,6 +39,30 @@ describe("Formulario del docente", () => {
     expect(field.querySelector(".free-text-editor__content")!.textContent).toBe("Ninguno")
   })
 
+  it("muestra la ayuda de la plantilla bajo el nombre del campo y la enlaza con el editor", async () => {
+    const ninguno: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Ninguno" }] }] }
+    const fields = sections("correquisitos_asignatura", "Correquisitos")
+    fields[0]!.fields[0] = { ...fields[0]!.fields[0]!, template: ninguno, value: ninguno, teacher_edits: true, help: NOTICE }
+    const { container } = render(<SyllabusTeacherForm sections={fields} />)
+    await flush()
+    const field = container.querySelector('[data-field-key="correquisitos_asignatura"]')!
+    const help = field.querySelector("[data-field-help]")!
+    expect(help.textContent).toBe(NOTICE)
+    expect(help).toHaveClass("text-sm", "text-muted-foreground")
+    expect(field.querySelector("h3")!.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const editor = field.querySelector(".free-text-editor__content")!
+    expect(editor.textContent).toBe("Ninguno")
+    expect(editor.getAttribute("aria-describedby")).toBe(help.id)
+  })
+
+  it("sin ayuda en la plantilla no agrega texto ni descripción al campo", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
+    await flush()
+    const field = container.querySelector('[data-field-key="formacion_docente"]')!
+    expect(field.querySelector("[data-field-help]")).toBeNull()
+    expect(field.querySelector(".free-text-editor__content")!.hasAttribute("aria-describedby")).toBe(false)
+  })
+
   it("revisa la ortografía en español en el editor y en las casillas de texto", async () => {
     const { container } = render(<FreeTextEditor id="libre" label="Contenido" value={blank} />)
     await flush()

@@ -33,6 +33,7 @@ export type FreeTextEditorHandle = { editor: Editor | null }
 type FreeTextEditorProps = {
   id: string
   label: string
+  describedBy?: string
   value?: DocumentNode | null
   onValueChange?: (value: DocumentNode) => void
   disabled?: boolean
@@ -189,6 +190,7 @@ function ToolButton({ label, pressed, disabled, onClick, children }: { label: st
 export function FreeTextEditor({
   id,
   label,
+  describedBy,
   value = null,
   onValueChange,
   disabled = false,
@@ -244,7 +246,10 @@ export function FreeTextEditor({
     extensions: editorExtensions({ bare, align, spaces, lockTables, blocks, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
   }))
 
-  const editorProps = useMemo(() => ({ ...setup.editorProps, attributes: { ...setup.editorProps.attributes, "aria-label": label } }), [setup, label])
+  const editorProps = useMemo(
+    () => ({ ...setup.editorProps, attributes: { ...setup.editorProps.attributes, "aria-label": label, ...(describedBy ? { "aria-describedby": describedBy } : {}) } }),
+    [setup, label, describedBy],
+  )
 
   const editor = useEditor({
     immediatelyRender: false,

@@ -53,7 +53,7 @@ describe("privacidad de la lectura de texto", () => {
 })
 
 describe("preferencias guardadas con valores inesperados", () => {
-  it.each(['{"textSize":"toString"}', '{"textSize":{"toString":1}}', '{"textSize":["115"]}'])("usa el tamaño normal con %s", (raw) => {
-    expect(parseSettings(raw).fontScale).toBe(1)
+  it.each(['{"textSize":"toString"}', '{"textSize":{"toString":1}}', '{"textSize":["115"]}'])("usa el tamaño por defecto con %s", (raw) => {
+    expect(parseSettings(raw).fontScale).toBe(1.15)
   })
 })

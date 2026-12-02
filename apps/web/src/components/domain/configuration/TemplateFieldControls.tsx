@@ -60,3 +60,31 @@ export function TemplateFieldNameInput({ field, disabled = false, className, onN
     />
   )
 }
+
+type TemplateFieldHelpInputProps = {
+  field: TemplateField
+  disabled?: boolean
+  className?: string
+  onHelp: (help: string) => void
+}
+
+export function TemplateFieldHelpInput({ field, disabled = false, className, onHelp }: TemplateFieldHelpInputProps) {
+  const finish = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === "Enter") event.currentTarget.blur()
+  }
+
+  return (
+    <Input
+      value={field.help ?? ""}
+      maxLength={200}
+      disabled={disabled}
+      placeholder="Texto bajo el nombre del campo"
+      aria-label="Ayuda del campo"
+      autoComplete="off"
+      data-field-help-input
+      className={cn("h-8", className)}
+      onChange={(event) => onHelp(event.target.value)}
+      onKeyDown={finish}
+    />
+  )
+}

@@ -36,6 +36,7 @@ const FreeTextEditor = dynamic(() => import("@/components/domain/syllabus/FreeTe
 type FieldResponseEditorProps = {
   id: string
   label: string
+  describedBy?: string
   template?: DocumentNode | null
   value?: DocumentNode | null
   disabled?: boolean
@@ -83,6 +84,7 @@ const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 export function FieldResponseEditor({
   id,
   label,
+  describedBy,
   template = null,
   value = null,
   disabled = false,
@@ -105,6 +107,7 @@ export function FieldResponseEditor({
       return (
         <SegmentedFieldEditor
           id={id}
+          describedBy={describedBy}
           label={label}
           value={shown}
           disabled={disabled}
@@ -117,6 +120,7 @@ export function FieldResponseEditor({
     return (
       <FreeTextEditor
         id={id}
+        describedBy={describedBy}
         plainPaste
         label={label}
         value={shown}
@@ -352,7 +356,7 @@ export function FieldResponseEditor({
 
   if (blocksOnly || ((!template || blankResponse(template)) && value && onlyBlocks(value))) {
     return (
-      <div id={id} className="flex min-w-0 flex-col gap-4" role="group" aria-label={label}>
+      <div id={id} className="flex min-w-0 flex-col gap-4" role="group" aria-label={label} aria-describedby={describedBy}>
         {(document!.content ?? []).map((node, index) =>
           node.type === "documentBlock" ? (
             <Fragment key={index}>{renderNode(node, [index])}</Fragment>
@@ -365,6 +369,7 @@ export function FieldResponseEditor({
     return (
       <FreeTextEditor
         id={id}
+        describedBy={describedBy}
         plainPaste
         label={label}
         value={value ?? template}
@@ -376,7 +381,7 @@ export function FieldResponseEditor({
   }
 
   return (
-    <div id={id} className="flex min-w-0 flex-col gap-4" role="group" aria-label={label}>
+    <div id={id} className="flex min-w-0 flex-col gap-4" role="group" aria-label={label} aria-describedby={describedBy}>
       {nodes(template, [])}
     </div>
   )

@@ -15,6 +15,7 @@ const FreeTextEditor = dynamic(() => import("@/components/domain/syllabus/FreeTe
 type SegmentedFieldEditorProps = {
   id: string
   label: string
+  describedBy?: string
   value: DocumentNode
   disabled?: boolean
   options?: TeacherOptions | null
@@ -22,7 +23,7 @@ type SegmentedFieldEditorProps = {
   onValueChange?: (value: DocumentNode) => void
 }
 
-export function SegmentedFieldEditor({ id, label, value, disabled = false, options = null, rowTemplates = [], onValueChange }: SegmentedFieldEditorProps) {
+export function SegmentedFieldEditor({ id, label, describedBy, value, disabled = false, options = null, rowTemplates = [], onValueChange }: SegmentedFieldEditorProps) {
   const segments = useMemo(() => fieldSegments(value), [value])
   const texts = useMemo(() => segments.map((segment): DocumentNode | null => (segment.kind === "text" ? { type: "doc", content: segment.nodes } : null)), [segments])
   const [written, setWritten] = useState<ReadonlySet<number>>(() => new Set())
@@ -34,7 +35,7 @@ export function SegmentedFieldEditor({ id, label, value, disabled = false, optio
   }
 
   return (
-    <div id={firstText < 0 ? id : undefined} className="flex min-w-0 flex-col gap-3" role="group" aria-label={label}>
+    <div id={firstText < 0 ? id : undefined} className="flex min-w-0 flex-col gap-3" role="group" aria-label={label} aria-describedby={describedBy}>
       {segments.map((segment, index) =>
         !shown(segment, index) ? null : segment.kind === "table" ? (
           <TableForm

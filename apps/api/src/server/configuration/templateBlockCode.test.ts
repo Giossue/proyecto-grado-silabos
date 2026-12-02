@@ -55,6 +55,7 @@ function draftOf(template: SyllabusTemplate): PhpRecord {
   const teacher = new Set((template.definition.teacher_fields as string[] | undefined) ?? [])
   const conditions = record(template.definition.field_conditions ?? {})
   const unlabeled = new Set((template.definition.hidden_labels as string[] | undefined) ?? [])
+  const help = record(template.definition.field_help ?? {})
   const sections = template.sections.map((section) => ({
     key: section.key,
     title: section.title,
@@ -66,6 +67,7 @@ function draftOf(template: SyllabusTemplate): PhpRecord {
       content: field.content,
       ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
       ...(unlabeled.has(field.key) ? { label_in_document: false } : {}),
+      ...(field.key in help ? { help: help[field.key] } : {}),
     }))),
   }))
   return { version: 1, sections, teacher_fields: sections.flatMap((section) => section.fields).map((field) => field.key).filter((key) => teacher.has(key)) }

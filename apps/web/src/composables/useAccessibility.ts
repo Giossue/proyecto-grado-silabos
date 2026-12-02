@@ -1,5 +1,5 @@
 import { signal, useSignal } from '@/lib/signal';
-import { clampFontScale, DEFAULT_SETTINGS, parseSettings, STORAGE_KEY, THEME_CYCLE, type AccessibilitySettings, type AccessibilityTheme } from '@/lib/accessibilityPreferences';
+import { clampFontScale, DEFAULT_SETTINGS, FONT_SCALE_STEP, parseSettings, STORAGE_KEY, THEME_CYCLE, type AccessibilitySettings, type AccessibilityTheme } from '@/lib/accessibilityPreferences';
 import { isSpeechSupported, speak, startReading } from '@/lib/speech';
 import { accessibilityAnnouncement, accessibilityPanelOpen } from '@/state/accessibilityPanel';
 
@@ -112,7 +112,7 @@ const update = (patch: Partial<AccessibilitySettings>): void => {
 };
 
 const changeFontScale = (steps: number): void => {
-    update({ fontScale: clampFontScale(settings.value.fontScale + steps * 0.1) });
+    update({ fontScale: clampFontScale(settings.value.fontScale + steps * FONT_SCALE_STEP) });
 };
 
 const toggleSpeech = (): void => {

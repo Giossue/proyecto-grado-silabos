@@ -1689,13 +1689,14 @@ describe("objetivos y resultados en lista", () => {
     page.unmount()
   })
 
-  it("las entradas se ven numeradas, con la ayuda dentro, y los resultados que sobran (dato anterior) tienen papelera y aviso", async () => {
+  it("las entradas no muestran «Objetivo N» encima (queda como nombre accesible), llevan la ayuda dentro, y los resultados que sobran (dato anterior) tienen papelera y aviso", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2", "R3"], ["R1", "R2"]) })
     const page = mountPage()
     await settle()
 
-    expect(page.container.textContent).toContain("Objetivo 2")
+    expect(page.container.textContent).not.toContain("Objetivo 2")
+    expect(page.container.querySelector("#input-f-obj-0-objetivos-1")!.getAttribute("aria-label")).toBe("Objetivo 2")
     expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-obj-0-objetivos-0")!.placeholder).toBe("Escriba un objetivo específico")
     expect(page.container.textContent).toContain("Hay 3 resultados y 2 objetivos; quite los que sobran.")
     expect(buttonNamed(page, "Quitar resultado 2")).toBeUndefined()

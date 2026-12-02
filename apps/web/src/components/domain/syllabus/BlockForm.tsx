@@ -25,7 +25,6 @@ import { formatTotal, Scope, type Path } from "@silabos/shared/lib/blocks/scope"
 import {
   guardNumber,
   isChoice,
-  isText,
   numberDigits,
   optionTitle,
   numberText,
@@ -71,7 +70,7 @@ function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
   const verb = over ? "sobra" : "falta"
   const state = done ? "completo" : `${amount === "1" ? verb : `${verb}n`} ${amount}`
   return (
-    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text", done && "font-medium text-success-soft-foreground")}>
+    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text", done && "font-medium")} style={done ? { color: "var(--hours-complete)" } : undefined}>
       {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
       {over ? <TriangleAlert className="size-4" aria-hidden="true" /> : null}
       {`${label} ${formatTotal(used)} de ${formatTotal(limit)} · ${state}`}
@@ -119,11 +118,11 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     return holds(schema.keep_if, new Scope(isRecord(parent) ? parent : {}, blockProps, variables))
   }
 
-  const input = (schema: Scalar, path: Path, label: string, inCell = false): ReactNode => {
+  const input = (schema: Scalar, path: Path, label: string, inCell = false, unlabeled = false): ReactNode => {
     const inputId = fieldId(path)
     const current = getAt(value, path)
     const text = typeof current === "string" || typeof current === "number" ? String(current) : ""
-    const ariaLabel = inCell ? label : undefined
+    const ariaLabel = inCell || unlabeled ? label : undefined
     const flat = inCell ? "rounded-none border-0 bg-transparent shadow-none! outline-none!" : undefined
     if (isChoice(schema)) {
       return (
@@ -161,17 +160,22 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
       ) : (
         control
       )
-    if (schema.multiline) {
+    // Short text in a table cell wraps and grows like the long-text cells of point 6, but stays one paragraph.
+    const singleLine = !schema.multiline
+    if (schema.multiline || inCell) {
       return offer(
         <Textarea
           id={inputId}
           value={text}
           disabled={disabled}
           maxLength={schema.maxLength}
+          spellCheck
+          lang="es"
           aria-label={ariaLabel}
           placeholder={schema.help}
-          className={inCell ? cn("min-h-[calc(var(--control-height)+1rem)] p-3", flat) : "min-h-9"}
-          onChange={(event) => write(path, event.target.value)}
+          className={inCell ? cn("min-h-[calc(var(--control-height)+1rem)] w-0 min-w-full p-3", flat) : "min-h-9 border-border bg-background text-sm md:text-sm"}
+          onKeyDown={singleLine ? (event) => { if (event.key === "Enter") event.preventDefault() } : undefined}
+          onChange={(event) => write(path, singleLine ? event.target.value.replace(/\s*[\r\n]+\s*/g, " ") : event.target.value)}
         />,
       )
     }
@@ -185,7 +189,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
         lang="es"
         aria-label={ariaLabel}
         placeholder={schema.help}
-        className={inCell ? cn("h-[calc(var(--control-height)+1rem)] px-3", flat) : undefined}
+        className={inCell ? cn("h-[calc(var(--control-height)+1rem)] px-3", flat) : "border-border bg-background text-sm md:text-sm"}
         onChange={(event) => write(path, event.target.value)}
       />,
     )
@@ -529,20 +533,16 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     const resizable = leader === null && schema.minItems < schema.maxItems
     const removable = (index: number): boolean => (leader === null ? resizable : index >= leader.count)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {listOf(path).map((_, index) => {
           const itemPath = [...path, index]
           const title = `${capitalize(name)} ${first + index + 1}`
           return (
-            <Field key={fieldId(itemPath)}>
-              <div className="flex items-center justify-between gap-3">
-                <FieldLabel htmlFor={isChoice(items) ? undefined : fieldId(itemPath)} required={required}>
-                  {title}
-                </FieldLabel>
-                {removable(index) ? removeButton(schema, path, index, `${name} ${first + index + 1}`, name) : null}
-              </div>
-              {input(items, itemPath, title)}
-            </Field>
+            // No visible «Objetivo N» label: the control keeps it as its accessible name.
+            <div key={fieldId(itemPath)} className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">{input(items, itemPath, title, false, true)}</div>
+              {removable(index) ? removeButton(schema, path, index, `${name} ${first + index + 1}`, name) : null}
+            </div>
           )
         })}
         {leader ? extraNote(schema, path, leader) : null}
@@ -560,23 +560,6 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     const name = schema.title ?? "elemento"
     const first = offset(path)
     const resizable = schema.minItems < schema.maxItems
-    const missing = (itemPath: Path): string[] => {
-      if (schema.items.type !== "object") return []
-      return Object.entries(schema.items.properties).flatMap(([key, child]) => {
-        const childPath = [...itemPath, key]
-        if (!applies(child, childPath)) return []
-        const current = getAt(value, childPath)
-        if (child.type === "array") return Array.isArray(current) && current.length > 0 ? [] : [plural(child.title ?? key)]
-        if (isText(child)) return typeof current === "string" && current.trim() !== "" ? [] : [(child.title ?? key).toLowerCase()]
-        return []
-      })
-    }
-    const subtitle = (itemPath: Path): string => {
-      if (schema.items.type !== "object") return ""
-      const key = Object.entries(schema.items.properties).find(([, child]) => isText(child))?.[0]
-      const current = key === undefined ? "" : getAt(value, [...itemPath, key])
-      return typeof current === "string" ? current.trim() : ""
-    }
 
     return (
       <div className="flex flex-col gap-4">
@@ -584,16 +567,12 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
           {items.map((_, index) => {
             const itemPath = [...path, index]
             const title = `${capitalize(name)} ${first + index + 1}`
-            const detail = subtitle(itemPath)
-            const pending = missing(itemPath)
             const content = schema.items.type === "object" ? fields(Object.entries(schema.items.properties), itemPath, depth + 1) : node(schema.items, itemPath, title, depth + 1)
             return (
               <AccordionItem key={index} value={String(index)} aria-label={title}>
                 <AccordionTrigger className="px-1 hover:no-underline">
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="font-semibold">{title}</span>
-                    {detail ? <span className="line-clamp-1 font-normal text-muted-foreground">{detail}</span> : null}
-                    {pending.length > 0 ? <span className="line-clamp-1 font-normal text-muted-foreground">{`Falta: ${pending.join(", ")}`}</span> : null}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="flex flex-col gap-4 px-1 pt-1">

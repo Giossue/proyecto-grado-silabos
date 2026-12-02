@@ -175,6 +175,7 @@ function sectionPayload(section: DraftSection, request: DraftRequest): PhpRecord
       content: field.content,
       ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
       ...(request.hiddenLabels().includes(field.key) ? { label_in_document: false } : {}),
+      ...(field.help === undefined ? {} : { help: field.help }),
     })),
   }
 }
