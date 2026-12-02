@@ -18,6 +18,7 @@ import { ruleFailures, ruleResults } from "@silabos/shared/lib/blocks/rules"
 import { blockDefinition, templateRuntime } from "@/lib/blocks/runtime"
 import { Scope, type Path } from "@silabos/shared/lib/blocks/scope"
 import { isChoice, isText, numberDigits, numberText, optionTitle, type BlockDefinition, type ListSchema, type ValueSchema } from "@silabos/shared/lib/blocks/types"
+import { withSuggestedNumbers } from "@silabos/shared/lib/blocks/numbering"
 import { emptyValue, getAt, setAt, settle } from "@silabos/shared/lib/blocks/values"
 import { resolveBlock, toDocument, type ResolvedNode } from "@silabos/shared/lib/blocks/walk"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -56,8 +57,9 @@ const describePath = (definition: BlockDefinition, path: Path): { label: string;
 
 const EMPTY_LABELS: Record<string, string> = {}
 
-export function DocumentBlockContent({ kind, blockProps, value, mode = "read", labels = EMPTY_LABELS, onValueChange, onPropsChange }: DocumentBlockContentProps) {
+export function DocumentBlockContent({ kind, blockProps, value: stored, mode = "read", labels = EMPTY_LABELS, onValueChange, onPropsChange }: DocumentBlockContentProps) {
   const definition = blockDefinition(kind)
+  const value = definition ? withSuggestedNumbers(definition.value, stored) : stored
   const variables = templateRuntime().variables
 
   const variable = (id: string): ReactNode => {
@@ -70,7 +72,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
   }
 
   const change = (next: Record<string, unknown>): void => {
-    if (definition) onValueChange?.(settle(definition.value, next, blockProps))
+    if (definition) onValueChange?.(withSuggestedNumbers(definition.value, settle(definition.value, next, blockProps)))
   }
   const write = (path: Path, next: unknown): void => change(setAt(value, path, next) as Record<string, unknown>)
   const parentAllows = (path: Path, schema: ValueSchema | null): boolean => {
@@ -115,6 +117,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
           schema={schema}
           value={text}
           disabled={disabled}
+          placeholder={schema.help}
           maxLength={digits + (decimals > 0 ? decimals + 1 : 0)}
           className="h-7 w-full max-w-16 min-w-10 px-1 py-0 text-center"
           aria-label={label}
@@ -128,6 +131,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
           value={text}
           disabled={disabled}
           maxLength={schema.maxLength}
+          placeholder={schema.help}
           className="min-h-14 w-full min-w-0 px-2 py-1"
           aria-label={label}
           onChange={(event) => write(slot.path, event.target.value)}
@@ -139,6 +143,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
         value={text}
         disabled={disabled}
         maxLength={isText(schema) ? schema.maxLength : 1000}
+        placeholder={isText(schema) ? schema.help : undefined}
         className="h-7 w-full min-w-0 px-2 py-0"
         spellCheck
         lang="es"
@@ -226,6 +231,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
   }
 
   const fillOptions: RenderOptions = {
+    screenText: true,
     node: (node, options) => {
       const resolved = node as ResolvedNode
       if (resolved.type === "slot" && resolved.slot) return control(resolved)
@@ -270,7 +276,7 @@ export function DocumentBlockContent({ kind, blockProps, value, mode = "read", l
       </div>
     )
   }
-  const resolved = resolveBlock(definition, blockProps, value, variables)
+  const resolved = resolveBlock(definition, blockProps, value, variables, { template: mode === "configure" })
   if (mode !== "fill") return createElement("div", { className: "document-block" }, ...toDocument(resolved).map((child) => renderFreeText(child, { variable })))
   const search = definition.catalog ? (
     <LibraryCatalogSearch

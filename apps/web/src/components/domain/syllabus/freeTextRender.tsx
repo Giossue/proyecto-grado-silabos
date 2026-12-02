@@ -1,5 +1,6 @@
 import { createElement, Fragment, type CSSProperties, type ReactNode } from "react"
-import { blockFilledText, expandBlock } from "@/lib/blocks/runtime"
+import { blockAttrs, blockDefinition, blockFilledText, expandBlock, templateRuntime } from "@/lib/blocks/runtime"
+import { resolveBlock, toDocument } from "@silabos/shared/lib/blocks/walk"
 import { RESPONSE_NODE, responseAttrs, responseLabel, responseLines } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -42,22 +43,35 @@ export const freeTextLines = (node: DocumentNode): string => {
 }
 
 const tableColumnWidths = (table: DocumentNode): number[] | null => {
+  const widths: Array<number | undefined> = []
+  let below: number[] = []
   for (const row of table.content ?? []) {
+    let column = 0
     for (const cell of row.content ?? []) {
-      const widths = cell.attrs?.colwidth
-      const span = Number(cell.attrs?.colspan ?? 1)
-      if (Array.isArray(widths) && widths.length === span && span > 1 && widths.every((width) => typeof width === "number" && width > 0)) {
-        return widths as number[]
+      while ((below[column] ?? 0) > 0) column++
+      const span = Math.max(1, Number(cell.attrs?.colspan ?? 1) || 1)
+      const rows = Math.max(1, Number(cell.attrs?.rowspan ?? 1) || 1)
+      const declared = Array.isArray(cell.attrs?.colwidth) && cell.attrs.colwidth.length === span ? (cell.attrs.colwidth as unknown[]) : []
+      for (let offset = 0; offset < span; offset++) {
+        const width = declared[offset]
+        if (widths[column + offset] === undefined && typeof width === "number" && width > 0) widths[column + offset] = width
+        if (rows > 1) below[column + offset] = rows
       }
+      column += span
     }
+    below = below.map((left) => Math.max(0, left - 1))
   }
+  if (widths.every((width) => width === undefined)) return null
+  const count = (table.content?.[0]?.content ?? []).reduce((sum, cell) => sum + Math.max(1, Number(cell.attrs?.colspan ?? 1) || 1), 0)
 
-  return null
+  return Array.from({ length: Math.max(count, widths.length) }, (_, index) => widths[index] ?? 100)
 }
 
 export type RenderOptions = {
   variable?: (id: string) => ReactNode | undefined
   node?: (node: DocumentNode, options: RenderOptions) => ReactNode | undefined
+  template?: boolean
+  screenText?: boolean
 }
 
 const element = (tag: string, props: Record<string, unknown> | null, children: ReactNode[] = []): ReactNode => createElement(tag, props, ...children)
@@ -70,12 +84,22 @@ const styleOf = (style: Record<string, unknown>): CSSProperties | undefined => {
   return entries.length > 0 ? (Object.fromEntries(entries) as CSSProperties) : undefined
 }
 
-const renderBlock = (node: DocumentNode, options?: RenderOptions): ReactNode =>
-  element(
+const templateBlock = (node: DocumentNode): DocumentNode[] => {
+  const attrs = blockAttrs(node)
+  const definition = blockDefinition(attrs.kind)
+  return definition ? toDocument(resolveBlock(definition, attrs.props, attrs.value, templateRuntime().variables, { template: true })) : []
+}
+
+const renderBlock = (node: DocumentNode, options?: RenderOptions): ReactNode => {
+  const variables = templateRuntime().variables
+  const children = options?.template ? templateBlock(node) : expandBlock(node)
+  const shown = options?.template ? { ...options, variable: options.variable ?? ((id: string) => variables[id] ?? "") } : options
+  return element(
     "div",
     { className: "document-block", "data-block-kind": String(node.attrs?.kind ?? "") },
-    expandBlock(node).map((child) => renderFreeText(child, options)),
+    children.map((child) => renderFreeText(child, shown)),
   )
+}
 
 const cellProps = (node: DocumentNode): Record<string, unknown> => ({
   colSpan: Number(node.attrs?.colspan ?? 1),
@@ -103,7 +127,7 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
     if (marks.has("underline")) content = element("u", null, [content])
     if (marks.has("bold")) content = element("strong", null, [content])
     const style = (node.marks ?? []).find((mark) => mark.type === "textStyle")?.attrs
-    if (style) content = element("span", { style: styleOf({ color: style.color, fontFamily: style.fontFamily }) }, [content])
+    if (style) content = element("span", { style: styleOf({ color: style.color, fontFamily: style.fontFamily, fontSize: typeof style.fontSize === "number" && !options?.screenText ? `${style.fontSize}pt` : undefined }) }, [content])
 
     return content
   }
@@ -124,21 +148,24 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
   if (node.type === "doc") return element("div", { className: "free-text-view" }, children)
   if (node.type === "table") {
     const widths = tableColumnWidths(node)
-    if (widths === null) return element("table", { className: "free-text-table" }, [element("tbody", null, children)])
+    if (widths === null) return element("table", { className: "free-text-table", style: { textAlign: "left" } }, [element("tbody", null, children)])
     const total = widths.reduce((sum, width) => sum + width, 0)
 
-    return element("table", { className: "free-text-table", style: { tableLayout: "fixed" } }, [
+    return element("table", { className: "free-text-table", style: { tableLayout: "fixed", textAlign: "left" } }, [
       element("colgroup", null, widths.map((width) => element("col", { style: { width: `${(width / total) * 100}%` } }))),
       element("tbody", null, children),
     ])
   }
   const tag = TAGS[node.type] ?? "div"
   if (node.type === "paragraph" && children.length === 0) children.push(element("br", null))
+  if ((node.type === "tableCell" || node.type === "tableHeader") && node.attrs?.textOrientation === "vertical" && !options?.screenText) {
+    return element(tag, cellProps(node), [element("span", { "data-text-orientation": "vertical", style: { display: "inline-block", writingMode: "vertical-rl", transform: "rotate(180deg)" } }, children)])
+  }
   const props =
     node.type === "tableCell" || node.type === "tableHeader"
       ? cellProps(node)
       : node.type === "paragraph"
-        ? { style: styleOf({ textAlign: node.attrs?.textAlign }) }
+        ? { style: styleOf({ textAlign: node.attrs?.textAlign === "left" ? undefined : node.attrs?.textAlign }) }
         : null
 
   return element(tag, props, children)

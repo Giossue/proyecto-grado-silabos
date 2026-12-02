@@ -12,6 +12,11 @@ import definition from "@silabos/shared/test/fixtures/template-definition.json"
 import { templateEditorState } from "@/state/templateEditor"
 
 vi.mock("@/api/template")
+vi.mock("@/components/domain/configuration/TemplateCodeEditor", () => ({
+  TemplateCodeEditor: ({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
 
 type Template = NonNullable<TemplatePayload["template"]>
 const field = (id: string, label: string, quien_llena: FieldResponsible = "carrera") => ({ id, key: id, label, quien_llena, content: emptyDocument() })
@@ -331,6 +336,7 @@ describe("TemplateVisualBuilder", () => {
 
   it("al importar un JSON deja el borrador y muestra la plantilla importada", async () => {
     vi.mocked(templateApi.getTemplateJson).mockResolvedValue({ version: 1, sections: [] })
+    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     const { rerender, onChanged, onEditing } = await mountBuilder({ template, presets })
     await typeInto("Sección Uno", "Uno editado")
     expect(await advancedItems()).toContain("Editar JSON")
@@ -361,6 +367,27 @@ describe("TemplateVisualBuilder", () => {
     expect(payload().sections[0]!.fields[0]!.label).toBe("Objetivo")
     expect(body().querySelector('[aria-label="Nombre del campo Objetivo"]')).not.toBeNull()
     expect(menuItems().map((item) => item.textContent?.trim())).not.toContain("Ponerle nombre")
+  })
+
+  it("el interruptor «Mostrar el nombre en el documento» de la pestaña Campo lo deja fuera del documento y lo vuelve a poner", async () => {
+    const hidden: Template = { ...template, sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [{ ...field("f1", "Primero"), label_in_document: false }, field("f2", "Segundo")] }, template.sections[1]!] }
+    const { payload } = await mountBuilder({ template: hidden })
+    expect(payload().sections[0]!.fields.map((item) => item.label_in_document)).toEqual([false, undefined])
+    expect(body().querySelector("[data-unsaved]")).toBeNull()
+
+    const toggle = (): HTMLElement => {
+      const label = byText('[role="tabpanel"][data-state="active"] label', "Mostrar el nombre en el documento") as HTMLLabelElement | undefined
+      expect(label).toBeTruthy()
+      return body().querySelector<HTMLElement>(`#${CSS.escape(label!.htmlFor)}`)!
+    }
+    await selectField("f2")
+    expect(toggle().getAttribute("aria-checked")).toBe("true")
+    await click(toggle())
+    expect(payload().sections[0]!.fields[1]!.label_in_document).toBe(false)
+    await selectField("f1")
+    expect(toggle().getAttribute("aria-checked")).toBe("false")
+    await click(toggle())
+    expect(payload().sections[0]!.fields[0]).not.toHaveProperty("label_in_document")
   })
 
   it("en la vista muestra el título y los logos sin controles de edición", async () => {

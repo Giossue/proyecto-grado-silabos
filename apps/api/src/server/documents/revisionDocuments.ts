@@ -72,6 +72,7 @@ export async function revisionDocumentsFor(session: AppSession, { revision, syll
   const approval = await deps.store.approval(revision.id)
   if (approval === null) return aborted(404)
   const artifacts = await deps.store.artifacts(revision.id)
+  const rendererLabel = syllabus.state === "aprobado" ? "Formato institucional aprobado" : "Formato institucional en revisión"
   return apiJson({
     syllabus: { id: syllabus.id, subject: syllabus.subject, code: syllabus.code, period: syllabus.period },
     revision: { id: revision.id, number: revision.number, approved_at: approval.approvedAt, approved_by: approval.approvedBy },
@@ -80,7 +81,7 @@ export async function revisionDocumentsFor(session: AppSession, { revision, syll
       estado: artifact.state,
       requested_at: artifact.requestedAt,
       completed_at: artifact.completedAt,
-      renderer_label: "Formato institucional en revisión",
+      renderer_label: rendererLabel,
       error: artifact.state === "fallido" ? "No se pudo generar el PDF. Puede reintentar." : null,
       files: artifact.state !== COMPLETED || artifact.pdfSize === null ? null : { pdf_size: artifact.pdfSize },
     })),

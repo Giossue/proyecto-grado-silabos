@@ -7,7 +7,7 @@ import { phpJsonDecode } from "../configuration/phpValues"
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftFieldRecord, DraftFieldStore, DraftFieldTx, DraftSyllabus } from "./draftField"
 import type { IdentificationSource } from "./identificationCard"
-import { currentTeacherSql, SYLLABUS_EXISTS, writtenBySql } from "./syllabusSql"
+import { authoredBySql, currentTeacherSql, SYLLABUS_EXISTS } from "./syllabusSql"
 import { CAMPUS_FIELD, COREQUISITES_FIELD, FORMATION_FIELD, teacherFieldText } from "./teacherFields"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
@@ -17,7 +17,7 @@ export async function syllabusFacts(executor: Executor, id: string, userId: stri
     Prisma.sql`select silabos.silabo_id as id, silabos.estado_silabo as state, convocatorias_carreras.carrera_id as "careerId",
         convocatorias_carreras.estado_convocatoria_carrera as "convocationState", convocatorias_universidad.estado_convocatoria_universidad as "processState",
         ${institutionDateSql(Prisma.raw("convocatorias_universidad.fecha_entrega"))} as "dueOn",
-        ${currentTeacherSql(userId)} as "currentTeacher", ${writtenBySql(userId)} as "writtenByUser",
+        ${currentTeacherSql(userId)} as "currentTeacher", ${authoredBySql(userId)} as "writtenByUser",
         exists (select envios_biblioteca.envio_biblioteca_id from envios_biblioteca
           inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = envios_biblioteca.revision_silabo_id
           where revisiones_silabo.silabo_id = silabos.silabo_id) as "hasLibrarySubmission",
@@ -93,6 +93,9 @@ function draftTx(executor: Executor): DraftFieldTx {
       }
       await executor.$executeRaw`insert into valores_campo (valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo)
         values (${newId}::uuid, ${syllabusId}::uuid, ${fieldId}::uuid, ${value}, ${fingerprint})`
+    },
+    async saveDeliveryDate(syllabusId, date) {
+      await executor.$executeRaw`update silabos set fecha_entrega = ${date}::date where silabos.silabo_id = ${syllabusId}::uuid`
     },
     async saveDraft(syllabusId, version, savedAt, state) {
       await executor.$executeRaw`update silabos set estado_silabo = ${state}, version_borrador = ${version}, guardado_en = ${fromEpoch(savedAt)} where silabos.silabo_id = ${syllabusId}::uuid`

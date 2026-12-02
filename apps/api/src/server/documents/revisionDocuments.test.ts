@@ -103,11 +103,18 @@ describe("GET revisions/{r}/documents", () => {
       syllabus: { id: SYLLABUS, subject: "Biología", code: "BIO 101/Á", period: "2026-2" },
       revision: { id: REVISION, number: 3, approved_at: "2026-11-20T15:00:00+00:00", approved_by: "María José Pérez López" },
       artifacts: [
-        { id: ARTIFACT, estado: "completado", requested_at: "2026-11-20T15:00:00+00:00", completed_at: "2026-11-20T15:00:09+00:00", renderer_label: "Formato institucional en revisión", error: null, files: { pdf_size: 18432 } },
-        { id: "e1000000-0000-4000-8000-000000000002", estado: "fallido", requested_at: "2026-11-20T14:00:00+00:00", completed_at: null, renderer_label: "Formato institucional en revisión", error: "No se pudo generar el PDF. Puede reintentar.", files: null },
-        { id: "e1000000-0000-4000-8000-000000000003", estado: "pendiente", requested_at: "2026-11-20T13:00:00+00:00", completed_at: null, renderer_label: "Formato institucional en revisión", error: null, files: null },
+        { id: ARTIFACT, estado: "completado", requested_at: "2026-11-20T15:00:00+00:00", completed_at: "2026-11-20T15:00:09+00:00", renderer_label: "Formato institucional aprobado", error: null, files: { pdf_size: 18432 } },
+        { id: "e1000000-0000-4000-8000-000000000002", estado: "fallido", requested_at: "2026-11-20T14:00:00+00:00", completed_at: null, renderer_label: "Formato institucional aprobado", error: "No se pudo generar el PDF. Puede reintentar.", files: null },
+        { id: "e1000000-0000-4000-8000-000000000003", estado: "pendiente", requested_at: "2026-11-20T13:00:00+00:00", completed_at: null, renderer_label: "Formato institucional aprobado", error: null, files: null },
       ],
     })
+  })
+
+  it("labels the format as in review while the teacher's final signature is pending", async () => {
+    syllabus = { ...syllabus, state: "en_revision" }
+    const response = await revisionDocuments(get(`/api/v1/revisions/${REVISION}/documents`), REVISION, deps())
+    const body = (await response.json()) as { artifacts: { renderer_label: string }[] }
+    expect(body.artifacts.map((artifact) => artifact.renderer_label)).toEqual(["Formato institucional en revisión", "Formato institucional en revisión", "Formato institucional en revisión"])
   })
 
   it("forbids people who cannot see the syllabus and hides revisions that were not approved", async () => {

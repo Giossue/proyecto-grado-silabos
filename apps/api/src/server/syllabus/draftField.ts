@@ -8,7 +8,7 @@ import { isUuid } from "../academic/structure"
 import { requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { expectsJson } from "../http/request"
 import { forbidden, apiJson, validationError } from "../http/responses"
-import { draftFieldSchema } from "@silabos/shared/schemas/syllabus"
+import { draftFieldSchema, lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import { uuid7 } from "../http/uuid7"
 import { phpIntCast, toRuntime } from "../configuration/templateDraft"
@@ -31,6 +31,7 @@ import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { fieldFingerprint } from "./teacherFields"
+import { calendarDate } from "./snapshotDocuments"
 
 export type DraftSyllabus = SyllabusFacts & { subjectId: string }
 export type DraftFieldRecord = { id: string; templateId: string; responsible: string; content: unknown; key: string; live: boolean }
@@ -43,6 +44,7 @@ export interface DraftFieldTx {
   valueExists(syllabusId: string, fieldId: string): Promise<boolean>
   saveValue(syllabusId: string, fieldId: string, document: PhpRecord, newId: string, fingerprint: string): Promise<void>
   saveDraft(syllabusId: string, version: number, savedAt: number, state: string): Promise<void>
+  saveDeliveryDate(syllabusId: string, date: string): Promise<void>
 }
 
 export interface DraftFieldStore {
@@ -195,4 +197,49 @@ export async function updateDraftFieldFor(request: Request, auth: DraftFieldBoun
     guardado_en: isoFromSeconds(saved.savedAt),
     document: resolveDocument(normalizeFieldDocument(stored ?? auth.field.content, saved.definition), variables, saved.definition),
   })
+}
+
+export const DELIVERY_DATE_INVALID = "Elige la fecha de entrega en el calendario."
+
+export type DeliveryDateBound = { session: AppSession; syllabus: DraftSyllabus }
+
+export async function updateDeliveryDate(request: Request, syllabusId: string, deps: DraftFieldDeps): Promise<Response> {
+  const binder: Binder<DraftSyllabus> = async (user) => {
+    const syllabus = isUuid(syllabusId) ? await deps.store.syllabus(syllabusId, user.id) : null
+    return syllabus === null ? modelNotFound(MODELS.syllabus, syllabusId) : syllabus
+  }
+  const bound = await requireBound(request.clone(), binder, deps.bridge)
+  if (bound instanceof Response) return bound
+  return updateDeliveryDateFor(request, { session: bound.session, syllabus: bound.bound }, deps)
+}
+
+/** El docente elige la fecha de entrega del punto 12; se guarda con la versión del borrador. */
+export async function updateDeliveryDateFor(request: Request, auth: DeliveryDateBound, deps: DraftFieldDeps): Promise<Response> {
+  const original = request.clone()
+  if (!mayEdit(auth.session, auth.syllabus, deps.today())) return forbidden()
+  const input = (await requestInput(request)) as PhpArray
+  const { errors } = await validateSchema(lockVersionSchema, input)
+  if (errors !== null) return validationError(errors)
+  const date = calendarDate(input.fecha_entrega)
+  if (date === null) return validationError({ fecha_entrega: [DELIVERY_DATE_INVALID] })
+  let saved: { version: number; savedAt: number; state: string }
+  try {
+    saved = await deps.store.transaction(async (tx) => {
+      const locked = await tx.lockSyllabus(auth.syllabus.id)
+      if (locked === null) throw new Missing(MODELS.syllabus, auth.syllabus.id)
+      if (locked.version !== phpIntCast(input.version_bloqueo)) throw new Rejected(draftConflict(original, locked.version))
+      if (!editableState(locked.state, locked.started === true)) reject("syllabus", "El expediente no está en estado editable.")
+      const state = locked.state === "sin_iniciar" ? "borrador" : locked.state
+      await tx.saveDeliveryDate(locked.id, date)
+      const version = locked.version + 1
+      const savedAt = deps.now()
+      await tx.saveDraft(locked.id, version, savedAt, state)
+      return { version, savedAt, state }
+    })
+  } catch (error) {
+    if (error instanceof Rejected) return error.response
+    if (error instanceof HttpFailure) return error.response
+    throw error
+  }
+  return apiJson({ message: "Borrador guardado.", estado: saved.state, version_bloqueo: saved.version, guardado_en: isoFromSeconds(saved.savedAt), fecha_entrega: date })
 }

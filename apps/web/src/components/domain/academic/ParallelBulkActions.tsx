@@ -34,7 +34,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { nextParallelCode } from "@/lib/parallelCodes"
-import { announcePurge } from "@/lib/purgeNotice"
+import { askPurge } from "@/lib/purgeNotice"
 import { NEW_PARALLELS_INCOMPLETE, newParallelsSchema } from "@silabos/shared/schemas/academic"
 import { deadlineState } from "@/state/deadline"
 
@@ -71,14 +71,10 @@ const addSchema = newParallelsSchema()
 
 const finalized = (): boolean => deadlineState.deadline.value?.state === "closed"
 
-const purgeHandling = (affected = 0, message: (count: number) => string = shiftMessage): PurgeHandling => {
-  if (finalized()) {
-    announcePurge(FINALIZED_MESSAGE)
-    return "confirmed"
-  }
-  if (affected === 0) return "unconfirmed"
-  announcePurge(message(affected))
-  return "confirmed"
+/** Asks once before a bulk change that affects syllabi; `null` when the person cancels (nothing is sent). */
+const purgeHandling = async (affected = 0, message: (count: number) => string = shiftMessage): Promise<PurgeHandling | null> => {
+  if (!finalized() && affected === 0) return "unconfirmed"
+  return (await askPurge(finalized() ? FINALIZED_MESSAGE : message(affected))) ? "confirmed" : null
 }
 
 export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherUsers, assignments, onChanged, onFailed, onClear, onBusyChange }: ParallelBulkActionsProps) {
@@ -138,8 +134,9 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
   const addParallel = addForm.handleSubmit(
     async ({ shift, user_id: userId }) => {
       if (busy) return
+      const purge = await purgeHandling()
+      if (purge === null) return
       setAddOpen(false)
-      const purge = purgeHandling()
       await run(
         items.map((item) => {
           const code = nextParallelCode(item.parallels)
@@ -161,7 +158,8 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
       return
     }
     const sent = targets.filter((parallel) => parallel.sent_syllabus)
-    const purge = purgeHandling(sent.length)
+    const purge = await purgeHandling(sent.length)
+    if (purge === null) return
     const closed = finalized()
     await run(
       targets.map(
@@ -181,7 +179,8 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
       return
     }
     const started = userId === NO_TEACHER ? [] : targets.filter((parallel) => parallel.started_syllabus)
-    const purge = purgeHandling(started.length, teacherMessage)
+    const purge = await purgeHandling(started.length, teacherMessage)
+    if (purge === null) return
     const closed = finalized()
     const handling = (parallel: Parallel): PurgeHandling => (purge === "confirmed" && (closed || parallel.started_syllabus) ? "confirmed" : "unconfirmed")
     await run(

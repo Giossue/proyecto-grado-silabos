@@ -144,7 +144,7 @@ describe("template assistant API", () => {
     expect(answer.content).toBe("Propongo **Competencias**.")
     expect(answer.proposal?.status).toBe("pendiente")
     expect(answer.proposal?.draft_version).toBe("sesion-1:7")
-    expect(answer.proposal?.changes).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje»."])
+    expect(answer.proposal?.changes).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje de la asignatura»."])
     const proposalId = answer.proposal?.id as string
 
     const shown = (await (await showProposal(assistantRequest("GET", `/proposals/${proposalId}`), proposalId, deps())).json()) as Record<string, unknown>
@@ -185,7 +185,7 @@ describe("template assistant API", () => {
     const opening = gateway.requests[0].messages[gateway.requests[0].messages.length - 1].content ?? ""
     expect(opening).toContain("El borrador ya tenía estos problemas")
     expect(opening).toContain("«A medias» no tiene campos")
-    expect(world.proposals[0].changes.lista).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje»."])
+    expect(world.proposals[0].changes.lista).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje de la asignatura»."])
   })
 
   it("rejects an unreadable draft", async () => {
@@ -231,7 +231,7 @@ describe("template assistant API", () => {
     expect(messagesSent[messagesSent.length - 1].content).toContain("Las propuestas anteriores que no aplicó no están en el borrador")
     expect(messagesSent.map((message) => message.role)).toEqual(["user", "assistant", "user"])
     expect(world.proposals.map((proposal) => proposal.state)).toEqual(["reemplazada", "pendiente"])
-    expect(world.proposals[1].changes.lista).toEqual(["La sección «4. Resultados de aprendizaje» pasa a horizontal."])
+    expect(world.proposals[1].changes.lista).toEqual(["La sección «4. Resultados de aprendizaje de la asignatura» pasa a horizontal."])
   })
 
   it("asks to apply a pending proposal instead of repeating it", async () => {

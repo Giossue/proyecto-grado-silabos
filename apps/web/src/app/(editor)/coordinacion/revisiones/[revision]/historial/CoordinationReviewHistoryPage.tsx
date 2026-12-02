@@ -68,6 +68,7 @@ const eventText = (event: ReviewTimelineEvent): string =>
     correccion: "Coordinación pidió correcciones",
     devuelto_biblioteca: "Biblioteca devolvió al docente",
     aprobado: event.by ? "Coordinación aprobó el sílabo" : "Sílabo aprobado",
+    docente_firmo: "Docente firmó y finalizó",
   })[event.kind]
 
 const versionLabel = (version: Version): string => {

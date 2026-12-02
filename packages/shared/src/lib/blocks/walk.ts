@@ -1,13 +1,15 @@
 import type { DocumentNode } from '../templateDocument';
 import { holds } from './condition';
+import { withSuggestedNumbers } from './numbering';
 import { countOf, formatTotal, parseNumber, Scope, segments, type Path } from './scope';
-import { isChoice, optionTitle, type BlockDefinition, type Condition, type ListSchema, type ObjectSchema, type ValueSchema } from './types';
+import { isChoice, isText, optionTitle, type BlockDefinition, type Condition, type ListSchema, type ObjectSchema, type ValueSchema } from './types';
 
 export type SlotMeta = { path: Path; schema: ValueSchema | null; option?: string; mark?: string; text: string; scope: Scope };
 export type RowMeta = { listPath: Path; index: number; schema: ListSchema; placeholder?: boolean };
 export type ResolvedNode = DocumentNode & { slot?: SlotMeta; row?: RowMeta; content?: ResolvedNode[] };
 
-type Repeat = { value?: string; as?: string; at_least?: number };
+type Repeat = { value?: string; as?: string; at_least?: number; note?: string };
+export type ResolveOptions = { template?: boolean };
 type Attrs = Record<string, unknown> & { repeat?: Repeat; when?: Condition; band?: string };
 const DIRECTIVES = ['repeat', 'when', 'band'];
 
@@ -46,11 +48,14 @@ const slotText = (attrs: Record<string, unknown>, scope: Scope, schema: ValueSch
     return scope.index === null ? '' : String(scope.index);
 };
 
-const node = (source: DocumentNode, scope: Scope, schema: ValueSchema | null, id: string, padding = false): ResolvedNode[] => {
-    if (source.type === 'group') return nodes(source.content ?? [], scope, schema, id, padding);
+const helpOf = (schema: ValueSchema | null): string => (isText(schema) || schema?.type === 'number' ? schema.help ?? '' : '');
+
+const node = (source: DocumentNode, scope: Scope, schema: ValueSchema | null, id: string, padding: boolean, options: ResolveOptions): ResolvedNode[] => {
+    if (source.type === 'group') return nodes(source.content ?? [], scope, schema, id, padding, options);
     if (source.type === 'slot') {
         const attrs = (source.attrs ?? {}) as Record<string, unknown>;
-        const text = slotText(attrs, scope, schema);
+        const own = slotText(attrs, scope, schema);
+        const text = own === '' && options.template && typeof attrs.value === 'string' && attrs.option === undefined ? helpOf(schemaAt(schema, attrs.value)) : own;
         if (typeof attrs.value === 'string' && !padding) {
             return [{
                 type: 'slot',
@@ -65,14 +70,14 @@ const node = (source: DocumentNode, scope: Scope, schema: ValueSchema | null, id
     const cleaned = Object.fromEntries(Object.entries(attrs).filter(([key]) => !DIRECTIVES.includes(key)));
     const out: ResolvedNode = { ...source, ...(Object.keys(cleaned).length > 0 ? { attrs: cleaned as DocumentNode['attrs'] } : {}) };
     if (Object.keys(cleaned).length === 0) delete out.attrs;
-    if (source.content) out.content = nodes(source.content, scope, schema, id, padding);
+    if (source.content) out.content = nodes(source.content, scope, schema, id, padding, options);
     if (band !== null && scope.counters.next(`band:${id}`) % 2 === 1) {
         out.content = (out.content ?? []).map((cell) => cell.attrs?.backgroundColor ? cell : { ...cell, attrs: { ...(cell.attrs ?? {}), backgroundColor: band } });
     }
     return [out];
 };
 
-const nodes = (sources: DocumentNode[], scope: Scope, schema: ValueSchema | null, path: string, padding = false): ResolvedNode[] => {
+const nodes = (sources: DocumentNode[], scope: Scope, schema: ValueSchema | null, path: string, padding: boolean, options: ResolveOptions): ResolvedNode[] => {
     const out: ResolvedNode[] = [];
     sources.forEach((source, position) => {
         const id = `${path}.${position}`;
@@ -80,13 +85,15 @@ const nodes = (sources: DocumentNode[], scope: Scope, schema: ValueSchema | null
         if (attrs.when && !holds(attrs.when, scope)) return;
         const repeat = attrs.repeat;
         if (!repeat) {
-            out.push(...node(source, scope, schema, id, padding));
+            out.push(...node(source, scope, schema, id, padding, options));
             return;
         }
         const raw = repeat.value !== undefined ? scope.value(repeat.value) : [];
         const items: unknown[] = Array.isArray(raw) ? [...raw] : [];
+        const sample = options.template === true && typeof repeat.note === 'string';
+        if (sample) items.splice(1);
         const real = items.length;
-        while (items.length < (repeat.at_least ?? 0)) items.push({});
+        while (items.length < (sample ? 1 : repeat.at_least ?? 0)) items.push({});
         const list = repeat.value !== undefined ? schemaAt(schema, repeat.value) : null;
         const itemSchema = list?.type === 'array' ? list.items : schema;
         const tracked = repeat.value !== undefined && list?.type === 'array' && source.type === 'tableRow' && !padding;
@@ -96,18 +103,19 @@ const nodes = (sources: DocumentNode[], scope: Scope, schema: ValueSchema | null
             let child = repeat.value !== undefined ? scope.child(record, [...scope.absolute(repeat.value), index], index + 1) : scope;
             if (repeat.as) child = child.alias(repeat.as, item, index + 1);
             const padded = padding || index >= real;
-            const produced = node(source, child, itemSchema, id, padded);
+            const produced = node(source, child, itemSchema, id, padded, options);
             if (tracked) {
                 for (const row of produced) row.row = { listPath: scope.absolute(repeat.value!), index: padded ? -1 : index, schema: list };
             }
             out.push(...produced);
         });
+        if (sample) out.push({ type: 'paragraph', content: [{ type: 'text', text: repeat.note }] });
     });
     return out;
 };
 
-export const resolveBlock = (definition: BlockDefinition, props: Record<string, unknown>, value: Record<string, unknown>, variables: Record<string, string>): ResolvedNode[] =>
-    nodes(definition.layout, new Scope(value, props, variables), { type: 'object', properties: definition.value } as ObjectSchema, 'b');
+export const resolveBlock = (definition: BlockDefinition, props: Record<string, unknown>, value: Record<string, unknown>, variables: Record<string, string>, options: ResolveOptions = {}): ResolvedNode[] =>
+    nodes(definition.layout, new Scope(withSuggestedNumbers(definition.value, value), props, variables), { type: 'object', properties: definition.value } as ObjectSchema, 'b', false, options);
 
 const plain = (resolved: ResolvedNode): DocumentNode[] => {
     if (resolved.row?.placeholder) return [];
@@ -126,7 +134,8 @@ export const toDocument = (resolved: ResolvedNode[]): DocumentNode[] => resolved
 export const filledText = (resolved: ResolvedNode[]): string => {
     const parts: string[] = [];
     const visit = (item: ResolvedNode): void => {
-        if (item.type === 'slot' && item.slot && item.slot.text.trim() !== '') parts.push(item.slot.text.trim());
+        const numbered = item.slot?.schema?.type === 'number' && item.slot.schema.numbered === true;
+        if (item.type === 'slot' && item.slot && !numbered && item.slot.text.trim() !== '') parts.push(item.slot.text.trim());
         item.content?.forEach(visit);
     };
     resolved.forEach(visit);

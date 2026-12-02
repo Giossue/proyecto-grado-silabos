@@ -88,6 +88,14 @@ function options(raw: unknown, where: string): PhpRecord[] {
   })
 }
 
+export const CHOICE_DISPLAYS = ["marca", "círculo"]
+
+function choiceDisplay(display: unknown, where: string): PhpRecord {
+  if (display === null) return {}
+  if (typeof display !== "string" || !CHOICE_DISPLAYS.includes(display)) definitionError(`${where}: use «marca» o «círculo».`)
+  return display === CHOICE_DISPLAYS[0] ? {} : { display }
+}
+
 function numberSchema(schema: PhpRecord, where: string): PhpRecord {
   const multiple = given(schema, "multipleOf") ?? 0.01
   if (typeof multiple !== "number" || !MULTIPLES.includes(multiple)) definitionError(`${where}.multipleOf: use 1, 0.1, 0.01… hasta 0.000001.`)
@@ -95,7 +103,9 @@ function numberSchema(schema: PhpRecord, where: string): PhpRecord {
   if (typeof maximum !== "number" || maximum <= 0 || maximum >= 1_000_000_000) {
     definitionError(`${where}.maximum: debe ser un número mayor que 0 y menor que 1 000 000 000.`)
   }
-  return { multipleOf: multiple, maximum }
+  const numbered = given(schema, "numbered")
+  if (numbered !== null && typeof numbered !== "boolean") definitionError(`${where}.numbered: debe ser true o false.`)
+  return { multipleOf: multiple, maximum, ...(numbered === true ? { numbered } : {}) }
 }
 
 function arraySchema(schema: PhpRecord, where: string): PhpRecord {
@@ -121,16 +131,19 @@ function schemaOf(schema: unknown, where: string, props: boolean): PhpRecord {
     if (isset(raw, name)) clean[name] = text(raw[name], `${where}.${name}`, 300)
   }
   if (isset(raw, "keep_if")) clean.keep_if = defineBlockCondition(raw.keep_if, `${where}.keep_if`)
+  if (isset(raw, "help") && (props || !(type === "number" || (type === "string" && !isset(raw, "oneOf"))))) definitionError(`${where}.help: solo un texto o un número lleva ayuda.`)
+  const help = isset(raw, "help") ? { help: text(raw.help, `${where}.help`, 200) } : {}
   if (type === "string") {
-    if (isset(raw, "oneOf")) return { ...clean, oneOf: options(raw.oneOf, `${where}.oneOf`) }
+    if (isset(raw, "oneOf")) return { ...clean, oneOf: options(raw.oneOf, `${where}.oneOf`), ...choiceDisplay(given(raw, "display"), `${where}.display`) }
     return {
       ...clean,
       maxLength: integer(given(raw, "maxLength") ?? 1000, `${where}.maxLength`, 1, 20000),
       ...(isset(raw, "minLength") ? { minLength: integer(raw.minLength, `${where}.minLength`, 0, 1) } : {}),
       multiline: boolean(given(raw, "multiline") ?? false, `${where}.multiline`),
+      ...help,
     }
   }
-  if (type === "number") return { ...clean, ...numberSchema(raw, where) }
+  if (type === "number") return { ...clean, ...numberSchema(raw, where), ...help }
   if (type === "object") return { ...clean, properties: defineValueSchema(given(raw, "properties"), `${where}.properties`) }
   return { ...clean, ...arraySchema(raw, where) }
 }
@@ -246,7 +259,7 @@ class LayoutRules implements DocumentLayoutRules {
 
   directives(attrs: unknown[] | PhpRecord, type: string): PhpRecord {
     const clean: PhpRecord = {}
-    if (isset(attrs, "repeat")) clean.repeat = this.repeat(at(attrs, "repeat"))
+    if (isset(attrs, "repeat")) clean.repeat = this.repeat(at(attrs, "repeat"), type)
     if (isset(attrs, "when")) clean.when = defineBlockCondition(at(attrs, "when"), `${this.where}.when`)
     if (isset(attrs, "band")) {
       const band = at(attrs, "band")
@@ -258,9 +271,9 @@ class LayoutRules implements DocumentLayoutRules {
     return clean
   }
 
-  private repeat(raw: unknown): PhpRecord {
+  private repeat(raw: unknown, type: string): PhpRecord {
     if (!isRecord(raw)) definitionError(`${this.where}.repeat: escriba {"value": "lista"}.`)
-    if (!isset(raw, "value") || Object.keys(raw).some((key) => !["value", "as", "at_least"].includes(key))) {
+    if (!isset(raw, "value") || Object.keys(raw).some((key) => !["value", "as", "at_least", "note"].includes(key))) {
       definitionError(`${this.where}.repeat: use «value», y opcionalmente «as» y «at_least».`)
     }
     const path = raw.value
@@ -273,6 +286,10 @@ class LayoutRules implements DocumentLayoutRules {
     if (isset(raw, "at_least")) {
       if (!isInt(raw.at_least) || raw.at_least < 0 || raw.at_least > 100) definitionError(`${this.where}.repeat.at_least: debe ser un entero entre 0 y 100.`)
       clean.at_least = raw.at_least
+    }
+    if (isset(raw, "note")) {
+      if (type !== "group") definitionError(`${this.where}.repeat.note: solo una sección repetida lleva nota.`)
+      clean.note = text(raw.note, `${this.where}.repeat.note`, 300)
     }
     return clean
   }
@@ -369,8 +386,36 @@ export function defineBlockLayout(raw: unknown, where: string, value: PhpRecord,
     if (error instanceof TemplateValidationError) definitionError(`${where}: ${Object.values(error.errors).flat()[0] ?? ""}`)
     throw error
   }
-  checkLayout(list(normalized.content), { type: "object", properties: value }, props, new Set(), where)
-  return list(normalized.content)
+  const sized = withFontSizes(document, normalized, where)
+  checkLayout(list(sized.content), { type: "object", properties: value }, props, new Set(), where)
+  return list(sized.content)
+}
+
+function fontSizeOf(raw: unknown, where: string): number | null {
+  const size = list(given(raw, "marks") ?? []).map((mark) => given(given(mark, "attrs"), "fontSize")).find((value) => value !== null) ?? null
+  if (size === null) return null
+  if (typeof size !== "number" || size < 6 || size > 72 || !Number.isInteger(size * 2)) definitionError(`${where}: el tamaño de letra va de 6 a 72 puntos, en pasos de 0.5.`)
+  return size
+}
+
+function textOrientationOf(raw: unknown, where: string): PhpRecord {
+  const orientation = given(given(raw, "attrs"), "textOrientation")
+  if (orientation === null || orientation === "horizontal") return {}
+  if (orientation !== "vertical" || !["tableCell", "tableHeader"].includes(phpString(given(raw, "type")))) definitionError(`${where}: «textOrientation» solo va en una celda y es «horizontal» o «vertical».`)
+  return { textOrientation: orientation }
+}
+
+function withFontSizes(raw: unknown, clean: PhpRecord, where: string): PhpRecord {
+  const size = fontSizeOf(raw, where)
+  const marks = size === null ? clean.marks : list(clean.marks).map((mark) => (given(mark, "type") === "textStyle" ? { ...record(mark), attrs: { ...record(given(mark, "attrs") ?? {}), fontSize: size } } : mark))
+  const content = list(given(raw, "content") ?? [])
+  const orientation = textOrientationOf(raw, where)
+  return {
+    ...clean,
+    ...(Object.keys(orientation).length > 0 ? { attrs: { ...record(clean.attrs), ...orientation } } : {}),
+    ...(marks !== undefined ? { marks } : {}),
+    ...(isList(clean.content) ? { content: clean.content.map((child, index) => withFontSizes(content[index], record(child), where)) } : {}),
+  }
 }
 
 export function defineBlock(kind: string, raw: unknown, variables: string[]): PhpRecord {

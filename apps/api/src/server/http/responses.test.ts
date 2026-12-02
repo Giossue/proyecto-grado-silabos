@@ -23,6 +23,14 @@ describe("JSON responses", () => {
     expect(response.headers.get("Content-Type")).toBe("application/json")
   })
 
+  it("hides internal model names in not-found bodies and keeps the status", async () => {
+    const response = jsonError(404, "No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus] 01a1c5bc")
+    expect(response.status).toBe(404)
+    expect(await response.text()).toBe('{"message":"No se encontró el registro."}')
+    expect(await jsonError(404, "").json()).toEqual({ message: "" })
+    expect(await jsonError(403, "No query results for model [X] 1").json()).toEqual({ message: "No query results for model [X] 1" })
+  })
+
   it("summarizes validation errors", async () => {
     const response = validationError({ email: ["Uno."], password: ["Dos.", "Tres."] })
     expect(response.status).toBe(422)

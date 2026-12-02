@@ -5,6 +5,7 @@ import { approveReview, compareReviews, getReview, requestCorrection, resetSylla
 import { getSession } from "@/api/session"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { trackNavigation } from "@/lib/goBack"
+import { toast } from "@/lib/toast"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import CoordinationReviewDetailPage from "./CoordinationReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
@@ -118,6 +119,14 @@ const chooseRestart = async (): Promise<void> => {
   fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes("Reiniciar sílabo"))!)
   await flush()
 }
+const restartDialog = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="dialog"]')
+const restartDialogButton = (name: string): HTMLButtonElement =>
+  [...restartDialog()!.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)!
+const confirmRestart = async (): Promise<void> => {
+  await chooseRestart()
+  fireEvent.click(restartDialogButton("Reiniciar sílabo"))
+  await flush()
+}
 
 const simulateExitAnimation = (): void => {
   const style = document.createElement("style")
@@ -129,6 +138,17 @@ const exit = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS))
   await flush()
 }
+
+/** Elige en el calendario el primer día disponible para la «Fecha de revisión». */
+async function chooseReviewDate(): Promise<void> {
+  fireEvent.click(document.getElementById("fecha-revision")!)
+  await flush()
+  const day = [...document.querySelectorAll<HTMLButtonElement>('[role="grid"] button')].find((button) => !button.disabled)!
+  fireEvent.click(day)
+  await flush()
+}
+
+const ISO_DATE = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 
 describe("CoordinationReviewDetailPage", () => {
   beforeEach(() => {
@@ -194,7 +214,24 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.querySelector(".review-comment")!.textContent).toContain("Revise la unidad 2")
   })
 
+  it("pide la fecha de revisión dentro de la ventana de firma y no deja firmar sin ella", async () => {
+    vi.mocked(getReview).mockResolvedValue(detail())
+    await mountPage()
+
+    expect(document.getElementById("fecha-revision")).toBeNull()
+    fireEvent.click(headerButton("Firmar y aprobar")!)
+    await flush()
+    await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.querySelector("#fecha-revision")).not.toBeNull()
+    const submit = [...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Firmar y aprobar")!
+    expect(submit.disabled).toBe(true)
+    expect(approveReview).not.toHaveBeenCalled()
+  })
+
   it("firma la declaración y aprueba el sílabo", async () => {
+    const success = vi.spyOn(toast, "success").mockClear()
     vi.mocked(getReview).mockResolvedValue(detail())
     vi.mocked(approveReview).mockResolvedValue({ message: "Sílabo firmado y aprobado." })
     const { container } = await mountPage()
@@ -203,15 +240,18 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).not.toContain("SW-601")
     fireEvent.click(headerButton("Firmar y aprobar")!)
     await flush()
+    await chooseReviewDate()
     await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 
     expect(approveReview).toHaveBeenCalledWith("revision-1", {
       statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_coordinacion|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
-    })
+    }, ISO_DATE)
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
     expect(getReview).toHaveBeenCalledTimes(1)
+    expect(success).toHaveBeenCalledWith("Sílabo firmado y aprobado.")
+    expect(success.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
   })
 
   it("si Coordinación ya firmó el sílabo, lo aprueba sin volver a firmar", async () => {
@@ -222,8 +262,18 @@ describe("CoordinationReviewDetailPage", () => {
     expect(headerButton("Firmar y aprobar")).toBeUndefined()
     fireEvent.click(headerButton("Aprobar")!)
     await flush()
+    const dialog = document.querySelector('[role="dialog"]')!
+    const confirm = () => [...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Aprobar")!
+    expect(confirm().disabled).toBe(true)
+    expect(approveReview).not.toHaveBeenCalled()
 
-    expect(approveReview).toHaveBeenCalledWith("revision-1", null)
+    await chooseReviewDate()
+    fireEvent.click(confirm())
+    await flush()
+    await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS + 20))
+    await flush()
+
+    expect(approveReview).toHaveBeenCalledWith("revision-1", null, ISO_DATE)
     expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones")
   })
 
@@ -234,10 +284,29 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(headerButton("Firmar y aprobar")!)
     await flush()
+    await chooseReviewDate()
     await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain("El certificado no es de una entidad de confianza")
+  })
+
+  it("si el servidor falla al solicitar la corrección, lo dice en español y sin salir", async () => {
+    vi.mocked(getReview).mockResolvedValue(detail())
+    vi.mocked(requestCorrection).mockRejectedValue(new ApiError("Server Error", 500))
+    await mountPage()
+
+    fireEvent.click(headerButton("Solicitar corrección")!)
+    await flush()
+    type("#correction-justification", "Debe precisar el resultado observado")
+    await flush()
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+    await flush()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain("No se pudo solicitar la corrección. Intente de nuevo")
+    expect(dialog.textContent).not.toContain("Server Error")
+    expect(navigation.replace).not.toHaveBeenCalled()
   })
 
   it("solicita corrección con un comentario general", async () => {
@@ -259,7 +328,7 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
   })
 
-  it("reinicia un sílabo aprobado desde «Más» al primer clic, sin modal ni motivo, y vuelve a la cola", async () => {
+  it("reinicia un sílabo aprobado desde «Más» después de confirmar lo que se borra, y vuelve a la cola", async () => {
     vi.mocked(getReview).mockResolvedValue({ ...detail(), reset: { allowed: true, erases_history: true, revisions: 2, signatures: 3, has_pdf: true } })
     vi.mocked(resetSyllabus).mockResolvedValue({ message: "Sílabo reiniciado" })
     await mountPage()
@@ -269,9 +338,31 @@ describe("CoordinationReviewDetailPage", () => {
     expect([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].some((item) => item.textContent?.includes("Eliminar"))).toBe(false)
     await chooseRestart()
 
+    expect(resetSyllabus).not.toHaveBeenCalled()
+    expect(restartDialog()!.textContent).toContain("¿Reiniciar sílabo?")
+    expect(restartDialog()!.textContent).toContain("2 revisiones, 3 firmas y el PDF")
     expect(document.body.querySelector("#restart-reason")).toBeNull()
+    expect(restartDialogButton("Reiniciar sílabo").className).toContain("destructive")
+    fireEvent.click(restartDialogButton("Reiniciar sílabo"))
+    await flush()
+
     expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+  })
+
+  it("al cancelar el reinicio no llama a la API ni sale de la revisión", async () => {
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), reset: { allowed: true, erases_history: true, revisions: 1, signatures: 1, has_pdf: false } })
+    await mountPage()
+    await openMore()
+    await chooseRestart()
+
+    expect(restartDialog()!.textContent).toContain("1 revisión y 1 firma")
+    expect(restartDialog()!.textContent).not.toContain("PDF")
+    fireEvent.click(restartDialogButton("Cancelar"))
+    await flush()
+
+    expect(resetSyllabus).not.toHaveBeenCalled()
+    expect(navigation.replace).not.toHaveBeenCalled()
   })
 
   it("el historial lleva a su propia pantalla de versiones", async () => {
@@ -390,7 +481,7 @@ describe("CoordinationReviewDetailPage", () => {
     vi.mocked(resetSyllabus).mockResolvedValue({ message: "Sílabo reiniciado" })
     await mountPage()
     await openMore()
-    await chooseRestart()
+    await confirmRestart()
 
     expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
     await waitFor(() => expect(getReview).toHaveBeenCalledTimes(2))
@@ -402,7 +493,7 @@ describe("CoordinationReviewDetailPage", () => {
     vi.mocked(resetSyllabus).mockRejectedValue(new ApiError("Datos inválidos.", 422, { syllabus: ["Solo se reinicia un sílabo aprobado."] }))
     await mountPage()
     await openMore()
-    await chooseRestart()
+    await confirmRestart()
 
     expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
     expect(navigation.replace).not.toHaveBeenCalled()

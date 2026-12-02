@@ -9,7 +9,7 @@ import { phpShape, record, type PhpRecord } from "./phpValues"
 import { DraftRequest, exportedBlock, prepareDraft, toRuntime, validatedSections } from "./templateDraft"
 import { decodeElements, encodeElements, notationNames } from "./templateNotation"
 import { defineAnyBlock, notationBlock } from "./templateShortForm"
-import type { SyllabusTemplate } from "./templatePresentation"
+import { labelInDocument, type SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { normalizeBlock, normalizeFieldDocument, normalizeTemplateDocument, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { templateInSpanish } from "./templateSpanish"
@@ -66,7 +66,7 @@ function htmlExport(template: SyllabusTemplate): PhpRecord {
         title: section.title,
         orientation: section.orientation,
         fields: section.blocks.flatMap((block) =>
-          block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: documentLines(field.content) })),
+          block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: documentLines(field.content), ...labelInDocument(definition, field.key) })),
         ),
       })),
     }),
@@ -91,6 +91,24 @@ async function importedParts(payload: PhpRecord): Promise<string> {
     fields: section.fields.map((field) => ({ ...field, content: normalizeFieldDocument(field.content, definition) })),
   }))
   return canonicalJson({ definition, sections })
+}
+
+function withoutFontSizes(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutFontSizes)
+  if (value === null || typeof value !== "object") return value
+  const out: PhpRecord = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "fontSize" && key !== "textOrientation").map(([key, item]) => [key, withoutFontSizes(item)]))
+  if (Array.isArray(out.marks)) {
+    const marks = (out.marks as PhpRecord[]).filter((mark) => mark.type !== "textStyle" || Object.keys(record(mark.attrs)).length > 0)
+    if (marks.length > 0) out.marks = marks
+    else delete out.marks
+  }
+  return out
+}
+
+function sameAsHtml(spanish: string, html: string): void {
+  expect(spanish).toContain('"fontSize":')
+  expect(spanish).toContain('"textOrientation":"vertical"')
+  expect(canonicalJson(withoutFontSizes(JSON.parse(spanish)))).toBe(html)
 }
 
 async function errorsOf(payload: PhpRecord): Promise<string> {
@@ -218,9 +236,9 @@ const everyData: PhpRecord = {
   props: { encabezado: { type: "string", title: "Encabezado", maxLength: 80, multiline: false } },
   value: {
     corto: { type: "string", title: "Corto", errorMessage: "Muy largo.", maxLength: 40, minLength: 1, multiline: false },
-    largo: { type: "string", multiline: true },
+    largo: { type: "string", multiline: true, help: "Tema(s):\nSubtemas" },
     normal: { type: "string" },
-    horas: { type: "number" },
+    horas: { type: "number", help: "Horas de la semana" },
     cantidad: { type: "number", title: "Cantidad", maximum: 20, multipleOf: 1 },
     responde: { type: "string", oneOf: [{ const: "si", title: "Sí" }, { const: "no", title: "No" }] },
     nivel: { type: "string", title: "Nivel", oneOf: [{ const: "alto", title: "Alto" }, { const: "bajo", title: "Bajo" }], keep_if: { value: "responde", equals: "si" } },
@@ -246,7 +264,7 @@ const everyData: PhpRecord = {
   layout: [
     {
       type: "group",
-      attrs: { repeat: { value: "filas", as: "fila", at_least: 2 }, when: { variable: "semanas_periodo", zero: false } },
+      attrs: { repeat: { value: "filas", as: "fila", at_least: 2, note: "(Una tabla por fila)" }, when: { variable: "semanas_periodo", zero: false } },
       content: [
         {
           type: "table",
@@ -257,7 +275,7 @@ const everyData: PhpRecord = {
               attrs: { band: "#E1E9F4" },
               content: [
                 { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "slot", attrs: { index: true } }, { type: "slot", attrs: { counter: "numero" } }] }] },
-                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "slot", attrs: { item: "fila.libro" }, marks: [{ type: "bold" }] }] }] },
+                { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "slot", attrs: { item: "fila.libro" }, marks: [{ type: "bold" }, { type: "textStyle", attrs: { color: "#FFFFFF", fontSize: 7.5 } }] }] }] },
                 { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "slot", attrs: { value: "libro" } }] }] },
               ],
             },
@@ -327,16 +345,17 @@ describe("JSON de la plantilla en español", () => {
     const styles = json.estilos as Record<string, PhpRecord>
     const rows = ((((json.tablas as Record<string, PhpRecord>).unidades!.diseño as PhpRecord[])[0]!.contenido as PhpRecord[])[0]!.filas as PhpRecord[])
     const first = (rows[0]!.celdas as PhpRecord[])[0]!
-    expect(first).toEqual({ texto: "Unidad No.", estilo: "encabezado_azul_claro", filas_combinadas: 2 })
+    expect(first).toEqual({ texto: "Unidad No.", estilo: "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_12", filas_combinadas: 2 })
+    expect(styles.encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_12).toEqual({ es_encabezado: true, fondo: "azul_claro", color_texto: "azul_oscuro", negrita: true, tamaño_texto: 12, alineacion: "centro" })
     expect(styles.encabezado_azul_claro_derecha).toMatchObject({ alineacion: "derecha" })
-    expect(styles.encabezado_azul_claro).toEqual({ es_encabezado: true, fondo: "azul_claro", color_texto: expect.any(String), negrita: true, alineacion: "centro" })
+    expect(styles.encabezado_azul_claro).toEqual({ es_encabezado: true, fondo: "azul_claro", color_texto: expect.any(String), negrita: true, tamaño_texto: 8, alineacion: "centro" })
     const total = rows.at(-1)!.celdas as PhpRecord[]
     expect(total.at(-1)).toEqual({ estilo: "encabezado_azul_claro", columnas_combinadas: 4 })
   })
 
-  it("importa la plantilla oficial igual que desde el HTML", async () => {
+  it("importa la plantilla oficial igual que desde el HTML, salvo el tamaño de letra y el texto vertical, que el HTML no escribe", async () => {
     const template = templateWith(officialDefinition())
-    expect(await importedParts(exported(template))).toBe(await importedParts(htmlExport(template)))
+    sameAsHtml(await importedParts(exported(template)), await importedParts(htmlExport(template)))
   })
 
   it("al subir el archivo conserva los espacios del texto y los datos vacíos de una tabla llenada", async () => {
@@ -405,7 +424,7 @@ describe("JSON de la plantilla en español", () => {
     const json = exported(templateWith(definition, { [key]: content }))
     expect(contentOf(json, key)).toEqual([expect.objectContaining({ tipo: "tabla_definida", tabla: "unidades" })])
     expect(JSON.stringify(contentOf(json, key))).toContain("Álgebra")
-    expect(await importedParts(json)).toBe(await importedParts(htmlExport(templateWith(definition, { [key]: content }))))
+    sameAsHtml(await importedParts(json), await importedParts(htmlExport(templateWith(definition, { [key]: content }))))
   })
 
   it("acepta colores y estilos con nombres propios puestos a mano", async () => {
@@ -469,6 +488,9 @@ describe("JSON de la plantilla en español", () => {
       [row({}, { contenido: [{ tipo: "parrafo", texto: "a", repetir_por: "x" }] }), "contenido.0.filas.0.celdas.0.contenido.0.repetir_por"],
       [{ tipo: "grupo", contenido: [paragraph({})] }, "contenido.0.tipo"],
       [{ tipo: "parrafo", campo: "nombre" }, "contenido.0.campo"],
+      [row({}, { tamaño_texto: 8 }), "contenido.0.filas.0.celdas.0.tamaño_texto"],
+      [{ tipo: "parrafo", contenido: [{ texto: "a", tamaño_texto: 8 }] }, "contenido.0.contenido.0.tamaño_texto"],
+      [row({}, { orientacion_texto: "vertical" }), "contenido.0.filas.0.celdas.0.orientacion_texto"],
     ]
     for (const [element, path] of cases) expect(await errorsOf(withFirstContent([element]))).toContain(`${path}: solo se usa en el diseño de una tabla.`)
   })
@@ -540,5 +562,78 @@ describe("JSON de la plantilla en español", () => {
       const old = asJson(exportedBlock(kind, record(block), variables))
       expect(canonicalJson(defineAnyBlock(kind, toRuntime(old), variables))).toBe(canonicalJson(defineBlock(kind, toRuntime(asJson({ ...record(block), layout: documentLines({ type: "doc", content: record(block).layout }) })), variables)))
     }
+  })
+
+  it("lee y escribe el tamaño de letra, la nota de la plantilla y la ayuda de un dato, y rechaza en español lo que no vale", () => {
+    const variables = Object.keys(officialDefinition().variables)
+    const message = (block: PhpRecord): string => {
+      try {
+        defineAnyBlock("nueva", toRuntime(block), variables)
+      } catch (error) {
+        if (error instanceof TemplateValidationError) return Object.values(error.errors).flat().join("\n")
+        throw error
+      }
+      return ""
+    }
+    const block: PhpRecord = {
+      titulo: "Nueva",
+      campos: { filas: { tipo: "lista", minimo: 1, maximo: 4, campos: { tema: { tipo: "texto largo", ayuda: "Tema(s):\nSubtemas" }, horas: { tipo: "horas", ayuda: "0" } } } },
+      diseño: [
+        {
+          tipo: "repeticion",
+          por: "filas",
+          nota_en_plantilla: "(Se implementarán tantos cuadros como filas)",
+          contenido: [{ tipo: "tabla", filas: [{ celdas: [{ texto: "Tema", tamaño_texto: 7.5, color_texto: "#365F91", es_encabezado: true }, { contenido: [{ texto: "Horas ", tamaño_texto: 8 }, { campo: "horas" }] }] }, { celdas: [{ campo: "tema" }, { campo: "horas" }] }] }],
+        },
+      ],
+    }
+    const table = defineAnyBlock("nueva", toRuntime(block), variables)
+    const layout = JSON.stringify(table.layout)
+    expect(layout).toContain('"repeat":{"value":"filas","note":"(Se implementarán tantos cuadros como filas)"}')
+    expect(layout).toContain('{"type":"textStyle","attrs":{"color":"#365F91","fontSize":7.5}}')
+    expect(layout).toContain('"marks":[{"type":"textStyle","attrs":{"fontSize":8}}]')
+    const items = record(record(record(table.value).filas).items)
+    expect(record(record(items.properties).tema).help).toBe("Tema(s):\nSubtemas")
+    expect(record(record(items.properties).horas).help).toBe("0")
+    const names = notationNames([{ type: "doc", content: table.layout }])
+    const written = asJson(notationBlock(table, names))
+    expect(JSON.stringify(written)).toContain('"nota_en_plantilla":"(Se implementarán tantos cuadros como filas)"')
+    expect(Object.values(names.styles)).toContainEqual({ es_encabezado: true, color_texto: "azul_oscuro", "tamaño_texto": 7.5 })
+    expect(JSON.stringify(written)).toContain('{"texto":"Horas ","tamaño_texto":8}')
+    expect(JSON.stringify(written)).toContain('"ayuda":"Tema(s):\\nSubtemas"')
+    const prepared = prepareDraft(toRuntime(asJson({ colores: names.colors, estilos: names.styles, tablas: { nueva: written } })) as PhpRecord)
+    expect(canonicalJson(defineAnyBlock("nueva", (prepared.blocks as PhpRecord).nueva, variables))).toBe(canonicalJson(table))
+
+    const short = defineAnyBlock("corta", toRuntime({ titulo: "Corta", campos: { tema: { tipo: "texto largo", ayuda: "Escriba el tema" } }, diseño: [{ tipo: "parrafo", campo: "tema" }] }), variables)
+    expect(record(record(short.value).tema).help).toBe("Escriba el tema")
+
+    const celda = (extra: PhpRecord): PhpRecord => ({ titulo: "Nueva", campos: { dato: { tipo: "texto" } }, diseño: [{ tipo: "tabla", filas: [{ celdas: [{ campo: "dato", ...extra }] }] }] })
+    expect(message(celda({ tamaño_texto: 5 }))).toContain("blocks.nueva.diseño.0.filas.0.celdas.0.tamaño_texto: el tamaño de letra va de 6 a 72 puntos, en pasos de 0.5.")
+    expect(message(celda({ tamaño_texto: "grande" }))).toContain("tamaño_texto: el tamaño de letra va de 6 a 72 puntos, en pasos de 0.5.")
+    expect(message({ titulo: "Nueva", campos: { dato: { tipo: "texto", ayuda: 3 } }, diseño: [{ tipo: "parrafo", campo: "dato" }] })).toContain("blocks.nueva.campos.dato.ayuda: escriba un texto de hasta 200 caracteres.")
+    expect(message({ titulo: "Nueva", campos: { dato: { tipo: "opciones", opciones: { a: "A" }, ayuda: "Elija" } }, diseño: [{ tipo: "parrafo", campo: "dato" }] })).toContain("blocks.nueva.campos.dato: clave desconocida «ayuda».")
+    expect(message({ titulo: "Nueva", campos: { dato: { tipo: "texto" } }, diseño: [{ tipo: "grupo", nota_en_plantilla: "Nota", contenido: [{ tipo: "parrafo", campo: "dato" }] }] })).toContain("blocks.nueva.diseño.0: clave desconocida «nota_en_plantilla».")
+    expect(message({ titulo: "Nueva", campos: { filas: { tipo: "lista", minimo: 1, maximo: 3, campos: { a: { tipo: "texto" } } } }, diseño: [{ tipo: "repeticion", por: "filas", nota_en_plantilla: "", contenido: [{ tipo: "parrafo", campo: "a" }] }] })).toContain("blocks.nueva.diseño.0.nota_en_plantilla: escriba un texto de hasta 300 caracteres.")
+  })
+
+  it("lee y escribe la orientación vertical del texto de una celda del diseño y rechaza otra", () => {
+    const variables = Object.keys(officialDefinition().variables)
+    const block = (extra: PhpRecord): PhpRecord => ({ titulo: "Nueva", campos: { dato: { tipo: "texto" } }, diseño: [{ tipo: "tabla", filas: [{ celdas: [{ texto: "Semanas", es_encabezado: true, ...extra }, { campo: "dato" }] }] }] })
+    const table = defineAnyBlock("nueva", toRuntime(block({ orientacion_texto: "vertical" })), variables)
+    expect(JSON.stringify(table.layout)).toContain('"textOrientation":"vertical"')
+    expect(JSON.stringify(defineAnyBlock("nueva", toRuntime(block({ orientacion_texto: "horizontal" })), variables).layout)).not.toContain("textOrientation")
+    const names = notationNames([{ type: "doc", content: table.layout }])
+    const written = asJson(notationBlock(table, names))
+    expect(Object.values(names.styles)).toContainEqual({ es_encabezado: true, orientacion_texto: "vertical" })
+    const prepared = prepareDraft(toRuntime(asJson({ colores: names.colors, estilos: names.styles, tablas: { nueva: written } })) as PhpRecord)
+    expect(canonicalJson(defineAnyBlock("nueva", (prepared.blocks as PhpRecord).nueva, variables))).toBe(canonicalJson(table))
+    let message = ""
+    try {
+      defineAnyBlock("nueva", toRuntime(block({ orientacion_texto: "diagonal" })), variables)
+    } catch (error) {
+      if (!(error instanceof TemplateValidationError)) throw error
+      message = Object.values(error.errors).flat().join("\n")
+    }
+    expect(message).toContain("blocks.nueva.diseño.0.filas.0.celdas.0.orientacion_texto: use «horizontal» o «vertical».")
   })
 })

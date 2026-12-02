@@ -240,7 +240,7 @@ describe("PATCH admin/template/{template}/structure/sections/{section}", () => {
     })
     expect(await read(updateSection(request("PATCH", `sections/${missing}`, { title: "X" }), TEMPLATE_ID, missing, deps()))).toEqual({
       status: 404,
-      text: '{"message":"No query results for model [App\\\\Modules\\\\Configuration\\\\Infrastructure\\\\Persistence\\\\Models\\\\SyllabusTemplate] 01a1c5ba-2222-7000-8000-999999999999"}',
+      text: '{"message":"No se encontró el registro."}',
     })
   })
 })
@@ -354,7 +354,7 @@ describe("PATCH admin/template/{template}/structure/fields/{field}", () => {
     expect(await read(updateField(request("PATCH", "fields/x", { label: "A" }), TEMPLATE_ID, "01a1c5ba-9999-7000-8000-000000000001", deps()))).toEqual({ status: 404, text: '{"message":""}' })
     expect(await read(updateField(request("PATCH", "fields/x", { label: "A" }), TEMPLATE_ID, "01a1c5ba-9999-7000-8000-000000000003", deps()))).toEqual({
       status: 404,
-      text: '{"message":"No query results for model [App\\\\Modules\\\\Configuration\\\\Infrastructure\\\\Persistence\\\\Models\\\\FieldDefinition] 01a1c5ba-9999-7000-8000-000000000003"}',
+      text: '{"message":"No se encontró el registro."}',
     })
     expect(log).toEqual([])
   })

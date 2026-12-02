@@ -96,11 +96,20 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
         titulo_documento: true,
         estado_vista: true,
         archivos_documentos_apoyo_archivo_vista_idToarchivos: { select: { disco: true, ruta_archivo: true } },
+        archivos_documentos_apoyo_archivo_idToarchivos: { select: { disco: true, ruta_archivo: true, nombre_archivo: true, tipo_archivo: true } },
       },
     })
     if (!row) return null
     const preview = row.archivos_documentos_apoyo_archivo_vista_idToarchivos
-    return { id: row.documento_apoyo_id, careerId: row.carrera_id, title: row.titulo_documento, view: row.estado_vista, preview: preview ? { disk: preview.disco, path: preview.ruta_archivo } : null }
+    const original = row.archivos_documentos_apoyo_archivo_idToarchivos
+    return {
+      id: row.documento_apoyo_id,
+      careerId: row.carrera_id,
+      title: row.titulo_documento,
+      view: row.estado_vista,
+      preview: preview ? { disk: preview.disco, path: preview.ruta_archivo } : null,
+      original: { disk: original.disco, path: original.ruta_archivo, name: original.nombre_archivo, mime: original.tipo_archivo },
+    }
   }
 
   transaction<T>(work: (tx: SupportDocumentTx, afterCommit: (callback: () => unknown) => void) => Promise<T>): Promise<T> {

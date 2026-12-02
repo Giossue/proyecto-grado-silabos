@@ -1,7 +1,7 @@
 "use client"
 
 import { CircleCheck, Eraser, Plus, Trash2, TriangleAlert } from "lucide-react"
-import { Fragment, useEffect, useRef, type ComponentProps, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react"
 import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { addCatalogBook, canAddCatalogBook } from "@/lib/blocks/catalog"
-import { counterColumns, counterTitle } from "@/lib/blocks/counterColumns"
+import { layoutTables, type LayoutColumn, type LayoutHead } from "@/lib/blocks/layoutColumns"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { valueInLayoutOrder } from "@silabos/shared/lib/blocks/order"
 import { ruleFailures, sumBudgets, sumOf, type SumBudget } from "@silabos/shared/lib/blocks/rules"
@@ -24,6 +24,7 @@ import {
   isChoice,
   isText,
   numberDigits,
+  optionTitle,
   numberText,
   plural,
   type ChoiceSchema,
@@ -33,6 +34,7 @@ import {
   type TextSchema,
   type ValueSchema,
 } from "@silabos/shared/lib/blocks/types"
+import { withSuggestedNumbers } from "@silabos/shared/lib/blocks/numbering"
 import { emptyValue, getAt, setAt, settle } from "@silabos/shared/lib/blocks/values"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +47,7 @@ type BlockFormProps = {
   value: Record<string, unknown>
   disabled?: boolean
   required?: boolean
+  aside?: ReactNode
   onValueChange?: (value: Record<string, unknown>) => void
 }
 
@@ -64,7 +67,7 @@ function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
   const verb = over ? "sobra" : "falta"
   const state = done ? "completo" : `${amount === "1" ? verb : `${verb}n`} ${amount}`
   return (
-    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text")}>
+    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text", done && "font-medium text-success-soft-foreground")}>
       {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
       {over ? <TriangleAlert className="size-4" aria-hidden="true" /> : null}
       {`${label} ${formatTotal(used)} de ${formatTotal(limit)} · ${state}`}
@@ -86,15 +89,16 @@ export function GuardedNumberInput({ schema, ...props }: Omit<ComponentProps<typ
   return <Input ref={ref} inputMode="decimal" {...props} />
 }
 
-export function BlockForm({ id, kind, blockProps, value, disabled = false, required = false, onValueChange }: BlockFormProps) {
+export function BlockForm({ id, kind, blockProps, value: stored, disabled = false, required = false, aside = null, onValueChange }: BlockFormProps) {
   const definition = blockDefinition(kind)
+  const value = definition ? withSuggestedNumbers(definition.value, stored) : stored
   const variables = templateRuntime().variables
-  const counters = counterColumns(definition)
+  const layouts = layoutTables(definition, variables)
   const budgets = definition ? sumBudgets(definition.rules, value, variables) : []
   const summedPaths = new Set(budgets.map((budget) => budget.path))
 
   const change = (next: Record<string, unknown>): void => {
-    if (definition) onValueChange?.(settle(definition.value, next, blockProps))
+    if (definition) onValueChange?.(withSuggestedNumbers(definition.value, settle(definition.value, next, blockProps)))
   }
   const write = (path: Path, next: unknown): void => change(setAt(value, path, next) as Record<string, unknown>)
   const listOf = (path: Path): unknown[] => {
@@ -114,7 +118,7 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
     const current = getAt(value, path)
     const text = typeof current === "string" || typeof current === "number" ? String(current) : ""
     const ariaLabel = inCell ? label : undefined
-    const flat = inCell ? "border-transparent bg-transparent shadow-none" : undefined
+    const flat = inCell ? "rounded-none border-0 bg-transparent shadow-none! outline-none!" : undefined
     if (isChoice(schema)) {
       return (
         <ChoiceGroup
@@ -135,8 +139,9 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
           value={text}
           disabled={disabled}
           aria-label={ariaLabel}
+          placeholder={schema.help}
           maxLength={digits + (decimals > 0 ? decimals + 1 : 0)}
-          className={inCell ? `w-20 text-center ${flat}` : undefined}
+          className={inCell ? cn("h-[calc(var(--control-height)+1rem)] w-full px-2 text-center", flat) : undefined}
           onChange={(event) => write(path, numberText(event.target.value, schema))}
         />
       )
@@ -149,7 +154,8 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
           disabled={disabled}
           maxLength={schema.maxLength}
           aria-label={ariaLabel}
-          className={cn("min-h-9", flat)}
+          placeholder={schema.help}
+          className={inCell ? cn("min-h-[calc(var(--control-height)+1rem)] p-3", flat) : "min-h-9"}
           onChange={(event) => write(path, event.target.value)}
         />
       )
@@ -163,20 +169,45 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
         spellCheck
         lang="es"
         aria-label={ariaLabel}
-        className={flat}
+        placeholder={schema.help}
+        className={inCell ? cn("h-[calc(var(--control-height)+1rem)] px-3", flat) : undefined}
         onChange={(event) => write(path, event.target.value)}
       />
     )
   }
 
-  const control = (schema: Scalar, path: Path, label: string): ReactNode => (
-    <Field key={fieldId(path)}>
+  const firstControl = (entries: Array<[string, ValueSchema]>, path: Path): string | null => {
+    for (const [key, schema] of entries) {
+      const childPath = [...path, key]
+      if (!applies(schema, childPath) || schema.type === "array") continue
+      const found = schema.type === "object" ? firstControl(Object.entries(schema.properties), childPath) : fieldId(childPath)
+      if (found) return found
+    }
+    return null
+  }
+  const asideAt = aside && definition ? firstControl(Object.entries(valueInLayoutOrder(definition)), []) : null
+
+  const control = (schema: Scalar, path: Path, label: string): ReactNode => {
+    const fieldLabel = (
       <FieldLabel htmlFor={isChoice(schema) ? undefined : fieldId(path)} required={required}>
         {label}
       </FieldLabel>
-      {input(schema, path, label)}
-    </Field>
-  )
+    )
+    const extra = asideAt === fieldId(path) ? aside : null
+    return (
+      <Field key={fieldId(path)}>
+        {extra ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {fieldLabel}
+            {extra}
+          </div>
+        ) : (
+          fieldLabel
+        )}
+        {input(schema, path, label)}
+      </Field>
+    )
+  }
 
   const fields = (entries: Array<[string, ValueSchema]>, path: Path, depth: number): ReactNode[] => {
     const nodes: ReactNode[] = []
@@ -273,53 +304,153 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
     const first = offset(path)
     const resizable = schema.minItems < schema.maxItems
     const clearable = path.length === 1 && definition?.catalog?.list === path[0]
-    const columns = Object.entries(rows.properties) as Array<[string, Scalar]>
     const listPath = path.map((segment) => (typeof segment === "number" ? "*" : segment)).join(".")
     const rowPath = `${listPath}.*`
-    const totalled = columns.map(([key]) => summedPaths.has(`${rowPath}.${key}`))
-    const narrowText = columns.filter(([, column]) => column.type !== "number").length > 5
-    const counter = counters[listPath]
-    const counterAt = counter ? columns.findIndex(([key]) => key === counter.after) + 1 : -1
-    const withCounter = (cells: ReactNode[], cell: ReactNode): ReactNode[] => (counterAt < 0 ? cells : [...cells.slice(0, counterAt), cell, ...cells.slice(counterAt)])
+    const keys = Object.keys(rows.properties)
+    const layout = layouts[listPath] ?? {
+      columns: keys.map((key, start): LayoutColumn => ({ slot: { kind: "value", value: key }, start, span: 1 })),
+      header: [keys.map((key, start): LayoutHead => ({ text: rows.properties[key]!.title ?? key, start, colSpan: 1, rowSpan: 1 }))],
+    }
+    const { columns, header } = layout
+    const scalarOf = (column: LayoutColumn): Scalar | null => {
+      if (column.slot.kind !== "value") return null
+      const found = Object.hasOwn(rows.properties, column.slot.value) ? rows.properties[column.slot.value] : undefined
+      return found && found.type !== "object" && found.type !== "array" ? found : null
+    }
+    const narrow = (column: LayoutColumn): boolean => column.slot.kind === "number" || (column.slot.kind === "value" && (column.slot.option !== undefined || scalarOf(column)?.type === "number"))
+    const narrowText = columns.filter((column) => column.slot.kind === "value" && column.slot.option === undefined && scalarOf(column) !== null && !narrow(column)).length > 5
+    const columnAt = new Map(columns.flatMap((column) => Array.from({ length: column.span }, (_, across) => [column.start + across, column] as const)))
+    const headClass = (head: LayoutHead): string => {
+      const covered = Array.from({ length: head.colSpan }, (_, across) => columnAt.get(head.start + across))
+      const single = head.colSpan === 1 ? covered[0] : undefined
+      if (single) return narrow(single) ? "w-20 text-center" : cn(narrowText ? "min-w-28" : "min-w-48", "whitespace-normal")
+      return cn("whitespace-normal", covered.every((column) => column && narrow(column)) && "text-center")
+    }
+    const totalOf = (column: LayoutColumn): string | null =>
+      column.slot.kind === "value" && column.slot.option === undefined && summedPaths.has(`${rowPath}.${column.slot.value}`) ? column.slot.value : null
+    const totalled = columns.map(totalOf)
+    const span = (column: LayoutColumn): number | undefined => (column.span > 1 ? column.span : undefined)
+
+    const bodyCell = (column: LayoutColumn, position: number, itemPath: Path, index: number, rowName: string): ReactNode => {
+      const { slot } = column
+      if (slot.kind === "number") {
+        return (
+          <TableCell key={position} colSpan={span(column)} className="align-top">
+            <span className="flex h-(--control-height) items-center justify-center tabular-nums">{slot.counter ? first + index + 1 : index + 1}</span>
+          </TableCell>
+        )
+      }
+      const scalar = scalarOf(column)
+      if (slot.kind !== "value" || !scalar) {
+        return (
+          <TableCell key={position} colSpan={span(column)} className="align-top">
+            {slot.kind === "text" ? slot.text : null}
+          </TableCell>
+        )
+      }
+      const fieldPath = [...itemPath, slot.value]
+      const shown = applies(scalar, fieldPath)
+      if (slot.option !== undefined) {
+        const option = slot.option
+        const pressed = getAt(value, fieldPath) === option
+        const optionLabel = `${(isChoice(scalar) && optionTitle(scalar, option)) || option}, ${rowName}`
+        if (isChoice(scalar) && scalar.display === "círculo") {
+          const options = columns.flatMap((other) => (other.slot.kind === "value" && other.slot.value === slot.value && other.slot.option !== undefined ? [other.slot.option] : []))
+          const current = getAt(value, fieldPath)
+          const stop = pressed || (!options.some((other) => other === current) && options[0] === option)
+          const radioId = (choice: string): string => `${fieldId(fieldPath)}-${choice}`
+          const move = (event: KeyboardEvent<HTMLButtonElement>): void => {
+            const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0
+            if (step === 0) return
+            event.preventDefault()
+            const next = options[(options.indexOf(option) + step + options.length) % options.length]!
+            write(fieldPath, next)
+            event.currentTarget.ownerDocument.getElementById(radioId(next))?.focus()
+          }
+          return (
+            <TableCell key={position} colSpan={span(column)} className="align-top" data-editable-cell="">
+              {shown ? (
+                <Button
+                  id={radioId(option)}
+                  type="button"
+                  variant="ghost"
+                  role="radio"
+                  disabled={disabled}
+                  aria-checked={pressed}
+                  aria-label={optionLabel}
+                  tabIndex={stop ? 0 : -1}
+                  className="h-[calc(var(--control-height)+1rem)] w-full rounded-none hover:bg-transparent"
+                  onClick={() => write(fieldPath, pressed ? null : option)}
+                  onKeyDown={move}
+                >
+                  <span
+                    data-slot="radio-circle"
+                    aria-hidden="true"
+                    className={cn(
+                      "flex aspect-square size-4 shrink-0 items-center justify-center rounded-full border bg-control transition-control",
+                      pressed ? "border-primary bg-primary" : "border-input",
+                    )}
+                  >
+                    {pressed ? <span className="size-2 rounded-full bg-primary-foreground" /> : null}
+                  </span>
+                </Button>
+              ) : null}
+            </TableCell>
+          )
+        }
+        return (
+          <TableCell key={position} colSpan={span(column)} className="align-top" data-editable-cell="">
+            {shown ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={disabled}
+                aria-pressed={pressed}
+                aria-label={optionLabel}
+                className="h-[calc(var(--control-height)+1rem)] w-full rounded-none font-semibold hover:bg-transparent"
+                onClick={() => write(fieldPath, pressed ? null : option)}
+              >
+                {pressed ? (slot.mark ?? "X") : null}
+              </Button>
+            ) : null}
+          </TableCell>
+        )
+      }
+      return (
+        <TableCell key={position} colSpan={span(column)} className="align-top" data-editable-cell={isChoice(scalar) ? undefined : ""}>
+          {shown ? input(scalar, fieldPath, `${scalar.title ?? slot.value}, ${rowName}`, true) : null}
+        </TableCell>
+      )
+    }
 
     return (
       <div className="flex min-w-0 flex-col gap-3">
         <Table label={capitalize(name)} cards={false}>
-          <TableHeader>
-            <TableRow>
-              {withCounter(
-                columns.map(([key, column]) => (
-                  <TableHead key={key} className={column.type === "number" ? "w-20 text-center" : cn(narrowText ? "min-w-28" : "min-w-48", "whitespace-normal")}>
-                    {column.title ?? key}
-                  </TableHead>
-                )),
-                <TableHead key="#counter" className="w-20 text-center whitespace-normal">
-                  {counter ? counterTitle(counter, variables) : null}
-                </TableHead>,
-              )}
-              {resizable ? (
-                <TableHead className={clearable ? "w-20" : "w-10"} data-sticky-end="">
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
-              ) : null}
-            </TableRow>
-          </TableHeader>
+          {header.length > 0 ? (
+            <TableHeader>
+              {header.map((row, at) => (
+                <TableRow key={at}>
+                  {row.map((head) => (
+                    <TableHead key={head.start} colSpan={head.colSpan > 1 ? head.colSpan : undefined} rowSpan={head.rowSpan > 1 ? head.rowSpan : undefined} className={headClass(head)}>
+                      {head.text || null}
+                    </TableHead>
+                  ))}
+                  {resizable && at === 0 ? (
+                    <TableHead rowSpan={header.length > 1 ? header.length : undefined} className={clearable ? "w-20" : "w-10"} data-sticky-end="">
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
+                  ) : null}
+                </TableRow>
+              ))}
+            </TableHeader>
+          ) : null}
           <TableBody>
             {items.map((_, index) => {
               const itemPath = [...path, index]
               const rowName = `${name} ${first + index + 1}`
               return (
                 <TableRow key={index}>
-                  {withCounter(
-                    columns.map(([key, column]) => (
-                      <TableCell key={key} className="align-top">
-                        {applies(column, [...itemPath, key]) ? input(column, [...itemPath, key], `${column.title ?? key}, ${rowName}`, true) : null}
-                      </TableCell>
-                    )),
-                    <TableCell key="#counter" className="align-top">
-                      <span className="flex h-(--control-height) items-center justify-center tabular-nums">{first + index + 1}</span>
-                    </TableCell>,
-                  )}
+                  {columns.map((column, position) => bodyCell(column, position, itemPath, index, rowName))}
                   {resizable ? (
                     <TableCell className="align-top" data-sticky-end="">
                       {clearable ? (
@@ -336,21 +467,21 @@ export function BlockForm({ id, kind, blockProps, value, disabled = false, requi
               )
             })}
           </TableBody>
-          {totalled.includes(true) ? (
+          {totalled.some((key) => key !== null) ? (
             <TableFooter>
               <TableRow>
-                {withCounter(
-                  columns.map(([key], position) => (
-                    <TableCell key={key}>
-                      {totalled[position] ? (
+                {columns.map((column, position) => {
+                  const key = totalled[position]
+                  return (
+                    <TableCell key={position} colSpan={span(column)}>
+                      {key !== null ? (
                         <span className="block w-20 text-center tabular-nums">{formatTotal(sumOf(items.map((item) => (isRecord(item) ? item[key] : undefined))))}</span>
                       ) : position === 0 ? (
                         "Total de horas"
                       ) : null}
                     </TableCell>
-                  )),
-                  <TableCell key="#counter" />,
-                )}
+                  )
+                })}
                 {resizable ? <TableCell data-sticky-end="" /> : null}
               </TableRow>
             </TableFooter>

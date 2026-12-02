@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useOpened } from "@/composables/useModelOpen"
-import { namesList, ownTextLossOf, type OwnTextLoss } from "@/lib/purgeNotice"
+import { namesList, ownTextLossOf, type OwnTextLoss, isPurgeCancelled } from "@/lib/purgeNotice"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { keepDocumentMarks, withoutDocumentMarks } from "@/lib/teacherEdits"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -111,6 +111,7 @@ export function BulkFieldDialog({ open, onOpenChange, subjects, onApplied }: Bul
       onApplied(`Campo llenado en ${subjectsText(applied)}`)
       onOpenChange(false)
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       const lost = reason instanceof ApiError ? ownTextLossOf(reason.errors) : null
       setLoss(lost)
       if (lost) return

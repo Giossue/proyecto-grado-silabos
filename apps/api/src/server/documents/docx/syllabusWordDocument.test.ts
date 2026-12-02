@@ -188,6 +188,60 @@ describe("Word document like PhpWordDocumentRenderer", () => {
     expect(cellOf("Simple").replace('<w:color w:val="000000"/>', "")).toBe(styled)
   })
 
+  it("prints the font size and color the template gives a text inside a table cell", async () => {
+    const cell = (text: string, marks: PhpRecord[]) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "text", text, marks }] }] })
+    const sections = [
+      {
+        key: "tablas",
+        title: "Tablas",
+        orientation: "portrait",
+        fields: [
+          {
+            definition_id: "01a1c5ba-0000-7000-8000-000000000099",
+            key: "tablas",
+            label: "",
+            quien_llena: "institucional",
+            document: { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [cell("Chico", [{ type: "textStyle", attrs: { color: "#365F91", fontSize: 7.5 } }]), cell("Normal", [])] }] }] },
+          },
+        ],
+      },
+    ]
+    const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
+    const runOf = (text: string) => (xml.match(new RegExp(`<w:r>(?:(?!<w:r>).)*?${text}</w:t></w:r>`)) ?? [""])[0]
+    expect(runOf("Chico")).toContain('<w:color w:val="365F91"/><w:sz w:val="15"/><w:szCs w:val="15"/>')
+    expect(runOf("Normal")).not.toContain("<w:sz ")
+  })
+
+  it("leaves out the name of a field the template marks so, and prints the others", async () => {
+    const paragraph = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
+    const field = (key: string, label: string, extra: PhpRecord = {}) => ({ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key, label, quien_llena: "carrera", document: paragraph(`Texto de ${key}`), ...extra })
+    const sections = [{ key: "descripcion", title: "2. Descripción de la asignatura", orientation: "portrait", fields: [field("descripcion", "Nombre escondido", { label_in_document: false }), field("otro", "Nombre visible")] }]
+    const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
+    expect(xml).toContain("Texto de descripcion")
+    expect(xml).not.toContain("Nombre escondido")
+    expect(xml).toContain("Nombre visible")
+  })
+
+  it("turns the text of a cell the template marks vertical so it reads from bottom to top, and leaves the others", async () => {
+    const cell = (text: string, attrs: PhpRecord) => ({ type: "tableHeader", attrs: { colspan: 1, rowspan: 1, ...attrs }, content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
+    const sections = [{ key: "tablas", title: "Tablas", orientation: "portrait", fields: [{ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key: "tablas", label: "", quien_llena: "institucional", document: { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [cell("Semanas", { textOrientation: "vertical" }), cell("ACD", {})] }] }] } }] }]
+    const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
+    const cellOf = (text: string) => (xml.match(new RegExp(`<w:tc>(?:(?!<w:tc>).)*?${text}.*?</w:tc>`)) ?? [""])[0]
+    expect(cellOf("Semanas")).toContain('<w:textDirection w:val="btLr"/>')
+    expect(cellOf("ACD")).not.toContain("w:textDirection")
+  })
+
+  it("justifies the paragraphs that keep the default alignment when the body is justified, and keeps centered paragraphs and table cells as they are", async () => {
+    const paragraph = (text: string, textAlign: string) => ({ type: "paragraph", attrs: { textAlign }, content: [{ type: "text", text }] })
+    const table = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [paragraph("EnCelda", "left")] }] }] }
+    const sections = [{ key: "descripcion", title: "Descripción", orientation: "portrait", fields: [{ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key: "descripcion", label: "", quien_llena: "carrera", document: { type: "doc", content: [paragraph("Justificado", "left"), paragraph("Centrado", "center"), table] } }] }]
+    const xml = await documentXml(await renderDocx(inputOf({ document: { body: { alignment: "justify" } }, snapshot: plantilla.snapshot } as never, { sections }), noLogos))
+    const alignmentOf = (text: string) => ((xml.match(new RegExp(`<w:p>(?:(?!<w:p>).)*?${text}`)) ?? [""])[0].match(/<w:jc w:val="(\w+)"\/>/) ?? [])[1]
+    expect(alignmentOf("Justificado")).toBe("both")
+    expect(alignmentOf("Centrado")).toBe("center")
+    expect(alignmentOf("EnCelda")).toBe("left")
+  })
+
   it("keeps a plain table header normal weight when the document has no header background", async () => {
     const sections = [
       {

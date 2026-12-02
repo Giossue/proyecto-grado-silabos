@@ -40,8 +40,8 @@ export function reviewApprovalTx(executor: Db, afterCommit: AfterCommit, now: nu
       return row?.id ?? null
     },
     async insertCoordinationReview(row) {
-      await executor.$executeRaw`insert into "revisiones_coordinacion" ("revision_coordinacion_id", "revision_silabo_id", "revisado_por", "revisado_en")
-        values (${row.id}::uuid, ${row.revisionId}::uuid, ${row.reviewerId}::uuid, ${fromEpoch(row.at)})`
+      await executor.$executeRaw`insert into "revisiones_coordinacion" ("revision_coordinacion_id", "revision_silabo_id", "revisado_por", "revisado_en", "fecha_revision")
+        values (${row.id}::uuid, ${row.revisionId}::uuid, ${row.reviewerId}::uuid, ${fromEpoch(row.at)}, ${row.reviewDate}::date)`
     },
     async insertApproval(row) {
       await executor.$executeRaw`insert into "aprobaciones" ("aprobacion_id", "revision_silabo_id", "clave_solicitud", "hash_contenido", "aprobado_por", "aprobado_en")

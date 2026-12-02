@@ -1,13 +1,17 @@
 "use client"
 
+import { useQuery } from "@tanstack/react-query"
 import type { Editor } from "@tiptap/core"
 import { ArrowLeft, Braces, CircleAlert, Ellipsis, Eye, EyeOff, ImageUp, Moon, Plus, Save, Sun, Trash2 } from "lucide-react"
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ChangeEvent, type CSSProperties, type DragEvent, type ReactNode, type Ref } from "react"
 import { ApiError } from "@/api/client"
-import { checkTemplateDraft, getTemplateDraftImpact, importTemplateJson, previewTemplateDraft, uploadTemplateLogo } from "@/api/template"
-import type { DesignedTable, RepeatableTableDesign, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
+import { checkTemplateDraft, getTemplateDraftImpact, getTemplateJson, importTemplateJson, previewTemplateDraft, uploadTemplateLogo } from "@/api/template"
+import type { AppliedSectionCode, AppliedTableCode, DesignedTable, RepeatableTableDesign, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import type { TemplateAssistantDraft, TemplateAssistantProposal } from "@/api/templateAssistant"
 import { TemplateAiReadSwitch } from "@/components/domain/configuration/TemplateAiReadSwitch"
+import { TemplateBlockCode, type TemplateCodeTarget } from "@/components/domain/configuration/TemplateBlockCode"
+import { TemplateBlockProperties } from "@/components/domain/configuration/TemplateBlockProperties"
+import { TemplateLayoutDesigner } from "@/components/domain/configuration/TemplateLayoutDesigner"
 import { TemplateFieldConditionTool } from "@/components/domain/configuration/TemplateFieldConditionTool"
 import { TemplateDesignTools } from "@/components/domain/configuration/TemplateDesignTools"
 import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
@@ -19,6 +23,8 @@ import { TemplateJsonDialog } from "@/components/domain/configuration/TemplateJs
 import { useAfterMenuClose } from "@/components/domain/configuration/useAfterMenuClose"
 import { TemplateResponseTool } from "@/components/domain/configuration/TemplateResponseTool"
 import { TemplateRibbonDivider, TemplateRibbonGroup } from "@/components/domain/configuration/TemplateRibbonGroup"
+import { TemplatePresetsEditor } from "@/components/domain/configuration/TemplatePresetsEditor"
+import { TemplateVariablesEditor } from "@/components/domain/configuration/TemplateVariablesEditor"
 import { TemplatePresetTool, TemplateSelectionTools, type TemplateSectionTarget, type TemplateSelection } from "@/components/domain/configuration/TemplateSelectionTools"
 import { TemplateSheetField } from "@/components/domain/configuration/TemplateSheetField"
 import { TemplateTableDesigner } from "@/components/domain/configuration/TemplateTableDesigner"
@@ -40,6 +46,7 @@ import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { documentTextStyles, layoutOf, layoutStyle, sheetPixels, styleDraftOf, withStyleDraft, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
+import { presetCatalog, presetsFromCatalog, sameData, variableCatalog, variablesFromExport, variableUses, type PresetDraft, type VariableDrafts } from "@/lib/templateData"
 import { conditionLabel, conditionSources, newResponseId, responseIds, withNewResponseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { drawnInDocument } from "@silabos/shared/lib/teacherFormation"
@@ -53,20 +60,21 @@ import { DARK_MODE_AVAILABLE, useAppearance } from "@/composables/useAppearance"
 type Template = NonNullable<TemplatePayload["template"]>
 type Sections = TemplateSectionPayload[]
 type Marks = { sections: string[]; fields: string[] }
-type TableChange = { definition: BlockDefinition; design: RepeatableTableDesign | null }
+type TableChange = { definition: BlockDefinition; design: RepeatableTableDesign | null; code?: boolean }
 type Tables = Record<string, TableChange>
-type BuilderState = { sections: Sections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; marks: Marks; tables: Tables }
+type BuilderState = { sections: Sections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; marks: Marks; tables: Tables; variables: VariableDrafts | null; presets: PresetDraft[] | null }
 type Removal = { kind: "section" | "field"; id: string; name: string; count: number }
 type DragItem = { kind: "field" | "section"; id: string }
 type DropMark = { kind: "field"; sectionId: string; index: number } | { kind: "section"; index: number }
 type SheetEntry = { section: TemplateSectionPayload; fields: TemplateField[]; landscape: boolean; index: number }
 type Sheet = { landscape: boolean; items: SheetEntry[] }
 type Selected = { section: TemplateSectionPayload; sectionIndex: number; fieldIndex: number }
-type RibbonTab = "inicio" | "insertar" | "diseno" | "seleccion"
+type RibbonTab = "inicio" | "insertar" | "diseno" | "datos" | "seleccion" | "propiedades" | "tabla" | "codigo"
 const PARAGRAPH_SPACING = "[&_.free-text-content>p]:mb-(--document-paragraph-spacing)! [&_.ProseMirror>p]:mb-(--document-paragraph-spacing)!"
 const SECTION_HANDLE = "top-1/2 -left-8 -translate-y-1/2 font-normal group-hover/heading:opacity-100"
 const FIELD_HANDLE = "top-0 -left-8 z-10 group-hover:opacity-100"
 const RIBBON_PANEL = "data-[state=inactive]:hidden flex h-20 flex-none items-stretch overflow-x-auto overflow-y-hidden px-1 py-1.5"
+const CODE_PANEL = "data-[state=inactive]:hidden flex max-h-[70vh] flex-none overflow-y-auto px-2 py-2"
 
 export type TemplateVisualBuilderHandle = {
   askEdit: () => void
@@ -106,6 +114,7 @@ const moved = <T,>(items: T[], index: number, direction: -1 | 1): T[] => {
 }
 const inserted = <T,>(items: T[], index: number, item: T): T[] => [...items.slice(0, index), item, ...items.slice(index)]
 const fieldName = (field: TemplateField): string => field.label.trim() || "Campo sin nombre"
+const blockKinds = (content: DocumentNode): string[] => (content.content ?? []).flatMap((node) => (node.type === "documentBlock" && typeof node.attrs?.kind === "string" ? [node.attrs.kind] : []))
 const isBlank = (content: DocumentNode): boolean => (content.content ?? []).every((node) => node.type === "paragraph" && !(node.content ?? []).length)
 const inLowerHalf = (event: DragEvent, element: Element): boolean => {
   const rect = element.getBoundingClientRect()
@@ -164,7 +173,9 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
   const [layoutDraft, setLayoutDraft] = useState<DocumentLayout>(() => layoutOf(template.layout))
   const [styleDraft, setStyleDraft] = useState<DocumentStyleDraft | null>(() => styleDraftOf(templateRuntime().definition?.document))
   const [tables, setTables] = useState<Tables>(NO_TABLES)
+  const [shownTables, setShownTables] = useState<Record<string, number>>({})
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("inicio")
+  const [blockTarget, setBlockTarget] = useState<string | null>(null)
   const [logoOverride, setLogoOverride] = useState<string | null>(null)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
@@ -175,6 +186,8 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
   const [dragging, setDragging] = useState<DragItem | null>(null)
   const [dropMark, setDropMark] = useState<DropMark | null>(null)
   const [seenTemplate, setSeenTemplate] = useState(template)
+  const [variablesDraft, setVariablesDraft] = useState<VariableDrafts | null>(null)
+  const [presetsDraft, setPresetsDraft] = useState<PresetDraft[] | null>(null)
   const removalShown = useShownWhileClosing(removal)
   const moreMenu = useAfterMenuClose()
   const { appearance, updateAppearance } = useAppearance()
@@ -289,7 +302,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     paginateSoon()
   }
 
-  const captureState = (): BuilderState => ({ sections: draft, title: titleDraft, layout: layoutDraft, style: styleDraft, marks: assistantMarks, tables })
+  const captureState = (): BuilderState => ({ sections: draft, title: titleDraft, layout: layoutDraft, style: styleDraft, marks: assistantMarks, tables, variables: variablesDraft, presets: presetsDraft })
   const structure = useStructureHistory<BuilderState>({
     capture: captureState,
     restore: (state) => {
@@ -299,6 +312,8 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
       setStyleDraft(state.style)
       setAssistantMarks(state.marks)
       changeTables(state.tables)
+      setVariablesDraft(state.variables)
+      setPresetsDraft(state.presets)
       const sectionIds = new Set(state.sections.map((section) => section.id))
       const fieldIds = new Set(state.sections.flatMap((section) => section.fields.map((field) => field.id)))
       if (selectedSection && !sectionIds.has(selectedSection)) setSelectedSection(null)
@@ -364,9 +379,14 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
       quien_llena: field.quien_llena,
       content: field.content,
       ...(field.show_if ? { show_if: field.show_if } : {}),
+      ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
     })),
   }))
   const newFields = unsavedKeys(draft)
+  const tableChanges = (code: boolean, name: "block_changes" | "block_code"): Partial<TemplateDraftPayload> => {
+    const changed = Object.entries(tables).filter(([, table]) => Boolean(table.code) === code)
+    return changed.length ? { [name]: Object.fromEntries(changed.map(([kind, table]) => [kind, table.definition])) } : {}
+  }
   const draftPayload = (): TemplateDraftPayload => ({
     version: 1,
     ...(newFields.length ? { new_fields: newFields } : {}),
@@ -375,7 +395,10 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     ...(styleDraft ? { document: styleDraft } : {}),
     sections: draftSections(),
     teacher_fields: draft.flatMap((section) => section.fields).filter((field) => field.teacher_only && field.quien_llena !== "institucional").map((field) => field.key),
-    ...(Object.keys(tables).length ? { block_changes: Object.fromEntries(Object.entries(tables).map(([kind, table]) => [kind, table.definition])) } : {}),
+    ...tableChanges(false, "block_changes"),
+    ...tableChanges(true, "block_code"),
+    ...(variablesDraft ? { variables: variablesDraft } : {}),
+    ...(presetsDraft ? { presets: presetsDraft } : {}),
   })
   const snapshot = (): TemplateAssistantDraft => ({ sections: draftSections(), version: draftVersion })
 
@@ -394,10 +417,12 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     setError(null)
     baseDefinition.current = templateRuntime().definition
     changeTables(NO_TABLES)
+    setVariablesDraft(null)
+    setPresetsDraft(null)
     setEditSession(crypto.randomUUID())
     setAssistantMarks(NO_MARKS)
     structure.reset()
-    savedState.current = JSON.stringify({ sections, title, layout, style, marks: NO_MARKS, tables: NO_TABLES } satisfies BuilderState)
+    savedState.current = JSON.stringify({ sections, title, layout, style, marks: NO_MARKS, tables: NO_TABLES, variables: null, presets: null } satisfies BuilderState)
     setPreview(false)
   }
   const cancelEditing = (): void => {
@@ -407,6 +432,8 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     setAssistantMarks(NO_MARKS)
     updateDraft(() => [])
     changeTables(NO_TABLES)
+    setVariablesDraft(null)
+    setPresetsDraft(null)
     structure.reset()
     setError(null)
     clearSelection()
@@ -429,6 +456,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     const sectionIds = new Map(draft.map((section) => [section.key, section.id]))
     const fieldIds = new Map(draft.flatMap((section) => section.fields.map((field) => [field.key, field.id] as const)))
     const teacherKeys = new Set(draft.flatMap((section) => section.fields).filter((field) => field.teacher_only).map((field) => field.key))
+    const unlabeled = new Set(draft.flatMap((section) => section.fields).filter((field) => field.label_in_document === false).map((field) => field.key))
     updateDraft(() => proposal.sections.map((section) => ({
       id: sectionIds.get(section.key) ?? temporaryId(),
       key: section.key,
@@ -442,6 +470,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
         ...(teacherKeys.has(field.key) && field.quien_llena !== "institucional" ? { teacher_only: true } : {}),
         content: field.content,
         ...(field.show_if ? { show_if: field.show_if } : {}),
+        ...(unlabeled.has(field.key) ? { label_in_document: false as const } : {}),
       })),
     })))
     setAssistantMarks({
@@ -628,8 +657,9 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
   const designOf = (kind: string): RepeatableTableDesign | null => (tables[kind] ? tables[kind]!.design : blockDesigns?.[kind]?.design ?? null)
   const reasonOf = (kind: string): string | null => {
     if (designOf(kind)) return null
+    if (tables[kind]?.code) return "Esta tabla cambió en «Código»: siga cambiándola ahí o ábrala de nuevo después de guardar."
     if (tables[kind]) return "Esta tabla llegó del asistente; ábrala de nuevo después de guardar para cambiarla."
-    return blockDesigns?.[kind]?.reason ?? "Esta tabla no se puede editar aquí. Para cambiarla use Más → Editar JSON."
+    return blockDesigns?.[kind]?.reason ?? "Esta tabla no se puede editar aquí. Para cambiarla use la pestaña «Código»."
   }
   const fieldTables: FieldTable[] = [...new Set((selectedTemplateField?.content.content ?? [])
     .filter((node) => node.type === "documentBlock" && typeof node.attrs?.kind === "string")
@@ -653,6 +683,63 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
       updateDraft((current) => current.map((section) => ({ ...section, fields: section.fields.map((item) => ({ ...item, content: withTableValues(item.content, table.kind, table) })) })))
     }
     touched()
+  }
+  const applySectionCode = (key: string, applied: AppliedSectionCode): void => {
+    const section = draft.find((item) => item.key === key)
+    if (!section) return
+    record()
+    const ids = new Map(section.fields.map((field) => [field.key, field.id]))
+    const teacherKeys = new Set(section.fields.filter((field) => field.teacher_only).map((field) => field.key))
+    updateSection(section.id, (item) => ({
+      ...item,
+      key: applied.key,
+      title: applied.title,
+      orientation: applied.orientation,
+      fields: applied.fields.map((field) => ({
+        id: ids.get(field.key) ?? temporaryId(),
+        key: field.key,
+        label: field.label,
+        quien_llena: field.quien_llena,
+        ...(teacherKeys.has(field.key) && field.quien_llena !== "institucional" ? { teacher_only: true } : {}),
+        content: field.content,
+        ...(field.show_if ? { show_if: field.show_if } : {}),
+        ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
+      })),
+    }))
+    const kept = new Set(applied.fields.map((field) => ids.get(field.key)).filter(Boolean))
+    if (selectedField && section.fields.some((field) => field.id === selectedField) && !kept.has(selectedField)) {
+      setSelectedField(null)
+      setActiveEditor(null)
+    }
+    touched()
+  }
+  const applyTableCode = (applied: AppliedTableCode): void => {
+    record()
+    changeTables({ ...tables, [applied.kind]: { definition: applied.definition, design: null, code: true } })
+    setShownTables((current) => ({ ...current, [applied.kind]: (current[applied.kind] ?? 0) + 1 }))
+    const contents = new Map(Array.isArray(applied.fields) ? [] : Object.entries(applied.fields))
+    if (contents.size) updateDraft((current) => current.map((section) => ({ ...section, fields: section.fields.map((field) => (contents.has(field.key) ? { ...field, content: contents.get(field.key)! } : field)) })))
+    touched()
+  }
+  const savedPresets = presetsFromCatalog(presets)
+  const shownPresets = presetCatalog(presetsDraft ?? savedPresets, presets ?? [], draft)
+  const shownVariables = variablesDraft ? variableCatalog(variablesDraft, variables) : variables
+  const changeVariables = (next: VariableDrafts): void => {
+    record()
+    setVariablesDraft(variableBase && sameData(next, variableBase) ? null : next)
+    touched()
+  }
+  const changePresets = (next: PresetDraft[]): void => {
+    record()
+    setPresetsDraft(sameData(next, savedPresets) ? null : next)
+    touched()
+  }
+  const usesOf = (key: string): string[] => variableUses(key, { sections: draft, blocks: templateRuntime().definition?.blocks ?? {}, presets: shownPresets ?? [] })
+  const goToField = (key: string): void => {
+    const field = draft.flatMap((section) => section.fields).find((item) => item.key === key)
+    if (!field) return
+    selectField(field.id, null)
+    setTimeout(() => root.current?.querySelector<HTMLElement>(`[data-field="${field.id}"]`)?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" }), 0)
   }
   const applyPreset = (preset: TemplatePreset): void => patchSelectedField({ quien_llena: preset.quien_llena, teacher_only: preset.teacher_only, content: clone(preset.content) })
   const moveSelected = (direction: -1 | 1): void => {
@@ -709,6 +796,10 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     else patchSelectedField({ quien_llena: "carrera", teacher_only: filler === "docente" ? true : undefined })
   }
   const setSelectedName = (label: string): void => patchSelectedField({ label })
+  const setSelectedLabelInDocument = (shown: boolean): void => {
+    record()
+    patchSelectedField({ label_in_document: shown ? undefined : false })
+  }
   const duplicateSelected = (): void => {
     if (!selected || locked || busy) return
     record()
@@ -900,7 +991,16 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
   }, [])
 
   const editingDisabled = locked || busy || previewing
-  const shownTab: RibbonTab = ribbonTab === "seleccion" && !selection ? "inicio" : ribbonTab
+  const codeTargets: TemplateCodeTarget[] = !selected
+    ? []
+    : [
+        ...(selection?.kind === "field" ? fieldTables.map((table): TemplateCodeTarget => ({ kind: "table", key: table.kind, name: `Tabla «${table.label}»` })) : []),
+        { kind: "section", key: selected.section.key, name: `Sección «${selected.section.title.trim() || selected.section.key}»` },
+      ]
+  const tableTargets = codeTargets.filter((target) => target.kind === "table")
+  const shownTab: RibbonTab = (ribbonTab === "seleccion" && !selection) || (ribbonTab === "codigo" && !codeTargets.length) || ((ribbonTab === "propiedades" || ribbonTab === "tabla") && !tableTargets.length) ? "inicio" : ribbonTab
+  const exportQuery = useQuery({ queryKey: ["template", template.id, "json", editSession], queryFn: () => getTemplateJson(template.id), enabled: !preview && shownTab === "datos", staleTime: Infinity, gcTime: 0, retry: false })
+  const variableBase = exportQuery.data === undefined ? null : variablesFromExport(exportQuery.data)
   const fieldConditionSources = sourcesBefore(selectedField)
   const conditionApplies = fieldConditionSources.length > 0 || Boolean(selectedTemplateField?.show_if)
   const conditionTool = <TemplateFieldConditionTool allowed={selection?.kind === "field"} disabled={editingDisabled} text="Mostrar solo si…" condition={selectedTemplateField?.show_if ?? null} sources={fieldConditionSources} onApply={setSelectedCondition} />
@@ -928,9 +1028,15 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                 <TabsTrigger value="inicio">Inicio</TabsTrigger>
                 <TabsTrigger value="insertar">Insertar</TabsTrigger>
                 <TabsTrigger value="diseno">Diseño</TabsTrigger>
-                <span data-contextual-slot className="flex h-full w-36 items-stretch">
+                <TabsTrigger value="datos" data-tour="template-data">Datos y contenidos</TabsTrigger>
+                <span data-contextual-slot className="flex h-full min-w-44 items-stretch">
                   {selection ? (
-                    <TabsTrigger value="seleccion" data-contextual-tab className="flex-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">{selection.kind === "field" ? "Campo" : "Sección"}</TabsTrigger>
+                    <>
+                      <TabsTrigger value="seleccion" data-contextual-tab className="flex-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">{selection.kind === "field" ? "Campo" : "Sección"}</TabsTrigger>
+                      {tableTargets.length ? <TabsTrigger value="propiedades" data-properties-tab data-tour="template-properties" className="flex-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">Propiedades</TabsTrigger> : null}
+                      {tableTargets.length ? <TabsTrigger value="tabla" data-layout-tab data-tour="template-layout" className="flex-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">Diseño de tabla</TabsTrigger> : null}
+                      <TabsTrigger value="codigo" data-code-tab data-tour="template-code" className="flex-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">Código</TabsTrigger>
+                    </>
                   ) : (
                     <span className="flex items-center truncate px-2 text-xs text-muted-foreground">Seleccione un campo</span>
                   )}
@@ -991,15 +1097,27 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
               <TemplateRibbonGroup label="Respuesta del docente">
                 <TemplateResponseTool editor={ribbonEditor} allowed={editableField} disabled={editingDisabled} sources={sourcesBefore(selectedField)} usedIds={usedResponseIds} claimSource={claimSource} />
               </TemplateRibbonGroup>
-              {variables?.length || presets?.length ? (
+              {shownVariables?.length || shownPresets?.length ? (
                 <>
                   <TemplateRibbonDivider />
                   <TemplateRibbonGroup label="Contenido">
-                    <TemplateVariableTool editor={ribbonEditor} disabled={editingDisabled} variables={variables} />
-                    <TemplatePresetTool presets={presets} allowed={selection?.kind === "field"} disabled={editingDisabled} onPreset={applyPreset} />
+                    <TemplateVariableTool editor={ribbonEditor} disabled={editingDisabled} variables={shownVariables} />
+                    <TemplatePresetTool presets={shownPresets} allowed={selection?.kind === "field"} disabled={editingDisabled} onPreset={applyPreset} />
                   </TemplateRibbonGroup>
                 </>
               ) : null}
+            </TabsContent>
+            <TabsContent forceMount value="datos" className={CODE_PANEL}>
+              <div data-template-data className="flex w-full max-w-3xl flex-col gap-6">
+                <TemplateVariablesEditor variables={variablesDraft ?? variableBase} failed={exportQuery.isError} disabled={locked || busy || previewing} usesOf={usesOf} onChange={changeVariables} />
+                <TemplatePresetsEditor
+                  presets={presetsDraft ?? savedPresets}
+                  fields={draft.flatMap((section) => section.fields).map((field) => ({ key: field.key, label: field.label.trim() || field.key }))}
+                  disabled={locked || busy || previewing}
+                  onChange={changePresets}
+                  onGoTo={goToField}
+                />
+              </div>
             </TabsContent>
             <TabsContent forceMount value="diseno" className={RIBBON_PANEL}>
               <TemplateDesignTools options={template.layoutOptions} layout={layoutDraft} style={styleDraft} title={titleDraft} disabled={editingDisabled} onLayout={designLayout} onStyle={designStyle} onTitle={designTitle} />
@@ -1016,6 +1134,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                   onMoveTo={moveSelectedTo}
                   onFiller={setSelectedFiller}
                   onName={setSelectedName}
+                  onLabelInDocument={setSelectedLabelInDocument}
                   onMove={moveSelected}
                   onRemove={removeSelected}
                   onOrientation={toggleOrientation}
@@ -1034,6 +1153,58 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                     </>
                   ) : null}
                 </TemplateSelectionTools>
+              </TabsContent>
+            ) : null}
+            {tableTargets.length ? (
+              <TabsContent forceMount value="propiedades" className={CODE_PANEL}>
+                <TemplateBlockProperties
+                  key={selectedField ?? undefined}
+                  templateId={template.id}
+                  targets={tableTargets}
+                  chosen={blockTarget}
+                  active={shownTab === "propiedades"}
+                  disabled={editingDisabled}
+                  draft={draftPayload}
+                  draftVersion={draftVersion}
+                  onChoose={setBlockTarget}
+                  onTable={applyTableCode}
+                  onCode={() => setRibbonTab("codigo")}
+                />
+              </TabsContent>
+            ) : null}
+            {tableTargets.length ? (
+              <TabsContent forceMount value="tabla" className={CODE_PANEL}>
+                <TemplateLayoutDesigner
+                  key={selectedField ?? undefined}
+                  templateId={template.id}
+                  targets={tableTargets}
+                  chosen={blockTarget}
+                  active={shownTab === "tabla"}
+                  disabled={editingDisabled}
+                  draft={draftPayload}
+                  draftVersion={draftVersion}
+                  variables={shownVariables}
+                  onChoose={setBlockTarget}
+                  onTable={applyTableCode}
+                  onCode={() => setRibbonTab("codigo")}
+                />
+              </TabsContent>
+            ) : null}
+            {codeTargets.length ? (
+              <TabsContent forceMount value="codigo" className={CODE_PANEL}>
+                <TemplateBlockCode
+                  key={selected?.section.id}
+                  templateId={template.id}
+                  targets={codeTargets}
+                  active={shownTab === "codigo"}
+                  disabled={editingDisabled}
+                  draft={draftPayload}
+                  draftVersion={draftVersion}
+                  onSection={applySectionCode}
+                  onTable={applyTableCode}
+                  chosen={blockTarget}
+                  onChoose={setBlockTarget}
+                />
               </TabsContent>
             ) : null}
           </Tabs>
@@ -1148,6 +1319,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                         <li
                           key={field.id}
                           data-field={field.id}
+                          data-selected={(!readOnly && selectedField === field.id) || undefined}
                           data-field-responsible={field.quien_llena}
                           data-changed={proposedField(field) || undefined}
                           data-invalid={fieldProblems.length > 0 || undefined}
@@ -1179,13 +1351,14 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
                             <TemplateSheetInsertPoint place="after-last" sectionId={section.id} sectionIndex={sectionIndex} fieldIndex={-1} disabled={busy} onInsert={insertFromSheet} />
                           ) : null}
                           {readOnly ? (
-                            <TemplateFieldContent field={field} variables={variables} preview />
+                            <TemplateFieldContent field={field} variables={shownVariables} preview />
                           ) : (
                             <TemplateSheetField
+                              key={blockKinds(field.content).map((kind) => `${kind}:${shownTables[kind] ?? 0}`).join()}
                               field={field}
                               locked={locked}
                               focusOnCreate={focusId === field.id}
-                              variables={variables}
+                              variables={shownVariables}
                               onSelect={selectFromSheet}
                               onFieldChange={changeFromSheet}
                             />

@@ -35,7 +35,7 @@ const VALIDATION = { description: "Errores por campo.", type: ValidationErrorDto
 const GUEST = { description: "Sin sesión: { \"message\": \"Unauthenticated.\" }" }
 const FORBIDDEN = { description: "Solo con el rol de administrador activo y la cuenta verificada.", type: MessageDto }
 const ROLE_REQUIRED = { description: "Seleccione un rol vigente.", type: MessageDto }
-const MISSING_USER = { description: "La cuenta no existe: «No query results for model [App\\Models\\User] …»", type: MessageDto }
+const MISSING_USER = { description: "La cuenta no existe: «No se encontró el registro.»", type: MessageDto }
 
 @ApiTags("Usuarios")
 @ApiCookieAuth(SESSION_COOKIE)

@@ -50,8 +50,12 @@ export const screenTours: Record<string, TourStep[]> = {
     // Pasos del editor: solo aparecen mientras se edita.
     step('[data-tour="template-back"]', 'Volver', 'Sale del editor. Si no guardó, le avisa antes', 'bottom'),
     step('[aria-label="Formato del texto"]', 'Formato', 'Negrita, colores, listas y tablas. Escriba dentro de un campo para usarlo', 'bottom'),
+    step('[data-tour="template-data"]', 'Datos y contenidos', 'Cree o cambie los datos automáticos y los contenidos predefinidos. Un dato que se usa no se puede borrar. Luego guarde', 'bottom'),
     step('[data-tour="template-selection"]', 'Campo elegido', 'Pulse un campo de la hoja. Aquí elige quién lo llena y si la IA puede leerlo; también lo mueve o lo borra', 'bottom'),
-    step('[data-tour="template-more"]', 'Más', 'Editar JSON: descargue la plantilla o reemplácela con un archivo', 'bottom'),
+    step('[data-tour="template-properties"]', 'Propiedades', 'Con una tabla elegida, cambie sus datos y reglas con controles. Pulse Aplicar y luego guarde', 'bottom'),
+    step('[data-tour="template-layout"]', 'Diseño de tabla', 'Arme la tabla como se imprime: elija una celda y diga qué muestra, combine celdas o agregue filas y columnas. Pulse Aplicar y luego guarde', 'bottom'),
+    step('[data-tour="template-code"]', 'Código', 'Muestra el JSON de la sección o la tabla elegida. Cámbielo, pulse Aplicar y luego guarde', 'bottom'),
+    step('[data-tour="template-more"]', 'Más', 'Editar JSON: descargue la plantilla o reemplácela con un archivo. Antes le muestra qué sílabos cambian', 'bottom'),
     step('[data-tour="template-preview"]', 'Vista previa', 'Muestra el sílabo con los cambios que todavía no ha guardado', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Un punto en el botón le avisa que falta guardar', 'bottom'),
@@ -73,7 +77,7 @@ export const screenTours: Record<string, TourStep[]> = {
     ...basics,
   ],
   '/coordinacion/revisiones/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Pida correcciones al docente o firme y apruebe el sílabo. También puede ver versiones anteriores y comparar', 'bottom'),
+    step(ACTIONS, 'Qué puede hacer', 'Pida correcciones al docente o firme y apruebe el sílabo; al aprobar se elige la «Fecha de revisión». También puede ver versiones anteriores y comparar', 'bottom'),
     step(SHEET, 'El sílabo', 'Así lo entregó el docente. Léalo antes de decidir', 'top'),
   ],
   '/coordinacion/revisiones/:revision/historial': [
@@ -97,7 +101,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Si alguna ya tiene su texto, le pide confirmar', 'bottom'),
     step('[data-tour="career-subjects"]', 'Materias por ciclo', 'Pulse una materia para llenarla', 'top'),
     step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
-    step(TABLE, 'Documentos de apoyo', 'Pulse un archivo para verlo', 'top'),
+    step(TABLE, 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo', 'top'),
   ],
   '/coordinacion/historial': [
     step(FILTERS, 'Buscar', 'Busque por materia o código, o elija un período', 'bottom'),
@@ -139,12 +143,12 @@ export const screenTours: Record<string, TourStep[]> = {
   '/docente/mis-silabos/:syllabus': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Corríjalo y vuelva a enviar', 'bottom'),
-    step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Pase de una parte del sílabo a otra. «Enviar» está al final del último punto', 'bottom'),
-    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Todo se guarda solo', 'top'),
+    step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Pase de una parte del sílabo a otra. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
+    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente', 'Pida ideas, copie la que le sirva y péguela en su campo. Revise las respuestas y no escriba datos personales', 'left'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Cuando termine, envíelo a revisión. Después de la aprobación de Coordinación, vuelva para firmarlo', 'top'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Antes de enviar, elija la «Fecha de entrega» en el punto 12. Si falta algo, arriba sale la lista: pulse cada aviso para ir al campo. Cuando Coordinación apruebe, vuelva para firmarlo', 'top'),
   ],
   '/docente/historial': [
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),

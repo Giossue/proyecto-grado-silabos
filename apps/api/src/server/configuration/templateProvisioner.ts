@@ -13,16 +13,18 @@ import { initialAiReadableKeys } from "../ai/readableFields"
 import { officialDefinition, officialSections } from "./officialTemplate"
 
 export { officialDefinition, officialSections }
-import { list, type PhpRecord } from "./phpValues"
-import { contentForField, DraftRequest, fieldDocument, prepareDraft, toRuntime, validatedSections, type DraftSection } from "./templateDraft"
+import { phpShape, type PhpRecord } from "./phpValues"
+import { DraftRequest, prepareDraft, storedFieldContent, toRuntime, validatedSections, type DraftSection } from "./templateDraft"
 import type { SyllabusTemplate } from "./templatePresentation"
 import { boundTemplate, FORBIDDEN, managesTemplates } from "./templateReads"
-import { normalizeFieldDocument, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
+import { TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
+import { leavesTemplateAsItIs } from "./templateRehearsal"
 import { errorsInSpanish, repeatedKeys, writtenInSpanish } from "./templateSpanish"
 import type { TemplateStore } from "../shared/templateStore"
 import type { DocumentSection, StoredField } from "./templateStructure"
 
 export const PROCESS_LOCK_REASON = "Proceso activo"
+export const NOTHING_TO_SAVE = "No había cambios que guardar."
 export const TEMPLATE_EXISTS = "La plantilla institucional ya existe. Edítela en lugar de crear otra."
 
 export interface ProvisionTx {
@@ -34,12 +36,16 @@ export interface ProvisionTx {
   suffixRetiredSections(templateId: string): Promise<void>
   insertField(field: StoredField): Promise<void>
   saveDefinition(templateId: string, definition: TemplateDefinition): Promise<void>
+  rewriteDefinitionText(templateId: string, definition: TemplateDefinition): Promise<void>
+  liveState(templateId: string): Promise<LiveTemplateState>
   coordinationFields(templateId: string): Promise<Map<string, string>>
   moveSubjectValues(from: string, to: string): Promise<void>
   createdHere?(templateId: string): boolean
   aiReadableKeys(templateId: string): Promise<Set<string>>
   allowAiReading(templateId: string, keys: string[]): Promise<void>
 }
+
+export type LiveTemplateState = { definition: string | null; blocks: number; fields: number }
 
 export interface ProvisionStore {
   templateLocked(): Promise<boolean>
@@ -65,7 +71,7 @@ async function buildStructure(tx: ProvisionTx, deps: Pick<ProvisionDeps, "newBlo
   structure.forEach((section, sectionIndex) => {
     const blocks = section.fields.map((field, fieldIndex) => {
       const blockId = deps.newBlockId()
-      fields.push({ templateId, blockId, responsible: field.responsible, content: contentForField(field.responsible, normalizeFieldDocument(fieldDocument(field.content), definition)) })
+      fields.push({ templateId, blockId, responsible: field.responsible, content: storedFieldContent(field, definition) })
       return { id: blockId, key: field.key, title: field.label ?? "", position: fieldIndex + 1 }
     })
     sections.push({ id: deps.newBlockId(), key: section.key, title: section.title, orientation: section.orientation ?? "portrait", position: sectionIndex + 1, blocks })
@@ -189,6 +195,10 @@ export async function importTemplateJson(request: Request, templateId: string, d
   return importTemplateJsonOf(original, input, bound.template, deps)
 }
 
+function sameText(stored: string | null, definition: TemplateDefinition): boolean {
+  return stored !== null && JSON.stringify(JSON.parse(stored)) === JSON.stringify(phpShape(definition))
+}
+
 export async function importTemplateJsonOf(original: Request, raw: PhpArray, bound: SyllabusTemplate, deps: ProvisionWriteDeps): Promise<Response> {
   const input = toRuntime(raw) as PhpRecord
   const current = bound.definition
@@ -202,10 +212,16 @@ export async function importTemplateJsonOf(original: Request, raw: PhpArray, bou
     if (locked !== null) return locked
     const sections = validatedSections(draft.input)
     const definition = draft.definition()
-    await deps.provision.transaction(async (tx) => {
+    const created = new Set(sections.flatMap((section) => section.fields).filter((field) => field.created === true).map((field) => field.key))
+    const changed = await deps.provision.transaction(async (tx) => {
       const template = await lockedTemplate(tx, bound.id)
-      const previous = await tx.coordinationFields(template.id)
       const readable = await tx.aiReadableKeys(template.id)
+      const live = await tx.liveState(template.id)
+      if (leavesTemplateAsItIs(template, sections, definition, { readable, blocks: live.blocks, fields: live.fields })) {
+        if (!sameText(live.definition, definition)) await tx.rewriteDefinitionText(template.id, definition)
+        return false
+      }
+      const previous = await tx.coordinationFields(template.id)
       await retireStructure(tx, template.id)
       await tx.saveDefinition(template.id, definition)
       await buildStructure(tx, deps, template.id, sections, definition)
@@ -213,10 +229,10 @@ export async function importTemplateJsonOf(original: Request, raw: PhpArray, bou
         const old = previous.get(key)
         if (old !== undefined && old !== fieldId) await tx.moveSubjectValues(old, fieldId)
       }
-      const created = new Set<unknown>(list(input.new_fields))
       await tx.allowAiReading(template.id, [...readable].filter((key) => !created.has(key)))
+      return true
     })
-    return apiJson({ message: "Plantilla importada desde el JSON." })
+    return apiJson(changed ? { message: "Plantilla importada desde el JSON." } : { message: NOTHING_TO_SAVE, changed: false })
   })
 }
 

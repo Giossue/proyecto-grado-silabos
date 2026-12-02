@@ -77,6 +77,25 @@ describe("CoordinationReviewHistoryPage", () => {
     expect(panel().textContent).not.toContain("Sílabo aprobado por Biblioteca")
   })
 
+  it("muestra la firma final del docente después de la aprobación, con su hora", async () => {
+    vi.mocked(getReview).mockResolvedValue({
+      ...detail("r2", 2),
+      timeline: [
+        { kind: "docente_firmo", at: "2026-11-01T09:00:00Z", revision_id: "r2", revision_number: 2, by: "Docente Demo", comment: null, previous_id: null },
+        { kind: "aprobado", at: "2026-10-31T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Coordinadora Demo", comment: null, previous_id: null },
+        { kind: "enviado", at: "2026-10-30T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Docente Demo", comment: null, previous_id: "r1" },
+      ],
+    } as ReviewDetail)
+    await mountPage()
+
+    const items = [...panel().querySelectorAll("ul li")].map((item) => item.textContent ?? "")
+    const approved = items.findIndex((text) => text.includes("Coordinación aprobó el sílabo"))
+    const signed = items.findIndex((text) => text.includes("Docente firmó y finalizó"))
+    expect(approved).toBeGreaterThanOrEqual(0)
+    expect(signed).toBeGreaterThan(approved)
+    expect(items[signed]).toMatch(/\d{2}:\d{2}/)
+  })
+
   it("al elegir otra versión abre ese envío", async () => {
     await mountPage()
 

@@ -18,18 +18,23 @@ import { catalogProblems, decodeContent, withoutCatalogs } from "./templateNotat
 import { defineBlock } from "./blockDefinition"
 import { canonicalJson } from "../documents/canonicalJson"
 import { defineAnyBlock, shortBlock } from "./templateShortForm"
-import { DEFINITION_KEYS, defineTemplate, listLimitsOf, teacherFields, withBlocks, withListLimits } from "./templateDefinition"
+import { DEFINITION_KEYS, defineTemplate, defineVariables, listLimitsOf, teacherFields, usedVariableProblems, withBlocks, withDraftPresets, withListLimits } from "./templateDefinition"
 import { legacyUnitsDocument } from "./legacyUnits"
-import { templateFromAnyLanguage } from "./templateSpanish"
+import { errorsInSpanish, templateFromAnyLanguage, writtenInSpanish } from "./templateSpanish"
+import { withHiddenLabels } from "./templatePresentation"
 
 export const FORMAT_VERSION = 2
 export { KEY_PATTERN, RESPONSIBLES }
 const ROOT_KEYS = DEFINITION_KEYS
 const SOURCE_KINDS = ["una", "varias"]
+const LABEL_IN_DOCUMENT = "«Mostrar el nombre en el documento» debe ser verdadero o falso."
 const INSTITUTIONAL_RESPONSES = "Un campo «Nadie (texto fijo)» no lleva tipos de respuesta. Cambie «¿Quién lo llena?» o quite la respuesta."
 
 
 export type DraftProblem = { path: string; message: string; blocking: boolean }
+
+const SPANISH_DRAFTS = new WeakSet<PhpRecord>()
+const CODE_BLOCKS_MAX = 20
 
 export function isPhpList(value: unknown): boolean {
   return isList(value) || (isRecord(value) && Object.keys(value).every((key, index) => key === String(index)))
@@ -119,7 +124,7 @@ export function prepareDraft(raw: PhpRecord): PhpRecord {
   const translated = withoutCatalogs(templateFromAnyLanguage(raw))
   const input = "version" in translated ? translated : { version: FORMAT_VERSION, ...translated }
   const sections = input.sections
-  if (!isPhpArray(sections)) return input
+  if (!isPhpArray(sections)) return spokenAs(raw, input)
   const prepared = entries(sections).map(([index, section]): [string, unknown] => {
     const fields = fieldsOf(section)
     if (!isPhpArray(section) || phpCount(fields) === 0) return [index, section]
@@ -129,7 +134,12 @@ export function prepareDraft(raw: PhpRecord): PhpRecord {
     })
     return [index, { ...record(section), fields: Array.isArray(fields) ? mapped.map(([, field]) => field) : Object.fromEntries(mapped) }]
   })
-  return { ...input, sections: Array.isArray(sections) ? prepared.map(([, section]) => section) : Object.fromEntries(prepared) }
+  return spokenAs(raw, { ...input, sections: Array.isArray(sections) ? prepared.map(([, section]) => section) : Object.fromEntries(prepared) })
+}
+
+function spokenAs(raw: PhpRecord, prepared: PhpRecord): PhpRecord {
+  if (writtenInSpanish(raw)) SPANISH_DRAFTS.add(prepared)
+  return prepared
 }
 
 function ksorted<T>(values: Record<string, T>): Record<string, T> {
@@ -143,6 +153,13 @@ export function withFieldConditions(definition: TemplateDefinition, conditions: 
 
 export function withoutFieldLimits(definition: TemplateDefinition): TemplateDefinition {
   return Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_limits")) as TemplateDefinition
+}
+
+export function withCodeBlocks(definition: TemplateDefinition, code: unknown): TemplateDefinition {
+  const found = entries(code)
+  if (found.length > CODE_BLOCKS_MAX) throw new TemplateValidationError({ block_code: [`Se pueden aplicar hasta ${CODE_BLOCKS_MAX} tablas desde «Código» antes de guardar.`] })
+  const variables = Object.keys(definition.variables)
+  return { ...definition, blocks: { ...definition.blocks, ...Object.fromEntries(found.map(([kind, raw]) => [kind, defineBlock(kind, raw, variables)])) } }
 }
 
 export function withDocument(definition: TemplateDefinition, document: PhpRecord): TemplateDefinition {
@@ -250,6 +267,15 @@ export class DraftRequest {
     return conditions
   }
 
+  hiddenLabels(): string[] {
+    return this.sectionList().flatMap((section) =>
+      list(fieldsOf(section)).flatMap((field) => {
+        const key = given(field, "key")
+        return isPhpArray(field) && typeof key === "string" && given(field, "label_in_document") === false ? [key] : []
+      }),
+    )
+  }
+
   private withTitleAndLayout(base: TemplateDefinition): TemplateDefinition {
     let document = base.document
     let definition = base
@@ -260,6 +286,8 @@ export class DraftRequest {
     const layout = this.input.layout
     const changes = this.input.block_changes
     if (isPhpArray(changes) && phpCount(changes) > 0 && phpIntCast(this.input.version) !== FORMAT_VERSION) definition = withBlocks(definition, changes)
+    const code = this.input.block_code
+    if (isPhpArray(code) && phpCount(code) > 0 && phpIntCast(this.input.version) !== FORMAT_VERSION) definition = withCodeBlocks(definition, code)
     const lists = this.input.lists
     if (isPhpArray(lists) && phpCount(lists) > 0) definition = withListLimits(definition, listLimitsOf(lists))
     if (!isPhpArray(layout)) return withDocument(definition, document)
@@ -276,14 +304,30 @@ export class DraftRequest {
     return { ...base, teacher_fields: teacherFields(sent, sources).filter((key) => !nobody.has(key)) }
   }
 
-  private draftDefinition(): TemplateDefinition {
-    if (phpIntCast(this.input.version) !== FORMAT_VERSION) {
-      return definingErrors(() => withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(this.withTeacherFields(this.current)), this.fieldConditions())))
-    }
-    const sections = this.sectionList().map((section) => ({
+  private sent(key: string): boolean {
+    return Object.prototype.hasOwnProperty.call(this.input, key)
+  }
+
+  private sources() {
+    return this.sectionList().map((section) => ({
       key: given(section, "key"),
-      fields: list(fieldsOf(section)).map((field) => ({ key: given(field, "key"), quien_llena: given(field, "quien_llena"), content: htmlOrDocument(given(field, "content")) })),
+      fields: list(fieldsOf(section)).map((field) => ({ key: given(field, "key"), label: given(field, "label"), quien_llena: given(field, "quien_llena"), content: htmlOrDocument(given(field, "content")) })),
     }))
+  }
+
+  private visualDefinition(): TemplateDefinition {
+    const sources = this.sources()
+    const base = this.sent("variables") ? { ...this.current, variables: defineVariables(this.input.variables ?? []) } : this.current
+    const shaped = this.withTitleAndLayout(this.withTeacherFields(base))
+    const used = usedVariableProblems(this.current, shaped, sources.flatMap((section) => section.fields))
+    if (used.length > 0) throw new TemplateValidationError({ definition: used })
+    const definition = this.sent("presets") ? withDraftPresets(shaped, this.input.presets ?? [], sources) : shaped.presets === undefined ? shaped : withDraftPresets(shaped, list(shaped.presets), sources)
+    return withHiddenLabels(withoutFieldLimits(withFieldConditions(definition, this.fieldConditions())), this.hiddenLabels())
+  }
+
+  private draftDefinition(): TemplateDefinition {
+    if (phpIntCast(this.input.version) !== FORMAT_VERSION) return definingErrors(() => this.visualDefinition())
+    const sections = this.sources()
     const root = Object.fromEntries(ROOT_KEYS.filter((key) => Object.prototype.hasOwnProperty.call(this.input, key)).map((key) => [key, this.input[key]]))
     const defined = definingErrors(() => defineTemplate(root, sections))
     const keys = sections.map((section) => phpString(section.key))
@@ -295,7 +339,7 @@ export class DraftRequest {
       const missing = list(wanted).filter((key) => !keys.includes(phpString(key)))
       if (missing.length > 0) throw new TemplateValidationError({ definition: [`«${name}» nombra secciones que no están en la plantilla: ${missing.map(phpString).join(", ")}.`] })
     }
-    return definingErrors(() => withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions())))
+    return definingErrors(() => withHiddenLabels(withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions())), this.hiddenLabels()))
   }
 
   definition(): TemplateDefinition {
@@ -378,12 +422,23 @@ export class DraftRequest {
   }
 
   async errors(): Promise<Record<string, string[]>> {
+    const errors = await this.internalErrors()
+    return SPANISH_DRAFTS.has(this.input) ? errorsInSpanish(errors) : errors
+  }
+
+  private async internalErrors(): Promise<Record<string, string[]>> {
     const errors = (await validateSchema(this.schema(), this.input)).errors ?? {}
     const add = (key: string, message: string) => {
       const messages = errors[key] ?? []
       if (!messages.includes(message)) errors[key] = [...messages, message]
     }
     for (const problem of catalogProblems(this.input)) add(problem.path, problem.message)
+    this.sectionList().forEach((section, sectionIndex) =>
+      list(fieldsOf(section)).forEach((field, fieldIndex) => {
+        const shown = given(field, "label_in_document")
+        if (shown !== null && typeof shown !== "boolean") add(`sections.${sectionIndex}.fields.${fieldIndex}.label_in_document`, LABEL_IN_DOCUMENT)
+      }),
+    )
     const definition = this.validDefinition()
     if (definition === null) {
       for (const message of this.definitionErrors ?? []) add("definition", message)
@@ -394,10 +449,15 @@ export class DraftRequest {
   }
 }
 
-export type DraftField = { key: string; label: string | null; responsible: string; content: PhpRecord }
+export type DraftField = { key: string; label: string | null; responsible: string; content: PhpRecord; created?: boolean; label_in_document?: false }
 export type DraftSection = { key: string; title: string; orientation: string; fields: DraftField[] }
 
+export function storedFieldContent(field: DraftField, definition: TemplateDefinition): PhpRecord {
+  return contentForField(field.responsible, normalizeFieldDocument(fieldDocument(field.content), definition))
+}
+
 export function validatedSections(input: PhpRecord): DraftSection[] {
+  const created = new Set<unknown>(list(input.new_fields))
   return castArray(input.sections).map((section) => ({
     key: phpString(given(section, "key")),
     title: phpString(given(section, "title")),
@@ -407,6 +467,8 @@ export function validatedSections(input: PhpRecord): DraftSection[] {
       label: given(field, "label") === null ? null : phpString(given(field, "label")),
       responsible: phpString(given(field, "quien_llena")),
       content: record(fieldDocument(given(field, "content"))),
+      ...(created.has(given(field, "key")) ? { created: true } : {}),
+      ...(given(field, "label_in_document") === false ? { label_in_document: false as const } : {}),
     })),
   }))
 }

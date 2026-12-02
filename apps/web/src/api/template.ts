@@ -8,7 +8,7 @@ import { api } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
 
-export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null };
+export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; orientation: 'portrait' | 'landscape'; fields: TemplateField[] };
@@ -43,7 +43,24 @@ export const setTemplateAiPermission = (id: string, fieldId: string, readable: b
 export const clearTemplate = (id: string) => api<{ message: string }>(`/admin/template/${id}/structure`, { method: 'DELETE' });
 export const formatTemplate = (id: string) => api<{ message: string }>(`/admin/template/${id}/format`, { method: 'POST', body: JSON.stringify({}) });
 
-export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null }> }>; block_changes?: Record<string, BlockDefinition> };
+export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false }> }>; block_changes?: Record<string, BlockDefinition>; block_code?: Record<string, BlockDefinition>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };
+export type TemplateVariableDraft = { etiqueta: string; fuente: string; ejemplo?: string; formato?: string; igual_a?: string };
+export type TemplatePresetDraft = { key: string; label: string; field: string };
+export type TemplateBlockTarget = { section: string } | { table: string };
+export type TemplateCodeCatalog = { colores: Record<string, unknown> | unknown[]; estilos: Record<string, unknown> | unknown[] };
+export type TemplateBlockCode = { code: unknown; catalog: TemplateCodeCatalog };
+export type AppliedSectionCode = { key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition; label_in_document?: false }>; changed: boolean };
+export type AppliedTableCode = { kind: string; definition: BlockDefinition; fields: Record<string, DocumentNode> | unknown[]; changed: boolean };
+export type AppliedBlockCode = { section?: AppliedSectionCode; table?: AppliedTableCode };
+export const getTemplateBlockCode = (templateId: string, draft: TemplateDraftPayload, target: TemplateBlockTarget) =>
+    api<TemplateBlockCode>(`/admin/template/${templateId}/draft/block`, { method: 'POST', body: JSON.stringify({ block_draft: draft, ...target }) });
+export const applyTemplateBlockCode = (templateId: string, draft: TemplateDraftPayload, target: TemplateBlockTarget, code: unknown, catalog: TemplateCodeCatalog) =>
+    api<AppliedBlockCode>(`/admin/template/${templateId}/draft/block`, { method: 'POST', body: JSON.stringify({ block_draft: draft, ...target, block_source: code, block_catalog: catalog }) });
+export const getTemplateSchema = async (): Promise<Record<string, unknown>> => {
+    const response = await fetch('/plantilla.schema.json', { headers: { accept: 'application/schema+json, application/json' } });
+    if (!response.ok) throw new Error('No se pudo leer el esquema de la plantilla');
+    return (await response.json()) as Record<string, unknown>;
+};
 export const designRepeatableTable = (templateId: string, body: RepeatableTableDesign & { new?: boolean }) =>
     api<DesignedTable>(`/admin/template/${templateId}/blocks/design`, { method: 'POST', body: JSON.stringify(body) });
 export type TemplateDraftImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number };
@@ -52,7 +69,7 @@ export type TemplateDraftProblem = { path: string; message: string; blocking: bo
 export type TemplateDraftCheck = { problems: TemplateDraftProblem[] };
 export const previewTemplateDraft = (templateId: string, body: TemplateDraftPayload) =>
     api<{ sections: SyllabusDetail['sections']; sheets: TemplateSectionPayload[] }>(`/admin/template/${templateId}/draft/preview`, { method: 'POST', body: JSON.stringify(body) });
-export const getTemplateDraftImpact = (templateId: string, body: TemplateDraftPayload) =>
+export const getTemplateDraftImpact = (templateId: string, body: TemplateDraftPayload | Record<string, unknown>) =>
     api<TemplateDraftImpact>(`/admin/template/${templateId}/draft/impact`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
 export const checkTemplateDraft = (templateId: string, body: TemplateDraftPayload) =>
     api<TemplateDraftCheck>(`/admin/template/${templateId}/draft/check`, { method: 'POST', body: JSON.stringify(body) });

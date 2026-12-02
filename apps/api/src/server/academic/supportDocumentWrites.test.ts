@@ -12,6 +12,7 @@ import { createStorageWriter, type StorageWriter } from "../http/storageWriter"
 import { failSupportDocumentView, prepareSupportDocumentView, type SupportDocumentViewDeps, type SupportDocumentViewStore } from "./supportDocumentView"
 import {
   destroySupportDocument,
+  downloadSupportDocument,
   storeSupportDocument,
   updateSupportDocument,
   viewSupportDocument,
@@ -45,7 +46,15 @@ const store = (): SupportDocumentWriteStore => ({
     const document = documents.get(id)
     if (!document) return null
     const preview = document.previewId === null ? null : (objects.get(document.previewId) ?? null)
-    return { id, careerId: document.careerId, title: document.title, view: document.view, preview: preview && { disk: preview.disk, path: preview.path } }
+    const original = objects.get(document.objectId) ?? null
+    return {
+      id,
+      careerId: document.careerId,
+      title: document.title,
+      view: document.view,
+      preview: preview && { disk: preview.disk, path: preview.path },
+      original: original && { disk: original.disk, path: original.path, name: original.name, mime: original.mime },
+    }
   },
   async transaction(work) {
     const after: (() => unknown)[] = []
@@ -364,7 +373,7 @@ describe("DELETE /api/v1/coordination/support-documents/{document}", () => {
     const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
     expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${missing}`), missing, deps()))).toEqual({
       status: 404,
-      text: '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\SupportDocument] 01a1c5bc-79ca-7331-8f0f-000000000000"}',
+      text: '{"message":"No se encontró el registro."}',
     })
   })
 })
@@ -481,5 +490,65 @@ describe("POST /api/v1/coordination/support-documents/{document}", () => {
     asRole("coordinador", OTHER_CAREER)
     expect((await update(change("Otro"))).status).toBe(404)
     expect(current()).toEqual(before)
+  })
+})
+
+describe("GET /api/v1/support-documents/{document}/download", () => {
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  const download = (id: string) => downloadSupportDocument(request("GET", `/api/v1/support-documents/${id}/download`), id, deps())
+  const uploaded = async (title: string, name: string): Promise<string> =>
+    JSON.parse((await read(await storeSupportDocument(upload(title, { name, content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
+
+  it("gives the career teacher and coordinator the original file of a document without a view, with its own name", async () => {
+    converterEnabled = false
+    asRole("coordinador")
+    const id = await uploaded("Malla", "Malla ñandú (2026).xlsx")
+    await prepareSupportDocumentView(id, viewDeps())
+    expect(documents.get(id)?.view).toBe("sin_vista")
+
+    for (const role of ["docente", "coordinador"]) {
+      asRole(role)
+      const response = await download(id)
+      expect(response.status).toBe(200)
+      expect(response.headers.get("content-type")).toBe(XLSX)
+      expect(response.headers.get("content-disposition")).toBe(`attachment; filename="malla-nandu-2026.xlsx"; filename*=UTF-8''Malla%20%C3%B1and%C3%BA%20%282026%29.xlsx`)
+      expect(response.headers.get("cache-control")).toBe("no-store, private")
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff")
+      expect(Buffer.from(await response.arrayBuffer()).equals(fixture("workbook.xlsx"))).toBe(true)
+    }
+  })
+
+  it("also gives the original while the view is still pending", async () => {
+    asRole("coordinador")
+    const id = await uploaded("Horario", "horario.xlsx")
+    expect(documents.get(id)?.view).toBe("pendiente")
+    asRole("docente")
+    expect((await download(id)).status).toBe(200)
+  })
+
+  it("hides documents of other careers and refuses roles without career documents", async () => {
+    asRole("coordinador", OTHER_CAREER)
+    const id = await uploaded("Ajeno", "ajeno.xlsx")
+    asRole("docente")
+    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
+    asRole("coordinador")
+    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
+    asRole("bibliotecario", null)
+    expect(await read(await download(id))).toEqual({ status: 403, text: '{"message":""}' })
+    asRole("administrador", null)
+    expect(await read(await download(id))).toEqual({ status: 403, text: '{"message":""}' })
+  })
+
+  it("answers 404 in Spanish for an unknown document or a file missing from storage", async () => {
+    asRole("docente")
+    const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
+    expect(await read(await download(missing))).toEqual({ status: 404, text: '{"message":"No se encontró el registro."}' })
+    expect((await downloadSupportDocument(request("GET", "/api/v1/support-documents/x/download"), "x", deps())).status).toBe(404)
+
+    asRole("coordinador")
+    const id = await uploaded("Borrado", "borrado.xlsx")
+    await storage.delete("private", objects.get(documents.get(id)!.objectId)!.path)
+    asRole("docente")
+    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":"No se encontró el archivo."}' })
   })
 })

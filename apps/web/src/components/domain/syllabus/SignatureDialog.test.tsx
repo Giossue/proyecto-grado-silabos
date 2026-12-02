@@ -3,9 +3,11 @@ import forge from "node-forge"
 import type { ComponentType, ReactNode } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
+import type { Session } from "@/api/session"
 import type { SignaturePayload } from "@/api/signatures"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
+import { sessionState } from "@/state/session"
 import { flush } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
@@ -48,6 +50,7 @@ describe("SignatureDialog", () => {
     p12 = makeTestP12("COORDINACION DE PRUEBA", "clave")
   })
   afterEach(() => {
+    sessionState.clear()
     fading.enabled = false
     fading.close = null
     document.body.innerHTML = ""
@@ -70,6 +73,45 @@ describe("SignatureDialog", () => {
     const der = forge.util.decode64(signature!.cms)
     expect((forge.pkcs7.messageFromAsn1(forge.asn1.fromDer(der, false)) as forge.pkcs7.PkcsSignedData).certificates).toHaveLength(1)
     expect(onOpenChange.mock.calls).toEqual([[false]])
+    unmount()
+  })
+
+  const signedInAs = (name: string): void =>
+    sessionState.replace({ user: { id: "u1", name, email: "u1@ueb.edu.ec", email_verified: true, can_edit_identity: false }, active_role: null, available_roles: [] } satisfies Session)
+
+  it("avisa si el certificado es de otra persona y firma al continuar", async () => {
+    signedInAs("Ana Pérez")
+    const run = vi.fn(async (sign: StatementSigner) => {
+      sign(statement)
+    })
+    const { unmount } = mountDialog(run)
+    await flush()
+
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+
+    expect(run).not.toHaveBeenCalled()
+    expect(dialogText()).toContain("Este certificado es de COORDINACION DE PRUEBA, no de Ana Pérez. Si es correcto, continúe.")
+    expect(document.querySelector<HTMLButtonElement>('[data-testid="signature-form"] button[type="submit"]')!.disabled).toBe(false)
+
+    await confirmSignatureDialog()
+    expect(run).toHaveBeenCalledOnce()
+    unmount()
+  })
+
+  it("no avisa si el titular es el usuario, aunque cambien tildes, mayúsculas u orden", async () => {
+    signedInAs("Prueba de Coordinación")
+    const run = vi.fn(async (sign: StatementSigner) => {
+      sign(statement)
+    })
+    const { unmount } = mountDialog(run)
+    await flush()
+
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+
+    expect(run).toHaveBeenCalledOnce()
+    expect(dialogText()).not.toContain("Este certificado es de")
     unmount()
   })
 

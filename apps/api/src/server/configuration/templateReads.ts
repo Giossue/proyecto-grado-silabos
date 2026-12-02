@@ -11,7 +11,7 @@ import { encodeElements, notationNames } from "./templateNotation"
 import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 import { fieldConditions, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
-import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
+import { IDENTIFICATION_SAMPLE, labelInDocument, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
 import { modelNotFound } from "../http/router"
@@ -152,6 +152,7 @@ export function templateExport(request: Request, template: SyllabusTemplate, def
           quien_llena: field.responsible,
           content: encodeElements(list(contents.get(field)?.content ?? []), names),
           ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
+          ...labelInDocument(definition, field.key),
         })),
       ),
     })),

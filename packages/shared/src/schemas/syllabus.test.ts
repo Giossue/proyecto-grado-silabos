@@ -13,7 +13,7 @@ describe("syllabus schemas", () => {
   })
 
   it("validate review decisions", async () => {
-    expect(await schemaErrors(changeRequestSchema, { justification: "corto" })).toEqual({ justification: ["El campo justificación debe tener al menos 10 caracteres."] })
+    expect(await schemaErrors(changeRequestSchema, { justification: "corto" })).toEqual({ justification: ["El campo comentario debe tener al menos 10 caracteres."] })
   })
 
   it("validate drafts and submissions", async () => {

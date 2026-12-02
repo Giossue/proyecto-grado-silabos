@@ -8,7 +8,9 @@ import { goldenTemplate, withFormation } from "../configuration/testing"
 import { careerResponse, fieldCarried } from "../configuration/templateRuntime"
 import { canonicalHash, canonicalJson } from "./canonicalJson"
 import type { ArchivedField } from "../syllabus/syllabusDetailQueries"
+import type { PhpRecord } from "../configuration/phpValues"
 import { buildSyllabusSnapshot, SNAPSHOT_VERSION, visibleSections, type SnapshotSource } from "./syllabusSnapshot"
+import { presentSnapshot } from "../syllabus/snapshotDocuments"
 
 const SYLLABUS = "50000000-0000-4000-8000-000000000001"
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
@@ -90,6 +92,28 @@ describe("SyllabusSnapshot::build", () => {
     for (const field of sections.flatMap((section) => section.fields)) expect(field.value).toBeTypeOf("object")
   })
 
+  it("congela la fecha de entrega que eligió el docente y la imprime en el punto 12", async () => {
+    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), deliveryDate: async () => "2026-11-18" })
+    expect(snapshot.delivery_date).toBe("2026-11-18")
+    expect((snapshot.template_variables as Record<string, string>).fecha_entrega).toBe("18-11-2026")
+    const without = await buildSyllabusSnapshot(SYLLABUS, { ...source(), deliveryDate: async () => null })
+    expect("delivery_date" in without).toBe(false)
+    expect((without.template_variables as Record<string, string>).fecha_entrega).toBe("")
+  })
+
+  it("marks the fields whose name the template leaves out of the document, and the shown snapshot keeps the mark", async () => {
+    const template = goldenTemplate()
+    const fields = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
+    const [hidden, shown] = [fields[1]!, fields[2]!]
+    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => ({ ...template, definition: { ...template.definition, hidden_labels: [hidden.key] } }) })
+    const stored = (snapshot.sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
+    expect(stored.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
+    expect(stored.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
+    const presented = (presentSnapshot(snapshot).sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
+    expect(presented.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
+    expect(presented.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
+  })
+
   it("uses the stored answer of a career field and the template content of an institutional one", async () => {
     const template = goldenTemplate()
     const fields = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
@@ -135,6 +159,6 @@ describe("SyllabusSnapshot::build", () => {
   it("answers Laravel's model 404 when the institutional template does not exist", async () => {
     const response = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => null }).catch((error: { response: Response }) => error.response)
     expect((response as Response).status).toBe(404)
-    expect(await (response as Response).json()).toEqual({ message: "No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate]." })
+    expect(await (response as Response).json()).toEqual({ message: "No se encontró el registro." })
   })
 })

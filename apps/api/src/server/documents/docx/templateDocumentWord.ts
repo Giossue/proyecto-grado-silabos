@@ -44,7 +44,7 @@ export class TemplateDocumentWord {
     }
     if (node.type === "paragraph") {
       const own = given(attrsOf(node), "textAlign")
-      const alignment = alignmentOverride ?? (typeof own === "string" && own !== "left" ? own : null) ?? this.paragraphAlignment ?? (typeof own === "string" ? own : "left")
+      const alignment = alignmentOverride ?? (typeof own === "string" && own !== "left" ? own : null) ?? (insideTable ? null : this.paragraphAlignment) ?? (typeof own === "string" ? own : "left")
       const style: ParagraphStyle = { spaceAfter: insideTable ? 0 : 80, alignment: alignment === "justify" ? "both" : alignment }
       if (insideTable && this.keepWithNext) style.keepNext = true
       if (listStyle !== null) {
@@ -66,6 +66,7 @@ export class TemplateDocumentWord {
             const attrs = attrsOf(mark)
             if (attrs.color !== undefined && attrs.color !== null) font.color = ltrimHash(String(attrs.color))
             if (attrs.fontFamily !== undefined && attrs.fontFamily !== null && !insideTable) font.name = String(attrs.fontFamily)
+            if (typeof attrs.fontSize === "number") font.size = attrs.fontSize
           }
         }
         const lines = (typeof text.text === "string" ? text.text : "").split("\n")
@@ -145,6 +146,7 @@ export class TemplateDocumentWord {
         const options: CellStyle = { gridSpan: span, valign: "center", ...this.cellBorderOptions(attrs) }
         if (isHeader && this.tableHeaderBackground !== null) options.bgColor = this.tableHeaderBackground
         if (given(attrs, "backgroundColor") !== null) options.bgColor = ltrimHash(String(attrs.backgroundColor))
+        if (attrs.textOrientation === "vertical") options.textDirection = "btLr"
         if (height > 1) {
           options.vMerge = "restart"
           merged.set(column, { span, rows: height - 1, options: { ...options, vMerge: "continue" } })

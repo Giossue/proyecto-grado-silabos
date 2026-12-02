@@ -9,7 +9,7 @@ import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
-import { phpShape, type PhpRecord } from "../configuration/phpValues"
+import { isPhpArray, isRecord, list, phpShape, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { phpIntCast, toRuntime } from "../configuration/templateDraft"
 import { type SyllabusTemplate, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
@@ -26,14 +26,17 @@ import { requireBound, type Binder } from "./boundSession"
 import { fieldFingerprint } from "./teacherFields"
 
 export type LockedDraft = { id: string; state: string; version: number; subjectId: string; started?: boolean }
-export type TeacherField = { id: string; responsible: string; content: unknown }
+export type TeacherField = { id: string; key: string; responsible: string; content: unknown }
+export type PreviousSource = { id: string; templateUnchanged: boolean }
+export type PreviousValue = { fieldId: string; key: string; live: boolean; value: unknown; fingerprint: string | null; definition: unknown }
 
 export interface DraftStartTx {
   detail: SyllabusDetailStore
   templateStore: TemplateStore
   lockSyllabus(id: string): Promise<LockedDraft | null>
-  previousPeriodSource(syllabusId: string, subjectId: string, userId: string, templateModifiedAt: string | null): Promise<string | null>
+  previousPeriodSource(syllabusId: string, subjectId: string, userId: string, templateModifiedAt: string | null): Promise<PreviousSource | null>
   teacherFields(templateId: string): Promise<TeacherField[]>
+  previousValues(syllabusId: string): Promise<PreviousValue[]>
   values(syllabusId: string, fieldIds: string[]): Promise<{ fieldId: string; value: unknown }[]>
   deleteValues(syllabusId: string, fieldIds: string[]): Promise<void>
   insertValue(syllabusId: string, fieldId: string, document: PhpRecord, fingerprint: string): Promise<void>
@@ -106,21 +109,72 @@ async function run(original: Request, work: () => Promise<Response>): Promise<Re
   }
 }
 
-async function inheritPreviousPeriod(tx: DraftStartTx, template: SyllabusTemplate, syllabusId: string, subjectId: string, sourceId: string): Promise<void> {
+function documentBlocks(node: unknown): PhpRecord[] {
+  if (!isPhpArray(node)) return []
+  const found = record(node).type === "documentBlock" ? [record(record(node).attrs)] : []
+  return [...found, ...list(record(node).content).flatMap(documentBlocks)]
+}
+
+function kept(written: unknown, carried: unknown): boolean {
+  if (isPhpArray(written)) return Object.entries(written).every(([key, item]) => kept(item, isPhpArray(carried) ? (carried as Record<string, unknown>)[key] : undefined))
+  if (written === null || written === undefined || (typeof written === "string" && phpTrim(written) === "")) return true
+  return !isPhpArray(carried) && carried !== null && carried !== undefined && phpTrim(String(carried)) === phpTrim(String(written))
+}
+
+function keepsTables(written: unknown, carried: unknown): boolean {
+  const before = documentBlocks(written)
+  const after = documentBlocks(carried)
+  return before.every((block, index) => {
+    const next = after[index]
+    if (next === undefined) return kept({ props: block.props, value: block.value }, undefined)
+    return block.kind === next.kind && kept(isRecord(block.props) ? block.props : {}, next.props) && kept(block.value, next.value)
+  })
+}
+
+function carriedDocument(setup: unknown, content: unknown, value: unknown, definition: SyllabusTemplate["definition"]): PhpRecord | null {
+  try {
+    const document = setup === undefined && !responseWithin(value) ? fieldResponseNormalize(content, value, definition) : fieldCarried(setup ?? content, value, definition, content)
+    return document as PhpRecord
+  } catch (error) {
+    if (error instanceof TemplateValidationError) return null
+    throw error
+  }
+}
+
+function withoutStartingRows(node: unknown): unknown {
+  if (!isPhpArray(node)) return node
+  const found = record(node)
+  if (found.type === "documentBlock") return { ...found, attrs: { ...record(found.attrs), value: [] } }
+  return Array.isArray(found.content) ? { ...found, content: found.content.map(withoutStartingRows) } : node
+}
+
+function sameDefinition(field: TeacherField, value: PreviousValue): boolean {
+  if (value.fingerprint === null) return false
+  if (value.fingerprint === fieldFingerprint(field.content)) return true
+  return fieldFingerprint(value.definition) === value.fingerprint && fieldFingerprint(withoutStartingRows(value.definition)) === fieldFingerprint(withoutStartingRows(field.content))
+}
+
+function previousOf(field: TeacherField, previous: PreviousValue[], source: PreviousSource): PreviousValue | null {
+  if (source.templateUnchanged) return previous.find((value) => value.fieldId === field.id) ?? null
+  const found = previous.find((value) => value.key === field.key)
+  return found !== undefined && sameDefinition(field, found) ? found : null
+}
+
+async function inheritPreviousPeriod(tx: DraftStartTx, template: SyllabusTemplate, syllabusId: string, subjectId: string, source: PreviousSource): Promise<void> {
   const definition = template.definition
   const setups = await profileTemplates({ template, definition, store: tx.templateStore }, subjectId)
   const fields = (await tx.teacherFields(template.id)).filter((field) => teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, setups))
-  const contents = new Map(fields.map((field) => [field.id, field.content]))
-  const previous = await tx.values(sourceId, fields.map((field) => field.id))
-  await tx.deleteValues(syllabusId, previous.map((value) => value.fieldId))
-  for (const value of previous) {
-    const setup = setups[value.fieldId]
-    const document =
-      setup === undefined && !responseWithin(value.value)
-        ? fieldResponseNormalize(contents.get(value.fieldId), value.value, definition)
-        : fieldCarried(setup ?? contents.get(value.fieldId), value.value, definition, contents.get(value.fieldId))
-    await tx.insertValue(syllabusId, value.fieldId, document as PhpRecord, fieldFingerprint(contents.get(value.fieldId)))
+  const previous = await tx.previousValues(source.id)
+  const inherited: { field: TeacherField; document: PhpRecord }[] = []
+  for (const field of fields) {
+    const value = previousOf(field, previous, source)
+    if (value === null) continue
+    const document = carriedDocument(setups[field.id], field.content, value.value, definition)
+    if (document === null || (!source.templateUnchanged && !keepsTables(value.value, document))) continue
+    inherited.push({ field, document })
   }
+  await tx.deleteValues(syllabusId, inherited.map(({ field }) => field.id))
+  for (const { field, document } of inherited) await tx.insertValue(syllabusId, field.id, document, fieldFingerprint(field.content))
 }
 
 export async function startDraft(request: Request, syllabusId: string, deps: DraftStartDeps): Promise<Response> {
@@ -140,8 +194,8 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
         if (locked.started === true) return payloadWithin(tx, request, session, locked.id, deps)
         const template = await tx.templateStore.template()
         if (template === null) throw new Missing(MODELS.template)
-        const sourceId = await tx.previousPeriodSource(locked.id, locked.subjectId, session.user.id, template.modifiedAt)
-        if (sourceId !== null) await inheritPreviousPeriod(tx, template, locked.id, locked.subjectId, sourceId)
+        const source = await tx.previousPeriodSource(locked.id, locked.subjectId, session.user.id, template.modifiedAt)
+        if (source !== null) await inheritPreviousPeriod(tx, template, locked.id, locked.subjectId, source)
         await tx.carryTeacherFields(locked.id, template)
         const now = deps.now()
         await tx.start(locked.id, now)

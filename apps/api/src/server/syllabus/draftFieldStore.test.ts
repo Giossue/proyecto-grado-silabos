@@ -3,8 +3,9 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { TRANSACTION_OPTIONS } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { createDraftFieldStore, draftTx } from "./draftFieldStore"
+import { createDraftFieldStore, draftTx, syllabusFacts } from "./draftFieldStore"
 import { draftStartTx } from "./draftStartStore"
+import { authoredBySql } from "./syllabusSql"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
 const FIELD = "0195e7a0-0000-7000-8000-000000000002"
@@ -34,6 +35,16 @@ describe("draft field store", () => {
     expect(queries[0].values).toEqual([SYLLABUS])
   })
 
+  it("lets a teacher who is no longer on the parallel see only the syllabi they wrote or sent, with the same authorship rule as copying", async () => {
+    const { db, queries } = recordingDb(() => [])
+    await syllabusFacts(db, SYLLABUS, "teacher-a")
+
+    expect(queries).toHaveLength(1)
+    const facts = text(queries[0]).replace(/\$\d+/g, "$")
+    expect(facts).toContain(`${text(authoredBySql("teacher-a")).replace(/\$\d+/g, "$")} as "writtenByUser"`)
+    expect(facts).not.toContain("not exists (select 1 from revisiones_silabo cualquiera")
+  })
+
   it("updates an existing value in place and inserts a missing one, both with the fingerprint of the field definition", async () => {
     const existing = recordingDb((query) => (query.text.includes("select valores_campo.valor_campo_id") ? [{ id: "v1" }] : []))
     await draftTx(existing.db).saveValue(SYLLABUS, FIELD, { type: "doc" }, "new-id", "huella")
@@ -44,6 +55,32 @@ describe("draft field store", () => {
     await draftTx(missing.db).saveValue(SYLLABUS, FIELD, { type: "doc" }, "new-id", "huella")
     expect(text(missing.queries[1])).toMatch(/^insert into valores_campo \(valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo\)/)
     expect(missing.queries[1].values).toEqual(["new-id", SYLLABUS, FIELD, '{"type":"doc"}', "huella"])
+  })
+
+  it("picks the previous period's syllabus whatever the template date and says whether the template stayed the same since it started", async () => {
+    const { db, queries } = recordingDb(() => [{ id: "previo", unchanged: false }])
+    expect(await draftStartTx(db).previousPeriodSource(SYLLABUS, "asignatura", "docente", "2026-12-01 10:00:00+00")).toEqual({ id: "previo", templateUnchanged: false })
+    const sql = text(queries[0])
+    expect(sql).toMatch(/^select silabos\.silabo_id::text as id, \(\$1::timestamptz is null or \$2::timestamptz <= silabos\.iniciado_en\) as unchanged from silabos /)
+    expect(sql.slice(sql.indexOf(" where "))).not.toContain("timestamptz")
+    expect(sql).toContain("order by silabos.iniciado_en desc limit 1")
+    expect(sql).toContain("ultima.enviado_por = $")
+    expect(sql).toContain("ultima.numero_revision = (select max(otra.numero_revision) from revisiones_silabo otra where otra.silabo_id = silabos.silabo_id)")
+    expect(sql).toContain("(silabos.guardado_en is null or silabos.guardado_en <= ultima.enviado_en)")
+    expect(sql).toContain("greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en")
+    expect(sql).not.toContain("cualquiera")
+    expect(await draftStartTx(recordingDb().db).previousPeriodSource(SYLLABUS, "asignatura", "docente", null)).toBeNull()
+  })
+
+  it("reads every value of the previous syllabus with its field key, whether its definition is live, the fingerprint it was written with and that definition", async () => {
+    const { db, queries } = recordingDb(() => [{ fieldId: FIELD, key: "metodologia", live: true, value: '{"type":"doc"}', fingerprint: "huella", definition: '{"type":"doc","content":[]}' }])
+    expect(await draftStartTx(db).previousValues(SYLLABUS)).toEqual([{ fieldId: FIELD, key: "metodologia", live: true, value: { type: "doc" }, fingerprint: "huella", definition: { type: "doc", content: [] } }])
+    const sql = text(queries[0])
+    expect(sql).toContain("campos_plantilla.clave_campo_plantilla as key")
+    expect(sql).toContain("valores_campo.huella_definicion_campo as fingerprint, definiciones_campo.contenido_definicion_campo::text as definition")
+    expect(sql).toContain("where valores_campo.silabo_id = $1::uuid")
+    expect(sql).toMatch(/order by live desc, valores_campo\.actualizado_en desc, valores_campo\.valor_campo_id desc$/)
+    expect(queries[0].values).toEqual([SYLLABUS])
   })
 
   it("opening a syllabus fixes when it was prepared but keeps its state", async () => {

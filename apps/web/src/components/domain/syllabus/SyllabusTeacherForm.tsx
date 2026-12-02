@@ -1,32 +1,44 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Lock } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { FieldView } from "@/components/domain/syllabus/FieldView"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { focusCellControl } from "@/lib/cellFocus"
 import { responseDocument } from "@/lib/fieldResponses"
 import { syllabusConditions } from "@/lib/responseConditions"
+import { DatePicker } from "@/components/DatePicker"
 import { fieldTitle, isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
 
 type Section = SyllabusDetail["sections"][number]
 
+/** Fecha de entrega del punto 12: la elige el docente en la sección donde la plantilla la imprime. */
+export type DeliveryDateInput = {
+  sectionId: string
+  value: string | null
+  onChange: (date: string) => void
+  status?: "saving" | "saved"
+  errors?: string[]
+}
+
 export type SyllabusTeacherFormProps = {
   sections: Section[]
   disabled?: boolean
   errors?: (fieldId: string) => string[]
   onValueChange?: (field: SyllabusField, value: DocumentNode) => void
+  saveStatus?: (fieldId: string) => "saving" | "saved" | undefined
   active?: string
   onActiveChange?: (id: string) => void
   finalAction?: ReactNode
+  deliveryDate?: DeliveryDateInput
 }
 
 const NO_ERRORS = (): string[] => []
@@ -39,9 +51,11 @@ export function SyllabusTeacherForm({
   disabled = false,
   errors = NO_ERRORS,
   onValueChange,
+  saveStatus,
   active,
   onActiveChange,
   finalAction,
+  deliveryDate,
 }: SyllabusTeacherFormProps) {
   const [localActive, setLocalActive] = useState("")
   const activeSectionId = active ?? localActive
@@ -53,12 +67,25 @@ export function SyllabusTeacherForm({
 
   const conditions = syllabusConditions(sections, documentOf)
   const shownFields = (section: Section): SyllabusField[] => teacherFormFields(section.fields).filter((field) => !conditions.hidden.has(field.key))
-  const visibleSections = sections.filter((section) => shownFields(section).length > 0)
+  const deliverySectionId = deliveryDate?.sectionId
+  const visibleSections = sections.filter((section) => shownFields(section).length > 0 || section.id === deliverySectionId)
   const currentId = visibleSections.find((section) => section.id === activeSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const shownSections = visibleSections.filter((section) => section.id === currentId)
   const position = visibleSections.findIndex((section) => section.id === currentId)
   const previousSection = visibleSections[position - 1] ?? null
   const nextSection = visibleSections[position + 1] ?? null
+
+  const missingIn = (section: Section): number =>
+    shownFields(section).filter((field) => errors(field.id).length > 0).length +
+    (deliveryDate && section.id === deliverySectionId && (deliveryDate.errors ?? []).length > 0 ? 1 : 0)
+
+  const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
+    status ? (
+      <span data-save-status="" role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+        {status === "saving" ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Check className="size-3.5" aria-hidden="true" />}
+        {status === "saving" ? "Guardando…" : "Guardado"}
+      </span>
+    ) : null
 
   const goToSection = (id: string): void => {
     flushSync(() => setActive(id))
@@ -69,20 +96,22 @@ export function SyllabusTeacherForm({
     <>
       {visibleSections.length > 1 ? (
         <Tabs value={currentId} className="w-full shrink-0" onValueChange={setActive}>
-          <TooltipProvider>
-            <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
-              {visibleSections.map((section) => (
-                <Tooltip key={section.id}>
-                  <TooltipTrigger asChild>
-                    <TabsTrigger value={section.id} className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold">
-                      <span className="truncate">{section.title}</span>
-                    </TabsTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent>{section.title}</TooltipContent>
-                </Tooltip>
-              ))}
-            </TabsList>
-          </TooltipProvider>
+          <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
+            {visibleSections.map((section) => {
+              const missing = missingIn(section)
+              return (
+                <TabsTrigger key={section.id} value={section.id} className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold">
+                  <span className="truncate">{section.title}</span>
+                  {missing > 0 ? (
+                    <Badge variant="destructive" data-missing-count="">
+                      {missing}
+                      <span className="sr-only"> por completar</span>
+                    </Badge>
+                  ) : null}
+                </TabsTrigger>
+              )
+            })}
+          </TabsList>
         </Tabs>
       ) : null}
       {shownSections.map((section) => (
@@ -100,17 +129,22 @@ export function SyllabusTeacherForm({
             <div className="flex flex-col divide-y">
               {shownFields(section).map((field) => {
                 const fieldErrors = errors(field.id)
+                const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
+                const titled = field.label.trim() !== ""
                 return (
                   <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-                    {field.label.trim() ? (
-                      <h3 className="flex flex-wrap items-center gap-2">
+                    {titled ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h3 className="flex flex-wrap items-center gap-2">
                           <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
                           {isTeacherField(field) ? (
                             <span className="text-destructive-text" aria-hidden="true">
                               *
                             </span>
                           ) : null}
-                      </h3>
+                        </h3>
+                        {statusNode}
+                      </div>
                     ) : null}
                     <div className="flex flex-col gap-3">
                       {isTeacherField(field) ? (
@@ -129,6 +163,7 @@ export function SyllabusTeacherForm({
                             id={`input-${field.id}`}
                             disabled={disabled}
                             answers={conditions.answers}
+                            aside={titled ? undefined : statusNode}
                             onValueChange={(value) => onValueChange?.(field, value)}
                           />
                         </Field>
@@ -146,6 +181,35 @@ export function SyllabusTeacherForm({
                   </div>
                 )
               })}
+              {deliveryDate && section.id === deliverySectionId ? (
+                <div data-field-key="fecha_entrega" className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-semibold uppercase">Fecha de entrega</span>
+                      <span className="text-destructive-text" aria-hidden="true">
+                        *
+                      </span>
+                    </h3>
+                    {saveStatusNode(deliveryDate.status)}
+                  </div>
+                  <Field id="field-fecha_entrega" data-invalid={(deliveryDate.errors ?? []).length > 0} className="max-w-xs">
+                    <FieldLabel htmlFor="input-fecha_entrega" required className="sr-only">
+                      Fecha de entrega
+                    </FieldLabel>
+                    <DatePicker
+                      id="input-fecha_entrega"
+                      required
+                      disabled={disabled}
+                      value={deliveryDate.value ?? ""}
+                      ariaInvalid={(deliveryDate.errors ?? []).length > 0}
+                      onValueChange={(date) => {
+                        if (date) deliveryDate.onChange(date)
+                      }}
+                    />
+                    <FieldError errors={deliveryDate.errors ?? []} />
+                  </Field>
+                </div>
+              ) : null}
             </div>
           </FieldGroup>
         </section>

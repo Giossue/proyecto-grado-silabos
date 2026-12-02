@@ -6,9 +6,9 @@ import { fakeTemplateStore, FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplat
 import type { PhpRecord } from "../configuration/phpValues"
 import type { DraftSyllabus } from "./draftField"
 import { templateFields } from "../configuration/templatePresentation"
-import { validateDraft, type DraftValidationDeps, type ValidationField } from "./draftValidation"
+import { DELIVERY_DATE_MISSING, validateDraft, type DraftValidationDeps, type ValidationField } from "./draftValidation"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const CAREER = "c0000000-0000-4000-8000-000000000001"
@@ -22,6 +22,8 @@ let locked: { id: string; state: string; version: number; subjectId: string } | 
 let values: Map<string, unknown>
 let fields: ValidationField[]
 let committed: boolean
+let deliveryDate: string | null
+let archived: boolean
 
 const template = goldenTemplate()
 const all = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => ({ field, section }))))
@@ -46,6 +48,8 @@ function deps(): DraftValidationDeps {
           templateStore: fakeTemplateStore(templates),
           documentFields: async () => fields,
           values: async () => values,
+          deliveryDate: async () => deliveryDate,
+          archived: async () => archived,
           identification: async () => ({ context: { subject: { name: "Redes" } }, parallelCode: "A", parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
         })
         committed = true
@@ -85,6 +89,8 @@ beforeEach(() => {
   values = new Map()
   fields = [METHODS, TECHNIQUES, ETHICS]
   committed = false
+  deliveryDate = "2027-01-14"
+  archived = false
 })
 
 describe("POST teacher/syllabi/{syllabus}/validate", () => {
@@ -104,6 +110,42 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
       },
     })
     expect(committed).toBe(true)
+  })
+
+  it("sin la fecha de entrega del punto 12 no deja enviar", async () => {
+    values = new Map([
+      [METHODS.id, doc("Aprendizaje basado en problemas")],
+      [TECHNIQUES.id, doc("Debate")],
+    ])
+    deliveryDate = null
+    expect((await validate()).json!.validation).toEqual({
+      version_bloqueo: 7,
+      blocking_errors: 1,
+      warnings: 0,
+      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING }],
+    })
+  })
+
+  it("un borrador con respuestas de una plantilla anterior no muestra el punto 12 y no pide la fecha", async () => {
+    values = new Map([
+      [METHODS.id, doc("Aprendizaje basado en problemas")],
+      [TECHNIQUES.id, doc("Debate")],
+    ])
+    deliveryDate = null
+    archived = true
+    expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
+  })
+
+  it("si la plantilla no imprime la fecha de entrega, no la pide", async () => {
+    values = new Map([
+      [METHODS.id, doc("Aprendizaje basado en problemas")],
+      [TECHNIQUES.id, doc("Debate")],
+    ])
+    deliveryDate = null
+    const template = goldenTemplate()
+    template.definition.variables = Object.fromEntries(Object.entries(template.definition.variables).filter(([, variable]) => variable.source !== "approval.submitted_on"))
+    templates.template = template
+    expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
   })
 
   it("passes a complete draft without blocking errors", async () => {
@@ -152,9 +194,9 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
   })
 
   it("answers Laravel's model 404 for unknown syllabi and validates the fields the store gives for drafts with archived answers", async () => {
-    expect(await validate("no-es-uuid")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "no-es-uuid") })
+    expect(await validate("no-es-uuid")).toMatchObject({ status: 404, text: MISSING_RECORD })
     facts = null
-    expect(await validate()).toMatchObject({ status: 404, text: modelNotFound("Syllabus", SYLLABUS) })
+    expect(await validate()).toMatchObject({ status: 404, text: MISSING_RECORD })
     facts = {
       id: SYLLABUS,
       state: "borrador",
@@ -171,6 +213,20 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
     const response = await validate()
     expect(response.status).toBe(200)
     expect(JSON.stringify(response.json)).not.toContain(ETHICS.id)
+  })
+})
+
+describe("validar la tabla de identificación", () => {
+  const IDENTIFICATION = pick("asignatura")
+  const identification = (value: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "identificacion", props: [], value } }] })
+
+  it("nombra la pregunta que falta y no la sección entera", async () => {
+    fields = [IDENTIFICATION]
+    expect((await validate()).json!.validation.results).toEqual([
+      { field_id: IDENTIFICATION.id, code: "campo_obligatorio_faltante", severity: "error", message: "«Estudiantes con discapacidad» está vacío. Complétalo antes de enviar." },
+    ])
+    values = new Map([[IDENTIFICATION.id, identification({ disability: { answer: "no" } })]])
+    expect((await validate()).json!.validation.results).toEqual([])
   })
 })
 

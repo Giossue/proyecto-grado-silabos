@@ -260,7 +260,7 @@ export async function createCareerRecord(request: Request, entity: string, deps:
       await deps.transaction(async (tx) =>
         assignTeacher(tx, context, input.parallel_id as string, input.user_id as string, requestBoolean(input.confirm_purge), openConvocation(await tx.lockCurrentConvocation(careerId))),
       )
-      return apiJson({ message: CREATED })
+      return apiJson({ message: "Docente asignado al paralelo." })
     })
   }
   const errors = await validateNewSubject(input, deps, careerId)
@@ -368,7 +368,7 @@ export async function createParallels(request: Request, deps: CareerWriteDeps, r
         await assignTeacher(tx, context, parallelId, input.user_id as string, confirmed, convocationId)
       }
     })
-    return apiJson({ message: `${codes.length} paralelos creados dentro de su carrera.` })
+    return apiJson({ message: `${codes.length} ${codes.length === 1 ? "paralelo creado" : "paralelos creados"} dentro de su carrera.` })
   })
 }
 
@@ -429,6 +429,6 @@ export async function replaceParallelTeacher(request: Request, parallelId: strin
       }
       await assignTeacher(tx, context, parallel.id, input.user_id as string, confirmed, convocationId)
     })
-    return apiJson({ message: CREATED })
+    return apiJson({ message: "Docente del paralelo cambiado." })
   })
 }

@@ -211,6 +211,7 @@ const store: ReviewDetailStore = {
   librarySubmission: async () => state.submission,
   userName: async (id) => (id === OTHER_LIBRARIAN ? "Bibliotecaria Ana" : id === golden.userId ? "Rosa Elena Yánez Campos" : null),
   comments: async () => [],
+  signedFacts: async () => ({ coordination: null, verification: null }),
 }
 
 const logos = { faculty: async () => null }
@@ -444,6 +445,16 @@ describe("library reviews served by Nest answer exactly like the route handlers 
     const [answer] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
     expect(answer.status).toBe(200)
     expect(JSON.parse(answer.body).review).toMatchObject({ responsible: "Bibliotecaria Ana", assigned_to_other: true, can_verify: true })
+  })
+
+  it("dice si el sílabo ya tiene un envío más reciente que esta revisión", async () => {
+    const [current] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(current.body).review.newer_submission).toBe(false)
+    scenario = (base) => {
+      base.history = [...base.history, { ...base.history[0]!, id: "70000000-0000-4000-8000-000000000009", number: 3 }]
+    }
+    const [older] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(older.body).review.newer_submission).toBe(true)
   })
 
   it("answers a missing, malformed or unsent review and invalid filters on the detail the same way", async () => {

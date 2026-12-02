@@ -79,9 +79,14 @@ export function currentTeacherSql(userId: string): Prisma.Sql {
     where docente.silabo_id = silabos.silabo_id and docente.usuario_id = ${userId}::uuid and docente_usuario.usuario_activo = true)`
 }
 
-export function writtenBySql(userId: string): Prisma.Sql {
-  return Prisma.sql`(exists (select 1 from revisiones_silabo enviada where enviada.silabo_id = silabos.silabo_id and enviada.enviado_por = ${userId}::uuid)
-    or (not exists (select 1 from revisiones_silabo cualquiera where cualquiera.silabo_id = silabos.silabo_id) and ${currentTeacherSql(userId)}))`
+export function authoredBySql(userId: string): Prisma.Sql {
+  return Prisma.sql`(exists (select 1 from revisiones_silabo ultima where ultima.silabo_id = silabos.silabo_id and ultima.enviado_por = ${userId}::uuid
+      and ultima.numero_revision = (select max(otra.numero_revision) from revisiones_silabo otra where otra.silabo_id = silabos.silabo_id)
+      and (silabos.guardado_en is null or silabos.guardado_en <= ultima.enviado_en))
+    or exists (select 1 from docentes_vigentes_silabo autor
+      inner join asignaciones_paralelo asignacion on asignacion.asignacion_paralelo_id = autor.asignacion_paralelo_id
+      where autor.silabo_id = silabos.silabo_id and autor.usuario_id = ${userId}::uuid and silabos.iniciado_en is not null
+        and greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en))`
 }
 
 export const IN_CURRENT_PERIOD = convocationWhere(Prisma.sql`convocatoria_filtro.convocatoria_universidad_id = ${CURRENT_PROCESS}`)

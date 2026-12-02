@@ -11,7 +11,6 @@ const OWN = "0b3f1c6e-1d2a-4c55-9b1e-1a2b3c4d5e6f"
 const FOREIGN = "0b3f1c6e-1d2a-4c55-9b1e-1a2b3c4d5e70"
 const MISSING = "0b3f1c6e-1d2a-4c55-9b1e-1a2b3c4d5e71"
 const OTHER_USER = "c0000000-0000-4000-8000-000000000009"
-const MODEL = "App\\\\Modules\\\\Operations\\\\Infrastructure\\\\Persistence\\\\Models\\\\InternalNotification"
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 
 let world: FakeWorld
@@ -129,11 +128,11 @@ describe("POST /api/v1/notifications/{notification}/read", () => {
     world.users = [makeUser({ active: false })]
     expect(await read(await markNotificationRead(post(`/api/v1/notifications/${MISSING}/read`), MISSING, deps()))).toEqual({
       status: 404,
-      text: `{"message":"No query results for model [${MODEL}] ${MISSING}"}`,
+      text: `{"message":"No se encontró el registro."}`,
     })
     expect(await read(await markNotificationRead(post("/api/v1/notifications/abc/read"), "abc", deps()))).toEqual({
       status: 404,
-      text: `{"message":"No query results for model [${MODEL}] abc"}`,
+      text: `{"message":"No se encontró el registro."}`,
     })
     expect(writes).toEqual([`find:${MISSING}`])
   })

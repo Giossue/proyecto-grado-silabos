@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
-import { commentLibraryReview, verifyLibraryReview } from "@/api/library"
+import { commentLibraryReview, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -38,6 +38,7 @@ import { queryErrorMessage } from "@/lib/queryClient"
 import { libraryReviewQuery } from "@/queries/library"
 
 type LibraryAction = "return" | "sign" | "send"
+type LibraryReview = LibraryReviewDetail & { newer_submission?: boolean }
 
 const EMPTY_COMMENT: LibraryCommentValues = { reasons: [], other: "", books: [] }
 
@@ -52,7 +53,7 @@ export default function LibraryReviewDetailPage() {
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
   const query = useQuery({ ...libraryReviewQuery(revisionId), placeholderData: keepPreviousData })
-  const review = query.data?.review ?? null
+  const review: LibraryReview | null = query.data?.review ?? null
   const loading = query.isFetching
   const loadError = queryErrorMessage(query, "No se pudo cargar la bibliografía") ?? ""
   const [returnOpen, setReturnOpen] = useState(false)
@@ -89,9 +90,15 @@ export default function LibraryReviewDetailPage() {
     orientation: section.orientation,
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
+  const superseded = review !== null && (review.outcome === "reemplazado" || review.newer_submission === true)
   const stateBadge: { label: string; tone: StatusTone } | null =
-    review === null || review.outcome === null ? null : { label: libraryStatusLabel(libraryStatus(review)), tone: libraryStatusTone(libraryStatus(review)) }
-  const stage = review === null || review.outcome === null ? null : libraryStage(review)
+    review === null || review.outcome === null || superseded ? null : { label: libraryStatusLabel(libraryStatus(review)), tone: libraryStatusTone(libraryStatus(review)) }
+  const stage = review === null || review.outcome === null || superseded ? null : libraryStage(review)
+
+  const leaveWith = (message: string): void => {
+    router.replace(paths.library.reviews)
+    toast.success(message)
+  }
 
   const load = (): void => {
     void query.refetch()
@@ -119,8 +126,7 @@ export default function LibraryReviewDetailPage() {
     setSendingOn(true)
     try {
       const result = await verifyLibraryReview(review.revision_id, null)
-      toast.success(result.message)
-      router.replace(paths.library.reviews)
+      leaveWith(result.message)
     } catch (failure) {
       toast.error(failure instanceof ApiError ? failure.message : "No se pudo enviar a coordinación")
     } finally {
@@ -164,9 +170,8 @@ export default function LibraryReviewDetailPage() {
         ...(marked.length > 0 ? { books: marked } : {}),
       })
       setReturnOpen(false)
-      toast.success(result.message)
       await afterDialogExit()
-      router.replace(paths.library.reviews)
+      leaveWith(result.message)
     } catch (failure) {
       applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo devolver el sílabo", aliases: { "reasons.0": "reasons" } })
       if (failure instanceof ApiError) commentForm.setError(SERVER_ERROR, { type: "server", message: failure.message })
@@ -186,9 +191,8 @@ export default function LibraryReviewDetailPage() {
     if (!review?.signing_statement) return
     const result = await verifyLibraryReview(review.revision_id, sign(review.signing_statement))
     setSignOpen(false)
-    toast.success(result.message)
     await afterDialogExit()
-    router.replace(paths.library.reviews)
+    leaveWith(result.message)
   }
 
   const backLink = (
@@ -206,11 +210,12 @@ export default function LibraryReviewDetailPage() {
         size="narrow"
         eyebrow={backLink}
         titleBadge={
-          stateBadge ? (
+          superseded ? (
+            <span className="text-sm text-muted-foreground">Hay un envío más reciente · solo consulta</span>
+          ) : stateBadge ? (
             <>
               <StatusBadge label={stateBadge.label} tone={stateBadge.tone} />
               {stage ? <span className="text-sm text-muted-foreground">{stage}</span> : null}
-              {review.outcome === "reemplazado" ? <span className="text-sm text-muted-foreground">Hay un envío más reciente · solo consulta</span> : null}
             </>
           ) : null
         }

@@ -1,4 +1,7 @@
+import { readFile } from "node:fs/promises"
+import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { templateFromAnyLanguage } from "./templateSpanish"
 import { DEFINITION_KEYS, defineTemplate, SOURCES } from "./templateDefinition"
 import { officialDefinition, officialSections } from "./officialTemplate"
 import { TemplateValidationError } from "./templateRuntime"
@@ -66,5 +69,16 @@ describe("malla of the syllabus as a template variable", () => {
 
   it("keeps the layout of the official template: the malla is not one of its variables", () => {
     expect(Object.values(officialDefinition().variables).map((variable) => variable.source)).not.toContain("identification.curriculum")
+  })
+})
+
+describe("sources of the variables in plantilla.schema.json", () => {
+  it("lists every source the server accepts, in Spanish and with the former English names", async () => {
+    const schema = JSON.parse(await readFile(path.join(process.cwd(), "src", "server", "configuration", "plantilla.schema.json"), "utf8")) as { $defs: { variableSource: { anyOf: { enum: string[] }[] } } }
+    const [spanish, english] = schema.$defs.variableSource.anyOf.map((branch) => branch.enum)
+    const translated = spanish.map((source) => (templateFromAnyLanguage({ variables: { x: { fuente: source } } }) as { variables: { x: { source: string } } }).variables.x.source)
+
+    expect(translated).toEqual(SOURCES)
+    expect(english).toEqual(SOURCES)
   })
 })

@@ -726,13 +726,13 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
 
     it("approves with a signature the same way, including the replayed approval and a stale revision", async () => {
       scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "abierto", version: 4 }, approved: true })
-      const replay = await expectSame({ method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null } })
+      const replay = await expectSame({ method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null, fecha_revision: "2026-11-30" } })
       expect(replay[0].status).toBe(200)
       scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "abierto", version: 4 } })
       const answers = await expectSame(
-        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: "texto" } },
-        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null } },
-        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null }, cookie: false },
+        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: "texto", fecha_revision: "2026-11-30" } },
+        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null, fecha_revision: "2026-11-30" } },
+        { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null, fecha_revision: "2026-11-30" }, cookie: false },
       )
       expect(statuses(answers)).toEqual([422, 422, 401])
       expect(text(answers[1])).toContain("Solo puede aprobarse la revisión vigente.")

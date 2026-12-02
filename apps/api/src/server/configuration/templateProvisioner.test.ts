@@ -4,7 +4,11 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { initialAiReadableKeys } from "../ai/readableFields"
 import officialJson from "./officialTemplate.json"
+import { phpJsonDecode, phpShape, type PhpRecord } from "./phpValues"
+import { DraftRequest, prepareDraft, toRuntime, validatedSections } from "./templateDraft"
 import { templateExport } from "./templateReads"
+import { buildDraftTemplate, jsonbOrder } from "./templateRehearsal"
+import { trustedDefinition } from "./templateRuntime"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import {
   clearTemplate,
@@ -34,6 +38,7 @@ let coordination: Map<string, string>[]
 let ids: number
 let permissions: Set<string>
 let created: Set<string>
+let storedDefinition: string | null
 
 const tx = (): ProvisionTx => ({
   anyTemplate: async () => (log.push("lock all"), exists),
@@ -60,6 +65,11 @@ const tx = (): ProvisionTx => ({
     return current
   },
   moveSubjectValues: async (from, to) => void log.push(`move ${from} ${to}`),
+  liveState: async () => {
+    const blocks = templates.template?.sections.flatMap((section) => section.blocks) ?? []
+    return { definition: storedDefinition, blocks: blocks.length, fields: blocks.flatMap((block) => block.fields).length }
+  },
+  rewriteDefinitionText: async (id, definition) => void (log.push(`definition text ${id}`), definitions.push(definition)),
 })
 
 function deps(): ProvisionDeps {
@@ -107,6 +117,7 @@ beforeEach(() => {
   ids = 0
   permissions = new Set()
   created = new Set()
+  storedDefinition = JSON.stringify(phpShape(templates.template!.definition))
 })
 
 describe("official template", () => {
@@ -114,7 +125,7 @@ describe("official template", () => {
     const sections = officialSections()
     expect(sections.map((section) => section.key)).toEqual(officialJson.secciones.map((section) => section.clave))
     expect(sections.every((section) => section.fields.every((field) => typeof field.content === "object" && !Array.isArray(field.content)))).toBe(true)
-    expect(Object.keys(officialDefinition())).toEqual(["response_policy", "document", "variables", "blocks", "required_sections", "library_sections", "presets", "teacher_fields"])
+    expect(Object.keys(officialDefinition())).toEqual(["response_policy", "document", "variables", "blocks", "required_sections", "library_sections", "presets", "teacher_fields", "hidden_labels"])
   })
 })
 
@@ -317,5 +328,236 @@ describe("AI read permissions across template writes", () => {
     expect((await save(payload(["otro"]))).status).toBe(422)
 
     expect(readable()).toEqual(["resumen"])
+  })
+})
+
+function savedGoldenTemplate() {
+  const golden = goldenTemplate()
+  const input = toRuntime(JSON.parse(JSON.stringify(templateExport(new Request("http://localhost:3000/"), golden, golden.definition)))) as PhpRecord
+  const draft = new DraftRequest(prepareDraft(input), golden.definition)
+  const written = draft.definition()
+  const template = buildDraftTemplate(TEMPLATE_ID, validatedSections(draft.input), written)
+  return { template: { ...template, definition: trustedDefinition(phpJsonDecode(JSON.stringify(phpShape(written))) as PhpRecord) }, text: JSON.stringify(phpShape(written)) }
+}
+
+describe("saving the template without changes", () => {
+  beforeEach(() => {
+    const saved = savedGoldenTemplate()
+    templates.template = saved.template
+    storedDefinition = saved.text
+  })
+
+  const save = async (body: unknown) => read(await importTemplateJson(send("PUT", `/api/v1/admin/template/${TEMPLATE_ID}/json`, body), TEMPLATE_ID, deps()))
+  const exported = () => templateExport(new Request("http://localhost:3000/"), templates.template!, templates.template!.definition) as Record<string, unknown> & { secciones: { titulo: string }[] }
+  const visualDraft = () => ({
+    version: 1,
+    sections: templates.template!.sections.map((section) => ({
+      key: section.key,
+      title: section.title,
+      orientation: section.orientation,
+      fields: section.blocks.flatMap((block) => block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: field.content }))),
+    })),
+  })
+  const readable = () => [...permissions].toSorted()
+  const UNCHANGED = { status: 200, text: '{"message":"No había cambios que guardar.","changed":false}' }
+
+  it("writes nothing when the exported JSON is saved again as it is", async () => {
+    permissions = new Set(["descripcion"])
+
+    expect(await save(exported())).toEqual(UNCHANGED)
+
+    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, "commit"])
+    expect({ documents, fields, definitions }).toEqual({ documents: [], fields: [], definitions: [] })
+    expect(readable()).toEqual(["descripcion"])
+  })
+
+  it("writes nothing when the visual editor saves the template without touching it", async () => {
+    expect(await save(visualDraft())).toEqual(UNCHANGED)
+
+    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, "commit"])
+  })
+
+  it("saves as today when only one title changes", async () => {
+    const changed = exported()
+    changed.secciones[0].titulo = "Otro título"
+
+    expect(await save(changed)).toEqual({ status: 200, text: '{"message":"Plantilla importada desde el JSON."}' })
+
+    expect(log).toContain(`sync ${TEMPLATE_ID} 0`)
+    expect(log).toContain(`definition ${TEMPLATE_ID}`)
+    expect(documents.at(-1)?.[0].title).toBe("Otro título")
+  })
+
+  it("counts it as a change when a field the editor created takes the key of a field the AI could read", async () => {
+    permissions = new Set(["descripcion"])
+
+    expect((await save({ ...exported(), new_fields: ["descripcion"] })).text).toBe('{"message":"Plantilla importada desde el JSON."}')
+
+    expect(readable()).toEqual([])
+  })
+
+  it("only rewrites the definition text, without rebuilding anything, when the keys came in another order", async () => {
+    storedDefinition = JSON.stringify(jsonbOrder(JSON.parse(storedDefinition!)))
+
+    expect(await save(exported())).toEqual(UNCHANGED)
+
+    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, `definition text ${TEMPLATE_ID}`, "commit"])
+    expect(JSON.stringify(phpShape(definitions[0]))).toBe(savedGoldenTemplate().text)
+  })
+})
+
+
+describe("variables and presets edited in the visual editor", () => {
+  beforeEach(() => {
+    const saved = savedGoldenTemplate()
+    templates.template = saved.template
+    storedDefinition = saved.text
+  })
+
+  type Variables = Record<string, Record<string, string>>
+  type Field = { key: string; label: string; quien_llena: string; content: Record<string, unknown> }
+  const save = async (body: unknown) => read(await importTemplateJson(send("PUT", `/api/v1/admin/template/${TEMPLATE_ID}/json`, body), TEMPLATE_ID, deps()))
+  const exported = () => templateExport(new Request("http://localhost:3000/"), templates.template!, templates.template!.definition) as Record<string, unknown>
+  const variables = (): Variables => structuredClone(exported().variables as Variables)
+  const presets = () => (exported().contenidos_predefinidos as { clave: string; etiqueta: string; campo: string }[]).map((preset) => ({ key: preset.clave, label: preset.etiqueta, field: preset.campo }))
+  const visualDraft = (extra: Record<string, unknown> = {}) => ({
+    version: 1,
+    sections: templates.template!.sections.map((section) => ({
+      key: section.key,
+      title: section.title,
+      orientation: section.orientation,
+      fields: section.blocks.flatMap((block) => block.fields.map((field): Field => ({ key: field.key, label: field.label ?? "", quien_llena: field.responsible, content: structuredClone(field.content) as Record<string, unknown> }))),
+    })),
+    ...extra,
+  })
+  const variableText = (key: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Sede: " }, { type: "variable", attrs: { id: key, label: key } }] }] })
+  const withContent = (draft: ReturnType<typeof visualDraft>, key: string, content: Record<string, unknown>) => {
+    for (const section of draft.sections) for (const field of section.fields) if (field.key === key) field.content = content
+    return draft
+  }
+  const written = () => definitions.at(-1) as { variables: Variables; presets: { key: string; label: string; field: string; content: unknown }[] }
+  const UNCHANGED = { status: 200, text: '{"message":"No había cambios que guardar.","changed":false}' }
+  const SAVED = '{"message":"Plantilla importada desde el JSON."}'
+
+  it("saves a new variable and the field that inserts it as an automatic datum", async () => {
+    const draft = withContent(visualDraft({ variables: { ...variables(), sede: { etiqueta: "Sede de la carrera", fuente: "identificacion.campus_docente", ejemplo: "Matriz" } } }), "descripcion", variableText("sede"))
+
+    expect((await save(draft)).text).toBe(SAVED)
+
+    expect(written().variables.sede).toEqual({ label: "Sede de la carrera", source: "identification.teacher_campus", sample: "Matriz" })
+  })
+
+  it("keeps the key and the field content when only the label of a variable changes", async () => {
+    const edited = variables()
+    edited.fecha_revision = { ...edited.fecha_revision, etiqueta: "Fecha de la revisión final" }
+
+    expect((await save(visualDraft({ variables: edited }))).text).toBe(SAVED)
+
+    expect(Object.keys(written().variables)).toEqual(Object.keys(templates.template!.definition.variables))
+    expect(written().variables.fecha_revision.label).toBe("Fecha de la revisión final")
+    expect(written().variables.fecha_revision.source).toBe(templates.template!.definition.variables.fecha_revision.source)
+    expect(JSON.stringify(written().presets.find((preset) => preset.key === "firmas")!.content)).toContain('"id":"fecha_revision"')
+  })
+
+  it("refuses to delete a variable that a table, a field or a preset still uses and says where", async () => {
+    const withoutTable = variables()
+    delete withoutTable.nombre_facultad
+    const table = await save(visualDraft({ variables: withoutTable }))
+    expect(table.status).toBe(422)
+    expect(table.text).toContain("no se puede borrar: se usa en la tabla «Identificación institucional»")
+
+    const withoutField = variables()
+    delete withoutField.fecha_revision
+    const field = await save(visualDraft({ variables: withoutField }))
+    expect(field.status).toBe(422)
+    expect(field.text).toContain("el campo «Revisión y aprobación»")
+    expect(field.text).toContain("el contenido predefinido «Firmas de revisión y aprobación»")
+    expect(definitions).toEqual([])
+  })
+
+  it("deletes a variable nobody uses", async () => {
+    const edited = variables()
+    delete edited.unidad_organizacion_curricular
+
+    expect((await save(visualDraft({ variables: edited }))).text).toBe(SAVED)
+
+    expect(written().variables.unidad_organizacion_curricular).toBeUndefined()
+  })
+
+  it("creates, renames and deletes presets, taking the content from their field", async () => {
+    const edited = presets()
+      .filter((preset) => preset.key !== "verificacion_bibliografia")
+      .map((preset) => (preset.key === "firmas" ? { ...preset, label: "Firmas" } : preset))
+    edited.push({ key: "descripcion_base", label: "Descripción base", field: "descripcion" })
+
+    expect((await save(visualDraft({ presets: edited }))).text).toBe(SAVED)
+
+    const saved = written().presets
+    expect(saved.map((preset) => [preset.key, preset.label])).toEqual(edited.map((preset) => [preset.key, preset.label]))
+    const description = templates.template!.sections.flatMap((section) => section.blocks).find((block) => block.key === "descripcion")!.fields[0]
+    expect(JSON.stringify(saved.at(-1)!.content)).toBe(JSON.stringify(description.content))
+  })
+
+  const storedAfter = (body: unknown) => {
+    const draft = new DraftRequest(prepareDraft(toRuntime(JSON.parse(JSON.stringify(body))) as PhpRecord), templates.template!.definition)
+    const definition = draft.definition()
+    const text = JSON.stringify(phpShape(definition))
+    templates.template = { ...buildDraftTemplate(TEMPLATE_ID, validatedSections(draft.input), definition), definition: trustedDefinition(phpJsonDecode(text) as PhpRecord) }
+    storedDefinition = text
+  }
+  const paragraph = (value: string) => ({ type: "paragraph", content: [{ type: "text", text: value }] })
+  const presetContent = (key: string) => JSON.stringify(written().presets.find((preset) => preset.key === key)!.content)
+
+  it("takes the content of every preset from its field as the save leaves it", async () => {
+    const stored = { type: "doc", content: [paragraph("Firmas guardadas antes")] }
+    const definition = templates.template!.definition
+    templates.template = { ...templates.template!, definition: { ...definition, presets: (definition.presets as Record<string, unknown>[]).map((preset) => (preset.key === "firmas" ? { ...preset, content: stored } : preset)) } }
+    const draft = visualDraft()
+    const subject = draft.sections.flatMap((section) => section.fields).find((field) => field.key === "asignatura")!
+    subject.content = { ...subject.content, content: [...(subject.content.content as unknown[]), paragraph("Texto nuevo de la identificación")] }
+
+    expect((await save(draft)).text).toBe(SAVED)
+
+    expect(presetContent("identificacion")).toContain("Texto nuevo de la identificación")
+    expect(presetContent("firmas")).not.toContain("Firmas guardadas antes")
+  })
+
+  it("saves nothing when the JSON exported after that visual save comes back, nor for an untouched draft", async () => {
+    const draft = visualDraft()
+    const subject = draft.sections.flatMap((section) => section.fields).find((field) => field.key === "asignatura")!
+    subject.content = { ...subject.content, content: [...(subject.content.content as unknown[]), paragraph("Texto nuevo de la identificación")] }
+    storedAfter(draft)
+    expect(JSON.stringify(templates.template!.definition.presets)).toContain("Texto nuevo de la identificación")
+
+    expect(await save(exported())).toEqual(UNCHANGED)
+    expect(await save(visualDraft())).toEqual(UNCHANGED)
+    expect(await save(visualDraft({ presets: presets() }))).toEqual(UNCHANGED)
+    expect(log.filter((line) => line.startsWith("definition") || line.startsWith("sync"))).toEqual([])
+  })
+
+  it("refuses a preset with a repeated key or a field that is not in the template", async () => {
+    const repeated = await save(visualDraft({ presets: [...presets(), { key: "firmas", label: "Otra", field: "firmas" }] }))
+    expect(repeated.status).toBe(422)
+    expect(repeated.text).toContain("la clave «firmas» está repetida")
+
+    const missing = await save(visualDraft({ presets: [{ key: "otro", label: "Otro", field: "no_existe" }] }))
+    expect(missing.status).toBe(422)
+    expect(missing.text).toContain("«no_existe» no es un campo de la plantilla")
+  })
+
+  it("writes nothing when the variables and presets come back as they are", async () => {
+    expect(await save(visualDraft({ variables: variables(), presets: presets() }))).toEqual(UNCHANGED)
+
+    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, "commit"])
+  })
+
+  it("keeps the spaces of the variable texts sent through the request", async () => {
+    const edited = variables()
+    edited.sede = { etiqueta: "Sede", fuente: "identificacion.campus_docente", ejemplo: " Matriz ", igual_a: "Sí " }
+
+    expect((await save(visualDraft({ variables: edited, presets: [...presets(), { key: "base", label: " Base ", field: "descripcion" }] }))).text).toBe(SAVED)
+
+    expect(written().variables.sede).toEqual({ label: "Sede", source: "identification.teacher_campus", sample: " Matriz ", equals: "Sí " })
+    expect(written().presets.at(-1)!.label).toBe(" Base ")
   })
 })

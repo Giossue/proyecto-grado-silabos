@@ -6,10 +6,10 @@ import { fakeTemplateStore, fieldId, goldenTemplate, TEMPLATE_ID, type FakeTempl
 import type { PhpRecord } from "../configuration/phpValues"
 import { syllabusSectionPayload } from "../configuration/templatePresentation"
 import { definitionHash } from "../ficha/definitionHash"
-import { updateDraftField, type DraftFieldDeps, type DraftFieldRecord, type DraftSyllabus } from "./draftField"
+import { DELIVERY_DATE_INVALID, updateDeliveryDate, updateDraftField, type DraftFieldDeps, type DraftFieldRecord, type DraftSyllabus } from "./draftField"
 import type { IdentificationSource } from "./identificationCard"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -31,6 +31,7 @@ let values: Map<string, unknown>
 let log: string[]
 let saved: { syllabusId: string; fieldId: string; document: PhpRecord; newId: string; fingerprint?: string }[]
 let drafts: { id: string; version: number; savedAt: number }[]
+let deliveryDates: { id: string; date: string }[]
 let states: string[]
 let committed: boolean
 let today: string
@@ -64,7 +65,7 @@ function deps(): DraftFieldDeps {
       transaction: async (work) => {
         log.push("begin")
         const before = new Map(values)
-        const writes = [saved.length, drafts.length]
+        const writes = [saved.length, drafts.length, deliveryDates.length]
         try {
           const result = await work({
             lockSyllabus: async (id) => {
@@ -82,6 +83,10 @@ function deps(): DraftFieldDeps {
               saved.push({ syllabusId, fieldId: field, document, newId, ...(fingerprint === definitionHash(fields.get(field)?.content) ? {} : { fingerprint }) })
               values.set(`${syllabusId}:${field}`, document)
             },
+            saveDeliveryDate: async (id, date) => {
+              log.push("date")
+              deliveryDates.push({ id, date })
+            },
             saveDraft: async (id, version, savedAt, state) => {
               log.push("draft")
               drafts.push({ id, version, savedAt })
@@ -96,6 +101,7 @@ function deps(): DraftFieldDeps {
           for (const [key, value] of before) values.set(key, value)
           saved.length = writes[0]
           drafts.length = writes[1]
+          deliveryDates.length = writes[2]
           log.push("rollback")
           throw error
         }
@@ -140,6 +146,7 @@ beforeEach(() => {
   log = []
   saved = []
   drafts = []
+  deliveryDates = []
   states = []
   committed = false
   today = "2027-01-15"
@@ -347,9 +354,9 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
   })
 
   it("answers Laravel's 404 for unknown records and reads form bodies natively", async () => {
-    expect(await patch({ version_bloqueo: 3, value: doc("x") }, { syllabus: "50000000-0000-4000-8000-00000000ffff" })).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "50000000-0000-4000-8000-00000000ffff") })
+    expect(await patch({ version_bloqueo: 3, value: doc("x") }, { syllabus: "50000000-0000-4000-8000-00000000ffff" })).toMatchObject({ status: 404, text: MISSING_RECORD })
     expect((await patch({ version_bloqueo: 3, value: doc("x") }, { field: "01a1c5ba-0000-7000-8000-00000000ffff" })).status).toBe(404)
-    expect(await patch({ version_bloqueo: 3, value: doc("x") }, { syllabus: "no-es-uuid" })).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "no-es-uuid") })
+    expect(await patch({ version_bloqueo: 3, value: doc("x") }, { syllabus: "no-es-uuid" })).toMatchObject({ status: 404, text: MISSING_RECORD })
     expect((await patch("version_bloqueo=3", { headers: { "content-type": "application/x-www-form-urlencoded" } })).status).toBe(422)
     expect(saved).toEqual([])
     expect(committed).toBe(false)
@@ -465,5 +472,55 @@ describe("un campo con una tabla que admite filas y que el docente puede editar"
   it("no guarda la tabla sin filas", async () => {
     expect((await patch({ version_bloqueo: 3, value: grid() })).status).toBe(422)
     expect(saved).toEqual([])
+  })
+})
+
+describe("PATCH /api/v1/teacher/syllabi/{syllabus}/delivery-date", () => {
+  async function choose(body: unknown) {
+    const base = apiRequest(`/api/v1/teacher/syllabi/${SYLLABUS}/delivery-date`, {
+      method: "PATCH",
+      cookie,
+      headers: { "content-type": "application/json", "x-csrf-token": golden.csrfToken },
+    })
+    const response = await updateDeliveryDate(new Request(base, { body: JSON.stringify(body) }), SYLLABUS, deps())
+    const text = await response.text()
+    return { status: response.status, json: text.startsWith("{") ? (JSON.parse(text) as Record<string, unknown>) : null }
+  }
+
+  it("guarda la fecha que eligió el docente y sube la versión del borrador", async () => {
+    const { status, json } = await choose({ version_bloqueo: 3, fecha_entrega: "2027-01-14" })
+    expect(status).toBe(200)
+    expect(deliveryDates).toEqual([{ id: SYLLABUS, date: "2027-01-14" }])
+    expect(drafts).toEqual([{ id: SYLLABUS, version: 4, savedAt: Date.parse(SAVED_AT) / 1000 }])
+    expect(json).toEqual({ message: "Borrador guardado.", estado: "borrador", version_bloqueo: 4, guardado_en: SAVED_AT, fecha_entrega: "2027-01-14" })
+  })
+
+  it("un sílabo sin iniciar pasa a borrador al elegir la fecha", async () => {
+    locked = { id: SYLLABUS, state: "sin_iniciar", version: 3, subjectId: SUBJECT, started: true }
+    await choose({ version_bloqueo: 3, fecha_entrega: "2027-01-14" })
+    expect(states).toEqual(["borrador"])
+  })
+
+  it("rechaza una fecha que no es del calendario sin guardar nada", async () => {
+    for (const fecha_entrega of ["", "14-01-2027", "2027-02-30", null]) {
+      const { status, json } = await choose({ version_bloqueo: 3, fecha_entrega })
+      expect(status).toBe(422)
+      expect(json?.errors).toEqual({ fecha_entrega: [DELIVERY_DATE_INVALID] })
+    }
+    expect(deliveryDates).toEqual([])
+    expect(drafts).toEqual([])
+  })
+
+  it("con otra versión del borrador responde conflicto y no guarda", async () => {
+    const { status } = await choose({ version_bloqueo: 2, fecha_entrega: "2027-01-14" })
+    expect(status).toBe(409)
+    expect(deliveryDates).toEqual([])
+    expect(log).toContain("rollback")
+  })
+
+  it("un sílabo enviado ya no puede cambiarla", async () => {
+    facts = { ...facts!, state: "en_revision" }
+    expect((await choose({ version_bloqueo: 3, fecha_entrega: "2027-01-14" })).status).toBe(403)
+    expect(deliveryDates).toEqual([])
   })
 })

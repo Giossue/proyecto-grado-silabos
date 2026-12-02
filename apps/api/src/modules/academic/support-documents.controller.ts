@@ -4,7 +4,7 @@ import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.
 import type { ApiRequest } from "../../common/http/web-request"
 import type { WebReply } from "../../common/http/web-reply"
 import { coordinationSupportDocuments } from "../../server/academic/supportDocuments"
-import { destroySupportDocument, storeSupportDocument, updateSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
+import { destroySupportDocument, downloadSupportDocument, storeSupportDocument, updateSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
 import { handled, SessionInHandler } from "./academic-handler"
 import { AcademicDeps } from "./academic-deps"
 
@@ -56,5 +56,13 @@ export class SupportDocumentsController {
   @ApiOkResponse({ description: "PDF en línea." })
   view(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {
     return handled(request, (web) => viewSupportDocument(web, document, this.deps.supportDocumentWrites()))
+  }
+
+  @Get("support-documents/:document/download")
+  @ApiOperation({ summary: "Descarga el archivo original del documento a la coordinación o a los docentes de la carrera." })
+  @ApiParam({ name: "document", format: "uuid" })
+  @ApiOkResponse({ description: "Archivo original como adjunto." })
+  download(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {
+    return handled(request, (web) => downloadSupportDocument(web, document, this.deps.supportDocumentWrites()))
   }
 }

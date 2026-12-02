@@ -5,7 +5,7 @@ export type FontStyle = { name?: string; size?: number; color?: string; bold?: b
 export type ParagraphStyle = { keepNext?: boolean; alignment?: string; spaceBefore?: number; spaceAfter?: number; numStyle?: string; numLevel?: number }
 export type TableStyle = { width?: number; unit?: string; borderSize?: number; borderColor?: string; cellMargin?: number }
 export type RowStyle = { tblHeader?: boolean; cantSplit?: boolean }
-export type CellStyle = { valign?: string; bgColor?: string; gridSpan?: number; vMerge?: string; borderSize?: number; borderStyle?: string; borderColor?: string }
+export type CellStyle = { valign?: string; bgColor?: string; gridSpan?: number; vMerge?: string; borderSize?: number; borderStyle?: string; borderColor?: string; textDirection?: string }
 export type ImageStyle = { height?: number; width?: number; alignment?: string }
 export type Media = { relationId: number; target: string; extension: string; mime: string; bytes: Buffer; width: number; height: number }
 export type SectionStyle = { paperSize: string; orientation: string; margin: number }
@@ -257,6 +257,7 @@ function cellXml(cell: WordCell): string {
   if (style.gridSpan !== undefined) properties.push(element("w:gridSpan", [["w:val", style.gridSpan]]))
   if (style.vMerge !== undefined) properties.push(element("w:vMerge", [["w:val", style.vMerge]]))
   properties.push(element("w:noWrap"))
+  if (style.textDirection !== undefined) properties.push(element("w:textDirection", [["w:val", style.textDirection]]))
   return `<w:tc>${element("w:tcPr", [], properties.join(""))}${containerXml(cell, false, true)}</w:tc>`
 }
 

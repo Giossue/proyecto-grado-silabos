@@ -28,11 +28,11 @@ const SHARED: [string, string][] = [
   ["solo_si", "keep_if"],
 ]
 const LEAF_KEYS: Record<string, string[]> = {
-  [TEXT]: ["tipo", "max", "min"],
-  [LONG_TEXT]: ["tipo", "max", "min"],
-  [NUMBER]: ["tipo", "max", "decimales"],
-  [HOURS]: ["tipo", "max", "decimales"],
-  [YES_NO]: ["tipo"],
+  [TEXT]: ["tipo", "max", "min", "ayuda"],
+  [LONG_TEXT]: ["tipo", "max", "min", "ayuda"],
+  [NUMBER]: ["tipo", "max", "decimales", "numerar", "ayuda"],
+  [HOURS]: ["tipo", "max", "decimales", "numerar", "ayuda"],
+  [YES_NO]: ["tipo", "mostrar_como"],
 }
 const CATALOG_NAMES: Record<string, string> = {
   author: "autor",
@@ -53,6 +53,9 @@ const NAMES: Record<string, string> = {
   maximum: "max",
   minLength: "min",
   multipleOf: "decimales",
+  numbered: "numerar",
+  help: "ayuda",
+  display: "mostrar_como",
   multiline: "tipo",
   type: "tipo",
   oneOf: "opciones",
@@ -104,6 +107,26 @@ function sharedOf(schema: PhpRecord): PhpRecord {
   return Object.fromEntries(SHARED.filter(([, name]) => has(schema, name)).map(([short, name]) => [short, schema[name]]))
 }
 
+function displayOf(schema: PhpRecord): PhpRecord {
+  return has(schema, "display") ? { mostrar_como: schema.display } : {}
+}
+
+function displayFrom(raw: PhpRecord): PhpRecord {
+  return has(raw, "mostrar_como") ? { display: raw.mostrar_como } : {}
+}
+
+function optionsOf(schema: PhpRecord): PhpRecord {
+  return Object.fromEntries(list(schema.oneOf).map((option) => [phpString(given(option, "const")), given(option, "title")]))
+}
+
+function numberedOf(schema: PhpRecord): PhpRecord {
+  return has(schema, "numbered") ? { numerar: schema.numbered } : {}
+}
+
+function helpOf(schema: PhpRecord): PhpRecord {
+  return has(schema, "help") ? { ayuda: schema.help } : {}
+}
+
 function leaf(type: string, extras: PhpRecord): unknown {
   if (Object.keys(extras).length === 0) return type
   return type === TEXT ? extras : { tipo: type, ...extras }
@@ -116,22 +139,25 @@ function shortFields(fields: unknown): PhpRecord {
 function shortSchema(schema: PhpRecord): unknown {
   const shared = sharedOf(schema)
   if (schema.type === "string" && has(schema, "oneOf")) {
-    if (same(schema.oneOf, YES_NO_OPTIONS)) return leaf(YES_NO, shared)
-    return { ...shared, opciones: Object.fromEntries(list(schema.oneOf).map((option) => [phpString(given(option, "const")), given(option, "title")])) }
+    if (same(schema.oneOf, YES_NO_OPTIONS)) return leaf(YES_NO, { ...shared, ...displayOf(schema) })
+    return { ...shared, opciones: optionsOf(schema), ...displayOf(schema) }
   }
   if (schema.type === "string") {
     return leaf(schema.multiline === true ? LONG_TEXT : TEXT, {
       ...shared,
       ...(schema.maxLength !== TEXT_MAX ? { max: schema.maxLength } : {}),
       ...(has(schema, "minLength") ? { min: schema.minLength } : {}),
+      ...helpOf(schema),
     })
   }
   if (schema.type === "number") {
-    if (schema.maximum === NUMBER_MAX && schema.multipleOf === MULTIPLES[NUMBER_DECIMALS]) return leaf(HOURS, shared)
+    const numbered = { ...numberedOf(schema), ...helpOf(schema) }
+    if (schema.maximum === NUMBER_MAX && schema.multipleOf === MULTIPLES[NUMBER_DECIMALS]) return leaf(HOURS, { ...shared, ...numbered })
     return leaf(NUMBER, {
       ...shared,
       ...(schema.maximum !== NUMBER_MAX ? { max: schema.maximum } : {}),
       ...(schema.multipleOf !== MULTIPLES[NUMBER_DECIMALS] ? { decimales: MULTIPLES.indexOf(Number(schema.multipleOf)) } : {}),
+      ...numbered,
     })
   }
   if (schema.type === "object") return { ...shared, campos: shortFields(schema.properties) }
@@ -185,8 +211,8 @@ function notationFields(fields: unknown): PhpRecord {
 
 function notationSchema(schema: PhpRecord): PhpRecord {
   if (schema.type === "string" && has(schema, "oneOf")) {
-    if (same(schema.oneOf, YES_NO_OPTIONS)) return { tipo: YES_NO, ...notationShared(schema) }
-    return { tipo: "opciones", ...notationShared(schema), opciones: Object.fromEntries(list(schema.oneOf).map((option) => [phpString(given(option, "const")), given(option, "title")])) }
+    if (same(schema.oneOf, YES_NO_OPTIONS)) return { tipo: YES_NO, ...notationShared(schema), ...displayOf(schema) }
+    return { tipo: "opciones", ...notationShared(schema), opciones: optionsOf(schema), ...displayOf(schema) }
   }
   if (schema.type === "string") {
     return {
@@ -194,16 +220,19 @@ function notationSchema(schema: PhpRecord): PhpRecord {
       ...notationShared(schema, {
         ...(schema.maxLength !== TEXT_MAX ? { max_caracteres: schema.maxLength } : {}),
         ...(has(schema, "minLength") ? { min_caracteres: schema.minLength } : {}),
+        ...helpOf(schema),
       }),
     }
   }
   if (schema.type === "number") {
-    if (schema.maximum === NUMBER_MAX && schema.multipleOf === MULTIPLES[NUMBER_DECIMALS]) return { tipo: HOURS, ...notationShared(schema) }
+    if (schema.maximum === NUMBER_MAX && schema.multipleOf === MULTIPLES[NUMBER_DECIMALS]) return { tipo: HOURS, ...notationShared(schema, { ...numberedOf(schema), ...helpOf(schema) }) }
     return {
       tipo: NUMBER,
       ...notationShared(schema, {
         ...(schema.maximum !== NUMBER_MAX ? { maximo: schema.maximum } : {}),
         ...(schema.multipleOf !== MULTIPLES[NUMBER_DECIMALS] ? { decimales: MULTIPLES.indexOf(Number(schema.multipleOf)) } : {}),
+        ...numberedOf(schema),
+        ...helpOf(schema),
       }),
     }
   }
@@ -286,13 +315,15 @@ function leafSchema(type: unknown, raw: PhpRecord, where: string, typeWhere: str
   if (typeof type !== "string" || !Object.prototype.hasOwnProperty.call(LEAF_KEYS, type)) definitionError(`${typeWhere}: ${TYPES_HINT}`)
   onlyKeys(raw, [...SHARED.map(([short]) => short), ...LEAF_KEYS[type]], where)
   const shared = sharedFrom(raw)
-  if (type === YES_NO) return { type: "string", ...shared, oneOf: structuredClone(YES_NO_OPTIONS) }
+  if (type === YES_NO) return { type: "string", ...shared, oneOf: structuredClone(YES_NO_OPTIONS), ...displayFrom(raw) }
   if (type === NUMBER || type === HOURS) {
     return {
       type: "number",
       ...shared,
       ...(has(raw, "max") ? { maximum: raw.max } : {}),
       ...(has(raw, "decimales") ? { multipleOf: multipleOf(raw.decimales, `${where}.decimales`) } : {}),
+      ...(has(raw, "numerar") ? { numbered: raw.numerar } : {}),
+      ...(has(raw, "ayuda") ? { help: raw.ayuda } : {}),
     }
   }
   return {
@@ -301,6 +332,7 @@ function leafSchema(type: unknown, raw: PhpRecord, where: string, typeWhere: str
     ...(has(raw, "max") ? { maxLength: raw.max } : {}),
     ...(has(raw, "min") ? { minLength: raw.min } : {}),
     multiline: type === LONG_TEXT,
+    ...(has(raw, "ayuda") ? { help: raw.ayuda } : {}),
   }
 }
 
@@ -352,33 +384,35 @@ function expandNotationSchema(raw: PhpRecord, internal: string, short: string, r
     return { type: "object", ...shared, properties: expandFields(given(raw, "campos"), `${internal}.properties`, `${short}.campos`, routes) }
   }
   if (type === "opciones") {
-    only("opciones")
+    only("opciones", "mostrar_como")
     routes.push([`${internal}.oneOf`, `${short}.opciones`, "plain"])
     const options = given(raw, "opciones")
     if (!isRecord(options) || Object.keys(options).length === 0) definitionError(`${short}.opciones: escriba las opciones como {"clave": "Texto"}.`)
-    return { type: "string", ...shared, oneOf: Object.entries(options).map(([key, title]) => ({ const: key, title })) }
+    return { type: "string", ...shared, oneOf: Object.entries(options).map(([key, title]) => ({ const: key, title })), ...renamed(raw, [["mostrar_como", "display"]], internal, short, routes) }
   }
   if (type === YES_NO) {
-    only()
-    return { type: "string", ...shared, oneOf: structuredClone(YES_NO_OPTIONS) }
+    only("mostrar_como")
+    return { type: "string", ...shared, oneOf: structuredClone(YES_NO_OPTIONS), ...renamed(raw, [["mostrar_como", "display"]], internal, short, routes) }
   }
   if (type === NUMBER || type === HOURS) {
-    only("maximo", "decimales")
+    only("maximo", "decimales", "numerar", "ayuda")
     routes.push([`${internal}.multipleOf`, `${short}.decimales`, "plain"])
     return {
       type: "number",
       ...shared,
       ...renamed(raw, [["maximo", "maximum"]], internal, short, routes),
       ...(has(raw, "decimales") ? { multipleOf: multipleOf(raw.decimales, `${short}.decimales`) } : {}),
+      ...renamed(raw, [["numerar", "numbered"], ["ayuda", "help"]], internal, short, routes),
     }
   }
   if (type !== TEXT && type !== LONG_TEXT) definitionError(`${short}.tipo: ${NEW_TYPES_HINT}`)
-  only("max_caracteres", "min_caracteres")
+  only("max_caracteres", "min_caracteres", "ayuda")
   const limits = renamed(
     raw,
     [
       ["max_caracteres", "maxLength"],
       ["min_caracteres", "minLength"],
+      ["ayuda", "help"],
     ],
     internal,
     short,
@@ -417,11 +451,11 @@ function expandSchema(raw: unknown, internal: string, short: string, routes: Rou
     return { type: "object", ...sharedFrom(raw), properties: expandFields(raw.campos, `${internal}.properties`, `${short}.campos`, routes) }
   }
   if (has(raw, "opciones")) {
-    onlyKeys(raw, [...shared, "opciones"], short)
+    onlyKeys(raw, [...shared, "opciones", "mostrar_como"], short)
     routes.push([internal, short, "leaf"])
     const options = raw.opciones
     if (!isRecord(options) || Object.keys(options).length === 0) definitionError(`${short}.opciones: escriba las opciones como {"clave": "Texto"}.`)
-    return { type: "string", ...sharedFrom(raw), oneOf: Object.entries(options).map(([key, title]) => ({ const: key, title })) }
+    return { type: "string", ...sharedFrom(raw), oneOf: Object.entries(options).map(([key, title]) => ({ const: key, title })), ...displayFrom(raw) }
   }
   routes.push([internal, short, "leaf"])
   return leafSchema(given(raw, "tipo") ?? TEXT, raw, short, `${short}.tipo`)

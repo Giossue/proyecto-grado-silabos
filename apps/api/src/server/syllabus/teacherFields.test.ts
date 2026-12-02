@@ -85,6 +85,9 @@ describe("carry over of the teacher fields", () => {
     expect(lookup).toContain("campos_plantilla.clave_campo_plantilla = $1")
     expect(lookup).toContain("valores_campo.huella_definicion_campo = $2")
     expect(lookup).toContain("silabos.silabo_id <> $3::uuid")
+    expect(lookup).toContain("ultima.enviado_por = $4::uuid")
+    expect(lookup).toContain("greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en")
+    expect(lookup).not.toContain("cualquiera")
     const lookups = queries.filter((query) => text(query).includes("order by silabos.guardado_en desc"))
     expect(lookups.map((query) => query.values.slice(0, 3))).toEqual([
       [FORMATION_FIELD, huella, SYLLABUS],

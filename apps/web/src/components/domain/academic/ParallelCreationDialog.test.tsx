@@ -102,6 +102,26 @@ describe("ParallelCreationDialog", () => {
     expect(onSaved.mock.calls).toEqual([["Creado"]])
   })
 
+  it("si se cancela la pregunta de borrado no muestra ningún error ni cierra nada", async () => {
+    const { PurgeCancelled } = await import("@/lib/purgeNotice")
+    api.createParallels.mockRejectedValue(new PurgeCancelled())
+    await mountDialog()
+
+    fireEvent.click(buttonContaining("Agregar paralelo")!)
+    await flush()
+    await chooseCode(ADD_CODE, "C")
+    fireEvent.click(button("Docente del nuevo paralelo")!)
+    await flush()
+    fireEvent.click(document.body.querySelector<HTMLElement>('[data-slot="command-item"]')!)
+    await flush()
+    fireEvent.click(button("Guardar nuevo paralelo")!)
+    await flush()
+
+    expect(api.createParallels).toHaveBeenCalledTimes(1)
+    expect(document.body.textContent).not.toContain("No se pudo")
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
   it("no crea un paralelo con código y jornada completos si falta el docente: lo marca y lleva el foco allí", async () => {
     await mountDialog()
     await openAddRow()

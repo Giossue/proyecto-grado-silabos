@@ -17,6 +17,8 @@ import {
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 const CREATED = '{"message":"Registro académico creado dentro de su carrera."}'
+const ASSIGNED = '{"message":"Docente asignado al paralelo."}'
+const CHANGED = '{"message":"Docente del paralelo cambiado."}'
 const CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c699"
 const OTHER_CAREER = "01a1c5bc-79ce-710d-bc0a-31ddfa3fcff9"
 const SUBJECT = "01a1c5bc-7cbf-7091-860c-63a02b91e998"
@@ -340,7 +342,7 @@ describe("POST /api/v1/coordination/academic/asignatura", () => {
 describe("POST /api/v1/coordination/academic/asignacion_docente", () => {
   it("assigns a verified teacher to a parallel without one and restarts its syllabus", async () => {
     const response = await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })
-    expect(response.text).toBe(CREATED)
+    expect(response.text).toBe(ASSIGNED)
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `assign:${TEACHER_ROLE}:${PARALLEL}`, `restart:${PARALLEL}`, "commit"])
   })
 
@@ -548,11 +550,11 @@ describe("a parallel that appears while the career convocation is open", () => {
 
   it("receives its syllabus right away when it gets its teacher", async () => {
     convocation = { id: CONVOCATION, state: "abierto", processState: "abierto" }
-    expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).text).toBe(CREATED)
+    expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).text).toBe(ASSIGNED)
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `assign:${TEACHER_ROLE}:${PARALLEL}`, `restart:${PARALLEL}`, `generate:${CONVOCATION}:${PARALLEL}`, "commit"])
     log = []
     assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c499" }]
-    expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).text).toBe(CREATED)
+    expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).text).toBe(CHANGED)
     expect(log).toEqual([
       "begin",
       `unassign:${CURRENT_ASSIGNMENT}`,
@@ -571,7 +573,7 @@ describe("a parallel that appears while the career convocation is open", () => {
     ["a finalized convocation", { state: "cerrado", processState: "cerrado" }],
   ])("waits with %s, as before", async (_, states) => {
     convocation = { id: CONVOCATION, ...states }
-    expect((await storeParallels({ subject_id: SUBJECT, codes: ["B"], shift: "vespertina", user_id: TEACHER })).json).toEqual({ message: "1 paralelos creados dentro de su carrera." })
+    expect((await storeParallels({ subject_id: SUBJECT, codes: ["B"], shift: "vespertina", user_id: TEACHER })).json).toEqual({ message: "1 paralelo creado dentro de su carrera." })
     expect(log).toEqual([
       "begin",
       `insert-parallel:${SUBJECT}:B:vespertina`,
@@ -628,7 +630,7 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
   })
 
   it("a parallel of another career answers Laravel's model 404 and a malformed one the router 404", async () => {
-    expect(await editParallel(OTHER_PARALLEL, { code: "B", shift: "nocturna" })).toMatchObject({ status: 404, text: '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Parallel]."}' })
+    expect(await editParallel(OTHER_PARALLEL, { code: "B", shift: "nocturna" })).toMatchObject({ status: 404, text: '{"message":"No se encontró el registro."}' })
     expect(await editParallel("abc", { code: "B", shift: "nocturna" })).toMatchObject({ status: 404, text: '{"message":"The route api/v1/coordination/academic/parallels/abc could not be found."}' })
     expect((await editParallel(PARALLEL, { code: "B", shift: "nocturna", confirm_purge: "x" })).json?.errors).toEqual({
       confirm_purge: ["El campo confirmación de borrado debe ser verdadero o falso."],
@@ -639,7 +641,7 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
 describe("PUT /api/v1/coordination/academic/parallels/{parallel}/teacher", () => {
   it("replaces the teacher in one step: removes the current assignment and assigns the new one", async () => {
     assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c499" }]
-    expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).text).toBe(CREATED)
+    expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).text).toBe(CHANGED)
     expect(log).toEqual([
       "begin",
       `unassign:${CURRENT_ASSIGNMENT}`,
@@ -663,7 +665,7 @@ describe("PUT /api/v1/coordination/academic/parallels/{parallel}/teacher", () =>
 
   it("validates the teacher with its own label and answers Laravel's model 404 for a foreign parallel", async () => {
     expect((await replaceTeacher(PARALLEL, {})).json?.errors).toEqual({ user_id: ["El campo docente es obligatorio."] })
-    expect(await replaceTeacher(OTHER_PARALLEL, { user_id: TEACHER })).toMatchObject({ status: 404, text: '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Parallel]."}' })
+    expect(await replaceTeacher(OTHER_PARALLEL, { user_id: TEACHER })).toMatchObject({ status: 404, text: '{"message":"No se encontró el registro."}' })
   })
 })
 
@@ -698,12 +700,12 @@ describe("the administrator works on any career through /api/v1/admin/careers/{c
     expect((await send("PATCH", adminPath(OTHER_CAREER, `parallels/${OTHER_PARALLEL}`), { code: "C", shift: "matutina" }, (request) => updateParallel(request, OTHER_PARALLEL, deps(), OTHER_CAREER))).status).toBe(200)
     expect(log).toContain(`update-parallel:${OTHER_PARALLEL}:C:matutina`)
     log = []
-    expect((await send("PUT", adminPath(OTHER_CAREER, `parallels/${OTHER_PARALLEL}/teacher`), { user_id: TEACHER }, (request) => replaceParallelTeacher(request, OTHER_PARALLEL, deps(), OTHER_CAREER))).text).toBe(CREATED)
+    expect((await send("PUT", adminPath(OTHER_CAREER, `parallels/${OTHER_PARALLEL}/teacher`), { user_id: TEACHER }, (request) => replaceParallelTeacher(request, OTHER_PARALLEL, deps(), OTHER_CAREER))).text).toBe(CHANGED)
     expect(log).toContain(`assign:${OTHER_TEACHER_ROLE}:${OTHER_PARALLEL}`)
   })
 
   it("assigns a teacher to a parallel of the requested career and keeps records of other careers out of reach", async () => {
-    expect((await send("POST", adminPath(OTHER_CAREER, "asignacion_docente"), { user_id: TEACHER, parallel_id: OTHER_PARALLEL }, (request) => createCareerRecord(request, "asignacion_docente", deps(), OTHER_CAREER))).text).toBe(CREATED)
+    expect((await send("POST", adminPath(OTHER_CAREER, "asignacion_docente"), { user_id: TEACHER, parallel_id: OTHER_PARALLEL }, (request) => createCareerRecord(request, "asignacion_docente", deps(), OTHER_CAREER))).text).toBe(ASSIGNED)
     expect(log).toContain(`assign:${OTHER_TEACHER_ROLE}:${OTHER_PARALLEL}`)
     log = []
     expect((await send("PATCH", adminPath(OTHER_CAREER, `parallels/${PARALLEL}`), { code: "C", shift: "matutina" }, (request) => updateParallel(request, PARALLEL, deps(), OTHER_CAREER))).status).toBe(404)

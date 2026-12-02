@@ -6,16 +6,20 @@ import type { PreviewSection } from '@/components/domain/syllabus/previewSection
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 import { api, ApiError } from "@/api/client";
 import { careerAcademicPath } from "@/api/careerScope";
-import { announcePurge, ownTextLossOf, purgeMessageOf } from "@/lib/purgeNotice";
+import { askPurge, ownTextLossOf, PurgeCancelled, purgeMessageOf } from "@/lib/purgeNotice";
 import type { Malla, MallaState } from "@/types/academic";
 
+/**
+ * Sends the change; if the server answers `purge_required`, asks with its message (what is lost) and resends it with
+ * `confirm_purge` only after «Continuar». «Cancelar» rejects with `PurgeCancelled`: nothing changed, show no error.
+ */
 export function withPurgeConfirmation<T>(
   send: (confirmPurge: boolean) => Promise<T>,
 ): Promise<T> {
-  return send(false).catch((reason: unknown) => {
+  return send(false).catch(async (reason: unknown) => {
     const purgeMessage = reason instanceof ApiError ? purgeMessageOf(reason.errors) : undefined;
     if (!purgeMessage || ownTextLossOf((reason as ApiError).errors)) throw reason;
-    announcePurge(purgeMessage);
+    if (!(await askPurge(purgeMessage))) throw new PurgeCancelled();
     return send(true);
   });
 }

@@ -224,12 +224,13 @@ describe("al adaptar los sílabos en curso a la plantilla", () => {
       syllabusValues: async () => [{ fieldId: "f", value: { ...doc("Mi texto"), attrs: { ownText: true } } }],
       fieldKeys: async () => new Map([["f", "propio"]]),
       store: fakeTemplateStore({ template: before, values: [] }),
+      storedState: async () => ({ readable: new Set<string>(), blocks: 1, fields: 1 }),
     }
     const store: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work(reads) }
     const impact = await rehearseImpact(store, "t", [{ key: "s", title: "S", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: ethics }] }], definition)
     expect(impact).toMatchObject({ in_progress: 1, keep: 1, lose: 0 })
     const editable: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work({ ...reads, currentTemplate: async () => templateWith(ethics), syllabusValues: async () => [{ fieldId: "f", value: doc("Texto anterior sin marcas") }] }) }
-    expect(await rehearseImpact(editable, "t", [{ key: "s", title: "S", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: ethics }] }], definition)).toMatchObject({ keep: 1, lose: 0 })
+    expect(await rehearseImpact(editable, "t", [{ key: "s", title: "S renombrada", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: ethics }] }], definition)).toMatchObject({ keep: 1, lose: 0 })
   })
 })
 

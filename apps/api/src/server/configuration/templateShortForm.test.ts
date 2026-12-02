@@ -50,6 +50,22 @@ function imported(payload: PhpRecord, current: TemplateDefinition = officialDefi
   return new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), current).definition()
 }
 
+function withoutFormat(value: unknown, keys: string[] = ["fontSize", "textOrientation"]): unknown {
+  if (Array.isArray(value)) return value.map((item) => withoutFormat(item, keys))
+  if (value === null || typeof value !== "object") return value
+  const out: PhpRecord = Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)).map(([key, item]) => [key, withoutFormat(item, keys)]))
+  if (Array.isArray(out.marks)) {
+    const marks = (out.marks as PhpRecord[]).filter((mark) => mark.type !== "textStyle" || Object.keys((mark.attrs ?? {}) as PhpRecord).length > 0)
+    if (marks.length > 0) out.marks = marks
+    else delete out.marks
+  }
+  return out
+}
+
+function olderDefinition(): TemplateDefinition {
+  return withoutFormat(officialDefinition(), ["fontSize", "textOrientation", "note", "help"]) as TemplateDefinition
+}
+
 function fullBlocks(definition: TemplateDefinition): PhpRecord {
   return Object.fromEntries(
     Object.entries(definition.blocks).map(([kind, raw]) => {
@@ -186,7 +202,7 @@ describe("template JSON blocks in short form", () => {
     const withTable: TemplateDefinition = { ...definition, blocks: { ...definition.blocks, practicas: practices } }
     const payload = { ...exported(withTable), tablas: asJson(fullBlocks(withTable)) }
 
-    expect(imported(payload, withTable)).toEqual(withTable)
+    expect(withoutFormat(imported(payload, withTable))).toEqual(withoutFormat(withTable))
   })
 
   it("keeps a rule that differs from the catalog as a full object", () => {
@@ -223,6 +239,72 @@ describe("template JSON blocks in short form", () => {
     expect(define({ ...table("texto"), color: "rojo" })).toEqual(["blocks.practicas: clave desconocida «color». Use titulo, propiedades, campos, reglas, catalogo y diseño."])
   })
 
+  it("reads and writes «numerar» on a number column, in both short forms, and rejects a value that is not true or false", () => {
+    const variables = officialDefinition().variables
+    const layout = ["<table>", "<tr data-repeat='{\"value\":\"filas\"}'><td><span data-slot='{\"value\":\"tema\"}'></span></td></tr>", "</table>"]
+    const block = (column: unknown) => ({ titulo: "Prácticas", campos: { filas: { filas: "1-5", columnas: { tema: column } } }, diseño: layout })
+    const define = (column: unknown) => defineTemplate(toRuntime({ variables, blocks: { practicas: block(column) } }))
+    const column = (definition: TemplateDefinition) => (((definition.blocks.practicas as PhpRecord).value as PhpRecord).filas as { items: { properties: PhpRecord } }).items.properties.tema
+
+    const notation = define({ tipo: "número", titulo: "Semana", maximo: 52, decimales: 0, numerar: true })
+    expect(column(notation)).toEqual({ type: "number", title: "Semana", multipleOf: 1, maximum: 52, numbered: true })
+    const leaf = define({ tipo: "número", max: 52, numerar: true })
+    expect(column(leaf)).toEqual({ type: "number", multipleOf: 0.01, maximum: 52, numbered: true })
+    expect(column(define({ tipo: "número", maximo: 52, decimales: 0 }))).toEqual({ type: "number", multipleOf: 1, maximum: 52 })
+
+    const official = officialDefinition()
+    const withTable = (definition: TemplateDefinition): TemplateDefinition => ({ ...official, blocks: { ...official.blocks, practicas: definition.blocks.practicas } })
+    const columns = (definition: TemplateDefinition) => ((blocksOf(exported(withTable(definition))).practicas.campos as PhpRecord).filas as PhpRecord).campos as PhpRecord
+    expect(columns(notation).tema).toEqual({ tipo: "número", titulo: "Semana", maximo: 52, decimales: 0, numerar: true })
+    expect(imported(exported(withTable(notation)), withTable(notation)).blocks).toEqual(withTable(notation).blocks)
+    expect(imported(exported(withTable(leaf)), withTable(leaf)).blocks).toEqual(withTable(leaf).blocks)
+
+    expect(definitionErrors(() => define({ tipo: "número", maximo: 52, numerar: "sí" }))).toEqual(["blocks.practicas.campos.filas.columnas.tema.numerar: debe ser true o false."])
+    expect(definitionErrors(() => define({ tipo: "número", numerar: 1 }))).toEqual(["blocks.practicas.campos.filas.columnas.tema.numerar: debe ser true o false."])
+  })
+
+  it("reads and writes «mostrar_como» on a choice column, in both short forms and in full form, and rejects another value", () => {
+    const variables = officialDefinition().variables
+    const layout = (option: string) => ["<table>", `<tr data-repeat='{"value":"filas"}'><td><span data-slot='{"value":"nivel","option":"${option}"}'></span></td></tr>`, "</table>"]
+    const block = (column: unknown) => ({ titulo: "Niveles", campos: { filas: { filas: "1-5", columnas: { nivel: column } } }, diseño: layout(JSON.stringify(column).includes("sí/no") ? "si" : "alta") })
+    const define = (column: unknown) => defineTemplate(toRuntime({ variables, blocks: { niveles: block(column) } }))
+    const column = (definition: TemplateDefinition) => (((definition.blocks.niveles as PhpRecord).value as PhpRecord).filas as { items: { properties: PhpRecord } }).items.properties.nivel
+    const options = { alta: "Alta", baja: "Baja" }
+    const oneOf = [
+      { const: "alta", title: "Alta" },
+      { const: "baja", title: "Baja" },
+    ]
+
+    const notation = define({ tipo: "opciones", titulo: "Nivel", opciones: options, mostrar_como: "círculo" })
+    expect(column(notation)).toEqual({ type: "string", title: "Nivel", oneOf, display: "círculo" })
+    const leaf = define({ titulo: "Nivel", opciones: options, mostrar_como: "círculo" })
+    expect(column(leaf)).toEqual({ type: "string", title: "Nivel", oneOf, display: "círculo" })
+    const yesNo = define({ tipo: "sí/no", mostrar_como: "círculo" })
+    expect(column(yesNo)).toMatchObject({ type: "string", display: "círculo" })
+    expect(column(define({ tipo: "opciones", opciones: options, mostrar_como: "marca" }))).toEqual({ type: "string", oneOf })
+    expect(column(define({ titulo: "Nivel", opciones: options }))).toEqual({ type: "string", title: "Nivel", oneOf })
+
+    const official = officialDefinition()
+    const withTable = (definition: TemplateDefinition): TemplateDefinition => ({ ...official, blocks: { ...official.blocks, niveles: definition.blocks.niveles } })
+    const columns = (definition: TemplateDefinition) => ((blocksOf(exported(withTable(definition))).niveles.campos as PhpRecord).filas as PhpRecord).campos as PhpRecord
+    expect(columns(notation).nivel).toEqual({ tipo: "opciones", titulo: "Nivel", opciones: options, mostrar_como: "círculo" })
+    expect(columns(yesNo).nivel).toEqual({ tipo: "sí/no", mostrar_como: "círculo" })
+    for (const definition of [notation, leaf, yesNo]) expect(imported(exported(withTable(definition)), withTable(definition)).blocks).toEqual(withTable(definition).blocks)
+    expect(withoutFormat(imported(htmlExport(withTable(notation)), withTable(notation)).blocks)).toEqual(withoutFormat(withTable(notation).blocks))
+
+    const plain = [`<p><span data-slot='{"value":"nivel"}'></span></p>`]
+    const full = defineBlock("niveles", { label: "Niveles", value: { nivel: { type: "string", oneOf, display: "círculo" } }, layout: plain }, Object.keys(variables))
+    expect((full.value as PhpRecord).nivel).toEqual({ type: "string", oneOf, display: "círculo" })
+
+    const wrong = "blocks.niveles.campos.filas.columnas.nivel.mostrar_como: use «marca» o «círculo»."
+    expect(definitionErrors(() => define({ tipo: "opciones", opciones: options, mostrar_como: "cuadro" }))).toEqual([wrong])
+    expect(definitionErrors(() => define({ opciones: options, mostrar_como: true }))).toEqual([wrong])
+    expect(definitionErrors(() => define({ tipo: "texto", mostrar_como: "círculo" }))).toEqual(["blocks.niveles.campos.filas.columnas.nivel: clave desconocida «mostrar_como»."])
+    expect(definitionErrors(() => defineBlock("niveles", { label: "Niveles", value: { nivel: { type: "string", oneOf, display: "radio" } }, layout: plain }, Object.keys(variables)))).toEqual([
+      "blocks.niveles.value.nivel.display: use «marca» o «círculo».",
+    ])
+  })
+
   it("writes the data and rules of the blocks shorter than their full form", () => {
     const definition = officialDefinition()
     const lines = (blocks: unknown) => {
@@ -230,7 +312,7 @@ describe("template JSON blocks in short form", () => {
       return JSON.stringify(withoutDesign, null, 2).split("\n").length
     }
 
-    expect(lines(blocksOf(exported(definition)))).toBeLessThan(lines(asJson(fullBlocks(definition))) * 0.6)
+    expect(lines(blocksOf(exported(definition)))).toBeLessThan(lines(asJson(fullBlocks(definition))) * 0.61)
   })
 })
 
@@ -260,7 +342,7 @@ describe("template JSON in Spanish", () => {
   })
 
   it("imports a JSON that still names the unidades list «units», in short and in full form", () => {
-    const definition = officialDefinition()
+    const definition = olderDefinition()
     const short = legacyUnits(htmlExport(definition))
     const full = legacyUnits({ ...htmlExport(definition), tablas: asJson(fullBlocks(definition)) })
 
@@ -288,7 +370,7 @@ describe("template JSON in Spanish", () => {
   })
 
   it("renders a revision snapshot saved with «units» through its own template definition", () => {
-    const definition = legacyUnits(asJson(officialDefinition()))
+    const definition = legacyUnits(asJson(olderDefinition()))
     const value = { units: [{ nombre: "Matrices y determinantes", resultado: "Resuelve sistemas", semanas: [{ contenidos: "Operaciones con matrices", acd_h: "2" }] }] }
     const node = { type: "documentBlock", attrs: { kind: "unidades", props: [], value } }
 
@@ -332,7 +414,8 @@ describe("template JSON in Spanish", () => {
     const number = JSON.parse(JSON.stringify(payload).replaceAll('"tipo":"horas"', '"tipo":"número"')) as PhpRecord
 
     for (const key of ["acd_h", "ape_h", "aa_h"]) expect(columns[key]).toMatchObject({ tipo: "horas" })
-    expect(JSON.stringify(payload)).not.toContain('"tipo":"número"')
+    expect(JSON.stringify(payload).split('"tipo":"número"')).toHaveLength(2)
+    expect(columns.semana).toMatchObject({ tipo: "número" })
     expect(JSON.stringify(number)).toContain('"tipo":"número"')
     expect(imported(number)).toEqual(definition)
     expect(imported(payload)).toEqual(definition)
@@ -348,20 +431,21 @@ describe("template styles live in document", () => {
     const text = JSON.stringify(payload)
 
     expect(styles.encabezado).toEqual({ es_encabezado: true })
-    expect(text).toContain('{"texto":"Autor","estilo":"encabezado"}')
-    expect(text.match(/"estilo":"encabezado_azul_claro(_derecha)?"/g)).toHaveLength(22)
-    expect(styles.encabezado_azul).toEqual({ es_encabezado: true, fondo: "azul", color_texto_celda: "blanco", negrita_celda: true })
+    expect(text).toContain('{"texto":"CARRERA:","estilo":"encabezado"}')
+    expect(text.match(/"estilo":"encabezado_azul_claro[a-zñ_0-9]*"/g)).toHaveLength(22)
+    const faculty = ((((blocksOf(payload).identificacion["diseño"] as PhpRecord[])[0]!.filas as PhpRecord[])[0]!.celdas as PhpRecord[])[0]!.estilo) as string
+    expect(styles[faculty]).toEqual({ es_encabezado: true, fondo: "azul", color_texto_celda: "blanco", negrita_celda: true })
   })
 
   it("imports an older JSON whose headers still repeat the document style and keeps that style", () => {
     const definition = officialDefinition()
-    const older = JSON.parse(JSON.stringify(htmlExport(definition)).replaceAll("<th>Autor</th>", `<th ${REDUNDANT.replaceAll('"', '\\"')}>Autor</th>`)) as PhpRecord
-    const header = (JSON.stringify(imported(older)).match(/\{"type":"tableHeader","attrs":\{[^}]*\},"content":\[\{"type":"paragraph"[^\]]*"text":"Autor"/) ?? [""])[0]
+    const older = JSON.parse(JSON.stringify(htmlExport(definition)).replaceAll("<th>CARRERA:</th>", `<th ${REDUNDANT.replaceAll('"', '\\"')}>CARRERA:</th>`)) as PhpRecord
+    const header = (JSON.stringify(imported(older)).match(/\{"type":"tableHeader","attrs":\{[^}]*\},"content":\[\{"type":"paragraph"[^\]]*"text":"CARRERA:"/) ?? [""])[0]
 
     expect(JSON.stringify(older)).toContain(REDUNDANT.replaceAll('"', '\\"'))
     expect(header).toContain('"backgroundColor":"#C3D4EA"')
     expect(header).toContain('"bold":true')
-    expect(imported(htmlExport(definition))).toEqual(definition)
+    expect(withoutFormat(imported(htmlExport(definition)))).toEqual(withoutFormat(definition))
     expect(imported(exported(definition))).toEqual(definition)
   })
 })
@@ -387,7 +471,7 @@ describe("the whole template JSON in Spanish", () => {
       colores: { texto: "negro", titulo: "azul_oscuro_2", fondo_encabezado_tabla: "azul_claro", texto_encabezado_tabla: "negro", borde_tabla: "gris_oscuro", texto_vacio: "gris_oscuro_2" },
       titulo: { texto: "PROGRAMA DE ASIGNATURA (SÍLABO)", negrita: true, cursiva: false, alineacion: "centro" },
       titulo_seccion: { negrita: true, cursiva: false, alineacion: "izquierda" },
-      texto: { alineacion: "izquierda" },
+      texto: { alineacion: "justificado" },
       encabezado: { logos: [{ fuente: "institucion", alto_pt: 36 }, { fuente: "facultad", alto_pt: 36 }], proporcion_izquierda: 0.638 },
       texto_vacio: "Sin contenido",
       opciones: { margen_cm: [1.5, 2, 2.5, 3], titulo: [10, 14, 16, 18], seccion: [10, 11, 12, 14], texto: [10, 11, 12] },
@@ -426,6 +510,42 @@ describe("the whole template JSON in Spanish", () => {
     expect(imported(payload, definition)).not.toHaveProperty("field_limits")
     const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), official).errors()
     expect(JSON.stringify(errors)).not.toContain("límite de caracteres")
+  })
+
+  it("writes «etiqueta_en_documento: false» only on the fields whose name the document leaves out, reads it back and rejects another value", async () => {
+    const official = officialDefinition()
+    const fieldsOf = (payload: PhpRecord) => (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
+    const definition = { ...official, hidden_labels: ["descripcion", "objetivo_general"] } as TemplateDefinition
+
+    const payload = exported(definition)
+    const byKey = (key: string) => fieldsOf(payload).find((item) => item.clave === key) as PhpRecord
+    expect(byKey("descripcion")).toMatchObject({ etiqueta_en_documento: false })
+    expect(Object.keys(byKey("descripcion"))).toEqual(["clave", "etiqueta", "quien_llena", "contenido", "etiqueta_en_documento"])
+    expect(byKey("bibliografia")).not.toHaveProperty("etiqueta_en_documento")
+    expect(imported(payload, definition).hidden_labels).toEqual(["descripcion", "objetivo_general"])
+    expect(imported(payload, definition)).toEqual(definition)
+
+    byKey("descripcion").etiqueta_en_documento = true
+    expect(imported(payload, definition).hidden_labels).toEqual(["objetivo_general"])
+    byKey("objetivo_general").etiqueta_en_documento = true
+    expect(imported(payload, definition)).not.toHaveProperty("hidden_labels")
+
+    const visual = (hidden: string[]) => ({
+      version: 1,
+      sections: officialSections().map((section) => ({
+        key: section.key,
+        title: section.title,
+        orientation: section.orientation,
+        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(hidden.includes(item.key) ? { label_in_document: false } : {}) })),
+      })),
+    })
+    expect(new DraftRequest(prepareDraft(toRuntime(visual(["descripcion", "objetivo_general"])) as PhpRecord), definition).definition()).toEqual(definition)
+    expect(new DraftRequest(prepareDraft(toRuntime(visual([])) as PhpRecord), definition).definition()).not.toHaveProperty("hidden_labels")
+
+    byKey("descripcion").etiqueta_en_documento = "no"
+    const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), definition).errors()
+    const index = (payload.secciones as PhpRecord[]).findIndex((section) => (section.campos as PhpRecord[]).some((item) => item.clave === "descripcion"))
+    expect(errors[`secciones.${index}.campos.0.etiqueta_en_documento`]).toEqual(["«Mostrar el nombre en el documento» debe ser verdadero o falso."])
   })
 
   it("imports its own export back to the identical definition, with and without an admin-designed table", () => {

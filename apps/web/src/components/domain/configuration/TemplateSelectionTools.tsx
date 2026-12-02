@@ -1,12 +1,14 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { ArrowDown, ArrowUp, Copy, FileStack, FolderInput, RectangleHorizontal, RectangleVertical, Trash2 } from "lucide-react"
 import type { TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { TemplateRibbonDivider, TemplateRibbonGroup } from "@/components/domain/configuration/TemplateRibbonGroup"
 import { Button } from "@/components/ui/button"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Switch } from "@/components/ui/switch"
 import { TemplateFillerToggle, TemplateFieldNameInput } from "@/components/domain/configuration/TemplateFieldControls"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { FieldFiller } from "@/types/configuration"
@@ -26,6 +28,7 @@ type TemplateSelectionToolsProps = {
   aiRead?: ReactNode
   onFiller: (value: FieldFiller) => void
   onName: (label: string) => void
+  onLabelInDocument: (shown: boolean) => void
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
   onOrientation: () => void
@@ -68,13 +71,26 @@ export function TemplatePresetTool({ presets, allowed, disabled = false, onPrese
   )
 }
 
-export function TemplateSelectionTools({ selection, locked, busy, targets, children, aiRead, onFiller, onName, onMove, onRemove, onOrientation, onDuplicate, onMoveTo }: TemplateSelectionToolsProps) {
+function LabelInDocumentSwitch({ field, disabled, onChange }: { field: TemplateField; disabled: boolean; onChange: (shown: boolean) => void }) {
+  const id = useId()
+  return (
+    <Field orientation="horizontal" data-disabled={disabled || undefined} className="w-auto gap-2 px-1">
+      <Switch id={id} checked={field.label_in_document !== false} disabled={disabled} onCheckedChange={onChange} />
+      <FieldLabel htmlFor={id} className="font-normal whitespace-nowrap">
+        Mostrar el nombre en el documento
+      </FieldLabel>
+    </Field>
+  )
+}
+
+export function TemplateSelectionTools({ selection, locked, busy, targets, children, aiRead, onFiller, onName, onLabelInDocument, onMove, onRemove, onOrientation, onDuplicate, onMoveTo }: TemplateSelectionToolsProps) {
   if (selection?.kind === "field") {
     const fieldName = nameOf(selection.field)
     return (
       <div data-tour="template-selection" className="flex shrink-0 items-stretch" role="group" aria-label="Campo seleccionado">
         <TemplateRibbonGroup label="Nombre">
           <TemplateFieldNameInput field={selection.field} disabled={locked} className="w-44" onName={onName} />
+          <LabelInDocumentSwitch field={selection.field} disabled={locked} onChange={onLabelInDocument} />
         </TemplateRibbonGroup>
         <TemplateRibbonDivider />
         <TemplateRibbonGroup label="¿Quién lo llena?">

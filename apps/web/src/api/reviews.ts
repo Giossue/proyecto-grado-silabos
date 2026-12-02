@@ -86,7 +86,7 @@ export type ReviewDetail = {
   reset: { allowed: boolean; erases_history?: boolean; revisions?: number; signatures?: number; has_pdf?: boolean };
 };
 export type ReviewTimelineEvent = {
-  kind: "enviado" | "biblioteca_verifico" | "coordinacion_aprobo" | "correccion" | "devuelto_biblioteca" | "aprobado";
+  kind: "enviado" | "biblioteca_verifico" | "coordinacion_aprobo" | "correccion" | "devuelto_biblioteca" | "aprobado" | "docente_firmo";
   at: string;
   revision_id: string;
   revision_number: number;
@@ -137,10 +137,11 @@ export const requestCorrection = (
     `/coordination/reviews/${revisionId}/request-correction`,
     { method: "POST", body: JSON.stringify(payload) },
   );
-export const approveReview = (revisionId: string, signature: SignaturePayload | null) =>
+/** Aprueba con la fecha de revisión que elige Coordinación para el punto 12 (AAAA-MM-DD). */
+export const approveReview = (revisionId: string, signature: SignaturePayload | null, reviewDate: string) =>
   api<{ message: string }>(`/coordination/reviews/${revisionId}/approve`, {
     method: "POST",
-    body: JSON.stringify({ signature }),
+    body: JSON.stringify({ signature, fecha_revision: reviewDate }),
   });
 export const resetSyllabus = (syllabusId: string) => api<{ message: string }>(`/coordination/syllabi/${syllabusId}/reset`, { method: "POST" });
 

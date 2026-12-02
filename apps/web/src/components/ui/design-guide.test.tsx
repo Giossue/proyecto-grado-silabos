@@ -73,8 +73,8 @@ describe("estados de la guía de diseño de la UEB", () => {
       </>
     )
     expect(screen.getByRole("tablist", { name: "Píldora" })).toHaveClass("bg-muted", "rounded-lg")
-    expect(screen.getByRole("tab", { name: "Uno" })).toHaveClass("aria-selected:bg-card", "aria-selected:shadow-surface", "hover:text-foreground", "focus-ring")
-    expect(screen.getByRole("tab", { name: "Dos" })).toHaveClass("border-b-2", "aria-selected:border-foreground")
+    expect(screen.getByRole("tab", { name: "Uno" })).toHaveClass("aria-selected:bg-primary", "aria-selected:text-primary-foreground", "aria-selected:shadow-surface", "hover:text-foreground", "focus-ring")
+    expect(screen.getByRole("tab", { name: "Dos" })).toHaveClass("border-b-2", "aria-selected:border-primary", "aria-selected:text-primary")
   })
 
   it("pinta el elemento de la barra lateral como la guía", () => {

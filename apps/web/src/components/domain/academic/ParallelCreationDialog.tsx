@@ -18,6 +18,7 @@ import { useClientPagination } from "@/composables/useClientPagination"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { parallelCodeChoices } from "@/lib/parallelCodes"
 import { shiftLabel } from "@/lib/parallelShifts"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type Parallel = { id: string; code: string; shift: string | null; editable?: boolean; deletable?: boolean }
 type Assignment = { id: string; parallel_id: string; user_id: string; user_name: string; active: boolean; editable: boolean }
@@ -101,6 +102,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
       setEditingId(null)
       onChanged?.(result.message)
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       setRowError(reason instanceof ApiError ? reason.message : fallback)
     } finally {
       setRowBusy(false)
@@ -171,6 +173,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
       onSaved?.(result.message)
       reset()
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       setError(reason instanceof ApiError ? reason.message : "No se pudo crear el paralelo")
     } finally {
       setSaving(false)

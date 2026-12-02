@@ -90,6 +90,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         state: submission.state,
         outcome: submission.state === "atendido" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,
+        newer_submission: history.some((item) => item.number > bound.number),
         responsible,
         assigned_to_other: submission.state === "pendiente" && submission.responsibleId !== null && submission.responsibleId !== session.user.id,
         can_comment: reviewable,

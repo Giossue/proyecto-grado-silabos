@@ -33,7 +33,8 @@ const entries = (): templateApi.TemplateAiPermission[] => template.sections[0]!.
 })
 
 const switches = (): HTMLButtonElement[] => [...body().querySelectorAll<HTMLButtonElement>('[role="switch"]')]
-const aiSwitch = (): HTMLButtonElement => switches()[0]!
+const labelOf = (control: HTMLButtonElement): string => body().querySelector(`label[for="${control.id}"]`)?.textContent ?? ""
+const aiSwitch = (): HTMLButtonElement => switches().find((control) => labelOf(control) === "La IA puede leerlo")!
 const checked = (): string | null => aiSwitch().getAttribute("aria-checked")
 const description = (): string => (aiSwitch().getAttribute("aria-describedby") ?? "").split(" ").map((id) => (id ? (document.getElementById(id)?.textContent ?? "") : "")).join(" ").trim()
 const state = () => ({ checked: checked(), disabled: aiSwitch().disabled, description: description() })
@@ -55,8 +56,7 @@ describe("«La IA puede leerlo» en el editor de la plantilla", () => {
     await mountBuilder({ template })
     await selectField("f1")
 
-    expect(switches()).toHaveLength(1)
-    expect(body().querySelector(`label[for="${aiSwitch().id}"]`)!.textContent).toBe("La IA puede leerlo")
+    expect(switches().map(labelOf)).toEqual(["Mostrar el nombre en el documento", "La IA puede leerlo"])
     expect(ribbonGroups().slice(0, 3)).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente"])
     expect(state()).toEqual({ checked: "true", disabled: false, description: "" })
     expect(templateApi.getTemplateAiPermissions).toHaveBeenCalledWith("t1")

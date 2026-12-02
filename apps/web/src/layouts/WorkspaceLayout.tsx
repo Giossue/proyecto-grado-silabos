@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { useMemo, useState, type ReactNode } from "react"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
+import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { NotificationsPopover } from "@/components/NotificationsPopover"
 import { UserMenuContent } from "@/components/UserMenuContent"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
@@ -52,6 +53,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
         </main>
       </div>
       <LogoutConfirmDialog />
+      <PurgeConfirmDialog />
     </PageTitleContext.Provider>
   )
 }

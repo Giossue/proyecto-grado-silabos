@@ -391,7 +391,7 @@ describe("dashboard", () => {
     setup.readiness = null
     const missing = await call(dashboardIndex, "/api/v1/dashboard")
     expect(missing.status).toBe(404)
-    expect(missing.text).toContain("No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Career]")
+    expect(missing.text).toContain("No se encontró el registro.")
     asRole("administrador", null)
     template = officialTemplate()
     expect((await call(dashboardIndex, "/api/v1/dashboard")).status).toBe(200)

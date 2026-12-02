@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, saveTeacherField, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, saveTeacherDeliveryDate, saveTeacherField, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { SYLLABUS_PREVIEW_KEY } from "@/components/domain/syllabus/syllabusPreview"
@@ -51,6 +51,7 @@ vi.mock("@/api/syllabi", async (importOriginal) => ({
   copyTeacherSyllabus: vi.fn(),
   getTeacherSigningStatement: vi.fn(),
   getTeacherSyllabus: vi.fn(),
+  saveTeacherDeliveryDate: vi.fn(),
   saveTeacherField: vi.fn(),
   startTeacherSyllabus: vi.fn(),
   submitTeacherSyllabus: vi.fn(),
@@ -194,6 +195,23 @@ describe("TeacherSyllabusDetailPage", () => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
   })
 
+  it("si el sílabo ya no es suyo (403) muestra el error de carga, sin quedarse cargando, y vuelve a «Mis sílabos»", async () => {
+    vi.mocked(getTeacherSyllabus).mockRejectedValue(new ApiError("", 403))
+    const page = mountPage()
+    await settle()
+    await settle()
+
+    expect(page.container.textContent).not.toContain("Cargando contenido…")
+    expect(page.container.querySelector('[data-slot="skeleton"]')).toBeNull()
+    const alert = page.container.querySelector('[role="alert"]')!
+    expect(alert.textContent).toContain("No se pudo cargar esta información")
+    expect(alert.textContent).toContain("No tiene acceso a este sílabo: puede que ya no esté a su cargo")
+    expect(buttonNamed(page, "Reintentar")).toBeDefined()
+    expect(startTeacherSyllabus).not.toHaveBeenCalled()
+    await click(buttonNamed(page, "Volver a mis sílabos")!)
+    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
+  })
+
   it("presenta como documento de solo lectura una revisión enviada", async () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("en_revision") })
     const page = mountPage()
@@ -277,6 +295,34 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, document)
+    page.unmount()
+  })
+
+  it("junto al campo avisa «Guardando…» mientras se guarda y «Guardado» cuando el cambio quedó guardado", async () => {
+    vi.useFakeTimers()
+    const detail = syllabus("borrador", "docente")
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    let finish: (value: Awaited<ReturnType<typeof saveTeacherField>>) => void = () => undefined
+    vi.mocked(saveTeacherField).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    const page = mountPage()
+    await settle()
+    const status = () => page.container.querySelector('#field-field-1')?.closest("[data-field-key]")?.querySelector('[data-save-status]')?.textContent ?? null
+
+    expect(status()).toBeNull()
+    emitDocument(page, doc("Texto nuevo"))
+    expect(status()).toBe("Guardando…")
+    await advance(700)
+    await settle()
+    expect(status()).toBe("Guardando…")
+    await act(async () => finish({ version_bloqueo: 3, guardado_en: null, document: doc("Texto nuevo") }))
+    await settle()
+    expect(status()).toBe("Guardado")
+
+    vi.mocked(saveTeacherField).mockRejectedValueOnce(new Error("sin red"))
+    emitDocument(page, doc("Otro texto"))
+    await advance(700)
+    await settle()
+    expect(status()).toBeNull()
     page.unmount()
   })
 
@@ -733,6 +779,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
+    draft.fecha_entrega_seccion = "section-review"
     draft.sections.push({
       id: "section-review",
       key: "revision",
@@ -757,10 +804,49 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     expect(page.container.textContent).toContain("Descripción")
-    expect(page.container.textContent).not.toContain("Revisión y aprobación")
     expect(page.container.textContent).not.toContain("Resultados de validación")
     expect(page.container.textContent).toContain("está vacío")
     expect([...page.container.querySelectorAll("button")].some((button) => button.textContent === "Validar sílabo")).toBe(false)
+    await openTab(page, "Revisión y aprobación")
+    expect(page.container.querySelector('[data-field-key="firmas"]')).toBeNull()
+    expect(page.container.querySelector('[data-field-key="fecha_entrega"]')).not.toBeNull()
+    page.unmount()
+  })
+
+  it("el docente elige la fecha de entrega en el punto 12 y se guarda con la versión del borrador", async () => {
+    const draft = syllabus("borrador")
+    draft.fecha_entrega_seccion = "section-review"
+    draft.sections.push({
+      id: "section-review",
+      key: "revision",
+      title: "Revisión y aprobación",
+      description: "",
+      orientation: "portrait",
+      fields: [field("review-field", "institucional", { key: "firmas", label: "Firmas", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "firma_coordinador" } }] }] } })],
+    })
+    draft.validation = {
+      version_bloqueo: draft.version_bloqueo,
+      blocking_errors: 1,
+      warnings: 0,
+      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: "Elige la «Fecha de entrega» en el punto 12 antes de enviar." }],
+    }
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    vi.mocked(saveTeacherDeliveryDate).mockImplementation(async (_id, _version, date) => ({ estado: "borrador", version_bloqueo: 3, guardado_en: null, fecha_entrega: date }))
+    const page = mountPage()
+    await flush()
+    await openTab(page, "Revisión y aprobación")
+    const box = page.container.querySelector('[data-field-key="fecha_entrega"]')!
+    expect(box.textContent).toContain("Elige la «Fecha de entrega» en el punto 12 antes de enviar.")
+
+    fireEvent.click(page.container.querySelector("#input-fecha_entrega")!)
+    await flush()
+    fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[role="grid"] button')].find((button) => !button.disabled)!)
+    await settle()
+
+    expect(saveTeacherDeliveryDate).toHaveBeenCalledWith("syllabus-1", 2, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+    const saved = page.container.querySelector('[data-field-key="fecha_entrega"]')!
+    expect(saved.textContent).toContain("Guardado")
+    expect(saved.textContent).not.toContain("antes de enviar")
     page.unmount()
   })
 
@@ -910,7 +996,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const [first, second] = [...page.container.querySelectorAll('[role="tab"]')]
-    for (const className of ["aria-selected:bg-card", "aria-selected:text-foreground", "aria-selected:font-semibold"]) {
+    for (const className of ["aria-selected:bg-primary", "aria-selected:text-primary-foreground", "aria-selected:font-semibold"]) {
       expect(first!.className.split(" ")).toContain(className)
     }
     expect(first!.getAttribute("aria-selected")).toBe("true")
@@ -1078,6 +1164,105 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     expect(page.container.querySelector("#field-field-1")!.textContent).toContain("*")
+    page.unmount()
+  })
+
+  it("al enviar con faltantes resume arriba lo que falta, marca su pestaña y cada aviso lleva a su campo", async () => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+    const detail = syllabus("borrador", "docente")
+    detail.sections[0]!.fields[0]!.value = null
+    detail.sections.push({
+      id: "section-2",
+      key: "bibliografia",
+      title: "Bibliografía",
+      description: null,
+      orientation: "portrait",
+      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Bibliografía básica" })],
+    })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(validateTeacherSyllabus).mockResolvedValue({
+      message: "Validación completada",
+      validation: {
+        version_bloqueo: 2,
+        blocking_errors: 1,
+        warnings: 0,
+        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complétalo antes de enviar." }],
+      },
+    })
+    const page = mountPage()
+    await flush()
+    const summary = (): HTMLElement | null => page.container.querySelector("[data-validation-summary]")
+    const tab = (title: string): Element => [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes(title))!
+    expect(summary()).toBeNull()
+
+    await openTab(page, "Bibliografía")
+    await click(buttonNamed(page, "Enviar")!)
+
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    expect(tab("Descripción").textContent).toContain("1 por completar")
+    expect(tab("Bibliografía").textContent).not.toContain("por completar")
+    expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
+
+    await openTab(page, "Bibliografía")
+    expect(page.container.querySelector("#field-field-1")).toBeNull()
+    const link = [...summary()!.querySelectorAll("button")].find((button) => button.textContent?.includes("«Contenido» está vacío"))!
+    await click(link)
+    expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
+    expect(page.container.querySelector("#field-field-1")).not.toBeNull()
+
+    await typeText(page, "Contenido nuevo")
+    expect(summary()).toBeNull()
+    expect(tab("Descripción").textContent).not.toContain("por completar")
+    page.unmount()
+  })
+
+  it("con la aprobación de Coordinación avisa que solo falta su firma", async () => {
+    const draft = syllabus("en_revision")
+    draft.review_stage = "docente"
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    const page = mountPage()
+    await flush()
+    expect(page.container.textContent).toContain("Coordinación aprobó su sílabo. Solo falta su firma.")
+    page.unmount()
+
+    const waiting = syllabus("en_revision")
+    waiting.review_stage = "coordinacion"
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: waiting })
+    const other = mountPage()
+    await flush()
+    expect(other.container.textContent).not.toContain("Solo falta su firma")
+    other.unmount()
+  })
+
+  it("tras «Recargar borrador» sale sin preguntar por cambios sin guardar", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
+    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "Cambio local")
+    await advance(700)
+    await settle()
+    const savesBeforeReload = vi.mocked(saveTeacherField).mock.calls.length
+    await click(page.container.querySelector(".feedback.error button")!)
+    await settle()
+    expect(page.container.querySelector(".feedback.error")).toBeNull()
+
+    const event = new Event("beforeunload", { cancelable: true })
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    const link = document.createElement("a")
+    link.href = "/docente/mis-silabos"
+    document.body.append(link)
+    const leaving = new MouseEvent("click", { bubbles: true, cancelable: true })
+    link.dispatchEvent(leaving)
+    link.remove()
+    await settle()
+    expect(leaving.defaultPrevented).toBe(false)
+    expect(document.body.textContent).not.toContain("Hay cambios sin guardar")
+    expect(saveTeacherField).toHaveBeenCalledTimes(savesBeforeReload)
     page.unmount()
   })
 

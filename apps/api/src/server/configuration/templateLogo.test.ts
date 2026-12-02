@@ -10,7 +10,7 @@ import { createStorageWriter, type StorageWriter } from "../http/storageWriter"
 import type { TemplateStore } from "../shared/templateStore"
 import { uploadTemplateLogo } from "./templateLogo"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const TEMPLATE = "01a1c5bc-7d00-7000-8000-000000000001"
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
@@ -70,7 +70,7 @@ describe("POST /api/v1/admin/template/{template}/logo", () => {
     expect(await (await uploadTemplateLogo(post(TEMPLATE, { name: "logo.png", content: logo("rgba-800x400.png") }), TEMPLATE, deps())).text()).toBe('{"message":"No tiene permiso para hacer esto."}')
     world.assignments = [makeAssignment({ role: "administrador", careerId: null })]
     const unknown = await uploadTemplateLogo(post("01a1c5bc-7d00-7000-8000-000000000999", null), "01a1c5bc-7d00-7000-8000-000000000999", deps())
-    expect({ status: unknown.status, text: await unknown.text() }).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "01a1c5bc-7d00-7000-8000-000000000999") })
+    expect({ status: unknown.status, text: await unknown.text() }).toEqual({ status: 404, text: MISSING_RECORD })
   })
 
   it("answers 413 above the server limit", async () => {

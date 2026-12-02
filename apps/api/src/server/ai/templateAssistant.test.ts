@@ -111,7 +111,7 @@ describe("template assistant", () => {
 
     expect(outcome.status).toBe(OUTCOME_PROPOSAL)
     expect(outcome.message).toBe("Propongo el campo Competencias.")
-    expect(outcome.proposal?.changes).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje»."])
+    expect(outcome.proposal?.changes).toEqual(["Nuevo campo «Competencias» en «4. Resultados de aprendizaje de la asignatura»."])
     expect(outcome.proposal?.fingerprint).toBe(before)
     expect(AssistantDraft.fingerprint(template)).toBe(before)
     expect(gateway.toolResults(3)[2]).toContain('"valido":true')
@@ -364,7 +364,7 @@ describe("template assistant", () => {
       "1. Identificación institucional",
       "2. Descripción de la asignatura",
       "3. Objetivo(s) de la asignatura",
-      "4. Resultados de aprendizaje",
+      "4. Resultados de aprendizaje de la asignatura",
       "5. Distribución y planificación de las unidades curriculares",
       "6. Proyecto integrador",
       "7. Metodología y ambientes de aprendizaje",
@@ -373,7 +373,7 @@ describe("template assistant", () => {
       "10. Habilidades blandas de la asignatura",
       "11. Conducta y comportamiento ético",
       "12. Bibliografía",
-      "Revisión y aprobación",
+      "13. Revisión y aprobación",
     ])
     expect(sectionsOf(outcome)[6].fields.map((field) => field.label.split(" ")[0])).toEqual(["7.1", "7.2", "7.3", "7.4", "7.5"])
   })

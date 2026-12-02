@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type ManagedUserAccessActionProps = {
   user: ManagedUser
@@ -32,6 +33,7 @@ export function ManagedUserAccessAction({ user, open, onOpenChange, onChanged }:
       setOpen(false)
       onChanged?.(result.message)
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       setError(reason instanceof ApiError ? reason.message : "No se pudo cambiar el acceso")
     } finally {
       setProcessing(false)

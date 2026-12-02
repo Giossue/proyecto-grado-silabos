@@ -10,7 +10,17 @@ vi.mock("@/api/template", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/template")>()),
   getTemplateJson: vi.fn(),
   importTemplateJson: vi.fn(),
+  getTemplateDraftImpact: vi.fn(),
+  getTemplateSchema: vi.fn(),
 }))
+vi.mock("@/components/domain/configuration/TemplateCodeEditor", () => ({
+  TemplateCodeEditor: ({ value, onChange, label, readOnly }: { value: string; onChange: (value: string) => void; label: string; readOnly?: boolean }) => (
+    <textarea aria-label={label} value={value} disabled={readOnly} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
+
+const NOT_AFFECTED = { affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
+const AFFECTED = { affected: true, in_progress: 3, keep: 2, lose: 1, back_to_draft: 1, careers: [] }
 
 const sample = { version: 1, sections: [{ key: "uno", title: "Uno", fields: [] }] }
 const mountDialog = async (locked = false, unsaved = false) => {
@@ -33,6 +43,8 @@ describe("TemplateJsonDialog", () => {
     vi.resetAllMocks()
     vi.mocked(templateApi.getTemplateJson).mockResolvedValue(sample)
     vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
+    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(NOT_AFFECTED)
+    vi.mocked(templateApi.getTemplateSchema).mockResolvedValue({ $defs: {} })
   })
 
   it("carga la plantilla actual como JSON con sangría", async () => {
@@ -59,6 +71,50 @@ describe("TemplateJsonDialog", () => {
     expect(templateApi.importTemplateJson).toHaveBeenCalledWith("t1", edited)
     expect(onImported).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it("antes de reemplazar ensaya el impacto con el JSON como plantilla completa y, si nada cambia en los sílabos, lo aplica", async () => {
+    await mountDialog()
+    fireEvent.click(apply())
+    await flush()
+    expect(templateApi.getTemplateDraftImpact).toHaveBeenCalledWith("t1", sample)
+    expect(vi.mocked(templateApi.getTemplateDraftImpact).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.importTemplateJson).mock.invocationCallOrder[0]!)
+    expect(templateApi.importTemplateJson).toHaveBeenCalledWith("t1", sample)
+  })
+
+  it("si el cambio afecta sílabos muestra la revisión de impacto y no reemplaza si se cancela", async () => {
+    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(AFFECTED)
+    const { onImported } = await mountDialog()
+    fireEvent.click(apply())
+    await flush()
+    expect(document.body.textContent).toContain("Sílabos afectados")
+    expect(document.body.textContent).toContain("1 sílabo pierde lo escrito en algún campo que cambió")
+    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+
+    fireEvent.click([...document.body.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Cancelar" && button.closest('[role="dialog"]')?.textContent?.includes("Sílabos afectados"))!)
+    await flush()
+    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(onImported).not.toHaveBeenCalled()
+  })
+
+  it("si el cambio afecta sílabos reemplaza solo después de confirmar", async () => {
+    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(AFFECTED)
+    const { onImported } = await mountDialog()
+    fireEvent.click(apply())
+    await flush()
+    fireEvent.click([...document.body.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Guardar")!)
+    await flush()
+    expect(templateApi.importTemplateJson).toHaveBeenCalledWith("t1", sample)
+    expect(onImported).toHaveBeenCalledTimes(1)
+  })
+
+  it("si el ensayo rechaza el JSON muestra sus errores y no reemplaza", async () => {
+    vi.mocked(templateApi.getTemplateDraftImpact).mockRejectedValue(new ApiError("Datos inválidos", 422, { "secciones.0.orientacion": ["No válida"] }))
+    await mountDialog()
+    fireEvent.click(apply())
+    await flush()
+    expect(document.body.textContent).toContain("secciones.0.orientacion: No válida")
+    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
   })
 
   it("muestra cada error del servidor con su camino y no cierra", async () => {

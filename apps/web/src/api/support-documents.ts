@@ -34,3 +34,5 @@ export const deleteSupportDocument = (id: string) =>
   api<{ message: string }>(`/coordination/support-documents/${id}`, { method: 'DELETE' });
 
 export const viewSupportDocument = (id: string) => apiBlob(`/support-documents/${id}/view`);
+
+export const downloadSupportDocument = (id: string) => apiBlob(`/support-documents/${id}/download`);

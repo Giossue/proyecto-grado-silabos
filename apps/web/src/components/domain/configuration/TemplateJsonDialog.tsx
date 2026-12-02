@@ -1,10 +1,13 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { Download, FileUp, Save, TriangleAlert } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import { ApiError } from "@/api/client"
-import { importTemplateJson } from "@/api/template"
+import { getTemplateDraftImpact, importTemplateJson, type TemplateDraftImpact } from "@/api/template"
+import { templateSchemaQuery } from "@/components/domain/configuration/TemplateBlockCode"
+import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -12,12 +15,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
 import { useOpened } from "@/composables/useModelOpen"
 import { downloadJson } from "@/lib/downloadJson"
 import { readableJson } from "@/lib/readableJson"
+import { partSchema, type JsonSchema } from "@/lib/templateCode"
 import { templateJsonQuery } from "@/queries/template"
+
+const TemplateCodeEditor = dynamic(() => import("@/components/domain/configuration/TemplateCodeEditor").then((module) => module.TemplateCodeEditor), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full w-full" />,
+})
+const UNCOUNTED: TemplateDraftImpact = { affected: true, counted: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
 
 type TemplateJsonDialogProps = {
   templateId: string
@@ -35,7 +45,11 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
   const [problems, setProblems] = useState<string[]>([])
   const [failure, setFailure] = useState<string | null>(null)
   const [discarding, setDiscarding] = useState(false)
+  const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
+  const [pending, setPending] = useState<unknown>(null)
   const queryClient = useQueryClient()
+  const schemaQuery = useQuery({ ...templateSchemaQuery, enabled: open })
+  const schema = schemaQuery.data ? partSchema(schemaQuery.data as JsonSchema, "template") : null
   const fileInput = useRef<HTMLInputElement | null>(null)
   const canApply = !locked && !loading && !saving && text.trim() !== "" && (!unsaved || discarding)
 
@@ -44,6 +58,8 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
     setFailure(null)
     setProblems([])
     setDiscarding(false)
+    setImpact(null)
+    setPending(null)
   }, true)
 
   useEffect(() => {
@@ -77,21 +93,59 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
       return
     }
     setSaving(true)
+    let rehearsal: TemplateDraftImpact
     try {
-      await importTemplateJson(templateId, parsed)
+      rehearsal = await getTemplateDraftImpact(templateId, parsed as Record<string, unknown>)
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 422) {
+        refused(reason)
+        setSaving(false)
+        return
+      }
+      rehearsal = UNCOUNTED
+    }
+    if (rehearsal.affected) {
+      setPending(parsed)
+      setImpact(rehearsal)
+      setSaving(false)
+      return
+    }
+    await replace(parsed)
+  }
+
+  const refused = (reason: unknown): void => {
+    if (reason instanceof ApiError) {
+      const found = Object.entries(reason.errors).flatMap(([path, messages]) => messages.map((message) => `${path}: ${message}`))
+      setProblems(found)
+      setFailure(found.length === 0 ? reason.message : "La plantilla tiene errores y no se cambió nada")
+    } else {
+      setFailure("No se pudo importar la plantilla")
+    }
+  }
+
+  const replace = async (document: unknown): Promise<void> => {
+    setSaving(true)
+    try {
+      await importTemplateJson(templateId, document)
       onOpenChange(false)
       onImported?.()
     } catch (reason) {
-      if (reason instanceof ApiError) {
-        const found = Object.entries(reason.errors).flatMap(([path, messages]) => messages.map((message) => `${path}: ${message}`))
-        setProblems(found)
-        setFailure(found.length === 0 ? reason.message : "La plantilla tiene errores y no se cambió nada")
-      } else {
-        setFailure("No se pudo importar la plantilla")
-      }
+      refused(reason)
     } finally {
       setSaving(false)
     }
+  }
+
+  const confirmImpact = (): void => {
+    const document = pending
+    setImpact(null)
+    setPending(null)
+    void replace(document)
+  }
+
+  const cancelImpact = (): void => {
+    setImpact(null)
+    setPending(null)
   }
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -140,7 +194,9 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
             </span>
           ) : null}
         </div>
-        <Textarea value={text} spellCheck={false} disabled={locked || loading} aria-label="JSON de la plantilla" className="h-96 font-mono text-xs" onChange={(event) => setText(event.target.value)} />
+        <div className="h-96">
+          {loading ? <Skeleton className="h-full w-full" /> : <TemplateCodeEditor value={text} onChange={setText} schema={schema} label="JSON de la plantilla" readOnly={locked} className="h-full" />}
+        </div>
         {failure ? (
           <Alert variant="destructive" role="alert">
             <AlertDescription>
@@ -162,6 +218,7 @@ export function TemplateJsonDialog({ templateId, locked, unsaved = false, open, 
             Aplicar y reemplazar
           </Button>
         </DialogFooter>
+        <TemplateImpactDialog impact={impact} onConfirm={confirmImpact} onCancel={cancelImpact} />
       </DialogContent>
     </Dialog>
   )

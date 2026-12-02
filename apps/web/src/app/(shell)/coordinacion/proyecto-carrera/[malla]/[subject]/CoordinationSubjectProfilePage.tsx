@@ -28,7 +28,7 @@ import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
 import { sameCode, useCodeLookup } from "@/composables/useCodeLookup"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { goBack } from "@/lib/goBack"
-import { ownTextLossOf, type OwnTextLoss } from "@/lib/purgeNotice"
+import { ownTextLossOf, type OwnTextLoss, isPurgeCancelled } from "@/lib/purgeNotice"
 import { RESPONSE_NODE, responseAttrs, responseNeedsOptions, TEACHER_LOCKED_EMPTY, teacherChoiceOf, teacherLockedEmpty, withinResponse, withTeacherChoice } from "@silabos/shared/lib/responseKinds"
 import { keepDocumentMarks, withoutDocumentMarks } from "@/lib/teacherEdits"
 import { paths } from "@/lib/routes"
@@ -248,6 +248,7 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
       setPreview(null)
       toast.success("Proyecto de carrera guardado")
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       const lost = reason instanceof ApiError ? ownTextLossOf(reason.errors) : null
       if (lost) setLoss(lost)
       else setError(reason instanceof ApiError ? reason.message : "No se pudo guardar el proyecto de carrera")

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { bodyInput } from "./input"
+import { bodyInput, requestInput } from "./input"
 
 function post(body: unknown, query = ""): Request {
   return new Request(`http://localhost:3000/api/v1/x${query}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -27,5 +27,31 @@ describe("bodyInput", () => {
       values: { "0": " c " },
       sections: { "0": { title: "T", fields: { "0": { key: "k", content: { content: { "0": { type: "text", text: " Hola " }, "1": { text: null } } } } } } },
     })
+  })
+
+  it("keeps the template block code of «Código» and its draft exactly as written, empty strings included", async () => {
+    const text = { tipo: "parrafo", contenido: [{ texto: " en las clases " }, { texto: "" }] }
+    const body = {
+      block_draft: { title: " Sílabo ", sections: [{ title: " T ", fields: [{ label: "", content: { content: [{ type: "text", text: "FACULTAD: " }] } }] }] },
+      block_source: { titulo: " Ética ", campos: [{ etiqueta: "", contenido: [text] }], diseño: [{ tipo: "tabla", filas: [{ celdas: [{ texto: "FACULTAD: " }] }] }] },
+      block_catalog: { colores: { azul: " #4F81BD" } },
+      block_code: { unidades: { label: " Unidades ", layout: [{ type: "text", text: " x " }], value: { a: { title: "" } } } },
+    }
+    expect(await bodyInput(post(body))).toEqual(JSON.parse(JSON.stringify(body), (_key, value: unknown) => (Array.isArray(value) ? Object.fromEntries(value.map((item, index) => [String(index), item])) : value)))
+  })
+
+  it("keeps the variables and presets of a template draft exactly as written", async () => {
+    const body = { version: 1, title: " Sílabo ", variables: { sede: { etiqueta: " Sede ", fuente: "identificacion.campus_docente", ejemplo: " Matriz ", igual_a: "" } }, presets: [{ key: "base", label: " Base ", field: "descripcion" }], contenidos_predefinidos: [{ clave: "otro", etiqueta: " Otro " }] }
+    expect(await requestInput(post(body))).toEqual({
+      version: 1,
+      title: "Sílabo",
+      variables: body.variables,
+      presets: { "0": body.presets[0] },
+      contenidos_predefinidos: { "0": body.contenidos_predefinidos[0] },
+    })
+  })
+
+  it("still trims a «code» or «draft» key of other requests", async () => {
+    expect(await bodyInput(post({ code: " MAT101 ", draft: { title: " T " } }))).toEqual({ code: "MAT101", draft: { title: "T" } })
   })
 })

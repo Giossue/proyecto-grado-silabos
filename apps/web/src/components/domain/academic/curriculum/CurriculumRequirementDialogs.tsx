@@ -10,6 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { toast } from "@/lib/toast"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type CurriculumRequirementDialogsProps = {
   curriculumId: string
@@ -39,6 +40,7 @@ export function CurriculumRequirementDialogs({ curriculumId, editable, subjectNa
       toast.success("Relación académica eliminada")
       onChanged(result.message)
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       toast.error(reason instanceof ApiError ? reason.message : "No se pudo eliminar la relación")
     } finally {
       setDeleting(false)

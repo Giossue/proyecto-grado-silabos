@@ -122,7 +122,7 @@ describe("AdminTemplatePage", () => {
   })
 
   it("pasa al editor qué tablas repetibles se pueden abrir en el diseñador", async () => {
-    const blockDesigns = { unidades: { design: null, reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use Más → Editar JSON." } }
+    const blockDesigns = { unidades: { design: null, reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." } }
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, blockDesigns })
     await mountPage()
 

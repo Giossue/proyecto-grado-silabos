@@ -5,13 +5,13 @@ import { CurrentSession, Preloaded } from "../../common/decorators/current-sessi
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { ApiRequest } from "../../common/http/web-request"
 import type { AppSession } from "../../server/auth/types"
-import { updateDraftFieldFor, type DraftFieldDeps, type DraftFieldRecord, type DraftSyllabus } from "../../server/syllabus/draftField"
+import { updateDeliveryDateFor, updateDraftFieldFor, type DraftFieldDeps, type DraftFieldRecord, type DraftSyllabus } from "../../server/syllabus/draftField"
 import { copySyllabusContentFor, startDraftFor, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { validateDraftFor, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
-import { DraftFieldDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
+import { DeliveryDateDto, DraftFieldDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
 import { respond } from "./queued-response"
 import { RouteAllowsGuard } from "./route-allows.guard"
 import { DraftCopyPreloader, DraftFieldPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
@@ -99,6 +99,18 @@ export class TeacherController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   updateField(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: { syllabus: DraftSyllabus; field: DraftFieldRecord }) {
     return respond(request, (web) => updateDraftFieldFor(web, { session, ...bound }, this.fields))
+  }
+
+  @Patch("syllabi/:syllabus/delivery-date")
+  @Authenticated({ ...ACTIVE_ROLE, preload: DraftValidationPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiBody({ type: DeliveryDateDto })
+  @ApiOkResponse({ description: "Guarda la fecha de entrega que elige el docente en el punto 12 y devuelve la nueva versión de edición." })
+  @ApiNotFoundResponse(MISSING_SYLLABUS)
+  @ApiConflictResponse(DRAFT_CONFLICT)
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  updateDeliveryDate(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
+    return respond(request, (web) => updateDeliveryDateFor(web, { session, syllabus }, this.fields))
   }
 
   @Post("syllabi/:syllabus/validate")

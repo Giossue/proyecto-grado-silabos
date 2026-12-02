@@ -184,7 +184,7 @@ describe("GenerateSyllabusExportJob", () => {
       fecha_revision: "21-11-2026",
       nombre_bibliotecario: "Lucía Biblioteca",
       fecha_verificacion: "24-11-2026",
-      firma_coordinador: "\n\nFirmado electrónicamente por MARIA JOSE PEREZ LOPEZ · Coordinación · 21-11-2026 10:30 · certificado N.º 0A · AUTORIDAD DE PRUEBA\nFirma de coordinación",
+      firma_coordinador: "\n\nFirmado electrónicamente por MARIA JOSE PEREZ LOPEZ · Coordinación · 21-11-2026 10:30 · certificado N.º 0A · AUTORIDAD DE PRUEBA",
     })
   })
 

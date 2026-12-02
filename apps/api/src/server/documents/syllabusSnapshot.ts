@@ -2,7 +2,7 @@ import { embeddedLogos } from "../configuration/institutionalLogos"
 import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpCount, record, type PhpRecord } from "../configuration/phpValues"
 import { conditionResponses, conditionShows, evaluateConditions, clearHidden, type Answers } from "../configuration/responseConditions"
-import { resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
+import { labelInDocument, resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
 import { fieldConditions, INSTITUTIONAL, normalizeFieldDocument, resolveDocument, withoutOwnOptionsDocument, type TemplateDefinition } from "../configuration/templateRuntime"
 import { dataGet, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
 import { failModelNotFound } from "../http/failures"
@@ -10,6 +10,7 @@ import { MODELS } from "../http/models"
 import type { ArchivedField } from "../syllabus/syllabusDetailQueries"
 import { TEMPLATE_NAME } from "../syllabus/convocations"
 import { drawnInDocument } from "@silabos/shared/lib/teacherFormation"
+import { chosenDate } from "../syllabus/snapshotDocuments"
 
 export const SNAPSHOT_VERSION = 9
 
@@ -18,6 +19,8 @@ export interface SnapshotSource {
   values(syllabusId: string): Promise<Map<string, unknown>>
   identification(syllabusId: string): Promise<IdentificationSource>
   archivedFields(syllabusId: string): Promise<ArchivedField[] | null>
+  /** Fecha de entrega que eligió el docente (AAAA-MM-DD), o null. */
+  deliveryDate?(syllabusId: string): Promise<string | null>
   logos: LogoStore
 }
 
@@ -26,7 +29,7 @@ const LINES = ["paragraph", "heading", "listItem"]
 const CELLS = ["tableCell", "tableHeader"]
 const LISTS = ["bulletList", "orderedList"]
 
-type SnapshotField = { definition_id: string; key: string; label: string; quien_llena: string; document: unknown; value?: unknown }
+type SnapshotField = { definition_id: string; key: string; label: string; quien_llena: string; document: unknown; value?: unknown; label_in_document?: false }
 type SnapshotSection = { key: string; title: string; orientation: string; fields: SnapshotField[] }
 
 function onlyHidden(node: unknown, answers: Answers): boolean {
@@ -81,7 +84,7 @@ export function archivedSections(fields: ArchivedField[], definition: TemplateDe
   const sections = new Map<string, SnapshotSection>()
   for (const field of fields) {
     const section = sections.get(field.sectionId) ?? { key: field.sectionKey, title: field.sectionTitle, orientation: field.sectionOrientation, fields: [] }
-    section.fields.push({ definition_id: field.id, key: field.key, label: field.label, quien_llena: field.responsible, document: normalizeFieldDocument(field.content, definition) })
+    section.fields.push({ definition_id: field.id, key: field.key, label: field.label, quien_llena: field.responsible, document: normalizeFieldDocument(field.content, definition), ...labelInDocument(definition, field.key) })
     sections.set(field.sectionId, section)
   }
   return [...sections.values()]
@@ -101,6 +104,7 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
           label: field.label,
           quien_llena: field.responsible,
           document: withoutOwnOptionsDocument(normalizeFieldDocument(stored, definition)),
+          ...labelInDocument(definition, field.key),
         }
       }),
     ),
@@ -119,7 +123,9 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
   const values = await source.values(syllabusId)
   const card = await source.identification(syllabusId)
   const identification = identificationOf(card)
-  const variables = resolveVariables(definition, { identification, academic_context: card.context })
+  const deliveryDate = (await source.deliveryDate?.(syllabusId)) ?? null
+  const submittedOn = chosenDate(deliveryDate)
+  const variables = resolveVariables(definition, { identification, academic_context: card.context, ...(submittedOn === null ? {} : { approval: { submitted_on: submittedOn } }) })
   const facultyId = dataGet(card.context, "career.faculty_id")
   const structure = withoutCardFields(archived === null ? templateSections(template, values, definition) : archivedSections(archived, definition))
   const sections = visibleSections(structure, fieldConditions(definition)).map((section) => ({
@@ -136,5 +142,6 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
     identification,
     template_variables: variables,
     sections,
+    ...(deliveryDate === null ? {} : { delivery_date: deliveryDate }),
   }
 }

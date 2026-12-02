@@ -38,7 +38,7 @@ function isObjectLike(value: unknown): boolean {
   return isPhpArray(value) && !(isList(value) && value.length > 0)
 }
 
-function defineVariables(raw: unknown): Record<string, PhpRecord> {
+export function defineVariables(raw: unknown): Record<string, PhpRecord> {
   if (!isObjectLike(raw)) definitionError("«variables» debe ser un objeto con una variable por clave.")
   const clean: Record<string, PhpRecord> = {}
   for (const [key, variable] of entriesOf(raw)) {
@@ -106,6 +106,50 @@ function definePresets(raw: unknown, sections: DraftSectionSource[]): PhpRecord[
   })
 }
 
+function normalizedPresets(presets: PhpRecord[], keys: string[], blocks: Record<string, PhpRecord>): PhpRecord[] {
+  const context: TemplateDefinition = { document: {}, variables: {}, blocks }
+  return presets.map((preset) => {
+    if (!isPhpArray(preset.content)) throw new TypeError("TemplateDocument::normalize(): Argument #1 ($document) must be of type array")
+    return { ...preset, content: normalizeTemplateDocument(preset.content, keys, context) }
+  })
+}
+
+export function withDraftPresets(definition: TemplateDefinition, raw: unknown, sections: DraftSectionSource[]): TemplateDefinition {
+  const presets = definePresets(raw, sections)
+  presets.forEach((preset, index) => {
+    if (presets.findIndex((other) => other.key === preset.key) !== index) definitionError(`presets.${index}.key: la clave «${phpString(preset.key)}» está repetida; cada contenido predefinido necesita una clave propia.`)
+  })
+  return { ...definition, presets: normalizedPresets(presets, Object.keys(definition.variables), definition.blocks) }
+}
+
+function mentions(value: unknown, key: string): boolean {
+  if (Array.isArray(value)) return value.some((item) => mentions(item, key))
+  if (!isRecord(value)) return false
+  if (value.type === "variable" && isRecord(value.attrs) && value.attrs.id === key) return true
+  if (value.variable === key) return true
+  return Object.values(value).some((item) => mentions(item, key))
+}
+
+export type VariableUser = { label: unknown; key: unknown; content: unknown }
+
+export function usedVariableProblems(previous: TemplateDefinition, definition: TemplateDefinition, fields: VariableUser[]): string[] {
+  const removed = Object.keys(previous.variables).filter((key) => !Object.prototype.hasOwnProperty.call(definition.variables, key))
+  return removed.flatMap((key) => {
+    const places = [
+      ...Object.entries(definition.blocks).filter(([, block]) => mentions(block, key)).map(([kind, block]) => `la tabla «${phpString(given(block, "label") ?? kind) || kind}»`),
+      ...fields.filter((field) => mentions(field.content, key)).map((field) => `el campo «${phpString(field.label) || phpString(field.key)}»`),
+      ...list(definition.presets).filter((preset) => mentions(given(preset, "content"), key)).map((preset) => `el contenido predefinido «${phpString(given(preset, "label"))}»`),
+    ]
+    if (places.length === 0) return []
+    const name = phpString(given(previous.variables[key], "label") ?? key)
+    return [`variables.${key}: «${name}» no se puede borrar: se usa en ${joined([...new Set(places)])}.`]
+  })
+}
+
+function joined(places: string[]): string {
+  return places.length === 1 ? places[0] : `${places.slice(0, -1).join(", ")} y ${places.at(-1)}`
+}
+
 export function teacherFields(raw: unknown, sections: DraftSectionSource[]): string[] {
   if (!isList(raw)) definitionError("«teacher_fields» debe ser una lista de claves de campo.")
   const keys = new Set(sections.flatMap((section) => section.fields.map((field) => phpString(field.key))))
@@ -130,11 +174,7 @@ export function defineTemplate(raw: unknown, sections: DraftSectionSource[] = []
   const requiredSections = sectionKeys(given(raw, "required_sections") ?? [], "required_sections")
   const librarySections = sectionKeys(given(raw, "library_sections") ?? [], "library_sections")
   const teacher = teacherFields(given(raw, "teacher_fields") ?? [], sections)
-  const context: TemplateDefinition = { document: {}, variables: {}, blocks }
-  const presets = definePresets(given(raw, "presets") ?? [], sections).map((preset) => {
-    if (!isPhpArray(preset.content)) throw new TypeError("TemplateDocument::normalize(): Argument #1 ($document) must be of type array")
-    return { ...preset, content: normalizeTemplateDocument(preset.content, keys, context) }
-  })
+  const presets = normalizedPresets(definePresets(given(raw, "presets") ?? [], sections), keys, blocks)
   return {
     response_policy: "protected",
     document,

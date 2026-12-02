@@ -5,7 +5,7 @@ export type DocumentNode = {
         string,
         string | number | boolean | null | number[] | string[] | Record<string, unknown> | Record<string, unknown>[]
     >;
-    marks?: { type: string; attrs?: Record<string, string | null> }[];
+    marks?: { type: string; attrs?: Record<string, string | number | null> }[];
     content?: DocumentNode[];
 };
 export type TemplateVariable = { key: string; label: string; sample: string; type?: 'texto' | 'lista' | 'tabla' };

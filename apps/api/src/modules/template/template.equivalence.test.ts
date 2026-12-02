@@ -245,6 +245,8 @@ const provisionTx: ProvisionTx = {
   coordinationFields: async () =>
     new Map((current()?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.fields.filter((field) => field.responsible !== "institucional").map((field) => [block.key, field.id] as [string, string])))),
   moveSubjectValues: async (from, to) => void state.writes.push(`move:${from}:${to}`),
+  rewriteDefinitionText: async (id, definition) => void state.writes.push(`definition-text:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
+  liveState: async () => ({ definition: null, blocks: 0, fields: 0 }),
 }
 
 const provision: ProvisionStore = {
@@ -277,6 +279,7 @@ const rehearsal: RehearsalStore = {
       syllabusValues: async () => [],
       fieldKeys: async (fieldIds) => new Map((current()?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.fields)).filter((field) => fieldIds.includes(field.id)).map((field) => [field.id, field.key])),
       store: templateStore,
+      storedState: async () => ({ readable: new Set(state.permissions), blocks: -1, fields: -1 }),
     }
     return work(reads)
   },

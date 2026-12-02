@@ -16,7 +16,7 @@ import { DraftRequest, prepareDraft, toRuntime } from "./templateDraft"
 import { defineAnyBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const SESSION_ID = golden.sessionId
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
@@ -93,8 +93,8 @@ describe("GET admin/template/{template}/teacher-preview", () => {
   })
 
   it("answers Laravel's model 404 for an unknown template or a malformed id and previews a stored template without definition with the official one", async () => {
-    expect(await read(await preview("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "01a1c5ba-10b4-7129-925f-000000000000") })
-    expect(await read(await preview("plantilla"))).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "plantilla") })
+    expect(await read(await preview("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: MISSING_RECORD })
+    expect(await read(await preview("plantilla"))).toEqual({ status: 404, text: MISSING_RECORD })
     templates.template = { ...goldenTemplate(), definition: officialDefinition() }
     expect((await preview()).status).toBe(200)
   })
@@ -178,7 +178,7 @@ describe("GET admin/template/{template}/json", () => {
     asRole("coordinador", "01a1c5bc-79ca-7331-8f0f-66d63f61c699")
     expect(await read(await exportJson())).toEqual({ status: 403, text: FORBIDDEN })
     asRole("administrador")
-    expect(await read(await exportJson("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "01a1c5ba-10b4-7129-925f-000000000000") })
+    expect(await read(await exportJson("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: MISSING_RECORD })
   })
 })
 

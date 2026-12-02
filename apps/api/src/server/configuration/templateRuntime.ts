@@ -4,7 +4,8 @@ import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape,
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { Scope } from "@silabos/shared/lib/blocks/scope"
-import type { BlockDefinition as LibBlockDefinition, BlockRule, Condition } from "@silabos/shared/lib/blocks/types"
+import { withSuggestedNumbers } from "@silabos/shared/lib/blocks/numbering"
+import type { BlockDefinition as LibBlockDefinition, BlockRule, Condition, ValueSchema } from "@silabos/shared/lib/blocks/types"
 import { filledText, resolveBlock, toDocument } from "@silabos/shared/lib/blocks/walk"
 import {
   isList,
@@ -503,7 +504,8 @@ function schemaValue(schema: PhpRecord, raw: unknown, props: PhpRecord, fresh: b
 function schemaObject(fields: PhpRecord, raw: PhpRecord, props: PhpRecord, fresh: boolean): PhpRecord {
   const clean: PhpRecord = {}
   for (const [key, schema] of Object.entries(fields)) {
-    clean[key] = schemaValue(record(schema), raw[key] ?? null, props, fresh && !Object.prototype.hasOwnProperty.call(raw, key))
+    const field = record(schema)
+    clean[key] = field.type === "number" && field.numbered === true && raw[key] === undefined ? undefined : schemaValue(field, raw[key] ?? null, props, fresh && !Object.prototype.hasOwnProperty.call(raw, key))
   }
   for (const [key, schema] of Object.entries(fields)) {
     const keepIf = record(schema).keep_if
@@ -528,15 +530,19 @@ function schemaProps(fields: PhpRecord, raw: unknown): PhpRecord {
   return clean
 }
 
+function numbered(fields: PhpRecord, value: PhpRecord): PhpRecord {
+  return withSuggestedNumbers(fields as Record<string, ValueSchema>, value)
+}
+
 export function initialValue(fields: unknown, props: PhpRecord): PhpRecord {
-  return schemaObject(record(fields), {}, props, true)
+  return numbered(record(fields), schemaObject(record(fields), {}, props, true))
 }
 
 export function normalizeBlock(kind: string, block: PhpRecord, attrs: unknown, variables: Record<string, string> = {}): PhpRecord {
   const props = schemaProps(record(block.props), given(attrs, "props"))
   const rawValue = given(attrs, "value")
   const raw = isRecord(rawValue) ? rawValue : {}
-  const value = schemaObject(record(block.value), raw, props, Object.keys(raw).length === 0)
+  const value = numbered(record(block.value), schemaObject(record(block.value), raw, props, Object.keys(raw).length === 0))
   const failure = ruleFailures(list(block.rules) as BlockRule[], value, variables, "save")[0]
   if (failure) fail(failure.message)
   return { kind, props, value }

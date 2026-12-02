@@ -162,7 +162,7 @@ export async function verifyBoundRevision(original: Request, session: AppSession
         revisionNumber: revision.number,
       })
     })
-    return apiJson({ message: "Sílabo firmado y enviado a coordinación." }, 201)
+    return apiJson({ message: "Sílabo firmado y enviado a Coordinación." }, 201)
   })
 }
 
@@ -211,6 +211,6 @@ export async function commentBoundRevision(original: Request, session: AppSessio
         revisionNumber: revision.number,
       })
     })
-    return apiJson({ message: "Comentario enviado al docente." }, 201)
+    return apiJson({ message: "Sílabo devuelto al docente." }, 201)
   })
 }

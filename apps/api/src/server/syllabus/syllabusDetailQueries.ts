@@ -108,9 +108,10 @@ export async function revisionSnapshotOf(executor: Executor, revisionId: string)
 }
 
 export async function signedFactsOf(executor: Executor, syllabusId: string, revision: Pick<DetailRevision, "id" | "number">) {
-  const [coordination] = await rowsOf<{ reviewer: string | null; at: string }>(
+  const [coordination] = await rowsOf<{ reviewer: string | null; at: string; review_date: string | null }>(
     executor,
-    Prisma.sql`select usuarios.nombre_usuario as reviewer, ${epochText(Prisma.raw("revisiones_coordinacion.revisado_en"))} as at
+    Prisma.sql`select usuarios.nombre_usuario as reviewer, ${epochText(Prisma.raw("revisiones_coordinacion.revisado_en"))} as at,
+        to_char(revisiones_coordinacion.fecha_revision, 'YYYY-MM-DD') as review_date
       from revisiones_coordinacion
         inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = revisiones_coordinacion.revision_silabo_id
         left join usuarios on usuarios.usuario_id = revisiones_coordinacion.revisado_por
@@ -124,12 +125,12 @@ export async function signedFactsOf(executor: Executor, syllabusId: string, revi
       where envios_biblioteca.revision_silabo_id = ${revision.id}::uuid and envios_biblioteca.verificado_en is not null limit 1`,
   )
   return {
-    coordination: coordination ? { reviewer: coordination.reviewer as string, at: Number(coordination.at) } : null,
+    coordination: coordination ? { reviewer: coordination.reviewer as string, at: Number(coordination.at), reviewDate: coordination.review_date ?? null } : null,
     verification: verification ? { verifier: verification.verifier as string, at: Number(verification.at) } : null,
   }
 }
 
-type DetailRow = { version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
+type DetailRow = { version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null; delivery_date: string | null }
 
 export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
   return {
@@ -138,7 +139,8 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       if (facts === null) return null
       const [row] = await rowsOf<DetailRow>(
         executor,
-        Prisma.sql`select ${SYLLABUS_DETAIL_COLUMNS}, silabos.version_borrador as version, silabos.datos_academicos_silabo::text as context
+        Prisma.sql`select ${SYLLABUS_DETAIL_COLUMNS}, silabos.version_borrador as version, silabos.datos_academicos_silabo::text as context,
+          to_char(silabos.fecha_entrega, 'YYYY-MM-DD') as delivery_date
           from silabos ${SYLLABUS_JOINS} where silabos.silabo_id = ${facts.id}::uuid limit 1`,
       )
       if (!row) return null
@@ -154,6 +156,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
         savedAt: row.saved_at,
         version: Number(row.version),
         context: phpJsonDecode(row.context ?? "null"),
+        deliveryDate: row.delivery_date ?? null,
       }
       return syllabus
     },

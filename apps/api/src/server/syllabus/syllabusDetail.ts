@@ -18,7 +18,7 @@ import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, identificationOf, type IdentificationSource } from "./identificationCard"
 import { isRunning, mayEdit, mayStart, mayView } from "./policy"
-import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
+import { chosenDate, deliveryDateSection, presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
 import { createSyllabusDetailStore } from "./syllabusDetailQueries"
 import { modelNotFound } from "../http/router"
@@ -36,6 +36,8 @@ export type DetailSyllabus = DraftSyllabus & {
   savedAt: string | null
   version: number
   context: unknown
+  /** Fecha de entrega que eligió el docente (AAAA-MM-DD). */
+  deliveryDate?: string | null
 }
 
 export type DetailRevision = {
@@ -180,7 +182,9 @@ export async function syllabusPayload(
   }
   const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
   const setups = frozen === null && archivedView === null ? await profileTemplates({ template, definition: current, store: deps.templates }, syllabus.subjectId) : {}
-  const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(current, { identification })
+  const submittedOn = chosenDate(syllabus.deliveryDate)
+  const draftData = submittedOn === null ? { identification } : { identification, approval: { submitted_on: submittedOn } }
+  const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(current, draftData)
   const editable = editability(session, syllabus, deps.today())
   const values = frozen === null ? await deps.store.values(syllabus.id) : new Map<string, unknown>()
   const stored = (field: TemplateField) => (values.has(field.id) ? values.get(field.id) : (setups[field.id] ?? field.content))
@@ -196,6 +200,8 @@ export async function syllabusPayload(
     iniciado_en: syllabus.startedAt,
     version_bloqueo: syllabus.version,
     guardado_en: syllabus.savedAt,
+    fecha_entrega: syllabus.deliveryDate ?? null,
+    fecha_entrega_seccion: frozen === null && archivedView === null ? deliveryDateSection(template) : null,
     ...editable.fields,
     parallels: [syllabus.parallel],
     copy_sources: editable.allowed && COPYABLE_STATES.includes(syllabus.state) ? await deps.store.copySources(syllabus, session.user.id) : [],
@@ -209,7 +215,7 @@ export async function syllabusPayload(
         ? frozen.sections
         : archivedView !== null && archivedView.sections !== undefined && archivedView.sections !== null
           ? archivedView.sections
-          : template.sections.map((section) => syllabusSectionPayload(section, stored, { identification }, current, setups)),
+          : template.sections.map((section) => syllabusSectionPayload(section, stored, draftData, current, setups)),
     revisions: revisions.map((item) => ({
       id: item.id,
       number: item.number,

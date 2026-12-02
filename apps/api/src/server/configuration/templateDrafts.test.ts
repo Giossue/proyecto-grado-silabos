@@ -6,9 +6,14 @@ import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCoo
 import { createRateLimiter, type RateLimiter } from "../http/throttle"
 import { fakeTemplateStore, fieldId, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import { checkTemplateDraft, previewTemplateDraft, templateDraftImpact, type TemplateDraftDeps } from "./templateDrafts"
-import type { RehearsalReads, RehearsalStore } from "./templateRehearsal"
+import { buildDraftTemplate, type RehearsalReads, type RehearsalStore } from "./templateRehearsal"
+import { DraftRequest, prepareDraft, toRuntime, validatedSections } from "./templateDraft"
+import { phpJsonDecode, phpShape, type PhpRecord } from "./phpValues"
+import { trustedDefinition } from "./templateRuntime"
+import type { SyllabusTemplate } from "./templatePresentation"
+import { templateExport } from "./templateReads"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const SESSION_ID = golden.sessionId
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
@@ -20,6 +25,7 @@ let templates: FakeTemplateWorld
 let limiter: RateLimiter
 let rehearsals: string[]
 let paused: string | null
+let readable: Set<string>
 let syllabi: { id: string; state: string; subjectId: string; career: string | null; values: { fieldId: string; value: unknown }[] }[]
 
 const rehearsal = (): RehearsalStore => ({
@@ -33,6 +39,10 @@ const rehearsal = (): RehearsalStore => ({
       syllabusValues: async (id) => syllabi.find((syllabus) => syllabus.id === id)?.values ?? [],
       fieldKeys: async (ids) => new Map(goldenTemplate().sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).filter((field) => ids.includes(field.id)).map((field) => [field.id, field.key])),
       store: fakeTemplateStore(templates),
+      storedState: async () => {
+        const blocks = templates.template?.sections.flatMap((section) => section.blocks) ?? []
+        return { readable: new Set(readable), blocks: blocks.length, fields: blocks.flatMap((block) => block.fields).length }
+      },
     }
     try {
       return await work(reads)
@@ -88,6 +98,7 @@ beforeEach(() => {
   limiter = createRateLimiter()
   rehearsals = []
   paused = null
+  readable = new Set()
   syllabi = []
 })
 
@@ -147,15 +158,21 @@ describe("POST admin/template/{template}/draft/impact", () => {
     })
   }
 
-  const currentDraft = () => ({
+  const draftOf = (template: SyllabusTemplate) => ({
     version: 1,
-    sections: goldenTemplate().sections.map((section) => ({
+    sections: template.sections.map((section) => ({
       key: section.key,
       title: section.title,
       orientation: section.orientation,
       fields: section.blocks.flatMap((block) => block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: field.content }))),
     })),
   })
+  const currentDraft = () => draftOf(goldenTemplate())
+  const savedTemplate = (): SyllabusTemplate => {
+    const draft = new DraftRequest(prepareDraft(toRuntime(currentDraft()) as PhpRecord), goldenTemplate().definition)
+    const written = draft.definition()
+    return { ...buildDraftTemplate(TEMPLATE_ID, validatedSections(draft.input), written), definition: trustedDefinition(phpJsonDecode(JSON.stringify(phpShape(written))) as PhpRecord) }
+  }
 
   function pausedWithTwoSyllabi() {
     paused = "01a1c5ba-3333-7000-8000-000000000001"
@@ -166,9 +183,41 @@ describe("POST admin/template/{template}/draft/impact", () => {
     ]
   }
 
+  const retitledDraft = () => {
+    const draft = currentDraft()
+    draft.sections[0] = { ...draft.sections[0], title: "Otro título" }
+    return draft
+  }
+
+  it("reports no changes and nothing back to draft for a draft that leaves the template as it is", async () => {
+    pausedWithTwoSyllabi()
+    templates.template = savedTemplate()
+    const response = await send("impact", draftOf(templates.template))
+    expect(response.status).toBe(200)
+    expect(response.text).toBe('{"affected":false,"counted":true,"in_progress":0,"keep":0,"lose":0,"back_to_draft":0,"careers":[]}')
+  })
+
+  it("reports no changes for a visual draft that sends back the variables and presets as they are", async () => {
+    pausedWithTwoSyllabi()
+    templates.template = savedTemplate()
+    const exported = templateExport(new Request("http://localhost:3000/"), templates.template, templates.template.definition) as { variables: unknown; contenidos_predefinidos: { clave: string; etiqueta: string; campo: string }[] }
+    const presets = exported.contenidos_predefinidos.map((preset) => ({ key: preset.clave, label: preset.etiqueta, field: preset.campo }))
+    const response = await send("impact", { ...draftOf(templates.template), variables: exported.variables, presets })
+    expect(response.text).toBe('{"affected":false,"counted":true,"in_progress":0,"keep":0,"lose":0,"back_to_draft":0,"careers":[]}')
+  })
+
+  it("counts the change when a field the editor created takes the key of a field the AI could read, as the save does", async () => {
+    pausedWithTwoSyllabi()
+    templates.template = savedTemplate()
+    const key = templates.template.sections[0].blocks[0].key
+    readable = new Set([key])
+    const response = await send("impact", { ...draftOf(templates.template), new_fields: [key] })
+    expect(JSON.parse(response.text)).toMatchObject({ affected: true, counted: true, in_progress: 2 })
+  })
+
   it("counts the syllabi in progress that keep their text and the sent ones that go back to draft", async () => {
     pausedWithTwoSyllabi()
-    const response = await send("impact", currentDraft())
+    const response = await send("impact", retitledDraft())
     expect(response.status).toBe(200)
     expect(response.text).toBe(
       '{"affected":true,"counted":true,"in_progress":2,"keep":2,"lose":0,"back_to_draft":1,"careers":[' +
@@ -202,7 +251,7 @@ describe("POST admin/template/{template}/draft/impact", () => {
 describe("draft routes that stay in Laravel", () => {
   it("answers Laravel's model 404 without a template and reads a form body natively", async () => {
     templates.template = null
-    expect(await send("preview", { version: 1, sections: [] })).toMatchObject({ status: 404, text: modelNotFound("SyllabusTemplate", TEMPLATE_ID) })
+    expect(await send("preview", { version: 1, sections: [] })).toMatchObject({ status: 404, text: MISSING_RECORD })
     templates.template = goldenTemplate()
     const response = await previewTemplateDraft(post("preview", "version=1", { headers: { "content-type": "application/x-www-form-urlencoded" } }), TEMPLATE_ID, deps())
     expect(response.status).toBe(422)

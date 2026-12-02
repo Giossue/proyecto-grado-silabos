@@ -20,6 +20,7 @@ import type { DetailSyllabus } from "./syllabusDetail"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
+import { calendarDate } from "./snapshotDocuments"
 
 export interface ReviewApprovalTx extends SignatureTx {
   notifications: NotificationScope
@@ -31,7 +32,7 @@ export interface ReviewApprovalTx extends SignatureTx {
   latestRevisionId(syllabusId: string): Promise<string | null>
   revisionStage(revisionId: string): Promise<string | null>
   coordinationReviewId(revisionId: string): Promise<string | null>
-  insertCoordinationReview(row: { id: string; revisionId: string; reviewerId: string; at: number }): Promise<void>
+  insertCoordinationReview(row: { id: string; revisionId: string; reviewerId: string; at: number; reviewDate: string }): Promise<void>
   insertApproval(row: { id: string; revisionId: string; key: string; fingerprint: string; approverId: string; at: number }): Promise<void>
   markApproved(syllabusId: string, version: number): Promise<void>
 }
@@ -54,6 +55,7 @@ export function defaultReviewApprovalDeps(prisma: PrismaService): ReviewApproval
 const COORDINATION = "coordinacion"
 const NOT_CURRENT = "Solo puede aprobarse la revisión vigente."
 const NOT_WAITING = "La revisión ya no espera la decisión de coordinación."
+export const REVIEW_DATE_INVALID = "Elige la fecha de revisión en el calendario."
 
 export type ApprovalBound = { session: AppSession; revision: ReviewRevision; syllabus: DetailSyllabus }
 
@@ -100,6 +102,8 @@ export async function approveReviewFor(request: Request, { session, revision, sy
   const input: PhpArray = await requestInput(request)
   const { errors } = await validateSchema(signatureSchema, input)
   if (errors !== null) return validationError(errors)
+  const reviewDate = calendarDate(input.fecha_revision)
+  if (reviewDate === null) return validationError({ fecha_revision: [REVIEW_DATE_INVALID] })
   return settleExport(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
     const settings = deps.settings()
@@ -118,7 +122,7 @@ export async function approveReviewFor(request: Request, { session, revision, sy
       await signDecision(tx, { revision: signedRevision, role: COORDINATION, signature, actor, now: deps.now() }, settings, deps.verify)
       const approvedAt = deps.now()
       if ((await tx.coordinationReviewId(revision.id)) === null) {
-        await tx.insertCoordinationReview({ id: deps.newId(), revisionId: revision.id, reviewerId: actor.id, at: approvedAt })
+        await tx.insertCoordinationReview({ id: deps.newId(), revisionId: revision.id, reviewerId: actor.id, at: approvedAt, reviewDate })
       }
       const key = deps.newKey()
       const fingerprint = canonicalHash({
