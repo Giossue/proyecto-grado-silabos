@@ -2231,7 +2231,7 @@
             "errorMessage": "Un resultado de aprendizaje supera los 1000 caracteres.",
             "maxLength": 1000,
             "multiline": true,
-            "help": "Escribe el resultado de aprendizaje del objetivo con el mismo número."
+            "help": "Cada resultado se redacta a partir del objetivo específico con el mismo número (punto 3)."
           },
           "sameCountAs": "objetivos_especificos/objetivos"
         }

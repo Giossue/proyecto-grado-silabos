@@ -1372,7 +1372,9 @@
         color: var(--muted-foreground) !important;
     }
 
-    .teacher-form [data-slot='table'] tr > :last-child { border-right: 0 !important; }
+    /* Header rows below the first can end before the table's right edge (a column spans down from the first row), so only cells marked as reaching it lose their line. */
+    .teacher-form [data-slot='table'] :is(tbody, tfoot) > tr > :last-child,
+    .teacher-form [data-slot='table'] thead [data-row-end] { border-right: 0 !important; }
     .teacher-form [data-slot='table'] > :is(tbody, tfoot):last-child > tr:last-child > * { border-bottom: 0 !important; }
 
     :is(.teacher-form, [data-slot='table']) td[data-editable-cell] {
