@@ -3,6 +3,7 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, hasRows, isoText, jsonText, uuidList } from "../../prisma/sql"
 import { isUuid } from "../academic/structure"
 import { phpJsonDecode } from "../configuration/phpValues"
+import { optionBankFor } from "../academic/optionBankStore"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import { identificationSource, syllabusFacts } from "./draftFieldStore"
 import { SIGNATURE_ORDER, type SignatureRecord } from "./snapshotDocuments"
@@ -198,6 +199,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       )
       return new Map(rows.map((row) => [row.id, phpJsonDecode(row.content)]))
     },
+    optionBank: (careerId) => optionBankFor(executor, careerId),
   }
 }
 

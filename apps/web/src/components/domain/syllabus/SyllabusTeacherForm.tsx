@@ -1,11 +1,13 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { FieldView } from "@/components/domain/syllabus/FieldView"
+import { LinkedListsProvider, type LinkedListField } from "@/components/domain/syllabus/LinkedListsContext"
+import { OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -43,7 +45,7 @@ export type SyllabusTeacherFormProps = {
 
 const NO_ERRORS = (): string[] => []
 
-const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined =>
+export const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined =>
   field.template ? responseDocument(field.template, field.value) : field.value
 
 export function SyllabusTeacherForm({
@@ -66,6 +68,10 @@ export function SyllabusTeacherForm({
   }
 
   const conditions = syllabusConditions(sections, documentOf)
+  const linkedFields = useMemo(
+    () => sections.flatMap((section) => section.fields.map((field): LinkedListField => ({ key: field.key, document: () => documentOf(field) }))),
+    [sections],
+  )
   const shownFields = (section: Section): SyllabusField[] => teacherFormFields(section.fields).filter((field) => !conditions.hidden.has(field.key))
   const deliverySectionId = deliveryDate?.sectionId
   const visibleSections = sections.filter((section) => shownFields(section).length > 0 || section.id === deliverySectionId)
@@ -93,7 +99,7 @@ export function SyllabusTeacherForm({
   }
 
   return (
-    <>
+    <LinkedListsProvider fields={linkedFields}>
       {visibleSections.length > 1 ? (
         <Tabs value={currentId} className="w-full shrink-0" onValueChange={setActive}>
           <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
@@ -152,20 +158,22 @@ export function SyllabusTeacherForm({
                           <FieldLabel htmlFor={`input-${field.id}`} required className="sr-only">
                             {fieldTitle(field, section)}
                           </FieldLabel>
-                          <FieldResponseEditor
-                            required
-                            rewrite={field.teacher_edits}
-                            options={field.teacher_options}
-                            rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
-                            template={field.template}
-                            label={fieldTitle(field, section)}
-                            value={field.value}
-                            id={`input-${field.id}`}
-                            disabled={disabled}
-                            answers={conditions.answers}
-                            aside={titled ? undefined : statusNode}
-                            onValueChange={(value) => onValueChange?.(field, value)}
-                          />
+                          <OptionFieldProvider fieldKey={field.key}>
+                            <FieldResponseEditor
+                              required
+                              rewrite={field.teacher_edits}
+                              options={field.teacher_options}
+                              rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
+                              template={field.template}
+                              label={fieldTitle(field, section)}
+                              value={field.value}
+                              id={`input-${field.id}`}
+                              disabled={disabled}
+                              answers={conditions.answers}
+                              aside={titled ? undefined : statusNode}
+                              onValueChange={(value) => onValueChange?.(field, value)}
+                            />
+                          </OptionFieldProvider>
                         </Field>
                       ) : (
                         <div className="flex cursor-not-allowed flex-col gap-2" data-locked-field={field.id} aria-disabled="true">
@@ -232,6 +240,6 @@ export function SyllabusTeacherForm({
           ) : finalAction}
         </nav>
       ) : null}
-    </>
+    </LinkedListsProvider>
   )
 }

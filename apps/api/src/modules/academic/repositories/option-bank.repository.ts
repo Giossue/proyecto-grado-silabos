@@ -1,0 +1,38 @@
+import { Inject, Injectable } from "@nestjs/common"
+import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
+import { PrismaService } from "../../../prisma/prisma.service"
+import type { OptionBankInput, OptionBankStore } from "../../../server/academic/optionBank"
+import { deleteOptionBankRow, insertOptionBankEntry, optionBankCareer, optionBankFor, updateOptionBankRow } from "../../../server/academic/optionBankStore"
+import { AcademicStructurePrismaRepository } from "./academic-structure.repository"
+
+@Injectable()
+export class OptionBankPrismaRepository implements OptionBankStore {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(AcademicStructurePrismaRepository) private readonly structure: AcademicStructurePrismaRepository,
+  ) {}
+
+  async careerActive(careerId: string): Promise<boolean> {
+    return (await this.structure.activeCareer(careerId)) !== null
+  }
+
+  forCareer(careerId: string): Promise<OptionBankEntry[]> {
+    return optionBankFor(this.prisma, careerId)
+  }
+
+  optionCareer(optionId: string): Promise<string | null> {
+    return optionBankCareer(this.prisma, optionId)
+  }
+
+  insert(optionId: string, careerId: string, input: OptionBankInput): Promise<OptionBankEntry> {
+    return insertOptionBankEntry(this.prisma, optionId, careerId, input)
+  }
+
+  update(optionId: string, input: OptionBankInput): Promise<OptionBankEntry | null> {
+    return updateOptionBankRow(this.prisma, optionId, input)
+  }
+
+  async remove(optionId: string): Promise<void> {
+    await deleteOptionBankRow(this.prisma, optionId)
+  }
+}

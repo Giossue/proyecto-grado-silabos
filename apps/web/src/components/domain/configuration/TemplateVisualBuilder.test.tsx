@@ -42,7 +42,7 @@ const openTab = async (name: string): Promise<void> => {
   fireEvent.mouseDown(tab!)
   await settle()
 }
-const responsibleMenu = async (label: string, choice: "Coordinación" | "Nadie (texto fijo)"): Promise<void> => {
+const responsibleMenu = async (label: string, choice: "Docente" | "Nadie (texto fijo)"): Promise<void> => {
   expect(body().querySelector(`[aria-label="Quién llena el campo ${label}"]`)).not.toBeNull()
   await chooseFiller(choice)
 }
@@ -203,7 +203,7 @@ describe("TemplateVisualBuilder", () => {
   it("cambia si el campo se puede editar desde la cinta y lo guarda con el botón", async () => {
     await mountBuilder({ template, presets })
     await selectField("f1")
-    expect(body().querySelector('[aria-label="Quién llena el campo Primero"]')!.textContent).toContain("Coordinación")
+    expect(body().querySelector('[aria-label="Quién llena el campo Primero"]')!.textContent).toContain("Docente")
     await responsibleMenu("Primero", "Nadie (texto fijo)")
     await save()
     expect(saved().sections[0]!.fields[0]!.quien_llena).toBe("institucional")

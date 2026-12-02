@@ -993,6 +993,43 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/coordination/option-bank",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/coordination/option-bank",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "PUT"
+    ],
+    "uri": "api/v1/coordination/option-bank/{option}",
+    "wheres": {
+      "option": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/coordination/option-bank/{option}",
+    "wheres": {
+      "option": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/support-documents/{document}/view",
     "wheres": {
       "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
@@ -1170,6 +1207,57 @@
     "uri": "api/v1/admin/careers/{career}/ficha-bulk",
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/careers/{career}/option-bank",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/careers/{career}/option-bank",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "PUT"
+    ],
+    "uri": "api/v1/admin/careers/{career}/option-bank/{option}",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
+      "option": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/admin/careers/{career}/option-bank/{option}",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
+      "option": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
       "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"

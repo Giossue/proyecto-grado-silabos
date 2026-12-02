@@ -28,8 +28,8 @@ const SHARED: [string, string][] = [
   ["solo_si", "keep_if"],
 ]
 const LEAF_KEYS: Record<string, string[]> = {
-  [TEXT]: ["tipo", "max", "min", "ayuda"],
-  [LONG_TEXT]: ["tipo", "max", "min", "ayuda"],
+  [TEXT]: ["tipo", "max", "min", "ayuda", "copiar_de"],
+  [LONG_TEXT]: ["tipo", "max", "min", "ayuda", "copiar_de"],
   [NUMBER]: ["tipo", "max", "decimales", "numerar", "ayuda"],
   [HOURS]: ["tipo", "max", "decimales", "numerar", "ayuda"],
   [YES_NO]: ["tipo", "mostrar_como"],
@@ -55,6 +55,7 @@ const NAMES: Record<string, string> = {
   multipleOf: "decimales",
   numbered: "numerar",
   help: "ayuda",
+  copyFrom: "copiar_de",
   display: "mostrar_como",
   multiline: "tipo",
   type: "tipo",
@@ -67,7 +68,7 @@ const NAMES: Record<string, string> = {
 }
 
 const NEW_TYPES_HINT = "use «texto», «texto largo», «número», «horas», «sí/no», «opciones», «grupo» o «lista»."
-const NOTATION_KEYS = ["mensaje_error", "visible_si", "minimo", "maximo", "max_caracteres", "min_caracteres", "elemento"]
+const NOTATION_KEYS = ["mensaje_error", "visible_si", "minimo", "maximo", "max_caracteres", "min_caracteres", "elemento", "misma_cantidad_que"]
 const NOTATION_TYPES = ["lista", "grupo", "opciones"]
 const NOTATION_SHARED: [string, string][] = [
   ["titulo", "title"],
@@ -148,6 +149,7 @@ function shortSchema(schema: PhpRecord): unknown {
       ...(schema.maxLength !== TEXT_MAX ? { max: schema.maxLength } : {}),
       ...(has(schema, "minLength") ? { min: schema.minLength } : {}),
       ...helpOf(schema),
+      ...(has(schema, "copyFrom") ? { copiar_de: schema.copyFrom } : {}),
     })
   }
   if (schema.type === "number") {
@@ -221,6 +223,7 @@ function notationSchema(schema: PhpRecord): PhpRecord {
         ...(schema.maxLength !== TEXT_MAX ? { max_caracteres: schema.maxLength } : {}),
         ...(has(schema, "minLength") ? { min_caracteres: schema.minLength } : {}),
         ...helpOf(schema),
+        ...(has(schema, "copyFrom") ? { copiar_de: schema.copyFrom } : {}),
       }),
     }
   }
@@ -241,7 +244,12 @@ function notationSchema(schema: PhpRecord): PhpRecord {
   const plain = items.type === "object" && Object.keys(items).every((key) => key === "type" || key === "properties")
   return {
     tipo: "lista",
-    ...notationShared(schema, { minimo: schema.minItems, maximo: schema.maxItems, inicial: schema.initial }),
+    ...notationShared(schema, {
+      minimo: schema.minItems,
+      maximo: schema.maxItems,
+      inicial: schema.initial,
+      ...(has(schema, "sameCountAs") ? { misma_cantidad_que: schema.sameCountAs } : {}),
+    }),
     ...(plain ? { campos: notationFields(items.properties) } : { elemento: notationSchema(items) }),
   }
 }
@@ -333,6 +341,7 @@ function leafSchema(type: unknown, raw: PhpRecord, where: string, typeWhere: str
     ...(has(raw, "min") ? { minLength: raw.min } : {}),
     multiline: type === LONG_TEXT,
     ...(has(raw, "ayuda") ? { help: raw.ayuda } : {}),
+    ...(has(raw, "copiar_de") ? { copyFrom: raw.copiar_de } : {}),
   }
 }
 
@@ -361,7 +370,7 @@ function expandNotationSchema(raw: PhpRecord, internal: string, short: string, r
   routes.push([internal, short, "plain"])
   const shared = notationSharedFrom(raw, internal, short, routes)
   if (type === "lista") {
-    only("minimo", "maximo", "inicial", "campos", "elemento")
+    only("minimo", "maximo", "inicial", "campos", "elemento", "misma_cantidad_que")
     if (has(raw, "campos") === has(raw, "elemento")) definitionError(`${short}: una lista lleva «campos» o «elemento».`)
     const bounds = renamed(
       raw,
@@ -369,6 +378,7 @@ function expandNotationSchema(raw: PhpRecord, internal: string, short: string, r
         ["minimo", "minItems"],
         ["maximo", "maxItems"],
         ["inicial", "initial"],
+        ["misma_cantidad_que", "sameCountAs"],
       ],
       internal,
       short,
@@ -406,13 +416,14 @@ function expandNotationSchema(raw: PhpRecord, internal: string, short: string, r
     }
   }
   if (type !== TEXT && type !== LONG_TEXT) definitionError(`${short}.tipo: ${NEW_TYPES_HINT}`)
-  only("max_caracteres", "min_caracteres", "ayuda")
+  only("max_caracteres", "min_caracteres", "ayuda", "copiar_de")
   const limits = renamed(
     raw,
     [
       ["max_caracteres", "maxLength"],
       ["min_caracteres", "minLength"],
       ["ayuda", "help"],
+      ["copiar_de", "copyFrom"],
     ],
     internal,
     short,

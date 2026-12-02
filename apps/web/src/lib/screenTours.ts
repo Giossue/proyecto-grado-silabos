@@ -96,12 +96,10 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Docentes', 'Pulse uno para ver sus datos, reenviarle la invitación, desactivarlo o reactivarlo', 'top'),
   ],
   '/coordinacion/proyecto-carrera': [
-    step(TABS, 'Materias y documentos', 'Materias y archivos para sus docentes', 'bottom'),
-    step(MALLA, 'Malla', 'Elija qué malla ver', 'bottom'),
-    step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Si alguna ya tiene su texto, le pide confirmar', 'bottom'),
-    step('[data-tour="career-subjects"]', 'Materias por ciclo', 'Pulse una materia para llenarla', 'top'),
-    step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
-    step(TABLE, 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo', 'top'),
+    step(TABS, 'Opciones y documentos', 'Textos para pegar y archivos para sus docentes', 'bottom'),
+    step(ACTIONS, 'Agregar', 'En el banco, agregue opciones. En documentos, suba un archivo', 'left'),
+    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice qué opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
+    step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo', 'top'),
   ],
   '/coordinacion/historial': [
     step(FILTERS, 'Buscar', 'Busque por materia o código, o elija un período', 'bottom'),
@@ -144,7 +142,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Corríjalo y vuelva a enviar', 'bottom'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Pase de una parte del sílabo a otra. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
-    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
+    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Cada resultado de aprendizaje se copia solo a su unidad. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente', 'Pida ideas, copie la que le sirva y péguela en su campo. Revise las respuestas y no escriba datos personales', 'left'),
@@ -175,9 +173,8 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes', 'proyecto-ca
   screenTours[`/admin/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
-  step(MALLA, 'Malla', 'Elija qué malla ver', 'bottom'),
-  step('[data-tour="career-select"]', 'Varias a la vez', 'Seleccione materias y pulse «Llenar un campo». Si alguna ya tiene su texto, le pide confirmar', 'bottom'),
-  step('[data-tour="career-subjects"]', 'Materias por ciclo', 'Pulse una materia para llenarla', 'top'),
+  step(ACTIONS, 'Agregar opciones', 'Escriba las opciones, una en cada recuadro, y marque en qué campos las verá el docente', 'left'),
+  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice qué opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
 /** Pantallas que tienen todos los roles. */

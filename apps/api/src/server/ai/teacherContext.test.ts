@@ -157,6 +157,18 @@ describe("the fields the teacher assistant reads", () => {
     expect(readable.text).toContain("Capa de enlace")
     expect(readable.targets).toEqual([])
   })
+
+  it("include the specific objectives written as a list, one bullet per entry, without proposing text for it", async () => {
+    const world = teacherWorld(["objetivos_especificos"])
+    const content = structuredClone(fieldByKey(world.template, "objetivos_especificos").content) as { content: { attrs: PhpRecord }[] }
+    content.content[0].attrs.value = { objetivos: ["Analizar datos", "", "Diseñar redes"] }
+    teacherWrites(world, "objetivos_especificos", content)
+
+    const readable = readableOf(await snapshotOf(world), "objetivos_especificos")
+
+    expect(readable.text).toBe("• Analizar datos\n• Diseñar redes")
+    expect(readable.targets).toEqual([])
+  })
 })
 
 describe("where the teacher assistant may propose text", () => {

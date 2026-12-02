@@ -495,6 +495,40 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("el banco de opciones de la carrera ofrece «Opciones» en la celda marcada y lo pegado se guarda solo", async () => {
+    vi.useFakeTimers()
+    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
+    const week = () => ({ contenidos: "", acd_h: "", ape_h: "", aa_h: "", acd: "", ape: "", aa: "", evaluacion: "" })
+    const units = Array.from({ length: 4 }, () => ({ nombre: "U", resultado: "R", semanas: Array.from({ length: 4 }, week) }))
+    const detail = syllabus("borrador")
+    detail.sections[0]!.fields[0]!.value = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: {}, value: { units } } }] }
+    detail.option_bank = [
+      { id: "o1", options: ["Introducción a los datos", "Repaso"], targets: ["contenido/units.semanas.contenidos"] },
+      { id: "o2", options: ["Para otro campo"], targets: ["otro_campo"] },
+    ]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    const page = mountPage()
+    await settle()
+    const opciones = () => buttonNamed(page, "Opciones")
+
+    fireEvent.focus(page.container.querySelector("#input-field-1-0-units-0-nombre")!)
+    expect(opciones()).toBeUndefined()
+    fireEvent.blur(page.container.querySelector("#input-field-1-0-units-0-nombre")!)
+    fireEvent.focus(page.container.querySelector("#input-field-1-0-units-0-semanas-0-contenidos")!)
+    expect(opciones()).toBeDefined()
+    await click(opciones()!)
+    const options = [...document.body.querySelectorAll<HTMLButtonElement>("[data-slot=popover-content] button")]
+    expect(options.map((option) => option.textContent)).toEqual(["Introducción a los datos", "Repaso"])
+    await click(options[0]!)
+    await advance(700)
+    await settle()
+
+    const last = vi.mocked(saveTeacherField).mock.calls.at(-1)!
+    expect(((last[3] as DocumentNode).content![0]!.attrs!.value as { units: Array<{ semanas: Array<Record<string, string>> }> }).units[0]!.semanas[0]!.contenidos).toBe("Introducción a los datos")
+    page.unmount()
+  })
+
   it("si las horas de las unidades no suman, no lo dice junto al botón: al pulsarlo lleva al error sin enviar", async () => {
     const week = (acd: string) => ({ contenidos: "", acd_h: acd, ape_h: "", aa_h: "", acd: "", ape: "", aa: "", evaluacion: "" })
     const units = (acd: string) => Array.from({ length: 4 }, (_, index) => ({ nombre: "U", resultado: "R", semanas: Array.from({ length: 4 }, (__, number) => week(index === 0 && number === 0 ? acd : "")) }))
@@ -1475,6 +1509,204 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS)) })
     await flush()
     expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
+    page.unmount()
+  })
+})
+
+describe("objetivos y resultados en lista", () => {
+  const text = (title: string, extra: Record<string, unknown> = {}) => ({ type: "string", title, maxLength: 500, multiline: true, ...extra })
+  const listBlock = (key: string, title: string, help: string, extra: Record<string, unknown> = {}) => ({
+    label: title,
+    props: {},
+    rules: [],
+    layout: [],
+    value: { [key]: { type: "array", title, minItems: 1, maxItems: 8, initial: 1, items: text(title, { help }), ...extra } },
+  })
+  const linkedDefinition = {
+    ...(definition as unknown as TemplateDefinitionPayload),
+    blocks: {
+      ...(definition as unknown as TemplateDefinitionPayload).blocks,
+      objetivos_especificos: listBlock("objetivos", "objetivo", "Escriba un objetivo específico"),
+      resultados_aprendizaje: listBlock("resultados", "resultado", "Escriba un resultado de aprendizaje", { sameCountAs: "objetivos_especificos/objetivos" }),
+      unidades_vinculadas: {
+        label: "Unidades",
+        props: {},
+        rules: [],
+        layout: [],
+        value: {
+          unidades: {
+            type: "array",
+            title: "unidad",
+            minItems: 1,
+            maxItems: 8,
+            initial: 1,
+            items: { type: "object", properties: { nombre: text("Nombre"), resultado: text("Resultados de aprendizaje", { copyFrom: "resultados_aprendizaje/resultados" }) } },
+          },
+        },
+      },
+    },
+  } as unknown as TemplateDefinitionPayload
+  const blockDoc = (kind: string, value: Record<string, unknown>): DocumentNode => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind, props: {}, value } }] })
+  const linkedSyllabus = (objetivos: string[], resultados: string[], cells: string[]): SyllabusDetail => {
+    const detail = syllabus("borrador")
+    detail.sections[0]!.fields = [
+      field("f-obj", "docente", { key: "objetivos_especificos", label: "Objetivos específicos", value: blockDoc("objetivos_especificos", { objetivos }) }),
+      field("f-res", "docente", { key: "resultados_aprendizaje", label: "Resultados de aprendizaje", value: blockDoc("resultados_aprendizaje", { resultados }) }),
+      field("f-uni", "docente", { key: "unidades", label: "Unidades", value: blockDoc("unidades_vinculadas", { unidades: cells.map((resultado, index) => ({ nombre: `U${index + 1}`, resultado })) }) }),
+    ]
+    return detail
+  }
+  const savedFields = (): string[] => vi.mocked(saveTeacherField).mock.calls.map((call) => call[1])
+  const lastSaved = (fieldId: string): DocumentNode => vi.mocked(saveTeacherField).mock.calls.filter((call) => call[1] === fieldId).at(-1)![3] as DocumentNode
+  const unitCells = (document: DocumentNode): string[] => (document.content![0]!.attrs!.value as { unidades: Array<{ resultado: string }> }).unidades.map((row) => row.resultado)
+  const type = (page: Page, selector: string, value: string): void => {
+    fireEvent.change(page.container.querySelector(selector)!, { target: { value } })
+  }
+
+  beforeEach(() => {
+    vi.useRealTimers()
+    vi.mocked(getTeacherSyllabus).mockReset()
+    vi.mocked(saveTeacherField).mockReset()
+    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    editors.props.clear()
+    navigation.reset("/docente/mis-silabos/syllabus-1")
+    setTemplateRuntime(linkedDefinition, {})
+  })
+
+  it("el resultado N se copia a la unidad N si estaba vacía o igual al anterior, sin tocar lo que el docente cambió, y se guarda", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["Viejo 1", "Viejo 2", "Viejo 3"], ["", "Viejo 2", "Propio"]) })
+    const page = mountPage()
+    await settle()
+
+    type(page, "#input-f-res-0-resultados-0", "Nuevo 1")
+    type(page, "#input-f-res-0-resultados-1", "Nuevo 2")
+    type(page, "#input-f-res-0-resultados-2", "Nuevo 3")
+    await advance(700)
+    await settle()
+
+    expect(unitCells(lastSaved("f-uni"))).toEqual(["Nuevo 1", "Nuevo 2", "Propio"])
+    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-uni-0-unidades-0-resultado")!.value).toBe("Nuevo 1")
+    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-uni-0-unidades-2-resultado")!.value).toBe("Propio")
+    page.unmount()
+  })
+
+  const savedResults = (): string[] => (lastSaved("f-res").content![0]!.attrs!.value as { resultados: string[] }).resultados
+
+  it("agregar un objetivo agrega un resultado vacío en la misma posición y lo guarda, sin agregar unidades", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2"], ["R1", "R2"]) })
+    const page = mountPage()
+    await settle()
+
+    await click(buttonNamed(page, "Agregar objetivo")!)
+    await advance(700)
+    await settle()
+
+    expect(savedResults()).toEqual(["R1", "R2", ""])
+    expect(page.container.querySelector("#input-f-res-0-resultados-2")).not.toBeNull()
+    expect(savedFields()).not.toContain("f-uni")
+    expect(page.container.querySelector("#input-f-uni-0-unidades-2-resultado")).toBeNull()
+    page.unmount()
+  })
+
+  it("quitar el objetivo N quita el resultado N y las unidades siguen a los resultados", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["R1", "R2", "R3"], ["R1", "R2", "Propio"]) })
+    const page = mountPage()
+    await settle()
+
+    await click(buttonNamed(page, "Quitar objetivo 2")!)
+    await advance(700)
+    await settle()
+
+    expect(savedResults()).toEqual(["R1", "R3"])
+    expect(unitCells(lastSaved("f-uni"))).toEqual(["R1", "R3", "Propio"])
+    page.unmount()
+  })
+
+  it("la lista de resultados no tiene «Agregar resultado» ni papeleras; la de objetivos sí", async () => {
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2"], ["R1", "R2"]) })
+    const page = mountPage()
+    await flush()
+
+    expect(buttonNamed(page, "Agregar resultado")).toBeUndefined()
+    expect(buttonNamed(page, "Quitar resultado 1")).toBeUndefined()
+    expect(buttonNamed(page, "Quitar resultado 2")).toBeUndefined()
+    expect(buttonNamed(page, "Agregar objetivo")).toBeDefined()
+    expect(buttonNamed(page, "Quitar objetivo 2")).toBeDefined()
+    page.unmount()
+  })
+
+  it("al abrir con menos resultados que objetivos los completa con entradas vacías y lo guarda", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["R1"], ["R1"]) })
+    const page = mountPage()
+    await settle()
+
+    expect(page.container.querySelector("#input-f-res-0-resultados-2")).not.toBeNull()
+    await advance(700)
+    await settle()
+
+    expect(savedResults()).toEqual(["R1", "", ""])
+    expect(page.container.textContent).not.toContain("deben ser la misma cantidad")
+    page.unmount()
+  })
+
+  it("un campo del que nada se copia guarda solo ese campo", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1"], ["R1"], ["R1"]) })
+    const page = mountPage()
+    await settle()
+
+    type(page, "#input-f-obj-0-objetivos-0", "O1 cambiado")
+    type(page, "#input-f-uni-0-unidades-0-resultado", "Mi resultado")
+    await advance(700)
+    await settle()
+
+    expect(savedFields().sort()).toEqual(["f-obj", "f-uni"])
+    expect(unitCells(lastSaved("f-uni"))).toEqual(["Mi resultado"])
+  })
+
+  it("cada objetivo ofrece «Opciones» del banco de la carrera y lo elegido se guarda", async () => {
+    vi.useFakeTimers()
+    const detail = linkedSyllabus(["", ""], ["", ""], ["", ""])
+    detail.option_bank = [{ id: "o1", options: ["Analizar datos"], targets: ["objetivos_especificos/objetivos"] }]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await settle()
+
+    fireEvent.focus(page.container.querySelector("#input-f-res-0-resultados-0")!)
+    expect(buttonNamed(page, "Opciones")).toBeUndefined()
+    fireEvent.blur(page.container.querySelector("#input-f-res-0-resultados-0")!)
+    fireEvent.focus(page.container.querySelector("#input-f-obj-0-objetivos-1")!)
+    await click(buttonNamed(page, "Opciones")!)
+    await click([...document.body.querySelectorAll<HTMLButtonElement>("[data-slot=popover-content] button")].find((button) => button.textContent === "Analizar datos")!)
+    await advance(700)
+    await settle()
+
+    expect((lastSaved("f-obj").content![0]!.attrs!.value as { objetivos: string[] }).objetivos).toEqual(["", "Analizar datos"])
+    page.unmount()
+  })
+
+  it("las entradas se ven numeradas, con la ayuda dentro, y los resultados que sobran (dato anterior) tienen papelera y aviso", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2", "R3"], ["R1", "R2"]) })
+    const page = mountPage()
+    await settle()
+
+    expect(page.container.textContent).toContain("Objetivo 2")
+    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-obj-0-objetivos-0")!.placeholder).toBe("Escriba un objetivo específico")
+    expect(page.container.textContent).toContain("Hay 3 resultados y 2 objetivos; quite los que sobran.")
+    expect(buttonNamed(page, "Quitar resultado 2")).toBeUndefined()
+
+    await click(buttonNamed(page, "Quitar resultado 3")!)
+    await advance(700)
+    await settle()
+
+    expect(savedResults()).toEqual(["R1", "R2"])
+    expect(buttonNamed(page, "Quitar resultado 3")).toBeUndefined()
+    expect(page.container.textContent).not.toContain("quite los que sobran")
     page.unmount()
   })
 })

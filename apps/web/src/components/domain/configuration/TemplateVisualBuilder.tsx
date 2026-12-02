@@ -394,7 +394,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
     layout: layoutDraft,
     ...(styleDraft ? { document: styleDraft } : {}),
     sections: draftSections(),
-    teacher_fields: draft.flatMap((section) => section.fields).filter((field) => field.teacher_only && field.quien_llena !== "institucional").map((field) => field.key),
+    teacher_fields: draft.flatMap((section) => section.fields).filter((field) => field.quien_llena !== "institucional").map((field) => field.key),
     ...tableChanges(false, "block_changes"),
     ...tableChanges(true, "block_code"),
     ...(variablesDraft ? { variables: variablesDraft } : {}),
@@ -793,7 +793,7 @@ export function TemplateVisualBuilder({ template, processLock = null, logos, var
   }
   const setSelectedFiller = (filler: FieldFiller): void => {
     if (filler === "institucional") patchSelectedField({ quien_llena: filler, teacher_only: undefined })
-    else patchSelectedField({ quien_llena: "carrera", teacher_only: filler === "docente" ? true : undefined })
+    else patchSelectedField({ quien_llena: "carrera", teacher_only: true })
   }
   const setSelectedName = (label: string): void => patchSelectedField({ label })
   const setSelectedLabelInDocument = (shown: boolean): void => {

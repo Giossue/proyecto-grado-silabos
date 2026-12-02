@@ -23,6 +23,8 @@ import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
 import { RESPONSE_NODE, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { cn } from "@/lib/utils"
+import { useOptionsFor } from "@/components/domain/syllabus/OptionBankContext"
+import { OptionsButton, useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { emptyDocument } from "@/types/configuration"
 import "./FreeTextEditor.css"
 
@@ -161,6 +163,13 @@ const editorExtensions = ({ bare, align, spaces, lockTables, blocks, labels }: E
 const slashMatches = (variables: TemplateVariable[], query: string): TemplateVariable[] =>
   variables.filter((item) => item.label.toLowerCase().includes(query.toLowerCase())).slice(0, 8)
 
+const pasteText = (editor: Editor, text: string, focus: boolean): void => {
+  const before = editor.state.selection.$from.nodeBefore?.text?.slice(-1) ?? ""
+  const spaced = before !== "" && !/\s/u.test(before)
+  const chain = focus ? editor.chain().focus() : editor.chain()
+  chain.insertContent({ type: "text", text: spaced ? ` ${text}` : text }).run()
+}
+
 const PRESSED_TOOL = "group-focus-within/editor:aria-pressed:bg-primary group-focus-within/editor:aria-pressed:text-primary-foreground"
 
 function Separator() {
@@ -196,6 +205,8 @@ export function FreeTextEditor({
   ref,
 }: FreeTextEditorProps) {
   const [slash, setSlash] = useState<Slash>(CLOSED)
+  const optionsFor = useOptionsFor()
+  const { focused, focusProps } = useFocusWithin()
   const pasted = useRef<{ from: number; to: number; text: string } | null>(null)
 
   const closeSlash = (): void => setSlash((current) => (current.open ? { ...current, open: false } : current))
@@ -334,11 +345,14 @@ export function FreeTextEditor({
       pasted.current = { from: previous.from, to: previous.from + text.length, text }
       return
     }
-    const before = editor.state.selection.$from.nodeBefore?.text?.slice(-1) ?? ""
-    const spaced = before !== "" && !/\s/u.test(before)
-    editor.chain().focus().insertContent(spaced ? { type: "text", text: ` ${text}` } : node).run()
+    pasteText(editor, text, true)
     const end = editor.state.selection.from
     pasted.current = { from: end - text.length, to: end, text }
+  }
+  const bankOptions = optionsFor()
+  const offered = bankOptions.length > 0 && !readOnly
+  const pickBankOption = (text: string): void => {
+    if (editor && !readOnly) pasteText(editor, text, false)
   }
   const insertVariable = (key: string): void => {
     const variable = variables.find((item) => item.key === key)
@@ -347,7 +361,11 @@ export function FreeTextEditor({
   }
 
   return (
-    <div className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-border bg-background")} data-disabled={disabled || undefined}>
+    <div
+      className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-border bg-background", offered && "relative")}
+      data-disabled={disabled || undefined}
+      {...(offered ? focusProps : {})}
+    >
       {editor && toolbar ? (
         <div role="toolbar" aria-label={`Formato de ${label}`} className="flex flex-wrap items-center gap-1 border-b p-1.5">
           <ToolButton label="Negrita" pressed={editor.isActive("bold")} disabled={readOnly} onClick={() => editor.chain().focus().toggleBold().run()}>
@@ -482,6 +500,7 @@ export function FreeTextEditor({
           </Button>
         </div>
       ) : null}
+      {offered ? <OptionsButton options={bankOptions} focused={focused} onPick={pickBankOption} onReturn={() => editor?.commands.focus()} /> : null}
       {slash.open && slashItems.length ? (
         <div
           role="listbox"

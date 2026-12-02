@@ -20,12 +20,12 @@ export type DocumentField = {
     label_in_document?: false;
 };
 export type FieldFiller = FieldResponsible | 'docente';
+/** Coordinación ya no llena campos: arma el banco de opciones de la carrera. Un campo que no es texto fijo lo llena el docente. */
 export const FIELD_FILLERS: Array<{ value: FieldFiller; label: string }> = [
     { value: 'institucional', label: 'Nadie (texto fijo)' },
-    { value: 'carrera', label: 'Coordinación' },
-    { value: 'docente', label: 'Solo el docente' },
+    { value: 'docente', label: 'Docente' },
 ];
 export const fieldFiller = (field: { quien_llena: StoredResponsible; teacher_only?: boolean }): FieldFiller =>
-    field.quien_llena === 'institucional' ? 'institucional' : field.teacher_only ? 'docente' : 'carrera';
+    field.quien_llena === 'institucional' ? 'institucional' : 'docente';
 export const fillerLabel = (filler: FieldFiller): string => FIELD_FILLERS.find((item) => item.value === filler)!.label;
 export const emptyDocument = (): DocumentNode => ({ type: 'doc', content: [{ type: 'paragraph' }] });

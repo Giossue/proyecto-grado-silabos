@@ -6,7 +6,7 @@ import { isChoice, isText, optionTitle, type BlockDefinition, type Condition, ty
 
 export type SlotMeta = { path: Path; schema: ValueSchema | null; option?: string; mark?: string; text: string; scope: Scope };
 export type RowMeta = { listPath: Path; index: number; schema: ListSchema; placeholder?: boolean };
-export type ResolvedNode = DocumentNode & { slot?: SlotMeta; row?: RowMeta; content?: ResolvedNode[] };
+export type ResolvedNode = DocumentNode & { slot?: SlotMeta; row?: RowMeta; filled?: boolean; content?: ResolvedNode[] };
 
 type Repeat = { value?: string; as?: string; at_least?: number; note?: string };
 export type ResolveOptions = { template?: boolean };
@@ -63,7 +63,7 @@ const node = (source: DocumentNode, scope: Scope, schema: ValueSchema | null, id
                 slot: { path: scope.absolute(attrs.value), schema: schemaAt(schema, attrs.value), option: typeof attrs.option === 'string' ? attrs.option : undefined, mark: typeof attrs.mark === 'string' ? attrs.mark : undefined, text, scope },
             }];
         }
-        return text === '' ? [] : [{ type: 'text', text, ...(source.marks ? { marks: source.marks } : {}) }];
+        return text === '' ? [] : [{ type: 'text', text, ...(source.marks ? { marks: source.marks } : {}), ...(typeof attrs.item === 'string' ? { filled: true } : {}) }];
     }
     const attrs = (source.attrs ?? {}) as Attrs;
     const band = typeof attrs.band === 'string' ? attrs.band : null;
@@ -126,6 +126,7 @@ const plain = (resolved: ResolvedNode): DocumentNode[] => {
     const copy: ResolvedNode = { ...resolved };
     delete copy.slot;
     delete copy.row;
+    delete copy.filled;
     return [{ ...copy, ...(resolved.content ? { content: resolved.content.flatMap(plain) } : {}) } as DocumentNode];
 };
 
@@ -136,6 +137,7 @@ export const filledText = (resolved: ResolvedNode[]): string => {
     const visit = (item: ResolvedNode): void => {
         const numbered = item.slot?.schema?.type === 'number' && item.slot.schema.numbered === true;
         if (item.type === 'slot' && item.slot && !numbered && item.slot.text.trim() !== '') parts.push(item.slot.text.trim());
+        if (item.filled === true && typeof item.text === 'string' && item.text.trim() !== '') parts.push(item.text.trim());
         item.content?.forEach(visit);
     };
     resolved.forEach(visit);

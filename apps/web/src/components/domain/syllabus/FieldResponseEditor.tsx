@@ -5,6 +5,8 @@ import { Plus, Trash2 } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BlockForm } from "@/components/domain/syllabus/BlockForm"
+import { useOptionsFor } from "@/components/domain/syllabus/OptionBankContext"
+import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { SegmentedFieldEditor } from "@/components/domain/syllabus/SegmentedFieldEditor"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
@@ -94,6 +96,7 @@ export function FieldResponseEditor({
   aside = null,
   onValueChange,
 }: FieldResponseEditorProps) {
+  const optionsFor = useOptionsFor()
   const shown = career ? (value ?? template) : rewrite ? value : null
   const blocksOnly = shown !== null && onlyBlocks(shown)
   if ((career || rewrite) && !blocksOnly) {
@@ -181,17 +184,27 @@ export function FieldResponseEditor({
           : { ...source, content: next.split("\n").map((part) => ({ ...(source.content?.[0] ?? { type: "paragraph" }), content: part ? [{ type: "text", text: part }] : [] })) },
       )
     }
+    const options = disabled ? [] : optionsFor()
+    const textarea = (
+      <Textarea
+        id={slotId}
+        value={text}
+        disabled={disabled}
+        className={visibleLabel ? "min-h-9" : "min-h-9 border-transparent bg-transparent shadow-none"}
+        aria-label={visibleLabel ? undefined : name}
+        onChange={(event) => write(event.target.value)}
+      />
+    )
     return (
       <Field key={slotId}>
         {visibleLabel ? <FieldLabel htmlFor={slotId}>{name}</FieldLabel> : null}
-        <Textarea
-          id={slotId}
-          value={text}
-          disabled={disabled}
-          className={visibleLabel ? "min-h-9" : "min-h-9 border-transparent bg-transparent shadow-none"}
-          aria-label={visibleLabel ? undefined : name}
-          onChange={(event) => write(event.target.value)}
-        />
+        {options.length > 0 ? (
+          <TextOptionsField options={options} onValueChange={write}>
+            {textarea}
+          </TextOptionsField>
+        ) : (
+          textarea
+        )}
       </Field>
     )
   }

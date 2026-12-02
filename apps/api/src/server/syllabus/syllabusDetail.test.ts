@@ -35,6 +35,7 @@ let signatures: SignatureRecord[]
 let sources: CopySource[]
 let values: Map<string, unknown>
 let archived: ArchivedField[] | null
+let optionBank: Map<string, Array<{ id: string; options: string[]; targets: string[] }>>
 let today: string
 
 const identificationSource = () => ({
@@ -61,6 +62,7 @@ const store = (): SyllabusDetailStore => ({
   copySources: async () => sources,
   identification: async () => identificationSource(),
   fieldContents: async () => new Map(),
+  optionBank: async (careerId) => optionBank.get(careerId) ?? [],
 })
 
 const deps = () => ({
@@ -141,6 +143,7 @@ beforeEach(() => {
   sources = [{ id: SOURCE, parallel: "B", state: "borrador" }]
   values = new Map()
   archived = null
+  optionBank = new Map()
   today = "2026-11-23"
 })
 
@@ -169,7 +172,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(Object.keys(payload)).toEqual([
       "id", "subject", "code", "convocation", "period", "malla_name", "state", "iniciado_en", "version_bloqueo", "guardado_en", "fecha_entrega", "fecha_entrega_seccion", "editable", "edit_block_reason",
       "edit_blocked_by_convocation", "parallels", "copy_sources", "teachers", "approved_revision_id", "presentation", "template_variables", "definition",
-      "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction",
+      "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction", "option_bank",
     ])
     expect(payload).toMatchObject({
       id: SYLLABUS,
@@ -194,6 +197,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       signatures: [],
       teacher_signature_required: true,
       unchanged_since_correction: false,
+      option_bank: [],
     })
     const presentation = payload.presentation as PhpRecord
     expect(Object.keys(presentation)).toEqual(["document", "appearance", "title", "logos"])
@@ -208,6 +212,20 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       syllabusSectionPayload(section, (field) => values.get(field.id) ?? field.content, { identification }, definition, setups),
     )
     expect(payload.sections).toEqual(JSON.parse(JSON.stringify(phpShape(expected))))
+  })
+
+  it("brings the option bank of the syllabus' career, not of another one", async () => {
+    const own = [
+      { id: "0a000000-0000-4000-8000-000000000001", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "unidades/unidades.semanas.contenidos"] },
+      { id: "0a000000-0000-4000-8000-000000000002", options: ["Clase invertida"], targets: ["metodologia"] },
+    ]
+    optionBank = new Map([
+      [CAREER, own],
+      ["c0000000-0000-4000-8000-000000000009", [{ id: "0a000000-0000-4000-8000-000000000009", options: ["Otra"], targets: ["metodologia"] }]],
+    ])
+    const { status, json } = await show()
+    expect(status).toBe(200)
+    expect(json!.syllabus.option_bank).toEqual(own)
   })
 
   it("forbids a teacher of another career", async () => {

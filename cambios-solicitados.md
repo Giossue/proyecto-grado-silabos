@@ -55,3 +55,4 @@ Modificaciones pedidas al sistema de sílabos, con su estado.
 - [x] **51. Horas completas en verde.** En «Horas de la asignatura» del punto 6, cada tipo de hora que llega a «completo» se ve en verde.
 - [x] **52. Descargar documentos de apoyo.** Docentes y Coordinación pueden descargar el archivo original de cada documento de apoyo con «Descargar»; si no tiene vista, al pulsar su nombre se descarga.
 - [x] **53. Campus para elegir.** «Campus universitario» ya no se escribe: el docente elige de una lista fija que define la plantilla (Matriz, Laguacoto, CENI, San Miguel y Chimbo).
+- [x] **54. Banco de opciones de la carrera.** «Proyecto de carrera» pasa a ser el banco de opciones: Coordinación escribe varias opciones a la vez y marca en qué campos o columnas aparecen. El docente, al escribir en esos lugares, pulsa «Opciones» y pega la que quiera donde está el cursor; la puede cambiar. Todos los campos que no son texto fijo los llena el docente.

@@ -139,7 +139,7 @@ describe("template JSON blocks in short form", () => {
     const payload = exported(definition)
     const blocks = blocksOf(payload)
 
-    expect(Object.keys(blocks)).toEqual(["identificacion", "unidades", "evaluacion", "bibliografia", "contribucion_perfil"])
+    expect(Object.keys(blocks)).toEqual(["identificacion", "objetivos_especificos", "resultados_aprendizaje", "unidades", "evaluacion", "bibliografia", "contribucion_perfil"])
     for (const block of Object.values(blocks)) {
       expect(block).toHaveProperty("titulo")
       expect(block).not.toHaveProperty("label")
@@ -159,7 +159,12 @@ describe("template JSON blocks in short form", () => {
     expect(list).toMatchObject({ tipo: "lista", titulo: "unidad", minimo: 1, maximo: 8, inicial: 4, mensaje_error: "La planificación admite de 1 a 8 unidades." })
     const columns = list.campos as PhpRecord
     expect(columns.nombre).toEqual({ tipo: "texto", titulo: "Nombre de la unidad", mensaje_error: "El nombre de la unidad supera los 1000 caracteres." })
-    expect(columns.resultado).toEqual({ tipo: "texto largo", titulo: "Resultados de aprendizaje", mensaje_error: "El resultado de aprendizaje supera los 1000 caracteres." })
+    expect(columns.resultado).toEqual({
+      tipo: "texto largo",
+      titulo: "Resultados de aprendizaje",
+      copiar_de: "resultados_aprendizaje/resultados",
+      mensaje_error: "El resultado de aprendizaje supera los 1000 caracteres.",
+    })
     const weeks = columns.semanas as PhpRecord
     expect(weeks).toMatchObject({ tipo: "lista", titulo: "semana", minimo: 0, maximo: 52, inicial: 4 })
     expect((weeks.campos as PhpRecord).acd_h).toEqual({ tipo: "horas", titulo: "ACD", mensaje_error: "Las horas por semana deben ser un número." })
@@ -312,7 +317,7 @@ describe("template JSON blocks in short form", () => {
       return JSON.stringify(withoutDesign, null, 2).split("\n").length
     }
 
-    expect(lines(blocksOf(exported(definition)))).toBeLessThan(lines(asJson(fullBlocks(definition))) * 0.61)
+    expect(lines(blocksOf(exported(definition)))).toBeLessThan(lines(asJson(fullBlocks(definition))) * 0.64)
   })
 })
 

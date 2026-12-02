@@ -1,58 +1,34 @@
 "use client"
 
-import { BookOpen, FileText, Plus } from "lucide-react"
-import Link from "next/link"
+import { FileText, ListChecks, Plus } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useId, useMemo, useState } from "react"
-import { type ScheduledSubjects } from "@/api/career-academics"
+import { useEffect, useState } from "react"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
-import { MallaToolbar, isOfMalla, openMallas, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
-import { BulkFieldDialog, type BulkSubject } from "@/components/domain/academic/BulkFieldDialog"
-import { SubjectSelectionBar } from "@/components/domain/academic/SubjectSelectionBar"
+import { OptionBankPanel, OptionBankSkeleton } from "@/components/domain/academic/OptionBankPanel"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
-import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { MallaSelectorSkeleton } from "@/components/domain/loading/MallaSelectorSkeleton"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
-import { StatusBadge } from "@/components/domain/StatusBadge"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
-import { sameCode } from "@/composables/useCodeLookup"
 import { paths } from "@/lib/routes"
-import { rowLinkClass } from "@/lib/rowActivation"
-import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { queryErrorMessage } from "@/lib/queryClient"
-import { coordinatorCareerQuery, mallasQuery, scheduledSubjectsQuery } from "@/queries/careerAcademics"
+import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/careerAcademics"
 
-// `malla_name` comes with each subject since careers can have several mallas (S8).
-type Subject = ScheduledSubjects["options"]["activeSubjects"][number] & { malla_name?: string | null }
-
-const statusOf = (subject: Subject): string =>
-  subject.profile_complete ? "Completa" : subject.profile_total ? `${subject.profile_filled ?? 0} de ${subject.profile_total} campos` : "Incompleta"
-const cycleLabel = (subject: Subject): string => (subject.ciclo ? String(subject.ciclo) : "Sin ciclo")
-const compareCycles = (left: string, right: string): number => left.localeCompare(right, "es", { numeric: true })
-const completeCount = (list: Subject[]): number => list.filter((subject) => subject.profile_complete).length
-const cycleTitle = (cycle: string): string => (cycle === "Sin ciclo" ? cycle : `Ciclo ${cycle}`)
-const cycleSelectionLabel = (cycle: string): string => (cycle === "Sin ciclo" ? "Seleccionar las materias sin ciclo" : `Seleccionar las materias del ciclo ${cycle}`)
-
-const PAGE_TITLE = "Proyecto de carrera por materia"
+const PAGE_TITLE = "Proyecto de carrera"
 const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
+const OPTIONS_TAB = "opciones"
+const DOCUMENTS_TAB = "documentos"
 
 function TabsSkeleton() {
   return (
     <div data-skeleton="table-tabs" className="flex h-(--control-height) w-fit items-center gap-0.5 rounded-lg bg-muted p-[3px]" aria-hidden="true">
-      {["w-16", "w-36"].map((width) => (
-        <div key={width} className="flex h-full items-center gap-2 px-3">
+      {["w-36", "w-36"].map((width, index) => (
+        <div key={index} className="flex h-full items-center gap-2 px-3">
           <Skeleton className="size-4" />
           <Skeleton className={cn("h-4", width)} />
         </div>
@@ -61,26 +37,14 @@ function TabsSkeleton() {
   )
 }
 
-const subjectsSkeleton = (
-  <div className="flex min-w-0 flex-col gap-4">
-    <MallaSelectorSkeleton />
-    <LoadingSkeleton variant="cycle-list" rows={2} selectable />
-  </div>
-)
+const bankSkeleton = <OptionBankSkeleton />
 
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={[]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="project" />
-      {error ? (
-        <LoadErrorState message={error} onRetry={onRetry} />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <TabsSkeleton />
-          {subjectsSkeleton}
-        </div>
-      )}
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : bankSkeleton}
     </PageFrame>
   )
 }
@@ -88,106 +52,53 @@ export function AdminCareerProjectPending({ careerCode, error, onRetry }: { care
 export default function CoordinationCareerProjectPage({ adminCareer = null }: { adminCareer?: AdminCareer | null }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const allSubjectsId = useId()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
-  const [tab, setTab] = useState(() => (careerId === null && searchParams.get("tab") === "documentos" ? "documentos" : "materias"))
+  const [tab, setTab] = useState(() => (careerId === null && searchParams.get("tab") === DOCUMENTS_TAB ? DOCUMENTS_TAB : OPTIONS_TAB))
   const [uploadOpen, setUploadOpen] = useState(false)
-  const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set())
-  const [filling, setFilling] = useState<BulkSubject[]>([])
-  const [fillOpen, setFillOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
   const query = useQuery({ ...scheduledSubjectsQuery(careerId), enabled: typeof scope.data === "string" })
   const data = query.data ?? null
-  const mallasState = useQuery({ ...mallasQuery(careerId), enabled: typeof scope.data === "string" })
-  const loading = scope.isFetching || query.isFetching || mallasState.isFetching
   const loadError = queryErrorMessage(scope, LOAD_ERROR) ?? queryErrorMessage(query, LOAD_ERROR)
-  const subjectsError = loadError ?? queryErrorMessage(mallasState, LOAD_ERROR)
-  const subjectsReady = data !== null && mallasState.data !== undefined
 
-  const addressMalla = searchParams.get("malla")
-  const [chosenMalla, setChosenMalla] = useState({ address: addressMalla, code: addressMalla })
-  if (chosenMalla.address !== addressMalla) setChosenMalla({ address: addressMalla, code: addressMalla })
-  const mallas = openMallas(mallasState.data ?? [])
-  const malla = shownMalla(mallas, mallas.find((item) => sameCode(item.code, chosenMalla.code ?? ""))?.id ?? null)
-
-  const subjects = useMemo(
-    (): Subject[] => (data?.options.activeSubjects ?? []).filter((subject) => malla !== null && isOfMalla(subject, malla) && subject.generates_syllabus !== false),
-    [data, malla],
-  )
-  const byCycle = new Map<string, Subject[]>()
-  for (const subject of subjects) byCycle.set(cycleLabel(subject), [...(byCycle.get(cycleLabel(subject)) ?? []), subject])
-  const groups = [...byCycle].sort(([left], [right]) => compareCycles(left, right)).map(([cycle, list]) => ({ cycle, list }))
   useEffect(() => {
     if (scope.data === null) router.replace(paths.dashboard)
   }, [scope.data, router])
 
-  const load = (): Promise<void> => Promise.all([scope.refetch(), query.refetch(), mallasState.refetch()]).then(() => undefined)
+  const load = (): Promise<void> => Promise.all([scope.refetch(), query.refetch()]).then(() => undefined)
 
-  const replaceAddress = (name: string, value: string | null): void => {
-    const query = new URLSearchParams(searchParams.toString())
-    if (value === null) query.delete(name)
-    else query.set(name, value)
-    const search = query.toString()
+  const changeTab = (value: string): void => {
+    setTab(value)
+    const address = new URLSearchParams(searchParams.toString())
+    if (value === DOCUMENTS_TAB) address.set("tab", value)
+    else address.delete("tab")
+    const search = address.toString()
     const base = adminCareer ? paths.admin.careerProject(adminCareer.code) : paths.coordination.careerProject
     router.replace(search ? `${base}?${search}` : base)
   }
 
-  const changeTab = (value: string): void => {
-    setTab(value)
-    replaceAddress("tab", value === "documentos" ? value : null)
-  }
-
-  const chooseMalla = (mallaId: string): void => {
-    const next = mallas.find((item) => item.id === mallaId)
-    if (!next) return
-    setChosenMalla({ address: addressMalla, code: next.code })
-    setMarked(new Set())
-    replaceAddress("malla", next.code.toLowerCase())
-  }
-
-  const saved = async (message = "Proyecto de carrera guardado"): Promise<void> => {
-    toast.success(message)
-    await load()
-  }
-
-  const documents = tab === "documentos"
+  const documents = tab === DOCUMENTS_TAB
   const profileLock = data?.career.profile_lock_reason ?? null
-  const selectable = !profileLock
-  const selected = subjects.filter((subject) => marked.has(subject.id))
-  const selectionOf = (list: Subject[]): boolean | "indeterminate" => {
-    const count = list.filter((subject) => marked.has(subject.id)).length
-    return count === 0 ? false : count === list.length ? true : "indeterminate"
-  }
-  const select = (list: Subject[], value: boolean): void => {
-    setMarked((previous) => {
-      const next = new Set(previous)
-      for (const subject of list) {
-        if (value) next.add(subject.id)
-        else next.delete(subject.id)
-      }
-      return next
-    })
-  }
-  const openFill = (): void => {
-    setFilling(selected.map((subject) => ({ id: subject.id, name: subject.nombre, code: subject.codigo_asignatura })))
-    setFillOpen(true)
-  }
-  const filled = (message: string): void => {
-    setMarked(new Set())
-    void saved(message)
-  }
-  const subjectHref = ({ malla_code: malla, codigo_asignatura: code }: Subject): string =>
-    adminCareer ? paths.admin.careerProjectSubject(adminCareer.code, malla, code) : paths.coordination.careerProjectSubject(malla, code)
+  const loading = !data && !loadError
   const title = documents ? "Documentos de apoyo" : careerId && data ? `Proyecto de ${data.career.name}` : PAGE_TITLE
+  const bank = loadError ? (
+    <LoadErrorState message={loadError} onRetry={() => void load()} />
+  ) : data ? (
+    <div data-tour="option-bank">
+      <OptionBankPanel careerId={careerId} lockReason={profileLock} addOpen={addOpen} onAddOpenChange={setAddOpen} />
+    </div>
+  ) : (
+    bankSkeleton
+  )
 
   return (
     <PageFrame
       title={title}
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
       size="wide"
-      loading={!data && !loadError}
-      actionsSkeleton={!data && !loadError && documents ? ["w-40"] : []}
+      loading={loading}
+      actionsSkeleton={loading ? ["w-36"] : []}
       banner={profileLock && !documents ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
         documents ? (
@@ -195,89 +106,41 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
             <Plus data-icon="inline-start" aria-hidden="true" />
             Subir documento
           </Button>
+        ) : data && !profileLock ? (
+          <Button type="button" onClick={() => setAddOpen(true)}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Agregar opciones
+          </Button>
         ) : null
       }
     >
       {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="project" /> : null}
-      <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-        {!data && !loadError ? (
-          <TabsSkeleton />
-        ) : careerId ? null : (
-          <TabsList className="justify-start" aria-label="Vistas del proyecto de carrera">
-            <TabsTrigger value="materias" className="flex-none gap-2 px-3">
-              <BookOpen aria-hidden="true" />
-              Materias
-            </TabsTrigger>
-            <TabsTrigger value="documentos" className="flex-none gap-2 px-3">
-              <FileText aria-hidden="true" />
-              Documentos de apoyo
-            </TabsTrigger>
-          </TabsList>
-        )}
-        {!documents && subjectsReady && !subjectsError && malla ? <MallaToolbar className="max-sm:max-w-none" mallas={mallas} selected={malla} onSelect={chooseMalla} /> : null}
-        <TabsContent value="materias" className="flex flex-col gap-4">
-          {subjectsError ? (
-            <LoadErrorState message={subjectsError} onRetry={() => void load()} />
-          ) : subjectsReady ? (
-            <div className="flex flex-col gap-4">
-              {selectable && subjects.length > 0 ? (
-                <div className="flex w-fit items-center gap-3">
-                  <Checkbox id={allSubjectsId} checked={selectionOf(subjects)} onCheckedChange={(value) => select(subjects, value === true)} />
-                  <Label htmlFor={allSubjectsId}>Seleccionar todas las materias</Label>
-                </div>
-              ) : null}
-              <div data-tour="career-subjects" className="flex flex-col gap-6">
-                {!groups.length ? (
-                  <EmptyState title={malla ? "La malla todavía no tiene materias" : "La carrera no tiene mallas vigentes"} />
-                ) : null}
-                {groups.map((group, position) => (
-                  <section key={`${malla?.id}-${group.cycle}`} className="flex flex-col gap-3">
-                    <div {...(selectable && position === 0 ? { "data-tour": "career-select" } : {})} className="flex w-fit items-center gap-3">
-                      {selectable ? <Checkbox aria-label={cycleSelectionLabel(group.cycle)} checked={selectionOf(group.list)} onCheckedChange={(value) => select(group.list, value === true)} /> : null}
-                      <div data-slot="cycle-label" className="flex items-center gap-2">
-                        <h2 className="font-semibold">{cycleTitle(group.cycle)}</h2>
-                        <Badge variant={completeCount(group.list) === group.list.length ? "success" : "warning"} aria-label={`${completeCount(group.list)} de ${group.list.length} asignaturas completas`}>
-                          {completeCount(group.list)}/{group.list.length}
-                        </Badge>
-                      </div>
-                    </div>
-                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={group.cycle === "Sin ciclo" ? "Materias sin ciclo" : `Materias del ciclo ${group.cycle}`}>
-                      {group.list.map((subject) => (
-                        <li key={subject.id}>
-                          <Card className={cn("relative h-full cursor-pointer transition-colors hover:bg-accent/40 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50", selectable && marked.has(subject.id) && "bg-accent/40 ring-2 ring-primary")}>
-                            {selectable ? (
-                              <Checkbox className="absolute top-4 right-4 z-10 bg-card" aria-label={`Seleccionar ${subject.nombre}`} checked={marked.has(subject.id)} onCheckedChange={(value) => select([subject], value === true)} />
-                            ) : null}
-                            <CardHeader className={cn(selectable && "pr-12")}>
-                              <CardTitle>
-                                <Link href={subjectHref(subject)} className={cn(rowLinkClass, "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-0")}>
-                                  {subject.nombre}
-                                </Link>
-                              </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-wrap items-center gap-2">
-                              <StatusBadge label={statusOf(subject)} tone={subject.profile_complete ? "success" : "warning"} />
-                            </CardContent>
-                          </Card>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-              {selectable && selected.length ? <SubjectSelectionBar count={selected.length} onFill={openFill} onClear={() => setMarked(new Set())} /> : null}
-            </div>
-          ) : loading ? (
-            subjectsSkeleton
-          ) : null}
-        </TabsContent>
-        {careerId ? null : (
-          <TabsContent value="documentos" className="flex flex-col gap-4">
+      {careerId ? (
+        bank
+      ) : (
+        <Tabs value={tab} onValueChange={changeTab} className="gap-4">
+          {loading ? (
+            <TabsSkeleton />
+          ) : (
+            <TabsList className="justify-start" aria-label="Vistas del proyecto de carrera">
+              <TabsTrigger value={OPTIONS_TAB} className="flex-none gap-2 px-3">
+                <ListChecks aria-hidden="true" />
+                Banco de opciones
+              </TabsTrigger>
+              <TabsTrigger value={DOCUMENTS_TAB} className="flex-none gap-2 px-3">
+                <FileText aria-hidden="true" />
+                Documentos de apoyo
+              </TabsTrigger>
+            </TabsList>
+          )}
+          <TabsContent value={OPTIONS_TAB} className="flex flex-col gap-4">
+            {bank}
+          </TabsContent>
+          <TabsContent value={DOCUMENTS_TAB} className="flex flex-col gap-4">
             <SupportDocumentsPanel manages uploadOpen={uploadOpen} onUploadOpenChange={setUploadOpen} />
           </TabsContent>
-        )}
-      </Tabs>
-      <BulkFieldDialog open={fillOpen} onOpenChange={setFillOpen} subjects={filling} onApplied={filled} />
+        </Tabs>
+      )}
     </PageFrame>
   )
 }

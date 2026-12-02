@@ -51,6 +51,11 @@ describe("screen help about «El docente puede editar» and the options", () => 
     for (const path of CAREER_PROJECT_SCREENS) expect(JSON.stringify(catalog[path])).not.toMatch(/Sin definir|Texto libre|tuerca|estén todos definidos|Todo debe estar completo|Complete todo/)
   })
 
+  it("tells the teacher that objectives and outcomes go one per entry, as many outcomes as objectives, copied to the units", () => {
+    const text = catalog["/docente/mis-silabos/:syllabus"].content
+    for (const part of ["uno por entrada", "tantos resultados como objetivos", "punto 6"]) expect(text, part).toContain(part)
+  })
+
   it("tells the teacher how to paste an option", () => {
     expect(catalog["/docente/mis-silabos/:syllabus"].content).toContain("«Insertar opción»")
   })

@@ -20,6 +20,7 @@ import { canonicalJson } from "../documents/canonicalJson"
 import { defineAnyBlock, shortBlock } from "./templateShortForm"
 import { DEFINITION_KEYS, defineTemplate, defineVariables, listLimitsOf, teacherFields, usedVariableProblems, withBlocks, withDraftPresets, withListLimits } from "./templateDefinition"
 import { legacyUnitsDocument } from "./legacyUnits"
+import { linkProblems } from "./blockLinks"
 import { errorsInSpanish, templateFromAnyLanguage, writtenInSpanish } from "./templateSpanish"
 import { withHiddenLabels } from "./templatePresentation"
 
@@ -321,6 +322,8 @@ export class DraftRequest {
     const shaped = this.withTitleAndLayout(this.withTeacherFields(base))
     const used = usedVariableProblems(this.current, shaped, sources.flatMap((section) => section.fields))
     if (used.length > 0) throw new TemplateValidationError({ definition: used })
+    const links = linkProblems(shaped.blocks, sources.flatMap((section) => section.fields))
+    if (links.length > 0) throw new TemplateValidationError({ definition: links })
     const definition = this.sent("presets") ? withDraftPresets(shaped, this.input.presets ?? [], sources) : shaped.presets === undefined ? shaped : withDraftPresets(shaped, list(shaped.presets), sources)
     return withHiddenLabels(withoutFieldLimits(withFieldConditions(definition, this.fieldConditions())), this.hiddenLabels())
   }
