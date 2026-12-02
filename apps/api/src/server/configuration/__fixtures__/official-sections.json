@@ -30,7 +30,39 @@
           "type": "doc",
           "content": [
             {
-              "type": "paragraph"
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "response",
+                  "attrs": {
+                    "kind": "una",
+                    "id": "campus",
+                    "options": [
+                      {
+                        "const": "matriz",
+                        "title": "Campus Matriz Dr. Gabriel Galarza López"
+                      },
+                      {
+                        "const": "laguacoto",
+                        "title": "Campus Laguacoto"
+                      },
+                      {
+                        "const": "ceni",
+                        "title": "Campus CENI (Centro de Eventos Nacionales e Internacionales)"
+                      },
+                      {
+                        "const": "san_miguel",
+                        "title": "Extensión San Miguel"
+                      },
+                      {
+                        "const": "chimbo",
+                        "title": "Sede Chimbo"
+                      }
+                    ],
+                    "display": "desplegable"
+                  }
+                }
+              ]
             }
           ]
         }
