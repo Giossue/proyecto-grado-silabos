@@ -6,6 +6,8 @@ import { isDocument, type TemplateDefinition } from "./templateRuntime"
 
 const LISTS = ["bulletList", "orderedList"]
 const LINES = ["paragraph", "heading"]
+// Text pasted from PDFs or Word often leaves lines holding only no-break or zero-width spaces.
+const BLANKS_AT_EDGES = /^[\s\u200b\u200c\u200d\u2060\ufeff]+|[\s\u200b\u200c\u200d\u2060\ufeff]+$/gu
 
 function textOf(node: unknown): string {
   const type = given(node, "type")
@@ -40,11 +42,12 @@ export function listFromText(template: unknown, stored: unknown, definition: Tem
   if (target === null) return null
   const [key, schema] = target
   const limit = Number(given(given(schema, "items"), "maxLength") ?? 1000)
-  const entries = entriesOf(list(given(stored, "content") ?? []))
-    .map((text) => phpTrim(text))
+  const written = entriesOf(list(given(stored, "content") ?? []))
+    .map((text) => phpTrim(text.replace(BLANKS_AT_EDGES, "")))
     .filter((text) => text !== "")
-    .slice(0, Number(schema.maxItems ?? 100))
-    .map((text) => Array.from(text).slice(0, limit).join(""))
+  const maximum = Math.max(1, Number(schema.maxItems ?? 100))
+  const kept = written.length > maximum ? [...written.slice(0, maximum - 1), written.slice(maximum - 1).join("\n")] : written
+  const entries = kept.map((text) => Array.from(text).slice(0, limit).join(""))
   if (entries.length === 0) return null
   return { ...record(template), content: [{ ...record(nodes[0]), attrs: { ...attrs, value: { [key]: entries } } }] }
 }
