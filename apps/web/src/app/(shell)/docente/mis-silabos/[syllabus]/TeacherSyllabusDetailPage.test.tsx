@@ -1204,14 +1204,13 @@ describe("TeacherSyllabusDetailPage", () => {
   it("al enviar con faltantes resume arriba lo que falta, marca su pestaña y cada aviso lleva a su campo", async () => {
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
     const detail = syllabus("borrador", "docente")
-    detail.sections[0]!.fields[0]!.value = null
     detail.sections.push({
       id: "section-2",
       key: "bibliografia",
       title: "Bibliografía",
       description: null,
       orientation: "portrait",
-      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Bibliografía básica" })],
+      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Bibliografía básica", value: null })],
     })
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
     vi.mocked(validateTeacherSyllabus).mockResolvedValue({
@@ -1248,6 +1247,44 @@ describe("TeacherSyllabusDetailPage", () => {
     await typeText(page, "Contenido nuevo")
     expect(summary()).toBeNull()
     expect(tab("Descripción").textContent).not.toContain("por completar")
+    page.unmount()
+  })
+
+  it("una sección a la vez: con la 1 vacía, la 2 está bloqueada y «Siguiente» marca lo que falta sin avanzar", async () => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+    const detail = syllabus("borrador", "docente")
+    detail.sections[0]!.fields[0]!.value = null
+    detail.sections.push({
+      id: "section-2",
+      key: "bibliografia",
+      title: "Bibliografía",
+      description: null,
+      orientation: "portrait",
+      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Bibliografía básica" })],
+    })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await flush()
+    const tab = (title: string): Element => [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes(title))!
+
+    expect(tab("Bibliografía").hasAttribute("data-locked")).toBe(true)
+    expect(tab("Bibliografía").hasAttribute("disabled")).toBe(true)
+    await openTab(page, "Bibliografía")
+    expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
+
+    await click(buttonNamed(page, "Siguiente")!)
+    expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
+    expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
+    expect(page.container.textContent).toContain("Complete este campo para pasar a la siguiente sección.")
+
+    await typeText(page, "Contenido nuevo")
+    expect(page.container.textContent).not.toContain("Complete este campo para pasar a la siguiente sección.")
+    expect(tab("Bibliografía").hasAttribute("data-locked")).toBe(false)
+    await click(buttonNamed(page, "Siguiente")!)
+    expect(tab("Bibliografía").getAttribute("aria-selected")).toBe("true")
+
+    await openTab(page, "Descripción")
+    expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
     page.unmount()
   })
 

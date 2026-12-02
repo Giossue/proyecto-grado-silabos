@@ -141,7 +141,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/docente/mis-silabos/:syllabus': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Corríjalo y vuelva a enviar', 'bottom'),
-    step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Pase de una parte del sílabo a otra. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
+    step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Cada resultado de aprendizaje se copia solo a su unidad. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),

@@ -6,6 +6,7 @@ import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { FieldView } from "@/components/domain/syllabus/FieldView"
+import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
 import { LinkedListsProvider, type LinkedListField } from "@/components/domain/syllabus/LinkedListsContext"
 import { OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
 import { Badge } from "@/components/ui/badge"
@@ -41,7 +42,15 @@ export type SyllabusTeacherFormProps = {
   onActiveChange?: (id: string) => void
   finalAction?: ReactNode
   deliveryDate?: DeliveryDateInput
+  /** Una sección a la vez: no se pasa a la siguiente hasta llenar los campos obligatorios de las anteriores. */
+  sequential?: boolean
 }
+
+/** Sin texto escrito: el mismo control que cuenta «Faltan N campos por completar». */
+export const isFieldEmpty = (field: SyllabusField): boolean => !field.value || freeTextPlain(field.value).trim() === ""
+
+export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
+const LOCKED_HINT = "Complete las secciones anteriores para abrir esta"
 
 const NO_ERRORS = (): string[] => []
 
@@ -58,8 +67,10 @@ export function SyllabusTeacherForm({
   onActiveChange,
   finalAction,
   deliveryDate,
+  sequential = false,
 }: SyllabusTeacherFormProps) {
   const [localActive, setLocalActive] = useState("")
+  const [held, setHeld] = useState<string | null>(null)
   const activeSectionId = active ?? localActive
 
   const setActive = (id: string): void => {
@@ -81,9 +92,22 @@ export function SyllabusTeacherForm({
   const previousSection = visibleSections[position - 1] ?? null
   const nextSection = visibleSections[position + 1] ?? null
 
+  const emptyIn = (section: Section): SyllabusField[] =>
+    shownFields(section).filter((field) => field.required && isTeacherField(field) && isFieldEmpty(field))
+  const deliveryMissing = (section: Section): boolean => Boolean(deliveryDate && section.id === deliverySectionId && !deliveryDate.value)
+  const incomplete = (section: Section): boolean => emptyIn(section).length > 0 || deliveryMissing(section)
+  const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
+  const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
+  const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
+  const errorsOf = (field: SyllabusField, section: Section): string[] => [
+    ...errors(field.id),
+    ...(heldHere(section) && field.required && isTeacherField(field) && isFieldEmpty(field) ? [HOLD_MESSAGE] : []),
+  ]
+  const deliveryErrors = (section: Section): string[] => [...(deliveryDate?.errors ?? []), ...(heldHere(section) && deliveryMissing(section) ? [HOLD_MESSAGE] : [])]
+
   const missingIn = (section: Section): number =>
-    shownFields(section).filter((field) => errors(field.id).length > 0).length +
-    (deliveryDate && section.id === deliverySectionId && (deliveryDate.errors ?? []).length > 0 ? 1 : 0)
+    shownFields(section).filter((field) => errorsOf(field, section).length > 0).length +
+    (deliveryDate && section.id === deliverySectionId && deliveryErrors(section).length > 0 ? 1 : 0)
 
   const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
     status ? (
@@ -94,20 +118,49 @@ export function SyllabusTeacherForm({
     ) : null
 
   const goToSection = (id: string): void => {
-    flushSync(() => setActive(id))
+    flushSync(() => {
+      setHeld(null)
+      setActive(id)
+    })
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+  }
+
+  /** Avanza solo si la sección actual está completa; si no, marca lo que falta y lleva al primero. */
+  const advance = (id: string): void => {
+    const target = visibleSections.findIndex((section) => section.id === id)
+    if (reachable(target)) {
+      goToSection(id)
+      return
+    }
+    const current = visibleSections[position]
+    if (!current) return
+    flushSync(() => setHeld(current.id))
+    const first = emptyIn(current)[0]
+    const spot = document.getElementById(first ? `field-${first.id}` : "field-fecha_entrega")
+    spot?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
+    spot?.querySelector<HTMLElement>("input, textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
 
   return (
     <LinkedListsProvider fields={linkedFields}>
       {visibleSections.length > 1 ? (
-        <Tabs value={currentId} className="w-full shrink-0" onValueChange={setActive}>
+        <Tabs value={currentId} className="w-full shrink-0" onValueChange={(id) => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)}>
           <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
-            {visibleSections.map((section) => {
+            {visibleSections.map((section, index) => {
               const missing = missingIn(section)
+              const locked = !reachable(index)
               return (
-                <TabsTrigger key={section.id} value={section.id} className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold">
+                <TabsTrigger
+                  key={section.id}
+                  value={section.id}
+                  disabled={locked}
+                  title={locked ? LOCKED_HINT : undefined}
+                  data-locked={locked ? "" : undefined}
+                  className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold"
+                >
+                  {locked ? <Lock aria-hidden="true" /> : null}
                   <span className="truncate">{section.title}</span>
+                  {locked ? <span className="sr-only"> (bloqueada: {LOCKED_HINT.toLowerCase()})</span> : null}
                   {missing > 0 ? (
                     <Badge variant="destructive" data-missing-count="">
                       {missing}
@@ -134,7 +187,7 @@ export function SyllabusTeacherForm({
           <FieldGroup>
             <div className="flex flex-col divide-y">
               {shownFields(section).map((field) => {
-                const fieldErrors = errors(field.id)
+                const fieldErrors = errorsOf(field, section)
                 const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
                 const titled = field.label.trim() !== ""
                 const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
@@ -211,7 +264,7 @@ export function SyllabusTeacherForm({
                     </h3>
                     {saveStatusNode(deliveryDate.status)}
                   </div>
-                  <Field id="field-fecha_entrega" data-invalid={(deliveryDate.errors ?? []).length > 0} className="max-w-xs">
+                  <Field id="field-fecha_entrega" data-invalid={deliveryErrors(section).length > 0} className="max-w-xs">
                     <FieldLabel htmlFor="input-fecha_entrega" required className="sr-only">
                       Fecha de entrega
                     </FieldLabel>
@@ -220,12 +273,12 @@ export function SyllabusTeacherForm({
                       required
                       disabled={disabled}
                       value={deliveryDate.value ?? ""}
-                      ariaInvalid={(deliveryDate.errors ?? []).length > 0}
+                      ariaInvalid={deliveryErrors(section).length > 0}
                       onValueChange={(date) => {
                         if (date) deliveryDate.onChange(date)
                       }}
                     />
-                    <FieldError errors={deliveryDate.errors ?? []} />
+                    <FieldError errors={deliveryErrors(section)} />
                   </Field>
                 </div>
               ) : null}
@@ -244,7 +297,7 @@ export function SyllabusTeacherForm({
             <span />
           )}
           {nextSection ? (
-            <Button type="button" variant="outline" onClick={() => goToSection(nextSection.id)}>
+            <Button type="button" variant="outline" onClick={() => advance(nextSection.id)}>
               Siguiente
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
