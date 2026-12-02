@@ -168,10 +168,14 @@ describe("al adaptar un texto libre a una lista de entradas", () => {
     expect(await entries(own(doc("Analizar datos", "", "Diseñar redes")))).toEqual(["Analizar datos", "Diseñar redes"])
   })
 
-  it("cada viñeta pasa a ser una entrada, hasta el máximo de la lista", async () => {
+  it("cada viñeta pasa a ser una entrada; lo que pasa del máximo se junta en la última sin perder texto", async () => {
     expect(await entries(bullets("Uno", "Dos"))).toEqual(["Uno", "Dos"])
     const many = Array.from({ length: 10 }, (_, index) => `Objetivo ${index + 1}`)
-    expect(await entries(doc(...many))).toEqual(many.slice(0, 8))
+    expect(await entries(doc(...many))).toEqual([...many.slice(0, 7), "Objetivo 8\nObjetivo 9\nObjetivo 10"])
+  })
+
+  it("un párrafo con solo espacios de no separación o de ancho cero no es una entrada", async () => {
+    expect(await entries(doc("Uno", "\u00a0", "\u200b", " \u00a0 ", "Dos"))).toEqual(["Uno", "Dos"])
   })
 
   it("una lista ya guardada se conserva como estaba", async () => {
