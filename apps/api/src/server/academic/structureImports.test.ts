@@ -22,7 +22,7 @@ const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.s
 
 type Subject = { id: string; careerId: string; mallaId: string; code: string; cycle: number; position: number; columns: Record<string, unknown> }
 type State = {
-  careers: { id: string; code: string; name: string; cycles: number; active: boolean; columns?: Record<string, unknown> }[]
+  careers: { id: string; code: string; name: string; cycles: number; active: boolean; opened?: boolean; columns?: Record<string, unknown> }[]
   mallas: { id: string; careerId: string; cycles: number }[]
   subjects: Subject[]
   requirements: { id: string; subjectId: string; requirementId: string; extra: unknown[] }[]
@@ -101,6 +101,10 @@ function governanceTx(): GovernanceWriteTx {
       const id = nextId()
       state.careers.push({ id, code: data.code, name: data.name, cycles: 0, active: true, columns: { ...data } })
       return id
+    },
+    openCareerInProcess: async (id: string) => {
+      const career = state.careers.find((candidate) => candidate.id === id)
+      if (career) career.opened = true
     },
   } as unknown as GovernanceWriteTx
 }
@@ -190,7 +194,7 @@ describe("POST /api/v1/admin/academic/careers/import", () => {
     expect(await created.text()).toBe(
       '{"rows":[{"line":2,"values":{"facultad":"FACULTAD DE CIENCIAS ADMINISTRATIVAS","codigo":"NC-1","nombre":"Carrera Uno"},"errors":[]}],"valid":true,"created":1}',
     )
-    expect(state.careers[1]).toMatchObject({ code: "NC-1", name: "Carrera Uno", columns: { facultyId: FACULTY } })
+    expect(state.careers[1]).toMatchObject({ code: "NC-1", name: "Carrera Uno", opened: true, columns: { facultyId: FACULTY } })
     expect(state.careers[1].columns).not.toHaveProperty("modality")
     expect(state.careers[1].columns).not.toHaveProperty("cycleCount")
   })

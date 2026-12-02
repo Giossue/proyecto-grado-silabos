@@ -3,7 +3,6 @@ import { defaultCatalogDeps, searchCatalog } from "../../server/library/catalogH
 import { teacherSupportDocuments } from "../../server/academic/supportDocuments"
 import { defaultTeacherAssistantRouteDeps } from "../../server/ai/teacherAssistantRoutes"
 import type { BridgeDeps } from "../../server/auth/types"
-import { defaultConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
 import { defaultConvocationDeps } from "../../server/syllabus/convocations"
 import { defaultCoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
 import { defaultDraftFieldDeps } from "../../server/syllabus/draftField"
@@ -20,7 +19,6 @@ import { AcademicDeps } from "../academic/academic-deps"
 import { AUTH_BRIDGE } from "../auth/auth.tokens"
 import {
   CONVOCATION_DEPS,
-  CONVOCATION_WRITE_DEPS,
   COORDINATION_REVIEW_DEPS,
   DRAFT_FIELD_DEPS,
   DRAFT_START_DEPS,
@@ -46,7 +44,6 @@ function withBridge(token: symbol, defaults: (prisma: PrismaService) => { bridge
 
 export const SYLLABUS_DEPS_PROVIDERS: Provider[] = [
   withBridge(CONVOCATION_DEPS, defaultConvocationDeps),
-  withBridge(CONVOCATION_WRITE_DEPS, defaultConvocationWriteDeps),
   withBridge(COORDINATION_REVIEW_DEPS, defaultCoordinationReviewDeps),
   withBridge(REVIEW_DETAIL_DEPS, defaultReviewDetailDeps),
   withBridge(REVIEW_DECISION_DEPS, defaultReviewDecisionDeps),

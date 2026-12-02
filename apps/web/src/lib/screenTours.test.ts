@@ -92,8 +92,15 @@ describe('screenTours', () => {
 
   it('la guía del sílabo del docente señala el botón flotante «Asistente» después de «Vista previa»', () => {
     const steps = screenTours['/docente/mis-silabos/:syllabus'] ?? [];
-    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Secciones', 'Su parte', 'Documentos de apoyo', 'Vista previa', 'Asistente', 'Enviar']);
+    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Documentos de apoyo', 'Vista previa', 'Asistente', 'Enviar']);
     expect(steps.find((item) => item.title === 'Asistente')).toMatchObject({ selector: '[data-tour="teacher-assistant"]', side: 'left' });
+  });
+
+  it('las guías de la revisión y del sílabo explican cómo comentar una parte y qué indica «Cambiado»', () => {
+    const review = screenTours['/coordinacion/revisiones/:revision'] ?? [];
+    expect(review.find((item) => item.title === 'El sílabo')?.description).toContain('«Comentar»');
+    expect(review.find((item) => item.selector === '[data-previous-comments]')).toBeDefined();
+    expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
   });
 
   it('la guía de la plantilla señala el menú «Más» del editor, no «Opciones avanzadas»', () => {

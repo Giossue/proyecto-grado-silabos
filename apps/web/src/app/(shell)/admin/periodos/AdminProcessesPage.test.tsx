@@ -135,14 +135,14 @@ describe("AdminProcessesPage", () => {
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
     const step = (key: string, done: boolean) => ({ key, label: `Paso ${key}`, hint: `Pista ${key}`, done, action: null })
     api.getDashboard.mockResolvedValue({
-      metrics: [{ key: "careers_without_convocation", label: "Carreras sin abrir", value: 3, suffix: null, hint: "Pista" }],
-      setup: { title: "Antes de empezar", intro: "", done: 1, total: 6, steps: [step("faculties", true), step("careers", false), step("accounts", false), step("coordinators", false), step("template", false), step("process", false)] },
+      metrics: [{ key: "not_started", label: "Sílabos sin iniciar", value: 3, suffix: null, hint: "Pista" }],
+      setup: { title: "Antes de empezar", intro: "", done: 1, total: 6, started: false, steps: [step("faculties", true), step("careers", false), step("accounts", false), step("coordinators", false), step("template", false), step("process", false)] },
       deadline: null, coordination_convocation: null,
     })
     const { container } = mountPage()
     await flush()
 
-    expect(container.textContent).toContain("Carreras sin abrir")
+    expect(container.textContent).toContain("Sílabos sin iniciar")
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     expect(document.body.textContent).not.toContain("para abrir un periodo académico")
     const requests = setupChecklistState.openRequests.value

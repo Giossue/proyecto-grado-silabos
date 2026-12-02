@@ -31,7 +31,7 @@ const noop = () => {}
 describe("process transaction statements", () => {
   it("locks the process row for update before pausing it in two updates", async () => {
     const { db, statements } = recordingDb(() => [{ state: "abierto" }])
-    const tx = processTx(db)
+    const tx = processTx(db, noop, 0)
     expect(await tx.lockProcess(PROCESS)).toBe("abierto")
     await tx.pause(PROCESS)
     expect(statements[0]).toMatch(/from convocatorias_universidad where .* limit 1 for update$/)
@@ -41,7 +41,7 @@ describe("process transaction statements", () => {
 
   it("locks the in-progress process before reading its period", async () => {
     const { db, statements } = recordingDb((query) => (query.text.includes("for update") ? [{ id: PROCESS, periodId: "p" }] : [{ code: "2026-1" }]))
-    expect(await processTx(db).lockInProgress()).toEqual({ id: PROCESS, period: "2026-1" })
+    expect(await processTx(db, noop, 0).lockInProgress()).toEqual({ id: PROCESS, period: "2026-1" })
     expect(statements[0]).toMatch(/estado_convocatoria_universidad in \(\$1, \$2\) limit 1 for update$/)
     expect(statements[1]).toMatch(/from periodos_academicos/)
   })
@@ -116,14 +116,16 @@ describe("closing transaction statements", () => {
 })
 
 describe("convocation transaction statements", () => {
-  it("locks the process and then only the convocation row of the joined write query", async () => {
+  it("opens a career row already open, locks the process in progress for share and only the convocation row of the joined query", async () => {
     const { db, statements } = recordingDb((query) =>
-      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", careerLabel: "Software", state: "abierto", processState: "abierto", dueAt: "1800000000" }] : [{ id: PROCESS, state: "abierto", periodId: "p" }],
+      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", careerLabel: "Software", state: "abierto", processState: "abierto", dueAt: "1800000000" }] : [{ id: PROCESS, state: "pausado" }],
     )
     const tx = convocationWriteTx(db, noop, 1_800_000_000)
-    await tx.lockProcess(PROCESS)
+    expect(await tx.lockInProgressProcess()).toEqual({ id: PROCESS, state: "pausado" })
+    await tx.createConvocation("c", PROCESS)
     expect((await tx.lockConvocation(CONVOCATION))?.dueAt).toBe(1_800_000_000)
-    expect(statements[0]).toMatch(/from convocatorias_universidad where .* limit 1 for update$/)
-    expect(statements[1]).toMatch(/limit 1 for update of convocatorias_carreras$/)
+    expect(statements[0]).toMatch(/estado_convocatoria_universidad in \(\$1, \$2\) order by .* limit 1 for share$/)
+    expect(statements[1]).toMatch(/^insert into convocatorias_carreras .* values \(\$1::uuid, \$2::uuid, \$3, \$4::uuid\)$/)
+    expect(statements[2]).toMatch(/limit 1 for update of convocatorias_carreras$/)
   })
 })

@@ -1,3 +1,4 @@
+import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank";
@@ -99,6 +100,7 @@ export type SyllabusDetail = {
     commented_at: string;
     commented_by: string;
     revision_number: number;
+    field_comments?: Array<CorrectionComment & { changed?: boolean }>;
   }>;
 };
 

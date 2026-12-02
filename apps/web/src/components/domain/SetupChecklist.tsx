@@ -32,8 +32,9 @@ export function SetupChecklist() {
   const handledRequests = useRef(openRequests)
 
   const pending = steps.some((step) => !step.done)
-  const started = start?.done === true
+  const started = setup?.started === true
   const label = started ? "Pendientes" : "Antes de empezar"
+  const before = role === "coordinador" ? "Prepare su carrera; Administración abre el proceso de sílabos" : "Revise estos pasos antes de abrir el proceso de sílabos"
   const signature = JSON.stringify({ setup, role })
 
   const syncScrollHidden = (value: boolean): void => {
@@ -64,7 +65,7 @@ export function SetupChecklist() {
     panel.current = checklist({
       id: `setup-${role}`,
       title: started ? label : setup?.title,
-      description: started ? "Esta lista no pausa el proceso de sílabos" : "Revise estos pasos antes de abrir el proceso de sílabos",
+      description: started ? "Esta lista no pausa el proceso de sílabos" : before,
       launcherText: label,
       progressText: "{{done}} de {{total}}",
       launcherProgressText: "{{done}}/{{total}}",

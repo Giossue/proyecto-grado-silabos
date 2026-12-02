@@ -37,6 +37,7 @@ export interface ProcessTx {
   lockInProgress(): Promise<{ id: string; period: string | null } | null>
   periodHasProcess(periodId: string): Promise<boolean>
   createProcess(periodId: string, startsAt: string, dueAt: string): Promise<string>
+  openCareers(processId: string): Promise<void>
 }
 
 export interface ProcessRepository {
@@ -328,7 +329,7 @@ export async function createProcessFor(session: AppSession, input: PhpArray, dep
         })
       }
       if (await tx.periodHasProcess(periodId)) throw new CreateRejected({ period_id: ["Este proceso de sílabos ya se abrió."] })
-      await tx.createProcess(periodId, startsAt, dueAt)
+      await tx.openCareers(await tx.createProcess(periodId, startsAt, dueAt))
     })
   } catch (error) {
     if (error instanceof CreateRejected) return validationError(error.errors)

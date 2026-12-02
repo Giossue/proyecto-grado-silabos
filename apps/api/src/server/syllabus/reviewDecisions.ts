@@ -7,7 +7,9 @@ import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { requestInput, type PhpArray } from "../http/input"
 import { forbidden, apiJson, validationError } from "../http/responses"
-import { changeRequestSchema } from "@silabos/shared/schemas/syllabus"
+import { changeRequestSchema, type CorrectionCommentInput } from "@silabos/shared/schemas/syllabus"
+import { correctionCommentsText, type CorrectionComment } from "@silabos/shared/lib/correctionComments"
+import { anchoredComments } from "./reviewComments"
 import { validateSchema } from "../http/schemaValidation"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
@@ -32,13 +34,14 @@ export interface ReviewDecisionTx {
   latestRevisionId(syllabusId: string): Promise<string | null>
   lockRevision(id: string): Promise<DecisionRevision | null>
   revisionStage(id: string): Promise<string | null>
-  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, destination?: string): Promise<void>
+  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, destination?: string, comments?: CorrectionComment[] | null): Promise<void>
   markCorrectionRequested(syllabusId: string, version: number, now: number): Promise<void>
 }
 
 export type ReviewDecisionDeps = {
   bridge: BridgeDeps
-  store: Pick<ReviewDetailStore, "revision" | "syllabus">
+  store: Pick<ReviewDetailStore, "revision" | "syllabus" | "snapshot">
+  editableFields(syllabus: DetailSyllabus): Promise<ReadonlySet<string>>
   now: () => number
   transaction<T>(work: (tx: ReviewDecisionTx) => Promise<T>): Promise<T>
 }
@@ -105,7 +108,15 @@ export async function requestCorrectionFor(request: Request, { session, revision
   const input: PhpArray = await requestInput(request)
   const { errors } = await validateSchema(changeRequestSchema, input)
   if (errors !== null) return validationError(errors)
-  const justification = input.justification as string
+  const note = typeof input.justification === "string" && input.justification.trim() !== "" ? input.justification : null
+  const inputs = Object.values(typeof input.comments === "object" && input.comments !== null ? input.comments : {}) as CorrectionCommentInput[]
+  let comments: CorrectionComment[] = []
+  if (inputs.length > 0) {
+    const anchored = anchoredComments(await deps.store.snapshot(revision.id), inputs, await deps.editableFields(syllabus))
+    if (!Array.isArray(anchored)) return validationError(anchored)
+    comments = anchored
+  }
+  const justification = note ?? correctionCommentsText(comments)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
       const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
@@ -118,7 +129,15 @@ export async function requestCorrectionFor(request: Request, { session, revision
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")
       if ((await tx.revisionStage(revision.id)) !== COORDINATION) rejectRevision("La revisión no está en su etapa; otro revisor la tiene ahora.")
       const now = deps.now()
-      await tx.requestCorrection(revision.id, justification, COORDINATION, session.user.id, now, typeof input.correction_destination === "string" ? input.correction_destination : undefined)
+      await tx.requestCorrection(
+        revision.id,
+        justification,
+        COORDINATION,
+        session.user.id,
+        now,
+        typeof input.correction_destination === "string" ? input.correction_destination : undefined,
+        comments.length > 0 ? comments : null,
+      )
       await tx.markCorrectionRequested(locked.id, locked.version + 1, now)
       await scheduleWorkflowNotification(tx.notifications, {
         syllabusId: locked.id,

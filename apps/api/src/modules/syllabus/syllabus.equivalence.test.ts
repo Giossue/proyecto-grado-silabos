@@ -14,7 +14,6 @@ import { downloadExport, requestRevisionDocuments, revisionDocuments, type Docum
 import { createRateLimiter, type RateLimiter } from "../../server/http/throttle"
 import { unmatchedRoute } from "../../server/http/router"
 import { searchCatalog } from "../../server/library/catalogHandlers"
-import { createConvocation, type ConvocationWriteDeps } from "../../server/syllabus/convocationWrites"
 import { convocationDetail, convocations, type ConvocationDeps } from "../../server/syllabus/convocations"
 import { compareRevisions, coordinationHistory, coordinationReviews, type CoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
 import { updateDraftField, type DraftFieldDeps } from "../../server/syllabus/draftField"
@@ -38,7 +37,6 @@ import { SyllabusModule } from "./syllabus.module"
 import type { TeacherResources } from "./syllabus.providers"
 import {
   CONVOCATION_DEPS,
-  CONVOCATION_WRITE_DEPS,
   COORDINATION_REVIEW_DEPS,
   DRAFT_FIELD_DEPS,
   DRAFT_START_DEPS,
@@ -235,43 +233,6 @@ function deps() {
         }),
     }),
   }
-  const convocationWrites: ConvocationWriteDeps = {
-    bridge,
-    nowMs: () => NOW * 1000,
-    convocation: async (id) => {
-      note("writes.convocation", id)
-      return id === CONVOCATION ? convocationRecord() : null
-    },
-    openProcessExists: async (id) => {
-      note("writes.openProcess", id)
-      return id === PROCESS
-    },
-    transaction: async (work) =>
-      work(
-        recorder("writes.tx", {
-          lockProcess: async (id: string) => {
-            note("writes.lockProcess", id)
-            return { id, state: state.processState, periodId: PERIOD }
-          },
-          careerHasConvocation: async () => false,
-          createConvocation: async (careerId: string, processId: string) => {
-            note("writes.create", careerId, processId)
-            return CONVOCATION
-          },
-          lockConvocation: async (id: string) => {
-            note("writes.lockConvocation", id)
-            return { id, careerId: CAREER, careerLabel: "Software", state: state.lock.state, processState: state.lock.processState, dueAt: NOW + 86400 }
-          },
-          readinessBlockers: async () => [],
-          templateProblem: async () => null,
-          generateConvocation: async (id: string) => {
-            note("writes.generate", id)
-            return 2
-          },
-          teacherSyllabusCounts: async () => new Map(),
-        }),
-      ),
-  }
   const reviews: CoordinationReviewDeps = {
     bridge,
     reviews: recorder("reviews", {
@@ -310,7 +271,13 @@ function deps() {
     latestRevisionId: async () => LATER_REVISION,
     approvalExists: async () => state.approved,
   })
-  const decisions: ReviewDecisionDeps = { bridge, now: () => NOW, store: recorder("decisions", { revision: revisionOf, syllabus: syllabusOf }), transaction: async (work) => work(decisionTx as never) }
+  const decisions: ReviewDecisionDeps = {
+    bridge,
+    now: () => NOW,
+    store: recorder("decisions", { revision: revisionOf, syllabus: syllabusOf }),
+    editableFields: async () => new Set(),
+    transaction: async (work) => work(decisionTx as never),
+  }
   const approvals: ReviewApprovalDeps = {
     bridge,
     now: () => NOW,
@@ -449,7 +416,7 @@ function deps() {
       }),
     catalogSearch: (web) => searchCatalog(web, { bridge, limiter: state.limiter, settings: async () => ({}) as never, fetch: (async () => new Response("{}")) as never }),
   }
-  return { convocation, convocationWrites, reviews, details, decisions, approvals, teacher, detail, starts, fields, validations, submissions, documents, documentRequests, resources }
+  return { convocation, reviews, details, decisions, approvals, teacher, detail, starts, fields, validations, submissions, documents, documentRequests, resources }
 }
 
 let current: ReturnType<typeof deps>
@@ -458,7 +425,6 @@ type Route = [method: string, pattern: RegExp, handle: (web: Request, match: Reg
 
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/coordination\/convocations$/, (web) => convocations(web, current.convocation)],
-  ["POST", /^\/api\/v1\/coordination\/convocations$/, (web) => createConvocation(web, current.convocationWrites)],
   ["GET", /^\/api\/v1\/coordination\/convocations\/([^/]+)$/, (web, m) => convocationDetail(web, m[1], current.convocation)],
   ["GET", /^\/api\/v1\/coordination\/reviews$/, (web) => coordinationReviews(web, current.reviews)],
   ["GET", /^\/api\/v1\/coordination\/history$/, (web) => coordinationHistory(web, current.reviews)],
@@ -585,8 +551,6 @@ beforeAll(async () => {
     .useValue({})
     .overrideProvider(CONVOCATION_DEPS)
     .useValue(live(() => current.convocation))
-    .overrideProvider(CONVOCATION_WRITE_DEPS)
-    .useValue(live(() => current.convocationWrites))
     .overrideProvider(COORDINATION_REVIEW_DEPS)
     .useValue(live(() => current.reviews))
     .overrideProvider(REVIEW_DETAIL_DEPS)
@@ -650,27 +614,18 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       expect(statuses(answers)).toEqual([422, 404, 404])
     })
 
-    it("creates a convocation and rejects a missing or closed process the same way", async () => {
-      scenario = () => ({ ...asCoordinator(), lock: { state: "preparacion", processState: "abierto", version: 1 } })
-      const created = await expectSame({ method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: PROCESS } })
-      expect(created[0].status).toBe(201)
-      scenario = () => ({ ...asCoordinator(), processState: "pausado" })
-      const answers = await expectSame(
-        { method: "POST", path: "/api/v1/coordination/convocations", body: {} },
-        { method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: MISSING } },
-        { method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: PROCESS } },
-      )
-      expect(statuses(answers)).toEqual([422, 422, 422])
+    it("no longer lets Coordination open its career: Administration opens every career", async () => {
+      scenario = asCoordinator
+      expect(statuses(await expectSame({ method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: PROCESS } }))).toEqual([405])
     })
 
     it("refuses a teacher and a guest the same way", async () => {
       const answers = await expectSame(
         { method: "GET", path: "/api/v1/coordination/convocations" },
-        { method: "POST", path: "/api/v1/coordination/convocations", body: { process_id: PROCESS } },
         { method: "GET", path: `/api/v1/coordination/convocations/${CONVOCATION}` },
         { method: "GET", path: "/api/v1/coordination/convocations", cookie: false },
       )
-      expect(statuses(answers)).toEqual([403, 403, 403, 401])
+      expect(statuses(answers)).toEqual([403, 403, 401])
     })
   })
 
@@ -867,6 +822,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
 
   it.each([
     ["DELETE", "/api/v1/coordination/convocations"],
+    ["POST", "/api/v1/coordination/convocations"],
     ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/pausar`],
     ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/reanudar`],
     ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/otra`],

@@ -6,7 +6,7 @@ import { flush, renderWithProviders } from "@/test/render"
 import type { DashboardDeadline } from "@/api/dashboard"
 
 const current = vi.hoisted(() => ({ state: "paused" as string, audience: "docente" as string }))
-const deadline = (): DashboardDeadline => ({ period: "2026", starts_at: "2026-11-01T00:00:00-05:00", due_at: "2026-12-10T23:59:00-05:00", state: current.state, days_until_start: 0, days_until_due: 5, convocation_id: null, classes_ended: false, career_pending: false }) as DashboardDeadline
+const deadline = (): DashboardDeadline => ({ period: "2026", starts_at: "2026-11-01T00:00:00-05:00", due_at: "2026-12-10T23:59:00-05:00", state: current.state, days_until_start: 0, days_until_due: 5, convocation_id: null, classes_ended: false }) as DashboardDeadline
 
 vi.mock("@/state/deadline", () => ({ useDeadline: () => ({ deadline: deadline(), audience: current.audience }), deadlineState: { refresh: vi.fn() } }))
 

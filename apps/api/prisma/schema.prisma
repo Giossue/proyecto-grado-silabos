@@ -557,6 +557,7 @@ model revisiones_silabo {
   correccion_justificacion                                       String?
   correccion_etapa                                               String?                  @db.VarChar(16)
   correccion_destino                                             String?                  @db.VarChar(16)
+  correccion_comentarios                                         Json?
   firma_docente_final                                            Boolean                  @default(false)
   correccion_solicitada_por                                      String?                  @db.Uuid
   correccion_solicitada_en                                       DateTime?                @db.Timestamptz(6)

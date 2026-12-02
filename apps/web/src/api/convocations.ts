@@ -17,7 +17,4 @@ export type ConvocationDetail = {
   };
 };
 
-export const createConvocation = (processId: string) =>
-  api<{ message: string; convocation_id: string }>('/coordination/convocations', { method: 'POST', body: JSON.stringify({ process_id: processId }) });
-
 export const getConvocation = (convocationId: string) => api<ConvocationDetail>(`/coordination/convocations/${convocationId}`);

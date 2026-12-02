@@ -11,7 +11,7 @@ const deadline: DashboardDeadline = {
   days_until_start: 0,
   days_until_due: 2,
   convocation_id: "c1",
-  classes_ended: false, career_pending: false,
+  classes_ended: false,
 }
 
 type Audience = "docente" | "coordinador" | "bibliotecario" | "administrador"
@@ -74,9 +74,8 @@ describe("DeadlineBanner", () => {
     expect(banner({ state: "closed", classes_ended: true }, "administrador").textContent).toBe("El proceso de sílabos finalizóPuede abrir uno nuevo")
   })
 
-  it("Coordinación ve que aún no abre el proceso de sílabos de su carrera", () => {
-    expect(banner({ state: "active", career_pending: true }, "coordinador").textContent).toContain("Aún no abre el proceso de sílabos de su carrera")
-    expect(banner({ state: "paused", career_pending: true }, "coordinador").textContent).not.toContain("Aún no abre")
+  it("Coordinación ve el plazo de su carrera, sin aviso de que falte abrirla", () => {
+    expect(banner({ state: "active", days_until_due: 3 }, "coordinador").textContent).not.toContain("Aún no abre")
   })
 
   it.each([

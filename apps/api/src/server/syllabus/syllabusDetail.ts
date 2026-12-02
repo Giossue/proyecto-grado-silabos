@@ -1,3 +1,4 @@
+import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import { archivedSections } from "../documents/syllabusSnapshot"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { failModelNotFound, HttpFailure } from "../http/failures"
@@ -10,8 +11,9 @@ import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { presentDefinition, resolveVariables, syllabusSectionPayload, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
-import { CAREER, INSTITUTIONAL, responsesEnabled, responseTemplate, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
+import { presentDefinition, resolveVariables, syllabusSectionPayload, templateFields, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
+import { CAREER, INSTITUTIONAL, normalizeFieldDocument, responsesEnabled, responseTemplate, TemplateValidationError, withoutOwnOptionsDocument, type TemplateDefinition } from "../configuration/templateRuntime"
+import { sentDocuments, withChanges } from "./reviewComments"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
@@ -54,7 +56,7 @@ export type DetailRevision = {
   finalTeacherSignature?: boolean
 }
 
-export type ReviewComment = { stage: string; comment: string; commented_at: string; commented_by: string; revision_number: number }
+export type ReviewComment = { stage: string; comment: string; commented_at: string; commented_by: string; revision_number: number; field_comments?: (CorrectionComment & { changed?: boolean })[] }
 export type CopySource = { id: string; parallel: string; state: string }
 
 export interface SyllabusDetailStore {
@@ -226,12 +228,34 @@ export async function syllabusPayload(
       approved_at: item.approval === null ? null : isoFromSeconds(item.approval.at),
     })),
     review_stage: syllabus.state === "en_revision" && latest !== null ? reviewStageOf(latest) : null,
-    review_comments: await deps.store.reviewComments(syllabus.id, null),
+    review_comments: await correctionComments(await deps.store.reviewComments(syllabus.id, null), syllabus.state === "correccion_solicitada" && frozen === null && archivedView === null, {
+      revisions,
+      snapshot: (id) => deps.store.revisionSnapshot(id),
+      current: (key) => {
+        const field = templateFields(template).find((candidate) => candidate.key === key)
+        return field === undefined ? undefined : withoutOwnOptionsDocument(normalizeFieldDocument(values.has(field.id) ? values.get(field.id) : field.content, current))
+      },
+    }),
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
     unchanged_since_correction: syllabus.state === "correccion_solicitada" && latest !== null && latest.correctionRequested && syllabus.version === latest.versionOrigin + 2,
     option_bank: (await deps.store.optionBank?.(syllabus.careerId)) ?? [],
   }
+}
+
+async function correctionComments(
+  comments: ReviewComment[],
+  editing: boolean,
+  context: { revisions: DetailRevision[]; snapshot: (id: string) => Promise<unknown>; current: (fieldKey: string) => unknown },
+): Promise<ReviewComment[]> {
+  if (!editing) return comments
+  return Promise.all(
+    comments.map(async (comment) => {
+      const sent = context.revisions.find((item) => item.number === comment.revision_number)
+      if (comment.field_comments === undefined || sent === undefined) return comment
+      return { ...comment, field_comments: withChanges(comment.field_comments, sentDocuments(await context.snapshot(sent.id)), context.current) }
+    }),
+  )
 }
 
 export function syllabusDetailBinder(syllabusId: string, deps: Pick<SyllabusDetailDeps, "store">): Binder<DetailSyllabus> {

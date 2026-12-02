@@ -8,16 +8,16 @@ import { snapshotSourceOn } from "../documents/syllabusSnapshotStore"
 import { systemNow } from "../shared/clock"
 import { type WriteOptions } from "../notifications/queries"
 import { CLOSED_DOCUMENT, type ClosingDeps, type ClosingTx } from "./processClosing"
-import { processRepositoryOn, processTx } from "./processQueries"
+import { lockProcessState, processRepositoryOn, processTx } from "./processQueries"
+import { withAfterCommit } from "../queue/afterCommit"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
 
 function closingTx(executor: Db): ClosingTx {
-  const process = processTx(executor)
   return {
-    lockProcess: (id) => process.lockProcess(id),
+    lockProcess: (id) => lockProcessState(executor, id),
     async closeProcess(id, keepPausedAt) {
       await executor.$executeRaw`update convocatorias_universidad set estado_convocatoria_universidad = ${"cerrado"},
         ${keepPausedAt ? Prisma.empty : Prisma.sql`pausado_en = null,`} finalizada_en = clock_timestamp()
@@ -54,9 +54,10 @@ function closingTx(executor: Db): ClosingTx {
 }
 
 export function closingDepsOn(executor: Db, transaction: TransactionRunner, options: WriteOptions = {}): Omit<ClosingDeps, "bridge"> {
+  const now = options.now ?? systemNow
   return {
-    processes: processRepositoryOn(executor, (work) => transaction((inner) => work(processTx(inner)))),
-    now: options.now ?? systemNow,
+    processes: processRepositoryOn(executor, (work) => withAfterCommit((afterCommit) => transaction((inner) => work(processTx(inner, afterCommit, now()))))),
+    now,
     transaction: (work) => transaction((inner) => work(closingTx(inner))),
   }
 }

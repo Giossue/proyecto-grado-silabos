@@ -21,11 +21,13 @@ async function total(query: PromiseLike<{ total: number }[]>): Promise<number> {
   return Number(row?.total ?? 0)
 }
 
-type CareerRow = { subjects: number; facultyId: string | null; hasLogo: boolean; disk: string | null; path: string | null; classification: string | null }
+export const FACULTY_WITHOUT_LOGO = Prisma.sql`facultades.facultad_activa = true and not exists (select archivos.archivo_id from archivos
+  where archivos.archivo_id = facultades.logo_archivo_id and archivos.categoria = 'logo_facultad')`
 
 export function setupRepositoryOn(db: Db): SetupRepository {
   return {
     activeFacultyExists: () => hasRows(db.$queryRaw`select facultades.facultad_id from facultades where facultades.facultad_activa = true limit 1`),
+    activeFacultiesWithoutLogo: () => total(db.$queryRaw<{ total: number }[]>`select count(*)::int as total from facultades where ${FACULTY_WITHOUT_LOGO}`),
     activeCareerCount: () => total(db.$queryRaw<{ total: number }[]>`select count(*)::int as total from carreras where ${ACTIVE_CAREER}`),
     activeCareersWithoutCoordinator: () =>
       total(
@@ -56,19 +58,9 @@ export function setupRepositoryOn(db: Db): SetupRepository {
             and convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and ${PROCESS_ALIVE})`
       return { total: row?.total ?? 0, approved: row?.approved ?? 0, notStarted: row?.notStarted ?? 0 }
     },
-    careersWithoutConvocation: (processId) =>
-      total(
-        db.$queryRaw<{ total: number }[]>`select count(*)::int as total from carreras
-          where ${ACTIVE_CAREER} and carreras.carrera_id not in (select convocatorias_carreras.carrera_id from convocatorias_carreras
-            where convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and ${PROCESS_ALIVE})`,
-      ),
     async careerReadiness(careerId): Promise<CareerReadinessFacts | null> {
-      const [career] = await db.$queryRaw<CareerRow[]>`select (select count(*) from asignaturas where asignaturas.carrera_id = carreras.carrera_id and ${OPEN_CURRICULUM})::int as subjects,
-          facultades.facultad_id::text as "facultyId", archivos.archivo_id is not null as "hasLogo", archivos.disco as disk,
-          archivos.ruta_archivo as path, archivos.categoria as classification
+      const [career] = await db.$queryRaw<{ subjects: number }[]>`select (select count(*) from asignaturas where asignaturas.carrera_id = carreras.carrera_id and ${OPEN_CURRICULUM})::int as subjects
         from carreras
-          left join facultades on facultades.facultad_id = carreras.facultad_id
-          left join archivos on archivos.archivo_id = facultades.logo_archivo_id
         where carreras.carrera_id = ${careerId}::uuid
         limit 1`
       if (!career) return null
@@ -87,10 +79,6 @@ export function setupRepositoryOn(db: Db): SetupRepository {
           where asignaturas.asignatura_id = paralelos.asignatura_id and ${SCHEDULED_SUBJECT} and asignaturas.carrera_id = ${careerId}::uuid)`
       return {
         subjectsCount: Number(career.subjects),
-        faculty:
-          career.facultyId === null
-            ? null
-            : { id: career.facultyId, logo: career.hasLogo ? { disk: career.disk ?? "private", path: career.path, classification: career.classification } : null },
         scheduledSubjectIds: subjects.map((subject) => subject.id),
         scheduledWithParallels: subjects.filter((subject) => subject.withParallels).length,
         parallelTotal: parallels?.total ?? 0,

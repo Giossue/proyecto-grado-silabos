@@ -1,10 +1,11 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock, MessageSquareText } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
+import { CommentCard } from "@/components/domain/syllabus/CorrectionComments"
 import { FieldView } from "@/components/domain/syllabus/FieldView"
 import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
 import { LinkedListsProvider, type LinkedListField } from "@/components/domain/syllabus/LinkedListsContext"
@@ -20,6 +21,7 @@ import { DatePicker } from "@/components/DatePicker"
 import { fieldTitle, isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
+import type { TeacherComment } from "@/lib/reviewComments"
 
 type Section = SyllabusDetail["sections"][number]
 
@@ -44,6 +46,7 @@ export type SyllabusTeacherFormProps = {
   deliveryDate?: DeliveryDateInput
   /** Una sección a la vez: no se pasa a la siguiente hasta llenar los campos obligatorios de las anteriores. */
   sequential?: boolean
+  comments?: TeacherComment[]
 }
 
 /** Sin texto escrito: el mismo control que cuenta «Faltan N campos por completar». */
@@ -68,6 +71,7 @@ export function SyllabusTeacherForm({
   finalAction,
   deliveryDate,
   sequential = false,
+  comments = [],
 }: SyllabusTeacherFormProps) {
   const [localActive, setLocalActive] = useState("")
   const [held, setHeld] = useState<string | null>(null)
@@ -109,6 +113,9 @@ export function SyllabusTeacherForm({
     shownFields(section).filter((field) => errorsOf(field, section).length > 0).length +
     (deliveryDate && section.id === deliverySectionId && deliveryErrors(section).length > 0 ? 1 : 0)
 
+  const commentsOn = (field: SyllabusField): TeacherComment[] => comments.filter((comment) => comment.field_key === field.key)
+  const pendingIn = (section: Section): number => shownFields(section).reduce((count, field) => count + commentsOn(field).length, 0)
+
   const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
     status ? (
       <span data-save-status="" role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -148,6 +155,7 @@ export function SyllabusTeacherForm({
           <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
             {visibleSections.map((section, index) => {
               const missing = missingIn(section)
+              const pending = pendingIn(section)
               const locked = !reachable(index)
               return (
                 <TabsTrigger
@@ -165,6 +173,13 @@ export function SyllabusTeacherForm({
                     <Badge variant="destructive" data-missing-count="">
                       {missing}
                       <span className="sr-only"> por completar</span>
+                    </Badge>
+                  ) : null}
+                  {pending > 0 ? (
+                    <Badge variant="warning" data-comment-count="">
+                      <MessageSquareText aria-hidden="true" />
+                      {pending}
+                      <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>
                     </Badge>
                   ) : null}
                 </TabsTrigger>
@@ -216,6 +231,11 @@ export function SyllabusTeacherForm({
                       </div>
                     ) : null}
                     <div className="flex flex-col gap-3">
+                      {commentsOn(field).map((comment) => (
+                        <CommentCard key={comment.index} comment={comment}>
+                          {comment.changed ? <Badge variant="success">Cambiado</Badge> : null}
+                        </CommentCard>
+                      ))}
                       {isTeacherField(field) ? (
                         <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
                           <FieldLabel htmlFor={`input-${field.id}`} required className="sr-only">

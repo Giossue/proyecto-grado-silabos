@@ -1,181 +1,129 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest"
-import golden from "../http/__fixtures__/laravel-golden.json"
-import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
+import { NOW } from "../auth/testing"
 import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
-import { createConvocation, type ConvocationWriteDeps, type LockedConvocation, type LockedProcess } from "./convocationWrites"
-import type { ConvocationRecord } from "./convocations"
-import { GenerationRejected } from "./inProgressWorkHelpers"
+import { openActiveCareers, openCareerInProgressProcess, type ConvocationWriteTx, type InProgressProcess } from "./convocationWrites"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
-
-const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
-const FORBIDDEN = JSON.stringify({ message: "No tiene permiso para hacer esto." })
-const CAREER = "c0000000-0000-4000-8000-000000000001"
+const SOFTWARE = "c0000000-0000-4000-8000-000000000001"
+const NETWORKS = "c0000000-0000-4000-8000-000000000002"
+const EMPTY = "c0000000-0000-4000-8000-000000000003"
 const PROCESS = "cd000000-0000-4000-8000-000000000001"
 const PERIOD = "ce000000-0000-4000-8000-000000000001"
-const CONVOCATION = "cc000000-0000-4000-8000-000000000001"
 const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
 const OTHER_TEACHER = "a0000000-0000-4000-8000-0000000000bb"
 const DUE_AT = Date.UTC(2026, 11, 11, 4, 59, 59) / 1000
+const LABELS: Record<string, string> = { [SOFTWARE]: "Software", [NETWORKS]: "Redes", [EMPTY]: "Tecnologías de la Información" }
+const OPENING = '{"completeProfilesOnly":true,"skipIncomplete":true,"allowEmpty":true}'
 
-let world: FakeWorld
+type Row = { id: string; careerId: string; processId: string; state: string }
+
 let notices: NotificationWorld
-let record: ConvocationRecord | null
-let openProcesses: Set<string>
-let process: LockedProcess | null
-let existing: boolean
-let locked: LockedConvocation | null
-let blockers: string[]
-let problem: string | null
-let generation: number | GenerationRejected
-let counts: Map<string, number>
+let careers: string[]
+let rows: Row[]
+let inProgress: InProgressProcess | null
+let teachers: Map<string, Map<string, number>>
 let log: string[]
 
-function deps(): ConvocationWriteDeps {
+const convocationOf = (careerId: string) => `cc000000-0000-4000-8000-00000000000${careers.indexOf(careerId) + 1}`
+
+function fakeTx(notifications: ConvocationWriteTx["notifications"]): ConvocationWriteTx {
   return {
-    bridge: fakeDeps(world),
-    convocation: async (id) => (record !== null && record.id === id.toLowerCase() ? record : null),
-    openProcessExists: async (id) => openProcesses.has(id),
-    nowMs: () => NOW * 1000 + 123,
-    async transaction(work) {
-      log.push("begin")
-      try {
-        const result = await fakeNotificationTransaction(notices, NOW, (notifications) =>
-          work({
-            notifications,
-            async generateConvocation(id, options) {
-              log.push(`generate:${id}:${JSON.stringify(options ?? {})}`)
-              if (generation instanceof GenerationRejected) throw generation
-              return generation
-            },
-            teacherSyllabusCounts: async () => counts,
-            lockProcess: async (id) => {
-              log.push(`lock:process:${id}`)
-              return process
-            },
-            careerHasConvocation: async () => existing,
-            createConvocation: async (career, processId) => {
-              log.push(`create:${career}:${processId}`)
-              locked = { id: CONVOCATION, careerId: career, careerLabel: "Software", state: "preparacion", processState: "abierto", dueAt: DUE_AT }
-              return CONVOCATION
-            },
-            lockConvocation: async (id) => {
-              log.push(`lock:convocation:${id}`)
-              return locked
-            },
-            readinessBlockers: async () => blockers,
-            templateProblem: async () => problem,
-            updateState: async (id, state) => {
-              log.push(`state:${id}:${state}`)
-            },
-          }),
-        )
-        log.push("commit")
-        return result
-      } catch (error) {
-        log.push("rollback")
-        throw error
-      }
+    notifications,
+    async generateConvocation(id, options) {
+      log.push(`generate:${id}:${JSON.stringify(options ?? {})}`)
+      return [...(teachers.get(id)?.values() ?? [])].reduce((sum, count) => sum + count, 0)
     },
+    teacherSyllabusCounts: async ([id]) => teachers.get(id) ?? new Map(),
+    activeCareerIds: async () => careers,
+    careerHasConvocation: async (careerId, processId) => rows.some((row) => row.careerId === careerId && row.processId === processId),
+    async createConvocation(careerId, processId) {
+      const id = convocationOf(careerId)
+      rows.push({ id, careerId, processId, state: "abierto" })
+      log.push(`create:${careerId}`)
+      return id
+    },
+    async lockConvocation(id) {
+      const row = rows.find((candidate) => candidate.id === id)
+      return row ? { id, careerId: row.careerId, careerLabel: LABELS[row.careerId], state: row.state, processState: inProgress?.state ?? "abierto", dueAt: DUE_AT } : null
+    },
+    lockInProgressProcess: async () => inProgress,
   }
 }
 
-async function send(handler: (request: Request) => Promise<Response>, path: string, body?: unknown) {
-  const request = new Request(
-    apiRequest(path, { cookie, method: "POST", headers: { "x-csrf-token": golden.csrfToken, ...(body === undefined ? {} : { "content-type": "application/json" }) } }),
-    body === undefined ? {} : { body: JSON.stringify(body) },
-  )
-  const response = await handler(request)
-  const text = await response.text()
-  return { status: response.status, text, json: text.startsWith("{") ? (JSON.parse(text) as Record<string, unknown>) : null }
-}
-
-const store = (body: unknown) => send((request) => createConvocation(request, deps()), "/api/v1/coordination/convocations", body)
+const run = <T>(work: (tx: ConvocationWriteTx) => Promise<T>) => fakeNotificationTransaction(notices, NOW, (notifications) => work(fakeTx(notifications)))
 
 beforeEach(() => {
-  world = {
-    sessions: new Map([[golden.sessionId, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW }]]),
-    users: [makeUser()],
-    assignments: [makeAssignment({ role: "coordinador", careerId: CAREER })],
-  }
   notices = notificationWorld({
     users: [recipient(TEACHER, { name: "Ana Pérez", email: "ana@ueb.edu.ec" }), recipient(OTHER_TEACHER, { name: "Luis Mora", email: "luis@ueb.edu.ec" })],
-    periods: new Map([[`convocatoria:${CONVOCATION}`, PERIOD]]),
+    periods: new Map([
+      [`convocatoria:${"cc000000-0000-4000-8000-000000000001"}`, PERIOD],
+      [`convocatoria:${"cc000000-0000-4000-8000-000000000002"}`, PERIOD],
+    ]),
+    emailEvents: ["convocatoria.abierta"],
   })
-  record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "preparacion", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
-  openProcesses = new Set([PROCESS])
-  process = { id: PROCESS, state: "abierto", periodId: PERIOD }
-  existing = false
-  locked = { id: CONVOCATION, careerId: CAREER, careerLabel: "Software", state: "preparacion", processState: "abierto", dueAt: DUE_AT }
-  blockers = []
-  problem = null
-  generation = 3
-  counts = new Map([
-    [TEACHER, 2],
-    [OTHER_TEACHER, 1],
+  careers = [SOFTWARE, NETWORKS, EMPTY]
+  rows = []
+  inProgress = { id: PROCESS, state: "abierto" }
+  teachers = new Map([
+    ["cc000000-0000-4000-8000-000000000001", new Map([[TEACHER, 2]])],
+    ["cc000000-0000-4000-8000-000000000002", new Map([[OTHER_TEACHER, 1]])],
   ])
   log = []
 })
 
-describe("POST /api/v1/coordination/convocations", () => {
-  it("starts the career convocation, opens it, generates its syllabi and tells each teacher what to write", async () => {
-    const response = await store({ process_id: PROCESS })
-    expect(response.status).toBe(201)
-    expect(response.text).toBe(JSON.stringify({ message: "Proceso de sílabos abierto.", convocation_id: CONVOCATION }))
-    expect(log).toEqual([
-      "begin",
-      `lock:process:${PROCESS}`,
-      `create:${CAREER}:${PROCESS}`,
-      `lock:convocation:${CONVOCATION}`,
-      `generate:${CONVOCATION}:{"skipIncomplete":true}`,
-      `state:${CONVOCATION}:abierto`,
-      "commit",
+describe("opening the process of every active career when Administration opens the period", () => {
+  it("leaves each active career open, generates what can be generated and tells each teacher, even a career with nothing yet", async () => {
+    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "abierto" }))
+    expect(opened).toEqual([convocationOf(SOFTWARE), convocationOf(NETWORKS), convocationOf(EMPTY)])
+    expect(rows.map((row) => [row.careerId, row.processId, row.state])).toEqual([
+      [SOFTWARE, PROCESS, "abierto"],
+      [NETWORKS, PROCESS, "abierto"],
+      [EMPTY, PROCESS, "abierto"],
     ])
-    const message = "Se abrió el proceso de sílabos de Software; la entrega vence el 10 de diciembre de 2026, 23:59."
-    expect(notices.notifications).toEqual([])
-    // No email of its own: the daily summary replaces it.
+    expect(log.filter((entry) => entry.startsWith("generate:"))).toEqual([
+      `generate:${convocationOf(SOFTWARE)}:${OPENING}`,
+      `generate:${convocationOf(NETWORKS)}:${OPENING}`,
+      `generate:${convocationOf(EMPTY)}:${OPENING}`,
+    ])
+    expect(notices.mails.map((mail) => [mail.to, mail.data])).toEqual([
+      ["ana@ueb.edu.ec", expect.objectContaining({ title: "Tiene 2 sílabos por elaborar", body: "Se abrió el proceso de sílabos de Software; la entrega vence el 10 de diciembre de 2026, 23:59." })],
+      ["luis@ueb.edu.ec", expect.objectContaining({ title: "Tiene un sílabo por elaborar", body: "Se abrió el proceso de sílabos de Redes; la entrega vence el 10 de diciembre de 2026, 23:59." })],
+    ])
+  })
+
+  it("does not open a career twice", async () => {
+    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }]
+    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "abierto" }))
+    expect(opened).toEqual([convocationOf(NETWORKS), convocationOf(EMPTY)])
+    expect(log).not.toContain(`create:${SOFTWARE}`)
+    expect(notices.mails.map((mail) => mail.to)).toEqual(["luis@ueb.edu.ec"])
+  })
+})
+
+describe("opening a career created or reactivated during a process", () => {
+  it("opens it in the open process and generates its syllabi", async () => {
+    careers = [SOFTWARE]
+    expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBe(convocationOf(SOFTWARE))
+    expect(rows).toEqual([{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }])
+    expect(log).toEqual([`create:${SOFTWARE}`, `generate:${convocationOf(SOFTWARE)}:${OPENING}`])
+    expect(notices.mails).toHaveLength(1)
+  })
+
+  it("opens it in a paused process without generating: resuming does that", async () => {
+    careers = [SOFTWARE]
+    inProgress = { id: PROCESS, state: "pausado" }
+    expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBe(convocationOf(SOFTWARE))
+    expect(rows.map((row) => row.state)).toEqual(["abierto"])
+    expect(log).toEqual([`create:${SOFTWARE}`])
     expect(notices.mails).toEqual([])
   })
 
-  it("validates the process like Laravel, with exists only after the earlier rules pass", async () => {
-    const missing = "El campo proceso es obligatorio."
-    expect((await store({})).json).toEqual({ message: missing, errors: { process_id: [missing] } })
-    expect((await store({ process_id: "abc" })).json?.errors).toEqual({ process_id: ["El campo proceso debe ser un UUID válido."] })
-    expect((await store({ process_id: "cd000000-0000-4000-8000-000000000009" })).json?.errors).toEqual({ process_id: ["El valor seleccionado en proceso no es válido."] })
+  it("does nothing without a process in progress or when the career is already open", async () => {
+    inProgress = null
+    expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBeNull()
+    inProgress = { id: PROCESS, state: "abierto" }
+    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }]
+    expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBeNull()
     expect(log).toEqual([])
-  })
-
-  it("only lets a coordinator with a career start a convocation", async () => {
-    world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
-    expect((await store({ process_id: PROCESS })).text).toBe(FORBIDDEN)
-    world.assignments = [makeAssignment({ role: "bibliotecario", careerId: null })]
-    expect((await store({ process_id: PROCESS })).text).toBe(FORBIDDEN)
-    expect(log).toEqual([])
-  })
-
-  it("rejects a process that stopped being open or a career that already has its convocation, atomically", async () => {
-    process = { id: PROCESS, state: "pausado", periodId: PERIOD }
-    expect((await store({ process_id: PROCESS })).json?.errors).toEqual({ process_id: ["El proceso de sílabos todavía no está abierto."] })
-    process = { id: PROCESS, state: "abierto", periodId: PERIOD }
-    existing = true
-    expect((await store({ process_id: PROCESS })).json?.errors).toEqual({ process_id: ["Esta carrera ya abrió este proceso de sílabos."] })
-    expect(notices.notifications).toEqual([])
-  })
-
-  it("reports every missing piece of the career before opening and keeps nothing", async () => {
-    blockers = ["Administración debe cargar el logo de la facultad antes de que Coordinación abra el proceso de sílabos.", "Falta 1 paralelo sin docente."]
-    expect((await store({ process_id: PROCESS })).json).toEqual({
-      message: "Administración debe cargar el logo de la facultad antes de que Coordinación abra el proceso de sílabos. (y 1 error más)",
-      errors: { convocation: blockers },
-    })
-    blockers = []
-    problem = "La sección «Datos» de la plantilla está vacía."
-    expect((await store({ process_id: PROCESS })).json?.errors).toEqual({ convocation: [problem] })
-    problem = null
-    generation = new GenerationRejected({ convocation: ["La materia Cálculo I debe tener exactamente un docente vigente por paralelo."] })
-    expect((await store({ process_id: PROCESS })).json?.errors).toEqual({ convocation: ["La materia Cálculo I debe tener exactamente un docente vigente por paralelo."] })
-    expect(log.filter((entry) => entry === "commit")).toEqual([])
-    expect(notices.mails).toEqual([])
   })
 })

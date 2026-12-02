@@ -8,7 +8,8 @@ import { watchSessionKey } from '@/state/sessionKey';
 import '@/queries/mutationRefresh';
 
 const FRESH_FOR_MS = 10_000;
-const START_KEYS: Record<string, string> = { administrador: 'process', coordinador: 'convocation' };
+const SETUP_ROLES = ['administrador', 'coordinador'];
+const START_KEYS: Record<string, string> = { administrador: 'process' };
 
 const openRequests = signal(0);
 const requestOpen = (): void => { openRequests.value += 1; };
@@ -16,7 +17,7 @@ const requestOpen = (): void => { openRequests.value += 1; };
 const keyOf = (session: Session | null): string | null => {
     const code = session?.active_role?.code;
 
-    return session?.active_role && code && START_KEYS[code] ? `${session.user?.id}:${session.active_role.id}` : null;
+    return session?.active_role && code && SETUP_ROLES.includes(code) ? `${session.user?.id}:${session.active_role.id}` : null;
 };
 
 const sessionKey = (): string | null => keyOf(sessionState.current.value);

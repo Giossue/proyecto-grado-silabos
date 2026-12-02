@@ -1,5 +1,6 @@
 import { z } from "zod"
-import { field, is, nullableField, prohibitedField, requiredField, sometimesField } from "./fields"
+import { addFailures, field, fieldFailures, is, nullableField, prohibitedField, requiredField, sometimesField } from "./fields"
+import { isBlank } from "./rules"
 import { COORDINATION_HISTORY_SORTS, COORDINATION_REVIEW_SORTS, sortFields } from "./listSort"
 
 type Exists = (value: unknown) => Promise<boolean>
@@ -27,14 +28,39 @@ export function reviewHistorySchema(periodExists?: Exists) {
 export const JUSTIFICATION_MIN = 10
 export const JUSTIFICATION_MAX = 10000
 
-export const changeRequestSchema = z.object({
-  justification: requiredField("comentario", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]),
-  correction_destination: sometimesField("destino de la corrección", [is.oneOf(["biblioteca", "coordinacion"])]),
-})
+export const CORRECTION_COMMENTS_MAX = 50
+export const CORRECTION_COMMENT_MAX = 2000
+export const CORRECTION_QUOTE_MAX = 1000
+export const NOTE_OR_COMMENT = "Deje al menos un comentario o la nota general."
 
-export function convocationSchema(openProcessExists?: Exists) {
-  return z.object({ process_id: requiredField("proceso", [is.uuid(), ...(openProcessExists ? [is.existing(openProcessExists)] : [])]) })
-}
+export type CorrectionCommentInput = { section_key: string; field_key: string; part?: string | null; quote?: string | null; text: string }
+
+const commentEntries = (value: unknown): unknown[] => (typeof value === "object" && value !== null ? Object.values(value) : [])
+
+export const changeRequestSchema = z
+  .object({
+    justification: field<string | null>("nota general"),
+    comments: field<CorrectionCommentInput[]>("comentarios", [is.array(), is.max(CORRECTION_COMMENTS_MAX)]),
+    correction_destination: sometimesField("destino de la corrección", [is.oneOf(["biblioteca", "coordinacion"])]),
+  })
+  .superRefine(async (input, context) => {
+    const note = isBlank(input.justification) ? null : input.justification
+    const comments = commentEntries(input.comments)
+    if (note === null && comments.length === 0) addFailures(context, ["justification"], [NOTE_OR_COMMENT])
+    if (note !== null) addFailures(context, ["justification"], await fieldFailures(note, "nota general", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]))
+    for (const [position, entry] of comments.entries()) {
+      const item = typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : {}
+      const check = async (key: string, label: string, checks: Parameters<typeof fieldFailures>[2], required: boolean) =>
+        addFailures(context, ["comments", position, key], await fieldFailures(item[key], label, checks, { required, nullable: !required }))
+      await check("section_key", "sección", [is.string(), is.max(120)], true)
+      await check("field_key", "campo", [is.string(), is.max(120)], true)
+      await check("part", "parte", [is.string(), is.max(200)], false)
+      await check("quote", "cita", [is.string(), is.max(CORRECTION_QUOTE_MAX)], false)
+      await check("text", "comentario", [is.string(), is.max(CORRECTION_COMMENT_MAX)], true)
+    }
+  })
+
+export const correctionCommentFormSchema = z.object({ text: requiredField<string>("comentario", [is.string(), is.max(CORRECTION_COMMENT_MAX)]) })
 
 const lockVersion = () => requiredField("versión de edición", [is.integer(), is.min(0)])
 

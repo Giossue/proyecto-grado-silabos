@@ -5,7 +5,8 @@ import path from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
+import { fakeTemplateStore, fieldId, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
+import { normalizeFieldDocument, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
 import { phpShape, type PhpRecord } from "../configuration/phpValues"
 import { presentDefinition, resolveVariables, syllabusSectionPayload } from "../configuration/templatePresentation"
 import { profileTemplates } from "../configuration/subjectProfileFields"
@@ -286,6 +287,45 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     })
     syllabus = draft({ state: "correccion_solicitada", version: 6 })
     expect((await show()).json!.syllabus.unchanged_since_correction).toBe(false)
+  })
+
+  it("marks each anchored coordination comment as changed only when its field differs from the sent revision", async () => {
+    const definition = goldenTemplate().definition!
+    const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+    const sent = (value: string) => withoutOwnOptionsDocument(normalizeFieldDocument(text(value), definition))
+    syllabus = draft({ state: "correccion_solicitada", version: 6 })
+    revisions = [revision({ correctionRequested: true, versionOrigin: 3 })]
+    snapshots = new Map([
+      [
+        REVISION,
+        {
+          sections: [
+            { key: "descripcion", title: "Descripción", fields: [{ key: "descripcion", label: "Descripción", quien_llena: "carrera", document: sent("Curso de biología") }] },
+            { key: "objetivos", title: "Objetivos", fields: [{ key: "objetivo_general", label: "Objetivo general", quien_llena: "carrera", document: sent("Formar profesionales") }] },
+          ],
+        },
+      ],
+    ])
+    values = new Map([
+      [fieldId(1), text("Curso de biología celular")],
+      [fieldId(2), text("Formar profesionales")],
+    ])
+    const anchored = (field_key: string, section_key: string, label: string) => ({ section_key, field_key, label, part: null, quote: null, text: "Revise esta parte." })
+    comments = [
+      {
+        stage: "coordinacion",
+        comment: "Descripción: Revise esta parte.\nObjetivo general: Revise esta parte.",
+        commented_at: "2026-11-22T10:00:00+00:00",
+        commented_by: "Coordinadora",
+        revision_number: 1,
+        field_comments: [anchored("descripcion", "descripcion", "Descripción"), anchored("objetivo_general", "objetivos", "Objetivo general")],
+      },
+    ]
+    const { json } = await show()
+    expect((json!.syllabus.review_comments as ReviewComment[])[0].field_comments).toEqual([
+      { ...anchored("descripcion", "descripcion", "Descripción"), changed: true },
+      { ...anchored("objetivo_general", "objetivos", "Objetivo general"), changed: false },
+    ])
   })
 
   it("shows the sent revision frozen with its signature variables while it is under review", async () => {

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
 import type { CareerReadinessFacts, SetupRepository } from "../../server/dashboard/setupChecklist"
-import { setupRepositoryOn } from "../../server/dashboard/setupQueries"
+import { FACULTY_WITHOUT_LOGO, setupRepositoryOn } from "../../server/dashboard/setupQueries"
 
 @Injectable()
 export class PrismaSetupRepository implements SetupRepository {
@@ -9,6 +9,11 @@ export class PrismaSetupRepository implements SetupRepository {
 
   async activeFacultyExists(): Promise<boolean> {
     return (await this.prisma.facultades.findFirst({ where: { facultad_activa: true }, select: { facultad_id: true } })) !== null
+  }
+
+  async activeFacultiesWithoutLogo(): Promise<number> {
+    const [row] = await this.prisma.$queryRaw<{ total: number }[]>`select count(*)::int as total from facultades where ${FACULTY_WITHOUT_LOGO}`
+    return Number(row?.total ?? 0)
   }
 
   activeCareerCount(): Promise<number> {
@@ -39,12 +44,6 @@ export class PrismaSetupRepository implements SetupRepository {
       where exists (select 1 from convocatorias_carreras cc where cc.convocatoria_carrera_id = s.convocatoria_carrera_id and cc.convocatoria_universidad_id = ${processId}::uuid
         and exists (select 1 from convocatorias_universidad cu where cu.convocatoria_universidad_id = cc.convocatoria_universidad_id))`
     return { total: row?.total ?? 0, approved: row?.approved ?? 0, notStarted: row?.notStarted ?? 0 }
-  }
-
-  careersWithoutConvocation(processId: string): Promise<number> {
-    return this.prisma.carreras.count({
-      where: { carrera_activa: true, convocatorias_carreras: { none: { convocatoria_universidad_id: processId, convocatorias_universidad: { is: {} } } } },
-    })
   }
 
   // Same query as the server repository, so both count the subjects of every malla that is not closed.

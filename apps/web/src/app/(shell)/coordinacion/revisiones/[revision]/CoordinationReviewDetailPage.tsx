@@ -15,6 +15,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { ChangeMarks } from "@/components/domain/syllabus/ChangeMarks"
+import { CommentableDocument, CommentCard, DraftNotes, PreviousComments, reviewRenderOptions, type DraftComment } from "@/components/domain/syllabus/CorrectionComments"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -86,10 +87,11 @@ export default function CoordinationReviewDetailPage() {
   const [approveOpen, setApproveOpen] = useState(false)
   const [restarting, setRestarting] = useState(false)
   const [restartOpen, setRestartOpen] = useState(false)
-  const correctionForm = useSchemaForm(changeRequestSchema, { defaultValues: { justification: "" } })
+  const correctionForm = useSchemaForm(changeRequestSchema, { defaultValues: { justification: "", comments: [] } })
   const correcting = correctionForm.formState.isSubmitting
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
+  const [drafts, setDrafts] = useState<DraftComment[]>([])
   const [comparing, setComparing] = useState(false)
   const [highlight, setHighlight] = useState(true)
   const [currentSection, setCurrentSection] = useState<HTMLElement | null>(null)
@@ -102,6 +104,7 @@ export default function CoordinationReviewDetailPage() {
   if (shownRevision !== revisionId) {
     setShownRevision(revisionId)
     setComparing(false)
+    setDrafts([])
   }
 
   const fromHistory = cameFrom(area.periodHistory)
@@ -132,6 +135,19 @@ export default function CoordinationReviewDetailPage() {
   const canReset = Boolean(data?.reset.allowed && data.revision.is_current)
   const approvedCurrent = data?.history.find((item) => item.id === data.revision.id && item.approved_at) ?? null
   const previewSections = useMemo(() => toPreview(data), [data])
+  const commentable = useMemo(
+    () => new Set((data?.revision.snapshot.sections ?? []).flatMap((section) => section.fields.filter((field) => field.commentable).map((field) => `${section.key}.${field.key}`))),
+    [data],
+  )
+  const shownComments = canReviewCurrent ? drafts : (data?.correction_request?.comments ?? [])
+  const originOf = (sectionId: string, field: PreviewSection["fields"][number]): string =>
+    field.quien_llena === "institucional" ? "plantilla" : commentable.has(`${sectionId}.${field.key}`) ? "docente" : "coordinacion"
+  const notesOf = (sectionId: string, field: PreviewSection["fields"][number]) => (
+    <DraftNotes
+      comments={shownComments.map((comment, index) => ({ comment, index })).filter(({ comment }) => comment.section_key === sectionId && comment.field_key === field.key)}
+      onRemove={canReviewCurrent ? (index) => setDrafts((current) => current.filter((_, position) => position !== index)) : undefined}
+    />
+  )
   const previousSections = useMemo(() => toPreview(previousDetail), [previousDetail])
 
   const toggleCompare = async (): Promise<void> => {
@@ -185,18 +201,27 @@ export default function CoordinationReviewDetailPage() {
 
   const openCorrection = (): void => {
     correctionForm.clearErrors()
+    correctionForm.setValue("comments", drafts)
     setCorrectionOpen(true)
   }
 
   const submitCorrection = async (): Promise<void> => {
     if (!data) return
     try {
-      const result = await requestCorrection(data.revision.id, { justification: correctionJustification, correction_destination: correctionDestination })
+      const note = correctionJustification.trim()
+      const result = await requestCorrection(data.revision.id, {
+        ...(note || drafts.length === 0 ? { justification: correctionJustification } : {}),
+        ...(drafts.length > 0 ? { comments: drafts.map(({ section_key, field_key, part, quote, text }) => ({ section_key, field_key, part, quote, text })) } : {}),
+        correction_destination: correctionDestination,
+      })
       setCorrectionOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
     } catch (failure) {
-      const fieldErrors = failure instanceof ApiError ? [...(failure.errors.justification ?? []), ...(failure.errors.revision ?? [])] : []
+      const fieldErrors =
+        failure instanceof ApiError
+          ? [...(failure.errors.justification ?? []), ...(failure.errors.revision ?? []), ...Object.entries(failure.errors).filter(([key]) => key.startsWith("comments.")).flatMap(([, messages]) => messages)]
+          : []
       const shown = fieldErrors.length ? fieldErrors : [failure instanceof ApiError && failure.status < 500 ? failure.message : CORRECTION_FAILED]
       correctionForm.setError("justification", { type: "server", message: shown[0], types: Object.fromEntries(shown.map((text, index) => [`server${index}`, text])) })
     }
@@ -343,7 +368,8 @@ export default function CoordinationReviewDetailPage() {
             <>
               {canReviewCurrent ? (
                 <Button type="button" variant="outline" onClick={openCorrection}>
-                  Solicitar corrección
+                  <Undo2 data-icon="inline-start" aria-hidden="true" />
+                  {drafts.length > 0 ? `Solicitar corrección (${drafts.length})` : "Solicitar corrección"}
                 </Button>
               ) : null}
               {canSign ? (
@@ -367,6 +393,12 @@ export default function CoordinationReviewDetailPage() {
             </div>
           ) : null}
 
+          {data.previous_comments && !comparing ? (
+            <div className="mx-auto w-full" style={{ maxWidth: `${sheetWidth}px` }}>
+              <PreviousComments previous={data.previous_comments} />
+            </div>
+          ) : null}
+
           {comparing && previousDetail ? (
             <div
               key="compare"
@@ -383,26 +415,38 @@ export default function CoordinationReviewDetailPage() {
               </section>
               <ChangeMarks root={currentSection} />
             </div>
+          ) : canReviewCurrent ? (
+            <CommentableDocument key="single" onAdd={(comment) => setDrafts((current) => [...current, comment])}>
+              <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} origin={originOf} renderOptions={reviewRenderOptions} fieldNotes={notesOf} />
+            </CommentableDocument>
           ) : (
-            <SyllabusDocumentPreview key="single" presentation={data.presentation} sections={previewSections} />
+            <SyllabusDocumentPreview key="single" presentation={data.presentation} sections={previewSections} renderOptions={reviewRenderOptions} fieldNotes={notesOf} />
           )}
 
           <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Solicitar corrección</DialogTitle>
-                <DialogDescription>El sílabo vuelve al docente con su comentario</DialogDescription>
+                <DialogDescription>El sílabo vuelve al docente con sus comentarios</DialogDescription>
               </DialogHeader>
               <form id="correction-form" className="flex flex-col gap-4" noValidate onSubmit={correctionForm.handleSubmit(submitCorrection)}>
+                {drafts.length > 0 ? (
+                  <ol className="flex max-h-60 flex-col gap-2 overflow-y-auto" aria-label="Comentarios">
+                    {drafts.map((comment, index) => (
+                      <li key={index}>
+                        <CommentCard comment={comment} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Para comentar una parte, elija el texto en el sílabo o pulse el campo</p>
+                )}
                 <Field data-invalid={correctionErrors.length > 0}>
-                  <FieldLabel htmlFor="correction-justification" required>
-                    Comentario para el docente
-                  </FieldLabel>
+                  <FieldLabel htmlFor="correction-justification">Nota general (opcional)</FieldLabel>
                   <Textarea
                     id="correction-justification"
                     value={correctionJustification}
                     rows={4}
-                    aria-required="true"
                     placeholder="Ej. Revise los resultados de aprendizaje de la unidad 2"
                     onChange={(event) => correctionForm.setValue("justification", event.target.value)}
                   />

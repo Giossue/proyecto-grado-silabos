@@ -19,6 +19,20 @@ const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const FRESH = "50000000-0000-4000-8000-0000000000ff"
 const JUSTIFICATION = "Se requiere precisión académica antes de aprobar la revisión."
+const paragraphs = (...texts: string[]) => ({ type: "doc", content: texts.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) })
+const SNAPSHOT = {
+  sections: [
+    {
+      key: "objetivos",
+      title: "Objetivos",
+      fields: [
+        { key: "objetivo_general", label: "Objetivo general", quien_llena: "carrera", value: paragraphs("Formar profesionales") },
+        { key: "objetivos_especificos", label: "Objetivos específicos", quien_llena: "carrera", value: paragraphs("Analizar los", "datos del curso") },
+      ],
+    },
+    { key: "evaluacion", title: "Evaluación", fields: [{ key: "indicadores_evaluacion", label: "Indicadores", quien_llena: "institucional", value: paragraphs("Parcial 1") }] },
+  ],
+}
 
 let world: FakeWorld
 let notices: NotificationWorld
@@ -38,7 +52,9 @@ function deps(): ReviewDecisionDeps {
     store: {
       revision: async (id) => (revision !== null && revision.id === id.toLowerCase() ? revision : null),
       syllabus: async () => syllabus,
+      snapshot: async () => SNAPSHOT,
     },
+    editableFields: async () => new Set(["objetivos_especificos"]),
     now: () => NOW,
     async transaction(work) {
       log.push("begin")
@@ -66,9 +82,10 @@ function deps(): ReviewDecisionDeps {
               return lockedRevision
             },
             revisionStage: async () => stage,
-            requestCorrection: async (id, justification, requestedStage, actor, now, destination) => {
+            requestCorrection: async (id, justification, requestedStage, actor, now, destination, comments) => {
               log.push(`correction:${id}:${requestedStage}:${actor}:${now}:${justification}`)
               if (destination) log.push(`destination:${destination}`)
+              if (comments) log.push(`comments:${JSON.stringify(comments)}`)
             },
             markCorrectionRequested: async (id, version, now) => {
               log.push(`syllabus:${id}:correccion_solicitada:${version}:${now}`)
@@ -186,14 +203,47 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     ])
   })
 
-  it("validates the justification with its Spanish attribute name", async () => {
+  it("validates the general note with its Spanish attribute name and asks for a note or a comment", async () => {
     expect((await post({ justification: "Corto" })).text).toBe(
-      JSON.stringify({ message: "El campo comentario debe tener al menos 10 caracteres.", errors: { justification: ["El campo comentario debe tener al menos 10 caracteres."] } }),
+      JSON.stringify({ message: "El campo nota general debe tener al menos 10 caracteres.", errors: { justification: ["El campo nota general debe tener al menos 10 caracteres."] } }),
     )
-    expect((await post({})).json).toEqual({ message: "El campo comentario es obligatorio.", errors: { justification: ["El campo comentario es obligatorio."] } })
+    expect((await post({})).json).toEqual({ message: "Deje al menos un comentario o la nota general.", errors: { justification: ["Deje al menos un comentario o la nota general."] } })
     expect((await post({ justification: ["x"] })).json?.errors).toEqual({
-      justification: ["El campo comentario debe ser una cadena de texto.", "El campo comentario debe tener al menos 10 caracteres."],
+      justification: ["El campo nota general debe ser una cadena de texto.", "El campo nota general debe tener al menos 10 caracteres."],
     })
+    expect(log).toEqual([])
+  })
+
+  it("stores the anchored comments and writes the justification from them when there is no general note", async () => {
+    const comment = { section_key: "objetivos", field_key: "objetivos_especificos", part: " Objetivo 2 ", quote: "Analizar  los\ndatos", text: " Use un verbo medible. " }
+    const second = { section_key: "objetivos", field_key: "objetivos_especificos", text: "Agregue un tercer objetivo." }
+    const response = await post({ justification: "", comments: [comment, second], correction_destination: "coordinacion" })
+    expect(response.status).toBe(200)
+    const stored = [
+      { section_key: "objetivos", field_key: "objetivos_especificos", label: "Objetivos específicos", part: "Objetivo 2", quote: "Analizar  los\ndatos", text: "Use un verbo medible." },
+      { section_key: "objetivos", field_key: "objetivos_especificos", label: "Objetivos específicos", part: null, quote: null, text: "Agregue un tercer objetivo." },
+    ]
+    expect(log).toContain(`correction:${REVISION}:coordinacion:${golden.userId}:${NOW}:Objetivos específicos › Objetivo 2: Use un verbo medible.\nObjetivos específicos: Agregue un tercer objetivo.`)
+    expect(log).toContain(`comments:${JSON.stringify(stored)}`)
+    expect(log).toContain("destination:coordinacion")
+    expect(log).toContain(`syllabus:${SYLLABUS}:correccion_solicitada:5:${NOW}`)
+  })
+
+  it("keeps the general note as the justification when it comes with comments", async () => {
+    expect((await post({ justification: JUSTIFICATION, comments: [{ section_key: "objetivos", field_key: "objetivos_especificos", text: "Use un verbo medible." }] })).status).toBe(200)
+    expect(log).toContain(`correction:${REVISION}:coordinacion:${golden.userId}:${NOW}:${JUSTIFICATION}`)
+    expect(log.some((line) => line.startsWith("comments:["))).toBe(true)
+  })
+
+  it("rejects comments on parts the teacher cannot edit or that are not in the sent syllabus, without writing anything", async () => {
+    const on = (field_key: string, extra: Record<string, unknown> = {}) => ({ comments: [{ section_key: field_key === "indicadores_evaluacion" ? "evaluacion" : "objetivos", field_key, text: "Revise esta parte.", ...extra }] })
+    expect((await post(on("indicadores_evaluacion"))).json).toEqual({
+      message: "Esto lo pone la plantilla de Administración.",
+      errors: { "comments.0.field_key": ["Esto lo pone la plantilla de Administración."] },
+    })
+    expect((await post(on("objetivo_general"))).json?.errors).toEqual({ "comments.0.field_key": ["El docente no puede editar este campo."] })
+    expect((await post(on("no_existe"))).json?.errors).toEqual({ "comments.0.field_key": ["Ese campo no está en el sílabo enviado."] })
+    expect((await post(on("objetivos_especificos", { quote: "texto inventado" }))).json?.errors).toEqual({ "comments.0.quote": ["La cita no está en ese campo."] })
     expect(log).toEqual([])
   })
 

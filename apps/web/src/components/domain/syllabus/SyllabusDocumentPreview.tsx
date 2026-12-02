@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { drawnInDocument } from "@silabos/shared/lib/teacherFormation"
 import type { DocumentPresentation } from "@/api/syllabi"
 import { paginateSheet } from "@/components/domain/configuration/templatePagination"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
+import type { RenderOptions } from "@/components/domain/syllabus/freeTextRender"
 import type { PreviewSection } from "@/components/domain/syllabus/previewSection"
 import { documentLayout, layoutStyle, sheetPixels } from "@/lib/documentLayout"
 import { cn } from "@/lib/utils"
@@ -15,6 +16,9 @@ type SyllabusDocumentPreviewProps = {
   presentation: DocumentPresentation
   sections: PreviewSection[]
   changed?: ReadonlySet<string>
+  origin?: (sectionId: string, field: PreviewSection["fields"][number]) => string | undefined
+  renderOptions?: RenderOptions
+  fieldNotes?: (sectionId: string, field: PreviewSection["fields"][number]) => ReactNode
 }
 
 type Sheet = { landscape: boolean; items: PreviewSection[] }
@@ -31,7 +35,7 @@ const groupSheets = (sections: PreviewSection[]): Sheet[] => {
   return groups.length > 0 ? groups : [{ landscape: false, items: [] }]
 }
 
-export function SyllabusDocumentPreview({ presentation, sections, changed }: SyllabusDocumentPreviewProps) {
+export function SyllabusDocumentPreview({ presentation, sections, changed, origin, renderOptions, fieldNotes }: SyllabusDocumentPreviewProps) {
   const root = useRef<HTMLDivElement | null>(null)
   const sheetElements = useRef(new Map<number, HTMLElement>())
   const frame = useRef(0)
@@ -128,6 +132,9 @@ export function SyllabusDocumentPreview({ presentation, sections, changed }: Syl
                         <li
                           key={field.id}
                           data-field={field.id}
+                          data-field-key={origin ? field.key : undefined}
+                          data-field-label={origin ? label || section.title : undefined}
+                          data-origin={origin?.(section.id, field)}
                           data-changed={fieldChanged || undefined}
                           className={cn("relative min-w-0 px-2 py-1", fieldChanged && "rounded-md bg-warning/10 ring-2 ring-warning/60")}
                         >
@@ -143,8 +150,9 @@ export function SyllabusDocumentPreview({ presentation, sections, changed }: Syl
                               </div>
                             ) : null}
                             <div data-field-body style={bodyAlign ? { textAlign: bodyAlign } : undefined}>
-                              <FreeTextContent value={field.document ?? field.value} emptyText={field.quien_llena === "institucional" ? null : "Sin completar"} />
+                              <FreeTextContent value={field.document ?? field.value} emptyText={field.quien_llena === "institucional" ? null : "Sin completar"} options={renderOptions} />
                             </div>
+                            {fieldNotes?.(section.id, field)}
                           </div>
                         </li>
                       )

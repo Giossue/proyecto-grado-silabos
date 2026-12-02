@@ -1,4 +1,3 @@
-import { setupChecklistState } from "@/state/setupChecklist"
 import { fireEvent, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -24,7 +23,6 @@ vi.mock("@/components/domain/PageFrame", () => ({
     </div>
   ),
 }))
-vi.mock("@/components/domain/syllabus/ConvocationOpeningDialog", () => ({ ConvocationOpeningDialog: () => null }))
 
 const reviews: ReviewsPage = {
   filters: { search: "" },
@@ -36,9 +34,9 @@ const reviews: ReviewsPage = {
 
 const summary = (convocationId: string | null): Dashboard => ({
   metrics: [],
-  setup: { title: "Antes de empezar", intro: "", done: 4, total: 5, steps: ["curriculum", "scheduled_subjects", "parallels", "teachers", "convocation"].map((key) => ({ key, label: key, hint: key === "convocation" ? "Complete la ficha de 2 materia(s) en Proyecto de carrera." : "", done: key !== "convocation", action: null })) },
-  deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, classes_ended: false, career_pending: false },
-  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, can_open: convocationId === null, state: convocationId ? "abierto" : null, process_open: true },
+  setup: { title: convocationId ? "Pendientes" : "Antes de empezar", intro: "", done: 3, total: 4, started: convocationId !== null, steps: ["curriculum", "scheduled_subjects", "parallels", "teachers"].map((key) => ({ key, label: key, hint: "", done: key !== "parallels", action: null })) },
+  deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, classes_ended: false },
+  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, state: convocationId ? "abierto" : null, process_open: true },
 })
 
 const mountPage = () => renderWithProviders(<CoordinationReviewsPage />)
@@ -81,17 +79,13 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
-  it("sin todo listo, «Abrir proceso de sílabos» sigue activo y abre «Antes de empezar»", async () => {
-    vi.mocked(getDashboard).mockResolvedValue({ ...summary(null), coordination_convocation: { ...summary(null).coordination_convocation!, can_open: false } })
+  it("Coordinación ya no abre el proceso de sílabos: no hay botón para abrirlo", async () => {
+    vi.mocked(getDashboard).mockResolvedValue(summary(null))
     const { container, unmount } = mountPage()
     await flush()
 
-    const open = [...container.querySelectorAll<HTMLButtonElement>(".actions button")].find((button) => button.textContent?.includes("Abrir proceso de sílabos"))!
-    expect(open.disabled).toBe(false)
-    const requests = setupChecklistState.openRequests.value
-    fireEvent.click(open)
-    await flush()
-    expect(setupChecklistState.openRequests.value).toBe(requests + 1)
+    expect(container.querySelector(".actions")!.textContent).toBe("")
+    expect(container.textContent).not.toContain("Abrir proceso de sílabos")
     unmount()
   })
 
@@ -110,12 +104,11 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
-  it("sin proceso de sílabos ofrece abrirlo y el seguimiento se puede abrir y dice que aún no hay datos", async () => {
+  it("sin proceso de sílabos el seguimiento se puede abrir y dice que aún no hay datos", async () => {
     vi.mocked(getDashboard).mockResolvedValue(summary(null))
     const first = mountPage()
     await flush()
 
-    expect(first.container.querySelector(".actions")!.textContent).toContain("Abrir proceso de sílabos")
     const seguimiento = [...first.container.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Seguimiento")!
     expect(seguimiento.hasAttribute("data-disabled")).toBe(false)
     expect(first.container.textContent).not.toContain("Disponible cuando abra el proceso de sílabos")

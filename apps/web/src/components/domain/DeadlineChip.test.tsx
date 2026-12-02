@@ -13,7 +13,6 @@ const deadline: DashboardDeadline = {
   days_until_due: 15,
   convocation_id: "c1",
   classes_ended: false,
-  career_pending: false,
 }
 
 const chip = (value: Partial<DashboardDeadline>, audience: "docente" | "coordinador" | "bibliotecario" | "administrador" = "coordinador") => {
@@ -33,7 +32,6 @@ describe("DeadlineChip", () => {
     [{ state: "overdue" }, "Plazo vencido", "urgent"],
     [{ state: "paused" }, "En pausa", "muted"],
     [{ state: "closed" }, "Finalizada", "muted"],
-    [{ career_pending: true }, "Sin abrir", "notice"],
   ] as const)("resume el plazo en una etiqueta corta: %o", (value, label, tone) => {
     const element = chip(value)
 

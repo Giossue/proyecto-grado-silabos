@@ -100,6 +100,22 @@ const detail = (decisionsAllowed = true): ReviewDetail => ({
   reset: { allowed: false },
 }) as unknown as ReviewDetail
 
+const commentable = (): ReviewDetail => {
+  const base = detail()
+  const [section] = base.revision.snapshot.sections
+  const marked = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Código: " }, { type: "text", text: "SW-601", marks: [{ type: "origin", attrs: { source: "malla" } }] }] }] }
+  const fields = section.fields.map((field) =>
+    field.key === "objetivo" || field.key === "unidades" ? { ...field, commentable: true } : field.key === "identificacion" ? { ...field, quien_llena: "carrera", commentable: true, document: marked } : field,
+  )
+  return { ...base, revision: { ...base.revision, snapshot: { sections: [{ ...section, fields }] } } } as ReviewDetail
+}
+const cellText = (text: string): HTMLElement =>
+  [...document.querySelectorAll<HTMLElement>("[data-field-key] p, [data-field-key] td")].find((element) => element.textContent === text || element.textContent?.trim() === text)!
+const pointAt = (element: Element): void => {
+  fireEvent.mouseUp(element)
+}
+const buttonNamed = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)
+
 const mountPage = async () => {
   const view = renderWithProviders(<CoordinationReviewDetailPage />)
   await flush()
@@ -326,6 +342,96 @@ describe("CoordinationReviewDetailPage", () => {
       correction_destination: "biblioteca",
     })
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+  })
+
+  it("comenta una parte del sílabo: «Comentar» en el campo, el comentario queda debajo y se envía sin nota general", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    vi.mocked(requestCorrection).mockResolvedValue({ message: "Corrección solicitada" })
+    await mountPage()
+
+    pointAt(cellText("Semana 1: Introducción"))
+    fireEvent.click(buttonNamed("Comentar")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Planificación › Fila 1")
+    type("#comment-text", "Agregue los resultados de la semana")
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#comment-form")!)
+    await flush()
+    await exit()
+
+    expect(document.querySelector('[data-field-key="unidades"] [data-review-comment]')!.textContent).toContain("Agregue los resultados de la semana")
+    fireEvent.click(headerButton("Solicitar corrección (1)")!)
+    await flush()
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+    await flush()
+
+    expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
+      comments: [{ section_key: "descripcion", field_key: "unidades", part: "Fila 1", quote: null, text: "Agregue los resultados de la semana" }],
+      correction_destination: "biblioteca",
+    })
+  })
+
+  it("guarda la cita del texto elegido", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    await mountPage()
+    const text = cellText("Contenido enviado")
+    const range = document.createRange()
+    range.setStart(text.firstChild!, 0)
+    range.setEnd(text.firstChild!, 9)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    pointAt(text)
+    fireEvent.click(buttonNamed("Comentar")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"] mark')!.textContent).toBe("Contenido")
+    window.getSelection()!.removeAllRanges()
+  })
+
+  it("no ofrece «Comentar» en lo que pone la plantilla, la malla o el proyecto de carrera, y dice por qué", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    await mountPage()
+
+    pointAt(cellText("Texto institucional"))
+    expect(buttonNamed("Comentar")).toBeUndefined()
+    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto lo pone la plantilla de Administración")
+
+    pointAt(document.querySelector('[data-origin="malla"]')!)
+    expect(buttonNamed("Comentar")).toBeUndefined()
+    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto viene de la malla: corríjalo en Malla")
+
+    pointAt(cellText("Contenido heredado"))
+    expect(buttonNamed("Comentar")).toBeUndefined()
+    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto lo pone Coordinación en el proyecto de carrera")
+  })
+
+  it("sin comentarios ni nota general pide al menos uno y no envía", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    await mountPage()
+    fireEvent.click(headerButton("Solicitar corrección")!)
+    await flush()
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Deje al menos un comentario o la nota general")
+    expect(requestCorrection).not.toHaveBeenCalled()
+  })
+
+  it("en la versión siguiente muestra cada comentario anterior con el texto de antes y el de ahora", async () => {
+    vi.mocked(getReview).mockResolvedValue({
+      ...commentable(),
+      previous_comments: {
+        revision_number: 1,
+        commented_by: "Coordinadora Demo",
+        commented_at: "2026-10-30T10:00:00Z",
+        note: null,
+        comments: [{ section_key: "descripcion", field_key: "objetivo", label: "Objetivo general", part: null, quote: "Contenido", text: "Precise el objetivo", before: doc("Texto viejo"), after: doc("Texto nuevo"), changed: true }],
+      },
+    } as ReviewDetail)
+    await mountPage()
+    const panel = document.querySelector("[data-previous-comments]")!
+    expect(panel.textContent).toContain("Lo que se pidió en la versión 1")
+    expect(panel.textContent).toContain("Precise el objetivo")
+    expect(panel.textContent).toContain("Cambiado")
+    expect(panel.textContent).toContain("Texto viejo")
+    expect(panel.textContent).toContain("Texto nuevo")
   })
 
   it("reinicia un sílabo aprobado desde «Más» después de confirmar lo que se borra, y vuelve a la cola", async () => {

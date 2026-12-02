@@ -143,6 +143,7 @@ const processTx: ProcessTx = {
     record(`create:${periodId}:${startsAt}:${dueAt}`)
     return "cd000000-0000-4000-8000-000000000009"
   },
+  openCareers: async (id) => record(`open-careers:${id}`),
 }
 
 const repository: ProcessRepository = {
@@ -346,7 +347,7 @@ describe("institutional processes served by Nest answer exactly like the route h
   it("opens a process with the same normalized dates and transaction", async () => {
     const [answer] = await expectSame({ method: "POST", path: BASE, body: { period_id: PERIOD, starts_at: "2026-11-24", due_at: "2026-12-20" } })
     expect(answer.status).toBe(201)
-    expect(answer.effects).toMatchObject({ log: ["begin", "lock:in-progress", expect.stringMatching(/^create:/), "commit"] })
+    expect(answer.effects).toMatchObject({ log: ["begin", "lock:in-progress", expect.stringMatching(/^create:/), "open-careers:cd000000-0000-4000-8000-000000000009", "commit"] })
   })
 
   it.each([

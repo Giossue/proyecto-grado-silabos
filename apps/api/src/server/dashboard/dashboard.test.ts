@@ -24,26 +24,25 @@ let template: SyllabusTemplate | null
 
 type DashboardBody = {
   metrics: unknown[]
-  setup: { done: number; total: number; steps: Record<string, unknown>[] }
+  setup: { title: string; done: number; total: number; started: boolean; steps: Record<string, unknown>[] }
   deadline: unknown
   coordination_convocation: unknown
 }
 
 type SetupWorld = {
   activeFaculty: boolean
+  facultiesWithoutLogo: number
   activeCareers: number
   withoutCoordinator: number
   roles: string[]
   processExists: boolean
   hasFields: boolean
   counts: { total: number; approved: number; notStarted: number }
-  withoutConvocation: number
   readiness: CareerReadinessFacts | null
   activeTeacher: boolean
 }
 
 const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002"]
-const FACULTY = "40000000-0000-4000-8000-000000000001"
 const TEMPLATE_HINT = "Secciones y campos con un responsable: Docente, Coordinación o Institucional. El mismo editor permite texto, listas y tablas."
 
 function officialTemplate(): SyllabusTemplate {
@@ -53,6 +52,7 @@ function officialTemplate(): SyllabusTemplate {
 
 const setupRepository = (): SetupRepository => ({
   activeFacultyExists: async () => setup.activeFaculty,
+  activeFacultiesWithoutLogo: async () => setup.facultiesWithoutLogo,
   activeCareerCount: async () => setup.activeCareers,
   activeCareersWithoutCoordinator: async () => setup.withoutCoordinator,
   activeUserWithRole: async (role) => setup.roles.includes(role),
@@ -62,7 +62,6 @@ const setupRepository = (): SetupRepository => ({
     calls.push(`counts:${processId}`)
     return setup.counts
   },
-  careersWithoutConvocation: async () => setup.withoutConvocation,
   careerReadiness: async (careerId) => {
     calls.push(`readiness:${careerId}`)
     return setup.readiness
@@ -132,7 +131,6 @@ const deadline = (overrides: Record<string, unknown> = {}) => ({
   days_until_due: 7,
   convocation_id: null,
   classes_ended: false,
-  career_pending: false,
   ...overrides,
 })
 
@@ -152,16 +150,15 @@ beforeEach(() => {
   template = officialTemplate()
   setup = {
     activeFaculty: true,
+    facultiesWithoutLogo: 0,
     activeCareers: 2,
     withoutCoordinator: 0,
     roles: ["coordinador", "bibliotecario"],
     processExists: true,
     hasFields: true,
     counts: { total: 13, approved: 1, notStarted: 11 },
-    withoutConvocation: 0,
     readiness: {
       subjectsCount: 2,
-      faculty: { id: FACULTY, logo: null },
       scheduledSubjectIds: SUBJECTS,
       scheduledWithParallels: 2,
       parallelTotal: 2,
@@ -180,7 +177,7 @@ describe("dashboard deadline", () => {
     const response = await call(dashboardDeadline, "/api/v1/dashboard/deadline")
     expect(response.status).toBe(200)
     expect(response.text).toBe(
-      '{"deadline":{"period":"2026-2","starts_at":"2026-11-01","due_at":"2026-11-30","state":"active","days_until_start":0,"days_until_due":7,"convocation_id":"20000000-0000-4000-8000-000000000001","classes_ended":false,"career_pending":false}}',
+      '{"deadline":{"period":"2026-2","starts_at":"2026-11-01","due_at":"2026-11-30","state":"active","days_until_start":0,"days_until_due":7,"convocation_id":"20000000-0000-4000-8000-000000000001","classes_ended":false}}',
     )
     expect(calls[0]).toBe(`teacher:${golden.userId}:c-1`)
   })
@@ -209,9 +206,9 @@ describe("dashboard deadline", () => {
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
   })
 
-  it("gives Coordination its career convocation and marks it pending until it opens", async () => {
+  it("gives Coordination the deadline of its career process, with no pending state of its own", async () => {
     asRole("coordinador")
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ career_pending: true }) })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline() })
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
     convocation = { id: CONVOCATION, state: "abierto" }
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ convocation_id: CONVOCATION }) })
@@ -260,16 +257,16 @@ describe("dashboard", () => {
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
         { key: "days_left", label: "Días para la entrega", value: 7, suffix: "días", hint: "Entrega hasta el 30 de noviembre" },
-        { key: "careers_without_convocation", label: "Carreras sin abrir", value: 0, suffix: null, hint: "Coordinaciones que aún no abren su proceso de sílabos" },
         { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que todavía no empiezan" },
       ],
       setup: {
         title: "Antes de empezar",
-        intro: "Para abrir solo se exige la plantilla; lo demás lo necesita cada coordinación para empezar la suya.",
+        intro: "Para abrir solo se exige la plantilla; el proceso se abre en todas las carreras activas.",
         done: 6,
         total: 6,
+        started: true,
         steps: [
-          { key: "faculties", label: "Registrar las facultades", hint: "Cargue el logo de cada facultad; Coordinación lo necesita para abrir su proceso de sílabos.", done: true, action: null },
+          { key: "faculties", label: "Registrar las facultades", hint: "Cargue el logo de cada facultad; va en el encabezado del sílabo.", done: true, action: null },
           { key: "careers", label: "Registrar las carreras", hint: "Cada carrera pertenece a una facultad. Puede importarlas desde Excel.", done: true, action: null },
           { key: "accounts", label: "Crear las cuentas de coordinación y de biblioteca", hint: "Al menos una de cada una, también por importación desde Excel. Los docentes los crea cada Coordinación.", done: true, action: null },
           { key: "coordinators", label: "Asignar un coordinador a cada carrera", hint: "Todas las carreras tienen coordinador.", done: true, action: null },
@@ -277,7 +274,7 @@ describe("dashboard", () => {
           {
             key: "process",
             label: "Abrir el proceso de sílabos",
-            hint: "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega; cada Coordinación abrirá después el de su carrera.",
+            hint: "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega. Se abre en todas las carreras activas.",
             done: true,
             action: null,
           },
@@ -297,7 +294,6 @@ describe("dashboard", () => {
     inProgress = null
     metrics = (await call(dashboardIndex, "/api/v1/dashboard")).json?.metrics as Record<string, unknown>[]
     expect(metrics.map((metric) => [metric.value, metric.hint])).toEqual([
-      [0, "Sin proceso en curso"],
       [0, "Sin proceso en curso"],
       [0, "Sin proceso en curso"],
       [0, "Docentes que todavía no empiezan"],
@@ -331,6 +327,19 @@ describe("dashboard", () => {
     expect((await steps())[5]).toMatchObject({ done: false, action: "open_process" })
   })
 
+  it("warns about faculties without a logo without blocking the opening", async () => {
+    asRole("administrador", null)
+    setup.processExists = false
+    const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { started: boolean; steps: Record<string, unknown>[] }
+    setup.facultiesWithoutLogo = 1
+    expect((await body()).steps[0]).toMatchObject({ key: "faculties", done: false, hint: "Falta el logo de 1 facultad. No impide abrir." })
+    setup.facultiesWithoutLogo = 3
+    const checklist = await body()
+    expect(checklist.steps[0]).toMatchObject({ done: false, hint: "Falta el logo de 3 facultades. No impide abrir." })
+    expect(checklist.steps[5]).toMatchObject({ key: "process", done: false, action: "open_process" })
+    expect(checklist.started).toBe(false)
+  })
+
   it("gives Coordination its checklist in dependency order, its deadline and its convocation", async () => {
     asRole("coordinador")
     inProgress = process({ startsOn: "2026-11-25", dueOn: "2026-12-02" })
@@ -338,19 +347,13 @@ describe("dashboard", () => {
     expect(response.status).toBe(200)
     const body = response.json as unknown as DashboardBody
     expect(body.metrics).toEqual([])
-    expect(body.setup.steps.map((item) => item.key)).toEqual(["curriculum", "scheduled_subjects", "teachers", "parallels", "convocation"])
+    expect(body.setup.steps.map((item) => item.key)).toEqual(["curriculum", "scheduled_subjects", "teachers", "parallels"])
     expect(body.setup.steps[1].hint).toBe("Registre las materias que se impartirán en 2026-2.")
     expect(body.setup.steps[3]).toMatchObject({ key: "parallels", done: false, hint: "1 de 2 paralelos tienen un docente vigente. No impide empezar." })
-    expect(body.setup.total).toBe(5)
-    expect(body.setup.steps[4]).toEqual({
-      key: "convocation",
-      label: "Abrir el proceso de sílabos de la carrera",
-      hint: "Administración debe cargar el logo de la facultad.",
-      done: false,
-      action: null,
-    })
-    expect(body.deadline).toEqual(deadline({ state: "upcoming", starts_at: "2026-11-25", due_at: "2026-12-02", days_until_start: 2, days_until_due: 9, career_pending: true }))
-    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: null, can_open: false, state: null, process_open: true })
+    expect(body.setup.total).toBe(4)
+    expect(body.setup).toMatchObject({ title: "Antes de empezar", started: false })
+    expect(body.deadline).toEqual(deadline({ state: "upcoming", starts_at: "2026-11-25", due_at: "2026-12-02", days_until_start: 2, days_until_due: 9 }))
+    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: null, state: null, process_open: true })
     expect(calls).toContain("readiness:c-1")
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
   })
@@ -362,18 +365,16 @@ describe("dashboard", () => {
     expect(setupBody.steps.map((item) => item.label)).not.toContain("Completar el proyecto de carrera")
     expect(setupBody.total).toBe(setupBody.steps.length)
     expect(setupBody.done).toBe(setupBody.steps.filter((item) => item.done).length)
-    expect(setupBody.steps[4].hint).toBe("Administración debe cargar el logo de la facultad.")
   })
 
-  it("shows Coordination its open convocation and no checklist action once opened", async () => {
+  it("calls Coordination's checklist «Pendientes» once Administration opened its career, with no step to open it", async () => {
     asRole("coordinador")
     convocation = { id: CONVOCATION, state: "abierto" }
     const body = (await call(dashboardIndex, "/api/v1/dashboard")).json as unknown as DashboardBody
-    expect(body.setup.done).toBe(4)
-    expect(body.setup.total).toBe(5)
-    expect(body.setup.steps[4]).toMatchObject({ done: true, action: null, hint: "Administración debe cargar el logo de la facultad." })
+    expect(body.setup).toMatchObject({ title: "Pendientes", started: true, done: 3, total: 4 })
+    expect(body.setup.steps.every((item) => item.action === null)).toBe(true)
     expect(body.deadline).toEqual(deadline({ convocation_id: CONVOCATION }))
-    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: CONVOCATION, can_open: false, state: "abierto", process_open: true })
+    expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: CONVOCATION, state: "abierto", process_open: true })
   })
 
   it("waits for Administration without a process in progress", async () => {
@@ -383,7 +384,7 @@ describe("dashboard", () => {
     expect(body.deadline).toBeNull()
     expect(body.coordination_convocation).toBeNull()
     expect(body.setup.steps[1].hint).toBe("Espera a que Administración abra el proceso de sílabos para saber cuál es.")
-    expect(body.setup.steps[4].hint).toBe("Espera a que Administración abra el proceso de sílabos.")
+    expect(body.setup).toMatchObject({ title: "Antes de empezar", started: false })
   })
 
   it("answers Laravel's model 404 for a missing career and uses the official definition for a template without one", async () => {
