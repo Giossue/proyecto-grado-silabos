@@ -15,30 +15,26 @@ import { MODELS } from "../http/models"
 import { apiJson, forbidden, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
-import { sharedRateLimiter, throttle, type RateLimiter } from "../http/throttle"
-import { institutionTimezone, institutionToday, systemNow } from "../shared/clock"
+import { institutionToday, systemNow } from "../shared/clock"
 import { requireBound, type Binder } from "../syllabus/boundSession"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit } from "../syllabus/policy"
 import { assistantSwitchedOn, failTeacherAssistant, type TeacherAccessDeps } from "./teacherAnswerJob"
 import { TEACHER_UNAVAILABLE } from "./teacherAssistant"
-import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherMessage, type TeacherProposal } from "./teacherAssistantStore"
-import { DAILY_REQUESTS, dailyRequestLimit } from "./teacherQuota"
+import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage, type TeacherProposal } from "./teacherAssistantStore"
 
 export const STALE_ANSWER_SECONDS = 900
 export const ASSISTANT_OFF = "El asistente no está disponible por ahora."
 export const REQUEST_OPEN = "Espere a que el asistente termine la respuesta anterior."
-export const LIMIT_REACHED = `Llegó al límite de ${DAILY_REQUESTS} pedidos de hoy al asistente. Podrá pedir otra vez mañana.`
+export const NEW_CHAT_STARTED = "Nuevo chat iniciado."
 
 const CONVERSATION_MESSAGES = 100
-const LIMIT_HEADERS = ["X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After", "X-RateLimit-Reset"]
 
 export type TeacherAssistantRouteDeps = TeacherAccessDeps & {
   bridge: BridgeDeps
   store: TeacherAssistantStore
   today: () => string
   now: () => number
-  limiter: () => RateLimiter
   newQuestionId: () => string
   newAnswerId: () => string
   dispatchAnswer: (messageId: string) => Promise<unknown>
@@ -52,7 +48,6 @@ export function defaultTeacherAssistantRouteDeps(prisma: PrismaService, bridge: 
     enabled: () => teacherAssistantEnabledOn(prisma),
     today: institutionToday,
     now: systemNow,
-    limiter: sharedRateLimiter,
     newQuestionId: uuid7,
     newAnswerId: uuid7,
     dispatchAnswer: dispatchTeacherAssistantAnswer,
@@ -91,10 +86,16 @@ async function allowed(auth: TeacherAssistantBound, deps: TeacherAssistantRouteD
   if (!(await assistantSwitchedOn(deps))) refuse("assistant", ASSISTANT_OFF)
 }
 
-const requestLimit = (auth: TeacherAssistantBound, deps: TeacherAssistantRouteDeps) => dailyRequestLimit(auth.session.user.id, deps.now(), institutionTimezone())
-
 const isOpen = (message: TeacherMessage) => message.role === "asistente" && OPEN_ANSWER_STATES.includes(message.state)
 const isStale = (message: TeacherMessage, now: number) => now - message.createdAt > STALE_ANSWER_SECONDS
+/** Refuses while an answer is being prepared; an answer abandoned for too long is closed as failed so the teacher can go on. */
+async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantBound, deps: TeacherAssistantRouteDeps, attribute: string): Promise<void> {
+  const open = await tx.openAnswer(auth.syllabus.id, auth.session.user.id)
+  if (open === null) return
+  if (!isStale(open, deps.now())) refuse(attribute, REQUEST_OPEN)
+  await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], proposals: [], errorCode: "asistente_fallido", completedAt: deps.now() })
+}
+
 const isoDate = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 
 const proposalView = (proposal: TeacherProposal): PhpRecord => ({
@@ -131,11 +132,8 @@ export function showTeacherAssistantFor(auth: TeacherAssistantBound, deps: Teach
     if (!(await assistantSwitchedOn(deps))) return apiJson({ available: false })
     const { messages, proposals } = await deps.store.conversation(auth.syllabus.id, auth.session.user.id, CONVERSATION_MESSAGES)
     const now = deps.now()
-    const used = await deps.limiter().attempts(requestLimit(auth, deps).key, now)
     return apiJson({
       available: true,
-      limit: DAILY_REQUESTS,
-      remaining: Math.max(0, DAILY_REQUESTS - used),
       busy: messages.some((message) => isOpen(message) && !isStale(message, now)),
       messages: messages.map((message) => messageView(message, proposals, now)),
     })
@@ -152,22 +150,11 @@ export function sendTeacherAssistantMessageFor(request: Request, auth: TeacherAs
     const key = phpString(input.idempotency_key).toLowerCase()
     const { id: syllabusId } = auth.syllabus
     const userId = auth.session.user.id
-    const gate = throttle(deps.limiter(), requestLimit(auth, deps), deps.now)
     const registered = await deps.store.transaction(async (tx) => {
       await tx.lockConversation(syllabusId, userId)
       const repeated = await tx.answerByKey(syllabusId, userId, key)
       if (repeated !== null) return { answerId: repeated, created: false }
-      const open = await tx.openAnswer(syllabusId, userId)
-      if (open !== null) {
-        if (!isStale(open, deps.now())) refuse("busy", REQUEST_OPEN)
-        await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], proposals: [], errorCode: "asistente_fallido", completedAt: deps.now() })
-      }
-      const limited = await gate.hit()
-      if (limited !== null) {
-        const response = apiJson({ message: LIMIT_REACHED, errors: { limit: [LIMIT_REACHED] } }, 429)
-        for (const header of LIMIT_HEADERS) response.headers.set(header, limited.headers.get(header) ?? "")
-        reject(response)
-      }
+      await giveUpStaleAnswer(tx, auth, deps, "busy")
       const questionId = deps.newQuestionId()
       const answerId = deps.newAnswerId()
       await tx.insertMessage({ id: questionId, syllabusId, userId, role: "usuario", state: "completado", replyTo: null, content: { texto: text }, key })
@@ -183,7 +170,21 @@ export function sendTeacherAssistantMessageFor(request: Request, auth: TeacherAs
         return jsonError(503, TEACHER_UNAVAILABLE)
       }
     }
-    return gate.decorate(apiJson({ message: "El pedido quedó registrado.", assistant_message_id: registered.answerId }, 202))
+    return apiJson({ message: "El pedido quedó registrado.", assistant_message_id: registered.answerId }, 202)
+  })
+}
+
+export function startNewTeacherAssistantChatFor(auth: TeacherAssistantBound, deps: TeacherAssistantRouteDeps): Promise<Response> {
+  return settled(async () => {
+    await allowed(auth, deps)
+    const { id: syllabusId } = auth.syllabus
+    const userId = auth.session.user.id
+    await deps.store.transaction(async (tx) => {
+      await tx.lockConversation(syllabusId, userId)
+      await giveUpStaleAnswer(tx, auth, deps, "chat")
+      await tx.closeConversation(syllabusId, userId, deps.now())
+    })
+    return apiJson({ message: NEW_CHAT_STARTED })
   })
 }
 
@@ -200,4 +201,8 @@ export function showTeacherAssistant(request: Request, syllabusId: string, deps:
 
 export function sendTeacherAssistantMessage(request: Request, syllabusId: string, deps: TeacherAssistantRouteDeps): Promise<Response> {
   return bound(request, syllabusId, deps, (auth) => sendTeacherAssistantMessageFor(request, auth, deps))
+}
+
+export function startNewTeacherAssistantChat(request: Request, syllabusId: string, deps: TeacherAssistantRouteDeps): Promise<Response> {
+  return bound(request, syllabusId, deps, (auth) => startNewTeacherAssistantChatFor(auth, deps))
 }

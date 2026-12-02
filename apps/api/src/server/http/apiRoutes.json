@@ -1654,6 +1654,16 @@
   },
   {
     "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/assistant",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
       "POST"
     ],
     "uri": "api/v1/teacher/syllabi/{syllabus}/assistant/messages",

@@ -203,13 +203,14 @@ describe("point 9 as a Coordinación field", () => {
     expect((value.filas as PhpRecord[])[0]).toEqual({ ...rows[0], nivel: "baja" })
   })
 
-  it("with «El docente puede editar» off the teacher receives the table locked", async () => {
+  it("an old saved value with «El docente puede editar» off no longer locks the table for the teacher", async () => {
     const { field, template } = coordinationField()
     const saved = careerResponse(field.content, blockDocument(rows, { teacherLocked: true }), template.definition)
     const teacher = await teacherTemplates(template, field.id, saved)
 
-    expect(teacher[field.id].attrs).toEqual({ teacherLocked: true })
-    expect(teacherEditable(field, teacher)).toBe(false)
+    expect(JSON.stringify(teacher)).not.toContain("teacherLocked")
+    expect(JSON.stringify(teacher)).not.toContain("Analiza datos")
+    expect(teacherEditable(field, teacher)).toBe(true)
   })
 })
 

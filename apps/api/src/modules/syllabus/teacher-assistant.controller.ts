@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Post, Req } from "@nestjs/common"
+import { Controller, Delete, Get, Inject, Post, Req } from "@nestjs/common"
 import {
   ApiAcceptedResponse,
   ApiBody,
@@ -7,7 +7,6 @@ import {
   ApiParam,
   ApiServiceUnavailableResponse,
   ApiTags,
-  ApiTooManyRequestsResponse,
   ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
@@ -17,6 +16,7 @@ import type { ApiRequest } from "../../common/http/web-request"
 import {
   sendTeacherAssistantMessageFor,
   showTeacherAssistantFor,
+  startNewTeacherAssistantChatFor,
   type TeacherAssistantRouteDeps,
 } from "../../server/ai/teacherAssistantRoutes"
 import type { AppSession } from "../../server/auth/types"
@@ -38,10 +38,20 @@ export class TeacherAssistantController {
   @Get()
   @Authenticated(PRELOADED)
   @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiOkResponse({ description: "Si el asistente está disponible y, en ese caso, la conversación del docente con sus propuestas y los pedidos que le quedan hoy." })
+  @ApiOkResponse({ description: "Si el asistente está disponible y, en ese caso, la conversación vigente del docente con sus propuestas." })
   @ApiNotFoundResponse(MISSING)
   show(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
     return respond(request, () => showTeacherAssistantFor({ session, syllabus }, this.deps))
+  }
+
+  @Delete()
+  @Authenticated(PRELOADED)
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiOkResponse({ description: "Cierra la conversación vigente y empieza un chat nuevo; el siguiente pedido abre otra.", type: MessageDto })
+  @ApiNotFoundResponse(MISSING)
+  @ApiUnprocessableEntityResponse(REFUSED)
+  newChat(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
+    return respond(request, () => startNewTeacherAssistantChatFor({ session, syllabus }, this.deps))
   }
 
   @Post("messages")
@@ -51,7 +61,6 @@ export class TeacherAssistantController {
   @ApiAcceptedResponse({ description: "Registra el pedido y encola la respuesta en la cola «ia»." })
   @ApiNotFoundResponse(MISSING)
   @ApiUnprocessableEntityResponse(REFUSED)
-  @ApiTooManyRequestsResponse({ description: "Ya hizo los 20 pedidos del día.", type: MessageDto })
   @ApiServiceUnavailableResponse({ description: "La cola no aceptó el pedido.", type: MessageDto })
   send(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
     return respond(request, (web) => sendTeacherAssistantMessageFor(web, { session, syllabus }, this.deps))

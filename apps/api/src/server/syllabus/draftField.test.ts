@@ -158,7 +158,9 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/fields/{field}", () => {
     const template = goldenTemplate()
     if (template.definition) delete template.definition.response_policy
     templates.template = template
-    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "nombre_docente" } }] }] } }]
+    const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "nombre_docente" } }] }] }
+    template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((field) => field.id === TEXT_FIELD)!.content = content
+    fields.set(TEXT_FIELD, { ...fields.get(TEXT_FIELD)!, content })
     const value = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Docente: " }, { type: "variable", attrs: { id: "nombre_docente" } }] }] }
     const { status, text, json } = await patch({ version_bloqueo: 3, value })
     expect(status).toBe(200)
@@ -398,29 +400,30 @@ describe("PATCH a field whose old template stored a character limit", () => {
   })
 })
 
-describe("un campo que Coordinación deja editable al docente", () => {
-  const profile = (text: string): PhpRecord => ({ ...doc(text), attrs: { edited: true, teacherEdits: true } })
-  const coordinatorWrites = (text: string) => {
-    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: profile(text) }]
+describe("un campo que el docente edita sobre el texto de la plantilla", () => {
+  const administrationWrites = (text: string) => {
+    const content = doc(text)
+    templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((field) => field.id === TEXT_FIELD)!.content = content
+    fields.set(TEXT_FIELD, { ...fields.get(TEXT_FIELD)!, content })
   }
   const stored = () => values.get(`${SYLLABUS}:${TEXT_FIELD}`) as PhpRecord
   const ownMark = () => (stored().attrs as PhpRecord | undefined)?.ownText
 
-  beforeEach(() => coordinatorWrites("Texto de Coordinación"))
+  beforeEach(() => administrationWrites("Texto de la plantilla"))
 
   it("guarda el texto del docente marcado por el servidor y lo conserva al cambiar el original", async () => {
     const { status } = await patch({ version_bloqueo: 3, value: doc("Mi texto") })
     expect(status).toBe(200)
     expect(JSON.stringify(stored().content)).toContain("Mi texto")
     expect(ownMark()).toBe(true)
-    coordinatorWrites("Texto nuevo de Coordinación")
+    administrationWrites("Texto nuevo de la plantilla")
     await patch({ version_bloqueo: 3, value: doc("Mi texto ampliado") })
     expect(JSON.stringify(stored().content)).toContain("Mi texto ampliado")
     expect(ownMark()).toBe(true)
   })
 
-  it("no confía en la marca del cliente: el texto original sigue siendo el de Coordinación", async () => {
-    await patch({ version_bloqueo: 3, value: { ...doc("Texto de Coordinación"), attrs: { ownText: true } } })
+  it("no confía en la marca del cliente: el texto original sigue siendo el de la plantilla", async () => {
+    await patch({ version_bloqueo: 3, value: { ...doc("Texto de la plantilla"), attrs: { ownText: true } } })
     expect(ownMark()).toBeUndefined()
   })
 
@@ -441,13 +444,10 @@ describe("un campo que Coordinación deja editable al docente", () => {
     expect(JSON.stringify(own.value)).toContain("Mi texto")
   })
 
-  it("con «El docente puede editar» apagado no puede cambiarlo; sin marca sí", async () => {
+  it("un valor antiguo por materia con «El docente puede editar» apagado ya no le impide cambiarlo", async () => {
     templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...doc("Texto fijo"), attrs: { edited: true, teacherLocked: true } } }]
-    const { status } = await patch({ version_bloqueo: 3, value: doc("Mi texto") })
-    expect(status).toBe(422)
-    expect(saved).toEqual([])
-    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...doc("Texto fijo"), attrs: { edited: true } } }]
     expect((await patch({ version_bloqueo: 3, value: doc("Mi texto") })).status).toBe(200)
+    expect(JSON.stringify(stored().content)).toContain("Mi texto")
     expect(ownMark()).toBe(true)
   })
 })
@@ -460,7 +460,6 @@ describe("un campo con una tabla que admite filas y que el docente puede editar"
     const content = grid("")
     templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((field) => field.id === TEXT_FIELD)!.content = content
     fields.set(TEXT_FIELD, { ...fields.get(TEXT_FIELD)!, content })
-    templates.values = [{ fieldId: TEXT_FIELD, subjectId: SUBJECT, value: { ...grid("Lectura"), attrs: { teacherEdits: true } } }]
   })
 
   it("guarda las filas que el docente agrega", async () => {

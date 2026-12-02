@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { getTeacherSyllabus, saveTeacherField, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
-import { getTeacherAssistant, sendTeacherAssistantMessage, type TeacherAssistantChat, type TeacherAssistantMessage, type TeacherProposal } from "@/api/teacherAssistant"
+import { getTeacherAssistant, sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage, type TeacherProposal } from "@/api/teacherAssistant"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { navigation } from "@/test/nextNavigation"
 import { createTestQueryClient, flush, renderWithProviders } from "@/test/render"
@@ -27,6 +27,7 @@ vi.mock("@/api/syllabi", async (importOriginal) => ({
 vi.mock("@/api/teacherAssistant", () => ({
   getTeacherAssistant: vi.fn(),
   sendTeacherAssistantMessage: vi.fn(),
+  startNewTeacherAssistantChat: vi.fn(),
 }))
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -68,7 +69,7 @@ const answer = (overrides: Partial<TeacherAssistantMessage> = {}): TeacherAssist
 })
 
 type Available = Extract<TeacherAssistantChat, { available: true }>
-const chat = (overrides: Partial<Available> = {}): Available => ({ available: true, limit: 20, remaining: 18, busy: false, messages: [], ...overrides })
+const chat = (overrides: Partial<Available> = {}): Available => ({ available: true, busy: false, messages: [], ...overrides })
 const withProposals = (...proposals: TeacherProposal[]): Available => chat({ messages: [question, answer({ proposals })] })
 
 const deferred = <T,>() => {
@@ -168,6 +169,7 @@ beforeEach(() => {
   vi.mocked(validateTeacherSyllabus).mockReset()
   vi.mocked(getTeacherAssistant).mockReset().mockResolvedValue(chat())
   vi.mocked(sendTeacherAssistantMessage).mockReset().mockResolvedValue({ message: "El pedido quedó registrado.", assistant_message_id: "a-1" })
+  vi.mocked(startNewTeacherAssistantChat).mockReset().mockResolvedValue({ message: "Nuevo chat iniciado." })
   navigation.reset("/docente/mis-silabos/syllabus-1")
   window.sessionStorage.clear()
 })
@@ -389,8 +391,8 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     await openPanel(page)
     await write("field-1", " nuevo")
     vi.useFakeTimers()
-    const waiting = chat({ remaining: 17, busy: true, messages: [question, answer({ status: "pendiente", content: "", proposals: [] })] })
-    vi.mocked(getTeacherAssistant).mockReset().mockResolvedValueOnce(waiting).mockResolvedValueOnce(waiting).mockResolvedValue({ ...withProposals(proposal()), remaining: 17 })
+    const waiting = chat({ busy: true, messages: [question, answer({ status: "pendiente", content: "", proposals: [] })] })
+    vi.mocked(getTeacherAssistant).mockReset().mockResolvedValueOnce(waiting).mockResolvedValueOnce(waiting).mockResolvedValue(withProposals(proposal()))
 
     compose("  Deme ideas  ")
     await submitMessage()
@@ -401,7 +403,7 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     expect(lastCall(vi.mocked(saveTeacherField))).toBeLessThan(lastCall(vi.mocked(sendTeacherAssistantMessage)))
     expect(composer().value).toBe("")
     expect(panel()!.textContent).toContain("Preparando la respuesta")
-    expect(panel()!.textContent).toContain("Le quedan 17 pedidos hoy")
+    expect(panel()!.textContent).not.toMatch(/pedidos? hoy/)
     expect(panel()!.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true)
 
     const before = vi.mocked(getTeacherAssistant).mock.calls.length
@@ -471,20 +473,19 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     page.unmount()
   })
 
-  it("sin pedidos disponibles dice el motivo en lugar de ofrecer botones para pedir", async () => {
-    vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ remaining: 0, messages: [question, answer({ status: "fallido", content: "", error: "No respondió", proposals: [] })] }))
+  it("no hay límite de pedidos: no cuenta los que quedan y siempre deja pedir", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ messages: [question, answer({ status: "fallido", content: "", error: "No respondió", proposals: [] })] }))
     const page = await open()
     await openPanel(page)
 
-    expect(panel()!.textContent).toContain("Llegó al límite de 20 pedidos de hoy al asistente. Podrá pedir otra vez mañana")
-    expect(panel()!.querySelector("textarea")).toBeNull()
-    expect(panelButton("Enviar")).toBeUndefined()
-    expect(panelButton("Intentar de nuevo")).toBeUndefined()
+    expect(panel()!.textContent).not.toMatch(/pedidos? hoy|límite/)
+    expect(panel()!.querySelector("textarea")).not.toBeNull()
+    expect(panelButton("Enviar")).toBeDefined()
+    expect(panelButton("Intentar de nuevo")).toBeDefined()
     page.unmount()
   })
 
   it.each([
-    ["el límite", new ApiError("Llegó al límite", 429, { limit: ["Llegó al límite de 20 pedidos de hoy al asistente. Podrá pedir otra vez mañana."] }), "Llegó al límite de 20 pedidos"],
     ["un pedido abierto", new ApiError("Datos no válidos", 422, { busy: ["Espere a que el asistente termine la respuesta anterior."] }), "Espere a que el asistente termine la respuesta anterior"],
     ["el proveedor", new ApiError("El asistente no está disponible por ahora. Puede seguir editando su sílabo.", 503), "Puede seguir editando su sílabo"],
     ["la red", new TypeError("Failed to fetch"), "No se pudo enviar el pedido"],
@@ -557,6 +558,55 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     expect(panel()).toBeNull()
     expect(page.container.querySelector(".edit-blocked")!.textContent).toContain("El proceso de sílabos está en pausa")
     expect(assistantButton(page)).toBeUndefined()
+    page.unmount()
+  })
+})
+
+describe("«Asistente IA»: nuevo chat", () => {
+  it("«Nuevo chat» cierra la conversación y el panel queda vacío, con las sugerencias", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(withProposals(proposal()))
+    const page = await open()
+    await openPanel(page)
+    expect(card()).not.toBeNull()
+    vi.mocked(getTeacherAssistant).mockResolvedValue(chat())
+
+    const button = panelButton("Nuevo chat")!
+    expect(button.querySelector("svg")).not.toBeNull()
+    await click(button)
+    await settle()
+
+    expect(startNewTeacherAssistantChat).toHaveBeenCalledWith("syllabus-1")
+    expect(card()).toBeNull()
+    expect(panel()!.textContent).toContain("¿Con qué le ayudo?")
+    expect(panelButton("Nuevo chat")!.disabled).toBe(true)
+    page.unmount()
+  })
+
+  it("sin conversación o mientras prepara una respuesta, «Nuevo chat» está desactivado", async () => {
+    const page = await open()
+    await openPanel(page)
+    expect(panelButton("Nuevo chat")!.disabled).toBe(true)
+    page.unmount()
+
+    vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ busy: true, messages: [question, answer({ status: "pendiente", content: "", proposals: [] })] }))
+    const waiting = await open()
+    await openPanel(waiting)
+    expect(panelButton("Nuevo chat")!.disabled).toBe(true)
+    expect(startNewTeacherAssistantChat).not.toHaveBeenCalled()
+    waiting.unmount()
+  })
+
+  it("si no se pudo empezar el chat nuevo, lo dice y conserva la conversación", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(withProposals(proposal()))
+    vi.mocked(startNewTeacherAssistantChat).mockRejectedValue(new ApiError("Datos no válidos", 422, { chat: ["Espere a que el asistente termine la respuesta anterior."] }))
+    const page = await open()
+    await openPanel(page)
+
+    await click(panelButton("Nuevo chat")!)
+    await settle()
+
+    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("Espere a que el asistente termine la respuesta anterior")
+    expect(card()).not.toBeNull()
     page.unmount()
   })
 })

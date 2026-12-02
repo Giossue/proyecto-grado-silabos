@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { buildIdentification } from "../syllabus/identificationCard"
-import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
+import { fakeTemplateStore, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
 import { loadSubjectContext, previewSubjectProfile, subjectAcademicContext, type SubjectContextRow, type SubjectPreviewDeps } from "./subjectProfilePreview"
 import type { PhpRecord } from "./phpValues"
 import type { Db } from "../../prisma/db"
@@ -143,10 +143,8 @@ describe("GET academic/asignaturas/{asignatura}/ficha/vista-previa", () => {
     })
   })
 
-  it("shows the coordinator the syllabus with curriculum data and the saved profile only", async () => {
+  it("shows the coordinator the syllabus with curriculum data and the template text", async () => {
     asRole("coordinador", CAREER)
-    const descriptionIndex = goldenFields.findIndex((field) => field.key === "descripcion")
-    templates.values = [{ fieldId: fieldId(descriptionIndex), subjectId: SUBJECT, value: goldenFields[descriptionIndex].stored }]
 
     const response = await read(await get())
 
@@ -159,7 +157,7 @@ describe("GET academic/asignaturas/{asignatura}/ficha/vista-previa", () => {
       faculty: "http://localhost:3000/images/silabo/facultad.jpeg?v=0",
     })
     const fields = fieldsOf(body)
-    expect(JSON.stringify(fields.get("descripcion")!.value)).toContain("Escrito por carrera")
+    expect(fields.get("descripcion")!.value).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }] })
     const objective = goldenFields.find((field) => field.key === "objetivo_general")!
     expect(fields.get("objetivo_general")!.value).toEqual(JSON.parse(objective.expected.normalized))
     expect(response.text).toContain("Inteligencia artificial")

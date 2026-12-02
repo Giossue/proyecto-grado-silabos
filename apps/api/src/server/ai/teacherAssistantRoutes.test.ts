@@ -3,11 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import type { PhpRecord } from "../configuration/phpValues"
-import { createRateLimiter, type RateLimiter } from "../http/throttle"
-import { institutionDay } from "./teacherQuota"
 import { aiConfig, type AiConfig } from "./config"
 import { answerTeacherAssistant } from "./teacherAnswerJob"
-import { sendTeacherAssistantMessage, showTeacherAssistant, type TeacherAssistantRouteDeps } from "./teacherAssistantRoutes"
+import { sendTeacherAssistantMessage, showTeacherAssistant, startNewTeacherAssistantChat, type TeacherAssistantRouteDeps } from "./teacherAssistantRoutes"
 import { CAREER_ID, fakeTeacherStore, OTHER_SYLLABUS_ID, storeWorld, SYLLABUS_ID, type StoreWorld, proposalsIn } from "./teacherStoreTesting"
 import type { TeacherAssistantStore } from "./teacherAssistantStore"
 import { docOf, line, teacherWrites } from "./teacherTesting"
@@ -19,13 +17,11 @@ const MISSING = "50000000-0000-4000-8000-000000000099"
 const FORBIDDEN = { message: "No tiene permiso para hacer esto." }
 const OFF = "El asistente no está disponible por ahora."
 const BUSY = "Espere a que el asistente termine la respuesta anterior."
-const LIMIT = "Llegó al límite de 20 pedidos de hoy al asistente. Podrá pedir otra vez mañana."
 const KEY = (index: number) => `90000000-0000-4000-8000-${String(index).padStart(12, "0")}`
 
 let world: StoreWorld
 let sessions: FakeWorld
 let store: TeacherAssistantStore
-let limiter: RateLimiter
 let config: AiConfig
 let enabled: boolean
 let clock: number
@@ -42,11 +38,6 @@ beforeEach(() => {
     assignments: [makeAssignment({ role: "docente", careerId: CAREER_ID })],
   }
   store = fakeTeacherStore(world)
-  const counter = createRateLimiter()
-  limiter = {
-    attempt: async (...input) => (await new Promise((resolve) => setTimeout(resolve, 1)), counter.attempt(...input)),
-    attempts: (key, now) => counter.attempts(key, now),
-  }
   config = testConfig()
   enabled = true
   clock = Date.parse("2026-11-27T15:00:00Z") / 1000
@@ -68,7 +59,6 @@ function deps(): TeacherAssistantRouteDeps {
     enabled: async () => enabled,
     today: () => today,
     now: () => clock,
-    limiter: () => limiter,
     newQuestionId: () => nextId("a0000000"),
     newAnswerId: () => nextId("b0000000"),
     dispatchAnswer: async (id) => {
@@ -94,6 +84,7 @@ async function reply(response: Response) {
 }
 
 const show = async (options: Options = {}) => reply(await showTeacherAssistant(request("GET", "", options), options.syllabus ?? SYLLABUS_ID, deps()))
+const newChat = async (options: Options = {}) => reply(await startNewTeacherAssistantChat(request("DELETE", "", options), options.syllabus ?? SYLLABUS_ID, deps()))
 const send = async (message: unknown = "Mejore la descripción", key: unknown = KEY(1), options: Options = {}) =>
   reply(await sendTeacherAssistantMessage(request("POST", "/messages", { ...options, body: { message, idempotency_key: key } }), options.syllabus ?? SYLLABUS_ID, deps()))
 
@@ -117,11 +108,11 @@ async function answered(destinos: [string, string][], keys: string[] = ["descrip
 const messagesOf = (response: { json: PhpRecord }) => response.json.messages as (PhpRecord & { proposals: PhpRecord[] })[]
 
 describe("availability and conversation", () => {
-  it("says it is available, with the daily limit and what is left", async () => {
+  it("says it is available, without a daily limit", async () => {
     const response = await show()
 
     expect(response.status).toBe(200)
-    expect(response.json).toEqual({ available: true, limit: 20, remaining: 20, busy: false, messages: [] })
+    expect(response.json).toEqual({ available: true, busy: false, messages: [] })
   })
 
   it.each([
@@ -141,7 +132,7 @@ describe("availability and conversation", () => {
 
     const response = await show()
 
-    expect(response.json).toMatchObject({ available: true, remaining: 19, busy: false })
+    expect(response.json).toMatchObject({ available: true, busy: false })
     expect(messagesOf(response)).toEqual([
       { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", proposals: [] },
       {
@@ -181,7 +172,7 @@ describe("availability and conversation", () => {
 })
 
 describe("authorization of every route", () => {
-  const routes = (options: Options) => [() => show(options), () => send("Pedido", KEY(50), options)]
+  const routes = (options: Options) => [() => show(options), () => send("Pedido", KEY(50), options), () => newChat(options)]
 
   async function expectEverywhere(status: number, json: PhpRecord | null, options: Options = {}) {
     const before = structuredClone({ messages: world.messages, proposals: proposalsIn(world) })
@@ -224,16 +215,17 @@ describe("authorization of every route", () => {
   it.each([
     ["the switch is off", () => void (enabled = false)],
     ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
-  ])("refuses to send when %s", async (_case, change) => {
+  ])("refuses to send or start a new chat when %s", async (_case, change) => {
     change()
     const before = structuredClone({ messages: world.messages, proposals: proposalsIn(world) })
 
     expect(await send("Pedido", KEY(51))).toMatchObject({ status: 422, json: { message: OFF, errors: { assistant: [OFF] } } })
+    expect(await newChat()).toMatchObject({ status: 422, json: { message: OFF, errors: { assistant: [OFF] } } })
     expect({ messages: world.messages, proposals: proposalsIn(world) }).toEqual(before)
     expect(dispatched).toHaveLength(1)
     enabled = true
     config = testConfig()
-    expect((await show()).json.remaining).toBe(19)
+    expect(messagesOf(await show())).toHaveLength(2)
   })
 
   it("hides the conversation and the proposals of the earlier teacher after a reassignment", async () => {
@@ -242,7 +234,7 @@ describe("authorization of every route", () => {
     sessions.assignments = [makeAssignment({ userId: OTHER_TEACHER, role: "docente", careerId: CAREER_ID })]
     sessions.sessions.set(golden.sessionId, { payload: sessionPayload(loggedInAttributes({ user_id: OTHER_TEACHER })), lastActivity: NOW })
 
-    expect((await show()).json).toEqual({ available: true, limit: 20, remaining: 20, busy: false, messages: [] })
+    expect((await show()).json).toEqual({ available: true, busy: false, messages: [] })
   })
 })
 
@@ -253,13 +245,13 @@ describe("sending a request", () => {
     const answer = String(response.json.assistant_message_id)
     expect(response.status).toBe(202)
     expect(response.json).toEqual({ message: "El pedido quedó registrado.", assistant_message_id: answer })
-    expect([response.headers.get("x-ratelimit-limit"), response.headers.get("x-ratelimit-remaining")]).toEqual(["20", "19"])
+    expect([response.headers.get("x-ratelimit-limit"), response.headers.get("x-ratelimit-remaining")]).toEqual([null, null])
     expect(world.messages).toMatchObject([
       { syllabusId: SYLLABUS_ID, userId: TEACHER, role: "usuario", state: "completado", replyTo: null, key: KEY(1), content: { texto: "Mejore la descripción" } },
       { id: answer, syllabusId: SYLLABUS_ID, userId: TEACHER, role: "asistente", state: "pendiente", replyTo: world.messages[0].id, key: null, content: { texto: "" } },
     ])
     expect(dispatched).toEqual([answer])
-    expect((await show()).json).toMatchObject({ busy: true, remaining: 19 })
+    expect((await show()).json).toMatchObject({ busy: true })
   })
 
   it("validates the text and the request identifier", async () => {
@@ -269,10 +261,9 @@ describe("sending a request", () => {
     })
     expect((await send("x".repeat(4001))).json.errors).toEqual({ message: ["El campo pedido no debe tener más de 4000 caracteres."] })
     expect(world.messages).toEqual([])
-    expect((await show()).json.remaining).toBe(20)
   })
 
-  it("answers the same request again without a second question, job or use of the limit", async () => {
+  it("answers the same request again without a second question or job", async () => {
     const first = await send()
     const again = await send()
 
@@ -280,7 +271,6 @@ describe("sending a request", () => {
     expect(again.status).toBe(202)
     expect(world.messages).toHaveLength(2)
     expect(dispatched).toHaveLength(1)
-    expect((await show()).json.remaining).toBe(19)
   })
 
   it("allows one open request per teacher and syllabus", async () => {
@@ -288,7 +278,6 @@ describe("sending a request", () => {
 
     expect(await send("Otro", KEY(2))).toMatchObject({ status: 422, json: { errors: { busy: [BUSY] } } })
     expect((await send("En otro sílabo", KEY(3), { syllabus: OTHER_SYLLABUS_ID })).status).toBe(202)
-    expect((await show()).json.remaining).toBe(18)
   })
 
   it("keeps one open request when two arrive at once", async () => {
@@ -297,7 +286,6 @@ describe("sending a request", () => {
     expect(outcomes.map((outcome) => outcome.status).toSorted()).toEqual([202, 422])
     expect(world.messages).toHaveLength(2)
     expect(dispatched).toHaveLength(1)
-    expect((await show()).json.remaining).toBe(19)
   })
 
   it("registers a double click with one identifier only once", async () => {
@@ -333,49 +321,94 @@ describe("sending a request", () => {
   })
 })
 
-describe("the limit of twenty requests a day", () => {
+describe("no daily limit", () => {
   const syllabus = (index: number) => `51000000-0000-4000-8000-${String(index).padStart(12, "0")}`
   const ask = (index: number) => {
     world.teachers.set(syllabus(index), [TEACHER])
     return send(`Pedido ${index}`, KEY(100 + index), { syllabus: syllabus(index) })
   }
 
-  it("admits exactly twenty when twenty five arrive at once", async () => {
+  it("accepts the twenty first request of the day and more", async () => {
+    for (let index = 0; index < 25; index++) expect((await ask(index)).status).toBe(202)
+
+    expect(world.messages).toHaveLength(50)
+    expect(dispatched).toHaveLength(25)
+  })
+
+  it("accepts twenty five requests that arrive at once", async () => {
     const outcomes = await Promise.all(Array.from({ length: 25 }, (_, index) => ask(index)))
 
-    expect(outcomes.filter((outcome) => outcome.status === 202)).toHaveLength(20)
-    const refused = outcomes.filter((outcome) => outcome.status === 429)
-    expect(refused).toHaveLength(5)
-    expect(refused[0].json).toEqual({ message: LIMIT, errors: { limit: [LIMIT] } })
-    expect(world.messages).toHaveLength(40)
-    expect(dispatched).toHaveLength(20)
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(Array.from({ length: 25 }, () => 202))
+    expect(dispatched).toHaveLength(25)
+  })
+})
+
+describe("starting a new chat", () => {
+  it("closes the conversation, so the panel shows it empty and the next request starts another one", async () => {
+    await answered([["descripcion", "Estudia redes."]])
+    const before = structuredClone(world.messages)
+
+    expect(await newChat()).toEqual(expect.objectContaining({ status: 200, json: { message: "Nuevo chat iniciado." } }))
+    expect((await show()).json).toEqual({ available: true, busy: false, messages: [] })
+    expect(world.messages).toEqual(before)
+
+    const sent = await send("Empiezo de nuevo", KEY(2))
+    expect(sent.status).toBe(202)
+    expect(messagesOf(await show()).map((item) => [item.role, item.content])).toEqual([
+      ["usuario", "Empiezo de nuevo"],
+      ["asistente", ""],
+    ])
   })
 
-  it("counts the day of the institution: it starts again at midnight in Guayaquil", async () => {
-    clock = Date.parse("2026-11-28T04:59:00Z") / 1000
-    for (let index = 0; index < 20; index++) expect((await ask(index)).status).toBe(202)
+  it("does not hand the model the turns of the closed chat", async () => {
+    await answered([["descripcion", "Estudia redes."]])
+    await newChat()
+    await send("Empiezo de nuevo", KEY(2))
+    const question = world.messages.find((message) => message.content.texto === "Empiezo de nuevo")!
 
-    const refused = await ask(20)
-    expect(refused.status).toBe(429)
-    expect([refused.headers.get("retry-after"), refused.headers.get("x-ratelimit-limit"), refused.headers.get("x-ratelimit-remaining")]).toEqual(["60", "20", "0"])
-    expect((await show()).json.remaining).toBe(0)
-    expect((await send("Repetido", KEY(100), { syllabus: syllabus(0) })).status).toBe(202)
-
-    clock = Date.parse("2026-11-28T05:00:00Z") / 1000
-    expect((await show()).json.remaining).toBe(20)
-    expect((await ask(20)).status).toBe(202)
+    expect(await store.earlierTurns(question, 6)).toEqual([])
   })
 
-  it("does not reset at midnight UTC", async () => {
-    clock = Date.parse("2026-11-27T23:59:00Z") / 1000
-    for (let index = 0; index < 20; index++) await ask(index)
-    clock = Date.parse("2026-11-28T00:01:00Z") / 1000
+  it("keeps answering a repeated request of the closed chat with its earlier answer", async () => {
+    const first = await send()
+    await answerTeacherAssistant(String(first.json.assistant_message_id), {
+      ...deps(),
+      gateway: () => scriptedGateway([call("responder", { mensaje: "Listo.", propuestas: [] })]),
+      appKey: () => "clave",
+      teacherSession: async () => ({ user: makeUser(), activeRole: sessions.assignments[0], eligibleRoles: sessions.assignments, session: { id: "", token: "", userId: TEACHER, activeRoleAssignmentId: null, cookies: [] } }),
+      newProposalId: () => nextId("e0000000"),
+    })
+    await newChat()
 
-    expect((await ask(20)).status).toBe(429)
+    expect((await send()).json).toEqual(first.json)
+    expect(dispatched).toHaveLength(1)
   })
 
-  it("names the day and the seconds left in the time zone of the application", () => {
-    expect(institutionDay(Date.parse("2026-11-28T04:59:59Z") / 1000, "America/Guayaquil")).toEqual({ date: "2026-11-27", secondsLeft: 1 })
-    expect(institutionDay(Date.parse("2026-11-28T05:00:00Z") / 1000, "America/Guayaquil")).toEqual({ date: "2026-11-28", secondsLeft: 86400 })
+  it("waits while an answer is being prepared", async () => {
+    await send()
+    const before = structuredClone(world.messages)
+
+    expect(await newChat()).toMatchObject({ status: 422, json: { errors: { chat: [BUSY] } } })
+    expect(world.messages).toEqual(before)
+    expect((await show()).json).toMatchObject({ busy: true })
+    expect(messagesOf(await show())).toHaveLength(2)
+  })
+
+  it("gives up an answer that stayed open for more than fifteen minutes and starts the new chat", async () => {
+    const first = String((await send()).json.assistant_message_id)
+    clock += 901
+
+    expect((await newChat()).status).toBe(200)
+    expect(world.messages.find((message) => message.id === first)).toMatchObject({ state: "fallido", errorCode: "asistente_fallido" })
+    expect((await show()).json).toEqual({ available: true, busy: false, messages: [] })
+  })
+
+  it("only closes the chat of that teacher in that syllabus", async () => {
+    await answered([["descripcion", "Estudia redes."]])
+    await send("En otro sílabo", KEY(3), { syllabus: OTHER_SYLLABUS_ID })
+
+    await newChat()
+
+    expect(messagesOf(await show({ syllabus: OTHER_SYLLABUS_ID }))).toHaveLength(2)
   })
 })

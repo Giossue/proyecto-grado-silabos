@@ -15,7 +15,7 @@ import {
 } from "./templateRuntime"
 import { fieldSection, isCareerField, isTeacherField, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { markTeacherChoice, markTeacherEdits, markTeacherLocked, teacherEdits, teacherFills, teacherLocked, teacherOptions, withoutSpaces, withoutTeacherFills } from "./teacherText"
+import { markTeacherChoice, markTeacherEdits, markTeacherLocked, teacherEdits, teacherLocked, teacherOptions, withoutSpaces } from "./teacherText"
 
 export type ProfileContext = { template: SyllabusTemplate; definition: TemplateDefinition; store: TemplateStore }
 
@@ -49,12 +49,6 @@ export function profileTemplateOf(content: unknown, stored: unknown, definition:
   return withoutOwnOptions(template) as PhpRecord
 }
 
-function legacyTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
-  const template = profileTemplateOf(content, stored, definition)
-  if (template === null || !teacherFills(template)) return template
-  return profileTemplateOf(content, withoutTeacherFills(template), definition)
-}
-
 export function careerValue(content: unknown, stored: unknown, definition: TemplateDefinition): unknown {
   return responseWithin(normalizeFieldDocument(content, definition)) ? stored : withoutSpaces(stored)
 }
@@ -65,6 +59,11 @@ function withoutMarks(document: PhpRecord): PhpRecord {
   return rest
 }
 
+function careerTemplateOf(content: unknown, definition: TemplateDefinition): PhpRecord {
+  const document = withoutMarks(normalizeFieldDocument(content, definition))
+  return responseWithin(document) ? document : markTeacherChoice(document, null)
+}
+
 export function teacherTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord {
   const career = profileTemplateOf(content, careerValue(content, stored, definition), definition)
   const document = withoutMarks(career ?? normalizeFieldDocument(content, definition))
@@ -72,29 +71,14 @@ export function teacherTemplateOf(content: unknown, stored: unknown, definition:
   return responseWithin(document) ? document : markTeacherChoice(document, teacherOptions(stored))
 }
 
-function keyByField<T extends { fieldId: string }>(items: T[]): Map<string, T> {
-  const keyed = new Map<string, T>()
-  for (const item of items) keyed.set(item.fieldId, item)
-  return keyed
-}
-
-export async function profileTemplates(context: ProfileContext, subjectId: string): Promise<Record<string, PhpRecord>> {
+export async function profileTemplates(context: ProfileContext, _subjectId: string): Promise<Record<string, PhpRecord>> {
   const templates: Record<string, PhpRecord> = {}
-  const teachers = new Set<string>()
   for (const field of templateFields(context.template)) {
     if (!teacherOnly(field, context.definition)) continue
-    teachers.add(field.id)
     const template = teacherTemplate(field, context.definition)
     if (template !== null) templates[field.id] = template
   }
-  const stored = keyByField((await context.store.subjectValues(subjectId)).filter((row) => !teachers.has(row.fieldId)))
-  for (const field of profileFields(context)) templates[field.id] = teacherTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
-  if (stored.size === 0) return templates
-  for (const field of await context.store.liveFields([...stored.keys()], true)) {
-    if (field.id in templates) continue
-    const template = legacyTemplateOf(field.content, stored.get(field.id)?.value ?? null, context.definition)
-    if (template !== null) templates[field.id] = template
-  }
+  for (const field of profileFields(context)) templates[field.id] = careerTemplateOf(field.content, context.definition)
   return templates
 }
 

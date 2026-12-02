@@ -1,3 +1,4 @@
+import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import { fakeTemplateStore } from "../configuration/testing"
 import type { PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
@@ -78,6 +79,7 @@ export type TeacherWorld = {
   context: unknown
   curriculum: Curriculum | null
   documents: SupportDocuments | null
+  optionBank?: OptionBankEntry[]
 }
 
 export function teacherWorld(allowed: string[] = []): TeacherWorld {
@@ -105,5 +107,5 @@ export function templatesOf(world: TeacherWorld): Promise<Record<string, PhpReco
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
-  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents })
+  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents, optionBank: world.optionBank })
 }
