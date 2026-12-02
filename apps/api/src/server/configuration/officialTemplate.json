@@ -769,6 +769,83 @@
                 }
             ]
         },
+        "objetivos_especificos": {
+            "titulo": "Objetivos específicos",
+            "campos": {
+                "objetivos": {
+                    "tipo": "lista",
+                    "titulo": "objetivo",
+                    "minimo": 1,
+                    "maximo": 8,
+                    "inicial": 1,
+                    "elemento": {
+                        "tipo": "texto largo",
+                        "ayuda": "Escribe un objetivo específico.",
+                        "mensaje_error": "Un objetivo específico supera los 1000 caracteres."
+                    }
+                }
+            },
+            "diseño": [
+                {
+                    "tipo": "repeticion",
+                    "por": "objetivos",
+                    "alias": "objetivo",
+                    "contenido": [
+                        {
+                            "tipo": "lista_viñetas",
+                            "visible_si": {
+                                "elemento": "objetivo",
+                                "esta_vacio": false
+                            },
+                            "elementos": [
+                                {
+                                    "elemento": "objetivo"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "resultados_aprendizaje": {
+            "titulo": "Resultados de aprendizaje",
+            "campos": {
+                "resultados": {
+                    "tipo": "lista",
+                    "titulo": "resultado",
+                    "minimo": 1,
+                    "maximo": 8,
+                    "inicial": 1,
+                    "misma_cantidad_que": "objetivos_especificos/objetivos",
+                    "elemento": {
+                        "tipo": "texto largo",
+                        "ayuda": "Escribe el resultado de aprendizaje del objetivo con el mismo número.",
+                        "mensaje_error": "Un resultado de aprendizaje supera los 1000 caracteres."
+                    }
+                }
+            },
+            "diseño": [
+                {
+                    "tipo": "repeticion",
+                    "por": "resultados",
+                    "alias": "resultado",
+                    "contenido": [
+                        {
+                            "tipo": "lista_viñetas",
+                            "visible_si": {
+                                "elemento": "resultado",
+                                "esta_vacio": false
+                            },
+                            "elementos": [
+                                {
+                                    "elemento": "resultado"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
         "unidades": {
             "titulo": "Distribución y planificación de las unidades",
             "campos": {
@@ -788,6 +865,7 @@
                         "resultado": {
                             "tipo": "texto largo",
                             "titulo": "Resultados de aprendizaje",
+                            "copiar_de": "resultados_aprendizaje/resultados",
                             "mensaje_error": "El resultado de aprendizaje supera los 1000 caracteres."
                         },
                         "semanas": {
@@ -1627,7 +1705,17 @@
         "nombre_campus",
         "correquisitos_asignatura",
         "formacion_docente",
+        "descripcion",
+        "objetivo_general",
+        "objetivos_especificos",
+        "resultados_aprendizaje",
+        "habilidades_blandas",
         "unidades",
+        "metodologia",
+        "tecnicas_ensenanza",
+        "recursos_medios",
+        "herramientas_tic",
+        "ambientes_aprendizaje",
         "contribucion_perfil",
         "conducta_etica",
         "bibliografia",
@@ -1768,7 +1856,8 @@
                     "quien_llena": "carrera",
                     "contenido": [
                         {
-                            "tipo": "parrafo"
+                            "tipo": "tabla_definida",
+                            "tabla": "objetivos_especificos"
                         }
                     ]
                 }
@@ -1785,7 +1874,8 @@
                     "quien_llena": "carrera",
                     "contenido": [
                         {
-                            "tipo": "parrafo"
+                            "tipo": "tabla_definida",
+                            "tabla": "resultados_aprendizaje"
                         }
                     ],
                     "etiqueta_en_documento": false

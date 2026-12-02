@@ -31,6 +31,7 @@ import { recipientsOn } from "../notifications/queries"
 import { scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
 import { SYLLABUS_CHANGED } from "../notifications/workflowMessages"
 import { sameStructure, fieldResponseNormalize, documentIsEmpty } from "../configuration/templateRehearsal"
+import { listFromText } from "../configuration/textToList"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
@@ -483,7 +484,8 @@ export class InProgressWork {
   }
 
   private stillFits(field: TemplateField, stored: unknown, template: unknown, context: ProfileContext): unknown {
-    const value = withCorrectedHeaders(template, withCurrentHeaders(template, writtenValue(template, stored)), context.definition)
+    const held = listFromText(template, stored, context.definition) ?? stored
+    const value = withCorrectedHeaders(template, withCurrentHeaders(template, writtenValue(template, held)), context.definition)
     if (!isPhpArray(value) || (teacherEdits(template) && !hasOwnText(value))) return null
     let document: PhpRecord
     try {

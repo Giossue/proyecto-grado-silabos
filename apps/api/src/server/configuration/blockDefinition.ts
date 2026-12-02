@@ -8,6 +8,8 @@ const KEY = /^[a-z][a-z0-9_]{0,40}$/
 const KIND = /^[a-z][a-z0-9_]{0,40}$/
 const CODE = /^[a-z][a-z0-9_]{0,60}$/
 const NAME = /^[a-z][a-z0-9_]{0,40}$/
+const LINK = /^[a-z][a-z0-9_]{0,99}\/[a-z][a-z0-9_]{0,40}(\.[a-z][a-z0-9_]{0,40})*$/
+const LINK_HINT = "escriba «clave_del_campo/ruta», por ejemplo «objetivos_especificos/objetivos»."
 const PATH = /^(\{[a-z][a-z0-9_.]*\}|[a-z][a-z0-9_]*|\*)(\.(\{[a-z][a-z0-9_.]*\}|[a-z][a-z0-9_]*|\*))*$/
 const TYPES = ["string", "number", "object", "array"]
 export const MULTIPLES = [1, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001]
@@ -96,6 +98,14 @@ function choiceDisplay(display: unknown, where: string): PhpRecord {
   return display === CHOICE_DISPLAYS[0] ? {} : { display }
 }
 
+function link(raw: PhpRecord, name: string, where: string, allowed: boolean, misplaced: string): PhpRecord {
+  if (!isset(raw, name)) return {}
+  if (!allowed) definitionError(`${where}.${name}: ${misplaced}`)
+  const value = raw[name]
+  if (typeof value !== "string" || !pcreMatch(LINK, value)) definitionError(`${where}.${name}: ${LINK_HINT}`)
+  return { [name]: value }
+}
+
 function numberSchema(schema: PhpRecord, where: string): PhpRecord {
   const multiple = given(schema, "multipleOf") ?? 0.01
   if (typeof multiple !== "number" || !MULTIPLES.includes(multiple)) definitionError(`${where}.multipleOf: use 1, 0.1, 0.01… hasta 0.000001.`)
@@ -133,6 +143,9 @@ function schemaOf(schema: unknown, where: string, props: boolean): PhpRecord {
   if (isset(raw, "keep_if")) clean.keep_if = defineBlockCondition(raw.keep_if, `${where}.keep_if`)
   if (isset(raw, "help") && (props || !(type === "number" || (type === "string" && !isset(raw, "oneOf"))))) definitionError(`${where}.help: solo un texto o un número lleva ayuda.`)
   const help = isset(raw, "help") ? { help: text(raw.help, `${where}.help`, 200) } : {}
+  const textual = !props && type === "string" && !isset(raw, "oneOf")
+  const copy = link(raw, "copyFrom", where, textual, "solo un texto de una tabla se copia de otra lista.")
+  const count = link(raw, "sameCountAs", where, type === "array", "solo una lista lleva la misma cantidad que otra.")
   if (type === "string") {
     if (isset(raw, "oneOf")) return { ...clean, oneOf: options(raw.oneOf, `${where}.oneOf`), ...choiceDisplay(given(raw, "display"), `${where}.display`) }
     return {
@@ -141,11 +154,12 @@ function schemaOf(schema: unknown, where: string, props: boolean): PhpRecord {
       ...(isset(raw, "minLength") ? { minLength: integer(raw.minLength, `${where}.minLength`, 0, 1) } : {}),
       multiline: boolean(given(raw, "multiline") ?? false, `${where}.multiline`),
       ...help,
+      ...copy,
     }
   }
   if (type === "number") return { ...clean, ...numberSchema(raw, where), ...help }
   if (type === "object") return { ...clean, properties: defineValueSchema(given(raw, "properties"), `${where}.properties`) }
-  return { ...clean, ...arraySchema(raw, where) }
+  return { ...clean, ...arraySchema(raw, where), ...count }
 }
 
 export function defineValueSchema(fields: unknown, where: string, props = false): PhpRecord {

@@ -39,10 +39,14 @@ describe('screenTours', () => {
     expect(JSON.stringify(screenTours['/admin/carreras/:career/proyecto-carrera'])).not.toContain('apoyo');
   });
 
-  it('la guía del proyecto de carrera explica «Llenar un campo» y ya no habla de Excel', () => {
+  it('la guía del proyecto de carrera explica el banco de opciones, sin «Llenar un campo» ni Excel', () => {
     for (const screen of ['/coordinacion/proyecto-carrera', '/admin/carreras/:career/proyecto-carrera']) {
-      expect(stepOf(screen, '[data-tour="career-select"]')?.description, screen).toContain('«Llenar un campo»');
+      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las pega en su sílabo y las puede cambiar');
+      expect(stepOf(screen, '[data-tour="page-actions"]')?.description, screen).toContain('opciones');
+      expect(JSON.stringify(screenTours[screen]), screen).not.toMatch(/grupo de opciones|nombre del grupo/);
+      expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Llenar un campo');
       expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Excel');
+      expect(stepOf(screen, '[data-tour="malla-selector"]'), screen).toBeUndefined();
     }
   });
 
@@ -132,7 +136,6 @@ describe('screenTours', () => {
   it.each([
     ['/coordinacion/malla', 'Elija qué malla ver o cambiar. Al final de la lista puede crear otra'],
     ['/coordinacion/materias-asignaciones', 'Se ve una malla a la vez. Elija aquí cuál'],
-    ['/coordinacion/proyecto-carrera', 'Elija qué malla ver'],
   ])('la guía de %s señala el desplegable de malla', (screen, description) => {
     const found = (screenTours[screen] ?? []).filter((item) => item.selector === '[data-tour="malla-selector"]');
     expect(found).toEqual([expect.objectContaining({ title: 'Malla', description })]);

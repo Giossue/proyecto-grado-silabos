@@ -1,5 +1,6 @@
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
+import type { OptionBankEntry } from "@silabos/shared/lib/optionBank";
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument";
 import { api } from "@/api/client";
 import type { TemplateAppearance } from "@/api/template";
@@ -86,6 +87,8 @@ export type SyllabusDetail = {
     orientation: 'portrait' | 'landscape';
   }>;
   review_stage?: "biblioteca" | "coordinacion" | "docente" | null;
+  /** Banco de opciones de la carrera: textos que el docente pega en los campos y columnas marcados. */
+  option_bank?: OptionBankEntry[];
   signatures?: SignatureSummary[];
   teacher_signature_required?: boolean;
   /** En corrección solicitada: el docente no ha cambiado nada desde que se la pidieron. */

@@ -33,7 +33,9 @@ const folder = path.resolve(process.cwd(), "../api/src/server/configuration")
 const schema = JSON.parse(readFileSync(path.join(folder, "plantilla.schema.json"), "utf8")) as JsonSchema
 const official = JSON.parse(readFileSync(path.join(folder, "officialTemplate.json"), "utf8")) as { tablas: Record<string, Json>; colores: Json; estilos: Json }
 const catalog = { colores: official.colores, estilos: official.estilos }
+const LIST_KINDS = ["objetivos_especificos", "resultados_aprendizaje"]
 const KINDS = Object.keys(official.tablas)
+const GRID_KINDS = KINDS.filter((kind) => !LIST_KINDS.includes(kind))
 const blocks = (definition as unknown as TemplateDefinitionPayload).blocks
 const blockNode = (kind: string) => ({ type: "documentBlock", attrs: { kind, props: {}, value: {} } })
 const variables = [{ key: "nombre_facultad", label: "Nombre de la facultad", sample: "Facultad" }, { key: "nombre_carrera", label: "Nombre de la carrera", sample: "Carrera" }]
@@ -262,7 +264,14 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     expect(JSON.stringify(payload())).toBe(before)
   })
 
-  it.each(KINDS)("ida y vuelta: abrir «%s» en el diseñador y aplicar sin cambios deja el borrador idéntico", async (kind) => {
+  it.each(LIST_KINDS)("«%s» se imprime como lista con viñetas y el diseñador manda a «Código»", async (kind) => {
+    await mountBuilder({ template, variables })
+    await openDesigner(kind)
+    expect(panel().querySelector('table[role="grid"]')).toBeNull()
+    expect(panel().querySelector("[data-layout-empty]")?.textContent).toContain("Cámbiela en «Código»")
+  })
+
+  it.each(GRID_KINDS)("ida y vuelta: abrir «%s» en el diseñador y aplicar sin cambios deja el borrador idéntico", async (kind) => {
     const { payload } = await mountBuilder({ template, variables })
     await openDesigner(kind)
     const before = JSON.stringify(payload())

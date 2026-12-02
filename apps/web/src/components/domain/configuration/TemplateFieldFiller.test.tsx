@@ -23,44 +23,38 @@ describe("«¿Quién lo llena?» en el editor de la plantilla", () => {
     vi.resetAllMocks()
   })
 
-  it("la etiqueta del campo dice quién lo llena", () => {
-    for (const [field, label] of [[template.sections[0]!.fields[0]!, "Coordinación"], [template.sections[0]!.fields[1]!, "Solo el docente"], [{ ...template.sections[0]!.fields[0]!, quien_llena: "institucional" as const }, "Nadie (texto fijo)"]] as const) {
+  it("la etiqueta del campo dice quién lo llena: solo «Docente» o «Nadie (texto fijo)»", () => {
+    for (const [field, label] of [[template.sections[0]!.fields[0]!, "Docente"], [template.sections[0]!.fields[1]!, "Docente"], [{ ...template.sections[0]!.fields[0]!, quien_llena: "institucional" as const }, "Nadie (texto fijo)"]] as const) {
       const view = render(<TemplateFieldContent field={field} />)
       expect(view.container.querySelector("[data-field-responsible]")!.textContent).toBe(label)
       view.unmount()
     }
   })
 
-  it("marca la opción guardada y envía la lista de campos que llena solo el docente", async () => {
+  it("ofrece dos opciones y un campo que no es texto fijo lo llena el docente, también el que antes llenaba Coordinación", async () => {
     const { payload } = await mountBuilder({ template })
-    expect(payload().teacher_fields).toEqual(["conducta"])
-    await selectField("f2")
-    expect(checked()).toBe("Solo el docente")
-    await selectField("f1")
-    expect(checked()).toBe("Coordinación")
-
-    await chooseFiller("Solo el docente")
-    expect(checked()).toBe("Solo el docente")
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
+    await selectField("f1")
+    expect(checked()).toBe("Docente")
+    expect([...body().querySelectorAll("[data-field-filler] button")].map((button) => button.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
     expect(payload().sections[0]!.fields[0]).toEqual({ key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain })
   })
 
-  it("«Coordinación» y «Nadie (texto fijo)» sacan el campo de la lista del docente", async () => {
+  it("«Nadie (texto fijo)» saca el campo de la lista del docente y «Docente» lo devuelve", async () => {
     const { payload } = await mountBuilder({ template })
     await selectField("f2")
-    await chooseFiller("Coordinación")
-    expect(payload().teacher_fields).toEqual([])
-    expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("carrera")
-    await chooseFiller("Solo el docente")
     await chooseFiller("Nadie (texto fijo)")
-    expect(payload().teacher_fields).toEqual([])
+    expect(payload().teacher_fields).toEqual(["descripcion"])
     expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("institucional")
+    await chooseFiller("Docente")
+    expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
+    expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("carrera")
   })
 
-  it("una propuesta del asistente no cambia quién llena los campos que sigue llenando alguien", async () => {
+  it("una propuesta del asistente no cambia quién llena los campos", async () => {
     const { payload, handle } = await mountBuilder({ template })
     const sections = payload().sections
     act(() => handle.current!.applyProposal({ id: "p", status: "pendiente", draft_version: "v", changes: [], changed: { sections: [], fields: [] }, sections }))
-    expect(payload().teacher_fields).toEqual(["conducta"])
+    expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
   })
 })

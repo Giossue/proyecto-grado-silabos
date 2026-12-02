@@ -34,6 +34,7 @@ import { profileTemplates, type ProfileContext } from "./subjectProfileFields"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "./teacherText"
 import { contentForField, storedFieldContent, type DraftSection } from "./templateDraft"
 import type { LiveField, StoredValue, TemplateStore } from "../shared/templateStore"
+import { listFromText } from "./textToList"
 
 export const REHEARSAL_UNAVAILABLE = "No se pudo calcular qué sílabos cambian ahora."
 export const PREVIEW_UNAVAILABLE = "No se pudo armar la vista previa ahora. Intente de nuevo."
@@ -201,7 +202,8 @@ export function sameStructure(template: PhpRecord, document: PhpRecord): boolean
 }
 
 function stillFits(field: TemplateField, stored: unknown, template: unknown, definition: TemplateDefinition): PhpRecord | null {
-  const value = withCorrectedHeaders(template, withCurrentHeaders(template, writtenValue(template, stored)), definition)
+  const held = listFromText(template, stored, definition) ?? stored
+  const value = withCorrectedHeaders(template, withCurrentHeaders(template, writtenValue(template, held)), definition)
   if (!isPhpArray(value) || (teacherEdits(template) && !hasOwnText(value))) return null
   let document: PhpRecord
   try {

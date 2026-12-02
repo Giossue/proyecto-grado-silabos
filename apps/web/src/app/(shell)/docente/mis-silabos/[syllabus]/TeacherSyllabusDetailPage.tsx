@@ -32,7 +32,8 @@ import { SignatureDialog, type StatementSigner } from "@/components/domain/sylla
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
-import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
+import { documentOf, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Spinner } from "@/components/ui/spinner"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { attemptKey } from "@/lib/attemptKey"
+import { linkedDocuments, paddedDocuments } from "@silabos/shared/lib/blocks/linkedLists"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import { blockAttrs, blockDefinition, templateRuntime } from "@/lib/blocks/runtime"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
@@ -77,6 +79,8 @@ function useTracked<T>(initial: T): [T, (value: T) => void, { readonly current: 
   return [value, set, ref]
 }
 
+const NO_OPTION_BANK: NonNullable<SyllabusDetail["option_bank"]> = []
+
 const blockReasonOf = (syllabus: SyllabusDetail | null, local: string | null): string | null =>
   local ?? (syllabus?.editable === false ? (syllabus.edit_block_reason ?? "El sílabo no admite cambios en este momento") : null)
 
@@ -100,6 +104,19 @@ const withField = (syllabus: SyllabusDetail, fieldId: string, patch: Partial<Syl
       : section,
   ),
 })
+
+const blockSchemaOf = (kind: string) => blockDefinition(kind)?.value ?? null
+
+const linkedFieldsOf = (fields: SyllabusField[]) => fields.map((field) => ({ key: field.key, document: documentOf(field) }))
+
+/** A list that keeps the count of another one is padded with empty entries when it opens shorter. */
+const withPaddedLists = (syllabus: SyllabusDetail): { syllabus: SyllabusDetail; changed: string[] } => {
+  const editable = fieldsOf(syllabus).filter(isTeacherField)
+  const targets = paddedDocuments(linkedFieldsOf(editable), blockSchemaOf).flatMap((padded) =>
+    editable.filter((field) => field.key === padded.key).map((field) => ({ id: field.id, value: padded.document })),
+  )
+  return { syllabus: targets.reduce((next, target) => withField(next, target.id, { value: target.value }), syllabus), changed: targets.map((target) => target.id) }
+}
 
 const stable = (value: unknown): string =>
   JSON.stringify(value ?? null, (_key, item: unknown) =>
@@ -254,11 +271,18 @@ export default function TeacherSyllabusDetailPage() {
     if (failure) toast.error(failure)
   }
 
+  /** Shows a syllabus from the server; padding added to keep linked lists the same length is saved like an edit. */
+  const showSyllabus = (next: SyllabusDetail): void => {
+    const padded = withPaddedLists(next)
+    setSyllabus(padded.syllabus)
+    for (const fieldId of padded.changed) scheduleSave(fieldId)
+  }
+
   const start = async (): Promise<void> => {
     if (!canStartOf(syllabusRef.current, localBlockRef.current)) return
     setError(null)
     try {
-      setSyllabus((await startTeacherSyllabus(syllabusId)).syllabus)
+      showSyllabus((await startTeacherSyllabus(syllabusId)).syllabus)
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 403) {
         setLocalBlockReason(PAUSED_MESSAGE)
@@ -269,7 +293,7 @@ export default function TeacherSyllabusDetailPage() {
   }
 
   const applyLoaded = async (next: SyllabusDetail): Promise<void> => {
-    setSyllabus(next)
+    showSyllabus(next)
     applyValidation(next.validation?.results ?? NO_RESULTS)
     setConflict(false)
     setError(null)
@@ -457,11 +481,18 @@ export default function TeacherSyllabusDetailPage() {
   const updateValue = (field: SyllabusField, value: DocumentNode): void => {
     const current = syllabusRef.current
     if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current) return
-    setSyllabus(withField(current, field.id, { value }))
-    if (shownInCard(field)) cardFieldEdited.current = true
+    const editable = fieldsOf(current).filter(isTeacherField)
+    const previous = editable.find((candidate) => candidate.id === field.id)
+    const copies = linkedDocuments(linkedFieldsOf(editable), blockSchemaOf, [{ key: field.key, before: previous ? documentOf(previous) : null, after: value }]).flatMap((copy) =>
+      editable.filter((candidate) => candidate.key === copy.key).map((target) => ({ target, value: copy.document })),
+    )
+    setSyllabus(copies.reduce((next, copy) => withField(next, copy.target.id, { value: copy.value }), withField(current, field.id, { value })))
     setEditedHere(true)
-    clearFieldValidation(field.id)
-    scheduleSave(field.id)
+    for (const changed of [field, ...copies.map((copy) => copy.target)]) {
+      if (shownInCard(changed)) cardFieldEdited.current = true
+      clearFieldValidation(changed.id)
+      scheduleSave(changed.id)
+    }
   }
 
   const settleSaves = async (): Promise<void> => {
@@ -657,7 +688,7 @@ export default function TeacherSyllabusDetailPage() {
       setProcessingAction(true)
       setError(null)
       if (!(await flushAutosave())) return
-      setSyllabus((await copyTeacherSyllabus(current.id, source.id, syllabusRef.current!.version_bloqueo)).syllabus)
+      showSyllabus((await copyTeacherSyllabus(current.id, source.id, syllabusRef.current!.version_bloqueo)).syllabus)
       setValidationResults(NO_RESULTS)
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) setConflict(true)
@@ -856,27 +887,29 @@ export default function TeacherSyllabusDetailPage() {
                         </AlertDescription>
                       </Alert>
                     ) : null}
-                    <SyllabusTeacherForm
-                      sections={syllabus.sections}
-                      disabled={conflict || pausedEdit}
-                      errors={visibleValidationMessages}
-                      onValueChange={updateValue}
-                      saveStatus={(fieldId) => saveStatus[fieldId]}
-                      active={activeSectionId}
-                      onActiveChange={setChosenSectionId}
-                      finalAction={canEdit || mustSign ? submitButton : undefined}
-                      deliveryDate={
-                        deliverySectionId
-                          ? {
-                              sectionId: deliverySectionId,
-                              value: syllabus.fecha_entrega ?? null,
-                              onChange: chooseDeliveryDate,
-                              status: saveStatus[DELIVERY_FIELD],
-                              errors: visibleValidationMessages(DELIVERY_FIELD),
-                            }
-                          : undefined
-                      }
-                    />
+                    <OptionBankProvider bank={syllabus.option_bank ?? NO_OPTION_BANK}>
+                      <SyllabusTeacherForm
+                        sections={syllabus.sections}
+                        disabled={conflict || pausedEdit}
+                        errors={visibleValidationMessages}
+                        onValueChange={updateValue}
+                        saveStatus={(fieldId) => saveStatus[fieldId]}
+                        active={activeSectionId}
+                        onActiveChange={setChosenSectionId}
+                        finalAction={canEdit || mustSign ? submitButton : undefined}
+                        deliveryDate={
+                          deliverySectionId
+                            ? {
+                                sectionId: deliverySectionId,
+                                value: syllabus.fecha_entrega ?? null,
+                                onChange: chooseDeliveryDate,
+                                status: saveStatus[DELIVERY_FIELD],
+                                errors: visibleValidationMessages(DELIVERY_FIELD),
+                              }
+                            : undefined
+                        }
+                      />
+                    </OptionBankProvider>
                   </PauseBlockZone>
                 ) : (
                   <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />

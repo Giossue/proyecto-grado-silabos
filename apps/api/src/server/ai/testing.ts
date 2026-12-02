@@ -39,8 +39,13 @@ export function officialTemplate(): SyllabusTemplate {
       }
     }),
   }))
-  return { id: TEMPLATE_ID, modifiedAt: null, definition: structuredClone(definition), sections }
+  // These tests exercise the Coordination career-project rules, so they keep the earlier official split,
+  // when Coordination filled points 2, 3, 4, 5 and 7 (the official template now gives every field to the teacher).
+  const legacy = { ...structuredClone(definition), teacher_fields: LEGACY_TEACHER_FIELDS }
+  return { id: TEMPLATE_ID, modifiedAt: null, definition: legacy, sections }
 }
+
+export const LEGACY_TEACHER_FIELDS = ["asignatura", "nombre_campus", "correquisitos_asignatura", "formacion_docente", "unidades", "contribucion_perfil", "conducta_etica", "bibliografia", "bibliografia_complementaria"]
 
 export function testConfig(overrides: Partial<AiConfig> = {}): AiConfig {
   return { ...aiConfig({ AI_DRIVER: "baseline" }), ...overrides }

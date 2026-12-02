@@ -74,4 +74,27 @@ describe('intérprete de bloques', () => {
         expect(numberText('12345', hours)).toBe('123');
         expect(numberText('4,5', { type: 'number', maximum: 99, multipleOf: 1 })).toBe('4');
     });
+
+    it('cuenta como escrito el texto de una lista de textos que se imprime con su alias, sin marcarlo en el documento', () => {
+        const block = {
+            label: 'Objetivos',
+            props: {},
+            value: { objetivos: { type: 'array', minItems: 1, maxItems: 8, initial: 1, items: { type: 'string', maxLength: 1000, multiline: true } } },
+            rules: [],
+            layout: [
+                {
+                    type: 'group',
+                    attrs: { repeat: { value: 'objetivos', as: 'objetivo' } },
+                    content: [{ type: 'bulletList', attrs: { when: { item: 'objetivo', empty: false } }, content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'slot', attrs: { item: 'objetivo' } }] }] }] }],
+                },
+            ],
+        } as unknown as TemplateDefinitionPayload['blocks'][string];
+        const resolved = resolveBlock(block, {}, { objetivos: ['Analizar datos', '', 'Diseñar redes'] }, {});
+
+        expect(filledText(resolved)).toBe('Analizar datos Diseñar redes');
+        expect(filledText(resolveBlock(block, {}, { objetivos: [''] }, {}))).toBe('');
+        expect(toDocument(resolved)).toEqual(
+            ['Analizar datos', 'Diseñar redes'].map((text) => ({ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] }] })),
+        );
+    });
 });

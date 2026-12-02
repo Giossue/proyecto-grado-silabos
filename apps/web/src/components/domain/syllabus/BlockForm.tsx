@@ -6,6 +6,9 @@ import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LibraryCatalogSearch } from "@/components/domain/syllabus/LibraryCatalogSearch"
+import { useLinkedList, type LinkedList } from "@/components/domain/syllabus/LinkedListsContext"
+import { useOptionsFor } from "@/components/domain/syllabus/OptionBankContext"
+import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -34,6 +37,7 @@ import {
   type TextSchema,
   type ValueSchema,
 } from "@silabos/shared/lib/blocks/types"
+import { sameCountAsOf } from "@silabos/shared/lib/blocks/linkedLists"
 import { withSuggestedNumbers } from "@silabos/shared/lib/blocks/numbering"
 import { emptyValue, getAt, setAt, settle } from "@silabos/shared/lib/blocks/values"
 import { cn } from "@/lib/utils"
@@ -90,6 +94,8 @@ export function GuardedNumberInput({ schema, ...props }: Omit<ComponentProps<typ
 }
 
 export function BlockForm({ id, kind, blockProps, value: stored, disabled = false, required = false, aside = null, onValueChange }: BlockFormProps) {
+  const optionsFor = useOptionsFor()
+  const linkedList = useLinkedList()
   const definition = blockDefinition(kind)
   const value = definition ? withSuggestedNumbers(definition.value, stored) : stored
   const variables = templateRuntime().variables
@@ -146,8 +152,17 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
         />
       )
     }
+    const options = disabled ? [] : optionsFor(path)
+    const offer = (control: ReactNode): ReactNode =>
+      options.length > 0 ? (
+        <TextOptionsField options={options} onValueChange={(next) => write(path, next)}>
+          {control}
+        </TextOptionsField>
+      ) : (
+        control
+      )
     if (schema.multiline) {
-      return (
+      return offer(
         <Textarea
           id={inputId}
           value={text}
@@ -157,10 +172,10 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
           placeholder={schema.help}
           className={inCell ? cn("min-h-[calc(var(--control-height)+1rem)] p-3", flat) : "min-h-9"}
           onChange={(event) => write(path, event.target.value)}
-        />
+        />,
       )
     }
-    return (
+    return offer(
       <Input
         id={inputId}
         value={text}
@@ -172,7 +187,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
         placeholder={schema.help}
         className={inCell ? cn("h-[calc(var(--control-height)+1rem)] px-3", flat) : undefined}
         onChange={(event) => write(path, event.target.value)}
-      />
+      />,
     )
   }
 
@@ -492,10 +507,55 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     )
   }
 
+  /** Legacy data can hold more entries than the list this one follows: say so until the extra ones are removed. */
+  const extraNote = (schema: ListSchema, path: Path, leader: LinkedList): ReactNode => {
+    const own = listOf(path).length
+    if (own <= leader.count) return null
+    const counted = (count: number, word: string): string => `${count} ${count === 1 ? word.toLowerCase() : plural(word)}`
+    return (
+      <p data-count-note="" className="flex items-center gap-1.5 text-sm font-medium text-destructive-text">
+        <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+        {`Hay ${counted(own, schema.title ?? "elemento")} y ${counted(leader.count, leader.title)}; quite los que sobran.`}
+      </p>
+    )
+  }
+
+  const entries = (schema: ListSchema, items: Scalar, path: Path): ReactNode => {
+    const name = schema.title ?? "elemento"
+    const first = offset(path)
+    const linkId = sameCountAsOf(schema)
+    const leader = linkId ? linkedList(linkId) : null
+    // A list that follows another one changes size with it: only extra legacy entries can be removed here.
+    const resizable = leader === null && schema.minItems < schema.maxItems
+    const removable = (index: number): boolean => (leader === null ? resizable : index >= leader.count)
+    return (
+      <div className="flex flex-col gap-4">
+        {listOf(path).map((_, index) => {
+          const itemPath = [...path, index]
+          const title = `${capitalize(name)} ${first + index + 1}`
+          return (
+            <Field key={fieldId(itemPath)}>
+              <div className="flex items-center justify-between gap-3">
+                <FieldLabel htmlFor={isChoice(items) ? undefined : fieldId(itemPath)} required={required}>
+                  {title}
+                </FieldLabel>
+                {removable(index) ? removeButton(schema, path, index, `${name} ${first + index + 1}`, name) : null}
+              </div>
+              {input(items, itemPath, title)}
+            </Field>
+          )
+        })}
+        {leader ? extraNote(schema, path, leader) : null}
+        {resizable ? addButton(schema, path, name) : null}
+      </div>
+    )
+  }
+
   const list = (schema: ListSchema, path: Path, depth: number): ReactNode => {
     if (schema.items.type === "object" && Object.values(schema.items.properties).every((column) => column.type === "string" || column.type === "number")) {
       return table(schema, schema.items, path)
     }
+    if (schema.items.type !== "object" && schema.items.type !== "array") return entries(schema, schema.items, path)
     const items = listOf(path)
     const name = schema.title ?? "elemento"
     const first = offset(path)

@@ -6,6 +6,7 @@ import { fakeTemplateStore, FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplat
 import type { PhpRecord } from "../configuration/phpValues"
 import type { DraftSyllabus } from "./draftField"
 import { templateFields } from "../configuration/templatePresentation"
+import { officialDefinition } from "../configuration/officialTemplate"
 import { DELIVERY_DATE_MISSING, validateDraft, type DraftValidationDeps, type ValidationField } from "./draftValidation"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
@@ -270,5 +271,59 @@ describe("validar un campo que llena solo el docente", () => {
     teacherOnlyTable()
     values = new Map([[ETHICS.id, { ...grid(row("tableCell", "Analiza", "X")), attrs: { ownText: true } }]])
     expect(await codes()).toEqual([])
+  })
+})
+
+describe("validar que los resultados de aprendizaje sean tantos como los objetivos específicos", () => {
+  const listDoc = (kind: string, key: string, entries: string[]): PhpRecord => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind, props: [], value: { [key]: entries } } }] })
+  const OBJECTIVES = pick("objetivos_especificos")
+  const RESULTS = pick("resultados_aprendizaje")
+
+  function linkedLists(withObjectives = true) {
+    const official = officialDefinition().blocks
+    const template = templates.template!
+    template.definition = { ...template.definition, blocks: { ...template.definition.blocks, objetivos_especificos: official.objetivos_especificos, resultados_aprendizaje: official.resultados_aprendizaje } }
+    const contents: Record<string, PhpRecord> = { [OBJECTIVES.id]: listDoc("objetivos_especificos", "objetivos", [""]), [RESULTS.id]: listDoc("resultados_aprendizaje", "resultados", [""]) }
+    for (const field of templateFields(template)) if (contents[field.id] !== undefined) field.content = contents[field.id]!
+    fields = [
+      ...(withObjectives ? [{ ...OBJECTIVES, displayName: "Objetivos específicos", content: contents[OBJECTIVES.id]! }] : []),
+      { ...RESULTS, displayName: "Resultados de aprendizaje", content: contents[RESULTS.id]! },
+    ]
+  }
+  const issues = async () => (await validate()).json!.validation.results as { field_id: string; code: string; message: string }[]
+
+  it("no deja enviar si las cantidades no coinciden y lo dice en el campo de los resultados", async () => {
+    linkedLists()
+    values = new Map([
+      [OBJECTIVES.id, listDoc("objetivos_especificos", "objetivos", ["Uno", "Dos", "Tres"])],
+      [RESULTS.id, listDoc("resultados_aprendizaje", "resultados", ["A", "", "B"])],
+    ])
+    expect(await issues()).toEqual([
+      { field_id: RESULTS.id, code: "cantidad_distinta", severity: "error", message: "Hay 2 resultados de aprendizaje y 3 objetivos específicos; deben ser la misma cantidad." },
+    ])
+  })
+
+  it("acepta la misma cantidad de entradas escritas", async () => {
+    linkedLists()
+    values = new Map([
+      [OBJECTIVES.id, listDoc("objetivos_especificos", "objetivos", ["Uno", " ", "Dos"])],
+      [RESULTS.id, listDoc("resultados_aprendizaje", "resultados", ["A", "B"])],
+    ])
+    expect(await issues()).toEqual([])
+  })
+
+  it("con una de las listas vacía solo pide llenarla", async () => {
+    linkedLists()
+    values = new Map([
+      [OBJECTIVES.id, listDoc("objetivos_especificos", "objetivos", ["Uno", "Dos"])],
+      [RESULTS.id, listDoc("resultados_aprendizaje", "resultados", [" "])],
+    ])
+    expect((await issues()).map((issue) => [issue.field_id, issue.code])).toEqual([[RESULTS.id, "campo_obligatorio_faltante"]])
+  })
+
+  it("no compara con un campo que el sílabo no tiene", async () => {
+    linkedLists(false)
+    values = new Map([[RESULTS.id, listDoc("resultados_aprendizaje", "resultados", ["A", "B"])]])
+    expect(await issues()).toEqual([])
   })
 })

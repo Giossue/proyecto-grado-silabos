@@ -6,6 +6,7 @@ import type { PhpRecord } from "../configuration/phpValues"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import { normalizeFieldDocument, type TemplateDefinition } from "../configuration/templateRuntime"
 import { fakeTemplateStore } from "../configuration/testing"
+import { officialDefinition } from "../configuration/officialTemplate"
 import { InProgressWork } from "./inProgressWork"
 
 const PROCESS = "0195e7a0-0000-7000-8000-000000000007"
@@ -150,5 +151,31 @@ describe("la adaptación elige siempre el mismo valor anterior", () => {
     ]) {
       expect(await adapted(values)).toContain("campo retirado")
     }
+  })
+})
+
+describe("al adaptar un texto libre a una lista de entradas", () => {
+  const listDefinition = { ...teacherOnlyDefinition, blocks: { objetivos_especificos: officialDefinition().blocks.objetivos_especificos } } as TemplateDefinition
+  const listContent: PhpRecord = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "objetivos_especificos", props: [], value: [] } }] }
+  const bullets = (...texts: string[]): PhpRecord => ({ type: "doc", content: [{ type: "bulletList", content: texts.map((text) => ({ type: "listItem", content: [line(text)] })) }] })
+  const entries = async (stored: unknown): Promise<unknown> => {
+    const inserted = JSON.parse(await adaptedValues({ content: listContent, definition: listDefinition, syllabi: [[held(stored)]] })) as PhpRecord
+    const block = (inserted.content as PhpRecord[]).find((node) => node.type === "documentBlock")!
+    return ((block.attrs as PhpRecord).value as PhpRecord).objetivos
+  }
+
+  it("cada párrafo con texto pasa a ser una entrada", async () => {
+    expect(await entries(own(doc("Analizar datos", "", "Diseñar redes")))).toEqual(["Analizar datos", "Diseñar redes"])
+  })
+
+  it("cada viñeta pasa a ser una entrada, hasta el máximo de la lista", async () => {
+    expect(await entries(bullets("Uno", "Dos"))).toEqual(["Uno", "Dos"])
+    const many = Array.from({ length: 10 }, (_, index) => `Objetivo ${index + 1}`)
+    expect(await entries(doc(...many))).toEqual(many.slice(0, 8))
+  })
+
+  it("una lista ya guardada se conserva como estaba", async () => {
+    const stored = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "objetivos_especificos", props: [], value: { objetivos: ["Ya escrito"] } } }] }
+    expect(await entries(stored)).toEqual(["Ya escrito"])
   })
 })

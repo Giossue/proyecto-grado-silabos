@@ -35,6 +35,7 @@ import type { TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus, LockedSyllabus } from "./draftField"
 import { identificationOf, type IdentificationSource } from "./identificationCard"
+import { blockKinds, blockLinks, filledCount, linkedEntries, SAME_COUNT, splitLink } from "../configuration/blockLinks"
 import { mayEdit } from "./policy"
 import { createDraftValidationStore } from "./draftValidationQueries"
 import { modelNotFound } from "../http/router"
@@ -184,6 +185,28 @@ function fieldIssues(
   return [...issues, ...blockIssues(field, stored, variables, definition)]
 }
 
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLocaleLowerCase("es") + text.slice(1)
+}
+
+function countIssues(field: ValidationField, fields: ValidationField[], held: Map<string, unknown>, definition: TemplateDefinition): ValidationIssue[] {
+  return blockKinds(held.get(field.id)).flatMap((kind) =>
+    blockLinks(kind, definition.blocks[kind])
+      .filter((link) => link.name === SAME_COUNT)
+      .flatMap((link) => {
+        const { key, path } = splitLink(link.target)
+        const other = fields.find((candidate) => candidate.key === key)
+        const own = linkedEntries(held.get(field.id), link.path)
+        const theirs = other === undefined ? null : linkedEntries(held.get(other.id), path)
+        if (own === null || theirs === null || other === undefined) return []
+        const [mine, wanted] = [filledCount(own), filledCount(theirs)]
+        if (mine === wanted || mine === 0 || wanted === 0) return []
+        const message = `Hay ${mine} ${lowerFirst(field.displayName)} y ${wanted} ${lowerFirst(other.displayName)}; deben ser la misma cantidad.`
+        return [{ field_id: field.id, code: "cantidad_distinta", severity: "error", message }]
+      }),
+  )
+}
+
 async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const locked = await tx.lockSyllabus(syllabusId)
   if (locked === null) throw new Missing(MODELS.syllabus, syllabusId)
@@ -195,11 +218,13 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const templates = await profileTemplates({ template, definition, store: tx.templateStore }, locked.subjectId)
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
   const issues: ValidationIssue[] = []
-  for (const field of await tx.documentFields(locked.id)) {
+  const fields = await tx.documentFields(locked.id)
+  const held = new Map(fields.map((field) => [field.id, writtenValue(templates[field.id] ?? field.content, values.get(field.id) ?? null)]))
+  for (const field of fields) {
     if (!teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, templates) || conditions.hidden.has(field.id)) continue
     const source = templates[field.id] ?? field.content
-    const held = writtenValue(source, values.get(field.id) ?? null)
-    issues.push(...fieldIssues(field, openShape(source), held, conditions.answers, variables, definition))
+    issues.push(...fieldIssues(field, openShape(source), held.get(field.id), conditions.answers, variables, definition))
+    issues.push(...countIssues(field, fields, held, definition))
   }
   const asksDeliveryDate = deliveryDateSection(template) !== null && !(await tx.archived(locked.id))
   if (asksDeliveryDate && (await tx.deliveryDate(locked.id)) === null) issues.push({ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING })

@@ -41,7 +41,7 @@ export const selectSection = async (title: string): Promise<void> => {
   fireEvent.focusIn(body().querySelector(`[aria-label="Sección ${title}"]`)!)
   await settle()
 }
-export const chooseFiller = async (choice: "Nadie (texto fijo)" | "Coordinación" | "Solo el docente"): Promise<void> => {
+export const chooseFiller = async (choice: "Nadie (texto fijo)" | "Docente"): Promise<void> => {
   await click([...body().querySelectorAll<HTMLElement>("[data-field-filler] [data-filler]")].find((item) => item.textContent?.trim() === choice))
 }
 export const menuItems = (): HTMLElement[] => [...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')]

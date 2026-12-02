@@ -177,6 +177,34 @@ describe("official template seed", () => {
     expect(printed.map((row) => text(row.content![1]!))).toEqual(["1", "2", "", "3"])
   })
 
+  it("writes the specific objectives and the learning outcomes as lists with help, the same count, copied to the units", () => {
+    const definition = officialDefinition()
+    const value = (kind: string) => (definition.blocks[kind] as PhpRecord).value as PhpRecord
+    const entry = (help: string) => ({ type: "string", maxLength: 1000, multiline: true, help, errorMessage: expect.any(String) })
+    expect(value("objetivos_especificos").objetivos).toEqual({ type: "array", title: "objetivo", minItems: 1, maxItems: 8, initial: 1, items: entry("Escribe un objetivo específico.") })
+    expect(value("resultados_aprendizaje").resultados).toEqual({
+      type: "array",
+      title: "resultado",
+      minItems: 1,
+      maxItems: 8,
+      initial: 1,
+      sameCountAs: "objetivos_especificos/objetivos",
+      items: entry("Escribe el resultado de aprendizaje del objetivo con el mismo número."),
+    })
+    expect(((value("unidades").unidades as PhpRecord).items as { properties: PhpRecord }).properties.resultado).toMatchObject({ copyFrom: "resultados_aprendizaje/resultados" })
+    const fields = officialSections().flatMap((section) => section.fields)
+    for (const key of ["objetivos_especificos", "resultados_aprendizaje"]) {
+      expect(JSON.stringify(fields.find((field) => field.key === key)!.content)).toContain(`"kind":"${key}"`)
+      expect(definition.teacher_fields).toContain(key)
+    }
+
+    type Node = { type: string; text?: string; content?: Node[] }
+    const text = (node: Node): string => node.text ?? (node.content ?? []).map(text).join("")
+    const printed = expandBlock({ type: "documentBlock", attrs: { kind: "objetivos_especificos", props: {}, value: { objetivos: ["Analizar datos", "", "Diseñar redes"] } } }, {}, definition) as Node[]
+    expect(printed.map((node) => node.type)).toEqual(["bulletList", "bulletList"])
+    expect(printed.map((node) => node.content!.map((item) => [item.type, text(item)]))).toEqual([[["listItem", "Analizar datos"]], [["listItem", "Diseñar redes"]]])
+  })
+
   it("keeps the six known rules by name", () => {
     expect(Object.keys(RULE_CATALOG)).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden", "libros_sin_titulo"])
   })

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, apiBlob } from '@/api/client';
 import { createParallels, deleteParallel, getCurriculum, getScheduledSubjects, getTeacherAssignments, replaceParallelTeacher, updateCurriculumConfiguration } from '@/api/career-academics';
-import { careerAcademicPath, fichaBulkPath, setAcademicCareerScope } from '@/api/careerScope';
+import { careerAcademicPath, fichaBulkPath, optionBankPath, setAcademicCareerScope } from '@/api/careerScope';
 import { downloadImportTemplate, sendImport } from '@/api/spreadsheet-import';
 
 vi.mock('@/api/client', async (importOriginal) => ({
@@ -57,6 +57,13 @@ describe('ámbito de carrera de las llamadas académicas', () => {
       '/admin/careers/carrera-2/academic/teacher-assignments',
     ]);
     expect(careerAcademicPath('/teachers', 'a/b')).toBe('/admin/careers/a%2Fb/academic/teachers');
+  });
+
+  it('el banco de opciones usa la ruta de Coordinación o la de la carrera indicada', () => {
+    expect(optionBankPath(null)).toBe('/coordination/option-bank');
+    expect(optionBankPath('carrera-9')).toBe('/admin/careers/carrera-9/option-bank');
+    setAcademicCareerScope('carrera-3');
+    expect(optionBankPath()).toBe('/admin/careers/carrera-3/option-bank');
   });
 
 });

@@ -122,7 +122,7 @@ describe("«La IA puede leerlo» en el editor de la plantilla", () => {
     expect(state()).toEqual({ checked: "false", disabled: true, description: NOBODY })
 
     await selectField("f3")
-    await chooseFiller("Coordinación")
+    await chooseFiller("Docente")
     expect(state()).toEqual({ checked: "false", disabled: true, description: UNSAVED })
   })
 

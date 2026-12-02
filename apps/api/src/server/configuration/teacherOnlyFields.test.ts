@@ -273,13 +273,12 @@ describe("S7: la plantilla oficial", () => {
   const teacher = officialDefinition().teacher_fields as string[]
   const keysIn = (...sections: string[]) => fields.filter((field) => sections.includes(field.section))
 
-  it("Coordinación llena solo los puntos 2, 3, 4, 5 y 7", () => {
-    const coordination = fields.filter((field) => field.responsible === "carrera" && !teacher.includes(field.key))
-    expect(coordination).toEqual(keysIn("descripcion", "objetivos", "resultados", "habilidades", "metodologia"))
+  it("Coordinación ya no llena ningún campo: arma el banco de opciones de la carrera", () => {
+    expect(fields.filter((field) => field.responsible === "carrera" && !teacher.includes(field.key))).toEqual([])
   })
 
-  it("los puntos 1, 6, 9, 10 y la bibliografía del 11 los llena solo el docente", () => {
-    expect([...teacher].sort()).toEqual(["asignatura", "nombre_campus", "correquisitos_asignatura", "formacion_docente", "unidades", "contribucion_perfil", "conducta_etica", "bibliografia", "bibliografia_complementaria"].sort())
+  it("todo campo que no es texto fijo lo llena el docente, en el orden del documento", () => {
+    expect(teacher).toEqual(fields.filter((field) => field.responsible !== "institucional").map((field) => field.key))
     expect(fields.filter((field) => teacher.includes(field.key)).every((field) => field.responsible === "carrera")).toBe(true)
   })
 

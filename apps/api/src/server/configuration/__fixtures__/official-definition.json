@@ -2152,6 +2152,135 @@
         }
       ]
     },
+    "objetivos_especificos": {
+      "label": "Objetivos específicos",
+      "props": {},
+      "value": {
+        "objetivos": {
+          "type": "array",
+          "title": "objetivo",
+          "minItems": 1,
+          "maxItems": 8,
+          "initial": 1,
+          "items": {
+            "type": "string",
+            "errorMessage": "Un objetivo específico supera los 1000 caracteres.",
+            "maxLength": 1000,
+            "multiline": true,
+            "help": "Escribe un objetivo específico."
+          }
+        }
+      },
+      "rules": [],
+      "layout": [
+        {
+          "type": "group",
+          "attrs": {
+            "repeat": {
+              "value": "objetivos",
+              "as": "objetivo"
+            }
+          },
+          "content": [
+            {
+              "type": "bulletList",
+              "attrs": {
+                "when": {
+                  "item": "objetivo",
+                  "empty": false
+                }
+              },
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "item": "objetivo"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resultados_aprendizaje": {
+      "label": "Resultados de aprendizaje",
+      "props": {},
+      "value": {
+        "resultados": {
+          "type": "array",
+          "title": "resultado",
+          "minItems": 1,
+          "maxItems": 8,
+          "initial": 1,
+          "items": {
+            "type": "string",
+            "errorMessage": "Un resultado de aprendizaje supera los 1000 caracteres.",
+            "maxLength": 1000,
+            "multiline": true,
+            "help": "Escribe el resultado de aprendizaje del objetivo con el mismo número."
+          },
+          "sameCountAs": "objetivos_especificos/objetivos"
+        }
+      },
+      "rules": [],
+      "layout": [
+        {
+          "type": "group",
+          "attrs": {
+            "repeat": {
+              "value": "resultados",
+              "as": "resultado"
+            }
+          },
+          "content": [
+            {
+              "type": "bulletList",
+              "attrs": {
+                "when": {
+                  "item": "resultado",
+                  "empty": false
+                }
+              },
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "slot",
+                          "attrs": {
+                            "item": "resultado"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "unidades": {
       "label": "Distribución y planificación de las unidades",
       "props": {},
@@ -2178,7 +2307,8 @@
                 "title": "Resultados de aprendizaje",
                 "errorMessage": "El resultado de aprendizaje supera los 1000 caracteres.",
                 "maxLength": 1000,
-                "multiline": true
+                "multiline": true,
+                "copyFrom": "resultados_aprendizaje/resultados"
               },
               "semanas": {
                 "type": "array",
@@ -7099,7 +7229,17 @@
     "nombre_campus",
     "correquisitos_asignatura",
     "formacion_docente",
+    "descripcion",
+    "objetivo_general",
+    "objetivos_especificos",
+    "resultados_aprendizaje",
+    "habilidades_blandas",
     "unidades",
+    "metodologia",
+    "tecnicas_ensenanza",
+    "recursos_medios",
+    "herramientas_tic",
+    "ambientes_aprendizaje",
     "contribucion_perfil",
     "conducta_etica",
     "bibliografia",

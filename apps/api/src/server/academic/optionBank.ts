@@ -1,0 +1,157 @@
+import { randomUUID } from "node:crypto"
+import { OPTION_ENTRY_OPTIONS_MAX, OPTION_TEXT_MAX, optionTargets, type OptionBankEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
+import { requireSession } from "../auth/requireSession"
+import type { AppSession, BridgeDeps } from "../auth/types"
+import { careerProfileLockReason } from "../configuration/subjectProfile"
+import type { TemplateDefinition } from "../configuration/templateRuntime"
+import { normalizeFieldDocument } from "../configuration/templateRuntime"
+import type { TemplateSection } from "../configuration/templatePresentation"
+import { requestInput, type PhpArray } from "../http/input"
+import { apiJson, jsonError, validationError } from "../http/responses"
+import { routeAllows, unmatchedRoute } from "../http/router"
+import type { TemplateStore } from "../shared/templateStore"
+import { settle } from "../syllabus/reviewDecisions"
+import { activeCareerId, resolveCareerScope } from "./careerScope"
+
+export const OPTIONS_REQUIRED = "Escriba al menos una opción."
+export const OPTION_TOO_LONG = `Cada opción admite hasta ${OPTION_TEXT_MAX} caracteres.`
+export const OPTIONS_TOO_MANY = `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opciones.`
+export const OPTION_TARGETS_REQUIRED = "Marque al menos un campo donde aparecen las opciones."
+export const OPTION_TARGET_UNKNOWN = "Uno de los campos marcados ya no está en la plantilla. Vuelva a marcarlos."
+
+export type OptionBankInput = { options: string[]; targets: string[] }
+
+export interface OptionBankStore {
+  careerActive(careerId: string): Promise<boolean>
+  forCareer(careerId: string): Promise<OptionBankEntry[]>
+  optionCareer(optionId: string): Promise<string | null>
+  insert(optionId: string, careerId: string, input: OptionBankInput): Promise<OptionBankEntry>
+  update(optionId: string, input: OptionBankInput): Promise<OptionBankEntry | null>
+  remove(optionId: string): Promise<void>
+}
+
+export type OptionBankDeps = {
+  bridge: BridgeDeps
+  store: OptionBankStore
+  templates: TemplateStore
+  careerBlock: (careerId: string) => Promise<string | null>
+  newId?: () => string
+}
+
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
+
+function fieldContent(content: unknown, definition: TemplateDefinition): unknown {
+  try {
+    return normalizeFieldDocument(content, definition)
+  } catch {
+    return content
+  }
+}
+
+export function templateOptionTargets(definition: TemplateDefinition, sections: readonly TemplateSection[]): OptionTarget[] {
+  const shaped: OptionTargetSection[] = sections.map((section) => ({
+    title: section.title,
+    fields: section.blocks.flatMap((block) =>
+      block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: fieldContent(field.content, definition) })),
+    ),
+  }))
+  return optionTargets(definition, shaped)
+}
+
+async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]> {
+  const template = await templates.template()
+  return template === null ? [] : templateOptionTargets(template.definition, template.sections)
+}
+
+const presented = (entry: OptionBankEntry): OptionBankEntry => ({ id: entry.id, options: entry.options, targets: entry.targets })
+
+type Scoped = { session: AppSession; careerId: string }
+
+async function scoped(request: Request, deps: OptionBankDeps, requestedCareerId: string | null): Promise<Scoped | Response> {
+  if (!routeAllows(request)) return unmatchedRoute(request)
+  const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
+  if (session instanceof Response) return session
+  const careerId = await resolveCareerScope(session, requestedCareerId, activeCareerId((id) => deps.store.careerActive(id)), () => jsonError(403, ""))
+  if (careerId instanceof Response) return careerId
+  return { session, careerId }
+}
+
+async function unlocked({ session, careerId }: Scoped, deps: OptionBankDeps): Promise<Response | null> {
+  const reason = await careerProfileLockReason(session, careerId, deps.careerBlock)
+  return reason === null ? null : validationError({ process: [reason] })
+}
+
+const listOf = (value: unknown): unknown[] | null => (Array.isArray(value) ? value : typeof value === "object" && value !== null ? Object.values(value) : null)
+
+async function validated(input: PhpArray, templates: TemplateStore): Promise<OptionBankInput | Response> {
+  const errors: Record<string, string[]> = {}
+  const options = [...new Set((listOf(input.options) ?? []).map((option) => (typeof option === "string" ? option.trim() : "")).filter((option) => option !== ""))]
+  if (options.some((option) => [...option].length > OPTION_TEXT_MAX)) errors.options = [OPTION_TOO_LONG]
+  else if (options.length === 0) errors.options = [OPTIONS_REQUIRED]
+  else if (options.length > OPTION_ENTRY_OPTIONS_MAX) errors.options = [OPTIONS_TOO_MANY]
+  const sent = listOf(input.targets)
+  const targets = sent === null ? [] : [...new Set(sent.filter((target): target is string => typeof target === "string").map((target) => target.trim()))]
+  if (sent === null || sent.length === 0) errors.targets = [OPTION_TARGETS_REQUIRED]
+  else {
+    const known = new Set((await currentTargets(templates)).map((target) => target.id))
+    if (sent.some((target) => typeof target !== "string") || targets.some((target) => !known.has(target))) errors.targets = [OPTION_TARGET_UNKNOWN]
+  }
+  return Object.keys(errors).length > 0 ? validationError(errors) : { options, targets }
+}
+
+async function ownOption(optionId: string, careerId: string, deps: OptionBankDeps): Promise<Response | null> {
+  if (!UUID.test(optionId)) return jsonError(404, "")
+  const owner = await deps.store.optionCareer(optionId)
+  return owner === null || owner !== careerId ? jsonError(404, "") : null
+}
+
+export async function showOptionBank(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
+  const scope = await scoped(request, deps, requestedCareerId)
+  if (scope instanceof Response) return scope
+  const [entries, targets] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates)])
+  return apiJson({ entries: entries.map(presented), targets })
+}
+
+export async function storeOptionBankEntry(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
+  const original = request.clone()
+  const scope = await scoped(request.clone(), deps, requestedCareerId)
+  if (scope instanceof Response) return scope
+  const locked = await unlocked(scope, deps)
+  if (locked !== null) return locked
+  const input = await validated(await requestInput(request), deps.templates)
+  if (input instanceof Response) return input
+  return settle(original, deps, async () => {
+    const entry = await deps.store.insert((deps.newId ?? randomUUID)(), scope.careerId, input)
+    return apiJson({ message: "Opciones agregadas.", entry: presented(entry) })
+  })
+}
+
+export async function updateOptionBankEntry(request: Request, optionId: string, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
+  const original = request.clone()
+  const scope = await scoped(request.clone(), deps, requestedCareerId)
+  if (scope instanceof Response) return scope
+  const missing = await ownOption(optionId, scope.careerId, deps)
+  if (missing !== null) return missing
+  const locked = await unlocked(scope, deps)
+  if (locked !== null) return locked
+  const input = await validated(await requestInput(request), deps.templates)
+  if (input instanceof Response) return input
+  return settle(original, deps, async () => {
+    const entry = await deps.store.update(optionId, input)
+    return entry === null ? jsonError(404, "") : apiJson({ message: "Opciones guardadas.", entry: presented(entry) })
+  })
+}
+
+export async function destroyOptionBankEntry(request: Request, optionId: string, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
+  const original = request.clone()
+  const scope = await scoped(request, deps, requestedCareerId)
+  if (scope instanceof Response) return scope
+  const missing = await ownOption(optionId, scope.careerId, deps)
+  if (missing !== null) return missing
+  const locked = await unlocked(scope, deps)
+  if (locked !== null) return locked
+  return settle(original, deps, async () => {
+    await deps.store.remove(optionId)
+    return apiJson({ message: "Opciones eliminadas." })
+  })
+}

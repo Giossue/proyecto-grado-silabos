@@ -66,7 +66,7 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
     ["curriculum", '[data-skeleton="curriculum-canvas"]'],
     ["schedule", '[data-skeleton="scheduled-subjects"]'],
     ["teachers", '[data-skeleton="teachers"]'],
-    ["project", '[data-skeleton="cycle-group"]'],
+    ["project", '[data-skeleton="option-bank"]'],
     ["subject", '[data-skeleton="form-editor"]'],
   ] as const)("%s: mientras busca el código muestra su esqueleto, sin 404", async (work, selector) => {
     vi.mocked(getAcademicGovernance).mockImplementation(() => new Promise(() => undefined))

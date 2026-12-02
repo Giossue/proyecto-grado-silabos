@@ -24,6 +24,7 @@ import { createSyllabusDetailStore } from "./syllabusDetailQueries"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
+import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
 
 export type DetailSyllabus = DraftSyllabus & {
   convocationId: string
@@ -70,6 +71,7 @@ export interface SyllabusDetailStore {
   copySources(syllabus: DetailSyllabus, userId: string): Promise<CopySource[]>
   identification(id: string): Promise<IdentificationSource>
   fieldContents(ids: string[]): Promise<Map<string, unknown>>
+  optionBank?(careerId: string): Promise<OptionBankEntry[]>
 }
 
 export type SyllabusDetailDeps = { bridge: BridgeDeps; store: SyllabusDetailStore; templates: TemplateStore; logos: LogoStore; today: () => string }
@@ -228,6 +230,7 @@ export async function syllabusPayload(
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
     unchanged_since_correction: syllabus.state === "correccion_solicitada" && latest !== null && latest.correctionRequested && syllabus.version === latest.versionOrigin + 2,
+    option_bank: (await deps.store.optionBank?.(syllabus.careerId)) ?? [],
   }
 }
 
