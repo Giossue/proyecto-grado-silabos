@@ -14,6 +14,7 @@ import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaFo
 import { VALIDATION_LIMITS } from "@/lib/validationLimits"
 import type { Malla, MallaState } from "@/types/academic"
 import { CODE_MAX, curriculumConfigurationSchema, MALLA_STATE_LABELS, mallaSchema, STUDY_MODALITY_LABELS } from "@silabos/shared/schemas/academic"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type MallaDialogProps = {
   open: boolean
@@ -62,6 +63,7 @@ export function MallaDialog({ open, onOpenChange, malla, onSaved }: MallaDialogP
       close()
     } catch (reason) {
       if (malla !== null && cyclesSaved !== null) onSaved(cyclesSaved, malla.id)
+      if (isPurgeCancelled(reason)) return
       applyApiErrors(form.setError, reason, { fallback: "No se pudo guardar la malla", aliases: { process: SERVER_ERROR } })
     }
   }

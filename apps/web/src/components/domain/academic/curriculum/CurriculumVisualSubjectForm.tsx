@@ -17,6 +17,7 @@ import { SERVER_ERROR, errorMap, useSchemaForm } from "@/lib/forms"
 import { subjectSchema } from "@silabos/shared/schemas/academic"
 import { requiredField } from "@silabos/shared/schemas/fields"
 import type { CurriculumBuilderProps, CurriculumBuilderSubject, FixedSubjectField } from "@/types/academic"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type CurriculumVisualSubjectFormProps = {
   mallaModality: CurriculumBuilderProps["malla"]["modality"]
@@ -71,6 +72,7 @@ export function CurriculumVisualSubjectForm({ mallaModality, modalityOptions, cu
         const result = subject ? await updateCareerRecord("asignatura", subject.id, payload) : await createCareerRecord("asignatura", { ...payload, malla_id: curriculum.id })
         onSaved(result.message)
       } catch (reason) {
+        if (isPurgeCancelled(reason)) return
         if (!(reason instanceof ApiError)) {
           form.setError(SERVER_ERROR, { type: "server", message: "No se pudo guardar la materia" })
           return

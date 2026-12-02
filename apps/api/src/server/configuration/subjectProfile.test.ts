@@ -128,11 +128,11 @@ describe("GET academic/asignaturas/{asignatura}/ficha", () => {
   it("answers Laravel's model 404 for a missing subject and a missing template, and the router 404 for a non-UUID id", async () => {
     asRole("coordinador", CAREER)
     const unknown = await get("01a1c5bc-7a00-7000-8000-0000000000ff")
-    expect([unknown.status, await unknown.text()]).toEqual([404, '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Subject] 01a1c5bc-7a00-7000-8000-0000000000ff"}'])
+    expect([unknown.status, await unknown.text()]).toEqual([404, '{"message":"No se encontró el registro."}'])
     expect((await get("no-es-uuid")).status).toBe(404)
     templates.template = null
     const missing = await get()
-    expect([missing.status, await missing.text()]).toEqual([404, '{"message":"No query results for model [App\\\\Modules\\\\Configuration\\\\Infrastructure\\\\Persistence\\\\Models\\\\SyllabusTemplate]."}'])
+    expect([missing.status, await missing.text()]).toEqual([404, '{"message":"No se encontró el registro."}'])
   })
 })
 

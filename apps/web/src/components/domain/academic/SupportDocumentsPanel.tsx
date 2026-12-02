@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSupportDocument, uploadSupportDocument, type SupportDocument } from "@/api/support-documents"
+import { SupportDocumentDownloadButton, saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { SupportDocumentEditDialog } from "@/components/domain/academic/SupportDocumentEditDialog"
 import { openSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
@@ -158,7 +159,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={reload} />
       ) : loading ? (
-        <LoadingSkeleton variant="table" rows={4} columns={manages ? 4 : 3} actions={manages} cellLines={[2, 1, 1]} />
+        <LoadingSkeleton variant="table" rows={4} columns={4} actions cellLines={[2, 1, 1]} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar documento" sort={sort} />
@@ -168,12 +169,12 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                 <SortableHead sort={sort} column="title">Documento</SortableHead>
                 <SortableHead sort={sort} column="size" className="text-center">Tamaño</SortableHead>
                 <SortableHead sort={sort} column="uploaded">Actualizado</SortableHead>
-                {manages ? <TableHead className="text-center">Acciones</TableHead> : null}
+                <TableHead className="text-center">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {!filter.items.length ? (
-                <TableEmpty colSpan={manages ? 4 : 3}>
+                <TableEmpty colSpan={4}>
                   {filter.active ? "Ningún documento coincide con la búsqueda" : manages ? "Todavía no hay documentos" : "Coordinación todavía no ha subido documentos"}
                 </TableEmpty>
               ) : (
@@ -187,7 +188,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                       {document.view === "lista" ? (
                         <button type="button" className={rowButtonClass} onClick={() => void view(document)}>{document.title}</button>
                       ) : (
-                        <span>{document.title}</span>
+                        <button type="button" className={rowButtonClass} onClick={() => void saveSupportDocument(document)}>{document.title}</button>
                       )}
                       {document.view === "pendiente" ? (
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -205,27 +206,32 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                       {supportDocumentSize(document.size)}
                     </TableCell>
                     <TableCell data-card-hide="true">{uploadedOn(document)}</TableCell>
-                    {manages ? (
-                      <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
-                        <IconTooltip label="Actualizar">
-                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
-                            <Pencil aria-hidden="true" />
-                          </Button>
-                        </IconTooltip>
-                        <IconTooltip label="Eliminar">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-destructive-text hover:text-destructive-text"
-                            aria-label={`Eliminar ${document.title}`}
-                            onClick={() => askRemoval(document)}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
-                        </IconTooltip>
-                      </TableCell>
-                    ) : null}
+                    <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
+                      <IconTooltip label="Descargar">
+                        <SupportDocumentDownloadButton document={document} iconOnly />
+                      </IconTooltip>
+                      {manages ? (
+                        <>
+                          <IconTooltip label="Actualizar">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
+                              <Pencil aria-hidden="true" />
+                            </Button>
+                          </IconTooltip>
+                          <IconTooltip label="Eliminar">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive-text hover:text-destructive-text"
+                              aria-label={`Eliminar ${document.title}`}
+                              onClick={() => askRemoval(document)}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          </IconTooltip>
+                        </>
+                      ) : null}
+                    </TableCell>
                   </TableRow>
                 ))
               )}

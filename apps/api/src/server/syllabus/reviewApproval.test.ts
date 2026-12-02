@@ -6,7 +6,7 @@ import { canonicalHash } from "../documents/canonicalJson"
 import { SignatureRejected } from "../signatures/cmsVerifier"
 import type { SignatureRow } from "../signatures/signDecision"
 import { fakeNotificationTransaction, notificationWorld } from "../notifications/testing"
-import { approveReview, type ReviewApprovalDeps } from "./reviewApproval"
+import { approveReview, REVIEW_DATE_INVALID, type ReviewApprovalDeps } from "./reviewApproval"
 import type { ReviewRevision } from "./reviewDetails"
 import type { DetailSyllabus } from "./syllabusDetail"
 
@@ -113,7 +113,8 @@ async function approve(body: unknown, headers: Record<string, string> = { "conte
   return { status: response.status, text: await response.text() }
 }
 
-const signature = (statement = STATEMENT, cms = "firma-valida") => ({ signature: { statement, cms } })
+const REVIEW_DATE = "2026-11-30"
+const signature = (statement = STATEMENT, cms = "firma-valida") => ({ signature: { statement, cms }, fecha_revision: REVIEW_DATE })
 
 beforeEach(() => {
   world = {
@@ -176,7 +177,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect(await approve(signature())).toEqual({ status: 200, text: APPROVED })
     expect(log).toEqual([`verify:${STATEMENT}`, "lock:process+convocation", `lock:syllabus:${SYLLABUS}`, `syllabus:${SYLLABUS}:aprobado:8`])
     expect(signatures).toEqual([expect.objectContaining({ syllabusId: SYLLABUS, revisionId: REVISION, role: "coordinacion", userId: golden.userId, statement: STATEMENT, holder: "MARIA JOSE PEREZ LOPEZ", signedAt: NOW })])
-    expect(reviews).toEqual([{ id: "0a000000-0000-7000-8000-000000000001", revisionId: REVISION, reviewerId: golden.userId, at: NOW }])
+    expect(reviews).toEqual([{ id: "0a000000-0000-7000-8000-000000000001", revisionId: REVISION, reviewerId: golden.userId, at: NOW, reviewDate: REVIEW_DATE }])
     const fingerprint = canonicalHash({ revision_id: REVISION, revision_fingerprint: FINGERPRINT, approved_by: golden.userId, approved_at: ISO_NOW, idempotency_key: KEY })
     expect(approvals).toEqual([{ id: "0a000000-0000-7000-8000-000000000002", revisionId: REVISION, key: KEY, fingerprint, approverId: golden.userId, at: NOW }])
     expect(artifacts).toEqual([{ id: "0a000000-0000-7000-8000-000000000003", revisionId: REVISION, key: approvals[0].id, requestedBy: golden.userId, requestedAt: NOW }])
@@ -192,7 +193,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
   it("keeps an existing coordination review and its signature when coordination approves its own submission", async () => {
     review = "0e000000-0000-4000-8000-000000000001"
     signedRoles = ["docente", "biblioteca", "coordinacion"]
-    expect(await approve({})).toEqual({ status: 200, text: APPROVED })
+    expect(await approve({ fecha_revision: REVIEW_DATE })).toEqual({ status: 200, text: APPROVED })
     expect(reviews).toEqual([])
     expect(signatures).toEqual([])
     expect(approvals.map((row) => row.approverId)).toEqual([golden.userId])
@@ -200,7 +201,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
   })
 
   it("asks for the coordination signature and rejects a statement for another decision", async () => {
-    expect(await approve({})).toEqual({
+    expect(await approve({ fecha_revision: REVIEW_DATE })).toEqual({
       status: 422,
       text: '{"message":"Firme con su firma electrónica.","errors":{"signature":["Firme con su firma electrónica."]}}',
     })
@@ -211,12 +212,23 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
   })
 
+  it("pide la fecha de revisión del calendario antes de firmar y no guarda nada sin ella", async () => {
+    for (const fecha_revision of [undefined, "", "30-11-2026", "2026-02-30"]) {
+      expect(await approve({ ...signature(), fecha_revision })).toEqual({
+        status: 422,
+        text: JSON.stringify({ message: REVIEW_DATE_INVALID, errors: { fecha_revision: [REVIEW_DATE_INVALID] } }),
+      })
+    }
+    expect(log).toEqual([])
+    expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
+  })
+
   it("validates the signature shape like Laravel", async () => {
-    expect(await approve({ signature: "firma" })).toEqual({
+    expect(await approve({ signature: "firma", fecha_revision: REVIEW_DATE })).toEqual({
       status: 422,
       text: '{"message":"El campo firma electrónica debe ser una lista.","errors":{"signature":["El campo firma electrónica debe ser una lista."]}}',
     })
-    expect(await approve({ signature: { statement: "", cms: "x" } })).toEqual({
+    expect(await approve({ signature: { statement: "", cms: "x" }, fecha_revision: REVIEW_DATE })).toEqual({
       status: 422,
       text: '{"message":"La firma no es válida.","errors":{"signature":["La firma no es válida."]}}',
     })
@@ -256,7 +268,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     locked = null
     const missing = await approve(signature())
     expect(missing.status).toBe(404)
-    expect(missing.text).toContain("No query results for model [App\\\\Modules\\\\Syllabus\\\\Infrastructure\\\\Persistence\\\\Models\\\\Syllabus]")
+    expect(missing.text).toContain("No se encontró el registro.")
     expect(approvals).toEqual([])
   })
 })

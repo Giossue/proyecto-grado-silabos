@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { uuid7 } from "../http/uuid7"
-import { isPhpArray, isRecord, phpEquals, phpIdentical, phpTrim, list, record, type PhpRecord } from "./phpValues"
+import { isPhpArray, isRecord, phpCount, phpEquals, phpIdentical, phpJsonDecode, phpShape, phpTrim, list, record, type PhpRecord } from "./phpValues"
+import { officialDefinition } from "./officialTemplate"
 import {
   adopt,
   blank,
@@ -15,6 +16,7 @@ import {
   withCorrectedHeaders,
   withCurrentHeaders,
   TemplateValidationError,
+  trustedDefinition,
   withoutOwnOptions,
   type TemplateDefinition,
 } from "./templateRuntime"
@@ -30,7 +32,7 @@ import {
 } from "./templatePresentation"
 import { profileTemplates, type ProfileContext } from "./subjectProfileFields"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "./teacherText"
-import { contentForField, type DraftSection } from "./templateDraft"
+import { contentForField, storedFieldContent, type DraftSection } from "./templateDraft"
 import type { LiveField, StoredValue, TemplateStore } from "../shared/templateStore"
 
 export const REHEARSAL_UNAVAILABLE = "No se pudo calcular qué sílabos cambian ahora."
@@ -55,8 +57,11 @@ export const UNAVAILABLE_IMPACT: DraftImpact = {
 
 export type RehearsedSyllabus = { id: string; state: string; subjectId: string; career: string | null }
 
+export type StoredState = { readable: Set<string>; blocks: number; fields: number }
+
 export interface RehearsalReads {
   lockTemplate(templateId: string): Promise<void>
+  storedState(templateId: string): Promise<StoredState>
   currentTemplate(): Promise<SyllabusTemplate | null>
   syllabi(processId: string): Promise<RehearsedSyllabus[]>
   syllabusValues(syllabusId: string): Promise<{ fieldId: string; value: unknown }[]>
@@ -78,6 +83,53 @@ export function jsonbOrder(value: unknown): unknown {
   if (!isRecord(value)) return value
   const keys = Object.keys(value).sort((left, right) => utf8Length(left) - utf8Length(right) || Buffer.compare(Buffer.from(left), Buffer.from(right)))
   return Object.fromEntries(keys.map((key) => [key, jsonbOrder(value[key])]))
+}
+
+function storedForm(value: unknown): string {
+  return JSON.stringify(jsonbOrder(phpJsonDecode(JSON.stringify(phpShape(value)))))
+}
+
+function definitionAsRead(definition: TemplateDefinition): TemplateDefinition {
+  const decoded = phpJsonDecode(JSON.stringify(phpShape(definition)))
+  return isRecord(decoded) && phpCount(decoded) > 0 ? trustedDefinition(decoded) : officialDefinition()
+}
+
+export function leavesTemplateAsItIs(current: SyllabusTemplate, sections: DraftSection[], definition: TemplateDefinition, stored: StoredState): boolean {
+  const fields = sections.flatMap((section) => section.fields)
+  if (fields.some((field) => field.created === true && stored.readable.has(field.key))) return false
+  const blocks = current.sections.flatMap((section) => section.blocks)
+  if (stored.blocks !== blocks.length || stored.fields !== blocks.flatMap((block) => block.fields).length) return false
+  return savesSameTemplate(current, sections, definition)
+}
+
+function savesSameTemplate(current: SyllabusTemplate, sections: DraftSection[], definition: TemplateDefinition): boolean {
+  if (storedForm(definitionAsRead(definition)) !== storedForm(current.definition) || current.sections.length !== sections.length) return false
+  return sections.every((section, sectionIndex) => {
+    const stored = current.sections[sectionIndex]
+    const sameSection =
+      stored.key === section.key &&
+      stored.title === section.title &&
+      stored.orientation === section.orientation &&
+      stored.position === sectionIndex + 1 &&
+      stored.blocks.length === section.fields.length
+    return (
+      sameSection &&
+      section.fields.every((field, fieldIndex) => {
+        const block = stored.blocks[fieldIndex]
+        const [only, ...others] = block.fields
+        return (
+          block.key === field.key &&
+          block.title === (field.label ?? "") &&
+          block.position === fieldIndex + 1 &&
+          only !== undefined &&
+          others.length === 0 &&
+          only.key === field.key &&
+          only.responsible === field.responsible &&
+          storedForm(only.content) === storedForm(storedFieldContent(field, definition))
+        )
+      })
+    )
+  })
 }
 
 export function documentIsEmpty(value: unknown, definition: TemplateDefinition): boolean {
@@ -244,6 +296,7 @@ export async function rehearseImpact(
     if (syllabi.length === 0) return NO_IMPACT
     const current = await reads.currentTemplate()
     if (current === null) throw new Error("template disappeared during the rehearsal")
+    if (leavesTemplateAsItIs(current, sections, definition, await reads.storedState(templateId))) return NO_IMPACT
     const currentContext: ProfileContext = { template: current, definition: current.definition, store: reads.store }
     const written = new Map<string, Map<string, unknown>>()
     for (const syllabus of syllabi) written.set(syllabus.id, await writtenText(syllabus, currentContext, reads))

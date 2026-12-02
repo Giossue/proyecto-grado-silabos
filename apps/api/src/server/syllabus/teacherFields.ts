@@ -6,7 +6,7 @@ import { isCareerField, isTeacherField, teacherTemplate, templateFields, type Sy
 import { teacherDefault, teacherEdits } from "../configuration/teacherText"
 import { isDocument, plainText, type TemplateDefinition } from "../configuration/templateRuntime"
 import { draftTx } from "./draftFieldStore"
-import { SYLLABUS_EXISTS, writtenBySql } from "./syllabusSql"
+import { authoredBySql, SYLLABUS_EXISTS } from "./syllabusSql"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export { isTeacherField, teacherFieldKeys } from "../configuration/templatePresentation"
@@ -56,7 +56,7 @@ async function lastWritten(executor: Executor, syllabusId: string, key: string, 
     Prisma.sql`select valores_campo.valor_campo::text as value from valores_campo ${FIELD_OF_VALUE}
         inner join silabos on silabos.silabo_id = valores_campo.silabo_id
       where campos_plantilla.clave_campo_plantilla = ${key} and valores_campo.huella_definicion_campo = ${fingerprint}
-        and silabos.silabo_id <> ${syllabusId}::uuid and ${writtenBySql(teacherId)} and ${SYLLABUS_EXISTS}
+        and silabos.silabo_id <> ${syllabusId}::uuid and ${authoredBySql(teacherId)} and ${SYLLABUS_EXISTS}
       order by silabos.guardado_en desc nulls last, silabos.silabo_id desc`,
   )
   return rows.map((row) => phpJsonDecode(row.value)).find((value) => documentText(value) !== "") ?? null

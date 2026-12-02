@@ -1,12 +1,13 @@
 import { fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
+import { downloadSupportDocument, getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
 import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/support-documents", () => ({
   getTeacherSupportDocuments: vi.fn(),
   viewSupportDocument: vi.fn(),
+  downloadSupportDocument: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
@@ -74,15 +75,35 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     expect(dialog()).toBeNull()
   })
 
-  it("un documento sin vista lista no se puede abrir y dice por qué", async () => {
+  it("un documento sin vista dice por qué y se descarga el original desde su nombre o «Descargar»", async () => {
+    const { toast } = await import("@/lib/toast")
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Malla", "pendiente"), doc("d2", "Horario", "sin_vista")] })
+    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["doc"], { type: "application/msword" }))
     await mountButton()
     await openList()
 
-    expect(dialog()!.querySelector<HTMLButtonElement>('[aria-label="Abrir Malla"]')!.disabled).toBe(true)
-    expect(dialog()!.querySelector<HTMLButtonElement>('[aria-label="Abrir Horario"]')!.disabled).toBe(true)
     expect(dialog()?.textContent).toContain("Preparando vista")
     expect(dialog()?.textContent).toContain("No se pudo preparar la vista")
+    expect(dialog()!.querySelector('[aria-label="Abrir Horario"]')).toBeNull()
+
+    const download = screen.getByRole("button", { name: "Descargar Horario" })
+    expect(download.textContent).toBe("Descargar")
+    fireEvent.click(download)
+    await flush()
+    expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
+    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("Horario.doc")
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText("Malla").closest("button")!)
+    await flush()
+    expect(downloadSupportDocument).toHaveBeenLastCalledWith("d1")
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+
+    vi.mocked(downloadSupportDocument).mockRejectedValue(new Error("sin red"))
+    fireEvent.click(download)
+    await flush()
+    expect(toast.error).toHaveBeenCalledWith("No se pudo descargar el documento")
   })
 
   it("si el documento no se puede abrir, cierra la ventana y lo avisa", async () => {

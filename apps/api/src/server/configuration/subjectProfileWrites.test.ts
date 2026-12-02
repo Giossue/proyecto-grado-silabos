@@ -252,7 +252,7 @@ describe("PUT academic/asignaturas/{asignatura}/ficha", () => {
     )
     expect(anonymous.status).toBe(401)
     const unknown = await put({ values: [] }, "01a1c5bc-7a00-7000-8000-0000000000ff")
-    expect([unknown.status, unknown.text]).toEqual([404, '{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Subject] 01a1c5bc-7a00-7000-8000-0000000000ff"}'])
+    expect([unknown.status, unknown.text]).toEqual([404, '{"message":"No se encontró el registro."}'])
     expect((await put({ values: [] }, "no-es-uuid")).status).toBe(404)
   })
 })

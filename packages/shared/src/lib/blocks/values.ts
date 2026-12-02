@@ -11,7 +11,7 @@ export const emptyValue = (schema: ValueSchema, props: Record<string, unknown>):
         case 'number':
             return '';
         case 'object':
-            return Object.fromEntries(Object.entries(schema.properties).map(([key, field]) => [key, emptyValue(field, props)]));
+            return Object.fromEntries(Object.entries(schema.properties).filter(([, field]) => !(field.type === 'number' && field.numbered === true)).map(([key, field]) => [key, emptyValue(field, props)]));
         case 'array':
             return Array.from({ length: schema.minItems }, () => emptyValue(schema.items, props));
     }

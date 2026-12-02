@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell"
 import { AppSidebar } from "@/components/AppSidebar"
 import { AppSidebarHeader } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
+import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { SetupChecklist } from "@/components/domain/SetupChecklist"
@@ -62,6 +63,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
           </AppContent>
         </AppShell>
         <LogoutConfirmDialog />
+        <PurgeConfirmDialog />
       </PageTitleContext.Provider>
     </BreadcrumbsContext.Provider>
   )

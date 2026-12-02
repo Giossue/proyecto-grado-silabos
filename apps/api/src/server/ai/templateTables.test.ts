@@ -136,8 +136,9 @@ describe("template assistant tables in the short form", () => {
 
     expect(shown).toEqual({ failed: false, data: { clave: KIND, se_puede_cambiar: true, tabla: SHORT_TABLE } })
     const books = record(library.data.tabla)
-    expect(library.data.se_puede_cambiar).toBe(true)
-    expect(Object.keys(books)).toEqual(["titulo", "campos", "reglas", "catalogo"])
+    expect(library.data.se_puede_cambiar).toBe(false)
+    expect(Object.keys(books)).toEqual(["titulo", "campos", "reglas", "catalogo", "diseño"])
+    expect(JSON.stringify(books.diseño)).toContain("background:#4F81BD")
     expect(books.reglas).toEqual(["libros_sin_titulo"])
     expect(JSON.stringify(books)).not.toContain('"type"')
     expect(missing).toEqual({ failed: true, data: { error: "No existe la tabla «no_existe». Las claves de las tablas aparecen en ver_plantilla." } })

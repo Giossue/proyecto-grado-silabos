@@ -44,6 +44,7 @@ type FieldResponseEditorProps = {
   rowTables?: boolean[]
   askFor?: string
   answers?: Record<string, unknown> | null
+  aside?: ReactNode
   onValueChange?: (value: DocumentNode) => void
 }
 
@@ -90,6 +91,7 @@ export function FieldResponseEditor({
   rowTables,
   askFor = "al coordinador",
   answers = null,
+  aside = null,
   onValueChange,
 }: FieldResponseEditorProps) {
   const shown = career ? (value ?? template) : rewrite ? value : null
@@ -316,6 +318,7 @@ export function FieldResponseEditor({
           value={(current.attrs?.value ?? {}) as Record<string, unknown>}
           disabled={disabled}
           required={required}
+          aside={aside}
           onValueChange={(next) => update(path, { ...responseAt(document!, path), attrs: { ...current.attrs, value: next } })}
         />
       )

@@ -11,7 +11,7 @@ import { approveReviewFor, type ReviewApprovalDeps } from "../../server/syllabus
 import { requestCorrectionFor, resetSyllabusFor, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
 import { coordinationReviewDetailFor, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
 import type { DetailSyllabus } from "../../server/syllabus/syllabusDetail"
-import { ChangeRequestDto, SignatureDto } from "./dto/syllabus.dto"
+import { ChangeRequestDto, CoordinationApprovalDto } from "./dto/syllabus.dto"
 import { respond } from "./queued-response"
 import { ApprovalRevisionPreloader, ComparisonPreloader, DecisionRevisionPreloader, DecisionSyllabusPreloader, ReviewDetailPreloader } from "./syllabus.preloaders"
 import { COORDINATION_REVIEW_DEPS, REVIEW_APPROVAL_DEPS, REVIEW_DECISION_DEPS, REVIEW_DETAIL_DEPS } from "./syllabus.tokens"
@@ -81,7 +81,7 @@ export class CoordinationReviewsController {
   @Authenticated({ ...ACTIVE_ROLE, preload: DecisionRevisionPreloader })
   @ApiParam({ name: "revision", format: "uuid" })
   @ApiBody({ type: ChangeRequestDto })
-  @ApiOkResponse({ description: "Devuelve el sílabo al docente con la justificación.", type: MessageDto })
+  @ApiOkResponse({ description: "Devuelve el sílabo al docente con el comentario.", type: MessageDto })
   @ApiForbiddenResponse({ description: "Sin permiso o con la decisión bloqueada.", type: MessageDto })
   @ApiNotFoundResponse(MISSING_REVISION)
   @ApiUnprocessableEntityResponse(VALIDATION)
@@ -92,8 +92,8 @@ export class CoordinationReviewsController {
   @Post("reviews/:revision/approve")
   @Authenticated({ ...ACTIVE_ROLE, preload: ApprovalRevisionPreloader })
   @ApiParam({ name: "revision", format: "uuid" })
-  @ApiBody({ type: SignatureDto })
-  @ApiOkResponse({ description: "Firma y aprueba la revisión vigente y pide el PDF.", type: MessageDto })
+  @ApiBody({ type: CoordinationApprovalDto })
+  @ApiOkResponse({ description: "Firma y aprueba la revisión vigente con la fecha de revisión elegida y pide el PDF.", type: MessageDto })
   @ApiForbiddenResponse({ description: "Sin permiso o con la decisión bloqueada.", type: MessageDto })
   @ApiNotFoundResponse(MISSING_REVISION)
   @ApiUnprocessableEntityResponse(VALIDATION)

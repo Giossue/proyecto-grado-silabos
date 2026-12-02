@@ -20,12 +20,6 @@ export type TemplateBlock = { id: string; key: string; title: string; position: 
 export type TemplateSection = { id: string; key: string; title: string; orientation: string; position: number; blocks: TemplateBlock[] }
 export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[] }
 
-const SIGNATURE_LABELS: Record<string, string> = {
-  docente: "Firma del docente",
-  coordinacion: "Firma de coordinación",
-  biblioteca: "Firma de biblioteca",
-}
-
 export function presentDefinition(definition: TemplateDefinition): PhpRecord {
   return {
     document: definition.document,
@@ -74,7 +68,8 @@ export function identificationNumber(value: string): string {
 
 function variableValue(variable: PhpRecord, raw: unknown): string {
   const source = phpString(variable.source)
-  if (source.startsWith("signature.")) return "\n".repeat(4) + (SIGNATURE_LABELS[source.slice("signature.".length)] ?? "")
+  // Sin firmar, la firma es solo el espacio donde irá: no imprime ningún texto.
+  if (source.startsWith("signature.")) return "\n".repeat(4)
   let text = isScalar(raw) ? phpString(raw) : ""
   if (variable.format === "number") text = identificationNumber(text)
   return variable.equals !== undefined && variable.equals !== null ? (text === variable.equals ? "X" : "") : text
@@ -142,6 +137,19 @@ export function teacherEditable(field: TemplateField, templates: Record<string, 
   return !teacherLocked(templates[field.id]) && (teacherEdits(templates[field.id]) || openTemplate(templates[field.id]))
 }
 
+export function hiddenLabels(definition: TemplateDefinition): Set<string> {
+  return new Set(list(definition.hidden_labels ?? []).filter((key): key is string => typeof key === "string"))
+}
+
+export function labelInDocument(definition: TemplateDefinition, key: string): PhpRecord {
+  return hiddenLabels(definition).has(key) ? { label_in_document: false } : {}
+}
+
+export function withHiddenLabels(definition: TemplateDefinition, keys: string[]): TemplateDefinition {
+  const rest = Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "hidden_labels")) as TemplateDefinition
+  return keys.length === 0 ? rest : ({ ...rest, hidden_labels: [...new Set(keys)].sort() } as TemplateDefinition)
+}
+
 function conditionOf(definition: TemplateDefinition, field: TemplateField): PhpRecord {
   const conditions = fieldConditions(definition)
   return field.key in conditions ? { show_if: conditions[field.key] } : {}
@@ -162,6 +170,7 @@ export function presentSections(template: SyllabusTemplate, definition: Template
         content: field.content,
         ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
         ...conditionOf(definition, field),
+        ...labelInDocument(definition, field.key),
       })),
     ),
   }))
@@ -207,6 +216,7 @@ export function syllabusSectionPayload(
           value: document,
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),
+          ...labelInDocument(definition, field.key),
         }
       }),
     ),

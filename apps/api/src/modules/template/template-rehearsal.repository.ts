@@ -5,6 +5,8 @@ import type { RehearsalReads, RehearsalStore } from "../../server/configuration/
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { sqlState } from "../../prisma/errors"
 import { createTemplateStore, loadTemplate } from "../../server/shared/templateStore"
+import { allowedAiKeysOn } from "../../server/ai/readPermissionStore"
+import { liveStateOn } from "./template-provision.repository"
 
 const TIMEOUT_STATES = ["57014", "55P03"]
 const LOCK_TIMEOUT = "2s"
@@ -22,6 +24,10 @@ export function rehearsalReadsOn(db: Db): RehearsalReads {
       await db.$queryRaw`select plantilla_id::text as id from plantilla_silabo where plantilla_id = ${templateId}::uuid limit 1 for update`
     },
     currentTemplate: () => loadTemplate(db),
+    async storedState(templateId) {
+      const live = await liveStateOn(db, templateId)
+      return { readable: await allowedAiKeysOn(db, templateId), blocks: live.blocks, fields: live.fields }
+    },
     async syllabi(processId) {
       const found = await db.silabos.findMany({
         where: {

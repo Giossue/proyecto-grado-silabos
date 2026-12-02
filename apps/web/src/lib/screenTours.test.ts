@@ -95,7 +95,32 @@ describe('screenTours', () => {
   it('la guía de la plantilla señala el menú «Más» del editor, no «Opciones avanzadas»', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     expect(steps.map((item) => item.selector)).not.toContain('[aria-label="Opciones avanzadas"]');
-    expect(steps.find((item) => item.selector === '[data-tour="template-more"]')).toMatchObject({ title: 'Más', description: 'Editar JSON: descargue la plantilla o reemplácela con un archivo' });
+    expect(steps.find((item) => item.selector === '[data-tour="template-more"]')).toMatchObject({ title: 'Más', description: 'Editar JSON: descargue la plantilla o reemplácela con un archivo. Antes le muestra qué sílabos cambian' });
+  });
+
+  it('la guía de la plantilla explica la pestaña «Código» del bloque elegido', () => {
+    expect((screenTours['/admin/plantilla'] ?? []).find((item) => item.selector === '[data-tour="template-code"]')).toMatchObject({ title: 'Código', description: 'Muestra el JSON de la sección o la tabla elegida. Cámbielo, pulse Aplicar y luego guarde' });
+  });
+
+  it('la guía de la plantilla explica la pestaña «Propiedades» de la tabla elegida', () => {
+    const steps = screenTours['/admin/plantilla'] ?? [];
+    const properties = steps.findIndex((item) => item.selector === '[data-tour="template-properties"]');
+    expect(steps[properties]).toMatchObject({ title: 'Propiedades', description: 'Con una tabla elegida, cambie sus datos y reglas con controles. Pulse Aplicar y luego guarde' });
+    expect(properties).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-layout"]') - 1);
+  });
+
+  it('la guía de la plantilla explica la pestaña «Diseño de tabla» entre «Propiedades» y «Código»', () => {
+    const steps = screenTours['/admin/plantilla'] ?? [];
+    const layout = steps.findIndex((item) => item.selector === '[data-tour="template-layout"]');
+    expect(steps[layout]).toMatchObject({ title: 'Diseño de tabla', description: 'Arme la tabla como se imprime: elija una celda y diga qué muestra, combine celdas o agregue filas y columnas. Pulse Aplicar y luego guarde' });
+    expect(layout).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-code"]') - 1);
+  });
+
+  it('la guía de la plantilla explica la pestaña «Datos y contenidos» antes del campo elegido', () => {
+    const steps = screenTours['/admin/plantilla'] ?? [];
+    const data = steps.findIndex((item) => item.selector === '[data-tour="template-data"]');
+    expect(steps[data]).toMatchObject({ title: 'Datos y contenidos', description: 'Cree o cambie los datos automáticos y los contenidos predefinidos. Un dato que se usa no se puede borrar. Luego guarde' });
+    expect(data).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-selection"]') - 1);
   });
 
   it('«Mis sílabos» resalta la lista de tarjetas, no una tabla que no existe', () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { drawnInDocument } from "@silabos/shared/lib/teacherFormation"
 import type { DocumentPresentation } from "@/api/syllabi"
 import { paginateSheet } from "@/components/domain/configuration/templatePagination"
@@ -43,6 +43,7 @@ export function SyllabusDocumentPreview({ presentation, sections, changed }: Syl
   )
   const sheetPx = useMemo(() => sheetPixels(presentation.document), [presentation])
   const sheets = useMemo(() => groupSheets(sections), [sections])
+  const bodyAlign = presentation.document?.body.alignment as CSSProperties["textAlign"] | undefined
   const latest = useRef({ sheets, presentation })
   useEffect(() => {
     latest.current = { sheets, presentation }
@@ -136,13 +137,13 @@ export function SyllabusDocumentPreview({ presentation, sections, changed }: Syl
                             </span>
                           ) : null}
                           <div className="flex min-w-0 flex-col gap-1">
-                            {label && label.toLowerCase() !== section.title.trim().toLowerCase() ? (
+                            {label && field.label_in_document !== false && label.toLowerCase() !== section.title.trim().toLowerCase() ? (
                               <div data-field-label>
                                 <h4 className="min-w-0 font-bold [overflow-wrap:anywhere]">{field.label}</h4>
                               </div>
                             ) : null}
-                            <div data-field-body>
-                              <FreeTextContent value={field.document ?? field.value} emptyText="Sin completar" />
+                            <div data-field-body style={bodyAlign ? { textAlign: bodyAlign } : undefined}>
+                              <FreeTextContent value={field.document ?? field.value} emptyText={field.quien_llena === "institucional" ? null : "Sin completar"} />
                             </div>
                           </div>
                         </li>

@@ -17,7 +17,7 @@ const api = vi.hoisted(() => ({
   replaceParallelTeacher: vi.fn(),
 }))
 vi.mock("@/api/career-academics", () => api)
-const purge = vi.hoisted(() => ({ announcePurge: vi.fn() }))
+const purge = vi.hoisted(() => ({ askPurge: vi.fn<(message: string) => Promise<boolean>>(async () => true) }))
 vi.mock("@/lib/purgeNotice", () => purge)
 const deadline = vi.hoisted(() => ({ state: null as string | null }))
 vi.mock("@/state/deadline", () => ({
@@ -163,8 +163,7 @@ describe("ParallelBulkActions", () => {
     expect(changed.mock.calls[0]).toEqual(["Se aplicaron los cambios posibles"])
   })
 
-  it("cambio masivo de jornada: aplica directo, confirma solo los sílabos enviados y avisa una vez", async () => {
-    const actor = userEvent.setup()
+  const sentShiftBar = () =>
     mountBar({
       parallelIds: ["p1", "p2", "p3"],
       items: [
@@ -179,11 +178,15 @@ describe("ParallelBulkActions", () => {
       assignments: [],
     })
 
+  it("cambio masivo de jornada: pregunta una vez antes de empezar y confirma solo los sílabos enviados", async () => {
+    const actor = userEvent.setup()
+    sentShiftBar()
+
     api.updateParallel.mockResolvedValue({ message: "ok" })
     await chooseFromSubmenu(actor, "Asignar jornada", "Matutina")
-    expect(purge.announcePurge).toHaveBeenCalledTimes(1)
-    expect(purge.announcePurge.mock.calls[0]![0]).toContain("El sílabo de 1 paralelo seleccionado ya está en revisión o aprobado")
-    expect(purge.announcePurge.mock.calls[0]![0]).not.toContain("Si cancela")
+    expect(purge.askPurge).toHaveBeenCalledTimes(1)
+    expect(purge.askPurge.mock.calls[0]![0]).toContain("El sílabo de 1 paralelo seleccionado ya está en revisión o aprobado")
+    expect(purge.askPurge.mock.calls[0]![0]).not.toContain("Si cancela")
     expect(api.updateParallel.mock.calls).toEqual([
       ["p1", { code: "A", shift: "matutina" }, "confirmed"],
       ["p2", { code: "B", shift: "matutina" }, "unconfirmed"],
@@ -192,7 +195,30 @@ describe("ParallelBulkActions", () => {
     expect(changed.mock.calls.at(-1)).toEqual(["Jornada actualizada en los paralelos seleccionados"])
   })
 
-  it("con el proceso de sílabos finalizado, asignar docente aplica directo con confirmación y avisa una vez", async () => {
+  it("si cancela la pregunta del cambio masivo no cambia nada ni avisa", async () => {
+    purge.askPurge.mockResolvedValueOnce(false)
+    const actor = userEvent.setup()
+    sentShiftBar()
+
+    await chooseFromSubmenu(actor, "Asignar jornada", "Matutina")
+    expect(purge.askPurge).toHaveBeenCalledTimes(1)
+    expect(api.updateParallel).not.toHaveBeenCalled()
+    expect(changed).not.toHaveBeenCalled()
+    expect(failed).not.toHaveBeenCalled()
+    expect(clear).not.toHaveBeenCalled()
+  })
+
+  it("sin sílabos afectados el cambio masivo no pregunta", async () => {
+    const actor = userEvent.setup()
+    mountBar({ items: [item("s1", [{ id: "p1", code: "A", shift: "vespertina" }])], shiftOptions: [{ value: "matutina", label: "Matutina" }] })
+
+    api.updateParallel.mockResolvedValue({ message: "ok" })
+    await chooseFromSubmenu(actor, "Asignar jornada", "Matutina")
+    expect(purge.askPurge).not.toHaveBeenCalled()
+    expect(api.updateParallel).toHaveBeenCalledWith("p1", { code: "A", shift: "matutina" }, "unconfirmed")
+  })
+
+  it("con el proceso de sílabos finalizado, asignar docente pregunta una vez y aplica con confirmación", async () => {
     deadline.state = "closed"
     const actor = userEvent.setup()
     mountBar()
@@ -200,11 +226,11 @@ describe("ParallelBulkActions", () => {
     api.replaceParallelTeacher.mockResolvedValue({ message: "ok" })
     await chooseFromSubmenu(actor, "Asignar docente", "Docente Uno")
     expect(api.replaceParallelTeacher).toHaveBeenCalledWith("p1", TEACHER_ID, "confirmed")
-    expect(purge.announcePurge).toHaveBeenCalledTimes(1)
-    expect(purge.announcePurge.mock.calls[0]![0]).toContain("El proceso de sílabos de su carrera ya finalizó")
+    expect(purge.askPurge).toHaveBeenCalledTimes(1)
+    expect(purge.askPurge.mock.calls[0]![0]).toContain("El proceso de sílabos de su carrera ya finalizó")
   })
 
-  it("asignar otro docente donde el sílabo ya tiene trabajo aplica directo y avisa una vez", async () => {
+  it("asignar otro docente donde el sílabo ya tiene trabajo pregunta una vez y aplica", async () => {
     const actor = userEvent.setup()
     mountBar({
       parallelIds: ["p1", "p2"],
@@ -221,12 +247,45 @@ describe("ParallelBulkActions", () => {
 
     api.createCareerRecord.mockResolvedValue({ message: "ok" })
     await chooseFromSubmenu(actor, "Asignar docente", "Docente Uno")
-    expect(purge.announcePurge).toHaveBeenCalledTimes(1)
-    expect(purge.announcePurge.mock.calls[0]![0]).toContain("el nuevo docente lo empieza de cero")
+    expect(purge.askPurge).toHaveBeenCalledTimes(1)
+    expect(purge.askPurge.mock.calls[0]![0]).toContain("el nuevo docente lo empieza de cero")
     expect(api.createCareerRecord.mock.calls).toEqual([
       ["asignacion_docente", { user_id: TEACHER_ID, parallel_id: "p1" }, "confirmed"],
       ["asignacion_docente", { user_id: TEACHER_ID, parallel_id: "p2" }, "unconfirmed"],
     ])
+  })
+
+  it("si cancela al asignar docente donde el sílabo ya tiene trabajo, no cambia nada", async () => {
+    purge.askPurge.mockResolvedValueOnce(false)
+    const actor = userEvent.setup()
+    mountBar({
+      items: [item("s1", [{ id: "p1", code: "A", shift: "matutina", started_syllabus: true }])],
+      assignments: [],
+    })
+
+    await chooseFromSubmenu(actor, "Asignar docente", "Docente Uno")
+    expect(api.createCareerRecord).not.toHaveBeenCalled()
+    expect(changed).not.toHaveBeenCalled()
+    expect(clear).not.toHaveBeenCalled()
+  })
+
+  it("con el proceso finalizado, cancelar al agregar paralelos deja la ventana abierta y no crea nada", async () => {
+    deadline.state = "closed"
+    purge.askPurge.mockResolvedValueOnce(false)
+    const actor = userEvent.setup()
+    mountBar()
+    await openAdd(actor)
+    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Docente de los nuevos paralelos"]')!)
+    await flush()
+    fireEvent.click(document.body.querySelector<HTMLElement>('[data-slot="command-item"]')!)
+    await flush()
+    fireEvent.click(buttonWithText("Agregar paralelos")!)
+    await flush()
+
+    expect(purge.askPurge).toHaveBeenCalledTimes(1)
+    expect(api.createParallels).not.toHaveBeenCalled()
+    expect(buttonWithText("Agregar paralelos")).toBeTruthy()
+    expect(changed).not.toHaveBeenCalled()
   })
 
   it("Quitar selección avisa a la tabla", () => {

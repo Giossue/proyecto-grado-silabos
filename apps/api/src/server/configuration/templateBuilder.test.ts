@@ -7,12 +7,12 @@ import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld 
 import { designTemplateTable, templateIndex, templateShow, type TemplateBuilderDeps, type TemplateLock } from "./templateBuilder"
 import { institutionUrl } from "./institutionalLogos"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const SESSION_ID = golden.sessionId
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
-const POINTER = "Para cambiarla use Más → Editar JSON."
+const POINTER = "Para cambiarla use la pestaña «Código»."
 
 let world: FakeWorld
 let templates: FakeTemplateWorld
@@ -147,7 +147,7 @@ describe("GET admin/template and admin/template/{template}", () => {
 
   it("answers Laravel's model 404 for unknown templates", async () => {
     const unknown = await show("0199a1c5-0000-7000-8000-000000000999")
-    expect({ status: unknown.status, text: await unknown.text() }).toEqual({ status: 404, text: modelNotFound("SyllabusTemplate", "0199a1c5-0000-7000-8000-000000000999") })
+    expect({ status: unknown.status, text: await unknown.text() }).toEqual({ status: 404, text: MISSING_RECORD })
   })
 })
 

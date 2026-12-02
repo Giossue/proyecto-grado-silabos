@@ -7,6 +7,7 @@ import type { CurriculumRequirement } from "@/components/domain/academic/curricu
 import type { PendingConnection } from "@/components/domain/academic/curriculum/CurriculumRelationPicker"
 import { toast } from "@/lib/toast"
 import type { CurriculumBuilderSubject } from "@/types/academic"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 const SAVED_MESSAGE = "Cambios de la malla guardados"
 
@@ -169,7 +170,7 @@ export function useCurriculumDraft({ curriculumId, subjects, requirements, onSav
       for (const payload of moves) await updateSubjectLayout(curriculumId, payload)
       for (const link of links) await createSubjectRequirement(curriculumId, { requirement_id: link.sourceId, subject_id: link.targetId })
     } catch (reason) {
-      toast.error(reason instanceof ApiError ? reason.message : "No se pudieron guardar los cambios de la malla")
+      if (!isPurgeCancelled(reason)) toast.error(reason instanceof ApiError ? reason.message : "No se pudieron guardar los cambios de la malla")
       // Whatever did get saved stops being pending once the malla is read again.
       await onFailed()
       setSaving(false)

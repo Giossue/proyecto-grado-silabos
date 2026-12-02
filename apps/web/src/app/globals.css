@@ -987,6 +987,11 @@
         line-height: var(--document-line-height);
     }
 
+    .template-sheet .free-text-table :is(td, th) {
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
     .document-table-header {
         background-color: var(--document-table-header-background);
         color: var(--document-table-header-color);
@@ -1367,6 +1372,32 @@
 
     .teacher-form [data-slot='table'] tr > :last-child { border-right: 0 !important; }
     .teacher-form [data-slot='table'] > :is(tbody, tfoot):last-child > tr:last-child > * { border-bottom: 0 !important; }
+
+    :is(.teacher-form, [data-slot='table']) td[data-editable-cell] {
+        padding: 0 !important;
+        transition: background-color var(--motion-duration-control) var(--motion-ease-standard);
+    }
+
+    :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:has(:disabled) {
+        background-color: color-mix(in oklab, var(--input) 50%, transparent);
+    }
+
+    .dark :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:has(:disabled) {
+        background-color: color-mix(in oklab, var(--input) 80%, transparent);
+    }
+
+    :is(.teacher-form, [data-slot='table']) td[data-editable-cell] :disabled {
+        background-color: transparent !important;
+    }
+
+    :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:hover:not(:has(:disabled)) {
+        background-color: color-mix(in oklab, var(--muted) 50%, var(--card)) !important;
+    }
+
+    td[data-editable-cell]:focus-within {
+        outline: 2px solid var(--ring);
+        outline-offset: -2px;
+    }
 }
 
 .teacher-form [data-slot='table-container'] {

@@ -3,6 +3,7 @@ import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   deleteSupportDocument,
+  downloadSupportDocument,
   getCoordinationSupportDocuments,
   getTeacherSupportDocuments,
   updateSupportDocument,
@@ -21,6 +22,7 @@ vi.mock("@/api/support-documents", () => ({
   updateSupportDocument: vi.fn(),
   deleteSupportDocument: vi.fn(),
   viewSupportDocument: vi.fn(),
+  downloadSupportDocument: vi.fn(),
 }))
 
 const doc = (id: string, title: string, view: SupportDocument["view"] = "lista"): SupportDocument => ({
@@ -109,12 +111,29 @@ describe("Documentos de apoyo", () => {
     expect(screen.getByRole("columnheader", { name: "Tamaño" }).hasAttribute("aria-sort")).toBe(false)
   })
 
-  it("un documento sin vista previa no se abre al pulsar la fila", async () => {
-    await mountPanel("coordination")
+  it("un documento sin vista previa no se abre al pulsar la fila, y su nombre y «Descargar» bajan el original", async () => {
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), doc("d2", "TIC TAC", "sin_vista")] })
+    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["xlsx"], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }))
+    await mountPanel("teacher")
 
-    expect(screen.queryByRole("button", { name: "TIC TAC" })).toBeNull()
     expect(document.body.textContent).toContain("No se pudo preparar la vista")
     expect(document.body.textContent).not.toContain("Excel")
+    fireEvent.click(screen.getByText("No se pudo preparar la vista").closest("td")!)
+    await flush()
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+    expect(downloadSupportDocument).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "Descargar TIC TAC" }))
+    await flush()
+    expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
+    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("TIC TAC.xlsx")
+
+    fireEvent.click(screen.getByRole("button", { name: "TIC TAC" }))
+    await flush()
+    expect(downloadSupportDocument).toHaveBeenCalledTimes(2)
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: "Descargar Proyecto de carrera" })).toBeTruthy()
   })
 
   it("Coordinación sube un documento con el nombre que escribe y Subir queda deshabilitado hasta completar ambos", async () => {

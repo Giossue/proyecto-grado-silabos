@@ -54,7 +54,9 @@ export type SupportDocumentChanges = {
   file?: { objectId: string; previewId: string | null; view: string }
 }
 
-export type ReadableDocument = { id: string; careerId: string; title: string; view: string; preview: StoredFile | null }
+export type OriginalFile = StoredFile & { name: string; mime: string }
+
+export type ReadableDocument = { id: string; careerId: string; title: string; view: string; preview: StoredFile | null; original: OriginalFile | null }
 
 export interface SupportDocumentTx {
   insertObject(row: StoredObjectInput): Promise<void>
@@ -437,7 +439,7 @@ const VIEW_HEADERS: Record<string, string> = {
   "Cross-Origin-Resource-Policy": "same-origin",
 }
 
-export async function viewSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+async function readableDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<ReadableDocument | Response> {
   if (!routeAllows(request)) return unmatchedRoute(request)
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
@@ -446,6 +448,37 @@ export async function viewSupportDocument(request: Request, documentId: string, 
   const careerId = await readableCareer(session, deps)
   if (careerId === null) return jsonError(403, "")
   if (careerId !== document.careerId) return jsonError(404, "")
+  return document
+}
+
+function attachment(name: string): string {
+  const dot = name.lastIndexOf(".")
+  const extension = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, "") : ""
+  const fallback = `${strSlug(dot > 0 ? name.slice(0, dot) : name) || "documento"}${extension === "" ? "" : `.${extension}`}`
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`
+}
+
+export async function downloadSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  const document = await readableDocument(request, documentId, deps)
+  if (document instanceof Response) return document
+  const original = document.original
+  if (original === null || !(await deps.storage.exists(original.disk, original.path))) return jsonError(404, "No se encontró el archivo.")
+  const bytes = await deps.storage.get(original.disk, original.path)
+  return new Response(new Uint8Array(bytes), {
+    status: 200,
+    headers: {
+      ...VIEW_HEADERS,
+      "Content-Type": original.mime || "application/octet-stream",
+      "Content-Length": String(bytes.length),
+      "Content-Disposition": attachment(original.name),
+    },
+  })
+}
+
+export async function viewSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  const document = await readableDocument(request, documentId, deps)
+  if (document instanceof Response) return document
   const preview = document.view === VIEW_READY ? document.preview : null
   if (preview === null || !(await deps.storage.exists(preview.disk, preview.path))) return jsonError(404, "")
   const bytes = await deps.storage.get(preview.disk, preview.path)

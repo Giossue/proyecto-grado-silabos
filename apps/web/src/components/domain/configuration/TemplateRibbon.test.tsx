@@ -53,7 +53,7 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     await mountBuilder({ template, presets, variables })
 
     expect(ribbon().querySelector('[role="tablist"]')!.getAttribute("aria-label")).toBe("Pestañas de la cinta")
-    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño"])
+    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Datos y contenidos"])
     expect(tab("Inicio")!.getAttribute("aria-selected")).toBe("true")
     expect(groups(activePanel())).toEqual(["Deshacer", "Fuente", "Párrafo"])
     expect(captions(activePanel())).toEqual(["Deshacer", "Fuente", "Párrafo"])
@@ -81,7 +81,7 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     expect(ribbon().querySelector("[data-contextual-slot]")!.textContent).toBe("Seleccione un campo")
 
     await selectField("f1")
-    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Campo"])
+    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Datos y contenidos", "Campo", "Código"])
     expect(tab("Campo")!.getAttribute("aria-selected")).toBe("true")
     expect(groups(activePanel())).toEqual(["Nombre", "¿Quién lo llena?", "Asistente del docente", "Organizar"])
     expect(activePanel().querySelector<HTMLInputElement>("[data-field-name-input]")!.value).toBe("Primero")
@@ -97,12 +97,12 @@ describe("TemplateVisualBuilder: cinta con pestañas fija arriba y menú «Más�
     expect(ribbon().textContent).not.toContain("Ponerle nombre")
 
     await selectSection("Uno")
-    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Sección"])
+    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Datos y contenidos", "Sección", "Código"])
     expect(groups(activePanel())).toEqual(["Orientación", "Organizar"])
 
     fireEvent.pointerDown(body())
     await settle()
-    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño"])
+    expect(tabs()).toEqual(["Inicio", "Insertar", "Diseño", "Datos y contenidos"])
     expect(tab("Inicio")!.getAttribute("aria-selected")).toBe("true")
   })
 

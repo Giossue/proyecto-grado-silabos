@@ -15,7 +15,7 @@ import {
   type RevisionRecord,
 } from "./coordinationReviews"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -318,7 +318,7 @@ describe("GET /api/v1/coordination/reviews/{before}/compare/{after}", () => {
     world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
     facts.set(SYLLABUS, syllabusFacts({ writtenByUser: true }))
     expect((await compare(REVISION_1, REVISION_2)).status).toBe(200)
-    expect(await compare(REVISION_1, "70000000-0000-4000-8000-00000000ffff")).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "70000000-0000-4000-8000-00000000ffff") })
-    expect(await compare("x", REVISION_2)).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "x") })
+    expect(await compare(REVISION_1, "70000000-0000-4000-8000-00000000ffff")).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await compare("x", REVISION_2)).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })

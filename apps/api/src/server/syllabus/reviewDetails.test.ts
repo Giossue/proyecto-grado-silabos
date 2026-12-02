@@ -11,7 +11,7 @@ import { coordinationReviewDetail, libraryReviewDetail, type HistoryEntry, type 
 import type { DetailRevision, DetailSyllabus, ReviewComment } from "./syllabusDetail"
 import type { SignatureRecord } from "./snapshotDocuments"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const EMPTY_403 = '{"message":""}'
@@ -29,6 +29,8 @@ let history: HistoryEntry[]
 let signatures: SignatureRecord[]
 let submission: Awaited<ReturnType<ReviewDetailStore["librarySubmission"]>>
 let comments: ReviewComment[]
+let facts: Awaited<ReturnType<ReviewDetailStore["signedFacts"]>>
+let shownSnapshot: Record<string, unknown>
 
 const template = goldenTemplate()
 const field = template.sections[0].blocks[0].fields[0]
@@ -47,11 +49,12 @@ const store = (): ReviewDetailStore => ({
   syllabus: async () => syllabus,
   teachers: async () => ["Ana Pérez", "Ana Pérez"],
   history: async () => history,
-  snapshot: async () => snapshot,
+  snapshot: async () => shownSnapshot,
   signatures: async () => signatures,
   librarySubmission: async () => submission,
   userName: async (id) => (id === COORDINATOR ? "Coordinadora" : null),
   comments: async (_id, stage) => comments.filter((comment) => comment.stage === stage),
+  signedFacts: async () => facts,
 })
 
 const libraryReviews = (): LibraryReviewRepository => ({
@@ -146,6 +149,8 @@ beforeEach(() => {
   revisions = [revision()]
   history = [entry({ library: { verifiedAt: "2026-11-19T10:00:00+00:00", verifier: "Bibliotecario", inherited: false } })]
   signatures = []
+  facts = { coordination: null, verification: null }
+  shownSnapshot = snapshot
   submission = { sentAt: 1795000000, sentBy: "Ana Pérez", verifiedAt: null, verifiedBy: null, state: "pendiente", outcome: null, responsibleId: null }
   comments = []
 })
@@ -181,6 +186,18 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(json!.revision.snapshot.sections[0].fields[0]).toMatchObject({ id: field.id, quien_llena: "carrera", teacher_editable: false, required: false })
   })
 
+  it("muestra a Coordinación las firmas hechas y las fechas elegidas, como el PDF", async () => {
+    shownSnapshot = { ...snapshot, delivery_date: "2026-11-17" }
+    facts = { coordination: { reviewer: "Coordinadora", at: Date.parse("2026-11-20T15:00:00Z") / 1000, reviewDate: "2026-11-19" }, verification: null }
+    signatures = [{ role: "docente", certificateName: "ANA PEREZ", serial: "123", issuer: "CN=Entidad", signedAt: Date.parse("2026-11-18T11:06:00Z") / 1000 } as SignatureRecord]
+    const { json } = await coordination()
+    const variables = json!.revision.snapshot.template_variables
+    expect(variables.fecha_entrega).toBe("17-11-2026")
+    expect(variables.fecha_revision).toBe("19-11-2026")
+    expect(variables.firma_docente).toContain("Firmado electrónicamente por ANA PEREZ")
+    expect(variables.firma_docente).not.toContain("Firma del docente")
+  })
+
   it("orders a resubmission after a coordination correction and blocks decisions while Administración keeps the process paused", async () => {
     syllabus = { ...syllabus, processState: "pausado" }
     revisions = [revision(), revision({ id: SECOND, number: 2, submittedAt: 1795100000 })]
@@ -206,11 +223,30 @@ describe("GET coordination/reviews/{revision}", () => {
     ])
   })
 
+  it("adds the teacher's final signature to the timeline after the coordination approval", async () => {
+    revisions = [revision({ finalTeacherSignature: true })]
+    history = [
+      entry({
+        library: { verifiedAt: "2026-11-18T12:00:00+00:00", verifier: "Bibliotecaria", inherited: false },
+        coordination: { at: "2026-11-19T10:00:00+00:00", reviewerId: "coord", reviewer: "Coordinadora" },
+        approval: { at: "2026-11-19T10:00:00+00:00", approverId: "coord", approver: "Coordinadora" },
+        teacherSignature: { at: "2026-11-20T08:30:00+00:00", by: "Ana Pérez" },
+      }),
+    ]
+    const { json } = await coordination(FIRST)
+    expect(json!.timeline.map((event: { kind: string; at: string; by: string | null }) => [event.kind, event.at, event.by])).toEqual([
+      ["docente_firmo", "2026-11-20T08:30:00+00:00", "Ana Pérez"],
+      ["aprobado", "2026-11-19T10:00:00+00:00", "Coordinadora"],
+      ["biblioteca_verifico", "2026-11-18T12:00:00+00:00", "Bibliotecaria"],
+      ["enviado", "2026-11-18T11:06:40+00:00", "Ana Pérez"],
+    ])
+  })
+
   it("forbids the review to a coordinator of another career and leaves unknown revisions to Laravel", async () => {
     world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
     expect(await coordination()).toMatchObject({ status: 403, text: EMPTY_403 })
-    expect(await coordination("70000000-0000-4000-8000-000000000099")).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "70000000-0000-4000-8000-000000000099") })
-    expect(await coordination("x")).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "x") })
+    expect(await coordination("70000000-0000-4000-8000-000000000099")).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await coordination("x")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })
 
@@ -227,7 +263,7 @@ describe("GET library/reviews/{revision}", () => {
     const review = json!.review
     expect(Object.keys(review)).toEqual([
       "syllabus_id", "subject", "code", "faculty", "career", "period", "parallels", "teachers", "revision_number", "revision_id", "sent_at", "sent_by",
-      "state", "outcome", "syllabus_state", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
+      "state", "outcome", "syllabus_state", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
       "verified_at", "verified_by", "approved_at", "approved_document", "presentation", "template_variables", "sections", "comments", "comment_reasons",
     ])
     expect(review).toMatchObject({
@@ -296,6 +332,6 @@ describe("GET library/reviews/{revision}", () => {
     expect(await library()).toMatchObject({ status: 404, text: '{"message":""}' })
     world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
     expect(await library()).toMatchObject({ status: 403, text: '{"message":"No tiene permiso para hacer esto."}' })
-    expect(await library("70000000-0000-4000-8000-000000000099")).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "70000000-0000-4000-8000-000000000099") })
+    expect(await library("70000000-0000-4000-8000-000000000099")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })

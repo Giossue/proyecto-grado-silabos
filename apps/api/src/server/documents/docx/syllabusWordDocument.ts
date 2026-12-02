@@ -176,7 +176,7 @@ function renderDocuments(context: RenderContext, section: WordSection, snapshotS
     const config = record(field.config)
     if (historicalCard && field.type === "texto" && (config.inside === "identification_card" || IDENTIFICATION_INPUT_KEYS.includes(String(field.key ?? "")))) continue
     const label = stringOr(field.label, "")
-    if (label !== "" && phpTrim(label).toLowerCase() !== phpTrim(stringOr(snapshotSection.title, "")).toLowerCase()) {
+    if (label !== "" && field.label_in_document !== false && phpTrim(label).toLowerCase() !== phpTrim(stringOr(snapshotSection.title, "")).toLowerCase()) {
       section.addText(label, { bold: true, size: numeric(context.appearance.field_font_size), color: context.color("text_color") }, { spaceBefore: 160, spaceAfter: 80, keepNext: true })
     }
     const resolved = resolveDocument(keepSignatureTables(historicalDocument(field), context.definition), context.templateVariables, context.definition)

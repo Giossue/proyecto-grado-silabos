@@ -11,7 +11,6 @@ import type { LogoStore, StoredFaculty } from "./institutionalLogos"
 const FACULTY = "01a1c5bc-798f-72af-b64b-3cd174a1687b"
 const BARE = "01a1c5bc-798f-72af-b64b-3cd174a1687c"
 const MISSING = "00000000-0000-4000-8000-000000000000"
-const MODEL = "App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Faculty"
 const PNG = Buffer.concat([Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"), Buffer.from("resto del logo")])
 const JPEG = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.from("logo de facultad")])
 const SECURITY = {
@@ -116,7 +115,7 @@ describe("GET /logos/facultad/{faculty}", () => {
     expect(await html.text()).toBe(NOT_FOUND_PAGE)
     expect(cookieNames(html)).toEqual([])
     const json = await facultyLogo(get(`/logos/facultad/${MISSING}`, { accept: "application/json" }), MISSING, { store })
-    expect(await json.text()).toBe(`{"message":"No query results for model [${MODEL}] ${MISSING}"}`)
+    expect(await json.text()).toBe(`{"message":"No se encontró el registro."}`)
     const malformed = await facultyLogo(get("/logos/facultad/abc"), "abc", { store })
     expect([malformed.status, await malformed.text(), cookieNames(malformed)]).toEqual([404, NOT_FOUND_PAGE, []])
   })

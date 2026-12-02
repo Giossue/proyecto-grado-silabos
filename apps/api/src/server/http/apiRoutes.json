@@ -542,6 +542,16 @@
     "methods": [
       "POST"
     ],
+    "uri": "api/v1/admin/template/{template}/draft/block",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
     "uri": "api/v1/admin/template/{template}/draft/check",
     "wheres": {},
     "bindings": {
@@ -984,6 +994,19 @@
       "HEAD"
     ],
     "uri": "api/v1/support-documents/{document}/view",
+    "wheres": {
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/support-documents/{document}/download",
     "wheres": {
       "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },

@@ -49,6 +49,40 @@ const scrambledDefinition = (): TemplateDefinitionPayload => {
   books.properties = reversed(books.properties)
   return copy
 }
+const numberedWeeksDefinition = (): TemplateDefinitionPayload => {
+  const copy = structuredClone(definition) as unknown as TemplateDefinitionPayload
+  type List = { items: { properties: Record<string, unknown> } }
+  const weeks = ((copy.blocks.unidades!.value.units as unknown as List).items.properties.semanas as List).items
+  const { contenidos, ...rest } = weeks.properties
+  weeks.properties = { contenidos, semana: { type: "number", title: "Semanas", maximum: 52, multipleOf: 1, numbered: true }, ...rest }
+  copy.blocks.unidades!.layout = JSON.parse(JSON.stringify(copy.blocks.unidades!.layout).replace('"counter":"semana"', '"value":"semana"')) as DocumentNode[]
+  return copy
+}
+const headRows = (container: Element) =>
+  [...container.querySelectorAll("thead tr")].map((row) =>
+    [...row.querySelectorAll("th")].filter((cell) => cell.textContent !== "Acciones").map((cell) => [cell.textContent, cell.colSpan, cell.rowSpan]),
+  )
+const groupedHeader = (weeks: string) => [
+  [
+    ["Contenidos temáticos de la unidad", 1, 3],
+    [weeks, 1, 3],
+    ["Horas por semana — Organización del aprendizaje", 3, 1],
+    ["ACTIVIDADES DE APRENDIZAJE", 3, 1],
+    ["Evaluación de los aprendizajes", 1, 3],
+  ],
+  [
+    ["DOCENCIA", 1, 1],
+    ["ESTUDIANTE", 2, 1],
+    ["Aprendizaje en contacto con el docente (ACD)", 1, 2],
+    ["Aprendizaje práctico-experimental (APE)", 1, 2],
+    ["Aprendizaje autónomo (AA)", 1, 2],
+  ],
+  [
+    ["ACD", 1, 1],
+    ["APE", 1, 1],
+    ["AA", 1, 1],
+  ],
+]
 const heads = (container: Element) => [...container.querySelectorAll('[data-slot="table-head"]')].map((head) => head.textContent).filter((text) => text !== "Acciones")
 const precedes = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
 const withHours = (hours: Array<[number, number, "acd_h" | "ape_h" | "aa_h", string]>) => {
@@ -79,7 +113,7 @@ describe("FieldResponseEditor", () => {
     fireEvent.click(get(container, '[aria-label="Unidad 2"] button'))
     await flush()
     const second = get(container, '[aria-label="Unidad 2"]')
-    expect([...second.querySelectorAll('[data-slot="table-head"]')].map((head) => head.textContent)).toContain("Contenidos temáticos")
+    expect([...second.querySelectorAll('[data-slot="table-head"]')].map((head) => head.textContent)).toContain("Contenidos temáticos de la unidad")
     expect(second.querySelector('[aria-label="ACD, semana 5"]')).not.toBeNull()
     expect(get(container, "#campo-0-units-0-semanas-0-acd_h").getAttribute("aria-label")).toBe("ACD, semana 1")
     expect(get(container, "#campo-0-units-0-nombre").tagName).toBe("INPUT")
@@ -104,7 +138,7 @@ describe("FieldResponseEditor", () => {
     const { container } = mountEditor(block("unidades"), block("unidades", { units: filled }))
 
     const first = get(container, '[aria-label="Unidad 1"]')
-    expect(heads(first)).toEqual(["Contenidos temáticos", "Semanas", "ACD", "APE", "AA", "Aprendizaje en contacto con el docente (ACD)", "Aprendizaje práctico-experimental (APE)", "Aprendizaje autónomo (AA)", "Evaluación de los aprendizajes"])
+    expect(headRows(first)).toEqual(groupedHeader("Semanas"))
     expect(precedes(get(container, "#campo-0-units-0-nombre"), get(container, "#campo-0-units-0-resultado"))).toBe(true)
     expect(precedes(get(container, "#campo-0-units-0-resultado"), first.querySelector("table")!)).toBe(true)
     expect(get(container, '[aria-label="Unidad 2"]').textContent).toContain("Falta: nombre de la unidad, resultados de aprendizaje, semanas")
@@ -118,10 +152,56 @@ describe("FieldResponseEditor", () => {
     await flush()
 
     const numbers = (unit: string) => [...get(container, `[aria-label="${unit}"]`).querySelectorAll("tbody tr")].map((row) => row.children[1]!.textContent)
-    expect(heads(get(container, '[aria-label="Unidad 1"]')).slice(0, 3)).toEqual(["Contenidos temáticos", "Semanas (16)", "ACD"])
+    expect(headRows(get(container, '[aria-label="Unidad 1"]'))).toEqual(groupedHeader("Semanas (16)"))
+    expect((get(container, '[aria-label="Unidad 1"] thead th[data-sticky-end]') as HTMLTableCellElement).rowSpan).toBe(3)
     expect(numbers("Unidad 1")).toEqual(["1", "2"])
     expect(numbers("Unidad 2")).toEqual(["3", "4", "5"])
-    expect(get(container, '[aria-label="Unidad 1"] [data-slot="table-footer"] tr').children).toHaveLength(heads(get(container, '[aria-label="Unidad 1"]')).length + 1)
+    const footer = [...get(container, '[aria-label="Unidad 1"] [data-slot="table-footer"] tr').children].map((cell) => cell.textContent)
+    expect(footer).toHaveLength(get(container, '[aria-label="Unidad 1"] tbody tr').children.length)
+    expect(footer.slice(0, 5)).toEqual(["Total de horas", "", "0", "0", "0"])
+  })
+
+  it("con «numerar», la columna «Semanas» es un número que el docente cambia o borra, y una semana nueva trae el siguiente", async () => {
+    setTemplateRuntime(numberedWeeksDefinition(), { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
+    const list = [2, 3].map((count) => ({ nombre: "", resultado: "", semanas: Array.from({ length: count }, week) }))
+    const view = mountEditor(block("unidades"), block("unidades", { units: list }))
+    const { container, emitted } = view
+    fireEvent.click(get(container, '[aria-label="Unidad 2"] button'))
+    await flush()
+
+    const unit = (name: string) => get(container, `[aria-label="${name}"]`)
+    const numbers = (name: string) => [...unit(name).querySelectorAll<HTMLInputElement>('input[aria-label^="Semanas, "]')].map((input) => input.value)
+    expect(headRows(unit("Unidad 1"))).toEqual(groupedHeader("Semanas (16)"))
+    expect(unit("Unidad 1").querySelector("tbody tr")!.children).toHaveLength(10)
+    const first = get(container, "#campo-0-units-0-semanas-0-semana") as HTMLInputElement
+    expect(first.tagName).toBe("INPUT")
+    expect(first.maxLength).toBe(2)
+    expect(first.closest("td")!.hasAttribute("data-editable-cell")).toBe(true)
+    expect(numbers("Unidad 1")).toEqual(["1", "2"])
+    expect(numbers("Unidad 2")).toEqual(["3", "4", "5"])
+
+    fireEvent.click([...unit("Unidad 2").querySelectorAll("button")].find((button) => button.textContent === "Agregar semana")!)
+    const weeksOf = (document: DocumentNode) => (document.content![0]!.attrs!.value as { units: Array<{ semanas: Array<Record<string, string>> }> }).units.map((item) => item.semanas.map((row) => row.semana))
+    expect(weeksOf(emitted())).toEqual([["1", "2"], ["3", "4", "5", "6"]])
+
+    fireEvent.change(first, { target: { value: "9" } })
+    expect(weeksOf(emitted())[0]).toEqual(["9", "2"])
+    fireEvent.change(first, { target: { value: "" } })
+    const cleared = emitted()
+    expect(weeksOf(cleared)).toEqual([["", "2"], ["3", "4", "5"]])
+    view.update({ value: cleared })
+    await flush()
+    expect(numbers("Unidad 1")).toEqual(["", "2"])
+  })
+
+  it("una plantilla con «contador» y sin «numerar» sigue con la columna de solo lectura y sin número guardado", () => {
+    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
+    const { container, emitted } = mountEditor(block("unidades"), block("unidades", { units: [{ nombre: "", resultado: "", semanas: [week()] }] }))
+
+    expect(container.querySelector('input[aria-label^="Semanas, "]')).toBeNull()
+    fireEvent.change(get(container, "#campo-0-units-0-nombre"), { target: { value: "Uno" } })
+    const row = (emitted().content![0]!.attrs!.value as { units: Array<{ semanas: Array<Record<string, string>> }> }).units[0]!.semanas[0]!
+    expect(row).toEqual(week())
   })
 
   it("la bibliografía sigue el orden de la tabla y no muestra horas", () => {
@@ -140,6 +220,8 @@ describe("FieldResponseEditor", () => {
 
     expect(container.querySelector("[data-hours-budget]")!.textContent).toContain("Horas de la asignatura")
     expect(hourLines(container)).toEqual(["ACD 12.5 de 32 · faltan 19.5", "APE 16 de 16 · completo", "AA 52 de 48 · sobran 4"])
+    const lines = [...container.querySelectorAll("[data-hours-budget] li")]
+    expect(lines.map((line) => line.classList.contains("text-success-soft-foreground"))).toEqual([false, true, false])
     expect(container.querySelector("[data-hours-budget]")!.textContent).not.toMatch(/Nombres|Resultados|Semanas/)
 
     update({ value: block("unidades", { units: withHours([[0, 0, "acd_h", "31"], [0, 1, "ape_h", "17"], [2, 0, "aa_h", "0.1"], [2, 1, "aa_h", "0.2"]]) }) })
@@ -223,6 +305,16 @@ describe("FieldResponseEditor", () => {
     expect(container.querySelector('[role="textbox"]')).toBeNull()
     expect(container.textContent).toContain("Unidad 1")
     expect(container.querySelector("[data-block-summary]")).toBeNull()
+  })
+
+  it("un aviso al lado sale junto a la primera etiqueta del formulario, una sola vez", () => {
+    const { container } = mountWith({ id: "campo", label: "Campo", required: true, template: block("identificacion"), value: block("identificacion", { disability: { answer: "si", type: "", description: "" } }), aside: <span data-aside="">Guardado</span> })
+
+    const asides = container.querySelectorAll("[data-aside]")
+    expect(asides).toHaveLength(1)
+    const first = container.querySelector('[data-slot="field-label"]')!
+    expect(asides[0]!.parentElement).toBe(first.parentElement)
+    expect(first.textContent).toContain("Estudiantes con discapacidad")
   })
 
   it("los datos de discapacidad aparecen solo si responde Sí y llevan asterisco de obligatorio", () => {

@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 type TeacherAssignmentDialogProps = {
   options: TeacherAssignments["options"]
@@ -42,6 +43,7 @@ export function TeacherAssignmentDialog({ options, showTrigger = true, disabled 
       onSaved?.(result.message)
       close()
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       setError(reason instanceof ApiError ? reason.message : "No se pudo asignar el docente")
     } finally {
       setSaving(false)

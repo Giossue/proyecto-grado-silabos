@@ -4,6 +4,7 @@ import { FileText, FolderOpen } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type SupportDocument } from "@/api/support-documents"
+import { SupportDocumentDownloadButton, saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { openSupportDocument } from "@/components/domain/academic/supportDocumentViewer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -23,7 +24,11 @@ export function SupportDocumentsButton() {
   }
 
   const view = async (document: SupportDocument): Promise<void> => {
-    if (document.view !== "lista" || busyId) return
+    if (busyId) return
+    if (document.view !== "lista") {
+      await saveSupportDocument(document)
+      return
+    }
     setBusyId(document.id)
     const opening = openSupportDocument(document)
     setOpen(false)
@@ -53,13 +58,13 @@ export function SupportDocumentsButton() {
           ) : (
             <ul className="flex flex-col divide-y rounded-md border">
               {documents.map((document) => (
-                <li key={document.id}>
+                <li key={document.id} className="flex items-center gap-2 pr-3">
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
-                    aria-label={`Abrir ${document.title}`}
-                    disabled={document.view !== "lista" || busyId !== null}
+                    className="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
+                    aria-label={document.view === "lista" ? `Abrir ${document.title}` : undefined}
+                    disabled={busyId !== null}
                     onClick={() => void view(document)}
                   >
                     {busyId === document.id ? <Spinner className="size-4 shrink-0" /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -74,6 +79,7 @@ export function SupportDocumentsButton() {
                       )}
                     </span>
                   </Button>
+                  <SupportDocumentDownloadButton document={document} />
                 </li>
               ))}
             </ul>

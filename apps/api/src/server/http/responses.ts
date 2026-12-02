@@ -14,8 +14,11 @@ export function apiJson(payload: unknown, status = 200): Response {
   })
 }
 
+const INTERNAL_NOT_FOUND = "No query results for model ["
+export const NOT_FOUND_MESSAGE = "No se encontró el registro."
+
 export function jsonError(status: number, message: string): Response {
-  return apiJson({ message }, status)
+  return apiJson({ message: status === 404 && message.startsWith(INTERNAL_NOT_FOUND) ? NOT_FOUND_MESSAGE : message }, status)
 }
 
 export function serverError(): Response {

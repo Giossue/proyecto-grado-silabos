@@ -4,6 +4,7 @@ import type { DocumentPresentation, SyllabusDetail } from "@/api/syllabi"
 import type { TemplateAppearance } from "@/api/template"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { flush } from "@/test/render"
+import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 const paragraph = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 const appearance = { margin_cm: 2.5, title_font_size: 16, section_font_size: 12, body_font_size: 10 } as unknown as TemplateAppearance
@@ -36,6 +37,55 @@ describe("SyllabusDocumentPreview", () => {
     expect(container.textContent).toContain("Sin completar")
     expect(container.textContent).toContain("Dato de la carrera")
     expect(container.querySelectorAll("img")).toHaveLength(2)
+
+    unmount()
+  })
+
+  it("una firma sin firmar es solo su espacio: no imprime texto ni «Sin completar»", async () => {
+    const blank = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "\n\n\n\n" }] }] }
+    const signed = [{ id: "s3", key: "firma_biblioteca", title: "11. Bibliografía", description: null, orientation: "portrait", fields: [
+      { id: "f9", key: "verificacion_bibliografia", label: "", quien_llena: "institucional", value: blank, document: blank, required: false, teacher_editable: false },
+    ] }] as unknown as SyllabusDetail["sections"]
+    const { container, unmount } = render(<SyllabusDocumentPreview presentation={presentation} sections={signed} />)
+    await flush()
+
+    const field = container.querySelector('[data-field="f9"]')!
+    expect(field.textContent).not.toContain("Sin completar")
+    expect(field.textContent).not.toMatch(/Firma de/)
+    expect(field.querySelector(".free-text-content")).not.toBeNull()
+
+    unmount()
+  })
+
+  it("no muestra el nombre de un campo que la plantilla deja fuera del documento, pero sí su contenido", async () => {
+    const unlabeled = [{ ...sections[0]!, fields: [{ ...sections[0]!.fields[0]!, label_in_document: false }, sections[0]!.fields[1]!] }] as unknown as SyllabusDetail["sections"]
+    const { container, unmount } = render(<SyllabusDocumentPreview presentation={presentation} sections={unlabeled} />)
+    await flush()
+
+    expect(container.querySelector('[data-field="f1"] [data-field-label]')).toBeNull()
+    expect(container.textContent).toContain("Texto del docente")
+    expect(container.querySelector('[data-field="f2"] [data-field-label]')?.textContent).toBe("Pendiente")
+
+    unmount()
+  })
+
+  it("justifica el contenido cuando la plantilla lo pide, sin tocar lo centrado ni las tablas", async () => {
+    const document = { ...(definition.document as unknown as NonNullable<DocumentPresentation["document"]>), body: { alignment: "justify" } }
+    const content = { type: "doc", content: [
+      { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Texto largo" }] },
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Centrado" }] },
+      { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Celda" }] }] }] }] },
+    ] }
+    const justified = [{ ...sections[0]!, fields: [{ ...sections[0]!.fields[0]!, value: content }] }] as unknown as SyllabusDetail["sections"]
+    const { container, unmount } = render(<SyllabusDocumentPreview presentation={{ ...presentation, document }} sections={justified} />)
+    await flush()
+
+    const body = container.querySelector<HTMLElement>('[data-field="f1"] [data-field-body]')!
+    expect(body.style.textAlign).toBe("justify")
+    const paragraphs = [...body.querySelectorAll("p")]
+    expect(paragraphs.find((item) => item.textContent === "Texto largo")!.style.textAlign).toBe("")
+    expect(paragraphs.find((item) => item.textContent === "Centrado")!.style.textAlign).toBe("center")
+    expect(body.querySelector("table")!.style.textAlign).toBe("left")
 
     unmount()
   })

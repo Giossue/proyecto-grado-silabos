@@ -519,6 +519,7 @@ model revisiones_coordinacion {
   revision_silabo_id       String            @unique(map: "revisiones_coordinacion_revision_silabo_id_unica") @db.Uuid
   revisado_por             String            @db.Uuid
   revisado_en              DateTime          @db.Timestamptz(6)
+  fecha_revision           DateTime?         @db.Date
   usuarios                 usuarios          @relation(fields: [revisado_por], references: [usuario_id], onUpdate: NoAction, map: "revisiones_coordinacion_revisado_por_fk")
   revisiones_silabo        revisiones_silabo @relation(fields: [revision_silabo_id], references: [revision_silabo_id], onUpdate: NoAction, map: "revisiones_coordinacion_revision_silabo_id_fk")
 
@@ -610,6 +611,7 @@ model silabos {
   iniciado_en             DateTime?              @db.Timestamptz(0)
   guardado_en             DateTime?              @db.Timestamptz(0)
   datos_academicos_silabo Json                   @default("{}")
+  fecha_entrega           DateTime?              @db.Date
   paralelo_id             String                 @db.Uuid
   creado_en               DateTime               @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime               @default(now()) @db.Timestamptz(6)

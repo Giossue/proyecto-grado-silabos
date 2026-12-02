@@ -2,10 +2,24 @@ import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
 import { allowAiReadingOn, allowedAiKeysOn } from "../../server/ai/readPermissionStore"
 import { phpShape, type PhpRecord } from "../../server/configuration/phpValues"
-import type { ProvisionStore, ProvisionTx } from "../../server/configuration/templateProvisioner"
+import type { LiveTemplateState, ProvisionStore, ProvisionTx } from "../../server/configuration/templateProvisioner"
+import type { TemplateDefinition } from "../../server/configuration/templateRuntime"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
-import { hasRows, jsonbValue } from "../../prisma/sql"
+import { hasRows } from "../../prisma/sql"
 import { structureStoreOn, structureTxOn } from "./template-structure.repository"
+
+function definitionText(definition: TemplateDefinition): string {
+  return JSON.stringify(phpShape(definition))
+}
+
+export async function liveStateOn(db: Db, templateId: string): Promise<LiveTemplateState> {
+  const [row] = await db.$queryRaw<{ definition: string | null; blocks: number; fields: number }[]>`
+    select definicion_plantilla::text as definition,
+      (select count(*)::int from campos_plantilla where plantilla_id = ${templateId}::uuid and vigente_en_plantilla) as blocks,
+      (select count(*)::int from definiciones_campo where plantilla_id = ${templateId}::uuid and vigente_en_plantilla) as fields
+    from plantilla_silabo where plantilla_id = ${templateId}::uuid`
+  return { definition: row?.definition ?? null, blocks: Number(row?.blocks ?? -1), fields: Number(row?.fields ?? -1) }
+}
 
 export function provisionTxOn(db: Db): ProvisionTx {
   const structure = structureTxOn(db)
@@ -14,7 +28,7 @@ export function provisionTxOn(db: Db): ProvisionTx {
     anyTemplate: () => hasRows(db.$queryRaw<{ id: string }[]>`select plantilla_id::text as id from plantilla_silabo limit 1 for update`),
     lockTemplate: (templateId) => structure.lockTemplate(templateId),
     async insertTemplate(templateId, definition) {
-      await db.$executeRaw`insert into plantilla_silabo (plantilla_id, definicion_plantilla) values (${templateId}::uuid, ${jsonbValue(JSON.stringify(phpShape(definition)))})`
+      await db.$executeRaw`insert into plantilla_silabo (plantilla_id, definicion_plantilla) values (${templateId}::uuid, ${definitionText(definition)}::json)`
       created.add(templateId)
     },
     createdHere: (templateId) => created.has(templateId),
@@ -43,8 +57,14 @@ export function provisionTxOn(db: Db): ProvisionTx {
     },
     insertField: (field) => structure.insertField({ ...field, content: phpShape(field.content) as PhpRecord }),
     async saveDefinition(templateId, definition) {
-      await db.$executeRaw`update plantilla_silabo set definicion_plantilla = ${jsonbValue(JSON.stringify(phpShape(definition)))} where plantilla_id = ${templateId}::uuid`
+      await db.$executeRaw`update plantilla_silabo set definicion_plantilla = ${definitionText(definition)}::json where plantilla_id = ${templateId}::uuid`
     },
+    async rewriteDefinitionText(templateId, definition) {
+      const [row] = await db.$queryRaw<{ modified: string | null }[]>`select plantilla_modificada_en::text as modified from plantilla_silabo where plantilla_id = ${templateId}::uuid`
+      await db.$executeRaw`update plantilla_silabo set definicion_plantilla = ${definitionText(definition)}::json where plantilla_id = ${templateId}::uuid`
+      await db.$executeRaw`update plantilla_silabo set plantilla_modificada_en = ${row?.modified ?? null}::timestamptz where plantilla_id = ${templateId}::uuid`
+    },
+    liveState: (templateId) => liveStateOn(db, templateId),
     async coordinationFields(templateId) {
       const found = await db.definiciones_campo.findMany({
         where: {

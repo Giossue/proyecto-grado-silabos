@@ -102,9 +102,9 @@ describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
   })
 
   it("una tabla que no puede representar se abre solo para ver, con el motivo", async () => {
-    await mountDesigner({ design: null, name: "Unidades", reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use Más → Editar JSON." })
+    await mountDesigner({ design: null, name: "Unidades", reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." })
 
-    expect(dialog()!.querySelector("[data-table-designer-readonly]")!.textContent).toContain("Tiene listas o grupos dentro de cada fila. Para cambiarla use Más → Editar JSON.")
+    expect(dialog()!.querySelector("[data-table-designer-readonly]")!.textContent).toContain("Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código».")
     expect(dialog()!.querySelector("form")).toBeNull()
     expect(dialog()!.querySelector("[data-table-apply]")).toBeNull()
     expect(dialog()!.textContent).toContain("Tabla repetible: Unidades")

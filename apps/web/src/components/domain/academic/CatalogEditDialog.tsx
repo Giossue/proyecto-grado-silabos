@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
-import { announcePurge, purgeMessageOf } from "@/lib/purgeNotice"
+import { askPurge, purgeMessageOf } from "@/lib/purgeNotice"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
 
@@ -136,8 +136,7 @@ export function CatalogEditDialog({
     } catch (reason) {
       const purgeMessage = reason instanceof ApiError && !confirmPurge ? purgeMessageOf(reason.errors) : undefined
       if (purgeMessage) {
-        announcePurge(purgeMessage)
-        await save(true)
+        if (await askPurge(purgeMessage)) await save(true)
         return
       }
       applyApiErrors(editForm.setError, reason, { fallback: "No se pudo guardar" })

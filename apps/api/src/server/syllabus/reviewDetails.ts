@@ -6,7 +6,7 @@ import { aborted, apiJson, validationError } from "../http/responses"
 import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { isPhpArray, list, phpShape, record, type PhpRecord } from "../configuration/phpValues"
+import { phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { templatePresentationOf } from "../configuration/templatePresentation"
 import { TemplateValidationError } from "../configuration/templateRuntime"
 import { createLibraryReviewRepository } from "../library/reviewQueries"
@@ -15,7 +15,7 @@ import { authorizeListing, type LibraryReviewRepository } from "../library/revie
 import { isoFromSeconds } from "./draftField"
 import { dataGet } from "./identificationCard"
 import { convocationAllowsDecisions, decisionBlock, mayReview } from "./policy"
-import { presentSnapshot, signingStatement, snapshotDefinition, type SignatureRecord } from "./snapshotDocuments"
+import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { signatureSummary, type DetailSyllabus, type ReviewComment } from "./syllabusDetail"
 import { createReviewDetailStore } from "./reviewDetailQueries"
 import { modelNotFound } from "../http/router"
@@ -33,6 +33,7 @@ export type HistoryEntry = {
   approval: { at: string; approverId: string; approver: string } | null
   library: { verifiedAt: string | null; verifier: string | null; inherited: boolean } | null
   correction: { stage: string; at: string; by: string | null; justification: string | null } | null
+  teacherSignature?: { at: string; by: string | null } | null
 }
 
 export type LibrarySubmissionRow = { sentAt: number; sentBy: string; verifiedAt: string | null; verifiedBy: string | null; state: string; outcome: string | null; responsibleId: string | null }
@@ -44,6 +45,8 @@ export interface ReviewDetailStore {
   history(syllabusId: string): Promise<HistoryEntry[]>
   snapshot(revisionId: string): Promise<unknown>
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
+  /** Revisión de Coordinación y verificación de Biblioteca que el documento imprime (nombres y fechas). */
+  signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification">>
   librarySubmission(revisionId: string): Promise<LibrarySubmissionRow | null>
   userName(id: string): Promise<string | null>
   comments(syllabusId: string, stage: string): Promise<ReviewComment[]>
@@ -57,15 +60,7 @@ export function defaultReviewDetailDeps(prisma: PrismaService): ReviewDetailDeps
 
 const LIBRARY = "biblioteca"
 const COORDINATION = "coordinacion"
-const WEIGHTS: Record<string, number> = { enviado: 0, coordinacion_aprobo: 1, biblioteca_verifico: 2, correccion: 3, devuelto_biblioteca: 3, aprobado: 4 }
-const COMMENT_REASONS: [string, string][] = [
-  ["libro_no_disponible", "El libro no está disponible en biblioteca"],
-  ["codigo_incorrecto", "El código del libro es incorrecto"],
-  ["isbn_incorrecto", "El ISBN es incorrecto"],
-  ["edicion_desactualizada", "La edición está desactualizada"],
-  ["datos_incompletos", "Los datos de la obra están incompletos"],
-  ["otro", "Otro motivo"],
-]
+const WEIGHTS: Record<string, number> = { enviado: 0, coordinacion_aprobo: 1, biblioteca_verifico: 2, correccion: 3, devuelto_biblioteca: 3, aprobado: 4, docente_firmo: 5 }
 
 function revisionStage(entry: HistoryEntry | undefined): string | null {
   if (entry?.approval) return null
@@ -108,6 +103,7 @@ export function reviewTimeline(history: HistoryEntry[]): TimelineEvent[] {
       events.push(event(item, fromLibrary ? "devuelto_biblioteca" : "correccion", item.correction.at, fromLibrary ? null : item.correction.by, fromLibrary ? null : item.correction.justification))
     }
     if (item.approval !== null) events.push(event(item, "aprobado", item.approval.at, approvedHere ? item.coordination!.reviewer : null))
+    if (item.teacherSignature) events.push(event(item, "docente_firmo", item.teacherSignature.at, item.teacherSignature.by))
   })
   return events.sort(
     (left, right) =>
@@ -161,6 +157,10 @@ export async function coordinationReviewDetailFor(
     const mustSign = canDecide && myStage === COORDINATION && !signatures.some((signature) => signature.role === COORDINATION)
     const current = history.find((item) => item.id === revision.id)
     const correction = current?.correction ?? null
+    const facts = await deps.store.signedFacts(syllabus.id, revision)
+    const approval = current?.approval ? { approver: current.approval.approver, at: Date.parse(current.approval.at) / 1000 } : null
+    // Como en el PDF: las firmas ya hechas y las fechas elegidas se ven en el documento que revisa Coordinación.
+    const shown = { ...fotografia, template_variables: signedDocumentVariables(fotografia, { ...facts, submittedAt: revision.submittedAt, approval, signatures }) }
     return {
       syllabus: {
         id: syllabus.id,
@@ -181,7 +181,7 @@ export async function coordinationReviewDetailFor(
         number: revision.number,
         submitted_at: isoFromSeconds(revision.submittedAt),
         submitted_by: revision.submittedBy,
-        snapshot: presentSnapshot(fotografia),
+        snapshot: presentSnapshot(shown),
         is_current: latest?.id === revision.id,
       },
       history: history.map((item) => ({

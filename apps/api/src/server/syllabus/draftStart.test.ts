@@ -13,7 +13,7 @@ import type { TemplateDefinition } from "../configuration/templateRuntime"
 import { copySyllabusContent, startDraft, type DraftStartDeps, type DraftStartTx } from "./draftStart"
 import type { CopySource, DetailSyllabus, SyllabusDetailStore } from "./syllabusDetail"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const EMPTY_FORBIDDEN = '{"message":""}'
@@ -27,7 +27,7 @@ const CONVOCATION = "b0000000-0000-4000-8000-000000000001"
 const NOW_ISO = new Date(NOW * 1000).toISOString().replace(/\.000Z$/, "+00:00")
 const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."
 
-type Row = DetailSyllabus & { values: Map<string, unknown> }
+type Row = DetailSyllabus & { values: Map<string, unknown>; fingerprints?: Map<string, string | null>; keys?: Map<string, string>; definitions?: Map<string, unknown> }
 type ResponseBody = { message?: string; syllabus?: Record<string, unknown>; errors?: Record<string, string[]> }
 
 let root: string
@@ -35,7 +35,7 @@ let world: FakeWorld
 let templates: FakeTemplateWorld
 let rows: Map<string, Row>
 let log: string[]
-let previousSource: string | null
+let previousSource: { id: string; templateUnchanged: boolean } | null
 let modifiedAtSeen: (string | null)[]
 let fingerprints: Map<string, string>
 
@@ -72,6 +72,9 @@ const detailStore = (): SyllabusDetailStore => ({
     if (!found) return null
     const detail: Partial<Row> = { ...found }
     delete detail.values
+    delete detail.fingerprints
+    delete detail.keys
+    delete detail.definitions
     return detail as DetailSyllabus
   },
   teachers: async () => ["Ana Pérez"],
@@ -92,6 +95,8 @@ const detailStore = (): SyllabusDetailStore => ({
   fieldContents: async () => new Map(),
 })
 
+const liveFields = () => (templates.template ?? goldenTemplate()).sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
+
 function tx(): DraftStartTx {
   const store = fakeTemplateStore(templates)
   return {
@@ -107,9 +112,19 @@ function tx(): DraftStartTx {
       return previousSource
     },
     async teacherFields() {
-      return goldenTemplate().sections.flatMap((section) =>
-        section.blocks.flatMap((block) => block.fields.filter((field) => field.responsible !== "institucional").map((field) => ({ id: field.id, responsible: field.responsible, content: field.content }))),
-      )
+      return liveFields().filter((field) => field.responsible !== "institucional").map((field) => ({ id: field.id, key: field.key, responsible: field.responsible, content: field.content }))
+    },
+    async previousValues(syllabusId) {
+      const found = rows.get(syllabusId)
+      const live = new Map(liveFields().map((field) => [field.id, field]))
+      return [...(found?.values ?? [])].map(([id, value]) => ({
+        fieldId: id,
+        key: found?.keys?.get(id) ?? live.get(id)?.key ?? "",
+        live: live.has(id),
+        value,
+        fingerprint: found?.fingerprints?.get(id) ?? null,
+        definition: found?.definitions?.has(id) ? found.definitions.get(id) : (live.get(id)?.content ?? null),
+      }))
     },
     async values(syllabusId, fieldIds) {
       return [...(rows.get(syllabusId)?.values ?? [])].filter(([id]) => fieldIds.includes(id)).map(([id, value]) => ({ fieldId: id, value }))
@@ -219,10 +234,10 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
   })
 
   it("inherits the teacher answers of the previous period, like StartDraft::inherit", async () => {
-    previousSource = PREVIOUS
+    previousSource = { id: PREVIOUS, templateUnchanged: true }
     const techniques = fieldId(fieldIndex("tecnicas_ensenanza"))
     const answer = goldenFields[fieldIndex("tecnicas_ensenanza")].stored
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[techniques, answer]]) }))
+    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[techniques, answer]]), fingerprints: new Map([[techniques, "huella-de-antes-de-una-migracion"]]) }))
     const inherited = [techniques]
     const response = await start()
     expect(response.status).toBe(200)
@@ -234,9 +249,118 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     expect(rows.get(TARGET)!.values.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), answer, definition(), "value", content))
   })
 
+  describe("after the template changed since the previous period", () => {
+    const CHANGED_AT = "2026-12-01 10:00:00+00"
+    const idOf = (key: string) => fieldId(fieldIndex(key))
+    const contentOf = (key: string) => goldenFields[fieldIndex(key)].content
+    const storedOf = (key: string) => goldenFields[fieldIndex(key)].stored
+    const shelf = (...books: Record<string, string>[]) => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: [], value: { libros: books } } }] })
+    const inheritedShelf = (...books: Record<string, string>[]) => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: {}, value: { libros: books } } }] })
+    const BOOK = { autor: "Pressman", titulo: "Ingeniería del software", anio: "2010", ciudad: "México", editorial: "McGraw-Hill", isbn: "978-607", codigo: "B-12" }
+    type BookSchema = { label: string; value: { libros: { items: { properties: Record<string, Record<string, unknown>> } } } }
+
+    const changedTemplate = (change: (books: BookSchema) => void = () => {}) => {
+      const template = goldenTemplate()
+      const blocks = structuredClone(template.definition.blocks) as Record<string, unknown>
+      change(blocks.bibliografia as BookSchema)
+      return { ...template, modifiedAt: CHANGED_AT, definition: { ...template.definition, blocks } as TemplateDefinition }
+    }
+
+    const previous = (values: [string, unknown, string | null][], keys: [string, string][] = [], definitions: [string, unknown][] = []) => {
+      const saved = row({ id: PREVIOUS, state: "aprobado", values: new Map(values.map(([id, value]) => [id, value])), fingerprints: new Map(values.map(([id, , fingerprint]) => [id, fingerprint])), keys: new Map(keys), definitions: new Map(definitions) })
+      rows.set(PREVIOUS, saved)
+      return JSON.stringify([...saved.values])
+    }
+
+    beforeEach(() => {
+      previousSource = { id: PREVIOUS, templateUnchanged: false }
+      templates.template = changedTemplate()
+    })
+
+    it("inherits every field whose definition did not change and leaves the changed one with the new template", async () => {
+      const oldDescription = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Descripción de antes" }] }] }
+      const before = previous(
+        [
+          [idOf("tecnicas_ensenanza"), storedOf("tecnicas_ensenanza"), definitionHash(contentOf("tecnicas_ensenanza"))],
+          [idOf("descripcion"), storedOf("descripcion"), definitionHash(oldDescription)],
+        ],
+        [],
+        [[idOf("descripcion"), oldDescription]],
+      )
+      const response = await start()
+      expect(response.status).toBe(200)
+      expect(response.json!.syllabus).toMatchObject({ state: "sin_iniciar" })
+      expect(modifiedAtSeen).toEqual([CHANGED_AT])
+      expect([...rows.get(TARGET)!.values.keys()]).toEqual([idOf("tecnicas_ensenanza")])
+      expect(fingerprints.get(idOf("tecnicas_ensenanza"))).toBe(definitionHash(contentOf("tecnicas_ensenanza")))
+      expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${idOf("tecnicas_ensenanza")}`, `carry:${TARGET}:${goldenTemplate().id}`, "start", "commit"])
+      expect(JSON.stringify([...rows.get(PREVIOUS)!.values])).toBe(before)
+    })
+
+    it("finds the previous value by the field key when saving the template gave the field a new id", async () => {
+      const retired = "01a1c5ba-0000-7000-8000-00000000ffff"
+      previous([[retired, storedOf("tecnicas_ensenanza"), definitionHash(contentOf("tecnicas_ensenanza"))]], [[retired, "tecnicas_ensenanza"]])
+      const response = await start()
+      expect(response.status).toBe(200)
+      expect([...rows.get(TARGET)!.values.keys()]).toEqual([idOf("tecnicas_ensenanza")])
+      expect(rows.get(TARGET)!.values.get(idOf("tecnicas_ensenanza"))).toEqual(fieldResponseNormalize(teacherTemplateOf(contentOf("tecnicas_ensenanza"), null, definition()), storedOf("tecnicas_ensenanza"), definition(), "value", contentOf("tecnicas_ensenanza")))
+    })
+
+    it("ignores the starting rows of a table when comparing its definition, because the teacher's own rows replace them", async () => {
+      const retired = "01a1c5ba-0000-7000-8000-00000000fffe"
+      const startedWith = shelf({ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "" })
+      previous([[retired, shelf(BOOK), definitionHash(startedWith)]], [[retired, "bibliografia"]], [[retired, startedWith]])
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf(BOOK))
+    })
+
+    it("does not inherit when the definition the value was written with is no longer known and the fingerprint differs", async () => {
+      const startedWith = shelf({ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "" })
+      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(startedWith)]])
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
+    })
+
+    it("inherits a table whose design or texts changed but keeps the same data", async () => {
+      templates.template = changedTemplate((books) => {
+        books.label = "Libros de la asignatura"
+        books.value.libros.items.properties.autor.title = "Autor o autores"
+      })
+      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf(BOOK))
+    })
+
+    it("inherits a table that gained a column, with the new column empty", async () => {
+      templates.template = changedTemplate((books) => {
+        books.value.libros.items.properties.url = { type: "string", title: "Enlace", maxLength: 1000, multiline: false }
+      })
+      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf({ ...BOOK, url: "" }))
+    })
+
+    it("does not inherit a table that would lose what the teacher wrote, because a column was removed or its data no longer fits", async () => {
+      templates.template = changedTemplate((books) => {
+        delete books.value.libros.items.properties.codigo
+      })
+      const before = previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
+      expect(JSON.stringify([...rows.get(PREVIOUS)!.values])).toBe(before)
+
+      rows.set(TARGET, row())
+      templates.template = changedTemplate((books) => {
+        books.value.libros.items.properties.anio = { type: "string", title: "Año", oneOf: [{ const: "reciente", title: "Reciente" }] }
+      })
+      expect((await start()).status).toBe(200)
+      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
+    })
+  })
+
   it("opening an already prepared syllabus again returns it as it is, without copying anything or changing its state", async () => {
     rows.set(TARGET, row({ startedAt: iso(NOW - 60), savedAt: iso(NOW - 60), version: 1, values: new Map<string, unknown>([["campo", { type: "doc" }]]) }))
-    previousSource = PREVIOUS
+    previousSource = { id: PREVIOUS, templateUnchanged: true }
     const response = await start()
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: iso(NOW - 60), version_bloqueo: 1 })
@@ -273,8 +397,8 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
   })
 
   it("leaves unknown syllabi and malformed ids to Laravel", async () => {
-    expect(await start("50000000-0000-4000-8000-0000000000ff")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "50000000-0000-4000-8000-0000000000ff") })
-    expect(await start("abc")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "abc") })
+    expect(await start("50000000-0000-4000-8000-0000000000ff")).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await start("abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })
 
@@ -358,7 +482,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
 
     rows.set(TARGET, row())
     rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[target.id, own]]) }))
-    previousSource = PREVIOUS
+    previousSource = { id: PREVIOUS, templateUnchanged: true }
     const started = await call(startDraft(apiRequest(`/api/v1/teacher/syllabi/${TARGET}/start`, { cookie, method: "POST", headers: { "x-csrf-token": golden.csrfToken } }), TARGET, previous))
     expect(started.status).toBe(200)
     expect(written()).toContain("Analiza")
@@ -375,7 +499,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
 
   it("reads form bodies like JSON, answers Laravel's 404 for unknown syllabi and copies with the official definition when none is stored", async () => {
     expect((await copy("version_bloqueo=2", TARGET, SOURCE, { "content-type": "application/x-www-form-urlencoded" })).status).toBe(200)
-    expect(await copy({ version_bloqueo: 2 }, TARGET, "50000000-0000-4000-8000-0000000000ff")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "50000000-0000-4000-8000-0000000000ff") })
+    expect(await copy({ version_bloqueo: 2 }, TARGET, "50000000-0000-4000-8000-0000000000ff")).toMatchObject({ status: 404, text: MISSING_RECORD })
     templates.template = null
     expect(await copy({ version_bloqueo: 3 })).toMatchObject({ status: 404 })
   })

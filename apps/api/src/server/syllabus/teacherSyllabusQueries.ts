@@ -3,6 +3,7 @@ import type { Db } from "../../prisma/db"
 import { accentMatches, uuidList } from "../../prisma/sql"
 import type { PastSyllabusRow, TeacherPageFilters, TeacherSyllabusRepository, TeacherSyllabusRow } from "./teacherSyllabi"
 import {
+  authoredBySql,
   careerIs,
   convocationWhere,
   currentTeacherSql,
@@ -11,7 +12,6 @@ import {
   SYLLABUS_DETAIL_COLUMNS,
   SYLLABUS_EXISTS,
   SYLLABUS_JOINS,
-  writtenBySql,
   type SyllabusDetailRow,
 } from "./syllabusSql"
 
@@ -103,7 +103,7 @@ export function createTeacherSyllabusRepository(executor: Db): TeacherSyllabusRe
       return row?.found === true
     },
     async past(userId, careerId) {
-      const conditions: Prisma.Sql[] = [writtenBySql(userId), IN_PAST_PERIOD]
+      const conditions: Prisma.Sql[] = [authoredBySql(userId), IN_PAST_PERIOD]
       if (careerId !== null) conditions.push(convocationWhere(Prisma.sql`convocatoria_filtro.carrera_id = ${careerId}::uuid`))
       conditions.push(SYLLABUS_EXISTS)
       const ids = await rowsOf<{ id: string }>(executor, Prisma.sql`select silabos.silabo_id::text as id from silabos where ${Prisma.join(conditions, " and ")}`)

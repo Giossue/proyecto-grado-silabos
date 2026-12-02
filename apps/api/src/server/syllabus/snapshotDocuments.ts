@@ -7,7 +7,6 @@ import { historicalFieldDocument } from "../documents/historicalFieldDocument"
 
 export const SIGNATURE_ORDER = ["docente", "biblioteca", "coordinacion"]
 
-const SIGNATURE_LABELS: Record<string, string> = { docente: "Firma del docente", coordinacion: "Firma de coordinación", biblioteca: "Firma de biblioteca" }
 const SIGNATURE_ROLES: Record<string, string> = { docente: "Docente", coordinacion: "Coordinación", biblioteca: "Biblioteca" }
 const SIGNING_ACTIONS: Record<string, string> = { docente: "envio_docente", coordinacion: "aprobacion_coordinacion", biblioteca: "aprobacion_biblioteca" }
 
@@ -55,6 +54,7 @@ export function presentSnapshot(snapshot: PhpRecord): PhpRecord {
         required: false,
         value: document,
         document: resolveDocument(document, variables, definition),
+        ...(field.label_in_document === false ? { label_in_document: false } : {}),
       }
     })
     return { ...section, id: section.id ?? section.key ?? null, orientation: section.orientation ?? "portrait", fields }
@@ -81,12 +81,42 @@ export function guayaquilDate(seconds: number): string {
   return guayaquil(seconds).date
 }
 
+/** AAAA-MM-DD de un día que existe en el calendario. */
+export function calendarDate(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : null
+}
+
+/** Fuente de la variable que imprime la fecha de entrega que elige el docente. */
+export const DELIVERY_DATE_SOURCE = "approval.submitted_on"
+
+function usesVariable(node: unknown, ids: ReadonlySet<string>): boolean {
+  if (node === null || typeof node !== "object") return false
+  const current = node as { type?: unknown; attrs?: { id?: unknown } | null; content?: unknown }
+  if (current.type === "variable" && ids.has(String(current.attrs?.id ?? ""))) return true
+  return Array.isArray(current.content) && current.content.some((child) => usesVariable(child, ids))
+}
+
+/** La sección donde la plantilla imprime la fecha de entrega; ahí la elige el docente. Sin ella, la fecha no se pide. */
+export function deliveryDateSection(template: { definition: TemplateDefinition; sections: { id: string; blocks: { fields: { content: unknown }[] }[] }[] }): string | null {
+  const ids = new Set(Object.entries(template.definition.variables ?? {}).filter(([, variable]) => phpString(variable.source) === DELIVERY_DATE_SOURCE).map(([key]) => key))
+  if (ids.size === 0) return null
+  return template.sections.find((section) => section.blocks.some((block) => block.fields.some((field) => usesVariable(field.content, ids))))?.id ?? null
+}
+
+/** Una fecha elegida en el calendario (AAAA-MM-DD) con el formato del documento (DD-MM-AAAA). */
+export function chosenDate(iso: unknown): string | null {
+  const match = typeof iso === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null
+  return match === null ? null : `${match[3]}-${match[2]}-${match[1]}`
+}
+
 function stamp(signature: SignatureRecord): string {
   const match = /(?:^|,\s*)CN=([^,]+)/.exec(signature.issuer)
   const issuer = match ? phpTrimmed(match[1]) : signature.issuer
   const { date, time } = guayaquil(signature.signedAt)
   const revision = signature.revisionNumber === undefined ? "" : ` · revisión ${signature.revisionNumber}`
-  return `\n\nFirmado electrónicamente por ${signature.certificateName} · ${SIGNATURE_ROLES[signature.role]}${revision} · ${date} ${time} · certificado N.º ${signature.serial} · ${issuer}\n${SIGNATURE_LABELS[signature.role]}`
+  return `\n\nFirmado electrónicamente por ${signature.certificateName} · ${SIGNATURE_ROLES[signature.role]}${revision} · ${date} ${time} · certificado N.º ${signature.serial} · ${issuer}`
 }
 
 function phpTrimmed(value: string): string {
@@ -95,7 +125,7 @@ function phpTrimmed(value: string): string {
 
 export type SignedFacts = {
   submittedAt: number
-  coordination: { reviewer: string; at: number } | null
+  coordination: { reviewer: string; at: number; reviewDate?: string | null } | null
   approval: { approver: string; at: number } | null
   verification: { verifier: string; at: number } | null
   signatures: SignatureRecord[]
@@ -104,12 +134,12 @@ export type SignedFacts = {
 export function signedDocumentVariables(snapshot: PhpRecord, facts: SignedFacts): Record<string, unknown> {
   const definition = snapshotDefinition(snapshot)
   const own = isPhpArray(snapshot.template_variables) ? record(snapshot.template_variables) : {}
-  const dates: Record<string, string> = { submitted_on: guayaquilDate(facts.submittedAt) }
+  const dates: Record<string, string> = { submitted_on: chosenDate(snapshot.delivery_date) ?? guayaquilDate(facts.submittedAt) }
   const coordinator = facts.coordination?.reviewer ?? facts.approval?.approver ?? null
   const approvedOn = facts.coordination !== null ? facts.coordination.at : (facts.approval?.at ?? null)
   if (coordinator !== null && approvedOn !== null) {
     dates.coordinator = coordinator
-    dates.approved_on = guayaquilDate(approvedOn)
+    dates.approved_on = chosenDate(facts.coordination?.reviewDate) ?? guayaquilDate(approvedOn)
   }
   const librarian = facts.verification?.verifier ?? facts.approval?.approver ?? null
   const verifiedOn = facts.verification !== null ? facts.verification.at : (facts.approval?.at ?? null)

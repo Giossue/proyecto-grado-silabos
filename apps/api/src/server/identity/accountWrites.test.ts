@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { destroyManagedUser, removeManagedUserRole, resendManagedUserActivation, storeManagedUser, updateManagedUser } from "./accountWrites"
 import { account, ACTOR, ACTOR_ROLE, CAREER, FORBIDDEN, grant, harness, jsonRequest, NOW, OTHER_CAREER, SESSION_ID } from "./testing"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const TEACHER = "01a1c5bc-1111-7000-8000-000000000001"
 const TEACHER_ROLE = "01a1c5bc-1111-7000-8000-0000000000a1"
@@ -232,7 +232,7 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
     const test = seeded()
     for (const id of ["no-uuid", "01a1c5bc-1111-7000-8000-00000000ffff"]) {
       const response = await update(test, id, {})
-      expect({ status: response.status, text: await response.text() }).toEqual({ status: 404, text: modelNotFound("User", id) })
+      expect({ status: response.status, text: await response.text() }).toEqual({ status: 404, text: MISSING_RECORD })
     }
   })
 })

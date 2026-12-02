@@ -151,7 +151,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview)
       .mockResolvedValueOnce({ review: detail() })
       .mockResolvedValueOnce({ review: detail({ state: "atendido", outcome: "firmado", can_verify: false, can_comment: false, signing_statement: null }) })
-    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a coordinación." })
+    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a Coordinación." })
     await mountPage()
 
     fireEvent.click(headerButton("Firmar y enviar a coordinación")!)
@@ -164,13 +164,14 @@ describe("LibraryReviewDetailPage", () => {
       statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_biblioteca|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
     })
-    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a coordinación.")
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a Coordinación.")
+    expect(toastSuccess.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
   })
 
   it("si Biblioteca ya firmó el sílabo, lo envía a coordinación sin volver a firmar", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ signing_statement: null }) })
-    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a coordinación." })
+    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a Coordinación." })
     await mountPage()
 
     expect(headerButton("Firmar y enviar a coordinación")).toBeUndefined()
@@ -178,7 +179,7 @@ describe("LibraryReviewDetailPage", () => {
     await flush()
 
     expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", null)
-    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a coordinación.")
+    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a Coordinación.")
     expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones")
   })
 
@@ -189,7 +190,7 @@ describe("LibraryReviewDetailPage", () => {
         { code: "otro", label: "Otro motivo" },
       ],
     }) })
-    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Comentario enviado al docente" })
+    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Sílabo devuelto al docente" })
     await mountPage()
 
     await openReturn()
@@ -212,7 +213,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview)
       .mockResolvedValueOnce({ review: detail() })
       .mockResolvedValueOnce({ review: detail({ state: "atendido", outcome: "devuelto", can_comment: false, can_verify: false }) })
-    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Comentario enviado al docente" })
+    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Sílabo devuelto al docente" })
     await mountPage()
 
     await openReturn()
@@ -222,8 +223,8 @@ describe("LibraryReviewDetailPage", () => {
     expect(commentLibraryReview).toHaveBeenCalledWith("revision-2", {
       reasons: ["libro_no_disponible", "codigo_incorrecto"],
     })
-    expect(toastSuccess).toHaveBeenCalledWith("Comentario enviado al docente")
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+    expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
   })
 
   it("solo ofrece el PDF, sin el ícono «Ver sílabo»", async () => {
@@ -287,7 +288,7 @@ describe("LibraryReviewDetailPage", () => {
 
   it("lista cada libro de Básica y Complementaria y devuelve el libro marcado con sus motivos", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail(withBooks()) })
-    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Comentario enviado al docente" })
+    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Sílabo devuelto al docente" })
     await mountPage()
     await openReturn()
 
@@ -410,7 +411,7 @@ describe("LibraryReviewDetailPage", () => {
   it("al devolver, el diálogo se desvanece con los motivos marcados y luego vuelve a la lista", async () => {
     simulateExitAnimation()
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
-    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Comentario enviado al docente" })
+    vi.mocked(commentLibraryReview).mockResolvedValue({ message: "Sílabo devuelto al docente" })
     await mountPage()
     await openReturn()
     await tickAll()
@@ -421,8 +422,27 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.querySelector<HTMLElement>('[role="dialog"]')!.dataset.state).toBe("closed")
     expect(reasonBoxes().map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true"])
     expect(navigation.replace).not.toHaveBeenCalled()
+    expect(toastSuccess).not.toHaveBeenCalled()
     await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS))
     await flush()
     expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones")
+    expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
+  })
+
+  it("una revisión con un envío más reciente se ve solo para consulta, sin el estado del sílabo", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", newer_submission: true, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
+    const { container } = await mountPage()
+
+    expect(container.textContent).toContain("Hay un envío más reciente · solo consulta")
+    expect(container.textContent).not.toContain("En revisión")
+    expect(container.textContent).not.toContain("En biblioteca")
+  })
+
+  it("la revisión vigente muestra el estado del sílabo, sin aviso de solo consulta", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", newer_submission: false, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
+    const { container } = await mountPage()
+
+    expect(container.textContent).toContain("En revisión")
+    expect(container.textContent).not.toContain("solo consulta")
   })
 })

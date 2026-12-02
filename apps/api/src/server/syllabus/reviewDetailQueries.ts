@@ -5,7 +5,7 @@ import { epochText, iso8601 } from "../../prisma/sql"
 import { LIBRARY_FROM, OUTCOME_SQL, RESPONSIBLE_SQL, STATE_SQL } from "../library/reviewQueries"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import type { HistoryEntry, ReviewDetailStore } from "./reviewDetails"
-import { reviewCommentsOf, revisionSnapshotOf, signaturesOf, syllabusDetailStoreOn } from "./syllabusDetailQueries"
+import { reviewCommentsOf, revisionSnapshotOf, signaturesOf, signedFactsOf, syllabusDetailStoreOn } from "./syllabusDetailQueries"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const REVISION_EXISTS = Prisma.sql`exists (select 1 from silabos silabo_revision where silabo_revision.silabo_id = revisiones_silabo.silabo_id
@@ -31,6 +31,8 @@ type HistoryRow = {
   correction_at: string | null
   correction_by: string | null
   justification: string | null
+  teacher_signed_at: string | null
+  teacher_signer: string | null
 }
 
 export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
@@ -58,7 +60,8 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
             envio.envio_biblioteca_id is not null as has_submission, ${iso8601(Prisma.raw("envio.verificado_en"))} as verified_at, verificador.nombre_usuario as verifier,
             envio.verificacion_heredada as inherited, revisiones_silabo.correccion_etapa as correction_stage,
             ${iso8601(Prisma.raw("revisiones_silabo.correccion_solicitada_en"))} as correction_at, solicitante.nombre_usuario as correction_by,
-            revisiones_silabo.correccion_justificacion as justification
+            revisiones_silabo.correccion_justificacion as justification,
+            ${iso8601(Prisma.raw("firma_final.firmado_en"))} as teacher_signed_at, firmante.nombre_usuario as teacher_signer
           from revisiones_silabo
             left join usuarios remitente on remitente.usuario_id = revisiones_silabo.enviado_por
             left join lateral (select * from revisiones_coordinacion where revisiones_coordinacion.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) revision_coordinacion on true
@@ -68,6 +71,9 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
             left join lateral (select * from envios_biblioteca where envios_biblioteca.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) envio on true
             left join usuarios verificador on verificador.usuario_id = envio.verificado_por
             left join usuarios solicitante on solicitante.usuario_id = revisiones_silabo.correccion_solicitada_por
+            left join lateral (select * from firmas_silabo where firmas_silabo.revision_silabo_id = revisiones_silabo.revision_silabo_id
+              and firmas_silabo.firmado_como = 'docente' and revisiones_silabo.firma_docente_final limit 1) firma_final on true
+            left join usuarios firmante on firmante.usuario_id = firma_final.usuario_id
           where revisiones_silabo.silabo_id = ${syllabusId}::uuid order by revisiones_silabo.numero_revision`,
       )
       return rows.map(
@@ -80,11 +86,13 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
           approval: row.approved_at === null ? null : { at: row.approved_at, approverId: row.approver_id ?? "", approver: row.approver ?? "" },
           library: row.has_submission ? { verifiedAt: row.verified_at, verifier: row.verifier, inherited: row.inherited === true } : null,
           correction: row.correction_at === null ? null : { stage: row.correction_stage ?? "", at: row.correction_at, by: row.correction_by, justification: row.justification },
+          teacherSignature: row.teacher_signed_at === null ? null : { at: row.teacher_signed_at, by: row.teacher_signer },
         }),
       )
     },
     snapshot: (revisionId) => revisionSnapshotOf(executor, revisionId),
     signatures: (syllabusId, revisionId) => signaturesOf(executor, syllabusId, revisionId),
+    signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),
     async librarySubmission(revisionId) {
       const [row] = await rowsOf<{ sent_at: string; sent_by: string; verified_at: string | null; verified_by: string | null; state: string; outcome: string | null; responsible_id: string | null }>(
         executor,

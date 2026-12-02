@@ -18,6 +18,7 @@ import { ChangeMarks } from "@/components/domain/syllabus/ChangeMarks"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
+import { DatePicker } from "@/components/DatePicker"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -39,12 +40,25 @@ import { reviewComparisonQuery, reviewQuery } from "@/queries/reviews"
 
 const NO_CHANGES: ReadonlySet<string> = new Set()
 const DEFAULT_SHEET_WIDTH = sheetPixels(null).portrait
+const CORRECTION_FAILED = "No se pudo solicitar la corrección. Intente de nuevo"
 
 const cameFrom = (listPath: string): boolean => {
   let back = false
   goBack({ back: () => { back = true }, push: () => undefined }, listPath)
 
   return back
+}
+
+const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
+const restartDescription = (reset: ReviewDetail["reset"]): string => {
+  const erased = [
+    ...(reset.revisions ? [counted(reset.revisions, "revisión", "revisiones")] : []),
+    ...(reset.signatures ? [counted(reset.signatures, "firma", "firmas")] : []),
+    ...(reset.has_pdf ? ["el PDF"] : []),
+  ]
+  const list = erased.length > 1 ? `${erased.slice(0, -1).join(", ")} y ${erased.at(-1)}` : (erased[0] ?? "la aprobación")
+  return `Se borran ${list}. El sílabo vuelve a borrador con su contenido y el docente debe enviarlo otra vez. No se puede deshacer`
 }
 
 const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
@@ -68,7 +82,10 @@ export default function CoordinationReviewDetailPage() {
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [correctionDestination, setCorrectionDestination] = useState<"biblioteca" | "coordinacion">("biblioteca")
   const [signOpen, setSignOpen] = useState(false)
+  const [reviewDate, setReviewDate] = useState("")
+  const [approveOpen, setApproveOpen] = useState(false)
   const [restarting, setRestarting] = useState(false)
+  const [restartOpen, setRestartOpen] = useState(false)
   const correctionForm = useSchemaForm(changeRequestSchema, { defaultValues: { justification: "" } })
   const correcting = correctionForm.formState.isSubmitting
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
@@ -141,15 +158,24 @@ export default function CoordinationReviewDetailPage() {
     if (failure) toast.error(failure)
   }
 
+  const leaveWith = (message: string): void => {
+    router.replace(area.reviews)
+    toast.success(message)
+  }
+
   const restart = async (): Promise<void> => {
     if (!data || restarting) return
     const leaves = Boolean(data.reset.erases_history)
     setRestarting(true)
     try {
       const result = await resetSyllabus(data.syllabus.id)
-      toast.success(result.message)
-      if (leaves) router.replace(area.reviews)
-      else load()
+      setRestartOpen(false)
+      await afterDialogExit()
+      if (leaves) leaveWith(result.message)
+      else {
+        toast.success(result.message)
+        load()
+      }
     } catch (failure) {
       toast.error(failure instanceof ApiError ? (failure.errors.syllabus?.[0] ?? failure.message) : "No se pudo reiniciar el sílabo")
     } finally {
@@ -167,32 +193,41 @@ export default function CoordinationReviewDetailPage() {
     try {
       const result = await requestCorrection(data.revision.id, { justification: correctionJustification, correction_destination: correctionDestination })
       setCorrectionOpen(false)
-      toast.success(result.message)
       await afterDialogExit()
-      router.replace(area.reviews)
+      leaveWith(result.message)
     } catch (failure) {
       const fieldErrors = failure instanceof ApiError ? [...(failure.errors.justification ?? []), ...(failure.errors.revision ?? [])] : []
-      const shown = fieldErrors.length ? fieldErrors : [failure instanceof ApiError ? failure.message : "No se pudo solicitar la corrección"]
+      const shown = fieldErrors.length ? fieldErrors : [failure instanceof ApiError && failure.status < 500 ? failure.message : CORRECTION_FAILED]
       correctionForm.setError("justification", { type: "server", message: shown[0], types: Object.fromEntries(shown.map((text, index) => [`server${index}`, text])) })
     }
   }
 
+  /** La fecha de revisión del punto 12: se elige dentro de la ventana de aprobación y es obligatoria. */
+  const reviewDateField = (
+    <Field>
+      <FieldLabel htmlFor="fecha-revision" required>
+        Fecha de revisión
+      </FieldLabel>
+      <DatePicker id="fecha-revision" required value={reviewDate} onValueChange={setReviewDate} />
+    </Field>
+  )
+
   const approve = async (sign: StatementSigner): Promise<void> => {
     if (!data?.signing_statement) return
-    const result = await approveReview(data.revision.id, sign(data.signing_statement))
+    const result = await approveReview(data.revision.id, sign(data.signing_statement), reviewDate)
     setSignOpen(false)
-    toast.success(result.message)
     await afterDialogExit()
-    router.replace(area.reviews)
+    leaveWith(result.message)
   }
 
   const approveWithoutSigning = async (): Promise<void> => {
-    if (!data) return
+    if (!data || !reviewDate) return
     setApproving(true)
     try {
-      const result = await approveReview(data.revision.id, null)
-      toast.success(result.message)
-      router.replace(area.reviews)
+      const result = await approveReview(data.revision.id, null, reviewDate)
+      setApproveOpen(false)
+      await afterDialogExit()
+      leaveWith(result.message)
     } catch (failure) {
       toast.error(failure instanceof ApiError ? failure.message : "No se pudo aprobar el sílabo")
     } finally {
@@ -293,8 +328,8 @@ export default function CoordinationReviewDetailPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuGroup>
-                        <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => void restart()}>
-                          {restarting ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
+                        <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => setRestartOpen(true)}>
+                          <RotateCcw data-icon="inline-start" aria-hidden="true" />
                           Reiniciar sílabo
                         </DropdownMenuItem>
                       </DropdownMenuGroup>
@@ -318,8 +353,8 @@ export default function CoordinationReviewDetailPage() {
                 </Button>
               ) : null}
               {canApproveWithoutSigning ? (
-                <Button type="button" disabled={approving} onClick={() => void approveWithoutSigning()}>
-                  {approving ? <Spinner data-icon="inline-start" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
+                <Button type="button" onClick={() => setApproveOpen(true)}>
+                  <CheckCheck data-icon="inline-start" aria-hidden="true" />
                   Aprobar
                 </Button>
               ) : null}
@@ -399,7 +434,48 @@ export default function CoordinationReviewDetailPage() {
               </form>
             </DialogContent>
           </Dialog>
-          <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={approve} />
+          <Dialog open={restartOpen} onOpenChange={(open) => !restarting && setRestartOpen(open)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>¿Reiniciar sílabo?</DialogTitle>
+                <DialogDescription>{restartDescription(data.reset)}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline" disabled={restarting}>
+                    Cancelar
+                  </Button>
+                </DialogClose>
+                <Button type="button" variant="destructive" disabled={restarting} onClick={() => void restart()}>
+                  {restarting ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
+                  Reiniciar sílabo
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={approve} ready={Boolean(reviewDate)}>
+            {reviewDateField}
+          </SignatureDialog>
+          <Dialog open={approveOpen} onOpenChange={(open) => !approving && setApproveOpen(open)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Aprobar sílabo</DialogTitle>
+                <DialogDescription>Su firma ya está en este sílabo. Elija la fecha de revisión para aprobarlo</DialogDescription>
+              </DialogHeader>
+              {reviewDateField}
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline" disabled={approving}>
+                    Cancelar
+                  </Button>
+                </DialogClose>
+                <Button type="button" disabled={approving || !reviewDate} onClick={() => void approveWithoutSigning()}>
+                  {approving ? <Spinner data-icon="inline-start" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
+                  Aprobar
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </PageFrame>
       </>
     )

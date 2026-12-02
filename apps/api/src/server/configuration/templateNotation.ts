@@ -8,6 +8,7 @@ const NAME = /^[a-z][a-z0-9_]{0,40}$/
 
 const ALIGNMENTS: Record<string, string> = { left: "izquierda", center: "centro", right: "derecha", justify: "justificado" }
 const BORDERS: Record<string, string> = { thin: "fino", thick: "grueso", none: "ninguno" }
+const ORIENTATIONS: Record<string, string> = { horizontal: "horizontal", vertical: "vertical" }
 const LIST_STYLES: Record<string, string> = { bullet: "viñetas", number: "numerada" }
 const LIST_TYPES: Record<string, string> = { bulletList: "lista_viñetas", orderedList: "lista_numerada" }
 const ELEMENTS = ["parrafo", "tabla", "lista_viñetas", "lista_numerada", "tabla_definida", "repeticion", "grupo"]
@@ -15,7 +16,8 @@ const ELEMENTS = ["parrafo", "tabla", "lista_viñetas", "lista_numerada", "tabla
 const SLOTS: Record<string, string> = { campo: "value", propiedad: "prop", elemento: "item", contador: "counter", suma: "sum", conteo: "count", numeracion: "index" }
 const SOURCES = ["texto", ...Object.keys(SLOTS), "variable", "respuesta", "salto_de_linea"]
 const MARKS: Record<string, string> = { negrita: "bold", cursiva: "italic", subrayado: "underline" }
-const MARK_KEYS = [...Object.keys(MARKS), "color_texto", "fuente"]
+const MARK_KEYS = [...Object.keys(MARKS), "color_texto", "fuente", "tamaño_texto"]
+const TEXT_STYLE: Record<string, string> = { color_texto: "color", fuente: "fontFamily", "tamaño_texto": "fontSize" }
 const RESPONSE_KEYS: Record<string, string> = {
   id: "id",
   options: "opciones",
@@ -39,11 +41,11 @@ const SPANS: [string, string][] = [
   ["colspan", "columnas_combinadas"],
   ["rowspan", "filas_combinadas"],
 ]
-const STYLE_KEYS = ["es_encabezado", "fondo", ...["color_texto", "negrita", "cursiva", "subrayado", "fuente"], "alineacion", "borde", "color_texto_celda", "negrita_celda", "cursiva_celda"]
+const STYLE_KEYS = ["es_encabezado", "fondo", ...["color_texto", "negrita", "cursiva", "subrayado", "fuente", "tamaño_texto"], "alineacion", "borde", "orientacion_texto", "color_texto_celda", "negrita_celda", "cursiva_celda"]
 const COLOR_KEYS = ["fondo", "color_texto", "color_texto_celda"]
 const MARKABLE = ["text", "variable", "slot", "response"]
 const DESIGN_ELEMENTS = ["repeticion", "grupo"]
-const DESIGN_ONLY = [...DIRECTIVE_KEYS, "color_alterno", ...Object.keys(SLOTS), "opcion", "marca"]
+const DESIGN_ONLY = [...DIRECTIVE_KEYS, "color_alterno", ...Object.keys(SLOTS), "opcion", "marca", "tamaño_texto", "orientacion_texto"]
 const WITHOUT_MARKS = Symbol("formatos anulados")
 const CELL_KEYS = [...STYLE_KEYS, "estilo", ...SPANS.map(([, name]) => name), "anchos", ...DIRECTIVE_KEYS]
 
@@ -102,6 +104,11 @@ function wordOf(map: Record<string, string>, raw: unknown, where: string): strin
   return found
 }
 
+function sizeOf(raw: unknown, where: string): number {
+  if (typeof raw !== "number" || raw < 6 || raw > 72 || !Number.isInteger(raw * 2)) definitionError(`${where}: el tamaño de letra va de 6 a 72 puntos, en pasos de 0.5.`)
+  return raw
+}
+
 function flagOf(raw: unknown, where: string): boolean {
   if (typeof raw !== "boolean") definitionError(`${where}: debe ser true o false.`)
   return raw
@@ -143,6 +150,7 @@ function directivesOf(attrs: unknown, repeatKey: string): PhpRecord {
     written[repeatKey] = given(repeat, "value")
     if (given(repeat, "as") !== null) written.alias = given(repeat, "as")
     if (given(repeat, "at_least") !== null) written.repeticiones_minimas = given(repeat, "at_least")
+    if (given(repeat, "note") !== null) written.nota_en_plantilla = given(repeat, "note")
   }
   if (given(attrs, "when") !== null) written.visible_si = notationCondition(given(attrs, "when"))
   return written
@@ -183,10 +191,10 @@ function encodeMarks(marks: unknown, names: NotationNames): PhpRecord {
   for (const mark of list(marks ?? [])) {
     const type = phpString(given(mark, "type"))
     if (type === "textStyle") {
-      const color = given(given(mark, "attrs"), "color")
-      const font = given(given(mark, "attrs"), "fontFamily")
-      if (color !== null) written.color_texto = names.color(color)
-      if (font !== null) written.fuente = font
+      for (const [name, internal] of Object.entries(TEXT_STYLE)) {
+        const value = given(given(mark, "attrs"), internal)
+        if (value !== null && (name !== "tamaño_texto" || typeof value === "number")) written[name] = name === "color_texto" ? names.color(value) : value
+      }
     } else written[inverse(MARKS, type) ?? unwritable(`el formato «${type}»`)] = true
   }
   return written
@@ -198,12 +206,13 @@ function decodeMarks(raw: PhpRecord, where: string): PhpRecord[] {
   for (const [key, value] of Object.entries(raw)) {
     if (key in MARKS) {
       if (flagOf(value, `${where}.${key}`)) marks.push({ type: MARKS[key] })
-    } else if (key === "color_texto" || key === "fuente") {
+    } else if (key in TEXT_STYLE) {
       if (style === null) {
         style = {}
         marks.push({ type: "textStyle", attrs: style })
       }
       if (key === "color_texto") style.color = colorOf(value, `${where}.${key}`)
+      else if (key === "tamaño_texto") style.fontSize = sizeOf(value, `${where}.${key}`)
       else style.fontFamily = value
     }
   }
@@ -390,6 +399,7 @@ function cellOwnStyle(node: unknown): PhpRecord {
   if (given(attrs, "backgroundColor")) style.fondo = attrs.backgroundColor
   if (given(attrs, "textAlign")) style.alineacion = ALIGNMENTS[phpString(attrs.textAlign)] ?? unwritable("la alineación de una celda")
   if (given(attrs, "borderStyle")) style.borde = BORDERS[phpString(attrs.borderStyle)] ?? unwritable("el borde de una celda")
+  if (given(attrs, "textOrientation") === "vertical") style.orientacion_texto = "vertical"
   if (given(attrs, "textColor")) style.color_texto_celda = attrs.textColor
   if (given(attrs, "bold") !== null) style.negrita_celda = Boolean(attrs.bold)
   if (given(attrs, "italic") !== null) style.cursiva_celda = Boolean(attrs.italic)
@@ -419,8 +429,7 @@ function sharedFormat(node: unknown): PhpRecord {
   for (const mark of marks) {
     if (mark.type === "textStyle") {
       const attrs = record(mark.attrs)
-      if (attrs.color !== undefined) format.color_texto = attrs.color
-      if (attrs.fontFamily !== undefined) format.fuente = attrs.fontFamily
+      for (const [name, internal] of Object.entries(TEXT_STYLE)) if (attrs[internal] !== undefined && (name !== "tamaño_texto" || typeof attrs[internal] === "number")) format[name] = attrs[internal]
     } else format[inverse(MARKS, phpString(mark.type)) ?? unwritable(`el formato «${phpString(mark.type)}»`)] = true
   }
   const ordered = Object.fromEntries(MARK_KEYS.filter((key) => format[key] !== undefined).map((key) => [key, format[key]]))
@@ -480,6 +489,7 @@ function decodeCell(raw: unknown, where: string): PhpRecord {
   if (given(cell, "cursiva_celda") !== null) attrs.italic = flagOf(cell.cursiva_celda, `${where}.cursiva_celda`)
   if (given(cell, "alineacion") !== null) attrs.textAlign = wordOf(ALIGNMENTS, cell.alineacion, `${where}.alineacion`)
   if (given(cell, "borde") !== null) attrs.borderStyle = wordOf(BORDERS, cell.borde, `${where}.borde`)
+  if (given(cell, "orientacion_texto") !== null && wordOf(ORIENTATIONS, cell.orientacion_texto, `${where}.orientacion_texto`) === "vertical") attrs.textOrientation = "vertical"
   const header = given(cell, "es_encabezado") !== null && flagOf(cell.es_encabezado, `${where}.es_encabezado`)
   const marks = formatMarks(cell, where)
   const content = decodeHolder(cell, CELL_KEYS, where).map((block) => refusing(block, refusedMarks(cell)))
@@ -577,10 +587,16 @@ function decodeElement(raw: unknown, where: string): PhpRecord {
     return { type: "documentBlock", attrs: { kind: given(element, "tabla"), props: given(element, "propiedades") ?? [], value: given(element, "datos") ?? [] } }
   }
   const repeat = type === "repeticion"
-  onlyKeys(element, ["tipo", ...(repeat ? ["por", "alias", "repeticiones_minimas"] : []), "visible_si", "contenido"], where)
+  onlyKeys(element, ["tipo", ...(repeat ? ["por", "alias", "repeticiones_minimas", "nota_en_plantilla"] : []), "visible_si", "contenido"], where)
   if (repeat && given(element, "por") === null) definitionError(`${where}.por: escriba la lista que se repite.`)
   const node = { type: "group", content: decodeElements(given(element, "contenido") ?? [], `${where}.contenido`) }
-  return withAttrs(node, decodeDirectives(element, where, "por"))
+  const attrs = decodeDirectives(element, where, "por")
+  const note = given(element, "nota_en_plantilla")
+  if (note !== null) {
+    if (typeof note !== "string" || phpTrim(note) === "" || mbStrlen(note) > 300) definitionError(`${where}.nota_en_plantilla: escriba un texto de hasta 300 caracteres.`)
+    attrs.repeat = { ...record(attrs.repeat), note }
+  }
+  return withAttrs(node, attrs)
 }
 
 export function decodeElements(raw: unknown, where: string): PhpRecord[] {
@@ -703,9 +719,11 @@ function styleWords(style: PhpRecord, base: PhpRecord, color: (hex: unknown) => 
     if (key === "color_texto") return value === undefined ? "letra_normal" : `letra_${phpString(color(value))}`
     if (key === "color_texto_celda") return value === undefined ? "sin_letra_de_celda" : `letra_de_celda_${phpString(color(value))}`
     if (key === "fuente") return value === undefined ? "fuente_normal" : `fuente_${phpString(value).toLowerCase().replace(/ /g, "_")}`
+    if (key === "tamaño_texto") return value === undefined ? "tamaño_normal" : `tamaño_${phpString(value).replace(".", "_")}`
     if (key === "negrita_celda" || key === "cursiva_celda") return value === undefined ? `sin_${key}` : value === true ? key : `${key}_desactivada`
     if (key === "negrita" || key === "cursiva" || key === "subrayado") return value === true ? key : `sin_${key}`
     if (key === "alineacion") return value === undefined ? "sin_alinear" : ALIGNMENT_WORDS[phpString(value)]
+    if (key === "orientacion_texto") return value === undefined ? "texto_horizontal" : `texto_${phpString(value)}`
     return value === undefined ? "borde_normal" : BORDER_WORDS[phpString(value)]
   })
 }
@@ -763,8 +781,10 @@ function styleProblem(style: unknown, colors: PhpRecord): string | null {
       if (typeof value !== "string" || !(HEX.test(value) || Object.prototype.hasOwnProperty.call(colors, value))) return `el color «${phpString(value)}» no está en «colores».`
     } else if (key === "fuente") {
       if (typeof value !== "string") return "«fuente» debe ser el nombre de una letra."
-    } else if (key === "alineacion" || key === "borde") {
-      const words = Object.values(key === "alineacion" ? ALIGNMENTS : BORDERS)
+    } else if (key === "tamaño_texto") {
+      if (typeof value !== "number" || value < 6 || value > 72 || !Number.isInteger(value * 2)) return "«tamaño_texto» va de 6 a 72 puntos, en pasos de 0.5."
+    } else if (key === "alineacion" || key === "borde" || key === "orientacion_texto") {
+      const words = Object.values(key === "alineacion" ? ALIGNMENTS : key === "borde" ? BORDERS : ORIENTATIONS)
       if (!words.includes(value as string)) return `«${key}» debe ser ${oneOf(words)}.`
     } else if (typeof value !== "boolean") return `«${key}» debe ser true o false.`
   }

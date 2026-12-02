@@ -9,7 +9,7 @@ import type { ReviewRevision } from "../syllabus/reviewDetails"
 import type { DetailSyllabus } from "../syllabus/syllabusDetail"
 import { commentLibraryReview, verifyLibraryReview, type LibraryDecisionDeps } from "./reviewDecisions"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -174,7 +174,7 @@ beforeEach(() => {
 
 describe("POST library/reviews/{r}/verify", () => {
   it("signs, records the verification and tells coordination", async () => {
-    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Sílabo firmado y enviado a coordinación." } })
+    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Sílabo firmado y enviado a Coordinación." } })
     expect(log).toEqual([
       "begin",
       "lock:process+convocation",
@@ -221,14 +221,14 @@ describe("POST library/reviews/{r}/verify", () => {
 
   it("answers Laravel's model 404 for unknown revisions", async () => {
     revision = null
-    expect(await verify({})).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", REVISION) })
+    expect(await verify({})).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })
 
 describe("POST library/reviews/{r}/comments", () => {
   it("returns the syllabus to the teacher with the chosen reasons", async () => {
     const response = await comment({ reasons: ["codigo_incorrecto", "otro"], other: "  Falta la 3.ª edición de Pressman. " })
-    expect(response).toMatchObject({ status: 201, json: { message: "Comentario enviado al docente." } })
+    expect(response).toMatchObject({ status: 201, json: { message: "Sílabo devuelto al docente." } })
     expect(log).toEqual([
       "begin",
       "lock:process+convocation",

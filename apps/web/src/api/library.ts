@@ -36,6 +36,8 @@ export type LibraryComment = {
 
 export type LibraryReviewDetail = LibraryReviewItem & {
   assigned_to_other?: boolean;
+  /** Hay un envío más reciente del docente: esta revisión queda solo para consulta. */
+  newer_submission?: boolean;
   can_comment: boolean;
   can_verify: boolean;
   /** Por qué no se puede decidir ahora (cerrada o en pausa), o null. */

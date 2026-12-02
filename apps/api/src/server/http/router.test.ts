@@ -118,13 +118,13 @@ describe("unmatchedRoute", () => {
 })
 
 describe("modelNotFound", () => {
-  it("writes the model class and the raw id like Laravel's production 404", async () => {
+  it("answers 404 with a generic Spanish message, without the model class or the id", async () => {
     expect(await snapshot(modelNotFound("App\\Models\\User", "abc"))).toEqual({
       status: 404,
       contentType: "application/json",
       cacheControl: "no-cache, private",
       allow: null,
-      body: '{"message":"No query results for model [App\\\\Models\\\\User] abc"}',
+      body: '{"message":"No se encontró el registro."}',
     })
   })
 })

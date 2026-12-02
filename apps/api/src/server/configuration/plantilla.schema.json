@@ -179,21 +179,29 @@
             ],
             "additionalProperties": false,
             "properties": {
-                "etiqueta": { "type": "string", "maxLength": 120 },
+                "etiqueta": { "type": "string", "maxLength": 120, "description": "Nombre del dato en «Dato automático» y en el formulario." },
                 "fuente": { "$ref": "#/$defs/variableSource" },
-                "ejemplo": { "type": "string" },
-                "formato": { "enum": ["numero", "number"] },
-                "igual_a": { "type": "string", "description": "Muestra X cuando el dato es igual a este texto." },
-                "label": { "type": "string", "maxLength": 120 },
-                "source": { "$ref": "#/$defs/variableSource" },
-                "sample": { "type": "string" },
-                "format": { "enum": ["numero", "number"] },
-                "equals": { "type": "string", "description": "Muestra X cuando el dato es igual a este texto." }
+                "ejemplo": { "type": "string", "maxLength": 500, "description": "Texto que se ve en la plantilla en lugar del dato." },
+                "formato": { "$ref": "#/$defs/variableFormat" },
+                "igual_a": { "type": "string", "maxLength": 500, "description": "Muestra X cuando el dato es igual a este texto." },
+                "label": { "type": "string", "maxLength": 120, "description": "Nombre anterior de «etiqueta»." },
+                "source": { "$ref": "#/$defs/variableSource", "description": "Nombre anterior de «fuente»." },
+                "sample": { "type": "string", "maxLength": 500, "description": "Nombre anterior de «ejemplo»." },
+                "format": { "$ref": "#/$defs/variableFormat", "description": "Nombre anterior de «formato»." },
+                "equals": { "type": "string", "maxLength": 500, "description": "Nombre anterior de «igual_a»." }
             }
         },
         "variableSource": {
             "type": "string",
-            "description": "Dato del sistema: identificacion.*, aprobacion.* o firma.* (por ejemplo identificacion.facultad, identificacion.horas_acd, aprobacion.coordinador, firma.docente). También se aceptan los nombres anteriores identification.*, approval.* y signature.*."
+            "description": "Dato del sistema: identificacion.*, aprobacion.* o firma.* (por ejemplo identificacion.facultad, identificacion.horas_acd, aprobacion.coordinador, firma.docente). También se aceptan los nombres anteriores identification.*, approval.* y signature.*.",
+            "anyOf": [
+                { "enum": ["identificacion.facultad", "identificacion.carrera", "identificacion.malla", "identificacion.asignatura", "identificacion.codigo", "identificacion.modalidad", "identificacion.campus_docente", "identificacion.periodo", "identificacion.ciclo", "identificacion.paralelo", "identificacion.jornada", "identificacion.prerrequisitos", "identificacion.correquisitos_docente", "identificacion.unidad_organizacion", "identificacion.horas_acd", "identificacion.horas_ape", "identificacion.horas_aa", "identificacion.horas_totales", "identificacion.creditos", "identificacion.semanas_clase", "identificacion.docente", "identificacion.correo", "identificacion.formacion", "aprobacion.enviado_el", "aprobacion.coordinador", "aprobacion.aprobado_el", "aprobacion.bibliotecario", "aprobacion.verificado_el", "firma.docente", "firma.coordinacion", "firma.biblioteca"] },
+                { "enum": ["identification.faculty", "identification.career", "identification.curriculum", "identification.subject", "identification.code", "identification.modality", "identification.teacher_campus", "identification.period", "identification.cycle", "identification.parallel", "identification.shift", "identification.prerequisites", "identification.teacher_corequisites", "identification.organization_unit", "identification.hours_ac", "identification.hours_pae", "identification.hours_aa", "identification.total_hours", "identification.credits", "identification.teaching_weeks", "identification.teacher", "identification.email", "identification.formation", "approval.submitted_on", "approval.coordinator", "approval.approved_on", "approval.librarian", "approval.verified_on", "signature.docente", "signature.coordinacion", "signature.biblioteca"], "description": "Nombres anteriores." }
+            ]
+        },
+        "variableFormat": {
+            "description": "numero: muestra el dato como número.",
+            "anyOf": [{ "enum": ["numero"] }, { "enum": ["number"], "description": "Nombre anterior de «numero»." }]
         },
         "condition": {
             "type": "object",
@@ -224,7 +232,8 @@
                 "keep_if": { "$ref": "#/$defs/condition" },
                 "maxLength": { "type": "integer", "minimum": 1, "maximum": 20000 },
                 "minLength": { "enum": [0, 1], "description": "1: obligatorio." },
-                "multiline": { "type": "boolean", "description": "Extensión propia: la pantalla muestra un cuadro de varias líneas." }
+                "multiline": { "type": "boolean", "description": "Extensión propia: la pantalla muestra un cuadro de varias líneas." },
+                "help": { "type": "string", "maxLength": 200, "description": "Texto de ayuda: el formulario lo muestra de ejemplo en el campo vacío y el documento no lo imprime." }
             }
         },
         "choice": {
@@ -236,6 +245,7 @@
                 "title": { "$ref": "#/$defs/title" },
                 "errorMessage": { "$ref": "#/$defs/errorMessage" },
                 "keep_if": { "$ref": "#/$defs/condition" },
+                "display": { "enum": ["marca", "círculo"], "description": "Solo en el formulario, cuando el diseño reparte el dato en celdas de opción («campo» con «opcion»): «marca» (por defecto) pone la marca de la plantilla; «círculo» muestra un círculo por opción, uno elegido por fila. El documento imprime siempre la marca." },
                 "oneOf": {
                     "type": "array",
                     "minItems": 1,
@@ -259,7 +269,9 @@
                 "errorMessage": { "$ref": "#/$defs/errorMessage" },
                 "keep_if": { "$ref": "#/$defs/condition" },
                 "maximum": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1000000000 },
-                "multipleOf": { "enum": [1, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001] }
+                "multipleOf": { "enum": [1, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001] },
+                "numbered": { "type": "boolean", "description": "true: una fila nueva viene con el número siguiente al de la fila anterior." },
+                "help": { "type": "string", "maxLength": 200, "description": "Texto de ayuda: el formulario lo muestra de ejemplo en el campo vacío y el documento no lo imprime." }
             }
         },
         "object": {
@@ -382,11 +394,15 @@
                 "solo_si": { "$ref": "#/$defs/condition" },
                 "max": { "type": "number", "description": "Texto: máximo de caracteres (1000 por defecto). Número: valor máximo (999.99 por defecto)." },
                 "min": { "enum": [0, 1], "description": "Solo texto. 1: obligatorio." },
-                "decimales": { "type": "integer", "minimum": 0, "maximum": 6, "description": "Solo número u horas. 2 por defecto." }
+                "decimales": { "type": "integer", "minimum": 0, "maximum": 6, "description": "Solo número u horas. 2 por defecto." },
+                "numerar": { "type": "boolean", "description": "Solo número u horas. true: una fila nueva viene con el número siguiente al de la fila anterior; el docente lo puede cambiar o borrar." },
+                "ayuda": { "type": "string", "maxLength": 200, "description": "Solo texto, número u horas. El formulario del docente lo muestra de ejemplo en el campo vacío; el documento no lo imprime." },
+                "mostrar_como": { "$ref": "#/$defs/mostrarOpcion", "description": "Solo sí/no. Solo en el formulario, cuando el diseño reparte el dato en celdas de opción («campo» con «opcion»): «marca» (por defecto) pone la marca de la plantilla; «círculo» muestra un círculo por opción, uno elegido por fila. El documento imprime siempre la marca." }
             }
         },
         "shortChoice": {
             "type": "object",
+            "description": "Un dato que se elige de una lista de opciones.",
             "required": ["opciones"],
             "additionalProperties": false,
             "properties": {
@@ -399,11 +415,13 @@
                     "description": "Clave de la opción y su texto: {\"presencial\": \"Presencial\"}.",
                     "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,40}$" },
                     "additionalProperties": { "type": "string", "maxLength": 120 }
-                }
+                },
+                "mostrar_como": { "$ref": "#/$defs/mostrarOpcion" }
             }
         },
         "shortList": {
             "type": "object",
+            "description": "Filas que el docente agrega o quita; cada fila tiene las «columnas».",
             "required": ["columnas"],
             "additionalProperties": false,
             "properties": {
@@ -412,11 +430,12 @@
                 "al_empezar": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Filas al empezar. Por defecto, el mínimo." },
                 "error": { "$ref": "#/$defs/errorMessage" },
                 "solo_si": { "$ref": "#/$defs/condition" },
-                "columnas": { "$ref": "#/$defs/shortFields" }
+                "columnas": { "$ref": "#/$defs/shortFields", "description": "Datos de cada fila." }
             }
         },
         "shortGroup": {
             "type": "object",
+            "description": "Varios datos juntos bajo un nombre.",
             "required": ["campos"],
             "additionalProperties": false,
             "properties": {
@@ -439,6 +458,7 @@
         },
         "shortFields": {
             "type": "object",
+            "description": "Clave de cada dato y su tipo o su forma.",
             "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,40}$" },
             "additionalProperties": { "$ref": "#/$defs/shortField" }
         },
@@ -448,14 +468,14 @@
             "additionalProperties": false,
             "description": "Forma corta de un bloque. Lo que no se puede escribir corto va en la forma completa: un dato con «type» o una regla como objeto.",
             "properties": {
-                "titulo": { "type": "string", "maxLength": 120 },
+                "titulo": { "type": "string", "maxLength": 120, "description": "Nombre de la tabla en el editor y en los errores." },
                 "propiedades": {
                     "type": "object",
                     "description": "Textos que fija la plantilla en cada aparición del bloque.",
                     "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,40}$" },
                     "additionalProperties": { "anyOf": [{ "enum": ["texto", "texto largo"] }, { "$ref": "#/$defs/datoTexto" }, { "$ref": "#/$defs/shortLeaf" }, { "$ref": "#/$defs/text" }] }
                 },
-                "campos": { "$ref": "#/$defs/shortFields" },
+                "campos": { "$ref": "#/$defs/shortFields", "description": "Datos que llena el docente en la tabla." },
                 "reglas": {
                     "type": "array",
                     "description": "Nombre de una regla conocida o la regla completa.",
@@ -483,24 +503,25 @@
                         }
                     }
                 },
-                "diseño": { "$ref": "#/$defs/contenido" }
+                "diseño": { "$ref": "#/$defs/contenido", "description": "Cómo se ve la tabla en el sílabo: filas, celdas y lo que muestra cada una." }
             }
         },
         "colorRef": {"type": "string", "description": "Un nombre de «colores» o un color #RRGGBB.", "pattern": "^(#[0-9A-Fa-f]{6}|[^#].*)$"},
         "contenido": {"description": "Lo que se ve: una lista de elementos del diseño. También se aceptan los formatos anteriores.", "anyOf": [{"$ref": "#/$defs/elementos"}, {"$ref": "#/$defs/html"}]},
         "condicion": {"type": "object", "description": "Un dato (campo, propiedad, elemento o variable) y una prueba (es_igual_a, esta_vacio o es_cero). Para negar, use false en la prueba.", "minProperties": 2, "maxProperties": 2, "additionalProperties": false, "properties": {"campo": {"type": "string"}, "propiedad": {"type": "string"}, "elemento": {"type": "string"}, "variable": {"type": "string"}, "es_igual_a": {"type": ["string", "number", "null"]}, "esta_vacio": {"type": "boolean"}, "es_cero": {"type": "boolean"}}},
         "dato": {"description": "Catálogo de tipos de dato.", "anyOf": [{"$ref": "#/$defs/datoTexto"}, {"$ref": "#/$defs/datoNumero"}, {"$ref": "#/$defs/datoSiNo"}, {"$ref": "#/$defs/datoOpciones"}, {"$ref": "#/$defs/datoGrupo"}, {"$ref": "#/$defs/datoLista"}]},
-        "datoTexto": {"type": "object", "description": "texto: una línea. texto largo: varias líneas. Hasta 1000 caracteres si no se indica otro máximo.", "additionalProperties": false, "properties": {"tipo": {"enum": ["texto", "texto largo"]}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "max_caracteres": {"type": "integer", "minimum": 1, "maximum": 20000}, "min_caracteres": {"enum": [0, 1], "description": "1: obligatorio."}}, "required": ["tipo"]},
-        "datoNumero": {"type": "object", "description": "número: una cantidad. horas: horas con decimales. Por defecto, hasta 999.99 con 2 decimales.", "additionalProperties": false, "properties": {"tipo": {"enum": ["número", "horas"]}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "maximo": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1000000000}, "decimales": {"type": "integer", "minimum": 0, "maximum": 6}}, "required": ["tipo"]},
-        "datoSiNo": {"type": "object", "description": "Elegir Sí o No.", "additionalProperties": false, "properties": {"tipo": {"const": "sí/no"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}}, "required": ["tipo"]},
-        "datoOpciones": {"type": "object", "description": "Elegir de una lista cerrada.", "additionalProperties": false, "properties": {"tipo": {"const": "opciones"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "opciones": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,40}$"}, "additionalProperties": {"type": "string", "maxLength": 120}}}, "required": ["tipo", "opciones"]},
+        "datoTexto": {"type": "object", "description": "texto: una línea. texto largo: varias líneas. Hasta 1000 caracteres si no se indica otro máximo.", "additionalProperties": false, "properties": {"tipo": {"enum": ["texto", "texto largo"]}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "max_caracteres": {"type": "integer", "minimum": 1, "maximum": 20000, "description": "Máximo de caracteres."}, "min_caracteres": {"enum": [0, 1], "description": "1: obligatorio."}, "ayuda": {"type": "string", "maxLength": 200, "description": "Texto de ayuda: el formulario del docente lo muestra de ejemplo en el campo vacío; el documento no lo imprime."}}, "required": ["tipo"]},
+        "datoNumero": {"type": "object", "description": "número: una cantidad. horas: horas con decimales. Por defecto, hasta 999.99 con 2 decimales.", "additionalProperties": false, "properties": {"tipo": {"enum": ["número", "horas"]}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "maximo": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1000000000}, "decimales": {"type": "integer", "minimum": 0, "maximum": 6}, "numerar": {"type": "boolean", "description": "true: una fila nueva viene con el número siguiente al de la fila anterior; el docente lo puede cambiar o borrar."}, "ayuda": {"type": "string", "maxLength": 200, "description": "Texto de ayuda: el formulario del docente lo muestra de ejemplo en el campo vacío; el documento no lo imprime."}}, "required": ["tipo"]},
+        "datoSiNo": {"type": "object", "description": "Elegir Sí o No.", "additionalProperties": false, "properties": {"tipo": {"const": "sí/no"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "mostrar_como": {"$ref": "#/$defs/mostrarOpcion"}}, "required": ["tipo"]},
+        "mostrarOpcion": {"enum": ["marca", "círculo"], "description": "Solo en el formulario, cuando el diseño reparte el dato en celdas de opción («campo» con «opcion»): «marca» (por defecto) pone la marca de la plantilla; «círculo» muestra un círculo por opción, uno elegido por fila. El documento imprime siempre la marca."},
+        "datoOpciones": {"type": "object", "description": "Elegir de una lista cerrada.", "additionalProperties": false, "properties": {"tipo": {"const": "opciones"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "opciones": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,40}$"}, "additionalProperties": {"type": "string", "maxLength": 120}}, "mostrar_como": {"$ref": "#/$defs/mostrarOpcion"}}, "required": ["tipo", "opciones"]},
         "datoGrupo": {"type": "object", "description": "Varios campos juntos.", "additionalProperties": false, "properties": {"tipo": {"const": "grupo"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "campos": {"$ref": "#/$defs/shortFields"}}, "required": ["tipo", "campos"]},
-        "datoLista": {"type": "object", "description": "Elementos que se repiten. Lleva «campos» (cada elemento tiene varios datos) o «elemento» (cada elemento es un solo dato).", "additionalProperties": false, "properties": {"tipo": {"const": "lista"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "minimo": {"type": "integer", "minimum": 0, "maximum": 100}, "maximo": {"type": "integer", "minimum": 1, "maximum": 100}, "inicial": {"type": "integer", "minimum": 0, "maximum": 100}, "campos": {"$ref": "#/$defs/shortFields"}, "elemento": {"$ref": "#/$defs/shortField"}}, "required": ["tipo"], "oneOf": [{"required": ["campos"]}, {"required": ["elemento"]}]},
-        "regla": {"type": "object", "required": ["codigo", "al", "mensaje", "comprobaciones"], "additionalProperties": false, "properties": {"codigo": {"type": "string"}, "al": {"enum": ["guardar", "enviar"], "description": "guardar: rechaza el guardado. enviar: impide enviar el sílabo."}, "mensaje": {"type": "string"}, "ayuda": {"type": "string"}, "comprobaciones": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "properties": {"etiqueta": {"type": "string", "maxLength": 60}, "contar": {"type": "string"}, "llenos": {"type": "string"}, "suma": {"type": "string"}, "igual": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}, "maximo": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}, "minimo": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}}}}}},
+        "datoLista": {"type": "object", "description": "Elementos que se repiten. Lleva «campos» (cada elemento tiene varios datos) o «elemento» (cada elemento es un solo dato).", "additionalProperties": false, "properties": {"tipo": {"const": "lista"}, "titulo": {"$ref": "#/$defs/title"}, "mensaje_error": {"$ref": "#/$defs/errorMessage"}, "visible_si": {"$ref": "#/$defs/condicion"}, "minimo": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Filas mínimas."}, "maximo": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Filas máximas."}, "inicial": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Filas al empezar."}, "campos": {"$ref": "#/$defs/shortFields", "description": "Datos de cada fila."}, "elemento": {"$ref": "#/$defs/shortField", "description": "El único dato de cada fila."}}, "required": ["tipo"], "oneOf": [{"required": ["campos"]}, {"required": ["elemento"]}]},
+        "regla": {"type": "object", "required": ["codigo", "al", "mensaje", "comprobaciones"], "additionalProperties": false, "properties": {"codigo": {"type": "string", "description": "Nombre de la regla."}, "al": {"enum": ["guardar", "enviar"], "description": "guardar: rechaza el guardado. enviar: impide enviar el sílabo."}, "mensaje": {"type": "string", "description": "Lo que se le dice al docente cuando no se cumple."}, "ayuda": {"type": "string", "description": "Cómo arreglarlo."}, "comprobaciones": {"type": "array", "minItems": 1, "description": "Lo que se revisa; deben cumplirse todas.", "items": {"type": "object", "additionalProperties": false, "properties": {"etiqueta": {"type": "string", "maxLength": 60}, "contar": {"type": "string"}, "llenos": {"type": "string"}, "suma": {"type": "string"}, "igual": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}, "maximo": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}, "minimo": {"anyOf": [{"type": "number"}, {"type": "object", "required": ["variable"], "additionalProperties": false, "properties": {"variable": {"type": "string"}}}, {"type": "object", "required": ["contar"], "additionalProperties": false, "properties": {"contar": {"type": "string"}}}]}}}}}},
         "directivas": {"type": "object", "properties": {"repetir_por": {"type": "string", "description": "Lista por cuyos elementos se repite."}, "alias": {"type": "string"}, "repeticiones_minimas": {"type": "integer", "minimum": 0, "maximum": 100}, "visible_si": {"$ref": "#/$defs/condicion"}}},
-        "formatoDeTexto": {"type": "object", "properties": {"negrita": {"type": "boolean"}, "cursiva": {"type": "boolean"}, "subrayado": {"type": "boolean"}, "color_texto": {"$ref": "#/$defs/colorRef"}, "fuente": {"enum": ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]}}},
-        "formatoDeCelda": {"type": "object", "properties": {"es_encabezado": {"type": "boolean"}, "fondo": {"$ref": "#/$defs/colorRef"}, "alineacion": {"enum": ["izquierda", "centro", "derecha", "justificado"]}, "borde": {"enum": ["fino", "grueso", "ninguno"]}, "color_texto_celda": {"$ref": "#/$defs/colorRef"}, "negrita_celda": {"type": "boolean"}, "cursiva_celda": {"type": "boolean"}}},
-        "estilo": {"type": "object", "description": "Formato de celda (es_encabezado, fondo, alineacion, borde y los «_celda», que son de la celda entera) y formato de su texto (negrita, cursiva, subrayado, color_texto, fuente).", "allOf": [{"$ref": "#/$defs/formatoDeCelda"}, {"$ref": "#/$defs/formatoDeTexto"}], "unevaluatedProperties": false},
+        "formatoDeTexto": {"type": "object", "properties": {"negrita": {"type": "boolean"}, "cursiva": {"type": "boolean"}, "subrayado": {"type": "boolean"}, "color_texto": {"$ref": "#/$defs/colorRef"}, "fuente": {"enum": ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]}, "tamaño_texto": {"type": "number", "minimum": 6, "maximum": 72, "multipleOf": 0.5, "description": "Tamaño de la letra en puntos, solo en el diseño de una tabla definida."}}},
+        "formatoDeCelda": {"type": "object", "properties": {"es_encabezado": {"type": "boolean"}, "fondo": {"$ref": "#/$defs/colorRef"}, "alineacion": {"enum": ["izquierda", "centro", "derecha", "justificado"]}, "borde": {"enum": ["fino", "grueso", "ninguno"]}, "orientacion_texto": {"enum": ["horizontal", "vertical"], "description": "vertical: el texto de la celda se lee de abajo hacia arriba en el documento; solo en el diseño de una tabla definida. Por omisión, horizontal."}, "color_texto_celda": {"$ref": "#/$defs/colorRef"}, "negrita_celda": {"type": "boolean"}, "cursiva_celda": {"type": "boolean"}}},
+        "estilo": {"type": "object", "description": "Formato de celda (es_encabezado, fondo, alineacion, borde, orientacion_texto y los «_celda», que son de la celda entera) y formato de su texto (negrita, cursiva, subrayado, color_texto, fuente, tamaño_texto).", "allOf": [{"$ref": "#/$defs/formatoDeCelda"}, {"$ref": "#/$defs/formatoDeTexto"}], "unevaluatedProperties": false},
         "contenidoDeCelda": {"type": "object", "description": "Catálogo de contenido de una celda, un párrafo o un elemento de lista. Se usa una de estas claves; para juntar varias, «contenido».", "properties": {"texto": {"type": ["string", "null"], "description": "Texto fijo."}, "campo": {"type": "string", "description": "Dato que se llena."}, "opcion": {"type": "string", "description": "Con «campo»: pone una marca si el dato tiene esta opción."}, "marca": {"type": "string"}, "propiedad": {"type": "string", "description": "Texto que fija la plantilla en cada aparición de la tabla."}, "elemento": {"type": "string", "description": "Dato del elemento que se repite, con el nombre de «alias»."}, "numeracion": {"const": true, "description": "Número del elemento repetido."}, "contador": {"type": "string", "description": "Número correlativo."}, "suma": {"type": "string", "description": "Total de un dato en una lista, por ejemplo «semanas.*.acd_h»."}, "conteo": {"type": "string", "description": "Cantidad de elementos de una lista."}, "variable": {"type": "string", "description": "Dato que pone el sistema."}, "lista": {"enum": ["viñetas", "numerada"], "description": "Con «variable»: muestra sus líneas como lista."}, "salto_de_linea": {"const": true}, "respuesta": {"enum": ["texto", "una", "varias"], "description": "Respuesta que se llena dentro del texto: texto libre, elegir una o elegir varias."}, "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$"}, "opciones": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 120}, "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,40}$"}}, "valor": {"type": ["string", "array", "null"]}, "obligatoria": {"type": "boolean"}, "ayuda": {"type": "string", "maxLength": 200}, "max_caracteres": {"type": "integer", "minimum": 1, "maximum": 3000}, "min_elecciones": {"type": "integer", "minimum": 1, "maximum": 50}, "max_elecciones": {"type": "integer", "minimum": 1, "maximum": 50}, "mostrar_como": {"enum": ["lista", "desplegable"]}, "mostrar_si": {"$ref": "#/$defs/showIf"}, "opciones_propias": {"type": "boolean"}}},
         "pieza": {"type": "object", "allOf": [{"$ref": "#/$defs/contenidoDeCelda"}, {"$ref": "#/$defs/formatoDeTexto"}, {"$ref": "#/$defs/directivas"}], "unevaluatedProperties": false},
         "celda": {"type": "object", "allOf": [{"$ref": "#/$defs/contenidoDeCelda"}, {"$ref": "#/$defs/formatoDeTexto"}, {"$ref": "#/$defs/directivas"}, {"$ref": "#/$defs/formatoDeCelda"}], "unevaluatedProperties": false, "properties": {"contenido": {"anyOf": [{"$ref": "#/$defs/elementos"}, {"type": "array", "items": {"$ref": "#/$defs/pieza"}}]}, "estilo": {"type": "string", "description": "Nombre de «estilos»."}, "columnas_combinadas": {"type": "integer", "minimum": 1, "maximum": 24}, "filas_combinadas": {"type": "integer", "minimum": 1, "maximum": 100}, "anchos": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 1200}}}},
@@ -512,7 +533,7 @@
         "tabla": {"type": "object", "description": "Filas y celdas.", "required": ["tipo", "filas"], "allOf": [{"$ref": "#/$defs/directivas"}], "unevaluatedProperties": false, "properties": {"tipo": {"const": "tabla"}, "filas": {"type": "array", "items": {"$ref": "#/$defs/fila"}}}},
         "listaDeTexto": {"type": "object", "description": "Lista con viñetas o numerada.", "required": ["tipo", "elementos"], "allOf": [{"$ref": "#/$defs/directivas"}], "unevaluatedProperties": false, "properties": {"tipo": {"enum": ["lista_viñetas", "lista_numerada"]}, "elementos": {"type": "array", "items": {"$ref": "#/$defs/elementoDeLista"}}}},
         "tablaDefinida": {"type": "object", "description": "Inserta una de las tablas de «tablas», con lo que ya tenga lleno.", "required": ["tipo", "tabla"], "additionalProperties": false, "properties": {"tipo": {"const": "tabla_definida"}, "tabla": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$"}, "propiedades": {"type": "object"}, "datos": {"type": "object"}}},
-        "repeticion": {"type": "object", "description": "Repite su contenido una vez por cada elemento de una lista.", "required": ["tipo", "por", "contenido"], "additionalProperties": false, "properties": {"tipo": {"const": "repeticion"}, "por": {"type": "string"}, "alias": {"type": "string"}, "repeticiones_minimas": {"type": "integer", "minimum": 0, "maximum": 100}, "visible_si": {"$ref": "#/$defs/condicion"}, "contenido": {"$ref": "#/$defs/elementos"}}},
+        "repeticion": {"type": "object", "description": "Repite su contenido una vez por cada elemento de una lista.", "required": ["tipo", "por", "contenido"], "additionalProperties": false, "properties": {"tipo": {"const": "repeticion"}, "por": {"type": "string"}, "alias": {"type": "string"}, "repeticiones_minimas": {"type": "integer", "minimum": 0, "maximum": 100}, "nota_en_plantilla": {"type": "string", "minLength": 1, "maxLength": 300, "description": "La vista de la plantilla muestra una sola repetición con esta nota debajo; el sílabo las muestra todas, sin la nota."}, "visible_si": {"$ref": "#/$defs/condicion"}, "contenido": {"$ref": "#/$defs/elementos"}}},
         "grupo": {"type": "object", "description": "Junta varios elementos, por ejemplo para mostrarlos con una condición.", "required": ["tipo", "contenido"], "additionalProperties": false, "properties": {"tipo": {"const": "grupo"}, "visible_si": {"$ref": "#/$defs/condicion"}, "contenido": {"$ref": "#/$defs/elementos"}}},
         "preset": {
             "type": "object",
@@ -553,6 +574,7 @@
         },
         "field": {
             "type": "object",
+            "description": "Un campo del sílabo: su nombre, quién lo llena y lo que muestra.",
             "allOf": [
                 { "anyOf": [{ "required": ["clave"] }, { "required": ["key"] }] },
                 { "required": ["quien_llena"] },
@@ -560,35 +582,37 @@
             ],
             "additionalProperties": false,
             "properties": {
-                "clave": { "$ref": "#/$defs/key" },
-                "etiqueta": { "type": ["string", "null"], "maxLength": 180 },
-                "quien_llena": { "enum": ["carrera", "institucional"] },
+                "clave": { "$ref": "#/$defs/key", "description": "Nombre interno del campo: minúsculas, números y _. No se repite en la plantilla." },
+                "etiqueta": { "type": ["string", "null"], "maxLength": 180, "description": "Nombre del campo que se ve en el sílabo. Vacío: no se muestra." },
+                "quien_llena": { "enum": ["carrera", "institucional"], "description": "carrera: lo llena Coordinación o el docente. institucional: texto fijo que nadie cambia." },
                 "contenido": { "$ref": "#/$defs/contenido" },
                 "mostrar_si": { "$ref": "#/$defs/showIf" },
                 "max_caracteres": { "$ref": "#/$defs/maxCharacters" },
-                "key": { "$ref": "#/$defs/key" },
-                "label": { "type": ["string", "null"], "maxLength": 180 },
-                "content": { "$ref": "#/$defs/html" },
-                "show_if": { "$ref": "#/$defs/showIf" },
-                "max_length": { "$ref": "#/$defs/maxCharacters" }
+                "etiqueta_en_documento": { "type": "boolean", "description": "false: el documento no imprime el nombre del campo; el formulario lo sigue mostrando. Por omisión, true." },
+                "key": { "$ref": "#/$defs/key", "description": "Nombre anterior de «clave»." },
+                "label": { "type": ["string", "null"], "maxLength": 180, "description": "Nombre anterior de «etiqueta»." },
+                "content": { "$ref": "#/$defs/html", "description": "Nombre anterior de «contenido»." },
+                "show_if": { "$ref": "#/$defs/showIf", "description": "Nombre anterior de «mostrar_si»." },
+                "max_length": { "$ref": "#/$defs/maxCharacters", "description": "Nombre anterior de «max_caracteres»." }
             }
         },
         "section": {
             "type": "object",
+            "description": "Una sección del sílabo con sus campos, en el orden en que salen.",
             "allOf": [
                 { "anyOf": [{ "required": ["clave"] }, { "required": ["key"] }] },
                 { "anyOf": [{ "required": ["titulo"] }, { "required": ["title"] }] }
             ],
             "additionalProperties": false,
             "properties": {
-                "clave": { "$ref": "#/$defs/key" },
-                "titulo": { "type": "string", "maxLength": 180 },
-                "orientacion": { "enum": ["vertical", "horizontal", "portrait", "landscape"] },
-                "campos": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/field" } },
-                "key": { "$ref": "#/$defs/key" },
-                "title": { "type": "string", "maxLength": 180 },
-                "orientation": { "enum": ["vertical", "horizontal", "portrait", "landscape"] },
-                "fields": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/field" } }
+                "clave": { "$ref": "#/$defs/key", "description": "Nombre interno de la sección: minúsculas, números y _. No se repite." },
+                "titulo": { "type": "string", "maxLength": 180, "description": "Título que se ve en el sílabo." },
+                "orientacion": { "enum": ["vertical", "horizontal", "portrait", "landscape"], "description": "Hoja vertical u horizontal." },
+                "campos": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/field" }, "description": "Campos de la sección, en orden." },
+                "key": { "$ref": "#/$defs/key", "description": "Nombre anterior de «clave»." },
+                "title": { "type": "string", "maxLength": 180, "description": "Nombre anterior de «titulo»." },
+                "orientation": { "enum": ["vertical", "horizontal", "portrait", "landscape"], "description": "Nombre anterior de «orientacion»." },
+                "fields": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/field" }, "description": "Nombre anterior de «campos»." }
             }
         }
     }

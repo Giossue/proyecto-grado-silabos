@@ -7,7 +7,7 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { closeProcess, type ClosingDeps } from "./processClosing"
 import type { ProcessRow } from "./processes"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -116,15 +116,15 @@ describe("POST admin/processes/{p}/cerrar", () => {
   })
 
   it("answers Laravel's model 404 for an unknown or malformed process", async () => {
-    expect(await close({}, "cd000000-0000-4000-8000-00000000ffff")).toMatchObject({ status: 404, text: modelNotFound("SyllabusProcess", "cd000000-0000-4000-8000-00000000ffff") })
-    expect(await close({}, "abc")).toMatchObject({ status: 404, text: modelNotFound("SyllabusProcess", "abc") })
+    expect(await close({}, "cd000000-0000-4000-8000-00000000ffff")).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await close({}, "abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 
   it("rolls the whole closing back and answers Laravel's model 404 when the institutional template is gone", async () => {
     snapshot = () => {
       throw new Missing(MODELS.template)
     }
-    expect(await close()).toMatchObject({ status: 404, json: { message: "No query results for model [App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate]." } })
+    expect(await close()).toMatchObject({ status: 404, json: { message: "No se encontró el registro." } })
     expect(log).not.toContain("commit")
   })
 })

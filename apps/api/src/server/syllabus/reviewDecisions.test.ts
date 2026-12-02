@@ -7,7 +7,7 @@ import { requestCorrection, resetSyllabus, type DecisionRevision, type DecisionS
 import type { ReviewRevision } from "./reviewDetails"
 import type { DetailSyllabus } from "./syllabusDetail"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -188,11 +188,11 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
 
   it("validates the justification with its Spanish attribute name", async () => {
     expect((await post({ justification: "Corto" })).text).toBe(
-      JSON.stringify({ message: "El campo justificación debe tener al menos 10 caracteres.", errors: { justification: ["El campo justificación debe tener al menos 10 caracteres."] } }),
+      JSON.stringify({ message: "El campo comentario debe tener al menos 10 caracteres.", errors: { justification: ["El campo comentario debe tener al menos 10 caracteres."] } }),
     )
-    expect((await post({})).json).toEqual({ message: "El campo justificación es obligatorio.", errors: { justification: ["El campo justificación es obligatorio."] } })
+    expect((await post({})).json).toEqual({ message: "El campo comentario es obligatorio.", errors: { justification: ["El campo comentario es obligatorio."] } })
     expect((await post({ justification: ["x"] })).json?.errors).toEqual({
-      justification: ["El campo justificación debe ser una cadena de texto.", "El campo justificación debe tener al menos 10 caracteres."],
+      justification: ["El campo comentario debe ser una cadena de texto.", "El campo comentario debe tener al menos 10 caracteres."],
     })
     expect(log).toEqual([])
   })
@@ -241,8 +241,8 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
 
   it("answers Laravel's model 404 for unknown or non-UUID revisions", async () => {
     revision = null
-    expect(await post({ justification: JUSTIFICATION })).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", REVISION) })
-    expect(await post({ justification: JUSTIFICATION }, "abc")).toMatchObject({ status: 404, text: modelNotFound("SyllabusRevision", "abc") })
+    expect(await post({ justification: JUSTIFICATION })).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await post({ justification: JUSTIFICATION }, "abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })
 
@@ -315,6 +315,6 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
   })
 
   it("answers Laravel's model 404 for unknown or non-UUID syllabi", async () => {
-    expect(await reset({}, "abc")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "abc") })
+    expect(await reset({}, "abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })

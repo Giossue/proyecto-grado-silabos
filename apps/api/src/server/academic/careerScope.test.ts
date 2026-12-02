@@ -6,7 +6,7 @@ import { activeCareerId, resolveCareerScope } from "./careerScope"
 const CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c699"
 const OTHER_CAREER = "01a1c5bc-79ce-710d-bc0a-31ddfa3fcff9"
 const INACTIVE_CAREER = "01a1c5bc-79cf-7000-8000-000000000001"
-const MISSING = `{"message":"No query results for model [App\\\\Modules\\\\Academic\\\\Infrastructure\\\\Persistence\\\\Models\\\\Career] ${OTHER_CAREER}"}`
+const MISSING = `{"message":"No se encontró el registro."}`
 
 function session(role: string | null, careerId: string | null = null, active = true): AppSession {
   return {

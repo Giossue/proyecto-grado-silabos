@@ -14,7 +14,7 @@ import { teacherSyllabusDetail, type CopySource, type DetailRevision, type Detai
 import type { SignatureRecord } from "./snapshotDocuments"
 import type { ArchivedField } from "./syllabusDetailQueries"
 
-const modelNotFound = (model: string, id: string) => JSON.stringify({ message: `No query results for model [App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\${model}] ${id}` })
+const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":""}'
@@ -167,7 +167,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     const identification = identificationOf(identificationSource())
     const payload = json!.syllabus
     expect(Object.keys(payload)).toEqual([
-      "id", "subject", "code", "convocation", "period", "malla_name", "state", "iniciado_en", "version_bloqueo", "guardado_en", "editable", "edit_block_reason",
+      "id", "subject", "code", "convocation", "period", "malla_name", "state", "iniciado_en", "version_bloqueo", "guardado_en", "fecha_entrega", "fecha_entrega_seccion", "editable", "edit_block_reason",
       "edit_blocked_by_convocation", "parallels", "copy_sources", "teachers", "approved_revision_id", "presentation", "template_variables", "definition",
       "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction",
     ])
@@ -294,7 +294,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     })
     const variables = payload.template_variables as Record<string, string>
     expect(variables.fecha_entrega).toBe("18-11-2026")
-    expect(variables.firma_docente).toBe("\n\nFirmado electrónicamente por ANA PEREZ · Docente · 18-11-2026 06:06 · certificado N.º 123 · Entidad\nFirma del docente")
+    expect(variables.firma_docente).toBe("\n\nFirmado electrónicamente por ANA PEREZ · Docente · 18-11-2026 06:06 · certificado N.º 123 · Entidad")
     expect(variables.nombre_coordinador).toBeUndefined()
   })
 
@@ -319,7 +319,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
 
   it("answers Laravel's model 404 for unknown syllabi", async () => {
     syllabus = null
-    expect(await show()).toMatchObject({ status: 404, text: modelNotFound("Syllabus", SYLLABUS) })
-    expect(await show("no-es-uuid")).toMatchObject({ status: 404, text: modelNotFound("Syllabus", "no-es-uuid") })
+    expect(await show()).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await show("no-es-uuid")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })

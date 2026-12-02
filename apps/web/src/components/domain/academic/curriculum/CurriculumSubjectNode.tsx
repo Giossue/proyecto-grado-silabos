@@ -18,6 +18,7 @@ import { useFocusReturn } from "@/lib/focusReturn"
 import { formatNumericDisplay } from "@/lib/numberDisplay"
 import { cn } from "@/lib/utils"
 import type { CurriculumBuilderProps, CurriculumBuilderSubject, FixedSubjectField } from "@/types/academic"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 
 export type SubjectNodeData = {
   mallaModality: CurriculumBuilderProps["malla"]["modality"]
@@ -83,7 +84,7 @@ export function CurriculumSubjectNode({ data, dragging }: { data: SubjectNodeDat
       await afterDialogExit()
       data.onSaved(result.message)
     } catch (reason) {
-      setDeleteError(reason instanceof ApiError ? reason.message : "No se pudo eliminar la materia")
+      if (!isPurgeCancelled(reason)) setDeleteError(reason instanceof ApiError ? reason.message : "No se pudo eliminar la materia")
       setDeleting(false)
     }
   }

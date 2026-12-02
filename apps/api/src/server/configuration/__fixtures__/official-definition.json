@@ -32,7 +32,7 @@
       "alignment": "left"
     },
     "body": {
-      "alignment": "left"
+      "alignment": "justify"
     },
     "header": {
       "logos": [
@@ -1393,7 +1393,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Breve descripción: "
+                          "text": "Descripción de la adaptación curricular: "
                         },
                         {
                           "type": "slot",
@@ -1546,7 +1546,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "HORAS DEL DOCENTE"
+                          "text": "HORAS DEL PROFESOR",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1574,7 +1582,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "HORAS DEL ESTUDIANTE"
+                          "text": "HORAS DEL ESTUDIANTE",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1602,7 +1618,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "TOTAL DE HORAS POR PERÍODO"
+                          "text": "TOTAL, DE HORAS POR PERÍODO",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1635,7 +1659,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "HORAS DE DOCENCIA (ACD)"
+                          "text": "HORAS DE DOCENCIA (ACD)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1663,7 +1695,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "HORAS DE PRÁCTICAS DE APLICACIÓN O EXPERIMENTACIÓN (APE)"
+                          "text": "HORAS DE PRÁCTICAS DE APLICACIÓN O EXPERIMENTACIÓN (APE)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1691,7 +1731,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "HORAS DE APRENDIZAJE AUTÓNOMO (AA)"
+                          "text": "HORAS DE APRENDIZAJE AUTÓNOMO (AA)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1853,7 +1901,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "TOTAL, CRÉDITOS"
+                          "text": "TOTAL, CRÉDITOS",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -1976,7 +2032,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "CORREO INSTITUCIONAL"
+                          "text": "CORREO INSTITUCIONAL",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -2131,7 +2195,15 @@
                       "title": "Contenidos temáticos",
                       "errorMessage": "Una celda de la semana supera los 1000 caracteres.",
                       "maxLength": 1000,
-                      "multiline": true
+                      "multiline": true,
+                      "help": "Tema(s):\nSubtemas"
+                    },
+                    "semana": {
+                      "type": "number",
+                      "title": "Semanas",
+                      "multipleOf": 1,
+                      "maximum": 52,
+                      "numbered": true
                     },
                     "acd_h": {
                       "type": "number",
@@ -2262,7 +2334,8 @@
           "type": "group",
           "attrs": {
             "repeat": {
-              "value": "unidades"
+              "value": "unidades",
+              "note": "(Se implementarán tantos cuadros como unidades tenga la asignatura)"
             }
           },
           "content": [
@@ -2302,7 +2375,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 12
                                   }
                                 }
                               ]
@@ -2343,7 +2417,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 12
                                   }
                                 }
                               ]
@@ -2382,7 +2457,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 10
                                   }
                                 }
                               ]
@@ -2415,7 +2491,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "nombre"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -2456,7 +2540,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 10
                                   }
                                 }
                               ]
@@ -2489,7 +2574,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "resultado"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -2530,7 +2623,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 11
                                   }
                                 }
                               ]
@@ -2550,7 +2644,8 @@
                         "textAlign": "center",
                         "bold": null,
                         "italic": null,
-                        "borderStyle": null
+                        "borderStyle": null,
+                        "textOrientation": "vertical"
                       },
                       "content": [
                         {
@@ -2569,7 +2664,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2600,7 +2696,7 @@
                           "content": [
                             {
                               "type": "text",
-                              "text": "Horas por semana — Organización del aprendizaje",
+                              "text": "Horas por semana",
                               "marks": [
                                 {
                                   "type": "bold"
@@ -2608,7 +2704,27 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "hardBreak"
+                            },
+                            {
+                              "type": "text",
+                              "text": "Organización del aprendizaje",
+                              "marks": [
+                                {
+                                  "type": "bold"
+                                },
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "color": "#365F91",
+                                    "fontSize": 9
                                   }
                                 }
                               ]
@@ -2647,7 +2763,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 11
                                   }
                                 }
                               ]
@@ -2686,7 +2803,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2730,7 +2848,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2769,7 +2888,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2808,7 +2928,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2847,7 +2968,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2886,7 +3008,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2930,7 +3053,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -2969,7 +3093,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -3008,7 +3133,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 8
                                   }
                                 }
                               ]
@@ -3052,7 +3178,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "contenidos"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3081,8 +3215,16 @@
                             {
                               "type": "slot",
                               "attrs": {
-                                "counter": "semana"
-                              }
+                                "value": "semana"
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3112,7 +3254,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "acd_h"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3142,7 +3292,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "ape_h"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3172,7 +3330,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "aa_h"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3202,7 +3368,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "acd"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3232,7 +3406,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "ape"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3262,7 +3444,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "aa"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3292,7 +3482,15 @@
                               "type": "slot",
                               "attrs": {
                                 "value": "evaluacion"
-                              }
+                              },
+                              "marks": [
+                                {
+                                  "type": "textStyle",
+                                  "attrs": {
+                                    "fontSize": 9
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3333,7 +3531,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 9
                                   }
                                 }
                               ]
@@ -3374,7 +3573,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 9
                                   }
                                 }
                               ]
@@ -3415,7 +3615,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 9
                                   }
                                 }
                               ]
@@ -3456,7 +3657,8 @@
                                 {
                                   "type": "textStyle",
                                   "attrs": {
-                                    "color": "#365F91"
+                                    "color": "#365F91",
+                                    "fontSize": 9
                                   }
                                 }
                               ]
@@ -3523,12 +3725,14 @@
                   "type": "tableHeader",
                   "attrs": {
                     "colspan": 1,
-                    "rowspan": 2,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "rowspan": 1,
+                    "colwidth": [
+                      200
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -3541,7 +3745,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "INDICADORES"
+                          "text": "INDICADORES",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -3550,13 +3762,15 @@
                 {
                   "type": "tableHeader",
                   "attrs": {
-                    "colspan": 2,
+                    "colspan": 1,
                     "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "colwidth": [
+                      140
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -3569,7 +3783,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "PRIMER PARCIAL"
+                          "text": "PRIMER PARCIAL (PUNTOS)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -3578,13 +3800,15 @@
                 {
                   "type": "tableHeader",
                   "attrs": {
-                    "colspan": 2,
+                    "colspan": 1,
                     "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "colwidth": [
+                      160
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -3597,7 +3821,91 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "SEGUNDO PARCIAL"
+                          "text": "PONDERACIÓN",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": [
+                      140
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "SEGUNDO PARCIAL (PUNTOS)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": [
+                      160
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "PONDERACIÓN",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -3609,129 +3917,12 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "(PUNTOS)"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "PONDERACIÓN"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "(PUNTOS)"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "PONDERACIÓN"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "tableRow",
-              "content": [
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
                     "textAlign": null,
                     "bold": null,
@@ -3759,9 +3950,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3787,9 +3978,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3815,9 +4006,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3843,9 +4034,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3871,7 +4062,7 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
@@ -3906,7 +4097,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3934,7 +4125,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3962,7 +4153,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -3990,7 +4181,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4016,12 +4207,12 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
                     "textAlign": null,
                     "bold": null,
@@ -4049,9 +4240,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4077,9 +4268,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4105,9 +4296,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4133,9 +4324,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4161,7 +4352,7 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
@@ -4196,7 +4387,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4224,7 +4415,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4252,7 +4443,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4280,7 +4471,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4306,15 +4497,15 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4339,10 +4530,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4367,10 +4558,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4395,10 +4586,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4423,10 +4614,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4465,12 +4656,14 @@
                   "type": "tableHeader",
                   "attrs": {
                     "colspan": 1,
-                    "rowspan": 2,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "rowspan": 1,
+                    "colwidth": [
+                      200
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4483,7 +4676,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "INDICADORES"
+                          "text": "INDICADORES",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -4492,13 +4693,15 @@
                 {
                   "type": "tableHeader",
                   "attrs": {
-                    "colspan": 2,
+                    "colspan": 1,
                     "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "colwidth": [
+                      140
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4511,7 +4714,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "PRIMER PARCIAL"
+                          "text": "PRIMER PARCIAL (PUNTOS)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -4520,13 +4731,15 @@
                 {
                   "type": "tableHeader",
                   "attrs": {
-                    "colspan": 2,
+                    "colspan": 1,
                     "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "colwidth": [
+                      160
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -4539,7 +4752,91 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "SEGUNDO PARCIAL"
+                          "text": "PONDERACIÓN",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": [
+                      140
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "SEGUNDO PARCIAL (PUNTOS)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "attrs": {
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "colwidth": [
+                      160
+                    ],
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
+                    "italic": null,
+                    "borderStyle": null
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "attrs": {
+                        "textAlign": "left"
+                      },
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "PONDERACIÓN",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -4551,129 +4848,12 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "(PUNTOS)"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "PONDERACIÓN"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "(PUNTOS)"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
-                    "italic": null,
-                    "borderStyle": null
-                  },
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "attrs": {
-                        "textAlign": "left"
-                      },
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "PONDERACIÓN"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "tableRow",
-              "content": [
-                {
-                  "type": "tableHeader",
-                  "attrs": {
-                    "colspan": 1,
-                    "rowspan": 1,
-                    "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
                     "textAlign": null,
                     "bold": null,
@@ -4701,9 +4881,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4729,9 +4909,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4757,9 +4937,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4785,9 +4965,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4813,7 +4993,7 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
@@ -4848,7 +5028,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4876,7 +5056,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4904,7 +5084,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4932,7 +5112,7 @@
                     "colwidth": null,
                     "backgroundColor": null,
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -4958,12 +5138,12 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
                     "textAlign": null,
                     "bold": null,
@@ -4991,9 +5171,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -5019,9 +5199,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -5047,9 +5227,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -5075,9 +5255,9 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
+                    "backgroundColor": "#E1E9F4",
                     "textColor": null,
-                    "textAlign": null,
+                    "textAlign": "center",
                     "bold": null,
                     "italic": null,
                     "borderStyle": null
@@ -5103,15 +5283,15 @@
               "type": "tableRow",
               "content": [
                 {
-                  "type": "tableHeader",
+                  "type": "tableCell",
                   "attrs": {
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5136,10 +5316,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5164,10 +5344,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5192,10 +5372,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5220,10 +5400,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
-                    "textAlign": null,
-                    "bold": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
+                    "textAlign": "center",
+                    "bold": true,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5345,10 +5525,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5361,7 +5541,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Autor"
+                          "text": "Autor",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5373,10 +5561,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5389,7 +5577,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Título"
+                          "text": "Título",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5401,10 +5597,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5417,7 +5613,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Año"
+                          "text": "Año",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5429,10 +5633,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5445,7 +5649,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Ciudad"
+                          "text": "Ciudad",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5457,10 +5669,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5473,7 +5685,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Editorial"
+                          "text": "Editorial",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5485,10 +5705,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5501,7 +5721,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "ISBN"
+                          "text": "ISBN",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5513,10 +5741,10 @@
                     "colspan": 1,
                     "rowspan": 1,
                     "colwidth": null,
-                    "backgroundColor": null,
-                    "textColor": null,
+                    "backgroundColor": "#4F81BD",
+                    "textColor": "#FFFFFF",
                     "textAlign": null,
-                    "bold": null,
+                    "bold": false,
                     "italic": null,
                     "borderStyle": null
                   },
@@ -5529,7 +5757,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Código"
+                          "text": "Código",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5542,7 +5778,8 @@
               "attrs": {
                 "repeat": {
                   "value": "libros"
-                }
+                },
+                "band": "#E1E9F4"
               },
               "content": [
                 {
@@ -5808,7 +6045,8 @@
                     "const": "baja",
                     "title": "BAJA (B)"
                   }
-                ]
+                ],
+                "display": "círculo"
               },
               "perfil": {
                 "type": "string",
@@ -5850,7 +6088,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Resultados de aprendizaje de la asignatura"
+                          "text": "Resultados de aprendizaje de la asignatura",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5878,7 +6124,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)"
+                          "text": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5906,7 +6160,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera"
+                          "text": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 9
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5939,7 +6201,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "ALTA (A)"
+                          "text": "ALTA (A)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5967,7 +6237,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "MEDIA (M)"
+                          "text": "MEDIA (M)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -5995,7 +6273,15 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "BAJA (B)"
+                          "text": "BAJA (B)",
+                          "marks": [
+                            {
+                              "type": "textStyle",
+                              "attrs": {
+                                "fontSize": 7
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -6235,6 +6521,7 @@
                     "semanas": [
                       {
                         "contenidos": "",
+                        "semana": "1",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6245,6 +6532,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "2",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6255,6 +6543,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "3",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6265,6 +6554,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "4",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6281,6 +6571,7 @@
                     "semanas": [
                       {
                         "contenidos": "",
+                        "semana": "5",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6291,6 +6582,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "6",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6301,6 +6593,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "7",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6311,6 +6604,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "8",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6327,6 +6621,7 @@
                     "semanas": [
                       {
                         "contenidos": "",
+                        "semana": "9",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6337,6 +6632,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "10",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6347,6 +6643,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "11",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6357,6 +6654,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "12",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6373,6 +6671,7 @@
                     "semanas": [
                       {
                         "contenidos": "",
+                        "semana": "13",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6383,6 +6682,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "14",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6393,6 +6693,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "15",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6403,6 +6704,7 @@
                       },
                       {
                         "contenidos": "",
+                        "semana": "16",
                         "acd_h": "",
                         "ape_h": "",
                         "aa_h": "",
@@ -6523,67 +6825,6 @@
                 "type": "tableRow",
                 "content": [
                   {
-                    "type": "tableHeader",
-                    "attrs": {
-                      "colspan": 1,
-                      "rowspan": 1,
-                      "colwidth": null,
-                      "backgroundColor": null,
-                      "textColor": null,
-                      "textAlign": null,
-                      "bold": null,
-                      "italic": null,
-                      "borderStyle": null
-                    },
-                    "content": [
-                      {
-                        "type": "paragraph",
-                        "attrs": {
-                          "textAlign": "left"
-                        },
-                        "content": [
-                          {
-                            "type": "text",
-                            "text": "Elaborado por"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "type": "tableHeader",
-                    "attrs": {
-                      "colspan": 1,
-                      "rowspan": 1,
-                      "colwidth": null,
-                      "backgroundColor": null,
-                      "textColor": null,
-                      "textAlign": null,
-                      "bold": null,
-                      "italic": null,
-                      "borderStyle": null
-                    },
-                    "content": [
-                      {
-                        "type": "paragraph",
-                        "attrs": {
-                          "textAlign": "left"
-                        },
-                        "content": [
-                          {
-                            "type": "text",
-                            "text": "Revisado y aprobado por"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "tableRow",
-                "content": [
-                  {
                     "type": "tableCell",
                     "attrs": {
                       "colspan": 1,
@@ -6680,7 +6921,7 @@
                       "colspan": 1,
                       "rowspan": 1,
                       "colwidth": null,
-                      "backgroundColor": null,
+                      "backgroundColor": "#E1E9F4",
                       "textColor": null,
                       "textAlign": null,
                       "bold": null,
@@ -6711,7 +6952,12 @@
                         "content": [
                           {
                             "type": "text",
-                            "text": "Docente – Investigador/a"
+                            "text": "Profesor/a – Investigador/a",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
                           }
                         ]
                       }
@@ -6723,7 +6969,7 @@
                       "colspan": 1,
                       "rowspan": 1,
                       "colwidth": null,
-                      "backgroundColor": null,
+                      "backgroundColor": "#E1E9F4",
                       "textColor": null,
                       "textAlign": null,
                       "bold": null,
@@ -6754,7 +7000,12 @@
                         "content": [
                           {
                             "type": "text",
-                            "text": "Coordinación de Carrera"
+                            "text": "Coordinador/a de Carrera",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
                           }
                         ]
                       }
@@ -6771,10 +7022,10 @@
                       "colspan": 1,
                       "rowspan": 1,
                       "colwidth": null,
-                      "backgroundColor": null,
-                      "textColor": null,
+                      "backgroundColor": "#4F81BD",
+                      "textColor": "#FFFFFF",
                       "textAlign": null,
-                      "bold": null,
+                      "bold": true,
                       "italic": null,
                       "borderStyle": null
                     },
@@ -6806,10 +7057,10 @@
                       "colspan": 1,
                       "rowspan": 1,
                       "colwidth": null,
-                      "backgroundColor": null,
-                      "textColor": null,
+                      "backgroundColor": "#4F81BD",
+                      "textColor": "#FFFFFF",
                       "textAlign": null,
-                      "bold": null,
+                      "bold": true,
                       "italic": null,
                       "borderStyle": null
                     },
@@ -6853,5 +7104,14 @@
     "conducta_etica",
     "bibliografia",
     "bibliografia_complementaria"
+  ],
+  "hidden_labels": [
+    "conducta_etica",
+    "contribucion_perfil",
+    "descripcion",
+    "firmas",
+    "habilidades_blandas",
+    "resultados_aprendizaje",
+    "unidades"
   ]
 }

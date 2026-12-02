@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError, api } from "@/api/client"
 import { apiRouter, visitApi } from "@/lib/apiVisit"
+import { answerPurge } from "@/lib/purgeNotice"
+import { purgeQuestion } from "@/state/shellDialogs"
 
 vi.mock("@/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/client")>()), api: vi.fn() }))
 vi.mock("@/lib/toast", () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }))
@@ -24,18 +26,33 @@ describe("apiRouter before visit", () => {
   })
 })
 
-describe("visitApi purge confirmation", () => {
-  beforeEach(() => vi.mocked(api).mockReset())
+const settle = async (): Promise<void> => {
+  for (let round = 0; round < 5; round += 1) await Promise.resolve()
+}
 
-  it("resends with confirm_purge right away, without reporting the purge request as an error", async () => {
-    vi.mocked(api)
-      .mockRejectedValueOnce(new ApiError("Confirme", 422, { purge_required: ["Este cambio devolverá 1 sílabo a borrador"], purge_count: ["1"] }))
-      .mockResolvedValueOnce({ message: "ok" })
+describe("visitApi purge confirmation", () => {
+  beforeEach(async () => {
+    vi.mocked(api).mockReset()
+    while (purgeQuestion.value) {
+      answerPurge(false)
+      await settle()
+    }
+  })
+
+  const purgeRequest = () => new ApiError("Confirme", 422, { purge_required: ["Este cambio devolverá 1 sílabo a borrador"], purge_count: ["1"] })
+
+  it("asks first and resends with confirm_purge only after «Continuar», without reporting an error", async () => {
+    vi.mocked(api).mockRejectedValueOnce(purgeRequest()).mockResolvedValueOnce({ message: "ok" })
     const onError = vi.fn()
     const onSuccess = vi.fn()
     const onFinish = vi.fn()
 
-    await visitApi("/plantilla", { method: "PATCH", data: { name: "Nueva" }, onError, onSuccess, onFinish })
+    const visiting = visitApi("/plantilla", { method: "PATCH", data: { name: "Nueva" }, onError, onSuccess, onFinish })
+    await settle()
+    expect(api).toHaveBeenCalledTimes(1)
+    expect(purgeQuestion.value?.message).toBe("Este cambio devolverá 1 sílabo a borrador")
+    answerPurge(true)
+    await visiting
 
     expect(vi.mocked(api).mock.calls).toEqual([
       ["/plantilla", { method: "PATCH", body: JSON.stringify({ name: "Nueva" }) }],
@@ -46,14 +63,34 @@ describe("visitApi purge confirmation", () => {
     expect(onFinish).toHaveBeenCalledOnce()
   })
 
+  it("«Cancelar» sends nothing more and finishes without an error", async () => {
+    vi.mocked(api).mockRejectedValueOnce(purgeRequest())
+    const onError = vi.fn()
+    const onSuccess = vi.fn()
+    const onFinish = vi.fn()
+
+    const visiting = visitApi("/plantilla", { method: "PATCH", data: { name: "Nueva" }, onError, onSuccess, onFinish })
+    await settle()
+    answerPurge(false)
+    await visiting
+
+    expect(api).toHaveBeenCalledTimes(1)
+    expect(onError).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(onFinish).toHaveBeenCalledOnce()
+  })
+
   it("reports the error when the confirmed resend still asks for a purge", async () => {
-    const purge = new ApiError("Confirme", 422, { purge_required: ["Este cambio devolverá 1 sílabo a borrador"] })
-    vi.mocked(api).mockRejectedValueOnce(purge).mockRejectedValueOnce(purge)
+    vi.mocked(api).mockRejectedValueOnce(purgeRequest()).mockRejectedValueOnce(purgeRequest())
     const onError = vi.fn()
 
-    await visitApi("/plantilla", { method: "PATCH", data: { name: "Nueva" }, onError })
+    const visiting = visitApi("/plantilla", { method: "PATCH", data: { name: "Nueva" }, onError })
+    await settle()
+    answerPurge(true)
+    await visiting
 
     expect(api).toHaveBeenCalledTimes(2)
     expect(onError).toHaveBeenCalledOnce()
+    expect(purgeQuestion.value).toBeNull()
   })
 })

@@ -40,6 +40,7 @@ import { createDraftValidationStore } from "./draftValidationQueries"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
+import { deliveryDateSection } from "./snapshotDocuments"
 
 export type ValidationField = { id: string; key: string; responsible: string; content: unknown; displayName: string }
 export type ValidationIssue = { field_id: string | null; code: string; severity: string; message: string }
@@ -50,7 +51,13 @@ export interface DraftValidationTx {
   documentFields(id: string): Promise<ValidationField[]>
   values(id: string): Promise<Map<string, unknown>>
   identification(id: string): Promise<IdentificationSource>
+  /** Fecha de entrega que eligió el docente en el punto 12, o null. */
+  deliveryDate(id: string): Promise<string | null>
+  /** Guarda respuestas de una plantilla anterior: el formulario solo muestra esos campos y no el punto 12. */
+  archived(id: string): Promise<boolean>
 }
+
+export const DELIVERY_DATE_MISSING = "Elige la «Fecha de entrega» en el punto 12 antes de enviar."
 
 export interface DraftValidationStore {
   syllabus(id: string, userId: string): Promise<DraftSyllabus | null>
@@ -119,6 +126,29 @@ function blockIssues(field: ValidationField, value: unknown, variables: Record<s
   })
 }
 
+function unansweredQuestions(schema: unknown, value: unknown): string[] {
+  return Object.entries(isPhpArray(schema) ? record(schema) : {}).flatMap(([key, entry]) => {
+    if (!isPhpArray(entry)) return []
+    const property = record(entry)
+    if (property.keep_if !== undefined && property.keep_if !== null) return []
+    const given = isPhpArray(value) ? record(value)[key] : undefined
+    if (property.type === "object") return unansweredQuestions(property.properties, given)
+    const empty = given === undefined || given === null || given === "" || (isPhpArray(given) && Object.keys(record(given)).length === 0)
+    return empty && typeof property.title === "string" && property.title.trim() !== "" ? [property.title.trim()] : []
+  })
+}
+
+function missingQuestion(document: unknown, definition: TemplateDefinition): string | null {
+  const nodes = isDocument(document) ? list(record(document).content ?? []) : []
+  const missing = nodes.flatMap((node) => {
+    if (!isPhpArray(node) || record(node).type !== "documentBlock") return []
+    const attrs = isPhpArray(record(node).attrs) ? record(record(node).attrs) : {}
+    const block = typeof attrs.kind === "string" ? definition.blocks[attrs.kind] : undefined
+    return block === undefined || block === null ? [] : unansweredQuestions(record(block).value, attrs.value)
+  })
+  return missing.length === 1 ? missing[0]! : null
+}
+
 function fieldIssues(
   field: ValidationField,
   original: unknown,
@@ -139,7 +169,7 @@ function fieldIssues(
   const shownAnswers = shownResponses(isDocument(stored) ? stored : original, answers)
   const pending = pendingResponses(shownAnswers)
   const name = field.displayName
-  if (empty) issue("campo_obligatorio_faltante", `«${name}» está vacío. Complétalo antes de enviar.`)
+  if (empty) issue("campo_obligatorio_faltante", `«${missingQuestion(isDocument(stored) ? stored : original, definition) ?? name}» está vacío. Complétalo antes de enviar.`)
   if (pending.without_options > 0) issue("respuesta_sin_opciones", `«${name}» tiene una respuesta sin opciones para elegir: pídalas al coordinador.`)
   if (!empty && pending.unanswered > 0) issue("respuesta_faltante", `«${name}» tiene una respuesta sin contestar. Elija una opción o escriba la respuesta antes de enviar.`)
   for (const violation of violations(shownAnswers)) issue("respuesta_fuera_de_limite", `«${name}»: ${violation}`)
@@ -171,6 +201,8 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
     const held = writtenValue(source, values.get(field.id) ?? null)
     issues.push(...fieldIssues(field, openShape(source), held, conditions.answers, variables, definition))
   }
+  const asksDeliveryDate = deliveryDateSection(template) !== null && !(await tx.archived(locked.id))
+  if (asksDeliveryDate && (await tx.deliveryDate(locked.id)) === null) issues.push({ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING })
   return { version: locked.version, issues }
 }
 

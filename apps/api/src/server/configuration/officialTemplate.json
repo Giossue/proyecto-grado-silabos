@@ -16,12 +16,18 @@
         "centrado": {
             "alineacion": "centro"
         },
+        "centrado_tamaño_9": {
+            "tamaño_texto": 9,
+            "alineacion": "centro"
+        },
         "encabezado": {
             "es_encabezado": true
         },
         "encabezado_azul": {
             "es_encabezado": true,
             "fondo": "azul",
+            "tamaño_texto": 9,
+            "alineacion": "centro",
             "color_texto_celda": "blanco",
             "negrita_celda": true
         },
@@ -30,6 +36,7 @@
             "fondo": "azul_claro",
             "color_texto": "azul_oscuro",
             "negrita": true,
+            "tamaño_texto": 8,
             "alineacion": "centro"
         },
         "encabezado_azul_claro_derecha": {
@@ -37,7 +44,98 @@
             "fondo": "azul_claro",
             "color_texto": "azul_oscuro",
             "negrita": true,
+            "tamaño_texto": 9,
             "alineacion": "derecha"
+        },
+        "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_10": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "tamaño_texto": 10,
+            "alineacion": "centro"
+        },
+        "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_11": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "tamaño_texto": 11,
+            "alineacion": "centro"
+        },
+        "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_12": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "tamaño_texto": 12,
+            "alineacion": "centro"
+        },
+        "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_8_texto_vertical": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "tamaño_texto": 8,
+            "alineacion": "centro",
+            "orientacion_texto": "vertical"
+        },
+        "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_9": {
+            "es_encabezado": true,
+            "fondo": "azul_claro",
+            "color_texto": "azul_oscuro",
+            "negrita": true,
+            "tamaño_texto": 9,
+            "alineacion": "centro"
+        },
+        "encabezado_azul_letra_de_celda_blanco_negrita_celda": {
+            "es_encabezado": true,
+            "fondo": "azul",
+            "alineacion": "centro",
+            "color_texto_celda": "blanco",
+            "negrita_celda": true
+        },
+        "encabezado_azul_letra_de_celda_blanco_negrita_celda_2": {
+            "es_encabezado": true,
+            "fondo": "azul",
+            "color_texto_celda": "blanco",
+            "negrita_celda": true
+        },
+        "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada": {
+            "es_encabezado": true,
+            "fondo": "azul",
+            "tamaño_texto": 9,
+            "color_texto_celda": "blanco",
+            "negrita_celda": false
+        },
+        "encabezado_tamaño_7": {
+            "es_encabezado": true,
+            "tamaño_texto": 7
+        },
+        "encabezado_tamaño_9": {
+            "es_encabezado": true,
+            "tamaño_texto": 9
+        },
+        "fondo_azul": {
+            "fondo": "azul",
+            "color_texto_celda": "blanco",
+            "negrita_celda": true
+        },
+        "fondo_azul_centrado": {
+            "fondo": "azul",
+            "alineacion": "centro",
+            "color_texto_celda": "blanco",
+            "negrita_celda": true
+        },
+        "fondo_azul_muy_claro": {
+            "fondo": "azul_muy_claro"
+        },
+        "fondo_azul_muy_claro_centrado": {
+            "fondo": "azul_muy_claro",
+            "alineacion": "centro"
+        },
+        "tamaño_9": {
+            "tamaño_texto": 9
         }
     },
     "documento": {
@@ -72,7 +170,7 @@
             "alineacion": "izquierda"
         },
         "texto": {
-            "alineacion": "izquierda"
+            "alineacion": "justificado"
         },
         "encabezado": {
             "logos": [
@@ -335,7 +433,7 @@
                                             "variable": "nombre_facultad"
                                         }
                                     ],
-                                    "estilo": "encabezado_azul",
+                                    "estilo": "encabezado_azul_letra_de_celda_blanco_negrita_celda_2",
                                     "columnas_combinadas": 9,
                                     "anchos": [
                                         144,
@@ -533,7 +631,7 @@
                                 {
                                     "contenido": [
                                         {
-                                            "texto": "Breve descripción: "
+                                            "texto": "Descripción de la adaptación curricular: "
                                         },
                                         {
                                             "campo": "disability.description"
@@ -566,18 +664,18 @@
                                     "filas_combinadas": 4
                                 },
                                 {
-                                    "texto": "HORAS DEL DOCENTE",
-                                    "estilo": "encabezado",
+                                    "texto": "HORAS DEL PROFESOR",
+                                    "estilo": "encabezado_tamaño_7",
                                     "columnas_combinadas": 3
                                 },
                                 {
                                     "texto": "HORAS DEL ESTUDIANTE",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_7",
                                     "columnas_combinadas": 3
                                 },
                                 {
-                                    "texto": "TOTAL DE HORAS POR PERÍODO",
-                                    "estilo": "encabezado",
+                                    "texto": "TOTAL, DE HORAS POR PERÍODO",
+                                    "estilo": "encabezado_tamaño_7",
                                     "filas_combinadas": 2
                                 }
                             ]
@@ -586,17 +684,17 @@
                             "celdas": [
                                 {
                                     "texto": "HORAS DE DOCENCIA (ACD)",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_7",
                                     "columnas_combinadas": 3
                                 },
                                 {
                                     "texto": "HORAS DE PRÁCTICAS DE APLICACIÓN O EXPERIMENTACIÓN (APE)",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_7",
                                     "columnas_combinadas": 2
                                 },
                                 {
                                     "texto": "HORAS DE APRENDIZAJE AUTÓNOMO (AA)",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_tamaño_7"
                                 }
                             ]
                         },
@@ -622,7 +720,7 @@
                             "celdas": [
                                 {
                                     "texto": "TOTAL, CRÉDITOS",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_7",
                                     "columnas_combinadas": 6
                                 },
                                 {
@@ -643,7 +741,7 @@
                                 },
                                 {
                                     "texto": "CORREO INSTITUCIONAL",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_tamaño_7"
                                 },
                                 {
                                     "variable": "correo_docente"
@@ -703,7 +801,15 @@
                                 "contenidos": {
                                     "tipo": "texto largo",
                                     "titulo": "Contenidos temáticos",
+                                    "ayuda": "Tema(s):\nSubtemas",
                                     "mensaje_error": "Una celda de la semana supera los 1000 caracteres."
+                                },
+                                "semana": {
+                                    "tipo": "número",
+                                    "titulo": "Semanas",
+                                    "maximo": 52,
+                                    "decimales": 0,
+                                    "numerar": true
                                 },
                                 "acd_h": {
                                     "tipo": "horas",
@@ -754,6 +860,7 @@
                 {
                     "tipo": "repeticion",
                     "por": "unidades",
+                    "nota_en_plantilla": "(Se implementarán tantos cuadros como unidades tenga la asignatura)",
                     "contenido": [
                         {
                             "tipo": "tabla",
@@ -762,21 +869,22 @@
                                     "celdas": [
                                         {
                                             "texto": "Unidad No.",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_12",
                                             "filas_combinadas": 2
                                         },
                                         {
                                             "numeracion": true,
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_12",
                                             "filas_combinadas": 2
                                         },
                                         {
                                             "texto": "Nombre de la unidad",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_10",
                                             "columnas_combinadas": 3
                                         },
                                         {
                                             "campo": "nombre",
+                                            "estilo": "tamaño_9",
                                             "columnas_combinadas": 4
                                         }
                                     ]
@@ -785,11 +893,12 @@
                                     "celdas": [
                                         {
                                             "texto": "Resultados de aprendizaje",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_10",
                                             "columnas_combinadas": 3
                                         },
                                         {
                                             "campo": "resultado",
+                                            "estilo": "tamaño_9",
                                             "columnas_combinadas": 4
                                         }
                                     ]
@@ -798,22 +907,32 @@
                                     "celdas": [
                                         {
                                             "texto": "Contenidos temáticos de la unidad",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_11",
                                             "filas_combinadas": 3
                                         },
                                         {
                                             "texto": "Semanas",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_8_texto_vertical",
                                             "filas_combinadas": 3
                                         },
                                         {
-                                            "texto": "Horas por semana — Organización del aprendizaje",
-                                            "estilo": "encabezado_azul_claro",
+                                            "contenido": [
+                                                {
+                                                    "texto": "Horas por semana"
+                                                },
+                                                {
+                                                    "salto_de_linea": true
+                                                },
+                                                {
+                                                    "texto": "Organización del aprendizaje"
+                                                }
+                                            ],
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_9",
                                             "columnas_combinadas": 3
                                         },
                                         {
                                             "texto": "ACTIVIDADES DE APRENDIZAJE",
-                                            "estilo": "encabezado_azul_claro",
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_11",
                                             "columnas_combinadas": 3
                                         },
                                         {
@@ -872,35 +991,40 @@
                                     "color_alterno": "azul_muy_claro",
                                     "celdas": [
                                         {
-                                            "campo": "contenidos"
+                                            "campo": "contenidos",
+                                            "estilo": "tamaño_9"
                                         },
                                         {
-                                            "contador": "semana",
-                                            "estilo": "centrado"
+                                            "campo": "semana",
+                                            "estilo": "centrado_tamaño_9"
                                         },
                                         {
                                             "campo": "acd_h",
-                                            "estilo": "centrado"
+                                            "estilo": "centrado_tamaño_9"
                                         },
                                         {
                                             "campo": "ape_h",
-                                            "estilo": "centrado"
+                                            "estilo": "centrado_tamaño_9"
                                         },
                                         {
                                             "campo": "aa_h",
-                                            "estilo": "centrado"
+                                            "estilo": "centrado_tamaño_9"
                                         },
                                         {
-                                            "campo": "acd"
+                                            "campo": "acd",
+                                            "estilo": "tamaño_9"
                                         },
                                         {
-                                            "campo": "ape"
+                                            "campo": "ape",
+                                            "estilo": "tamaño_9"
                                         },
                                         {
-                                            "campo": "aa"
+                                            "campo": "aa",
+                                            "estilo": "tamaño_9"
                                         },
                                         {
-                                            "campo": "evaluacion"
+                                            "campo": "evaluacion",
+                                            "estilo": "tamaño_9"
                                         }
                                     ]
                                 },
@@ -913,15 +1037,15 @@
                                         },
                                         {
                                             "suma": "semanas.*.acd_h",
-                                            "estilo": "encabezado_azul_claro"
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_9"
                                         },
                                         {
                                             "suma": "semanas.*.ape_h",
-                                            "estilo": "encabezado_azul_claro"
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_9"
                                         },
                                         {
                                             "suma": "semanas.*.aa_h",
-                                            "estilo": "encabezado_azul_claro"
+                                            "estilo": "encabezado_azul_claro_letra_azul_oscuro_negrita_tamaño_9"
                                         },
                                         {
                                             "estilo": "encabezado_azul_claro",
@@ -952,38 +1076,38 @@
                             "celdas": [
                                 {
                                     "texto": "INDICADORES",
-                                    "estilo": "encabezado",
-                                    "filas_combinadas": 2
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        200
+                                    ]
                                 },
                                 {
-                                    "texto": "PRIMER PARCIAL",
-                                    "estilo": "encabezado",
-                                    "columnas_combinadas": 2
-                                },
-                                {
-                                    "texto": "SEGUNDO PARCIAL",
-                                    "estilo": "encabezado",
-                                    "columnas_combinadas": 2
-                                }
-                            ]
-                        },
-                        {
-                            "celdas": [
-                                {
-                                    "texto": "(PUNTOS)",
-                                    "estilo": "encabezado"
+                                    "texto": "PRIMER PARCIAL (PUNTOS)",
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        140
+                                    ]
                                 },
                                 {
                                     "texto": "PONDERACIÓN",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        160
+                                    ]
                                 },
                                 {
-                                    "texto": "(PUNTOS)",
-                                    "estilo": "encabezado"
+                                    "texto": "SEGUNDO PARCIAL (PUNTOS)",
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        140
+                                    ]
                                 },
                                 {
                                     "texto": "PONDERACIÓN",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        160
+                                    ]
                                 }
                             ]
                         },
@@ -991,39 +1115,46 @@
                             "celdas": [
                                 {
                                     "texto": "Aprendizaje en contacto con el docente",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul_muy_claro"
                                 },
                                 {
-                                    "texto": "2.5 PUNTOS"
+                                    "texto": "2.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.25"
+                                    "texto": "1.25",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "2.5 PUNTOS"
+                                    "texto": "2.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.25"
+                                    "texto": "1.25",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 }
                             ]
                         },
                         {
                             "celdas": [
                                 {
-                                    "texto": "Aprendizaje práctico-experimental",
-                                    "estilo": "encabezado"
+                                    "texto": "Aprendizaje práctico-experimental"
                                 },
                                 {
-                                    "texto": "2.0 PUNTOS"
+                                    "texto": "2.0 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.0"
+                                    "texto": "1.0",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "2.0 PUNTOS"
+                                    "texto": "2.0 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.0"
+                                    "texto": "1.0",
+                                    "estilo": "centrado"
                                 }
                             ]
                         },
@@ -1031,39 +1162,46 @@
                             "celdas": [
                                 {
                                     "texto": "Aprendizaje autónomo",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul_muy_claro"
                                 },
                                 {
-                                    "texto": "2.0 PUNTOS"
+                                    "texto": "2.0 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.0"
+                                    "texto": "1.0",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "2.0 PUNTOS"
+                                    "texto": "2.0 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.0"
+                                    "texto": "1.0",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 }
                             ]
                         },
                         {
                             "celdas": [
                                 {
-                                    "texto": "Evaluación parcial de los aprendizajes",
-                                    "estilo": "encabezado"
+                                    "texto": "Evaluación parcial de los aprendizajes"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "centrado"
                                 }
                             ]
                         },
@@ -1071,19 +1209,23 @@
                             "celdas": [
                                 {
                                     "texto": "TOTAL",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul"
                                 },
                                 {
-                                    "texto": "10 PUNTOS"
+                                    "texto": "10 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "5 PUNTOS"
+                                    "texto": "5 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "10 PUNTOS"
+                                    "texto": "10 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "5 PUNTOS"
+                                    "texto": "5 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 }
                             ]
                         }
@@ -1100,38 +1242,38 @@
                             "celdas": [
                                 {
                                     "texto": "INDICADORES",
-                                    "estilo": "encabezado",
-                                    "filas_combinadas": 2
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        200
+                                    ]
                                 },
                                 {
-                                    "texto": "PRIMER PARCIAL",
-                                    "estilo": "encabezado",
-                                    "columnas_combinadas": 2
-                                },
-                                {
-                                    "texto": "SEGUNDO PARCIAL",
-                                    "estilo": "encabezado",
-                                    "columnas_combinadas": 2
-                                }
-                            ]
-                        },
-                        {
-                            "celdas": [
-                                {
-                                    "texto": "(PUNTOS)",
-                                    "estilo": "encabezado"
+                                    "texto": "PRIMER PARCIAL (PUNTOS)",
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        140
+                                    ]
                                 },
                                 {
                                     "texto": "PONDERACIÓN",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        160
+                                    ]
                                 },
                                 {
-                                    "texto": "(PUNTOS)",
-                                    "estilo": "encabezado"
+                                    "texto": "SEGUNDO PARCIAL (PUNTOS)",
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        140
+                                    ]
                                 },
                                 {
                                     "texto": "PONDERACIÓN",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul",
+                                    "anchos": [
+                                        160
+                                    ]
                                 }
                             ]
                         },
@@ -1139,39 +1281,46 @@
                             "celdas": [
                                 {
                                     "texto": "Aprendizaje en contacto con el docente",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul_muy_claro"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 }
                             ]
                         },
                         {
                             "celdas": [
                                 {
-                                    "texto": "Aprendizaje autónomo",
-                                    "estilo": "encabezado"
+                                    "texto": "Aprendizaje autónomo"
                                 },
                                 {
-                                    "texto": "3.0 PUNTOS"
+                                    "texto": "3.0 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.5"
+                                    "texto": "1.5",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "3.0 PUNTOS"
+                                    "texto": "3.0 PUNTOS",
+                                    "estilo": "centrado"
                                 },
                                 {
-                                    "texto": "1.5"
+                                    "texto": "1.5",
+                                    "estilo": "centrado"
                                 }
                             ]
                         },
@@ -1179,19 +1328,23 @@
                             "celdas": [
                                 {
                                     "texto": "Evaluación parcial de los aprendizajes",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul_muy_claro"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "3.5 PUNTOS"
+                                    "texto": "3.5 PUNTOS",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 },
                                 {
-                                    "texto": "1.75"
+                                    "texto": "1.75",
+                                    "estilo": "fondo_azul_muy_claro_centrado"
                                 }
                             ]
                         },
@@ -1199,19 +1352,23 @@
                             "celdas": [
                                 {
                                     "texto": "TOTAL",
-                                    "estilo": "encabezado"
+                                    "estilo": "fondo_azul"
                                 },
                                 {
-                                    "texto": "10 PUNTOS"
+                                    "texto": "10 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "5 PUNTOS"
+                                    "texto": "5 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "10 PUNTOS"
+                                    "texto": "10 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 },
                                 {
-                                    "texto": "5 PUNTOS"
+                                    "texto": "5 PUNTOS",
+                                    "estilo": "fondo_azul_centrado"
                                 }
                             ]
                         }
@@ -1291,36 +1448,37 @@
                             "celdas": [
                                 {
                                     "texto": "Autor",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "Título",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "Año",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "Ciudad",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "Editorial",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "ISBN",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 },
                                 {
                                     "texto": "Código",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_azul_tamaño_9_letra_de_celda_blanco_negrita_celda_desactivada"
                                 }
                             ]
                         },
                         {
                             "repetir_por": "libros",
+                            "color_alterno": "azul_muy_claro",
                             "celdas": [
                                 {
                                     "campo": "autor"
@@ -1370,7 +1528,8 @@
                                 "alta": "ALTA (A)",
                                 "media": "MEDIA (M)",
                                 "baja": "BAJA (B)"
-                            }
+                            },
+                            "mostrar_como": "círculo"
                         },
                         "perfil": {
                             "tipo": "texto largo",
@@ -1387,17 +1546,17 @@
                             "celdas": [
                                 {
                                     "texto": "Resultados de aprendizaje de la asignatura",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_9",
                                     "filas_combinadas": 2
                                 },
                                 {
                                     "texto": "Nivel de contribución (resultados de aprendizaje del perfil de egreso de la carrera)",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_9",
                                     "columnas_combinadas": 3
                                 },
                                 {
                                     "texto": "Resultados de aprendizaje que aportan al perfil de egreso de la carrera",
-                                    "estilo": "encabezado",
+                                    "estilo": "encabezado_tamaño_9",
                                     "filas_combinadas": 2
                                 }
                             ]
@@ -1406,15 +1565,15 @@
                             "celdas": [
                                 {
                                     "texto": "ALTA (A)",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_tamaño_7"
                                 },
                                 {
                                     "texto": "MEDIA (M)",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_tamaño_7"
                                 },
                                 {
                                     "texto": "BAJA (B)",
-                                    "estilo": "encabezado"
+                                    "estilo": "encabezado_tamaño_7"
                                 }
                             ]
                         },
@@ -1569,7 +1728,8 @@
                         {
                             "tipo": "parrafo"
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -1602,7 +1762,7 @@
         },
         {
             "clave": "resultados",
-            "titulo": "4. Resultados de aprendizaje",
+            "titulo": "4. Resultados de aprendizaje de la asignatura",
             "orientacion": "vertical",
             "campos": [
                 {
@@ -1613,7 +1773,8 @@
                         {
                             "tipo": "parrafo"
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -1630,7 +1791,8 @@
                         {
                             "tipo": "parrafo"
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -1648,7 +1810,8 @@
                             "tipo": "tabla_definida",
                             "tabla": "unidades"
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -1737,35 +1900,39 @@
                                     "celdas": [
                                         {
                                             "texto": "ESCALA CUALITATIVA",
-                                            "estilo": "encabezado"
+                                            "estilo": "encabezado_azul_letra_de_celda_blanco_negrita_celda"
                                         },
                                         {
                                             "texto": "ESCALA CUANTITATIVA GRADO Y POSGRADO",
-                                            "estilo": "encabezado"
+                                            "estilo": "encabezado_azul_letra_de_celda_blanco_negrita_celda"
                                         },
                                         {
                                             "texto": "EQUIVALENCIAS",
-                                            "estilo": "encabezado"
+                                            "estilo": "encabezado_azul_letra_de_celda_blanco_negrita_celda"
                                         },
                                         {
                                             "texto": "VALORACIÓN DE LA ASIGNATURA",
-                                            "estilo": "encabezado"
+                                            "estilo": "encabezado_azul_letra_de_celda_blanco_negrita_celda"
                                         }
                                     ]
                                 },
                                 {
                                     "celdas": [
                                         {
-                                            "texto": "A"
+                                            "texto": "A",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Igual a 10 o mayor o igual que 9"
+                                            "texto": "Igual a 10 o mayor o igual que 9",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Excelente"
+                                            "texto": "Excelente",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Aprueba"
+                                            "texto": "Aprueba",
+                                            "estilo": "fondo_azul_muy_claro"
                                         }
                                     ]
                                 },
@@ -1788,16 +1955,20 @@
                                 {
                                     "celdas": [
                                         {
-                                            "texto": "C"
+                                            "texto": "C",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Menor que 8 o mayor o igual que 7"
+                                            "texto": "Menor que 8 o mayor o igual que 7",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Bueno"
+                                            "texto": "Bueno",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Aprueba"
+                                            "texto": "Aprueba",
+                                            "estilo": "fondo_azul_muy_claro"
                                         }
                                     ]
                                 },
@@ -1820,16 +1991,20 @@
                                 {
                                     "celdas": [
                                         {
-                                            "texto": "E"
+                                            "texto": "E",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Menos de 6"
+                                            "texto": "Menos de 6",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "Deficiente"
+                                            "texto": "Deficiente",
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
-                                            "texto": "No aprueba"
+                                            "texto": "No aprueba",
+                                            "estilo": "fondo_azul_muy_claro"
                                         }
                                     ]
                                 }
@@ -1853,7 +2028,8 @@
                             "tipo": "tabla_definida",
                             "tabla": "contribucion_perfil"
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -2015,7 +2191,8 @@
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         },
@@ -2061,29 +2238,17 @@
         },
         {
             "clave": "revision",
-            "titulo": "Revisión y aprobación",
+            "titulo": "12. Revisión y aprobación",
             "orientacion": "vertical",
             "campos": [
                 {
                     "clave": "firmas",
-                    "etiqueta": "Revisión y aprobación",
+                    "etiqueta": "12. Revisión y aprobación",
                     "quien_llena": "institucional",
                     "contenido": [
                         {
                             "tipo": "tabla",
                             "filas": [
-                                {
-                                    "celdas": [
-                                        {
-                                            "texto": "Elaborado por",
-                                            "estilo": "encabezado"
-                                        },
-                                        {
-                                            "texto": "Revisado y aprobado por",
-                                            "estilo": "encabezado"
-                                        }
-                                    ]
-                                },
                                 {
                                     "celdas": [
                                         {
@@ -2122,9 +2287,15 @@
                                                 },
                                                 {
                                                     "tipo": "parrafo",
-                                                    "texto": "Docente – Investigador/a"
+                                                    "contenido": [
+                                                        {
+                                                            "texto": "Profesor/a – Investigador/a",
+                                                            "negrita": true
+                                                        }
+                                                    ]
                                                 }
-                                            ]
+                                            ],
+                                            "estilo": "fondo_azul_muy_claro"
                                         },
                                         {
                                             "contenido": [
@@ -2134,9 +2305,15 @@
                                                 },
                                                 {
                                                     "tipo": "parrafo",
-                                                    "texto": "Coordinación de Carrera"
+                                                    "contenido": [
+                                                        {
+                                                            "texto": "Coordinador/a de Carrera",
+                                                            "negrita": true
+                                                        }
+                                                    ]
                                                 }
-                                            ]
+                                            ],
+                                            "estilo": "fondo_azul_muy_claro"
                                         }
                                     ]
                                 },
@@ -2150,7 +2327,8 @@
                                                 {
                                                     "variable": "fecha_entrega"
                                                 }
-                                            ]
+                                            ],
+                                            "estilo": "fondo_azul"
                                         },
                                         {
                                             "contenido": [
@@ -2160,13 +2338,15 @@
                                                 {
                                                     "variable": "fecha_revision"
                                                 }
-                                            ]
+                                            ],
+                                            "estilo": "fondo_azul"
                                         }
                                     ]
                                 }
                             ]
                         }
-                    ]
+                    ],
+                    "etiqueta_en_documento": false
                 }
             ]
         }

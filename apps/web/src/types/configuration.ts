@@ -17,6 +17,7 @@ export type DocumentField = {
     teacher_options?: TeacherOptions;
     required?: boolean;
     show_if?: ResponseCondition | null;
+    label_in_document?: false;
 };
 export type FieldFiller = FieldResponsible | 'docente';
 export const FIELD_FILLERS: Array<{ value: FieldFiller; label: string }> = [

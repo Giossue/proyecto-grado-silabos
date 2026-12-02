@@ -28,7 +28,7 @@ export const JUSTIFICATION_MIN = 10
 export const JUSTIFICATION_MAX = 10000
 
 export const changeRequestSchema = z.object({
-  justification: requiredField("justificación", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]),
+  justification: requiredField("comentario", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]),
   correction_destination: sometimesField("destino de la corrección", [is.oneOf(["biblioteca", "coordinacion"])]),
 })
 
@@ -39,6 +39,9 @@ export function convocationSchema(openProcessExists?: Exists) {
 const lockVersion = () => requiredField("versión de edición", [is.integer(), is.min(0)])
 
 export const lockVersionSchema = z.object({ version_bloqueo: lockVersion() })
+
+/** Fecha de entrega del punto 12 (AAAA-MM-DD), elegida por el docente. */
+export const deliveryDateSchema = lockVersionSchema.extend({ fecha_entrega: z.string().describe("AAAA-MM-DD") })
 
 export const draftFieldSchema = z.object({
   version_bloqueo: lockVersion(),

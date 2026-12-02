@@ -1,5 +1,5 @@
 import { ApiError, api } from "@/api/client"
-import { announcePurge } from "@/lib/purgeNotice"
+import { askPurge } from "@/lib/purgeNotice"
 
 export type ApiErrors = Record<string, string>
 export type ApiVisitOptions = {
@@ -82,8 +82,7 @@ export const visitApi = async (url: string, options: ApiVisitOptions = {}): Prom
       const purgeMessage = errors.purge_required
 
       if (purgeMessage && !confirmed(data)) {
-        announcePurge(purgeMessage)
-        resend = true
+        resend = await askPurge(purgeMessage)
       } else {
         options.onError?.(errors)
       }

@@ -1,3 +1,4 @@
+import { snapshotSourceOn } from "../documents/syllabusSnapshotStore"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -48,6 +49,8 @@ function validationTx(executor: Executor): DraftValidationTx {
     documentFields: (id) => documentFields(executor, id),
     values: (id) => draft.values(id),
     identification: (id) => identificationSource(executor, id),
+    deliveryDate: (id) => snapshotSourceOn(executor).deliveryDate?.(id) ?? Promise.resolve(null),
+    archived: (id) => syllabusHasArchivedValues(executor, id),
   }
 }
 

@@ -4,7 +4,7 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes_list» draft 1`] = `"error: {"definition":["blocks.0: el nombre del bloque usa minúsculas, números y _."]}"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes_locked» draft 1`] = `"error: {"definition":["La tabla «Identificación institucional» no se puede cambiar desde el editor. Para cambiarla use Más → Editar JSON."]}"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes_locked» draft 1`] = `"error: {"definition":["La tabla «Identificación institucional» no se puede cambiar desde el editor. Para cambiarla use la pestaña «Código»."]}"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes» draft 1`] = `"6022fa910d1dd46610f9ae926dc676591730175f0329fa96d21c5ca9677cabd9"`;
 
@@ -32,7 +32,7 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_unknown_block» draft 1`] = `"error: {"definition":["«nada» no es un bloque de la plantilla."]}"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «lists» draft 1`] = `"d2e1e48fb8bf8e90d8a199323fd6e89244d097bc4bf47df6c295908a1cc83ea2"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «lists» draft 1`] = `"2e0175e95eef3bf527e3a4c97eac825334005fa4122bb7b1439e98a621e93918"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «missing_and_empty» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
 

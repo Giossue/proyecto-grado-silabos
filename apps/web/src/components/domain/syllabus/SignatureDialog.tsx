@@ -1,6 +1,7 @@
 "use client"
 
-import { FileSignature, ShieldCheck } from "lucide-react"
+import { FileSignature, ShieldCheck, TriangleAlert } from "lucide-react"
+import { useState, type ReactNode } from "react"
 import { ApiError } from "@/api/client"
 import type { SignaturePayload } from "@/api/signatures"
 import { PasswordInput } from "@/components/PasswordInput"
@@ -12,6 +13,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { SERVER_ERROR, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
+import { sameHolderName } from "@/lib/signature/holderName"
+import { useSession } from "@/state/session"
 import { signingFormSchema } from "@silabos/shared/schemas/signature"
 
 export type StatementSigner = (statement: string) => SignaturePayload
@@ -22,18 +25,30 @@ type SignatureDialogProps = {
   run: (sign: StatementSigner) => Promise<void>
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Datos que se piden junto con la firma (por ejemplo, la fecha de revisión), arriba del archivo. */
+  children?: ReactNode
+  /** Falso mientras falte algo de `children`: no deja firmar. */
+  ready?: boolean
 }
 
 const CERTIFICATE_CODES = ["invalid_file", "no_key", "expired", "not_yet_valid"]
 
-export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }: SignatureDialogProps) {
+type HolderWarning = { holder: string; user: string; file: File; password: string }
+
+export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, children, ready = true }: SignatureDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const form = useSchemaForm(signingFormSchema, { defaultValues: { certificate: null, password: "" } })
   const { errors: formErrors, isSubmitting: working } = form.formState
   const certificate = form.watch("certificate") ?? null
   const password = form.watch("password") ?? ""
   const errors = { certificate: fieldMessage(formErrors, "certificate"), password: fieldMessage(formErrors, "password"), general: serverMessage(formErrors) }
-  useOpened(isOpen, () => form.reset({ certificate: null, password: "" }))
+  const userName = useSession().session?.user.name ?? ""
+  const [warning, setWarning] = useState<HolderWarning | null>(null)
+  const holderWarning = warning && warning.file === certificate && warning.password === password ? warning : null
+  useOpened(isOpen, () => {
+    form.reset({ certificate: null, password: "" })
+    setWarning(null)
+  })
 
   const pickCertificate = (file: File | null): void => {
     form.setValue("certificate", file)
@@ -49,7 +64,11 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
     const [{ signStatement }, { readCertificate, SignatureError }] = await Promise.all([import("@/lib/signature/signStatement"), import("@/lib/signature/certificate")])
     const p12 = new Uint8Array(await file.arrayBuffer())
     try {
-      readCertificate(p12, key)
+      const { holder } = readCertificate(p12, key)
+      if (userName && !sameHolderName(holder, userName) && holderWarning === null) {
+        setWarning({ holder, user: userName, file, password: key })
+        return
+      }
       await run((statement) => signStatement({ statement, p12, password: key }).signature)
       setOpen(false)
     } catch (reason) {
@@ -77,6 +96,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
           </DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-4" data-testid="signature-form" onSubmit={(event) => void submit(event)} noValidate>
+          {children}
           <Field data-invalid={Boolean(errors.certificate)}>
             <FieldLabel htmlFor="signature-certificate" required>
               Archivo de firma (.p12 o .pfx)
@@ -100,6 +120,14 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
             <PasswordInput id="signature-password" value={password} onValueChange={(value) => form.setValue("password", value)} autoComplete="off" aria-invalid={Boolean(errors.password)} />
             {errors.password ? <FieldError errors={[errors.password]} /> : null}
           </Field>
+          {holderWarning ? (
+            <Alert role="status" className="bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning-soft-foreground">
+              <TriangleAlert aria-hidden="true" />
+              <AlertDescription className="text-notice-foreground">
+                Este certificado es de {holderWarning.holder}, no de {holderWarning.user}. Si es correcto, continúe.
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {errors.general ? (
             <Alert variant="destructive" role="alert">
               <AlertDescription>{errors.general}</AlertDescription>
@@ -111,7 +139,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange }
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={working || !certificate || !password}>
+            <Button type="submit" disabled={working || !certificate || !password || !ready}>
               {working ? <Spinner data-icon="inline-start" /> : <FileSignature data-icon="inline-start" aria-hidden="true" />}
               {confirmLabel}
             </Button>

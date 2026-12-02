@@ -122,6 +122,29 @@ describe("bloques definidos en la plantilla", () => {
     })
   })
 
+  describe("unidades con «numerar»", () => {
+    const numbered = (): TemplateDefinitionPayload => {
+      const copy = structuredClone(definition) as unknown as TemplateDefinitionPayload
+      type List = { items: { properties: Record<string, unknown> } }
+      const weeks = ((copy.blocks.unidades!.value.units as unknown as List).items.properties.semanas as List).items
+      weeks.properties = { semana: { type: "number", title: "Semanas", maximum: 52, multipleOf: 1, numbered: true }, ...weeks.properties }
+      copy.blocks.unidades!.layout = JSON.parse(JSON.stringify(copy.blocks.unidades!.layout).replace('"counter":"semana"', '"value":"semana"')) as DocumentNode[]
+      return copy
+    }
+
+    it("en el documento, una semana agregada trae el número siguiente y uno borrado queda vacío", async () => {
+      setTemplateRuntime(numbered(), { horas_docencia: "32", horas_practicas: "0", horas_autonomas: "32", semanas_periodo: "16" })
+      const unit = (semanas: Array<Record<string, string>>) => ({ nombre: "", resultado: "", semanas })
+      const { last } = mountEditor(block("unidades", { units: [unit([{ semana: "1" }, { semana: "" }]), unit([{ semana: "7" }])] }))
+      await flush()
+      const numbers = () => attrsOf<{ value: { units: Array<{ semanas: Array<Record<string, string>> }> } }>(last()).value.units.map((item) => item.semanas.map((row) => row.semana))
+
+      fireEvent.click(byLabel<HTMLButtonElement>("Agregar semana (unidad 1)"))
+      await flush()
+      expect(numbers()).toEqual([["1", "", "2"], ["7"]])
+    })
+  })
+
   describe("evaluación", () => {
     it("con horas de práctico-experimental reparte 2,5, 2, 2 y 3,5 puntos", () => {
       setTemplateRuntime(official, { horas_practicas: "16" })

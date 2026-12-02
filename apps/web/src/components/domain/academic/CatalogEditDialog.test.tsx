@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
 import { CatalogEditDialog } from "@/components/domain/academic/CatalogEditDialog"
+import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { buttonNamed, buttonWithText } from "@/components/domain/academic/academicTestUtils"
 import { flush, renderWithProviders } from "@/test/render"
 
@@ -156,13 +157,34 @@ describe("CatalogEditDialog · periodo académico activo", () => {
 })
 
 describe("CatalogEditDialog · cambios que devuelven sílabos enviados", () => {
-  it("si el cambio devuelve sílabos a borrador, reenvía directo con confirm_purge, sin diálogo", async () => {
+  const PURGE = "Este cambio devolverá 1 sílabo enviado o aprobado a borrador"
+  const saveAskingPurge = async (): Promise<void> => {
     vi.mocked(updateAcademicRecord)
-      .mockRejectedValueOnce(new ApiError("Confirme", 422, { purge_required: ["Este cambio devolverá 1 sílabo enviado o aprobado a borrador"], purge_count: ["1"] }))
+      .mockRejectedValueOnce(new ApiError("Confirme", 422, { purge_required: [PURGE], purge_count: ["1"] }))
       .mockResolvedValueOnce({ message: "Facultad actualizada." })
-    await editingDialog()
+    renderWithProviders(
+      <>
+        <Harness />
+        <PurgeConfirmDialog />
+      </>,
+    )
+    await flush()
+    fireEvent.click(buttonWithText("Editar")!)
+    await flush()
     await rename("Facultad con otro nombre")
     fireEvent.click(buttonWithText("Guardar cambios")!)
+    await flush()
+    await flush()
+  }
+  const purgeDialog = (): HTMLElement | undefined =>
+    screen.queryAllByRole("dialog").find((dialog) => dialog.textContent?.includes("¿Continuar con este cambio?"))
+
+  it("si el cambio devuelve sílabos a borrador, pregunta y reenvía con confirm_purge solo al pulsar «Continuar»", async () => {
+    await saveAskingPurge()
+
+    expect(updateAcademicRecord).toHaveBeenCalledTimes(1)
+    expect(purgeDialog()?.textContent).toContain(PURGE)
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }))
     await flush()
     await flush()
 
@@ -173,6 +195,21 @@ describe("CatalogEditDialog · cambios que devuelven sílabos enviados", () => {
     expect((resent[2] as FormData).get("confirm_purge")).toBe("1")
     expect((resent[2] as FormData).get("nombre")).toBe("Facultad con otro nombre")
     expect((vi.mocked(updateAcademicRecord).mock.calls[0]![2] as FormData).get("confirm_purge")).toBeNull()
+  })
+
+  it("«Cancelar» no reenvía nada, no muestra error y deja la edición como estaba", async () => {
+    await saveAskingPurge()
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }))
+    await flush()
+    await flush()
+
+    expect(updateAcademicRecord).toHaveBeenCalledTimes(1)
+    expect(purgeDialog()).toBeUndefined()
+    expect(document.querySelector<HTMLInputElement>('input[id^="edit-name-"]')!.value).toBe("Facultad con otro nombre")
+    expect(document.body.textContent).not.toContain("No se pudo guardar")
+    expect(document.body.textContent).not.toContain(PURGE)
+    expect(buttonWithText("Guardar cambios")!.disabled).toBe(false)
   })
 
   it("la facultad no tiene campo de campus y no lo envía al guardar", async () => {
