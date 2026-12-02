@@ -54,3 +54,4 @@ Modificaciones pedidas al sistema de sílabos, con su estado.
 - [x] **50. Aviso si el certificado es de otra persona.** Al firmar, si el titular del certificado no coincide con el nombre del usuario, sale «Este certificado es de NOMBRE, no de USUARIO. Si es correcto, continúe.»; se puede firmar igual pulsando de nuevo.
 - [x] **51. Horas completas en verde.** En «Horas de la asignatura» del punto 6, cada tipo de hora que llega a «completo» se ve en verde.
 - [x] **52. Descargar documentos de apoyo.** Docentes y Coordinación pueden descargar el archivo original de cada documento de apoyo con «Descargar»; si no tiene vista, al pulsar su nombre se descarga.
+- [x] **53. Campus para elegir.** «Campus universitario» ya no se escribe: el docente elige de una lista fija que define la plantilla (Matriz, Laguacoto, CENI, San Miguel y Chimbo).
