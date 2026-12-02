@@ -10,7 +10,6 @@ import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -38,7 +37,6 @@ type TargetGroup = { title: string; targets: OptionTarget[] }
 const EMPTY_TEXT = "Todavía no hay opciones. Agregue las primeras para que los docentes las peguen en su sílabo."
 const NO_ENTRIES: OptionBankEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
-const SHOWN_OPTIONS = 2
 const LONG_OPTION = 800
 const SHORT_LABEL = 60
 const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text.slice(0, SHORT_LABEL - 1)}…` : text)
@@ -72,7 +70,7 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
       <Skeleton className="h-5 w-full max-w-xl" />
-      <LoadingSkeleton variant="table" rows={4} columns={actions ? 3 : 2} actions={actions} search={false} pagination={false} cellLines={[3, 2]} />
+      <LoadingSkeleton variant="table" rows={4} columns={actions ? 3 : 2} actions={actions} search={false} pagination={false} cellLines={[1, 1]} />
     </div>
   )
 }
@@ -83,38 +81,30 @@ const groupsOf = (targets: readonly OptionTarget[]): TargetGroup[] => {
   return [...groups].map(([title, list]) => ({ title, targets: list }))
 }
 
+const sectionNumber = (group: string): string | null => /^\s*(\d+)\./u.exec(group)?.[1] ?? null
+
+/** Short place name: the field's own number when it has one ("7.1 Métodos…"), otherwise the section number ("5. Habilidades blandas"). */
+export const placeName = (target: OptionTarget): string => {
+  if (/^\s*\d/u.test(target.label)) return target.label
+  const number = sectionNumber(target.group)
+  return number ? `${number}. ${target.label}` : target.label
+}
+
 function EntryOptions({ entry }: { entry: OptionBankEntry }) {
-  const rest = entry.options.length - SHOWN_OPTIONS
-  return (
-    <div className="flex flex-col gap-1">
-      <ul className="flex list-disc flex-col gap-0.5 pl-4">
-        {entry.options.slice(0, SHOWN_OPTIONS).map((option, index) => (
-          <li key={index} className="line-clamp-2 whitespace-normal">
-            {option}
-          </li>
-        ))}
-      </ul>
-      {rest > 0 ? <span className="text-sm text-muted-foreground">y {rest} más</span> : null}
-    </div>
-  )
+  return <span>{optionCount(entry.options.length)}</span>
 }
 
 function EntryTargets({ entry, targets }: { entry: OptionBankEntry; targets: readonly OptionTarget[] }) {
-  const groups = groupsOf(targets.filter((target) => entry.targets.includes(target.id)))
-  if (groups.length === 0) return <span className="text-muted-foreground">En ningún campo de la plantilla</span>
+  const places = targets.filter((target) => entry.targets.includes(target.id))
+  if (places.length === 0) return <span className="text-muted-foreground">En ningún campo de la plantilla</span>
   return (
-    <div className="flex flex-col gap-1.5">
-      {groups.map((group) => (
-        <div key={group.title} className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm text-muted-foreground">{group.title}:</span>
-          {group.targets.map((target) => (
-            <Badge key={target.id} variant="neutral" className="h-auto max-w-full whitespace-normal text-left">
-              {target.label}
-            </Badge>
-          ))}
-        </div>
+    <ul className="flex flex-col gap-0.5">
+      {places.map((target) => (
+        <li key={target.id} className="whitespace-normal">
+          {placeName(target)}
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 
