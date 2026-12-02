@@ -1,4 +1,5 @@
 import type { PrismaService } from "../../prisma/prisma.service"
+import { optionBankFor } from "../academic/optionBankStore"
 import { sessionStoreOn } from "../../modules/auth/repositories/session-store.repository"
 import { appKey } from "../http/config"
 import { uuid7 } from "../http/uuid7"
@@ -24,6 +25,7 @@ export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDe
     appKey,
     now: systemNow,
     newProposalId: uuid7,
+    optionBank: (careerId) => optionBankFor(prisma, careerId),
   }
 }
 

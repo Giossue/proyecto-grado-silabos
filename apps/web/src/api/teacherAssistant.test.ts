@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { getTeacherAssistant, sendTeacherAssistantMessage } from "@/api/teacherAssistant"
+import { getTeacherAssistant, sendTeacherAssistantMessage, startNewTeacherAssistantChat } from "@/api/teacherAssistant"
 
 const answers = (payload: unknown) => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,5 +28,8 @@ describe("API del asistente del docente", () => {
 
     await sendTeacherAssistantMessage("silabo-1", "Ideas", "clave-1")
     expect(sent()).toEqual({ url: "/api/v1/teacher/syllabi/silabo-1/assistant/messages", method: "POST", body: { message: "Ideas", idempotency_key: "clave-1" } })
+
+    await startNewTeacherAssistantChat("silabo-1")
+    expect(sent()).toEqual({ url: "/api/v1/teacher/syllabi/silabo-1/assistant", method: "DELETE", body: null })
   })
 })

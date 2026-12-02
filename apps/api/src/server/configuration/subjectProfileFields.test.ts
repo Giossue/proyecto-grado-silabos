@@ -56,6 +56,16 @@ describe("avance del proyecto de carrera de una materia", () => {
     expect(await progress({ vacio: doc(paragraph(response("una", null))), otro: doc(paragraph(response("varias", [], OPTIONS))) })).toEqual({ filled: 3, total: 3 })
   })
 
+  it("un valor antiguo guardado por materia ya no cambia lo que recibe el docente", async () => {
+    const stored = { vacio: { ...doc(paragraph(text("Cerrado por Coordinación"))), attrs: { teacherLocked: true } }, otro: doc(paragraph(text("Opciones")), paragraph(response("varias", [], OPTIONS))) }
+    const store = context(stored).store
+    let reads = 0
+    const counted = { ...context(stored), store: { ...store, subjectValues: async (subjectId: string) => (reads++, store.subjectValues(subjectId)) } }
+
+    expect(await profileTemplates(counted, SUBJECT)).toEqual(await profileTemplates(context({}), SUBJECT))
+    expect(reads).toBe(0)
+  })
+
   it("una respuesta que puso Administración en la plantilla la sigue contestando el docente", async () => {
     const templates = await profileTemplates(context({}), SUBJECT)
     expect(JSON.stringify(templates[id("puesta")])).toContain("response")

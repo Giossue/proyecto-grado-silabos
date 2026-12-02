@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import { beforeEach, describe, expect, it } from "vitest"
 import { makeAssignment, makeUser } from "../auth/testing"
 import type { PhpRecord } from "../configuration/phpValues"
@@ -10,7 +11,6 @@ import { TEACHER_NOT_ALLOWED } from "./teacherAssistant"
 import type { TeacherMessage } from "./teacherAssistantStore"
 import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld, proposalsIn } from "./teacherStoreTesting"
 import {
-  coordinationWrites,
   COORDINATOR_NAME,
   docOf,
   fieldByKey,
@@ -38,6 +38,7 @@ let active: boolean
 let role: string
 let gateway: ScriptedGateway
 let sequence: number
+let bank: Record<string, OptionBankEntry[]>
 
 beforeEach(() => {
   world = storeWorld(TEACHER, ["descripcion", "objetivo_general"])
@@ -48,6 +49,7 @@ beforeEach(() => {
   active = true
   role = "docente"
   sequence = 0
+  bank = {}
   resetCallSequence()
 })
 
@@ -67,6 +69,7 @@ function deps(): TeacherAnswerDeps {
     appKey: () => "clave-de-prueba",
     now: () => world.clock,
     newProposalId: () => nextId("e0000000"),
+    optionBank: async (careerId) => bank[careerId] ?? [],
   }
 }
 
@@ -112,8 +115,18 @@ describe("the job that answers the teacher", () => {
     ])
   })
 
+  it("gives the model the options Coordination prepared for the career of the syllabus", async () => {
+    world.allowed.add("habilidades_blandas")
+    bank = { [CAREER_ID]: [{ id: "o1", options: ["Trabajo en equipo"], targets: ["habilidades_blandas"] }], otra: [{ id: "o2", options: ["De otra carrera"], targets: ["habilidades_blandas"] }] }
+
+    await ask("Sugiera habilidades", read("habilidades_blandas"), reply("Leído."))
+
+    expect(JSON.parse(gateway.toolResults(1)[0]).campos[0].opciones_coordinacion).toEqual([{ para: "Habilidades blandas", opciones: ["Trabajo en equipo"] }])
+    expect(sent()).not.toContain("De otra carrera")
+  })
+
   it("never sends names, e-mails, system values or identifiers, and identifies the teacher by a pseudonym", async () => {
-    coordinationWrites(world, "descripcion", docOf(para(words("Aprobado por: "), ...SYSTEM_VARIABLES.map(variableNode)), para({ type: "response", attrs: { kind: "texto", options: [], value: "" } })))
+    fieldByKey(world.template, "descripcion").content = docOf(para(words("Aprobado por: "), ...SYSTEM_VARIABLES.map(variableNode)), para({ type: "response", attrs: { kind: "texto", options: [], value: "" } }))
     teacherWrites(world, "objetivo_general", docOf(para(words("Objetivo de "), ...SYSTEM_VARIABLES.map(variableNode))))
     const table = structuredClone(fieldByKey(world.template, "asignatura").content) as { content: { attrs: PhpRecord }[] }
     table.content[0].attrs.value = { disability: { answer: "si", type: "TIPO-PROTEGIDO", description: "ADAPTACION-PROTEGIDA" } }
@@ -134,7 +147,6 @@ describe("the job that answers the teacher", () => {
 
   it.each([
     ["the reading permission is removed", () => void world.allowed.delete("objetivo_general")],
-    ["Coordination closes the field", () => coordinationWrites(world, "objetivo_general", { ...docOf(line("Texto cerrado.")), attrs: { teacherLocked: true } })],
     ["a condition hides the field", () => {
       teacherWrites(world, "nombre_campus", docOf(para({ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }], value: null, id: "control" } })))
       world.template.definition.field_conditions = { objetivo_general: { response: "control", options: ["o1"] } }

@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button"
 const COPIED_MS = 2000
 const COPY_FAILED = "No se pudo copiar. Seleccione el texto y cópielo a mano"
 
-const captionOf = (proposal: TeacherProposal): string =>
-  proposal.target === "campo" ? "Propuesta para el campo" : `Propuesta para el espacio ${proposal.space} del campo`
+const captionOf = (proposal: TeacherProposal): string => {
+  if (proposal.target === "campo") return "Propuesta para el campo"
+  return proposal.target === "entrada" ? "Propuesta para una entrada de la lista" : `Propuesta para el espacio ${proposal.space} del campo`
+}
 
 export function TeacherProposalCard({ proposal }: { proposal: TeacherProposal }) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null)

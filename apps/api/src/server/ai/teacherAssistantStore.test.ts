@@ -61,6 +61,16 @@ describe("teacher assistant store", () => {
     expect(queries[0].values).toEqual([`sesiones_ia:${SYLLABUS}:${TEACHER}`])
   })
 
+  it("closes only the open session of that teacher in that syllabus, so the next message opens another", async () => {
+    const { db, queries } = recordingDb()
+
+    await teacherAssistantTx(db).closeConversation(SYLLABUS, TEACHER, 1_800_000_000)
+
+    expect(queries).toHaveLength(1)
+    expect(text(queries[0])).toMatch(/^update sesiones_ia set cerrada_en = .+ where silabo_id = \$\d+::uuid and usuario_id = \$\d+::uuid and cerrada_en is null$/)
+    expect(queries[0].values).toEqual(expect.arrayContaining([SYLLABUS, TEACHER]))
+  })
+
   it("opens or reuses the session of that teacher in that syllabus when it stores a message", async () => {
     const { db, queries } = recordingDb()
 

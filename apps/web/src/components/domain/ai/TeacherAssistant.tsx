@@ -1,10 +1,10 @@
 "use client"
 
-import { Bot, Lightbulb, RotateCcw, Send, X } from "lucide-react"
+import { Bot, Lightbulb, MessageSquarePlus, RotateCcw, Send, X } from "lucide-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { sendTeacherAssistantMessage, type TeacherAssistantChat, type TeacherAssistantMessage } from "@/api/teacherAssistant"
+import { sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage } from "@/api/teacherAssistant"
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageContent } from "@/components/ai-elements/message"
 import { RobotAvatar } from "@/components/domain/ai/avatar/RobotAvatar"
@@ -34,12 +34,11 @@ const SUGGESTIONS = [
 const PANEL_ID = "teacher-assistant-panel"
 const UNAVAILABLE = "El asistente no está disponible por ahora. Puede seguir editando su sílabo"
 const SEND_FAILURE = { fallback: "No se pudo enviar el pedido. Revise su conexión e inténtelo de nuevo", missing: "No encontramos este sílabo. Recargue la página" }
+const NEW_CHAT_FAILURE = { fallback: "No se pudo iniciar un nuevo chat. Revise su conexión e inténtelo de nuevo", missing: SEND_FAILURE.missing }
 
 const messageSchema = teacherAssistantRequestSchema().pick({ message: true })
 
 const forbidden = (reason: unknown): boolean => reason instanceof ApiError && reason.status === 403
-
-const remainingText = (remaining: number): string => (remaining === 1 ? "Le queda 1 pedido hoy" : `Le quedan ${remaining} pedidos hoy`)
 
 const questionBefore = (messages: TeacherAssistantMessage[], index: number): string | null =>
   messages.slice(0, index).findLast((item) => item.role === "usuario")?.content ?? null
@@ -99,13 +98,27 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
     },
   })
 
+  const restarting = useMutation({
+    mutationFn: () => startNewTeacherAssistantChat(syllabusId),
+    onMutate: () => setSendProblem(null),
+    onSuccess: refresh,
+    onError: async (reason) => {
+      if (forbidden(reason)) {
+        onForbidden()
+        return
+      }
+      setSendProblem(assistantFailure(reason, NEW_CHAT_FAILURE))
+      await refresh()
+    },
+  })
+
   const available = chat?.available === true ? chat : null
   const messages = available?.messages ?? []
   const busy = available?.busy === true
   const waitingAnswer = sending.isPending || busy
   const received = messages.filter((item) => item.role === "asistente" && item.status === "completado").length
   const avatar = useAvatarController({ userEngaged: engaged, awaitingModel: waitingAnswer, receivedCount: received })
-  const exhausted = available !== null && available.remaining <= 0
+  const canRestart = available !== null && messages.length > 0 && !waitingAnswer && !restarting.isPending
 
   const send = form.handleSubmit(({ message }) => {
     if (!waitingAnswer) sending.mutate({ text: String(message).trim(), typed: true })
@@ -139,6 +152,12 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
             <CardHeader className="flex shrink-0 flex-row items-center gap-3 border-b px-4 py-3">
               <RobotAvatar {...avatar.state} className="h-9 w-11 shrink-0" />
               <CardTitle className="min-w-0 flex-1">Asistente IA</CardTitle>
+              {available ? (
+                <Button type="button" variant="outline" size="sm" disabled={!canRestart} onClick={() => restarting.mutate()}>
+                  {restarting.isPending ? <Spinner data-icon="inline-start" /> : <MessageSquarePlus data-icon="inline-start" aria-hidden="true" />}
+                  Nuevo chat
+                </Button>
+              ) : null}
             </CardHeader>
             <Conversation aria-label="Conversación con el asistente" className="min-h-24 flex-1">
               <ConversationContent scrollClassName="[scrollbar-gutter:auto]!" className="gap-5 px-4 py-4">
@@ -147,16 +166,14 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                     <EmptyHeader className="max-w-full">
                       <EmptyTitle>¿Con qué le ayudo?</EmptyTitle>
                     </EmptyHeader>
-                    {exhausted ? null : (
-                      <EmptyContent className="max-w-full gap-2" data-suggestions>
-                        {SUGGESTIONS.map((suggestion) => (
-                          <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
-                            <Lightbulb data-icon="inline-start" aria-hidden="true" />
-                            {suggestion}
-                          </Button>
-                        ))}
-                      </EmptyContent>
-                    )}
+                    <EmptyContent className="max-w-full gap-2" data-suggestions>
+                      {SUGGESTIONS.map((suggestion) => (
+                        <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
+                          <Lightbulb data-icon="inline-start" aria-hidden="true" />
+                          {suggestion}
+                        </Button>
+                      ))}
+                    </EmptyContent>
                   </Empty>
                 ) : null}
                 {messages.map((item, index) => {
@@ -181,7 +198,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                             <AlertDescription>{withoutFinalPeriod(item.error ?? "No se pudo completar el pedido")}</AlertDescription>
                           </Alert>
                         ) : null}
-                        {retry && !busy && !exhausted && available ? (
+                        {retry && !busy && available ? (
                           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={sending.isPending} onClick={() => sending.mutate({ text: retry, typed: false })}>
                             {sending.isPending ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
                             Intentar de nuevo
@@ -201,10 +218,6 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
               {!available ? (
                 <Alert>
                   <AlertDescription>{UNAVAILABLE}</AlertDescription>
-                </Alert>
-              ) : exhausted ? (
-                <Alert>
-                  <AlertDescription>Llegó al límite de {available.limit} pedidos de hoy al asistente. Podrá pedir otra vez mañana</AlertDescription>
                 </Alert>
               ) : (
                 <form onSubmit={(event) => void send(event)} noValidate className="flex flex-col gap-3">
@@ -231,13 +244,10 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                     />
                     <FieldError errors={messageErrors} />
                   </Field>
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <p className="text-xs text-muted-foreground" aria-live="polite">{remainingText(available.remaining)}</p>
-                    <Button type="submit" className="ml-auto" disabled={waitingAnswer}>
-                      {waitingAnswer ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
-                      Enviar
-                    </Button>
-                  </div>
+                  <Button type="submit" className="ml-auto" disabled={waitingAnswer}>
+                    {waitingAnswer ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
+                    Enviar
+                  </Button>
                 </form>
               )}
             </CardContent>

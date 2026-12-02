@@ -46,6 +46,7 @@ export interface TeacherAssistantTx {
   answerByKey(syllabusId: string, userId: string, key: string): Promise<string | null>
   openAnswer(syllabusId: string, userId: string): Promise<TeacherMessage | null>
   insertMessage(message: NewTeacherMessage): Promise<void>
+  closeConversation(syllabusId: string, userId: string, at: number): Promise<void>
   lockMessage(id: string): Promise<TeacherMessage | null>
   updateAnswer(id: string, change: AnswerChange): Promise<void>
 }
@@ -151,6 +152,9 @@ export function teacherAssistantTx(db: Db): TeacherAssistantTx {
         select ${message.id}::uuid, sesion.sesion_ia_id, ${message.replyTo}::uuid, ${message.role}::text, ${message.state}::text,
           ${jsonbValue(JSON.stringify(message.content))}, ${message.key}::text
         from sesion`
+    },
+    async closeConversation(syllabusId, userId, at) {
+      await db.$executeRaw`update sesiones_ia set cerrada_en = ${fromEpoch(at)} where silabo_id = ${syllabusId}::uuid and usuario_id = ${userId}::uuid and cerrada_en is null`
     },
     lockMessage: (id) => messageWhere(db, teacherMessage(id), true),
     async updateAnswer(id, change) {

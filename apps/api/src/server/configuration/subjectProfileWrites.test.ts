@@ -335,7 +335,7 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
     expect(templates.values).toEqual([])
   })
 
-  it("cuando Administración cambia el texto de la plantilla, la materia conserva su versión editada", async () => {
+  it("cuando Administración cambia el texto de la plantilla, la materia conserva su versión editada y el docente recibe el texto nuevo", async () => {
     await put({ values: { [RESPUESTAS]: edited() } })
     const saved = storedValue()
     const field = templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((item) => item.id === RESPUESTAS)!
@@ -345,37 +345,23 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
 
     expect(storedValue()).toEqual(saved)
     const setup = (await profileTemplates(context(), SUBJECT))[RESPUESTAS]
-    expect(textOf(setup)).toContain("Texto propio de la carrera.")
-    expect(textOf(setup)).not.toContain("Pregunta nueva de Administración")
+    expect(textOf(setup)).toContain("Pregunta nueva de Administración")
+    expect(textOf(setup)).not.toContain("Texto propio de la carrera.")
     const shown = (await (await showSubjectProfile(apiRequest(`/api/v1/academic/asignaturas/${SUBJECT}/ficha`, { cookie }), SUBJECT, deps())).json()) as { values: Record<string, unknown> }
     expect(textOf(shown.values[RESPUESTAS])).toContain("Texto propio de la carrera.")
   })
 
-  it("el docente recibe el texto editado fijo y su espacio abierto", async () => {
+  it("el docente ya no recibe el texto editado de la materia, sino el de la plantilla con su espacio abierto", async () => {
     await put({ values: { [RESPUESTAS]: edited() } })
 
     const setups = await profileTemplates(context(), SUBJECT)
 
-    expect(textOf(setups[RESPUESTAS])).toContain("Texto propio de la carrera.")
+    expect(textOf(setups[RESPUESTAS])).not.toContain("Texto propio de la carrera.")
     expect(teacherEditable({ id: RESPUESTAS, responsible: "carrera" } as TemplateField, setups)).toBe(true)
     const definition = goldenTemplate().definition
     expect(fieldCarried(setups[RESPUESTAS], answered(setups[RESPUESTAS]), definition)).toEqual(answered(setups[RESPUESTAS]))
   })
 
-  it("lo que respondió el docente sigue cuando Coordinación cambia el texto fuera de los espacios", async () => {
-    await put({ values: { [RESPUESTAS]: respuestas() } })
-    const before = (await profileTemplates(context(), SUBJECT))[RESPUESTAS] ?? respuestas()
-    const teacher = answered(before)
-    await put({ values: { [RESPUESTAS]: edited() } })
-    const after = (await profileTemplates(context(), SUBJECT))[RESPUESTAS]
-
-    const carried = fieldCarried(after, teacher, goldenTemplate().definition) as PhpRecord
-
-    expect(textOf(carried)).toContain("Texto propio de la carrera.")
-    expect(textOf(carried)).toContain("Lo escribió el docente")
-    expect(JSON.stringify(carried)).toContain('"value":"si"')
-    expect(JSON.stringify(carried)).toContain('"value":["a"]')
-  })
   const field = () => templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((item) => item.id === RESPUESTAS)!
   const adminChanges = (change: (content: PhpRecord[]) => PhpRecord[]) => {
     const current = field().content as PhpRecord
@@ -392,7 +378,7 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
   }
   const setupJson = async (): Promise<string> => JSON.stringify((await profileTemplates(context(), SUBJECT))[RESPUESTAS] ?? null)
 
-  it("una materia que solo llenó espacios sigue el texto nuevo de la plantilla y conserva lo que llenó", async () => {
+  it("una materia que solo llenó espacios no cambia lo que recibe el docente: el texto nuevo de la plantilla", async () => {
     expect((await put({ values: { [RESPUESTAS]: slotted() } })).status).toBe(200)
     expect(JSON.stringify(storedValue())).not.toContain('"edited"')
 
@@ -401,12 +387,11 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
     const setup = await setupJson()
     expect(setup).toContain("Pregunta NUEVA: ")
     expect(setup).not.toContain('"text":"Pregunta: "')
-    expect(setup).toContain("Escrito en la celda")
-    expect(setup).toContain('"title":"Aula"')
+    expect(setup).not.toContain("Escrito en la celda")
+    expect(setup).not.toContain('"title":"Aula"')
   })
 
-  it("los cambios de Administración en las respuestas llegan a una materia que solo llenó espacios", async () => {
-    await put({ values: { [RESPUESTAS]: slotted() } })
+  it("los cambios de Administración en las respuestas llegan al docente", async () => {
     const isText = (node: PhpRecord) => JSON.stringify(node).includes('"kind":"texto"')
 
     adminChanges((content) => [...content, { type: "paragraph", content: [{ type: "response", attrs: { kind: "varias", options: [{ const: "z", title: "Nueva opción" }] } }] }])
@@ -420,18 +405,17 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
     adminChanges((content) => content.filter((node) => !isText(node)))
     const removed = await setupJson()
     expect(removed).not.toContain('"kind":"texto"')
-    expect(removed).toContain("Escrito en la celda")
   })
 
-  it("la copia editada queda marcada en el servidor, conserva su texto y no muestra la marca al docente ni a Coordinación", async () => {
+  it("la copia editada queda marcada en el servidor y conserva su texto para Coordinación, sin mostrar la marca; el docente recibe la plantilla", async () => {
     await put({ values: { [RESPUESTAS]: edited() } })
     expect((storedValue().attrs as PhpRecord | undefined)?.edited).toBe(true)
 
     adminChanges(([first, ...rest]) => [{ ...first, content: [{ type: "text", text: "Pregunta NUEVA: " }, ...(first.content as PhpRecord[]).slice(1)] }, ...rest])
 
     const setup = await setupJson()
-    expect(setup).toContain("Texto propio de la carrera.")
-    expect(setup).not.toContain("Pregunta NUEVA")
+    expect(setup).toContain("Pregunta NUEVA")
+    expect(setup).not.toContain("Texto propio de la carrera.")
     expect(setup).not.toContain('"edited"')
     const shown = await (await showSubjectProfile(apiRequest(`/api/v1/academic/asignaturas/${SUBJECT}/ficha`, { cookie }), SUBJECT, deps())).text()
     expect(shown).toContain("Texto propio de la carrera.")

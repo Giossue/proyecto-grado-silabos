@@ -8,7 +8,7 @@ export type TeacherProposal = {
   field_id: string
   field_key: string
   field_label: string
-  target: "campo" | "espacio"
+  target: "campo" | "espacio" | "entrada"
   space: number | null
   text: string
   basis: string
@@ -26,7 +26,7 @@ export type TeacherAssistantMessage = {
 
 export type TeacherAssistantChat =
   | { available: false }
-  | { available: true; limit: number; remaining: number; busy: boolean; messages: TeacherAssistantMessage[] }
+  | { available: true; busy: boolean; messages: TeacherAssistantMessage[] }
 
 const base = (syllabusId: string): string => `/teacher/syllabi/${syllabusId}/assistant`
 
@@ -36,3 +36,5 @@ export const getTeacherAssistant = (syllabusId: string) => api<TeacherAssistantC
 
 export const sendTeacherAssistantMessage = (syllabusId: string, message: string, idempotencyKey: string) =>
   post<{ message: string; assistant_message_id: string }>(`${base(syllabusId)}/messages`, { message, idempotency_key: idempotencyKey })
+
+export const startNewTeacherAssistantChat = (syllabusId: string) => api<{ message: string }>(base(syllabusId), { method: "DELETE" })

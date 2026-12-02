@@ -13,6 +13,8 @@ export type StoreWorld = TeacherWorld & {
   facts: Omit<DraftSyllabus, "id" | "currentTeacher">
   version: number
   messages: TeacherMessage[]
+  /** Message id → the closed session it belongs to; messages of the open session are absent. */
+  closed: Map<string, number>
   deleted: Set<string>
   clock: number
 }
@@ -36,6 +38,7 @@ export function storeWorld(userId: string, allowed: string[] = []): StoreWorld {
     },
     version: 3,
     messages: [],
+    closed: new Map(),
     deleted: new Set(),
     clock: 1_800_000_000,
   }
@@ -48,7 +51,7 @@ const open = (message: TeacherMessage) => message.role === "asistente" && OPEN_A
 export function proposalsIn(world: StoreWorld): TeacherProposal[] {
   const conversations = new Map<string, TeacherMessage[]>()
   for (const message of world.messages) {
-    const key = `${message.syllabusId}:${message.userId}`
+    const key = `${message.syllabusId}:${message.userId}:${world.closed.get(message.id) ?? "open"}`
     conversations.set(key, [...(conversations.get(key) ?? []), message])
   }
   return [...conversations.values()].flatMap((messages) => structuredClone(proposalsOf(messages)))
@@ -69,7 +72,8 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
     allowedKeys: async () => new Set(world.allowed),
   }
   const locks = new Map<string, Promise<void>>()
-  const mine = (syllabusId: string, userId: string) => world.messages.filter((message) => message.syllabusId === syllabusId && message.userId === userId)
+  const owned = (syllabusId: string, userId: string) => world.messages.filter((message) => message.syllabusId === syllabusId && message.userId === userId)
+  const mine = (syllabusId: string, userId: string) => owned(syllabusId, userId).filter((message) => !world.closed.has(message.id))
   const found = <T extends { id: string }>(items: T[], id: string): T | null => copy(items.find((item) => item.id === id) ?? null)
 
   const transactionOn = (held: (() => void)[], writes: (() => void)[]): TeacherAssistantTx => {
@@ -85,7 +89,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
       },
       answerByKey: async (syllabusId, userId, key) => {
         await Promise.resolve()
-        const question = mine(syllabusId, userId).find((message) => message.key === key)
+        const question = owned(syllabusId, userId).find((message) => message.key === key)
         return question === undefined ? null : (world.messages.find((message) => message.replyTo === question.id)?.id ?? null)
       },
       openAnswer: async (syllabusId, userId) => {
@@ -99,6 +103,14 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         write(() => {
           world.messages.push(row)
           return () => void (world.messages = world.messages.filter((item) => item.id !== row.id))
+        })
+      },
+      closeConversation: async (syllabusId, userId) => {
+        const session = Math.max(0, ...world.closed.values()) + 1
+        const ids = mine(syllabusId, userId).map((message) => message.id)
+        write(() => {
+          for (const id of ids) world.closed.set(id, session)
+          return () => ids.forEach((id) => world.closed.delete(id))
         })
       },
       lockMessage: async (id) => found(world.messages, id),

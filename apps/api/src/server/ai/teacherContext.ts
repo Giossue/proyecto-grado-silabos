@@ -1,15 +1,17 @@
-import { list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
+import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
+import { templateOptionTargets } from "../academic/optionBank"
+import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { fieldSection, teacherEditable, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
+import { fieldHelp, fieldSection, teacherEditable, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { fieldResponseNormalize } from "../configuration/templateRehearsal"
 import { responseVisible, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "../configuration/teacherText"
 import {
   blank,
-  expandBlock,
   fieldConditions,
   listTable,
   normalizeFieldDocument,
+  plainText,
   RESPONSE_NODE,
   responseAnswered,
   responseLines,
@@ -34,6 +36,8 @@ export const MARKER_PROPOSAL = "La propuesta no puede incluir «[dato del sistem
 const HIDDEN_DATA_MARKER = /\[\s*(datos?\s+del\s+sistema|contenido\s+omitido)\s*\]/i
 
 const UNFILLED = "[espacio sin llenar]"
+const EMPTY_ENTRY = "[vacío]"
+const UNCHOSEN = "[sin elegir]"
 const PLAIN_TEXT_NODES = ["doc", "paragraph", "bulletList", "orderedList", "listItem", "text", "hardBreak"]
 const PROPOSAL_CHARACTERS = 20000
 const RESPONSE_CHARACTERS = 3000
@@ -64,6 +68,7 @@ export type SnapshotSource = {
   academicContext: unknown
   curriculum: Curriculum | null
   documents: SupportDocuments | null
+  optionBank?: OptionBankEntry[]
 }
 
 export type SyllabusReading = {
@@ -75,7 +80,8 @@ export type SyllabusReading = {
   allowedKeys(templateId: string): Promise<Set<string>>
 }
 
-export type TargetKind = "campo" | "espacio"
+export type TargetKind = "campo" | "espacio" | "entrada"
+export type ListEntry = { property: string; index: number; listed: boolean }
 export type AssistantTarget = {
   name: string
   kind: TargetKind
@@ -83,9 +89,23 @@ export type AssistantTarget = {
   path: number[]
   text: string
   maxCharacters: number | null
+  entry?: ListEntry
 }
-export type ReadableField = { field: TemplateField; sectionTitle: string; label: string; document: PhpRecord; text: string; targets: AssistantTarget[] }
-export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[] }
+export type CareerOptions = { label: string; options: string[] }
+export type ReadableField = {
+  field: TemplateField
+  sectionTitle: string
+  label: string
+  document: PhpRecord
+  text: string
+  targets: AssistantTarget[]
+  help: string | null
+  rules: string[]
+  options: CareerOptions[]
+  empty: boolean
+  locked: boolean
+}
+export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[]; firstIncomplete: string | null }
 
 type Space = { path: number[]; mold: PhpRecord; node: PhpRecord }
 type Rendering = { definition: TemplateDefinition; answers: Answers; markers: Map<string, string> }
@@ -128,17 +148,88 @@ function subjectData(context: unknown, curriculum: Curriculum | null, definition
 
 const childrenOf = (node: PhpRecord): PhpRecord[] => (typeof node.content === "object" && node.content !== null ? list(node.content).map(record) : [])
 
+const capitalized = (word: string): string => word.charAt(0).toLocaleUpperCase("es") + word.slice(1)
+const choicesOf = (schema: PhpRecord): PhpRecord[] => (Array.isArray(schema.oneOf) ? schema.oneOf.map(record) : [])
+const blockSchema = (node: PhpRecord, definition: TemplateDefinition): PhpRecord => record(record(definition.blocks[phpString(record(node.attrs).kind)]).value)
+const blockValue = (node: PhpRecord): PhpRecord => record(record(node.attrs).value)
+const entriesOf = (value: unknown): unknown[] => (isPhpArray(value) ? list(value) : [])
+const titleOf = (schema: PhpRecord, key: string): string => phpString(schema.title ?? "").trim() || key
+
+function scalarText(schema: PhpRecord, value: unknown): string {
+  const choices = choicesOf(schema)
+  if (choices.length > 0) return phpString(choices.find((option) => option.const === value)?.title ?? "") || UNCHOSEN
+  const text = typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
+  return text === "" ? EMPTY_ENTRY : text
+}
+
+function valueLines(schema: PhpRecord, value: unknown, title: string, indent: string): string[] {
+  if (schema.type === "object") return Object.entries(record(schema.properties)).flatMap(([key, child]) => valueLines(record(child), record(value)[key], titleOf(record(child), key), indent))
+  if (schema.type !== "array") return [`${indent}${title}: ${scalarText(schema, value)}`]
+  const items = record(schema.items)
+  const name = capitalized(phpString(schema.title ?? "").trim() || title)
+  return entriesOf(value).flatMap((entry, index) =>
+    items.type === "object" ? [`${indent}${name} ${index + 1}:`, ...valueLines(items, entry, name, `${indent}  `)] : [`${indent}${name} ${index + 1}: ${scalarText(items, entry)}`],
+  )
+}
+
+function schemaWalk(schema: PhpRecord, key: string, visit: (schema: PhpRecord, key: string, entry: string | null) => void, entry: string | null = null): void {
+  visit(schema, key, entry)
+  if (schema.type === "object") for (const [child, nested] of Object.entries(record(schema.properties))) schemaWalk(record(nested), child, visit)
+  if (schema.type === "array") schemaWalk(record(schema.items), key, visit, phpString(schema.title ?? "").trim() || key)
+}
+
+function blockText(node: PhpRecord, definition: TemplateDefinition): string {
+  const schemas = Object.entries(blockSchema(node, definition))
+  const choices: string[] = []
+  for (const [key, schema] of schemas) {
+    schemaWalk(record(schema), key, (found, name) => {
+      const titles = choicesOf(found).map((option) => phpString(option.title))
+      if (titles.length > 0) choices.push(`Opciones de «${titleOf(found, name)}»: ${titles.join("; ")}`)
+    })
+  }
+  const lines = schemas.flatMap(([key, schema]) => valueLines(record(schema), blockValue(node)[key], titleOf(record(schema), key), ""))
+  return [...choices, ...lines].join("\n")
+}
+
+function blockRules(node: PhpRecord, definition: TemplateDefinition): string[] {
+  const rules: string[] = []
+  for (const [key, schema] of Object.entries(blockSchema(node, definition)).map(([name, found]) => [name, record(found)] as const)) {
+    if (schema.type === "array") {
+      const items = record(schema.items)
+      const size = items.type === "string" && choicesOf(items).length === 0 && typeof items.maxLength === "number" ? ` de hasta ${items.maxLength} caracteres` : ""
+      rules.push(`${capitalized(key)}: de ${Number(schema.minItems ?? 0)} a ${Number(schema.maxItems ?? 0)} entradas${size}.`)
+      if (typeof schema.sameCountAs === "string") rules.push(`Debe tener tantas entradas como ${schema.sameCountAs}: la entrada N va con la N de esa lista.`)
+    }
+    schemaWalk(schema, key, (found, name, entry) => {
+      if (typeof found.copyFrom === "string") rules.push(`«${titleOf(found, name)}» copia sola la entrada N de ${found.copyFrom} en la fila N: no se escribe aparte.`)
+      const help = phpString(found.help ?? "").trim()
+      if (help !== "") rules.push(entry !== null && found.title === undefined ? `Ayuda de cada ${entry}: ${help}` : `Ayuda de «${titleOf(found, name)}»: ${help}`)
+    })
+  }
+  return rules
+}
+
+function documentBlocks(document: PhpRecord): { node: PhpRecord; path: number[] }[] {
+  return childrenOf(document).flatMap((node, index) => (node.type === "documentBlock" ? [{ node, path: [index] }] : []))
+}
+
 function innerText(node: PhpRecord, rendering: Rendering, path: number[] | null): string {
   const type = node.type
   if (type === "text") return phpString(node.text ?? "")
   if (type === "hardBreak") return "\n"
   if (type === "variable") return SYSTEM_DATA
-  if (type === RESPONSE_NODE) return responseVisible(node.attrs, rendering.answers) ? responseLines(node.attrs).join(", ") : ""
-  if (type === "documentBlock") return expandBlock(node, {}, rendering.definition).map((child) => rendered(record(child), rendering, null)).join("\n")
+  if (type === RESPONSE_NODE) return responseVisible(node.attrs, rendering.answers) ? responseText(record(node.attrs)) : ""
+  if (type === "documentBlock") return blockText(node, rendering.definition)
   const parts = childrenOf(node).map((child, index) => rendered(child, rendering, path === null ? null : [...path, index]))
   if (type === "tableRow") return parts.join(" | ")
   if (type === "listItem") return `• ${parts.join("\n")}`
   return parts.join(type === "paragraph" ? "" : "\n")
+}
+
+function responseText(attrs: PhpRecord): string {
+  const chosen = responseLines(attrs).join(", ")
+  const options = list(attrs.options).map((option) => phpString(record(option).title)).filter((title) => title !== "")
+  return options.length === 0 ? chosen : `${chosen || UNCHOSEN} (opciones: ${options.join("; ")})`
 }
 
 function rendered(node: PhpRecord, rendering: Rendering, path: number[] | null): string {
@@ -214,35 +305,104 @@ function targetsOf(key: string, source: unknown, document: PhpRecord, rendering:
   }))
 }
 
+function entryTargets(document: PhpRecord, definition: TemplateDefinition, first: number): AssistantTarget[] {
+  const targets: AssistantTarget[] = []
+  for (const { node, path } of documentBlocks(document)) {
+    for (const [property, found] of Object.entries(blockSchema(node, definition))) {
+      const schema = record(found)
+      const items = record(schema.items)
+      if (schema.type !== "array" || items.type !== "string" || choicesOf(items).length > 0) continue
+      const written = entriesOf(blockValue(node)[property])
+      const name = capitalized(phpString(schema.title ?? "").trim() || property)
+      for (let index = 0; index < Number(schema.maxItems ?? 0); index++) {
+        const text = written[index]
+        targets.push({
+          name: `${name} ${index + 1}`,
+          kind: "entrada",
+          space: first + targets.length + 1,
+          path,
+          text: typeof text === "string" ? sendable(text.trim(), definition) : "",
+          maxCharacters: typeof items.maxLength === "number" ? items.maxLength : null,
+          entry: { property, index, listed: index <= written.length },
+        })
+      }
+    }
+  }
+  return targets
+}
+
+function hasText(node: PhpRecord, definition: TemplateDefinition): boolean {
+  return node.type === "variable" || plainText(node, definition).trim() !== "" || childrenOf(node).some((child) => hasText(child, definition))
+}
+
+function careerOptions(source: SnapshotSource, field: TemplateField): CareerOptions[] {
+  const bank = source.optionBank ?? []
+  if (bank.length === 0) return []
+  const definition = source.template.definition
+  return templateOptionTargets(definition, source.template.sections)
+    .filter((target) => target.id === field.key || target.id.startsWith(`${field.key}/`))
+    .map((target) => ({ label: sendable(target.label, definition), options: optionsForTarget(bank, target.id).map((option) => sendable(option, definition)) }))
+    .filter((found) => found.options.length > 0)
+}
+
+type Pending = { field: TemplateField; section: number }
+
 export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
   const { template, templates, values, allowedKeys } = source
   const definition = template.definition
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
-  const fields: ReadableField[] = []
-  for (const field of aiReadableFields(definition, templateFields(template), allowedKeys)) {
+  const readable = new Set(aiReadableFields(definition, templateFields(template), allowedKeys).map((field) => field.id))
+  const help = fieldHelp(definition)
+  const sectionIndex = (field: TemplateField) => template.sections.findIndex((section) => section.id === fieldSection(template, field)?.id)
+  const empty: Pending[] = []
+  const shown: { field: TemplateField; build: () => Omit<ReadableField, "empty" | "locked"> | null; empty: boolean }[] = []
+  for (const field of templateFields(template)) {
     if (!teacherEditable(field, templates) || conditions.hidden.has(field.id)) continue
     const fieldSource = templates[field.id] ?? field.content
     const stored = values.get(field.id) ?? fieldSource
-    if ([fieldSource, stored].some((candidate) => holdsDisabilityData(candidate, definition))) continue
     const current = currentDocument(fieldSource, stored, field.content, definition)
-    if (current === null || holdsDisabilityData(current.document, definition)) continue
-    const base = { definition, answers: conditions.answers }
-    const targets = current.fits ? targetsOf(field.key, fieldSource, current.document, base) : []
-    const markers = new Map(targets.filter((target) => target.kind === "espacio").map((target) => [target.path.join("."), target.name]))
-    const sectionTitle = sendable(fieldSection(template, field)?.title ?? "", definition)
-    fields.push({
+    const blank = current !== null && !hasText(current.document, definition)
+    if (blank) empty.push({ field, section: sectionIndex(field) })
+    if (!readable.has(field.id) || current === null) continue
+    shown.push({
       field,
-      sectionTitle,
-      label: sendable(field.label.trim(), definition) || sectionTitle,
-      document: current.document,
-      text: sendable(tidy(rendered(current.document, { ...base, markers }, [])), definition),
-      targets,
+      empty: blank,
+      build: () => {
+        if ([fieldSource, stored, current.document].some((candidate) => holdsDisabilityData(candidate, definition))) return null
+        const base = { definition, answers: conditions.answers }
+        const spaces = current.fits ? targetsOf(field.key, fieldSource, current.document, base) : []
+        const targets = current.fits ? [...spaces, ...entryTargets(current.document, definition, spaces.length)] : []
+        const markers = new Map(targets.filter((target) => target.kind === "espacio").map((target) => [target.path.join("."), target.name]))
+        const sectionTitle = sendable(fieldSection(template, field)?.title ?? "", definition)
+        const fieldHelpText = help[field.key] === undefined ? null : sendable(help[field.key].trim(), definition)
+        return {
+          field,
+          sectionTitle,
+          label: sendable(field.label.trim(), definition) || sectionTitle,
+          document: current.document,
+          text: sendable(tidy(rendered(current.document, { ...base, markers }, [])), definition),
+          targets,
+          help: fieldHelpText,
+          rules: documentBlocks(current.document).flatMap(({ node }) => blockRules(node, definition)).map((rule) => sendable(rule, definition)),
+          options: careerOptions(source, field),
+        }
+      },
     })
   }
-  return { ...source, subject: subjectData(source.academicContext, source.curriculum, definition), fields }
+  const first = empty.length === 0 ? -1 : Math.min(...empty.map((pending) => pending.section))
+  const fields = shown.flatMap(({ field, build, empty: blank }) => {
+    const built = build()
+    return built === null ? [] : [{ ...built, empty: blank, locked: first >= 0 && sectionIndex(field) > first }]
+  })
+  return {
+    ...source,
+    subject: subjectData(source.academicContext, source.curriculum, definition),
+    fields,
+    firstIncomplete: first < 0 ? null : sendable(template.sections[first]?.title ?? "", definition),
+  }
 }
 
-export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: { id: string; subjectId: string }): Promise<AssistantSnapshot | null> {
+export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: { id: string; subjectId: string }, optionBank: OptionBankEntry[] = []): Promise<AssistantSnapshot | null> {
   const template = await reading.templates.template()
   if (template === null) return null
   return assistantSnapshot({
@@ -253,6 +413,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     academicContext: await reading.academicContext(syllabus.id),
     curriculum: await reading.curriculum(syllabus.id),
     documents: await reading.documents(syllabus.id),
+    optionBank,
   })
 }
 
@@ -304,6 +465,19 @@ export function applyToTarget(snapshot: AssistantSnapshot, readable: ReadableFie
   if (written === "") return { problem: EMPTY_PROPOSAL }
   if (HIDDEN_DATA_MARKER.test(written)) return { problem: MARKER_PROPOSAL }
   if ([...written].length > PROPOSAL_CHARACTERS || holdsDisabilityData(written, definition)) return { problem: INVALID_PROPOSAL }
+  if (target.kind === "entrada" && target.entry !== undefined) {
+    const { property, index } = target.entry
+    if (target.maxCharacters !== null && [...written].length > target.maxCharacters) return { problem: `Escriba hasta ${target.maxCharacters} caracteres en ${target.name}.` }
+    return {
+      value: replacedAt(readable.document, target.path, (node) => {
+        const attrs = record(node.attrs)
+        const entries = entriesOf(record(attrs.value)[property]).map((entry) => (typeof entry === "string" ? entry : ""))
+        while (entries.length < index) entries.push("")
+        entries[index] = written
+        return { ...node, attrs: { ...attrs, value: { ...record(attrs.value), [property]: entries } } }
+      }),
+    }
+  }
   const value =
     target.kind === "campo"
       ? { type: "doc", content: textBlocks(written) }

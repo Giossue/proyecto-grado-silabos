@@ -15,7 +15,7 @@ import {
   type AiUsage,
 } from "./gateway"
 import { phpJson, strLimit, strRandom } from "./php"
-import { sendable, type AssistantSnapshot } from "./teacherContext"
+import { sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { teacherSystemPrompt } from "./teacherPrompt"
 import { offeredTargets, runTeacherTool, TEACHER_TOOLS, type OfferedProposal, type TeacherToolSession } from "./teacherTools"
 import { STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./templateAssistant"
@@ -77,19 +77,33 @@ function historyMessages(turns: HistoryTurn[], snapshot: AssistantSnapshot): AiM
 
 const inline = (text: string) => text.replace(/\s+/gu, " ").trim()
 
+function notesOf(item: ReadableField): string {
+  const notes = [
+    ...(item.empty ? ["falta llenarlo"] : []),
+    ...(item.locked ? ["su sección aún está cerrada (igual admite propuestas)"] : []),
+    ...(item.options.length > 0 ? ["tiene opciones de Coordinación"] : []),
+    ...(item.help === null ? [] : [`ayuda: ${inline(item.help)}`]),
+  ]
+  return notes.length === 0 ? "" : `\n  ${notes.join("; ")}`
+}
+
 function opening(snapshot: AssistantSnapshot, request: string): string {
   const fields = snapshot.fields.map(
-    (item) => `- ${item.field.key} | ${inline(item.sectionTitle)} | ${inline(item.label)} | propuestas: ${offeredTargets(item).length > 0 ? "sí" : "no"}`,
+    (item) => `- ${item.field.key} | ${inline(item.sectionTitle)} | ${inline(item.label)} | propuestas: ${offeredTargets(item).length > 0 ? "sí" : "no"}${notesOf(item)}`,
   )
   const catalog =
     fields.length === 0
       ? "No hay campos del sílabo que pueda leer."
-      : `Campos del sílabo que puede leer con leer_campos (clave | sección | nombre | si admite propuestas):\n${fields.join("\n")}`
+      : `Campos del sílabo que puede leer con leer_campos (clave | sección | nombre | si admite propuestas; debajo, notas del campo):\n${fields.join("\n")}`
+  const order =
+    snapshot.firstIncomplete === null
+      ? "Todos los campos obligatorios tienen texto."
+      : `El formulario abre una sección a la vez. Primera sección incompleta: «${inline(snapshot.firstIncomplete)}».`
   const documents =
     snapshot.documents === null
       ? ""
       : `Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n${snapshot.documents.titles.map((title) => `- ${inline(sendable(title, snapshot.template.definition))}`).join("\n")}\n\n`
-  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${documents}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
+  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${documents}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }
 
 export async function runTeacherAssistant(

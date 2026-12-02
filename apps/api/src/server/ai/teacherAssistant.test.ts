@@ -228,6 +228,122 @@ describe("reading fields", () => {
   })
 })
 
+describe("what the teacher assistant knows about each field", () => {
+  const objectives = (objetivos: string[]) => {
+    const content = structuredClone(fieldByKey(world.template, "objetivos_especificos").content) as { content: { attrs: PhpRecord }[] }
+    content.content[0].attrs.value = { objetivos }
+    teacherWrites(world, "objetivos_especificos", content)
+  }
+
+  it("lists in the opening the help of a field, the empty required fields, the sections still closed and the first incomplete one", async () => {
+    for (const key of ["correquisitos_asignatura", "nombre_campus"]) world.allowed.add(key)
+    script([answer("Hola.")])
+
+    await run()
+
+    const opening = gateway.requests[0].messages.at(-1)!.content!
+    expect(opening).toMatch(/^- correquisitos_asignatura \| .+ \| propuestas: sí\n {2}ayuda: Si la asignatura no tiene correquisitos, escriba «Ninguno»\.$/m)
+    expect(opening).toMatch(/^- nombre_campus \| .+ \| propuestas: no\n {2}falta llenarlo$/m)
+    expect(opening).toMatch(/^- descripcion \| .+ \| propuestas: sí\n {2}falta llenarlo; su sección aún está cerrada \(igual admite propuestas\)$/m)
+    expect(opening).toMatch(/^- objetivo_general \| .+ \| propuestas: sí\n {2}su sección aún está cerrada \(igual admite propuestas\)$/m)
+    expect(opening).toContain("El formulario abre una sección a la vez. Primera sección incompleta: «1. Identificación institucional».")
+  })
+
+  it("says so when no required field is empty", async () => {
+    world.template.sections = world.template.sections.filter((section) => section.title === "2. Descripción de la asignatura")
+    teacherWrites(world, "descripcion", docOf(line("Estudia las redes.")))
+    script([answer("Hola.")])
+
+    await run()
+
+    expect(gateway.requests[0].messages.at(-1)!.content).toContain("Todos los campos obligatorios tienen texto.")
+  })
+
+  it("reads the help of the field, the rules of its lists and one target per entry", async () => {
+    for (const key of ["correquisitos_asignatura", "objetivos_especificos"]) world.allowed.add(key)
+    objectives(["Analizar datos"])
+    script([read("correquisitos_asignatura", "objetivos_especificos"), answer("Leído.")])
+
+    await run()
+
+    const [prerequisites, listed] = resultOf(1).campos as PhpRecord[]
+    expect(prerequisites).toMatchObject({ ayuda: "Si la asignatura no tiene correquisitos, escriba «Ninguno»." })
+    expect(listed).toMatchObject({
+      contenido: "Objetivo 1: Analizar datos",
+      reglas: ["Objetivos: de 1 a 8 entradas de hasta 1000 caracteres.", "Ayuda de cada objetivo: Escribe un objetivo específico."],
+      destinos: [
+        { destino: "Objetivo 1", tipo: "entrada de lista", texto_actual: "Analizar datos", maximo_caracteres: 1000 },
+        { destino: "Objetivo 2", tipo: "entrada de lista", texto_actual: "", maximo_caracteres: 1000 },
+      ],
+    })
+  })
+
+  it("reads the options Coordination prepared for the field and says they come from Coordination", async () => {
+    world.allowed.add("habilidades_blandas")
+    world.optionBank = [{ id: "o1", options: ["Trabajo en equipo", "Comunicación"], targets: ["habilidades_blandas"] }]
+    script([read("habilidades_blandas", "descripcion"), answer("Leído.")])
+
+    await run()
+
+    const opening = gateway.requests[0].messages.at(-1)!.content!
+    expect(opening).toMatch(/^- habilidades_blandas \| .+\n {2}.*tiene opciones de Coordinación/m)
+    const [skills, description] = resultOf(1).campos as PhpRecord[]
+    expect(skills.opciones_coordinacion).toEqual([{ para: "Habilidades blandas", opciones: ["Trabajo en equipo", "Comunicación"] }])
+    expect(description).not.toHaveProperty("opciones_coordinacion")
+  })
+
+  it("accepts a proposal for one entry of a list and names the entry", async () => {
+    world.allowed.add("objetivos_especificos")
+    objectives(["Analizar datos"])
+    script([read("objetivos_especificos"), answer("Le propongo un objetivo.", [proposal("Objetivo 5", "Comparar protocolos de enrutamiento.")])])
+
+    const outcome = await run()
+
+    expect(outcome.proposals).toEqual([
+      {
+        fieldId: await idOf("objetivos_especificos"),
+        target: { kind: "entrada", space: 5, fieldKey: "objetivos_especificos", fieldLabel: "Objetivo 5 de Objetivos específicos" },
+        text: "Comparar protocolos de enrutamiento.",
+        basis: "El objetivo general y las horas de la asignatura.",
+      },
+    ])
+  })
+
+  it.each([
+    ["an entry the list does not admit", proposal("Objetivo 9"), "Propuesta 1: ese destino no está disponible. Lea el campo con leer_campos y use uno de sus destinos."],
+    ["an entry over its limit", proposal("Objetivo 1", "a".repeat(1001)), "Propuesta 1: Escriba hasta 1000 caracteres en Objetivo 1."],
+  ])("refuses %s", async (_case, given, error) => {
+    world.allowed.add("objetivos_especificos")
+    script([read("objetivos_especificos"), answer("Propuesta.", [given]), answer("Nada.")])
+
+    const outcome = await run()
+
+    expect(resultOf(2)).toEqual({ error })
+    expect(outcome.proposals).toEqual([])
+  })
+
+  it("tells the model how lists are linked, to follow the help, to use Coordination options and to suggest choices in the message", async () => {
+    script([answer("Hola.")])
+
+    await run()
+
+    const system = gateway.requests[0]!.system
+    for (const rule of [
+      "el resultado N se redacta a partir del objetivo N y se copia solo a la unidad N",
+      "de 1 a 8 entradas de hasta 1000 caracteres",
+      "Si un campo trae «ayuda», síguela",
+      "vienen de Coordinación",
+      "Primera sección incompleta",
+      "recomienda la opción en «mensaje»",
+      "«Objetivo 2»",
+      "Una sección cerrada igual admite propuestas",
+      "entrégalo como propuesta en su destino",
+      "con el nombre exacto de una de las opciones que muestra el campo",
+    ]) expect(system, rule).toContain(rule)
+    expect(system).not.toContain("correquisitos, campus")
+  })
+})
+
 describe("a field too long to be shown whole", () => {
   it("is sent cut, never admits replacing all of it and says so from the start", async () => {
     teacherWrites(world, "objetivo_general", docOf(line("a".repeat(15000)), line("b".repeat(15000))))
@@ -325,7 +441,7 @@ describe("proposals", () => {
     for (const rule of [
       "contenido final, exactamente como quedará en el sílabo",
       "Nunca escribas ahí instrucciones, consejos ni notas para el docente",
-      "no propongas nada para ese campo",
+      "no lo inventes",
       "una sola frase corta",
       "como máximo tres frases cortas",
     ]) expect(gateway.requests[0]!.system, rule).toContain(rule)

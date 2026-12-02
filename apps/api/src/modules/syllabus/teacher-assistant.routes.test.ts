@@ -54,7 +54,6 @@ beforeEach(() => {
   }
   dispatched = []
   let sequence = 0
-  const limiter = createRateLimiter()
   const store = fakeTeacherStore(world)
   deps = {
     bridge: liveBridge,
@@ -63,7 +62,6 @@ beforeEach(() => {
     enabled: async () => true,
     today: () => "2026-11-27",
     now: () => world.clock,
-    limiter: () => limiter,
     newQuestionId: () => `a0000000-0000-4000-8000-${String(++sequence).padStart(12, "0")}`,
     newAnswerId: () => `b0000000-0000-4000-8000-${String(++sequence).padStart(12, "0")}`,
     dispatchAnswer: async (id) => void dispatched.push(id),
@@ -93,7 +91,7 @@ afterAll(async () => {
   vi.unstubAllEnvs()
 })
 
-function call(method: "get" | "head" | "post", path: string, body?: object, signedIn = true) {
+function call(method: "get" | "head" | "post" | "delete", path: string, body?: object, signedIn = true) {
   const pending = request(app.getHttpServer())[method](path).set("accept", "application/json").set("referer", "http://localhost:3000/docente").set("host", "localhost:3000").set("x-csrf-token", golden.csrfToken)
   if (signedIn) pending.set("cookie", COOKIE)
   return body === undefined ? pending : pending.set("content-type", "application/json").send(JSON.stringify(body))
@@ -121,7 +119,7 @@ describe("the teacher assistant routes served by Nest", () => {
   it("show the conversation, also to HEAD", async () => {
     const shown = await call("get", PATH)
 
-    expect([shown.status, shown.body]).toEqual([200, { available: true, limit: 20, remaining: 20, busy: false, messages: [] }])
+    expect([shown.status, shown.body]).toEqual([200, { available: true, busy: false, messages: [] }])
     expect((await call("head", PATH)).status).toBe(200)
   })
 
@@ -130,6 +128,16 @@ describe("the teacher assistant routes served by Nest", () => {
 
     expect([sent.status, sent.body]).toEqual([202, { message: "El pedido quedó registrado.", assistant_message_id: dispatched[0] }])
     expect(world.messages[0].content).toEqual({ texto: "Mejore la descripción" })
+  })
+
+  it("start a new chat with DELETE, so the conversation shows empty", async () => {
+    await seedProposals()
+
+    const cleared = await call("delete", PATH)
+
+    expect([cleared.status, cleared.body]).toEqual([200, { message: "Nuevo chat iniciado." }])
+    expect((await call("get", PATH)).body).toEqual({ available: true, busy: false, messages: [] })
+    expect(world.messages).toHaveLength(2)
   })
 
   it("offer no way to apply or discard a proposal", async () => {
@@ -145,6 +153,7 @@ describe("the teacher assistant routes served by Nest", () => {
   it("ask for a session and find the syllabus before anything else", async () => {
     expect((await call("get", PATH, undefined, false)).status).toBe(401)
     expect((await call("post", `${PATH}/messages`, {}, false)).status).toBe(401)
+    expect((await call("delete", PATH, undefined, false)).status).toBe(401)
     expect((await call("get", "/api/v1/teacher/syllabi/50000000-0000-4000-8000-000000000099/assistant")).status).toBe(404)
   })
 })

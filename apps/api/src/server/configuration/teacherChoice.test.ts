@@ -107,17 +107,17 @@ describe("«El docente puede editar», encendido por omisión", () => {
     expect(textOf(own)).toContain("Agregado por el docente")
   })
 
-  it("apagado se guarda la marca y el docente solo lee el texto de Coordinación", async () => {
+  it("apagado se guarda la marca, pero el valor por materia ya no llega al docente: sigue editando el texto de la plantilla", async () => {
     const saved = await put({ [SOLO_TEXTO]: { ...doc("Texto fijo"), attrs: { teacherLocked: true } } })
     expect(saved.status).toBe(200)
     expect(stored(SOLO_TEXTO)?.attrs).toMatchObject({ teacherLocked: true })
     expect((await shownValues())[SOLO_TEXTO]?.attrs).toMatchObject({ teacherLocked: true })
     const setups = await teacherTemplates()
-    expect(teacherEditable(fieldOf(SOLO_TEXTO) as TemplateField, setups)).toBe(false)
-    const field = await teacherSees(SOLO_TEXTO, doc("Texto viejo"))
-    expect(field.teacher_editable).toBe(false)
-    expect(field.teacher_edits).toBeUndefined()
-    expect(textOf(field.value)).toContain("Texto fijo")
+    expect(teacherEditable(fieldOf(SOLO_TEXTO) as TemplateField, setups)).toBe(true)
+    const field = await teacherSees(SOLO_TEXTO)
+    expect(field).toMatchObject({ teacher_edits: true, teacher_editable: true })
+    expect(textOf(field.value)).toContain("Solo texto")
+    expect(textOf(field.value)).not.toContain("Texto fijo")
   })
 
   it("apagado no se guarda sin texto, porque el docente no tendría nada que hacer", async () => {
@@ -136,13 +136,16 @@ describe("«El docente puede editar», encendido por omisión", () => {
 })
 
 describe("opciones para el docente", () => {
-  it("se guardan limpias y llegan al docente con el texto", async () => {
+  it("se guardan limpias, pero ya no llegan al docente: las opciones salen del banco de la carrera", async () => {
     const saved = await put({ [DESCRIPCION]: { ...doc("Elija el enfoque"), attrs: { teacherOptions: { kind: "una", options: [" Aula  invertida ", "Estudio de casos", "aula invertida"] } } } })
     expect(saved.status).toBe(200)
     const options = { kind: "una", options: ["Aula invertida", "Estudio de casos"] }
     expect(stored(DESCRIPCION)?.attrs).toEqual({ teacherOptions: options })
     expect((await shownValues())[DESCRIPCION]?.attrs).toEqual({ teacherOptions: options })
-    expect(await teacherSees(DESCRIPCION)).toMatchObject({ teacher_edits: true, teacher_options: options })
+    const field = await teacherSees(DESCRIPCION)
+    expect(field).toMatchObject({ teacher_edits: true })
+    expect(field).not.toHaveProperty("teacher_options")
+    expect(textOf(field.value)).not.toContain("Elija el enfoque")
   })
 
   it("no van con el campo apagado ni sin opciones escritas", async () => {
@@ -169,7 +172,7 @@ describe("Coordinación ya no pone espacios «Texto libre»", () => {
     expect(stored(DESCRIPCION)).toBeUndefined()
   })
 
-  it("el espacio que ya estaba guardado se lee como campo encendido con su texto", async () => {
+  it("el espacio que ya estaba guardado se lee sin espacios, y el docente recibe el texto de la plantilla", async () => {
     keep(DESCRIPCION, { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Antes " }, space()] }] })
     keep(SOLO_TEXTO, { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [space()] }] })
     const values = await shownValues()
@@ -178,7 +181,7 @@ describe("Coordinación ya no pone espacios «Texto libre»", () => {
     expect(JSON.stringify(values[SOLO_TEXTO] ?? null)).not.toContain("response")
     const field = await teacherSees(DESCRIPCION)
     expect(field.teacher_edits).toBe(true)
-    expect(textOf(field.value)).toContain("Antes")
+    expect(textOf(field.value)).not.toContain("Antes")
     expect(JSON.stringify(field.value)).not.toContain("response")
   })
 

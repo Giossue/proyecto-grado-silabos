@@ -12,6 +12,8 @@ const MAX_KEYS = 20
 const MAX_PROPOSALS = 6
 const MESSAGE_CHARACTERS = 4000
 const BASIS_CHARACTERS = 600
+const OPTION_CHARACTERS = 1000
+const TARGET_KINDS: Record<TargetKind, string> = { campo: "campo completo", espacio: "espacio", entrada: "entrada de lista" }
 
 export type ProposalTarget = { kind: TargetKind; space: number | null; fieldKey: string; fieldLabel: string }
 export type OfferedProposal = { fieldId: string; target: ProposalTarget; text: string; basis: string }
@@ -34,13 +36,20 @@ function fieldView(readable: ReadableField): PhpRecord {
     clave: readable.field.key,
     seccion: readable.sectionTitle,
     nombre: readable.label,
+    ...(readable.help === null ? {} : { ayuda: readable.help }),
     contenido: tooLong(readable) ? cut(readable.text, FIELD_CHARACTERS) + CUT : readable.text,
-    destinos: offeredTargets(readable).map((target) => ({
-      destino: target.name,
-      tipo: target.kind === "campo" ? "campo completo" : "espacio",
-      ...(target.kind === "campo" ? {} : { texto_actual: cut(target.text, FIELD_CHARACTERS) }),
-      maximo_caracteres: target.maxCharacters,
-    })),
+    ...(readable.rules.length === 0 ? {} : { reglas: readable.rules }),
+    ...(readable.options.length === 0
+      ? {}
+      : { opciones_coordinacion: readable.options.map((found) => ({ para: found.label, opciones: found.options.map((option) => cut(option, OPTION_CHARACTERS)) })) }),
+    destinos: offeredTargets(readable)
+      .filter((target) => target.entry?.listed !== false)
+      .map((target) => ({
+        destino: target.name,
+        tipo: TARGET_KINDS[target.kind],
+        ...(target.kind === "campo" ? {} : { texto_actual: cut(target.text, FIELD_CHARACTERS) }),
+        maximo_caracteres: target.maxCharacters,
+      })),
   }
 }
 
@@ -113,7 +122,7 @@ function proposalOf(raw: unknown, position: number, session: TeacherToolSession,
   if ("problem" in outcome) return refuse(sendable(outcome.problem, session.snapshot.template.definition))
   return {
     fieldId: readable.field.id,
-    target: { kind: target.kind, space: target.space, fieldKey: readable.field.key, fieldLabel: readable.label },
+    target: { kind: target.kind, space: target.space, fieldKey: readable.field.key, fieldLabel: target.kind === "entrada" ? `${target.name} de ${readable.label}` : readable.label },
     text,
     basis: strLimit(basis, BASIS_CHARACTERS),
   }
