@@ -819,7 +819,7 @@
                     "misma_cantidad_que": "objetivos_especificos/objetivos",
                     "elemento": {
                         "tipo": "texto largo",
-                        "ayuda": "Escribe el resultado de aprendizaje del objetivo con el mismo número.",
+                        "ayuda": "Cada resultado se redacta a partir del objetivo específico con el mismo número (punto 3).",
                         "mensaje_error": "Un resultado de aprendizaje supera los 1000 caracteres."
                     }
                 }

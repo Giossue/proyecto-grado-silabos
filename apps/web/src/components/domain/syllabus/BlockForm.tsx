@@ -349,6 +349,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
       column.slot.kind === "value" && column.slot.option === undefined && summedPaths.has(`${rowPath}.${column.slot.value}`) ? column.slot.value : null
     const totalled = columns.map(totalOf)
     const span = (column: LayoutColumn): number | undefined => (column.span > 1 ? column.span : undefined)
+    const columnsEnd = Math.max(0, ...columns.map((column) => column.start + column.span))
 
     const bodyCell = (column: LayoutColumn, position: number, itemPath: Path, index: number, rowName: string): ReactNode => {
       const { slot } = column
@@ -450,12 +451,18 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
               {header.map((row, at) => (
                 <TableRow key={at}>
                   {row.map((head) => (
-                    <TableHead key={head.start} colSpan={head.colSpan > 1 ? head.colSpan : undefined} rowSpan={head.rowSpan > 1 ? head.rowSpan : undefined} className={headClass(head)}>
+                    <TableHead
+                      key={head.start}
+                      colSpan={head.colSpan > 1 ? head.colSpan : undefined}
+                      rowSpan={head.rowSpan > 1 ? head.rowSpan : undefined}
+                      className={headClass(head)}
+                      data-row-end={!resizable && head.start + head.colSpan >= columnsEnd ? "" : undefined}
+                    >
                       {head.text || null}
                     </TableHead>
                   ))}
                   {resizable && at === 0 ? (
-                    <TableHead rowSpan={header.length > 1 ? header.length : undefined} className={clearable ? "w-20" : "w-10"} data-sticky-end="">
+                    <TableHead rowSpan={header.length > 1 ? header.length : undefined} className={clearable ? "w-20" : "w-10"} data-sticky-end="" data-row-end="">
                       <span className="sr-only">Acciones</span>
                     </TableHead>
                   ) : null}

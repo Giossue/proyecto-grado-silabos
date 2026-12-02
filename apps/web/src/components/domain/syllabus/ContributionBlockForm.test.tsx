@@ -237,6 +237,19 @@ describe("el punto 9 se llena como formulario de la plantilla", () => {
     })
   })
 
+  it("en el encabezado de varias filas solo la celda que llega al borde derecho queda sin línea a la derecha", async () => {
+    const official = definition as unknown as TemplateDefinitionPayload
+    setTemplateRuntime({ ...official, blocks: { ...official.blocks, contribucion_perfil: designed } }, {})
+    const { container } = mount(editors[0]![1])
+    await flush()
+
+    const ends = [...container.querySelectorAll("thead th[data-row-end]")].map((cell) => cell.textContent)
+    expect(ends).toEqual(["Acciones"])
+    const lower = [...container.querySelectorAll("thead tr")][1]!
+    expect(lower.lastElementChild?.textContent).toBe("BAJA (B)")
+    expect(lower.lastElementChild?.hasAttribute("data-row-end")).toBe(false)
+  })
+
   it("una tabla sin fila repetida en el diseño conserva los encabezados de sus campos", async () => {
     const { container } = mount(editors[0]![1])
     await flush()

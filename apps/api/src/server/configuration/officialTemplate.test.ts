@@ -189,7 +189,7 @@ describe("official template seed", () => {
       maxItems: 8,
       initial: 1,
       sameCountAs: "objetivos_especificos/objetivos",
-      items: entry("Escribe el resultado de aprendizaje del objetivo con el mismo número."),
+      items: entry("Cada resultado se redacta a partir del objetivo específico con el mismo número (punto 3)."),
     })
     expect(((value("unidades").unidades as PhpRecord).items as { properties: PhpRecord }).properties.resultado).toMatchObject({ copyFrom: "resultados_aprendizaje/resultados" })
     const fields = officialSections().flatMap((section) => section.fields)
