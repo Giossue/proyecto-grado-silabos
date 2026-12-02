@@ -9,6 +9,9 @@ import type { ReviewDecisionDeps, ReviewDecisionTx } from "./reviewDecisions"
 import { reviewDetailStoreOn } from "./reviewDetailQueries"
 import { InProgressWork } from "./inProgressWork"
 import { rowsOf } from "./teacherSyllabusQueries"
+import { createTemplateStore } from "../shared/templateStore"
+import { profileTemplates } from "../configuration/subjectProfileFields"
+import { teacherEditable, templateFields } from "../configuration/templatePresentation"
 
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -83,9 +86,10 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
       if (row.approved) return null
       return row.verified ? "coordinacion" : "biblioteca"
     },
-    async requestCorrection(revisionId, justification, stage, actorId, at, destination) {
+    async requestCorrection(revisionId, justification, stage, actorId, at, destination, comments) {
       await executor.$executeRaw`update "revisiones_silabo" set "correccion_justificacion" = ${justification}, "correccion_etapa" = ${stage},
-        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)}, "correccion_destino" = ${destination ?? null}
+        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)}, "correccion_destino" = ${destination ?? null},
+        "correccion_comentarios" = ${comments && comments.length > 0 ? JSON.stringify(comments) : null}::jsonb
         where "revisiones_silabo"."revision_silabo_id" = ${revisionId}::uuid`
     },
     async markCorrectionRequested(syllabusId, version, at) {
@@ -93,6 +97,14 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
         where "silabos"."silabo_id" = ${syllabusId}::uuid`
     },
   }
+}
+
+export async function teacherEditableKeys(executor: Db, subjectId: string): Promise<ReadonlySet<string>> {
+  const store = createTemplateStore(executor)
+  const template = await store.template()
+  if (template === null) return new Set()
+  const setups = await profileTemplates({ template, definition: template.definition, store }, subjectId)
+  return new Set(templateFields(template).filter((field) => teacherEditable(field, setups)).map((field) => field.key))
 }
 
 export type TransactionRunner = <T>(work: (executor: Db) => Promise<T>) => Promise<T>
@@ -105,6 +117,7 @@ export function reviewDecisionDepsOn(executor: Db, transaction: TransactionRunne
   const now = options.now ?? systemNow
   return {
     store: reviewDetailStoreOn(executor),
+    editableFields: (syllabus) => teacherEditableKeys(executor, syllabus.subjectId),
     now,
     transaction: (work) => withAfterCommit((afterCommit) => transaction((inner) => work(reviewDecisionTx(inner, afterCommit, now(), options.mail)))),
   }

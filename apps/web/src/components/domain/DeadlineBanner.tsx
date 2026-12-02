@@ -44,7 +44,6 @@ export const noticeFor = (deadline: DashboardDeadline, audience: Audience): Noti
   const due = formatDate(deadline.due_at)
   if (state === "paused") return pausedNotice(audience)
   if (state === "closed") return { headline: "El proceso de sílabos finalizó", detail: audience === "administrador" && deadline.classes_ended ? "Puede abrir uno nuevo" : closedNotice[audience] }
-  if (audience === "coordinador" && deadline.career_pending) return { headline: "Aún no abre el proceso de sílabos de su carrera", detail: until(due) }
   if (state === "overdue") return overdueNotice[audience](due)
   if (state === "upcoming") {
     const when = toStart === 0 ? "hoy" : toStart === 1 ? "mañana" : `en ${toStart} días`

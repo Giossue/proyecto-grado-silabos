@@ -21,7 +21,6 @@ import { PrismaSetupRepository } from "./setup.repository"
 const PROCESS = "10000000-0000-4000-8000-000000000001"
 const CONVOCATION = "20000000-0000-4000-8000-000000000001"
 const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002"]
-const FACULTY = "40000000-0000-4000-8000-000000000001"
 
 const process = (overrides: Partial<ProcessRecord> = {}): ProcessRecord => ({
   id: PROCESS,
@@ -76,7 +75,7 @@ function freshState(): State {
     teacherSyllabi: [],
     finalized: null,
     template: officialTemplate(),
-    readiness: { subjectsCount: 2, faculty: { id: FACULTY, logo: null }, scheduledSubjectIds: SUBJECTS, scheduledWithParallels: 2, parallelTotal: 2, parallelsWithTeacher: 1 },
+    readiness: { subjectsCount: 2, scheduledSubjectIds: SUBJECTS, scheduledWithParallels: 2, parallelTotal: 2, parallelsWithTeacher: 1 },
     roles: ["coordinador", "bibliotecario"],
     withoutCoordinator: 0,
     today: "2026-11-23",
@@ -102,13 +101,13 @@ const dashboard: DashboardRepository = {
 
 const setup: SetupRepository = {
   activeFacultyExists: async () => true,
+  activeFacultiesWithoutLogo: async () => 0,
   activeCareerCount: async () => 2,
   activeCareersWithoutCoordinator: async () => state.withoutCoordinator,
   activeUserWithRole: async (role) => state.roles.includes(role),
   processExists: async () => true,
   templateHasFields: async () => true,
   processSyllabusCounts: async (id) => (note(`counts:${id}`), { total: 13, approved: 1, notStarted: 11 }),
-  careersWithoutConvocation: async () => 0,
   careerReadiness: async (careerId) => (note(`readiness:${careerId}`), state.readiness),
   careerHasActiveTeacher: async () => true,
 }

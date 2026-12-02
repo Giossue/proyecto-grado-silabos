@@ -1,8 +1,11 @@
 import { Prisma } from "../../generated/prisma/client"
-import { inTransaction, type Db } from "../../prisma/db"
+import { inTransactionAfterCommit, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { hasRows, institutionDateSql } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
+import type { AfterCommit } from "../queue/afterCommit"
+import { systemNow } from "../shared/clock"
+import { careerOpeningOn } from "./convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "./processes"
 import { rowsOf } from "./teacherSyllabusQueries"
 
@@ -23,16 +26,18 @@ function processes(executor: Db, tail: Prisma.Sql): Promise<ProcessRow[]> {
   )
 }
 
-function processTx(executor: Db): ProcessTx {
+export async function lockProcessState(executor: Db, id: string): Promise<string | null> {
+  const [row] = await rowsOf<{ state: string }>(
+    executor,
+    Prisma.sql`select convocatorias_universidad.estado_convocatoria_universidad as state from convocatorias_universidad
+      where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid limit 1 for update`,
+  )
+  return row?.state ?? null
+}
+
+function processTx(executor: Db, afterCommit: AfterCommit, now: number): ProcessTx {
   return {
-    async lockProcess(id) {
-      const [row] = await rowsOf<{ state: string }>(
-        executor,
-        Prisma.sql`select convocatorias_universidad.estado_convocatoria_universidad as state from convocatorias_universidad
-          where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid limit 1 for update`,
-      )
-      return row?.state ?? null
-    },
+    lockProcess: (id) => lockProcessState(executor, id),
     async pause(id) {
       await executor.$executeRaw`update convocatorias_universidad set estado_convocatoria_universidad = ${"pausado"} where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid`
       await executor.$executeRaw`update convocatorias_universidad set pausado_en = clock_timestamp() where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid`
@@ -63,6 +68,9 @@ function processTx(executor: Db): ProcessTx {
       await executor.$executeRaw`insert into convocatorias_universidad (convocatoria_universidad_id, fecha_inicio, fecha_entrega, estado_convocatoria_universidad, periodo_academico_id)
         values (${id}::uuid, ${startsAt}::timestamptz, ${dueAt}::timestamptz, ${"abierto"}, ${periodId}::uuid)`
       return id
+    },
+    async openCareers(processId) {
+      await careerOpeningOn(executor, afterCommit, now).openActiveCareers(processId)
     },
   }
 }
@@ -107,7 +115,7 @@ export function processRepositoryOn(executor: Db, transaction: <T>(work: (tx: Pr
 }
 
 export function createProcessRepository(prisma: PrismaService): ProcessRepository {
-  return processRepositoryOn(prisma, (work) => inTransaction(prisma, (tx) => work(processTx(tx))))
+  return processRepositoryOn(prisma, (work) => inTransactionAfterCommit(prisma, (tx, afterCommit) => work(processTx(tx, afterCommit, systemNow()))))
 }
 
 export { processTx }

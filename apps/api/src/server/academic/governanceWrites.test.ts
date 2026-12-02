@@ -59,6 +59,7 @@ function deps(): GovernanceWriteDeps {
       try {
         const result = await work({
           createCareer: async (data) => (created.push(data), NEW_ID),
+          openCareerInProcess: async (id) => void log.push(`open:${id}`),
           createPeriod: async (data) => (created.push(data), NEW_ID),
           createFaculty: async (data) => (createdFaculties.push(data), NEW_ID),
           insertObject: async (row) => void objects.push(row),
@@ -214,6 +215,7 @@ describe("POST /api/v1/admin/academic/{entity}", () => {
     expect(response.status).toBe(201)
     expect(response.text).toBe(`{"message":"Registro institucional creado.","id":"${NEW_ID}"}`)
     expect(created).toEqual([{ facultyId: FACULTY, code: "SW-10", name: "Software nueva" }])
+    expect(log).toContain(`open:${NEW_ID}`)
   })
 
   it("rejects a career without code, a taken code and an inactive faculty", async () => {
@@ -326,6 +328,14 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}/status", () => {
     expect((await status("carrera", CAREER, { active: false })).text).toBe('{"message":"Registro desactivado sin borrar su historial."}')
     expect((await status("carrera", CAREER, { active: "1" })).text).toBe('{"message":"Registro reactivado."}')
     expect(log.filter((entry) => entry.startsWith("active:"))).toEqual([`active:carrera:${CAREER}:false`, `active:carrera:${CAREER}:true`])
+  })
+
+  it("opens a reactivated career in the process in progress, but never a deactivated one or a faculty", async () => {
+    await status("carrera", CAREER, { active: false })
+    await status("facultad", FACULTY, { active: true })
+    expect(log.filter((entry) => entry.startsWith("open:"))).toEqual([])
+    await status("carrera", CAREER, { active: true })
+    expect(log.filter((entry) => entry.startsWith("active:carrera") || entry.startsWith("open:"))).toEqual([`active:carrera:${CAREER}:false`, `active:carrera:${CAREER}:true`, `open:${CAREER}`])
   })
 
   it("explains why a faculty with active careers or a career in a running convocation cannot be deactivated", async () => {

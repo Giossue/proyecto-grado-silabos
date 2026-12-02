@@ -12,7 +12,6 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
-import { ConvocationActions } from "@/components/domain/syllabus/ConvocationActions"
 import { ConvocationTrackingTable } from "@/components/domain/syllabus/ConvocationTrackingTable"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -24,11 +23,9 @@ import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths, reviewAreaPaths } from "@/lib/routes"
 import { activateRow, rowLinkClass } from "@/lib/rowActivation"
-import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
 import { coordinationQueueQuery } from "@/queries/reviews"
-import { deadlineState } from "@/state/deadline"
 import { setupChecklistState } from "@/state/setupChecklist"
 
 type Tab = "cola" | "seguimiento"
@@ -112,11 +109,6 @@ export default function CoordinationReviewsPage() {
     onChoose: setSorting,
   })
 
-  const changed = async (message: string): Promise<void> => {
-    toast.success(message)
-    await Promise.all([summaryQuery.refetch(), deadlineState.load()])
-  }
-
   const changeTab = (value: string): void => {
     const next: Tab = value === "seguimiento" ? "seguimiento" : "cola"
     setTab(next)
@@ -142,7 +134,6 @@ export default function CoordinationReviewsPage() {
           </Link>
         </Button>
       }
-      actions={summary?.coordination_convocation ? <ConvocationActions convocation={summary.coordination_convocation} onChanged={(message) => void changed(message)} /> : null}
     >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, true)} />

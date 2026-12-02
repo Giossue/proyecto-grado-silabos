@@ -23,13 +23,13 @@ const shell = {
 };
 const basics = [shell.menu, shell.notifications, shell.accessibility, shell.user];
 
-const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar antes de abrir un proceso de sílabos. Pulse un paso y le mostramos dónde se hace', 'left');
+const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar. Pulse un paso y le mostramos dónde se hace', 'left');
 
 /** Guía por pantalla, con la ruta del frontend como clave. Después de estos pasos, la guía cierra sola. */
 export const screenTours: Record<string, TourStep[]> = {
   '/admin/periodos': [
-    step(METRICS, 'Resumen', 'Cómo va el proceso de sílabos: avance, días que faltan y carreras que aún no empiezan', 'bottom'),
-    step(ACTIONS, 'Nuevo periodo académico', 'Ponga las fechas de clases y de entrega de sílabos. Si faltan pasos, abre «Antes de empezar». Solo puede haber uno a la vez', 'left'),
+    step(METRICS, 'Resumen', 'Cómo va el proceso de sílabos: avance, días que faltan y sílabos sin iniciar', 'bottom'),
+    step(ACTIONS, 'Nuevo periodo académico', 'Ponga las fechas de clases y de entrega. Se abre en todas las carreras. Si faltan pasos, abre «Antes de empezar»', 'left'),
     step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
     step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrir, pausar, dar más plazo, finalizar o eliminar', 'top'),
     checklist,
@@ -69,7 +69,6 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revisiones': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
-    step(ACTIONS, 'Proceso de sílabos de su carrera', 'Ábralo cuando termine «Antes de empezar». Páuselo para cambiar la malla o el proyecto de carrera y luego reanúdelo', 'left'),
     step(TABS, 'Por revisar y seguimiento', '«Cola de revisión» es lo que le toca revisar. «Seguimiento» muestra cómo va cada sílabo', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia por nombre o código', 'bottom'),
     step(TABLE, 'Sílabos', 'Llegan con la bibliografía ya verificada por Biblioteca. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo', 'top'),
@@ -78,7 +77,8 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revisiones/:revision': [
     step(ACTIONS, 'Qué puede hacer', 'Pida correcciones al docente o firme y apruebe el sílabo; al aprobar se elige la «Fecha de revisión». También puede ver versiones anteriores y comparar', 'bottom'),
-    step(SHEET, 'El sílabo', 'Así lo entregó el docente. Léalo antes de decidir', 'top'),
+    step('[data-previous-comments]', 'Lo que pidió antes', 'Cada comentario anterior con el texto de antes y el de ahora', 'bottom'),
+    step(SHEET, 'El sílabo', 'Así lo entregó el docente. Elija un texto o pulse un campo y luego «Comentar»', 'top'),
   ],
   '/coordinacion/revisiones/:revision/historial': [
     step('aside[aria-label="Historial de versiones"]', 'Versiones', 'Pulse una versión para verla. Debajo de cada una están sus comentarios', 'left'),
@@ -140,7 +140,8 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/docente/mis-silabos/:syllabus': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
-    step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Corríjalo y vuelva a enviar', 'bottom'),
+    step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
+    step('[data-review-comment]', 'Comentario', 'Corrija el campo. «Cambiado» indica que ya no es igual al enviado', 'top'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Cada resultado de aprendizaje se copia solo a su unidad. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),

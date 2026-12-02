@@ -6,7 +6,7 @@ import { aborted, apiJson, validationError } from "../http/responses"
 import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { phpShape, record, type PhpRecord } from "../configuration/phpValues"
+import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { templatePresentationOf } from "../configuration/templatePresentation"
 import { TemplateValidationError } from "../configuration/templateRuntime"
 import { createLibraryReviewRepository } from "../library/reviewQueries"
@@ -15,6 +15,10 @@ import { authorizeListing, type LibraryReviewRepository } from "../library/revie
 import { isoFromSeconds } from "./draftField"
 import { dataGet } from "./identificationCard"
 import { convocationAllowsDecisions, decisionBlock, mayReview } from "./policy"
+import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
+import { INSTITUTIONAL } from "../configuration/templateRuntime"
+import { teacherEditableKeys } from "./reviewDecisionStore"
+import { canonicalJson, flatten } from "./revisionDiff"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { signatureSummary, type DetailSyllabus, type ReviewComment } from "./syllabusDetail"
 import { createReviewDetailStore } from "./reviewDetailQueries"
@@ -52,10 +56,53 @@ export interface ReviewDetailStore {
   comments(syllabusId: string, stage: string): Promise<ReviewComment[]>
 }
 
-export type ReviewDetailDeps = { bridge: BridgeDeps; store: ReviewDetailStore; libraryReviews: LibraryReviewRepository; logos: LogoStore }
+export type ReviewDetailDeps = {
+  bridge: BridgeDeps
+  store: ReviewDetailStore
+  libraryReviews: LibraryReviewRepository
+  logos: LogoStore
+  editableFields?: (syllabus: DetailSyllabus) => Promise<ReadonlySet<string>>
+}
 
 export function defaultReviewDetailDeps(prisma: PrismaService): ReviewDetailDeps {
-  return { bridge: defaultBridgeDeps(), store: createReviewDetailStore(prisma), libraryReviews: createLibraryReviewRepository(prisma), logos: createLogoStore(prisma) }
+  return {
+    bridge: defaultBridgeDeps(),
+    store: createReviewDetailStore(prisma),
+    libraryReviews: createLibraryReviewRepository(prisma),
+    logos: createLogoStore(prisma),
+    editableFields: (syllabus) => teacherEditableKeys(prisma, syllabus.subjectId),
+  }
+}
+
+function commentableSnapshot(snapshot: PhpRecord, editable: ReadonlySet<string>): PhpRecord {
+  if (!isPhpArray(snapshot.sections)) return snapshot
+  return {
+    ...snapshot,
+    sections: list(snapshot.sections).map((section) => ({
+      ...record(section),
+      fields: list(record(section).fields ?? []).map((field) => ({ ...record(field), commentable: record(field).quien_llena !== INSTITUTIONAL && editable.has(phpString(record(field).key)) })),
+    })),
+  }
+}
+
+async function previousComments(deps: ReviewDetailDeps, syllabusId: string, previous: HistoryEntry | undefined, current: unknown) {
+  if (previous === undefined || previous.correction?.stage !== COORDINATION) return null
+  const comment = (await deps.store.comments(syllabusId, COORDINATION)).find((item) => item.revision_number === previous.number)
+  if (comment?.field_comments === undefined) return null
+  const before = flatten(await deps.store.snapshot(previous.id))
+  const after = flatten(current)
+  return {
+    revision_number: previous.number,
+    commented_by: comment.commented_by,
+    commented_at: comment.commented_at,
+    note: comment.comment === correctionCommentsText(comment.field_comments) ? null : comment.comment,
+    comments: comment.field_comments.map((anchored) => {
+      const key = `${anchored.section_key}.${anchored.field_key}`
+      const old = before.get(key)?.value ?? null
+      const now = after.get(key)?.value ?? null
+      return { ...anchored, before: old, after: now, changed: canonicalJson(old) !== canonicalJson(now) }
+    }),
+  }
 }
 
 const LIBRARY = "biblioteca"
@@ -157,6 +204,9 @@ export async function coordinationReviewDetailFor(
     const mustSign = canDecide && myStage === COORDINATION && !signatures.some((signature) => signature.role === COORDINATION)
     const current = history.find((item) => item.id === revision.id)
     const correction = current?.correction ?? null
+    const ownComments =
+      correction?.stage === COORDINATION ? ((await deps.store.comments(syllabus.id, COORDINATION)).find((item) => item.revision_number === revision.number)?.field_comments ?? null) : null
+    const editable = deps.editableFields ? await deps.editableFields(syllabus) : new Set<string>()
     const facts = await deps.store.signedFacts(syllabus.id, revision)
     const approval = current?.approval ? { approver: current.approval.approver, at: Date.parse(current.approval.at) / 1000 } : null
     // Como en el PDF: las firmas ya hechas y las fechas elegidas se ven en el documento que revisa Coordinación.
@@ -181,7 +231,7 @@ export async function coordinationReviewDetailFor(
         number: revision.number,
         submitted_at: isoFromSeconds(revision.submittedAt),
         submitted_by: revision.submittedBy,
-        snapshot: presentSnapshot(shown),
+        snapshot: commentableSnapshot(presentSnapshot(shown, { origins: true }), editable),
         is_current: latest?.id === revision.id,
       },
       history: history.map((item) => ({
@@ -203,7 +253,9 @@ export async function coordinationReviewDetailFor(
               stage: correction.stage,
               requested_by: correction.stage === LIBRARY ? null : correction.by,
               requested_at: correction.at,
+              ...(ownComments === null ? {} : { comments: ownComments }),
             },
+      previous_comments: await previousComments(deps, syllabus.id, history[history.findIndex((item) => item.id === revision.id) - 1], fotografia),
       decisions_allowed: block === null,
       convocation_closed: !convocationAllowsDecisions(syllabus.convocationState),
       decision_block: block,

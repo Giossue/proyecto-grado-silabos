@@ -56,3 +56,18 @@ describe("reviewDecisionTx locks", () => {
     expect(compact(queries[1])).toMatch(/limit 1 for update of "revisiones_silabo"$/)
   })
 })
+
+describe("reviewDecisionTx correction", () => {
+  const comment = { section_key: "objetivos", field_key: "objetivos_especificos", label: "Objetivos específicos", part: null, quote: null, text: "Use un verbo medible." }
+
+  it("writes the anchored comments in the same update as the correction, and null without them", async () => {
+    const { db, queries } = fakeDb(() => [])
+    const tx = reviewDecisionTx({ ...db, $executeRaw: db.$queryRaw } as typeof db, () => undefined, 1767225600)
+    await tx.requestCorrection(PROCESS, "Objetivos específicos: Use un verbo medible.", "coordinacion", SYLLABUS, 1767225600, "coordinacion", [comment])
+    await tx.requestCorrection(PROCESS, "Revise la bibliografía del curso.", "coordinacion", SYLLABUS, 1767225600)
+    expect(queries).toHaveLength(2)
+    expect(compact(queries[0])).toMatch(/"correccion_destino" = \$5, "correccion_comentarios" = \$6::jsonb where/)
+    expect(queries[0].values[5]).toBe(JSON.stringify([comment]))
+    expect(queries[1].values[5]).toBeNull()
+  })
+})

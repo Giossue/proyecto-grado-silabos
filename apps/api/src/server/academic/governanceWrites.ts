@@ -30,6 +30,7 @@ export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => strin
 
 export interface GovernanceWriteTx {
   createCareer(data: CareerData): Promise<string>
+  openCareerInProcess(careerId: string): Promise<void>
   createPeriod(data: PeriodData): Promise<string>
   createFaculty(data: FacultyData): Promise<string>
   insertObject(row: StoredObjectInput): Promise<void>
@@ -224,6 +225,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
               code: input.code as string,
               name: input.nombre as string,
             })
+            await tx.openCareerInProcess(created)
           } else {
             const startsOn = input.starts_on as string
             const endsOn = input.ends_on as string
@@ -382,6 +384,7 @@ export async function setGovernanceStatus(request: Request, entity: string, reco
             if (entity === "carrera") await tx.retireCareerUsers(record.id)
           }
           await tx.setActive(entity as "facultad" | "carrera", record.id, active)
+          if (entity === "carrera" && active) await tx.openCareerInProcess(record.id)
         },
         null,
       ),

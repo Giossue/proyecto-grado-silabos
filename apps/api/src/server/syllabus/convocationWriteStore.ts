@@ -1,30 +1,17 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, hasRows } from "../../prisma/sql"
 import { createTemplateStore } from "../shared/templateStore"
-import { createDashboardRepository } from "../dashboard/dashboardQueries"
-import { convocationBlockers, coordinatorReadiness } from "../dashboard/setupChecklist"
-import { setupRepositoryOn } from "../dashboard/setupQueries"
 import { uuid7 } from "../http/uuid7"
-import { systemNow } from "../shared/clock"
-import { notificationScope, recipientsOn, type Mail, type WriteOptions } from "../notifications/queries"
-import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
-import { convocationRepositoryOn } from "./convocationQueries"
-import type { ConvocationWriteDeps, ConvocationWriteTx } from "./convocationWrites"
+import { notificationScope, recipientsOn, type Mail } from "../notifications/queries"
+import type { AfterCommit } from "../queue/dispatch"
+import { openActiveCareers, openCareerInProgressProcess, type ConvocationWriteTx, type InProgressProcess } from "./convocationWrites"
 import { InProgressWork } from "./inProgressWork"
 import { templateProblem } from "./processes"
-import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
 import { careerLabelSql } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
-
-export function institutionDay(seconds: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    new Date(seconds * 1000),
-  )
-}
 
 export async function institutionalTemplateProblem(executor: Db, errorKey: string): Promise<string | null> {
   const template = await createTemplateStore(executor).template()
@@ -39,14 +26,12 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
     notifications: notificationScope(executor, afterCommit, now, mail),
     generateConvocation: (id, options) => work.generateConvocation(id, options),
     teacherSyllabusCounts: (ids) => recipients.teacherSyllabusCounts(ids),
-    async lockProcess(id) {
-      const [row] = await rowsOf<{ id: string; state: string; periodId: string }>(
+    async activeCareerIds() {
+      const rows = await rowsOf<{ id: string }>(
         executor,
-        Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.estado_convocatoria_universidad as state,
-            convocatorias_universidad.periodo_academico_id::text as "periodId"
-          from convocatorias_universidad where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid limit 1 for update`,
+        Prisma.sql`select carreras.carrera_id::text as id from carreras where carreras.carrera_activa = true order by carreras.carrera_id asc`,
       )
-      return row ?? null
+      return rows.map((row) => row.id)
     },
     async careerHasConvocation(careerId, processId) {
       return hasRows(
@@ -63,7 +48,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
     async createConvocation(careerId, processId) {
       const id = uuid7()
       await executor.$executeRaw`insert into convocatorias_carreras (convocatoria_carrera_id, carrera_id, estado_convocatoria_carrera, convocatoria_universidad_id)
-        values (${id}::uuid, ${careerId}::uuid, ${"preparacion"}, ${processId}::uuid)`
+        values (${id}::uuid, ${careerId}::uuid, ${"abierto"}, ${processId}::uuid)`
       return id
     },
     async lockConvocation(id) {
@@ -79,43 +64,27 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
       )
       return row ? { ...row, dueAt: Number(row.dueAt) } : null
     },
-    async readinessBlockers(careerId) {
-      const dashboard = createDashboardRepository(executor)
-      const readiness = await coordinatorReadiness(
-        careerId,
-        await dashboard.inProgressProcess(),
-        (career, processId) => dashboard.convocation(career, processId),
-        setupRepositoryOn(executor),
-        work.templates,
-        institutionDay(now),
+    async lockInProgressProcess() {
+      const [row] = await rowsOf<InProgressProcess>(
+        executor,
+        Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.estado_convocatoria_universidad as state
+          from convocatorias_universidad where convocatorias_universidad.estado_convocatoria_universidad in (${"abierto"}, ${"pausado"})
+          order by convocatorias_universidad.convocatoria_universidad_id asc limit 1 for share`,
       )
-      return convocationBlockers(readiness)
-    },
-    templateProblem: (errorKey) => institutionalTemplateProblem(executor, errorKey),
-    async updateState(id, state) {
-      await executor.$executeRaw`update convocatorias_carreras set estado_convocatoria_carrera = ${state} where convocatorias_carreras.convocatoria_carrera_id = ${id}::uuid`
+      return row ?? null
     },
   }
 }
 
-export function convocationWriteDepsOn(executor: Db, transaction: TransactionRunner, options: WriteOptions = {}): Omit<ConvocationWriteDeps, "bridge"> {
-  const now = options.now ?? systemNow
-  const repository = convocationRepositoryOn(executor)
+export type CareerOpening = {
+  openActiveCareers(processId: string): Promise<string[]>
+  openCareer(careerId: string): Promise<string | null>
+}
+
+export function careerOpeningOn(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): CareerOpening {
+  const tx = () => convocationWriteTx(executor, afterCommit, now, mail)
   return {
-    convocation: (id) => repository.convocation(id),
-    openProcessExists: (id) =>
-      hasRows(
-        rowsOf(
-          executor,
-          Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id from convocatorias_universidad
-            where (convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid and convocatorias_universidad.estado_convocatoria_universidad = ${"abierto"}) limit 1`,
-        ),
-      ),
-    nowMs: options.now === undefined ? () => Date.now() : () => now() * 1000,
-    transaction: (work) => withAfterCommit((afterCommit) => transaction((inner) => work(convocationWriteTx(inner, afterCommit, now(), options.mail)))),
+    openActiveCareers: (processId) => openActiveCareers(tx(), { id: processId, state: "abierto" }),
+    openCareer: (careerId) => openCareerInProgressProcess(tx(), careerId),
   }
-}
-
-export function createConvocationWriteDeps(prisma: PrismaService): Omit<ConvocationWriteDeps, "bridge"> {
-  return convocationWriteDepsOn(prisma, dbTransaction(prisma))
 }

@@ -13,11 +13,10 @@ type Tone = "notice" | "urgent" | "muted"
 
 const URGENT_DAYS = 3
 
-const chipFor = (deadline: DashboardDeadline, audience: Audience): { label: string; tone: Tone } => {
+const chipFor = (deadline: DashboardDeadline): { label: string; tone: Tone } => {
   const { state, days_until_start: toStart, days_until_due: toDue } = deadline
   if (state === "paused") return { label: "En pausa", tone: "muted" }
   if (state === "closed") return { label: "Finalizada", tone: "muted" }
-  if (audience === "coordinador" && deadline.career_pending) return { label: "Sin abrir", tone: "notice" }
   if (state === "overdue") return { label: "Plazo vencido", tone: "urgent" }
   if (state === "upcoming") return { label: toStart === 0 ? "Inicia hoy" : toStart === 1 ? "Inicia mañana" : `Inicia en ${toStart} días`, tone: "notice" }
   const label = toDue === 0 ? "Último día" : toDue === 1 ? "1 día" : `${toDue} días`
@@ -33,7 +32,7 @@ const toneClass: Record<Tone, string> = {
 }
 
 export function DeadlineChip({ deadline, audience, className }: { deadline: DashboardDeadline; audience: Audience; className?: string }) {
-  const { label, tone } = chipFor(deadline, audience)
+  const { label, tone } = chipFor(deadline)
   const notice = noticeFor(deadline, audience)
   const [open, setOpen] = useState(false)
   const [requested, setRequested] = useState(false)

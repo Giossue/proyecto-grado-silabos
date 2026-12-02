@@ -6,6 +6,7 @@ import { uuid7 } from "../http/uuid7"
 import { systemNow } from "../shared/clock"
 import { notificationScope, type WriteOptions } from "../notifications/queries"
 import type { AfterCommit } from "../queue/afterCommit"
+import { careerOpeningOn } from "../syllabus/convocationWriteStore"
 import { FinalizedChangeNotice } from "../syllabus/finalizedChangeNotice"
 import { InProgressWork } from "../syllabus/inProgressWork"
 import { CAREERS_TABLE, FACULTIES_TABLE, PERIODS_TABLE, updateColumns, type TableColumns } from "./columnSql"
@@ -48,6 +49,9 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
       await db.$executeRaw`insert into carreras (carrera_id, facultad_id, codigo_carrera, nombre_carrera, carrera_activa)
         values (${id}::uuid, ${data.facultyId}::uuid, ${data.code}, ${data.name}, true)`
       return id
+    },
+    async openCareerInProcess(careerId) {
+      await careerOpeningOn(db, afterCommit, now, options.mail).openCareer(careerId)
     },
     async createFaculty(data) {
       const id = uuid7()

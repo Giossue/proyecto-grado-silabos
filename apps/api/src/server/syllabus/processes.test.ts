@@ -76,6 +76,9 @@ function deps(): ProcessDeps {
               created.push({ periodId, startsAt, dueAt })
               return NEW_PROCESS
             },
+            openCareers: async (processId) => {
+              log.push(`open-careers:${processId}`)
+            },
           })
           log.push("commit")
           return result
@@ -243,7 +246,7 @@ describe("POST /api/v1/admin/processes", () => {
     const response = await store(payload())
     expect(response).toMatchObject({ status: 201, text: '{"message":"Proceso de sílabos abierto."}' })
     expect(created).toEqual([{ periodId: PERIOD, startsAt: "2026-11-24T05:00:00+00:00", dueAt: "2026-12-16T04:59:59+00:00" }])
-    expect(log).toEqual(["begin", "lock:in-progress", "create", "commit"])
+    expect(log).toEqual(["begin", "lock:in-progress", "create", `open-careers:${NEW_PROCESS}`, "commit"])
   })
 
   it("takes the institution day of an ISO instant, so the start can be today when UTC already moved on", async () => {

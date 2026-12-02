@@ -1,7 +1,7 @@
 import { isPhpArray, isRecord, list, type PhpRecord } from "../configuration/phpValues"
 import type { RevisionRecord } from "./coordinationReviews"
 
-type FlatField = { section_key: string; section_title: string; field_key: string; label: string; quien_llena: unknown; value: unknown }
+export type FlatField = { section_key: string; section_title: string; field_key: string; label: string; quien_llena: unknown; value: unknown }
 
 function arrayList(value: unknown): PhpRecord[] {
   if (!isPhpArray(value)) return []
@@ -12,7 +12,7 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback
 }
 
-function flatten(snapshot: unknown): Map<string, FlatField> {
+export function flatten(snapshot: unknown): Map<string, FlatField> {
   const fields = new Map<string, FlatField>()
   const root = isRecord(snapshot) ? snapshot : {}
   for (const section of arrayList(root.sections)) {

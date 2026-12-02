@@ -2,6 +2,9 @@ import { Inject, Injectable } from "@nestjs/common"
 import { Prisma } from "../../generated/prisma/client"
 import { PrismaService } from "../../prisma/prisma.service"
 import { uuid7 } from "../../server/http/uuid7"
+import { withAfterCommit, type AfterCommit } from "../../server/queue/afterCommit"
+import { systemNow } from "../../server/shared/clock"
+import { careerOpeningOn } from "../../server/syllabus/convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "../../server/syllabus/processes"
 
 export const PROCESS_TRANSACTION = { maxWait: 10_000, timeout: 600_000 }
@@ -22,7 +25,7 @@ function processRows(where: Prisma.Sql, tail: Prisma.Sql = Prisma.empty): Prisma
     ${where} ${tail}`
 }
 
-export function processTxOn(tx: Prisma.TransactionClient): ProcessTx {
+export function processTxOn(tx: Prisma.TransactionClient, afterCommit: AfterCommit, now: number): ProcessTx {
   return {
     async lockProcess(id) {
       const [row] = await tx.$queryRaw<{ state: string }[]>`select estado_convocatoria_universidad as "state" from convocatorias_universidad
@@ -49,6 +52,9 @@ export function processTxOn(tx: Prisma.TransactionClient): ProcessTx {
         data: [{ periodo_academico_id: periodId, fecha_inicio: new Date(startsAt), fecha_entrega: new Date(dueAt), estado_convocatoria_universidad: "abierto", convocatoria_universidad_id: id }],
       })
       return id
+    },
+    async openCareers(processId) {
+      await careerOpeningOn(tx, afterCommit, now).openActiveCareers(processId)
     },
   }
 }
@@ -86,6 +92,6 @@ export class ProcessesRepository implements ProcessRepository {
   }
 
   transaction<T>(work: (tx: ProcessTx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((tx) => work(processTxOn(tx)), PROCESS_TRANSACTION)
+    return withAfterCommit((afterCommit) => this.prisma.$transaction((tx) => work(processTxOn(tx, afterCommit, systemNow())), PROCESS_TRANSACTION))
   }
 }

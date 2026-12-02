@@ -1,3 +1,4 @@
+import { storedComments } from "./reviewComments"
 import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, hasRows, isoText, jsonText, uuidList } from "../../prisma/sql"
@@ -43,9 +44,10 @@ export async function signaturesOf(executor: Executor, syllabusId: string, revis
 }
 
 export async function reviewCommentsOf(executor: Executor, syllabusId: string, stage: string | null): Promise<ReviewComment[]> {
-  const rows = await rowsOf<{ stage: string; comment: string; commented_at: string; commented_by: string | null; revision_number: number }>(
+  const rows = await rowsOf<{ stage: string; comment: string; commented_at: string; commented_by: string | null; revision_number: number; field_comments: string | null }>(
     executor,
     Prisma.sql`select coalesce(revisiones_silabo.correccion_etapa, '') as stage, coalesce(revisiones_silabo.correccion_justificacion, '') as comment,
+        revisiones_silabo.correccion_comentarios::text as field_comments,
         ${isoText(Prisma.raw("revisiones_silabo.correccion_solicitada_en"))} as commented_at, usuarios.nombre_usuario as commented_by,
         revisiones_silabo.numero_revision as revision_number
       from revisiones_silabo left join usuarios on usuarios.usuario_id = revisiones_silabo.correccion_solicitada_por
@@ -53,7 +55,10 @@ export async function reviewCommentsOf(executor: Executor, syllabusId: string, s
         ${stage === null ? Prisma.empty : Prisma.sql`and revisiones_silabo.correccion_etapa = ${stage}`}
       order by revisiones_silabo.correccion_solicitada_en desc`,
   )
-  return rows.map((row) => ({ ...row, commented_by: row.commented_by as string, revision_number: Number(row.revision_number) }))
+  return rows.map(({ field_comments, ...row }) => {
+    const anchored = storedComments(field_comments)
+    return { ...row, commented_by: row.commented_by as string, revision_number: Number(row.revision_number), ...(anchored.length > 0 ? { field_comments: anchored } : {}) }
+  })
 }
 
 type RevisionRow = {

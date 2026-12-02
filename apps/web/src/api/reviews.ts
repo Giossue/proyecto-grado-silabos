@@ -3,6 +3,9 @@ import type { DocumentPresentation } from "@/api/syllabi";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
 import type { DocumentField, StoredResponsible } from "@/types/configuration";
 import type { PaginationMeta } from "@/types/pagination";
+import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument";
+import type { CorrectionCommentInput } from "@silabos/shared/schemas/syllabus";
 
 export type ReviewStage = "biblioteca" | "coordinacion";
 export const REVIEW_STAGE_LABELS: Record<ReviewStage, string> = { biblioteca: "En biblioteca", coordinacion: "En coordinación" };
@@ -32,7 +35,8 @@ export type ReviewsPage = {
     total: number;
   };
 };
-export type SnapshotField = DocumentField;
+export type PreviousComment = CorrectionComment & { before: DocumentNode | null; after: DocumentNode | null; changed: boolean };
+export type SnapshotField = DocumentField & { commentable?: boolean };
 export type SnapshotSection = {
   key: string;
   title: string;
@@ -77,7 +81,8 @@ export type ReviewDetail = {
     approved_by?: string | null;
   }>;
   timeline: ReviewTimelineEvent[];
-  correction_request: { justification: string | null; requested_at: string; stage?: ReviewStage; requested_by?: string | null } | null;
+  correction_request: { justification: string | null; requested_at: string; stage?: ReviewStage; requested_by?: string | null; comments?: CorrectionComment[] } | null;
+  previous_comments?: { revision_number: number; commented_by: string; commented_at: string; note: string | null; comments: PreviousComment[] } | null;
   decisions_allowed: boolean;
   /** Periodo académico cerrado: la revisión queda solo para consulta. La pausa la explica la franja. */
   convocation_closed?: boolean;
@@ -131,7 +136,7 @@ export const compareReviews = (beforeId: string, afterId: string) =>
   api<ReviewComparison>(`/coordination/reviews/${beforeId}/compare/${afterId}`);
 export const requestCorrection = (
   revisionId: string,
-  payload: { justification: string; correction_destination: "biblioteca" | "coordinacion" },
+  payload: { justification?: string; comments?: CorrectionCommentInput[]; correction_destination: "biblioteca" | "coordinacion" },
 ) =>
   api<{ message: string }>(
     `/coordination/reviews/${revisionId}/request-correction`,

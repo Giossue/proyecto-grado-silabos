@@ -1,19 +1,15 @@
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
-import type { StoredFaculty } from "../shared/logoStore"
-import { facultyIsConfigured } from "../configuration/institutionalLogos"
-import { profileComplete } from "../configuration/subjectProfileFields"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { templateProblem } from "../syllabus/processes"
 import type { ConvocationRecord, ProcessRecord } from "./dashboard"
 
 export type SetupStep = { key: string; label: string; hint: string; done: boolean; action: string | null }
-export type SetupChecklist = { title: string; intro: string; done: number; total: number; steps: SetupStep[] }
+export type SetupChecklist = { title: string; intro: string; done: number; total: number; started: boolean; steps: SetupStep[] }
 
 export type CareerReadinessFacts = {
   subjectsCount: number
-  faculty: StoredFaculty | null
   scheduledSubjectIds: string[]
   scheduledWithParallels: number
   parallelTotal: number
@@ -28,22 +24,17 @@ export type CoordinatorReadiness = {
   scheduledWithParallels: number
   parallelTotal: number
   parallelsWithTeacher: number
-  subjectsWithoutProfile: number
-  templateReady: boolean
-  facultyLogoReady: boolean
-  deadlineOpen: boolean
-  canOpen: boolean
 }
 
 export interface SetupRepository {
   activeFacultyExists(): Promise<boolean>
+  activeFacultiesWithoutLogo(): Promise<number>
   activeCareerCount(): Promise<number>
   activeCareersWithoutCoordinator(): Promise<number>
   activeUserWithRole(role: string): Promise<boolean>
   processExists(): Promise<boolean>
   templateHasFields(templateId: string): Promise<boolean>
   processSyllabusCounts(processId: string): Promise<{ total: number; approved: number; notStarted: number }>
-  careersWithoutConvocation(processId: string): Promise<number>
   careerReadiness(careerId: string): Promise<CareerReadinessFacts | null>
   careerHasActiveTeacher(careerId: string): Promise<boolean>
 }
@@ -62,7 +53,7 @@ function build(title: string, intro: string, steps: SetupStep[], start: SetupSte
     const previousDone = steps.every((item) => item.done || warnings.includes(item.key))
     all.push(startAction === null ? start : { ...start, action: !start.done && previousDone ? startAction : null })
   }
-  return { title, intro, done: all.filter((item) => item.done).length, total: all.length, steps: all }
+  return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, steps: all }
 }
 
 export async function templateHasStructure(template: SyllabusTemplate, setup: SetupRepository): Promise<boolean> {
@@ -74,23 +65,25 @@ async function templateStepProblem(template: SyllabusTemplate | null): Promise<s
   return templateProblem(template, template.definition)
 }
 
+function facultiesHint(exists: boolean, withoutLogo: number): string {
+  if (!exists || withoutLogo === 0) return "Cargue el logo de cada facultad; va en el encabezado del sílabo."
+  return withoutLogo === 1 ? "Falta el logo de 1 facultad. No impide abrir." : `Falta el logo de ${withoutLogo} facultades. No impide abrir.`
+}
+
 export async function administratorSetup(setup: SetupRepository, templates: TemplateStore): Promise<SetupChecklist> {
   const careersWithoutCoordinator = await setup.activeCareersWithoutCoordinator()
   const careerCount = await setup.activeCareerCount()
+  const facultyExists = await setup.activeFacultyExists()
+  const facultiesWithoutLogo = facultyExists ? await setup.activeFacultiesWithoutLogo() : 0
   const accountsReady = (await setup.activeUserWithRole("coordinador")) && (await setup.activeUserWithRole("bibliotecario"))
   const template = await templates.template()
   const problem = await templateStepProblem(template)
   const hint = problem !== null && template !== null && (await templateHasStructure(template, setup)) ? problem : TEMPLATE_HINT
   return build(
     "Antes de empezar",
-    "Para abrir solo se exige la plantilla; lo demás lo necesita cada coordinación para empezar la suya.",
+    "Para abrir solo se exige la plantilla; el proceso se abre en todas las carreras activas.",
     [
-      step(
-        "faculties",
-        "Registrar las facultades",
-        "Cargue el logo de cada facultad; Coordinación lo necesita para abrir su proceso de sílabos.",
-        await setup.activeFacultyExists(),
-      ),
+      step("faculties", "Registrar las facultades", facultiesHint(facultyExists, facultiesWithoutLogo), facultyExists && facultiesWithoutLogo === 0),
       step(
         "careers",
         "Registrar las carreras",
@@ -118,7 +111,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
     step(
       "process",
       "Abrir el proceso de sílabos",
-      "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega; cada Coordinación abrirá después el de su carrera.",
+      "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega. Se abre en todas las carreras activas.",
       await setup.processExists(),
     ),
     "open_process",
@@ -126,85 +119,34 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
   )
 }
 
-export function convocationBlockers(readiness: CoordinatorReadiness): string[] {
-  const blockers: string[] = []
-  if (readiness.process !== null && !readiness.deadlineOpen) blockers.push("El plazo de entrega del proceso de sílabos ya venció. Administración debe prorrogarlo.")
-  if (!readiness.facultyLogoReady) blockers.push("Administración debe cargar el logo de la facultad antes de que Coordinación abra el proceso de sílabos.")
-  if (!readiness.curriculumReady) blockers.push("La carrera no tiene materias en la malla vigente. Registre la malla con sus materias.")
-  if (readiness.parallelsWithTeacher === 0) blockers.push("Falta al menos un paralelo con docente.")
-  const withoutProfile = readiness.subjectsWithoutProfile
-  if (withoutProfile > 0) {
-    blockers.push(withoutProfile === 1 ? "Falta completar el proyecto de carrera de 1 materia." : `Falta completar el proyecto de carrera de ${withoutProfile} materias.`)
-  }
-  return blockers
-}
-
 export async function coordinatorReadiness(
   careerId: string,
   process: ProcessRecord | null,
   convocation: (careerId: string, processId: string) => Promise<ConvocationRecord | null>,
   setup: SetupRepository,
-  templates: TemplateStore,
-  today: string,
 ): Promise<CoordinatorReadiness> {
   const facts = await setup.careerReadiness(careerId)
   if (facts === null) failModelNotFound(MODELS.career, careerId)
-  const template = await templates.template()
-  const complete =
-    template === null
-      ? new Map(facts.scheduledSubjectIds.map((id) => [id, true]))
-      : await profileComplete({ template, definition: template.definition, store: templates }, facts.scheduledSubjectIds)
-  const subjectsWithoutProfile = [...complete.values()].filter((done) => !done).length
-  const found = process === null ? null : await convocation(careerId, process.id)
-  const templateReady = process !== null && template !== null && (await templateHasStructure(template, setup))
-  const facultyLogoReady = await facultyIsConfigured(facts.faculty)
-  const deadlineOpen = process !== null && today <= process.dueOn
-  const scheduledTotal = facts.scheduledSubjectIds.length
-  const canOpen =
-    process?.state === "abierto" &&
-    deadlineOpen &&
-    found === null &&
-    facts.subjectsCount > 0 &&
-    facts.parallelsWithTeacher > 0 &&
-    subjectsWithoutProfile === 0 &&
-    templateReady &&
-    facultyLogoReady
   return {
     process,
-    convocation: found,
+    convocation: process === null ? null : await convocation(careerId, process.id),
     curriculumReady: facts.subjectsCount > 0,
-    scheduledTotal,
+    scheduledTotal: facts.scheduledSubjectIds.length,
     scheduledWithParallels: facts.scheduledWithParallels,
     parallelTotal: facts.parallelTotal,
     parallelsWithTeacher: facts.parallelsWithTeacher,
-    subjectsWithoutProfile,
-    templateReady,
-    facultyLogoReady,
-    deadlineOpen,
-    canOpen,
   }
-}
-
-function convocationHint(readiness: CoordinatorReadiness): string {
-  const { process } = readiness
-  if (process === null) return "Espera a que Administración abra el proceso de sílabos."
-  if (process.state === "pausado") return "El proceso de sílabos está en pausa."
-  if (!readiness.deadlineOpen) return "El plazo institucional venció. Administración debe prorrogarlo antes de abrir el proceso de sílabos."
-  if (!readiness.templateReady) return "Administración debe completar la plantilla institucional."
-  if (!readiness.facultyLogoReady) return "Administración debe cargar el logo de la facultad."
-  if (readiness.subjectsWithoutProfile > 0) return `Complete el proyecto de carrera de ${readiness.subjectsWithoutProfile} materia(s).`
-  if (readiness.canOpen) return "Todo está listo. Puede abrir el proceso de sílabos."
-  return "Complete los pasos anteriores para poder abrirlo."
 }
 
 export async function coordinatorSetup(careerId: string | null, readiness: CoordinatorReadiness | null, setup: SetupRepository): Promise<SetupChecklist> {
   if (careerId === null || readiness === null) return build("Antes de empezar", "", [])
   const period = readiness.process?.period ?? null
+  const started = readiness.convocation !== null
   const { scheduledTotal, scheduledWithParallels, parallelTotal, parallelsWithTeacher } = readiness
   const warning = parallelsWithTeacher > 0 ? " No impide empezar." : " Se necesita al menos uno."
-  return build(
-    "Antes de empezar",
-    "Al abrir el proceso de sílabos se crea un sílabo por paralelo con su docente; los demás se crean al asignarlo.",
+  const checklist = build(
+    started ? "Pendientes" : "Antes de empezar",
+    "Cuando Administración abre el proceso de sílabos se crea un sílabo por paralelo con su docente; los demás se crean al asignarlo.",
     [
       step(
         "curriculum",
@@ -235,10 +177,8 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
         scheduledTotal > 0 && scheduledWithParallels === scheduledTotal && parallelTotal > 0 && parallelsWithTeacher === parallelTotal,
       ),
     ],
-    step("convocation", "Abrir el proceso de sílabos de la carrera", convocationHint(readiness), readiness.convocation !== null, readiness.canOpen ? "open_convocation" : null),
-    null,
-    ["parallels"],
   )
+  return { ...checklist, started }
 }
 
 function daysBetween(from: string, to: string): number {
@@ -266,13 +206,6 @@ export async function administratorMetrics(process: ProcessRecord | null, setup:
       hint: none ?? `${counts.approved} de ${counts.total} sílabos aprobados`,
     },
     { key: "days_left", label: "Días para la entrega", value: days, suffix: "días", hint: daysHint },
-    {
-      key: "careers_without_convocation",
-      label: "Carreras sin abrir",
-      value: process === null ? 0 : await setup.careersWithoutConvocation(process.id),
-      suffix: null,
-      hint: process === null ? "Sin proceso en curso" : "Coordinaciones que aún no abren su proceso de sílabos",
-    },
     { key: "not_started", label: "Sílabos sin iniciar", value: counts.notStarted, suffix: null, hint: "Docentes que todavía no empiezan" },
   ]
 }

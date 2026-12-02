@@ -31,6 +31,8 @@ let submission: Awaited<ReturnType<ReviewDetailStore["librarySubmission"]>>
 let comments: ReviewComment[]
 let facts: Awaited<ReturnType<ReviewDetailStore["signedFacts"]>>
 let shownSnapshot: Record<string, unknown>
+let snapshots: Map<string, unknown>
+let editable: ReadonlySet<string>
 
 const template = goldenTemplate()
 const field = template.sections[0].blocks[0].fields[0]
@@ -49,7 +51,7 @@ const store = (): ReviewDetailStore => ({
   syllabus: async () => syllabus,
   teachers: async () => ["Ana Pérez", "Ana Pérez"],
   history: async () => history,
-  snapshot: async () => shownSnapshot,
+  snapshot: async (id) => snapshots.get(id) ?? shownSnapshot,
   signatures: async () => signatures,
   librarySubmission: async () => submission,
   userName: async (id) => (id === COORDINATOR ? "Coordinadora" : null),
@@ -72,7 +74,7 @@ const syllabusStore = () => ({
   signedFacts: async () => ({ coordination: null, verification: null }),
 })
 
-const deps = () => ({ bridge: fakeDeps(world), store: store(), libraryReviews: libraryReviews(), logos: { faculty: async () => null }, syllabusStore: syllabusStore() })
+const deps = () => ({ bridge: fakeDeps(world), store: store(), libraryReviews: libraryReviews(), logos: { faculty: async () => null }, syllabusStore: syllabusStore(), editableFields: async () => editable })
 
 const entry = (overrides: Partial<HistoryEntry> = {}): HistoryEntry => ({
   id: FIRST,
@@ -151,6 +153,8 @@ beforeEach(() => {
   signatures = []
   facts = { coordination: null, verification: null }
   shownSnapshot = snapshot
+  snapshots = new Map()
+  editable = new Set()
   submission = { sentAt: 1795000000, sentBy: "Ana Pérez", verifiedAt: null, verifiedBy: null, state: "pendiente", outcome: null, responsibleId: null }
   comments = []
 })
@@ -161,7 +165,7 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(status).toBe(200)
     expect(Object.keys(json!)).toEqual([
       "syllabus", "my_stage", "can_decide", "signing_statement", "signatures", "presentation", "revision", "history", "timeline",
-      "correction_request", "decisions_allowed", "convocation_closed", "decision_block", "reset",
+      "correction_request", "previous_comments", "decisions_allowed", "convocation_closed", "decision_block", "reset",
     ])
     expect(json).toMatchObject({
       syllabus: { id: SYLLABUS, subject: "Biología", code: "C2", period: "2026-2", state: "en_revision", stage: "coordinacion", teachers: ["Ana Pérez", "Ana Pérez"] },
@@ -240,6 +244,75 @@ describe("GET coordination/reviews/{revision}", () => {
       ["biblioteca_verifico", "2026-11-18T12:00:00+00:00", "Bibliotecaria"],
       ["enviado", "2026-11-18T11:06:40+00:00", "Ana Pérez"],
     ])
+  })
+
+  it("tells which fields Coordinación can comment and marks the text that comes from the malla", async () => {
+    const paragraph = (...content: unknown[]) => ({ type: "doc", content: [{ type: "paragraph", content }] })
+    shownSnapshot = {
+      ...snapshot,
+      template_variables: { codigo_asignatura: "SW-1", nombre_docente: "Ana Pérez" },
+      sections: [
+        {
+          key: "datos",
+          title: "Datos",
+          fields: [
+            {
+              key: field.key,
+              label: field.label,
+              quien_llena: "carrera",
+              document: paragraph({ type: "text", text: "Código: " }, { type: "variable", attrs: { id: "codigo_asignatura" } }, { type: "text", text: " · Docente: " }, { type: "variable", attrs: { id: "nombre_docente" } }),
+            },
+            { key: "objetivo_general", label: "Objetivo general", quien_llena: "carrera", document: paragraph({ type: "text", text: "Formar" }) },
+            { key: "indicadores_evaluacion", label: "Indicadores", quien_llena: "institucional", document: paragraph({ type: "text", text: "Parcial 1" }) },
+          ],
+        },
+      ],
+    }
+    editable = new Set([field.key])
+    const { json } = await coordination()
+    const fields = json!.revision.snapshot.sections[0].fields
+    expect(fields.map((item: { key: string; commentable: boolean }) => [item.key, item.commentable])).toEqual([
+      [field.key, true],
+      ["objetivo_general", false],
+      ["indicadores_evaluacion", false],
+    ])
+    expect(fields[0].document.content[0].content).toEqual([
+      { type: "text", text: "Código: " },
+      { type: "text", text: "SW-1", marks: [{ type: "origin", attrs: { source: "malla" } }] },
+      { type: "text", text: " · Docente: " },
+      { type: "text", text: "Ana Pérez", marks: [] },
+    ])
+  })
+
+  it("shows each comment of the previous coordination correction with its field before and after", async () => {
+    const valued = (text: string) => ({
+      ...snapshot,
+      sections: [{ key: "datos", title: "Datos", fields: [{ key: field.key, label: field.label, quien_llena: "carrera", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] } }] }],
+    })
+    snapshots = new Map([
+      [FIRST, valued("Antes")],
+      [SECOND, valued("Ahora")],
+    ])
+    revisions = [revision(), revision({ id: SECOND, number: 2, submittedAt: 1795100000 })]
+    history = [
+      entry({ correction: { stage: "coordinacion", at: "2026-11-19T12:00:00+00:00", by: "Coordinadora", justification: "Datos › Fila 2: Corrija el texto." } }),
+      entry({ id: SECOND, number: 2, submittedAt: "2026-11-19T14:53:20+00:00", library: { verifiedAt: "2026-11-19T16:00:00+00:00", verifier: "Bibliotecario", inherited: false } }),
+    ]
+    const anchored = { section_key: "datos", field_key: field.key, label: "Datos", part: "Fila 2", quote: "Antes", text: "Corrija el texto." }
+    comments = [{ stage: "coordinacion", comment: "Datos › Fila 2: Corrija el texto.", commented_at: "2026-11-19T12:00:00+00:00", commented_by: "Coordinadora", revision_number: 1, field_comments: [anchored] }]
+    const { json } = await coordination(SECOND)
+    expect(json!.previous_comments).toEqual({
+      revision_number: 1,
+      commented_by: "Coordinadora",
+      commented_at: "2026-11-19T12:00:00+00:00",
+      note: null,
+      comments: [{ ...anchored, before: valued("Antes").sections[0].fields[0].value, after: valued("Ahora").sections[0].fields[0].value, changed: true }],
+    })
+    expect((await coordination(FIRST)).json!.correction_request.comments).toEqual([anchored])
+  })
+
+  it("has no previous comments for a first revision or after a correction with only a note", async () => {
+    expect((await coordination()).json!.previous_comments).toBeNull()
   })
 
   it("forbids the review to a coordinator of another career and leaves unknown revisions to Laravel", async () => {

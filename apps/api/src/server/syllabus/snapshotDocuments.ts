@@ -34,7 +34,63 @@ function sectionFields(section: PhpRecord): unknown[] {
   return list(section.blocks ?? []).flatMap((block) => list(record(block).fields ?? []))
 }
 
-export function presentSnapshot(snapshot: PhpRecord): PhpRecord {
+const OPEN = "\u{F0001}"
+const CLOSE = "\u{F0002}"
+const TAGGED = /(\u{F0001}[^\u{F0002}]*\u{F0002})/u
+const TAGS = /[\u{F0001}\u{F0002}]/gu
+const MALLA_MARK = { type: "origin", attrs: { source: "malla" } }
+const NOT_MALLA = ["identification.teacher_campus", "identification.teacher_corequisites", "identification.teacher", "identification.email", "identification.formation"]
+
+function mallaVariables(definition: TemplateDefinition): Set<string> {
+  return new Set(
+    Object.entries(definition.variables ?? {})
+      .filter(([, variable]) => phpString(variable.source).startsWith("identification.") && !NOT_MALLA.includes(phpString(variable.source)))
+      .map(([key]) => key),
+  )
+}
+
+function tagged(value: string): string {
+  return value
+    .split("\n")
+    .map((line) => (line === "" ? line : line.replace(/^(\p{Nd}+\.\s+)?([\s\S]*)$/u, `$1${OPEN}$2${CLOSE}`)))
+    .join("\n")
+}
+
+function mapText(node: unknown, visit: (text: PhpRecord) => PhpRecord[]): unknown {
+  if (!isPhpArray(node) || Array.isArray(node)) return node
+  const current = record(node)
+  if (current.type === "text") return visit(current)
+  if (!isPhpArray(current.content)) return current
+  return { ...current, content: list(current.content).flatMap((child) => (isPhpArray(child) && record(child).type === "text" ? visit(record(child)) : [mapText(child, visit)])) }
+}
+
+function withoutTags(node: unknown): unknown {
+  return mapText(node, (text) => [{ ...text, text: phpString(text.text).replace(TAGS, "") }])
+}
+
+function originMarks(node: unknown): unknown {
+  return mapText(node, (text) =>
+    !phpString(text.text).includes(OPEN)
+      ? [text]
+      : phpString(text.text)
+      .split(TAGGED)
+      .filter((part) => part !== "")
+      .map((part) => {
+        const malla = part.startsWith(OPEN)
+        const marks = list(text.marks ?? [])
+        return { ...text, text: part.replace(TAGS, ""), marks: malla ? [...marks, MALLA_MARK] : marks }
+      }),
+  )
+}
+
+export function documentWithOrigins(document: PhpRecord, variables: Record<string, string>, definition: TemplateDefinition): PhpRecord {
+  const plain = resolveDocument(document, variables, definition)
+  const malla = mallaVariables(definition)
+  const marked = resolveDocument(document, Object.fromEntries(Object.entries(variables).map(([key, value]) => [key, malla.has(key) && value !== "" ? tagged(value) : value])), definition)
+  return JSON.stringify(withoutTags(marked)) === JSON.stringify(plain) ? (originMarks(marked) as PhpRecord) : plain
+}
+
+export function presentSnapshot(snapshot: PhpRecord, options: { origins?: boolean } = {}): PhpRecord {
   const definition = snapshotDefinition(snapshot)
   const ownVariables = isPhpArray(snapshot.template_variables) ? (record(snapshot.template_variables) as Record<string, string>) : {}
   const variables = { ...resolveVariables(definition, snapshot), ...ownVariables }
@@ -53,7 +109,7 @@ export function presentSnapshot(snapshot: PhpRecord): PhpRecord {
         teacher_editable: false,
         required: false,
         value: document,
-        document: resolveDocument(document, variables, definition),
+        document: options.origins ? documentWithOrigins(document, variables, definition) : resolveDocument(document, variables, definition),
         ...(field.label_in_document === false ? { label_in_document: false } : {}),
       }
     })

@@ -37,7 +37,6 @@ const PROCESS_PAUSED = "pausado"
 const PROCESS_CLOSED = "cerrado"
 const PROCESS_OPEN = "abierto"
 const CONVOCATION_CLOSED = "cerrado"
-const CONVOCATION_PREPARATION = "preparacion"
 
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
@@ -60,7 +59,6 @@ function deadlinePayload(process: ProcessRecord, convocation: ConvocationRecord 
     days_until_due: Math.max(0, daysBetween(today, due)),
     convocation_id: convocation?.id ?? null,
     classes_ended: today > process.periodEndsOn,
-    career_pending: false,
   }
 }
 
@@ -68,7 +66,7 @@ async function careerDeadline(careerId: string | null, deps: DashboardCoreDeps, 
   const process = await deps.dashboard.latestProcess()
   if (process === null || careerId === null) return null
   const convocation = await deps.dashboard.convocation(careerId, process.id)
-  return { ...deadlinePayload(process, convocation, today), career_pending: convocation === null || convocation.state === CONVOCATION_PREPARATION }
+  return deadlinePayload(process, convocation, today)
 }
 
 async function teacherDeadline(session: AppSession, deps: DashboardCoreDeps, today: string): Promise<Deadline | null> {
@@ -154,16 +152,13 @@ async function coordinatorDashboard(careerId: string | null, deps: DashboardCore
   const readiness =
     careerId === null
       ? null
-      : await coordinatorReadiness(careerId, await deps.dashboard.inProgressProcess(), (career, process) => deps.dashboard.convocation(career, process), deps.setup, deps.templates, today)
+      : await coordinatorReadiness(careerId, await deps.dashboard.inProgressProcess(), (career, process) => deps.dashboard.convocation(career, process), deps.setup)
   const process = readiness?.process ?? null
   const convocation = readiness?.convocation ?? null
   return {
     metrics: [],
     setup: await coordinatorSetup(careerId, readiness, deps.setup),
-    deadline:
-      process === null
-        ? null
-        : { ...deadlinePayload(process, convocation, today), career_pending: convocation === null || convocation.state === CONVOCATION_PREPARATION },
+    deadline: process === null ? null : deadlinePayload(process, convocation, today),
     coordination_convocation:
       careerId === null || readiness === null || process === null
         ? null
@@ -171,7 +166,6 @@ async function coordinatorDashboard(careerId: string | null, deps: DashboardCore
             process_id: process.id,
             period: process.period,
             convocation_id: convocation?.id ?? null,
-            can_open: readiness.canOpen,
             state: convocation?.state ?? null,
             process_open: process.state === PROCESS_OPEN,
           },

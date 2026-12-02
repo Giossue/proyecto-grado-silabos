@@ -21,6 +21,7 @@ export type SetupChecklist = {
   intro: string;
   done: number;
   total: number;
+  started: boolean;
   steps: SetupStep[];
 };
 
@@ -34,15 +35,12 @@ export type DashboardDeadline = {
   convocation_id: string | null;
   /** Ya pasó el último día de clases del período. */
   classes_ended: boolean;
-  /** Coordinación: la institucional sigue, pero el periodo académico de su carrera aún no se abre. */
-  career_pending: boolean;
 };
 
 export type CoordinationConvocation = {
   process_id: string;
   period: string;
   convocation_id: string | null;
-  can_open: boolean;
   state: 'abierto' | 'cerrado' | null;
   process_open: boolean;
 };

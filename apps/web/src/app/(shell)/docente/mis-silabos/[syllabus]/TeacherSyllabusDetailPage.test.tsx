@@ -602,6 +602,70 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("muestra cada comentario de coordinación junto a su campo, con su cita y el número en la pestaña, sin «Listo»", async () => {
+    const detail = syllabus("correccion_solicitada")
+    detail.sections.push({
+      id: "section-2",
+      key: "bibliografia",
+      title: "Bibliografía",
+      description: null,
+      orientation: "portrait",
+      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Bibliografía básica" })],
+    } as never)
+    const first = { section_key: "descripcion", field_key: "contenido", label: "Contenido", part: "Punto 2", quote: "Texto", text: "Use un verbo medible", changed: false }
+    const second = { section_key: "bibliografia", field_key: "bibliografia_basica", label: "Bibliografía básica", part: null, quote: null, text: "Agregue un libro reciente", changed: true }
+    detail.review_comments = [{
+      stage: "coordinacion",
+      comment: "Contenido › Punto 2: Use un verbo medible\nBibliografía básica: Agregue un libro reciente",
+      commented_at: "2026-09-29T09:00:00-05:00",
+      commented_by: "Coordinación Demo",
+      revision_number: 1,
+      field_comments: [first, second],
+    }]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await flush()
+
+    const notice = page.container.querySelector(".review-comment")!
+    expect(notice.textContent).toContain("Coordinación pidió correcciones")
+    expect(notice.textContent).toContain("Contenido › Punto 2: Use un verbo medible")
+    expect(notice.textContent).not.toContain("\n")
+    const card = page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!
+    expect(card.textContent).toContain("Use un verbo medible")
+    expect(card.querySelector("mark")!.textContent).toBe("Texto")
+    expect(card.textContent).not.toContain("Cambiado")
+    const tab = (title: string) => [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes(title))!
+    expect(tab("Descripción").querySelector("[data-comment-count]")!.textContent).toContain("1")
+    expect(tab("Bibliografía").querySelector("[data-comment-count]")!.textContent).toContain("1")
+
+    expect(card.textContent).not.toContain("Listo")
+
+    await openTab(page, "Bibliografía")
+    expect(page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!.textContent).toContain("Cambiado")
+    page.unmount()
+  })
+
+  it("marca «Cambiado» en cuanto el docente edita el campo comentado", async () => {
+    const detail = syllabus("correccion_solicitada")
+    detail.review_comments = [{
+      stage: "coordinacion",
+      comment: "Revise el contenido completo",
+      commented_at: "2026-09-29T09:00:00-05:00",
+      commented_by: "Coordinación Demo",
+      revision_number: 1,
+      field_comments: [{ section_key: "descripcion", field_key: "contenido", label: "Contenido", part: null, quote: null, text: "Amplíe la descripción", changed: false }],
+    }]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: "2026-09-30T10:00:00Z", state: "correccion_solicitada" } as never)
+    const page = mountPage()
+    await flush()
+    expect(page.container.querySelector(".review-comment")!.textContent).toContain("Revise el contenido completo")
+    expect(page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!.textContent).not.toContain("Cambiado")
+    await typeText(page, "Descripción ampliada")
+    expect(page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!.textContent).toContain("Cambiado")
+    page.unmount()
+  })
+
   it("detiene el autoguardado y ofrece recarga ante un conflicto de versión", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })

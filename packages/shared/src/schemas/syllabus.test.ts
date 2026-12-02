@@ -13,7 +13,22 @@ describe("syllabus schemas", () => {
   })
 
   it("validate review decisions", async () => {
-    expect(await schemaErrors(changeRequestSchema, { justification: "corto" })).toEqual({ justification: ["El campo comentario debe tener al menos 10 caracteres."] })
+    expect(await schemaErrors(changeRequestSchema, { justification: "corto" })).toEqual({ justification: ["El campo nota general debe tener al menos 10 caracteres."] })
+    expect(await schemaErrors(changeRequestSchema, { justification: "Revise la bibliografía del curso.", correction_destination: "coordinacion" })).toEqual({})
+  })
+
+  it("asks for at least one comment or the general note, and checks each anchored comment", async () => {
+    const comment = { section_key: "objetivos", field_key: "objetivos_especificos", part: "Objetivo 2", quote: "Analizar", text: "Use un verbo medible." }
+    expect(await schemaErrors(changeRequestSchema, {})).toEqual({ justification: ["Deje al menos un comentario o la nota general."] })
+    expect(await schemaErrors(changeRequestSchema, { justification: "  ", comments: [] })).toEqual({ justification: ["Deje al menos un comentario o la nota general."] })
+    expect(await schemaErrors(changeRequestSchema, { comments: [comment] })).toEqual({})
+    expect(await schemaErrors(changeRequestSchema, { justification: "", comments: [{ section_key: "objetivos", field_key: "objetivos_especificos", text: "Use un verbo medible." }] })).toEqual({})
+    expect(await schemaErrors(changeRequestSchema, { comments: [{ section_key: "", field_key: 3, text: "" }] })).toEqual({
+      "comments.0.section_key": ["El campo sección es obligatorio."],
+      "comments.0.field_key": ["El campo campo debe ser una cadena de texto."],
+      "comments.0.text": ["El campo comentario es obligatorio."],
+    })
+    expect(await schemaErrors(changeRequestSchema, { comments: "x" })).toEqual({ comments: ["El campo comentarios debe ser una lista."], justification: ["Deje al menos un comentario o la nota general."] })
   })
 
   it("validate drafts and submissions", async () => {

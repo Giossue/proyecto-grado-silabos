@@ -4,16 +4,19 @@ import { toast } from "@/lib/toast"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 
-const checklist = vi.hoisted(() => ({ stepDone: false, openRequests: 0 }))
+const checklist = vi.hoisted(() => ({ stepDone: false, openRequests: 0, role: "administrador", started: false }))
 
 vi.mock("next/navigation", async () => await import("@/test/nextNavigation"))
-vi.mock("@/state/session", async (importOriginal) => ({ ...(await importOriginal<object>()), useSession: () => ({ session: { user: { id: "u1" }, active_role: { id: "r1", code: "coordinador_carrera" } } }) }))
+vi.mock("@/state/session", async (importOriginal) => ({ ...(await importOriginal<object>()), useSession: () => ({ session: { user: { id: "u1" }, active_role: { id: "r1", code: checklist.role } } }) }))
 vi.mock("@/state/setupChecklist", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSetupChecklist: () => {
     const steps = [{ key: "malla", label: "Armar la malla", hint: "", done: checklist.stepDone }]
-    const start = { key: "convocation", label: "Abrir", hint: "Espera a que Administración abra el periodo académico.", done: false, action: null }
-    return { setup: { title: "Antes de empezar", steps: [...steps, start] }, steps, start, openRequests: checklist.openRequests }
+    if (checklist.role === "coordinador") {
+      return { setup: { title: checklist.started ? "Pendientes" : "Antes de empezar", started: checklist.started, steps }, steps, start: null, openRequests: checklist.openRequests }
+    }
+    const start = { key: "process", label: "Abrir", hint: "Complete la plantilla para abrir el proceso de sílabos.", done: false, action: null }
+    return { setup: { title: "Antes de empezar", started: false, steps: [...steps, start] }, steps, start, openRequests: checklist.openRequests }
   },
 }))
 
@@ -29,6 +32,8 @@ const mount = async () => {
 beforeEach(() => {
   checklist.stepDone = false
   checklist.openRequests = 0
+  checklist.role = "administrador"
+  checklist.started = false
 })
 
 afterEach(() => {
@@ -90,7 +95,7 @@ describe("SetupChecklist", () => {
     view.rerender(<SetupChecklist />)
     await flush()
 
-    expect(info).toHaveBeenCalledExactlyOnceWith("Espera a que Administración abra el periodo académico.")
+    expect(info).toHaveBeenCalledExactlyOnceWith("Complete la plantilla para abrir el proceso de sílabos.")
     expect(card()).toBeNull()
     view.unmount()
   })
@@ -103,5 +108,20 @@ describe("SetupChecklist", () => {
 
     expect(info).not.toHaveBeenCalled()
     view.unmount()
+  })
+
+  it("para Coordinación no hay paso de abrir: se llama «Antes de empezar» hasta que Administración abre el proceso y luego «Pendientes»", async () => {
+    checklist.role = "coordinador"
+    const before = await mount()
+    expect(card()?.textContent).toContain("Antes de empezar")
+    expect(card()?.textContent).toContain("Prepare su carrera; Administración abre el proceso de sílabos")
+    expect(card()?.textContent).not.toContain("Abrir")
+    before.unmount()
+
+    checklist.started = true
+    const after = await mount()
+    expect(card()?.textContent).toContain("Pendientes")
+    expect(card()?.textContent).not.toContain("Antes de empezar")
+    after.unmount()
   })
 })

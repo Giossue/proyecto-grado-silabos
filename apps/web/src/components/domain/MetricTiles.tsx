@@ -1,11 +1,10 @@
-import { BookOpenCheck, Building2, CalendarRange, CircleAlert, ClipboardCheck, FileSignature, FileStack, Library, MessageSquareText, PencilLine, UsersRound, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, CalendarRange, CircleAlert, ClipboardCheck, FileSignature, FileStack, Library, MessageSquareText, PencilLine, UsersRound, type LucideIcon } from "lucide-react"
 import type { DashboardMetric } from "@/api/dashboard"
 import { StatTile } from "@/components/domain/StatTile"
 
 const icons: Record<string, LucideIcon> = {
   progress: BookOpenCheck,
   days_left: CalendarRange,
-  careers_without_convocation: Building2,
   not_started: PencilLine,
   in_review: ClipboardCheck,
   pending: FileStack,

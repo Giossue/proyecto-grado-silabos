@@ -27,6 +27,7 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
+import type { TeacherComment } from "@/lib/reviewComments"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
@@ -190,6 +191,7 @@ export default function TeacherSyllabusDetailPage() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "saved">>({})
   const [editedHere, setEditedHere] = useState(false)
+  const [editedKeys, setEditedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [chosenSectionId, setChosenSectionId] = useState<string | null>(null)
   const [previewHint] = useState(() => isSyllabusPreview(syllabusId))
@@ -216,6 +218,12 @@ export default function TeacherSyllabusDetailPage() {
     (left, right) => new Date(right.commented_at).getTime() - new Date(left.commented_at).getTime(),
   )
   const latestStage = reviewComments[0]?.stage
+  const anchoredSource = syllabus?.state === "correccion_solicitada" && latestStage === "coordinacion" ? reviewComments[0] : undefined
+  const fieldComments: TeacherComment[] = (anchoredSource?.field_comments ?? []).map((comment, index) => ({
+    ...comment,
+    index,
+    changed: comment.changed === true || editedKeys.has(comment.field_key),
+  }))
   const submitNote =
     latestStage === undefined
       ? "El sílabo pasa a revisión. Asegúrese de que esté completo"
@@ -486,6 +494,7 @@ export default function TeacherSyllabusDetailPage() {
     )
     setSyllabus(copies.reduce((next, copy) => withField(next, copy.target.id, { value: copy.value }), withField(current, field.id, { value })))
     setEditedHere(true)
+    setEditedKeys((keys) => new Set([...keys, field.key, ...copies.map((copy) => copy.target.key)]))
     for (const changed of [field, ...copies.map((copy) => copy.target)]) {
       if (shownInCard(changed)) cardFieldEdited.current = true
       clearFieldValidation(changed.id)
@@ -866,7 +875,9 @@ export default function TeacherSyllabusDetailPage() {
                     <AlertDescription>Coordinación aprobó su sílabo. Solo falta su firma.</AlertDescription>
                   </Alert>
                 ) : null}
-                {syllabus.state === "correccion_solicitada" && reviewComments.length ? <ReviewCommentNotice comments={reviewComments} /> : null}
+                {syllabus.state === "correccion_solicitada" && reviewComments.length ? (
+                  <ReviewCommentNotice comments={reviewComments} onGo={(comment) => goToPart(allFields.find((candidate) => candidate.key === comment.field_key)?.id ?? null)} />
+                ) : null}
                 {showEditor && !previewing ? (
                   <PauseBlockZone className="flex min-w-0 flex-col gap-8">
                     {missingParts.length > 0 ? (
@@ -895,6 +906,7 @@ export default function TeacherSyllabusDetailPage() {
                         active={activeSectionId}
                         onActiveChange={setChosenSectionId}
                         sequential={canEdit}
+                        comments={fieldComments}
                         finalAction={canEdit || mustSign ? submitButton : undefined}
                         deliveryDate={
                           deliverySectionId

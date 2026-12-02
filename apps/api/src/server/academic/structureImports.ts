@@ -224,7 +224,7 @@ export async function importCareers(request: Request, deps: StructureImportDeps)
           await tx.replace(
             false,
             async () => {
-              await tx.createCareer({ facultyId: payload.faculty_id as string, code: payload.code, name: payload.nombre })
+              await tx.openCareerInProcess(await tx.createCareer({ facultyId: payload.faculty_id as string, code: payload.code, name: payload.nombre }))
             },
             null,
           )
