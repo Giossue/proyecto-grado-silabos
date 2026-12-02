@@ -400,7 +400,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
                   aria-label={optionLabel}
                   tabIndex={stop ? 0 : -1}
                   className="h-[calc(var(--control-height)+1rem)] w-full rounded-none hover:bg-transparent"
-                  onClick={() => write(fieldPath, pressed ? null : option)}
+                  onClick={() => (pressed ? undefined : write(fieldPath, option))}
                   onKeyDown={move}
                 >
                   <span

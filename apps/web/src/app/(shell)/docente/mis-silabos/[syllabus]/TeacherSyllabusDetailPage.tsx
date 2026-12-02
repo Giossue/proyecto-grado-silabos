@@ -26,14 +26,13 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
-import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
-import { documentOf, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import { documentOf, isFieldEmpty, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -152,7 +151,6 @@ const blockingOf = (results: ValidationResult[]): ValidationResult[] => {
 
 const missingTitle = (count: number): string => (count === 1 ? "Falta 1 cosa por completar" : `Faltan ${count} cosas por completar`)
 
-const isFieldEmpty = (field: SyllabusField): boolean => !field.value || freeTextPlain(field.value).trim() === ""
 
 const blockIssueOf = (fields: SyllabusField[]): string => {
   for (const field of fields.filter(isTeacherField)) {
@@ -896,6 +894,7 @@ export default function TeacherSyllabusDetailPage() {
                         saveStatus={(fieldId) => saveStatus[fieldId]}
                         active={activeSectionId}
                         onActiveChange={setChosenSectionId}
+                        sequential={canEdit}
                         finalAction={canEdit || mustSign ? submitButton : undefined}
                         deliveryDate={
                           deliverySectionId

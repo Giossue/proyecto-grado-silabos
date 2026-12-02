@@ -215,7 +215,7 @@ describe("el punto 9 se llena como formulario de la plantilla", () => {
       expect(last()[1]).toEqual(rows[1])
     })
 
-    it("elige con un clic o con la barra espaciadora, y al pulsar el elegido lo deja sin elegir", async () => {
+    it("elige con un clic o con la barra espaciadora, y al pulsar el elegido sigue elegido", async () => {
       const user = userEvent.setup()
       const { last } = mount(editors[0]![1])
       await flush()
@@ -226,7 +226,8 @@ describe("el punto 9 se llena como formulario de la plantilla", () => {
       await user.keyboard(" ")
       expect(last()[0]).toEqual({ ...rows[0], nivel: "baja" })
       await user.click(radio("MEDIA (M), resultado 1"))
-      expect(last()[0]).toEqual({ ...rows[0], nivel: null })
+      expect(last()[0]).toEqual({ ...rows[0], nivel: "baja" })
+      expect(radio("MEDIA (M), resultado 1").getAttribute("aria-checked")).toBe("true")
     })
 
     it("con el formulario bloqueado los círculos no se pulsan", async () => {
