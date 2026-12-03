@@ -30,7 +30,7 @@ async function subjectCareer(db: Db, subjectId: string): Promise<string | null> 
   return row?.carrera_id ?? null
 }
 
-async function careerActive(db: Db, careerId: string): Promise<boolean> {
+export async function careerActive(db: Db, careerId: string): Promise<boolean> {
   const [row] = await db.$queryRaw<{ id: string }[]>`select carrera_id::text as id from carreras where carrera_activa = true and carrera_id = ${careerId}::uuid limit 1`
   return row !== undefined
 }

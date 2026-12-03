@@ -65,10 +65,10 @@ export async function showSubjectProfileBulk(request: Request, deps: SubjectProf
   }
 }
 
-async function fillSubjects(tx: SubjectProfileTx, session: AppSession, careerId: string, input: PhpArray, subjects: string[], deps: SubjectProfileBulkDeps): Promise<number> {
+async function fillSubjects(tx: SubjectProfileTx, session: AppSession, careerId: string, input: PhpArray, subjects: string[]): Promise<number> {
   const ordered = subjects.toSorted()
   for (const subjectId of ordered) {
-    if ((await lockCareerSubject(tx, session, subjectId, deps)) !== careerId) rejectWith({ subjects: [BULK_FOREIGN_SUBJECT] })
+    if ((await lockCareerSubject(tx, session, subjectId)) !== careerId) rejectWith({ subjects: [BULK_FOREIGN_SUBJECT] })
   }
   const context = await writableProfileContext(tx.store)
   const field = profileFields(context).find((candidate) => candidate.id === String(input.field_id))
@@ -128,7 +128,7 @@ export async function applySubjectProfileBulk(request: Request, deps: SubjectPro
       return validationError({ subjects: [BULK_FOREIGN_SUBJECT] })
     }
     try {
-      const applied = await deps.transaction((tx) => fillSubjects(tx, session, careerId, input, subjects, deps))
+      const applied = await deps.transaction((tx) => fillSubjects(tx, session, careerId, input, subjects))
       return apiJson({ message: "Campo llenado.", applied })
     } catch (error) {
       if (error instanceof TemplateValidationError) return validationError(error.errors)

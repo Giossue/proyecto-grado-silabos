@@ -6,11 +6,13 @@ import { GenerationRejected, purgeRequired } from "../syllabus/inProgressWorkHel
 import type { PhpRecord } from "./phpValues"
 import { USED_OPTION_REMOVED, USED_RESPONSE_REMOVED } from "./responseConditions"
 import type { Db } from "../../prisma/db"
+import type { PrismaService } from "../../prisma/prisma.service"
 import { careerProfileBlock, showSubjectProfile } from "./subjectProfile"
 import { profileTemplates } from "./subjectProfileFields"
 import { teacherEditable, type TemplateField } from "./templatePresentation"
 import { fieldCarried, plainText } from "./templateRuntime"
 import { updateSubjectProfile, type SubjectProfileTx, type SubjectProfileWriteDeps } from "./subjectProfileWrites"
+import { subjectProfileWriteDepsOn } from "./subjectProfileWriteStore"
 import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
 
 const SESSION_ID = golden.sessionId
@@ -36,6 +38,9 @@ let subjects: Map<string, string>
 let period: { processState: string; convocationState: string | null } | null
 let purge: Record<string, string[]> | null
 let log: string[]
+let transactionOpen: boolean
+let careerStillActive: boolean
+let activeChecks: string[]
 
 const periodDb = (): Db => ({ $queryRaw: async () => (period === null ? [] : [period]) }) as unknown as Db
 
@@ -64,6 +69,10 @@ function deps(): SubjectProfileWriteDeps {
       const careerId = subjects.get(id)
       return careerId === undefined ? null : { careerId }
     },
+    careerActive: async (careerId) => {
+      activeChecks.push(careerId)
+      return careerStillActive
+    },
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
     deleteValue: async (subjectId, field) => {
       log.push(`delete:${field}`)
@@ -84,11 +93,15 @@ function deps(): SubjectProfileWriteDeps {
     bridge: fakeDeps(world),
     store: fakeTemplateStore(templates),
     subjectCareer: async (id) => subjects.get(id) ?? null,
-    careerActive: async () => true,
+    careerActive: async () => {
+      if (transactionOpen) throw new Error("careerActive asked the global pool for a second connection while the transaction holds one")
+      return true
+    },
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
     async transaction(work) {
       const values = templates.values
       log.push("begin")
+      transactionOpen = true
       try {
         const result = await work(tx)
         log.push("commit")
@@ -97,6 +110,8 @@ function deps(): SubjectProfileWriteDeps {
         templates.values = values
         log.push("rollback")
         throw error
+      } finally {
+        transactionOpen = false
       }
     },
   }
@@ -127,6 +142,9 @@ beforeEach(() => {
   period = { processState: "abierto", convocationState: "abierto" }
   purge = null
   log = []
+  transactionOpen = false
+  careerStillActive = true
+  activeChecks = []
   asRole("coordinador", CAREER)
 })
 
@@ -197,6 +215,20 @@ describe("PUT academic/asignaturas/{asignatura}/ficha", () => {
     asRole("docente", CAREER)
     expect(await put({ values: [] })).toMatchObject({ status: 403, text: EMPTY_FORBIDDEN })
     expect(log.filter((entry) => entry === "rollback")).toHaveLength(2)
+  })
+
+  it("checks that the coordinator's career is still active on the transaction's connection, so many saves at once cannot use up the connection pool", async () => {
+    expect((await put({ values: { [DESCRIPCION]: text("Descripción de la carrera") } })).status).toBe(200)
+    expect(activeChecks).toEqual([CAREER])
+    expect(log).toContain("commit")
+  })
+
+  it("a coordinator whose career was deactivated gets abort(403) inside the transaction, which is rolled back", async () => {
+    careerStillActive = false
+    expect(await put({ values: { [DESCRIPCION]: text("x") } })).toMatchObject({ status: 403, text: EMPTY_FORBIDDEN })
+    expect(activeChecks).toEqual([CAREER])
+    expect(log.at(-1)).toBe("rollback")
+    expect(templates.values).toEqual([])
   })
 
   it("coordination saves the career project before and while the process is open, never while Administración keeps it paused or once finalized", async () => {
@@ -478,5 +510,18 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
 
     expect(result.status).toBe(200)
     expect(JSON.stringify(storedValue())).toContain("Dentro de la celda")
+  })
+})
+
+describe("subject profile write store", () => {
+  it("asks whether a career is active on the transaction's connection, never on the global client", async () => {
+    const queries: string[] = []
+    const inside = { $queryRaw: async (query: TemplateStringsArray) => (queries.push(query.join("?").replace(/\s+/g, " ")), [{ id: CAREER }]) } as unknown as Db
+    const global = async () => {
+      throw new Error("global client used inside the transaction")
+    }
+    const prisma = { $queryRaw: global, $executeRaw: global, $transaction: async (work: (tx: Db) => Promise<unknown>) => work(inside) } as unknown as PrismaService
+    expect(await subjectProfileWriteDepsOn(prisma).transaction((tx) => tx.careerActive(CAREER))).toBe(true)
+    expect(queries).toEqual(["select carrera_id::text as id from carreras where carrera_activa = true and carrera_id = ?::uuid limit 1"])
   })
 })

@@ -22,6 +22,7 @@ import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
 export interface SubjectProfileTx {
   store: TemplateStore
   lockSubject(subjectId: string): Promise<{ careerId: string } | null>
+  careerActive(careerId: string): Promise<boolean>
   careerBlock(careerId: string): Promise<string | null>
   deleteValue(subjectId: string, fieldId: string): Promise<void>
   saveValue(subjectId: string, fieldId: string, document: PhpRecord): Promise<void>
@@ -58,17 +59,17 @@ export function careerFieldDocument(field: TemplateField, value: unknown, contex
   return document
 }
 
-export async function lockCareerSubject(tx: SubjectProfileTx, session: AppSession, subjectId: string, deps: Pick<SubjectProfileWriteDeps, "careerActive">): Promise<string> {
+export async function lockCareerSubject(tx: SubjectProfileTx, session: AppSession, subjectId: string): Promise<string> {
   const locked = await tx.lockSubject(subjectId)
   if (locked === null) throw new Missing(MODELS.subject)
-  if (!(await mayManageSubjectProfile(session, locked.careerId, deps.careerActive))) throw new Rejected(jsonError(403, ""))
+  if (!(await mayManageSubjectProfile(session, locked.careerId, tx.careerActive))) throw new Rejected(jsonError(403, ""))
   const lockReason = await careerProfileLockReason(session, locked.careerId, tx.careerBlock)
   if (lockReason !== null) rejectWith({ process: [lockReason] })
   return locked.careerId
 }
 
-async function saveValues(tx: SubjectProfileTx, session: AppSession, subjectId: string, values: PhpArray, deps: SubjectProfileWriteDeps): Promise<void> {
-  await lockCareerSubject(tx, session, subjectId, deps)
+async function saveValues(tx: SubjectProfileTx, session: AppSession, subjectId: string, values: PhpArray): Promise<void> {
+  await lockCareerSubject(tx, session, subjectId)
   const context = await writableProfileContext(tx.store)
   const allowed = new Map(profileFields(context).map((field) => [field.id, field]))
   const used = usedProfileOptions(context)
@@ -113,7 +114,7 @@ export async function updateSubjectProfile(request: Request, subjectId: string, 
   const career: string = careerId
   return settle(original, deps, async () => {
     try {
-      await deps.transaction((tx) => tx.keepContent(requestBoolean(input.confirm_purge), career, [subjectId], () => saveValues(tx, session, subjectId, values, deps)))
+      await deps.transaction((tx) => tx.keepContent(requestBoolean(input.confirm_purge), career, [subjectId], () => saveValues(tx, session, subjectId, values)))
     } catch (error) {
       if (error instanceof TemplateValidationError) return validationError(error.errors)
       throw error

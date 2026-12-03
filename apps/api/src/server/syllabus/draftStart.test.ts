@@ -24,6 +24,7 @@ const SOURCE = "50000000-0000-4000-8000-000000000002"
 const PREVIOUS = "50000000-0000-4000-8000-000000000009"
 const SUBJECT = "a0000000-0000-4000-8000-000000000001"
 const CONVOCATION = "b0000000-0000-4000-8000-000000000001"
+const FACULTY = "f0000000-0000-4000-8000-000000000001"
 const NOW_ISO = new Date(NOW * 1000).toISOString().replace(/\.000Z$/, "+00:00")
 const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."
 
@@ -38,6 +39,21 @@ let log: string[]
 let previousSource: { id: string; templateUnchanged: boolean } | null
 let modifiedAtSeen: (string | null)[]
 let fingerprints: Map<string, string>
+let transactionOpen: boolean
+
+function globalClient<T extends object>(name: string, target: T): T {
+  return Object.fromEntries(
+    Object.entries(target).map(([key, value]) => [
+      key,
+      typeof value !== "function"
+        ? value
+        : async (...args: unknown[]) => {
+            if (transactionOpen) throw new Error(`${name}.${key} asked the global pool for a second connection while the transaction holds one`)
+            return (value as (...inner: unknown[]) => unknown)(...args)
+          },
+    ]),
+  ) as T
+}
 
 const row = (overrides: Partial<Row> = {}): Row => ({
   id: TARGET,
@@ -102,6 +118,12 @@ function tx(): DraftStartTx {
   return {
     detail: detailStore(),
     templateStore: store,
+    logos: {
+      async faculty(id) {
+        log.push(`logo:${id}`)
+        return { id, logo: null }
+      },
+    },
     async lockSyllabus(id) {
       log.push(`lock:${id}`)
       const found = rows.get(id)
@@ -159,13 +181,13 @@ function clone(source: Map<string, Row>): Map<string, Row> {
 
 const deps = (): DraftStartDeps => ({
   bridge: fakeDeps(world),
-  store: detailStore(),
-  logos: { faculty: async () => null },
+  store: globalClient("store", detailStore()),
   today: () => "2026-11-23",
   now: () => NOW,
   async transaction(work) {
     const saved = clone(rows)
     log.push("begin")
+    transactionOpen = true
     try {
       const result = await work(tx())
       log.push("commit")
@@ -174,6 +196,8 @@ const deps = (): DraftStartDeps => ({
       rows = saved
       log.push("rollback")
       throw error
+    } finally {
+      transactionOpen = false
     }
   },
 })
@@ -218,6 +242,7 @@ beforeEach(() => {
   previousSource = null
   modifiedAtSeen = []
   fingerprints = new Map()
+  transactionOpen = false
 })
 
 describe("POST teacher/syllabi/{syllabus}/start", () => {
@@ -368,6 +393,20 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     expect([...rows.get(TARGET)!.values.keys()]).toEqual(["campo"])
   })
 
+  it("reads the faculty logo through its own transaction, so many teachers starting at once cannot use up the connection pool", async () => {
+    const withFaculty = { career: { name: "Software", faculty: "Ciencias", faculty_id: FACULTY }, subject: { name: "Biología", code: "C2" } }
+    rows.set(TARGET, row({ context: withFaculty }))
+    const response = await start()
+    expect(response.status).toBe(200)
+    expect(response.json!.syllabus).toMatchObject({ id: TARGET, iniciado_en: NOW_ISO, version_bloqueo: 1, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
+    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:${goldenTemplate().id}`, "start", `logo:${FACULTY}`, "commit"])
+
+    log = []
+    const again = await start()
+    expect(again.status).toBe(200)
+    expect(log).toEqual(["begin", `lock:${TARGET}`, `logo:${FACULTY}`, "commit"])
+  })
+
   it("refuses a draft that another session already started", async () => {
     const facts = row()
     rows.set(TARGET, { ...facts, state: "borrador" })
@@ -426,6 +465,14 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
     expect(copied.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), goldenFields[fieldIndex("tecnicas_ensenanza")].stored, definition(), "value", content))
     expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${techniques}`, "copied", "commit"])
+  })
+
+  it("reads the faculty logo of the copied syllabus through its own transaction", async () => {
+    rows.get(TARGET)!.context = { career: { name: "Software", faculty: "Ciencias", faculty_id: FACULTY }, subject: { name: "Biología", code: "C2" } }
+    const response = await copy({ version_bloqueo: 2 })
+    expect(response.status).toBe(200)
+    expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
+    expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${techniques}`, "copied", `logo:${FACULTY}`, "commit"])
   })
 
   it("starts an unstarted target while copying", async () => {
