@@ -10,7 +10,6 @@ import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDi
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { Button } from "@/components/ui/button"
 import { paths } from "@/lib/routes"
 import { toast } from "@/lib/toast"

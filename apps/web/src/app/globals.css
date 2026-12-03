@@ -411,7 +411,7 @@
     --warning-foreground: oklch(0.33 0.004 17);
     --notice: color-mix(in oklab, oklch(0.773 0.143 80.5) 20%, oklch(0.985 0.002 247.3));
     --notice-border: color-mix(in oklab, oklch(0.773 0.143 80.5) 45%, oklch(0.985 0.002 247.3));
-    --notice-foreground: oklch(0.536 0.07 55);
+    --notice-foreground: oklch(0.532 0.07 55);
     --border: oklch(0.881 0.003 228.5);
     --input: oklch(0.62 0.004 250);
     --ring: oklch(0.512 0.079 252.5);

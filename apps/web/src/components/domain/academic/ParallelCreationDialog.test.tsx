@@ -2,8 +2,11 @@ import { fireEvent, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { type ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
 import { ParallelCreationDialog } from "@/components/domain/academic/ParallelCreationDialog"
-import { buttonContaining } from "@/components/domain/academic/academicTestUtils"
+import { buttonContaining, buttonWithText } from "@/components/domain/academic/academicTestUtils"
+import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
+import { askPurge, PurgeCancelled } from "@/lib/purgeNotice"
 import { flush, renderWithProviders } from "@/test/render"
 
 const api = vi.hoisted(() => ({
@@ -305,5 +308,100 @@ describe("ParallelCreationDialog", () => {
     expect(api.deleteCareerRecord).not.toHaveBeenCalled()
     expect(api.createCareerRecord).not.toHaveBeenCalled()
     expect(onChanged.mock.calls[0]).toEqual(["Asignado."])
+  })
+
+  describe("cambio de docente que pide confirmación", () => {
+    const PURGE = "Este cambio devuelve a borrador el sílabo del paralelo A"
+    const askingPurge = (message: string) => async (): Promise<{ message: string }> => {
+      if (await askPurge(PURGE)) return { message }
+      throw new PurgeCancelled()
+    }
+    const changeTeacherAndSave = async (): Promise<void> => {
+      renderWithProviders(<><ParallelCreationDialog {...base} teacherUsers={[{ id: "teacher-new", name: "MARÍA PÉREZ", email: "maria@example.test" }]} assignments={[{ id: "assignment-1", parallel_id: "p-a", user_id: "teacher-current", user_name: "DOCENTE ACTUAL", active: true, editable: true }]} /><PurgeConfirmDialog /></>)
+      await flush()
+      fireEvent.click(button("Editar paralelo A")!)
+      await flush()
+      fireEvent.click(button("Docente del paralelo A")!)
+      await flush()
+      fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[data-slot="command-item"]')].find((item) => item.textContent?.includes("MARÍA PÉREZ"))!)
+      await flush()
+      expect(button("Docente del paralelo A")?.textContent).toContain("MARÍA PÉREZ")
+      fireEvent.click(button("Guardar paralelo A")!)
+      await flush()
+      expect(screen.getByRole("dialog", { name: "¿Continuar con este cambio?" }).textContent).toContain(PURGE)
+    }
+    const rowOf = (code: string): HTMLElement => [...document.body.querySelectorAll<HTMLElement>("tbody tr")].find((row) => row.querySelector("td")?.textContent === code)!
+
+    it("con «Cancelar» la fila vuelve a mostrar al docente anterior, sin error ni aviso de guardado", async () => {
+      api.replaceParallelTeacher.mockImplementation(askingPurge("Asignado."))
+      await changeTeacherAndSave()
+
+      fireEvent.click(buttonWithText("Cancelar", screen.getByRole("dialog", { name: "¿Continuar con este cambio?" }))!)
+      await flush()
+
+      expect(screen.queryByRole("dialog", { name: "¿Continuar con este cambio?" })).toBeNull()
+      expect(button("Docente del paralelo A")).toBeNull()
+      expect(rowOf("A").textContent).toContain("DOCENTE ACTUAL")
+      expect(rowOf("A").textContent).not.toContain("MARÍA PÉREZ")
+      expect(document.body.textContent).not.toContain("No se pudo")
+      expect(onChanged).not.toHaveBeenCalled()
+    })
+
+    it("si el código ya se guardó y se cancela solo el docente, avisa lo guardado para refrescar la fila", async () => {
+      api.updateParallel.mockResolvedValue({ message: "Paralelo actualizado." })
+      api.replaceParallelTeacher.mockImplementation(askingPurge("Asignado."))
+      renderWithProviders(<><ParallelCreationDialog {...base} teacherUsers={[{ id: "teacher-new", name: "MARÍA PÉREZ", email: "maria@example.test" }]} assignments={[{ id: "assignment-1", parallel_id: "p-a", user_id: "teacher-current", user_name: "DOCENTE ACTUAL", active: true, editable: true }]} /><PurgeConfirmDialog /></>)
+      await flush()
+      fireEvent.click(button("Editar paralelo A")!)
+      await flush()
+      await chooseCode("Código del paralelo A", "C")
+      fireEvent.click(button("Docente del paralelo A")!)
+      await flush()
+      fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[data-slot="command-item"]')].find((item) => item.textContent?.includes("MARÍA PÉREZ"))!)
+      await flush()
+      fireEvent.click(button("Guardar paralelo A")!)
+      await flush()
+      fireEvent.click(buttonWithText("Cancelar", screen.getByRole("dialog", { name: "¿Continuar con este cambio?" }))!)
+      await flush()
+
+      expect(api.updateParallel).toHaveBeenCalledWith("p-a", { code: "C", shift: "matutina" })
+      expect(onChanged.mock.calls).toEqual([["Paralelo actualizado."]])
+      expect(button("Docente del paralelo A")).toBeNull()
+      expect(document.body.textContent).not.toContain("No se pudo")
+    })
+
+    it("si el código ya se guardó y falla el cambio de docente, refresca la fila y muestra el error", async () => {
+      api.updateParallel.mockResolvedValue({ message: "Paralelo actualizado." })
+      api.replaceParallelTeacher.mockRejectedValue(new ApiError("El docente ya tiene este paralelo", 422))
+      renderWithProviders(<ParallelCreationDialog {...base} teacherUsers={[{ id: "teacher-new", name: "MARÍA PÉREZ", email: "maria@example.test" }]} assignments={[{ id: "assignment-1", parallel_id: "p-a", user_id: "teacher-current", user_name: "DOCENTE ACTUAL", active: true, editable: true }]} />)
+      await flush()
+      fireEvent.click(button("Editar paralelo A")!)
+      await flush()
+      await chooseCode("Código del paralelo A", "C")
+      fireEvent.click(button("Docente del paralelo A")!)
+      await flush()
+      fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[data-slot="command-item"]')].find((item) => item.textContent?.includes("MARÍA PÉREZ"))!)
+      await flush()
+      fireEvent.click(button("Guardar paralelo A")!)
+      await flush()
+
+      expect(api.updateParallel).toHaveBeenCalledWith("p-a", { code: "C", shift: "matutina" })
+      expect(api.replaceParallelTeacher).toHaveBeenCalledWith("p-a", "teacher-new")
+      expect(onChanged.mock.calls).toEqual([["Paralelo actualizado."]])
+      expect(document.body.querySelector('[data-slot="alert-description"]')?.textContent).toBe("El docente ya tiene este paralelo")
+      expect(button("Docente del paralelo A")?.textContent).toContain("MARÍA PÉREZ")
+    })
+
+    it("con «Continuar» guarda al docente nuevo", async () => {
+      api.replaceParallelTeacher.mockImplementation(askingPurge("Asignado."))
+      await changeTeacherAndSave()
+
+      fireEvent.click(buttonWithText("Continuar", screen.getByRole("dialog", { name: "¿Continuar con este cambio?" }))!)
+      await flush()
+
+      expect(api.replaceParallelTeacher).toHaveBeenCalledWith("p-a", "teacher-new")
+      expect(onChanged.mock.calls).toEqual([["Asignado."]])
+      expect(button("Docente del paralelo A")).toBeNull()
+    })
   })
 })

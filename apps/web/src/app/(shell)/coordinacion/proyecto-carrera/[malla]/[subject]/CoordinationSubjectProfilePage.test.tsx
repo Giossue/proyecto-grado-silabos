@@ -140,6 +140,24 @@ describe("Página del proyecto de carrera de una materia", () => {
     expect(button("Guardar información")).toBeDisabled()
   })
 
+  it("la pestaña abierta apunta a los campos que se ven y las demás no apuntan a nada", async () => {
+    await mountPage()
+
+    const tabs = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="tab"]')]
+    const controlled = (): HTMLElement | null => document.getElementById(tabs()[0]!.getAttribute("aria-controls") ?? "")
+    expect(controlled()).not.toBeNull()
+    expect(controlled()!.contains(document.querySelector('[data-id="ficha-f1"]'))).toBe(true)
+    expect(controlled()).toHaveAttribute("aria-labelledby", tabs()[0]!.id)
+    expect(tabs()[1]).not.toHaveAttribute("aria-controls")
+
+    fireEvent.mouseDown(tabs()[1]!, { button: 0 })
+    await flush()
+    expect(tabs()[0]).not.toHaveAttribute("aria-controls")
+    const panel = document.getElementById(tabs()[1]!.getAttribute("aria-controls") ?? "")
+    expect(panel!.contains(document.querySelector('[data-id="ficha-f2"]'))).toBe(true)
+    expect(panel).toHaveAttribute("aria-labelledby", tabs()[1]!.id)
+  })
+
   it("abre un campo Editable con texto como un solo editor con todo su contenido y guarda el texto editado", async () => {
     const ethics: DocumentNode = { type: "doc", content: [
       { type: "paragraph", content: [{ type: "text", text: "Se aplicará el código de ética de la universidad." }] },

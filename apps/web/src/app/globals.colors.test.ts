@@ -22,14 +22,23 @@ const resolve = (theme: Record<string, string>, name: string): string => {
   return reference ? resolve(theme, reference[1]!) : value
 }
 
-const linearRgb = (color: string): number[] => {
-  const hex = /^#([\da-f]{6})$/i.exec(color)
-  if (hex) return [0, 2, 4].map((start) => parseInt(hex[1]!.slice(start, start + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+const oklab = (color: string): [number, number, number] => {
+  const mix = /^color-mix\(in oklab, (oklch\([^)]+\)) ([\d.]+)%, (oklch\([^)]+\))\)$/.exec(color)
+  if (mix) {
+    const share = Number(mix[2]) / 100
+    const [first, second] = [oklab(mix[1]!), oklab(mix[3]!)]
+    return first.map((part, index) => part * share + second[index]! * (1 - share)) as [number, number, number]
+  }
   const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color)
   if (!match) throw new Error(`Color no admitido: ${color}`)
   const [lightness, chroma, hue] = match.slice(1).map(Number) as [number, number, number]
-  const a = chroma * Math.cos((hue * Math.PI) / 180)
-  const b = chroma * Math.sin((hue * Math.PI) / 180)
+  return [lightness, chroma * Math.cos((hue * Math.PI) / 180), chroma * Math.sin((hue * Math.PI) / 180)]
+}
+
+const linearRgb = (color: string): number[] => {
+  const hex = /^#([\da-f]{6})$/i.exec(color)
+  if (hex) return [0, 2, 4].map((start) => parseInt(hex[1]!.slice(start, start + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+  const [lightness, a, b] = oklab(color)
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
@@ -67,6 +76,7 @@ const TEXT_PAIRS: [string, string][] = [
   ["warning-soft-foreground", "card"],
   ["warning-foreground", "warning"],
   ["notice-foreground", "card"],
+  ["notice-foreground", "notice"],
   ["sidebar-foreground", "sidebar-background"],
   ["sidebar-accent-foreground", "sidebar-accent"],
   ["sidebar-muted-foreground", "sidebar-background"],

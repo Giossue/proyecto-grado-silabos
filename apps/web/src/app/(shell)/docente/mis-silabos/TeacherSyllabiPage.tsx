@@ -14,7 +14,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -174,7 +174,9 @@ export default function TeacherSyllabiPage() {
                 onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
               >
                 <CardHeader>
-                  <CardTitle>{syllabus.subject}</CardTitle>
+                  <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
+                    {syllabus.subject}
+                  </h2>
                   <p className="text-sm text-muted-foreground">
                     {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"}: {syllabus.parallels.join(", ")}
                   </p>

@@ -1314,6 +1314,46 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("al enviar desde «Vista previa» con un campo obligatorio vacío avisa en la misma vista y el aviso lleva al campo", async () => {
+    const scrolled = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = scrolled
+    const detail = syllabus("borrador", "docente")
+    detail.sections[0]!.fields[0]!.value = null
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(validateTeacherSyllabus).mockResolvedValue({
+      message: "Validación completada",
+      validation: {
+        version_bloqueo: 2,
+        blocking_errors: 1,
+        warnings: 0,
+        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complétalo antes de enviar." }],
+      },
+    })
+    const page = mountPage()
+    await flush()
+    const summary = (): HTMLElement | null => page.container.querySelector("[data-validation-summary]")
+
+    await click(buttonNamed(page, "Vista previa")!)
+    expect(summary()).toBeNull()
+    await click(buttonNamed(page, "Enviar")!)
+
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    expect(preview(page)).not.toBeNull()
+    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    expect(summary()!.textContent).toContain("«Contenido» está vacío. Complétalo antes de enviar.")
+    expect(summary()!.compareDocumentPosition(preview(page)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(scrolled.mock.contexts).toContain(summary())
+    const link = [...summary()!.querySelectorAll("button")].find((button) => button.textContent?.includes("«Contenido» está vacío"))!
+    expect(document.activeElement).toBe(link)
+
+    await click(link)
+    expect(preview(page)).toBeNull()
+    expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("false")
+    expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
+    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    page.unmount()
+  })
+
   it("una sección a la vez: con la 1 vacía, la 2 está bloqueada y «Siguiente» marca lo que falta sin avanzar", async () => {
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
     const detail = syllabus("borrador", "docente")

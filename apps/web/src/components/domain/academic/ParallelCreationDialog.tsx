@@ -102,7 +102,10 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
       setEditingId(null)
       onChanged?.(result.message)
     } catch (reason) {
-      if (isPurgeCancelled(reason)) return
+      if (isPurgeCancelled(reason)) {
+        setEditingId(null)
+        return
+      }
       setRowError(reason instanceof ApiError ? reason.message : fallback)
     } finally {
       setRowBusy(false)
@@ -128,13 +131,20 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
       return
     }
     await runRowAction(async () => {
-      let result: { message: string } = { message: "Sin cambios" }
+      let saved: { message: string } | null = null
       if (editable && (editCode !== parallel.code || editShift !== (parallel.shift || defaultShift))) {
-        result = await updateParallel(id, { code: editCode, shift: editShift })
+        saved = await updateParallel(id, { code: editCode, shift: editShift })
       }
-      if (teacherEditable(id) && editTeacher !== teacherOf(id)) result = await replaceTeacher(id, editTeacher)
+      if (teacherEditable(id) && editTeacher !== teacherOf(id)) {
+        const parallelSaved = saved
+        saved = await replaceTeacher(id, editTeacher).catch((reason: unknown) => {
+          if (parallelSaved && isPurgeCancelled(reason)) return parallelSaved
+          if (parallelSaved) onChanged?.(parallelSaved.message)
+          throw reason
+        })
+      }
 
-      return result
+      return saved ?? { message: "Sin cambios" }
     }, "No se pudo actualizar el paralelo")
   }
 

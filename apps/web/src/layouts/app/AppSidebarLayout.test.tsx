@@ -96,6 +96,21 @@ describe("AppSidebarLayout", () => {
     expect(getDeadline).toHaveBeenCalledTimes(calls + 1)
   })
 
+  it("el título de la barra superior ocupa su propia columna y no se monta sobre la etiqueta del plazo", async () => {
+    getDeadline.mockResolvedValue({ deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-11-30", state: "active", days_until_start: 0, days_until_due: 28, convocation_id: "c1", classes_ended: false, career_pending: false } })
+    act(() => sessionState.replace({ ...administratorSession, active_role: { id: "role-2", code: "coordinador", career_id: "career-1", career_name: "Software" } }))
+    await mountShell()
+
+    const header = document.querySelector<HTMLElement>("header[data-app-header]")!
+    const title = screen.getByText("Sílabos UEB", { selector: "header p" })
+    const chip = await screen.findByRole("button", { name: "Plazo: 28 días" })
+    expect(header).toHaveClass("lg:grid", "lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]")
+    expect(title).not.toHaveClass("absolute")
+    expect(title).toHaveClass("overflow-x-clip", "text-ellipsis", "whitespace-nowrap", "max-lg:hidden", "text-[1.875rem]")
+    expect(title.parentElement).toBe(header)
+    expect(title.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("publica la altura del aviso de plazo para lo que se fija debajo en el teléfono", async () => {
     const observed: Array<{ target: Element; notify: () => void }> = []
     vi.stubGlobal("ResizeObserver", class {

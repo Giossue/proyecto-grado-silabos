@@ -23,7 +23,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
   const teacherSyllabus = matchRoute(usePathname()).record.path === "/docente/mis-silabos/:syllabus"
 
   return (
-    <header data-app-header className="sticky top-0 z-30 flex h-(--app-header-height) shrink-0 items-center gap-2 border-b-2 border-navbar-border bg-sidebar px-4 text-sidebar-foreground pt-[env(safe-area-inset-top)] transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--app-header-compact-height) max-sm:fixed max-sm:scroll-lock-offset max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-(--mobile-nav-height) max-sm:justify-around max-sm:border-t max-sm:border-b-0 max-sm:pt-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:shadow-menu">
+    <header data-app-header className="sticky top-0 z-30 flex h-(--app-header-height) lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] shrink-0 items-center gap-2 border-b-2 border-navbar-border bg-sidebar px-4 text-sidebar-foreground pt-[env(safe-area-inset-top)] transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--app-header-compact-height) max-sm:fixed max-sm:scroll-lock-offset max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-(--mobile-nav-height) max-sm:justify-around max-sm:border-t max-sm:border-b-0 max-sm:pt-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:shadow-menu">
       <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:contents">
         {!sidebar ? (
           <div className="flex items-center max-sm:hidden" data-app-logo>
@@ -38,7 +38,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
           </Button>
         ) : null}
       </div>
-      <p className="pointer-events-none absolute left-1/2 -translate-x-1/2 font-heading text-[1.875rem] leading-none font-semibold whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
+      <p className="overflow-x-clip font-heading text-[1.875rem] leading-none font-semibold text-ellipsis whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
       <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:contents sm:gap-2">
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
         {teacherSyllabus ? <AccessibilityToolbar inHeader /> : null}

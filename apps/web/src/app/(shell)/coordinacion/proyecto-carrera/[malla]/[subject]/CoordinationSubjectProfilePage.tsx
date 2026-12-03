@@ -321,8 +321,14 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                 {sections.length > 1 ? (
                   <Tabs value={activeSection} onValueChange={setChosen} orientation="vertical" className={cn("w-full", view !== "editar" && "hidden")}>
                     <TabsList variant="line" className="h-auto w-full flex-col items-stretch justify-start gap-1" aria-label="Secciones del proyecto de carrera">
-                      {sections.map((section) => (
-                        <TabsTrigger key={section} value={section} className="h-auto flex-none justify-start border-b-0 border-l-2 py-2 text-left whitespace-normal">
+                      {sections.map((section, index) => (
+                        <TabsTrigger
+                          key={section}
+                          value={section}
+                          id={`ficha-seccion-tab-${index}`}
+                          aria-controls={section === activeSection ? "ficha-seccion" : undefined}
+                          className="h-auto flex-none justify-start border-b-0 border-l-2 py-2 text-left whitespace-normal"
+                        >
                           {section}
                           {sectionPending(section) ? (
                             <>
@@ -350,7 +356,12 @@ function SubjectProfile({ subjectId, mallaCode, adminCareer }: { subjectId: stri
                 <SyllabusDocumentPreview presentation={preview.presentation} sections={previewSections} />
               )
             ) : null}
-            <fieldset className={cn("flex min-w-0 flex-1 flex-col gap-7 rounded-md bg-card p-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", view !== "editar" && "hidden")} disabled={locked}>
+            <fieldset
+              id="ficha-seccion"
+              aria-labelledby={sections.length > 1 ? `ficha-seccion-tab-${sections.indexOf(activeSection)}` : undefined}
+              className={cn("flex min-w-0 flex-1 flex-col gap-7 rounded-md bg-card p-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", view !== "editar" && "hidden")}
+              disabled={locked}
+            >
               {shownFields.map((field) => (
                 <Field key={field.id}>
                   <div className="flex flex-wrap items-center gap-2">

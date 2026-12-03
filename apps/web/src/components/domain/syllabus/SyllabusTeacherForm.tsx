@@ -92,6 +92,7 @@ export function SyllabusTeacherForm({
   const visibleSections = sections.filter((section) => shownFields(section).length > 0 || section.id === deliverySectionId)
   const currentId = visibleSections.find((section) => section.id === activeSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const shownSections = visibleSections.filter((section) => section.id === currentId)
+  const tabbed = visibleSections.length > 1
   const position = visibleSections.findIndex((section) => section.id === currentId)
   const previousSection = visibleSections[position - 1] ?? null
   const nextSection = visibleSections[position + 1] ?? null
@@ -150,7 +151,7 @@ export function SyllabusTeacherForm({
 
   return (
     <LinkedListsProvider fields={linkedFields}>
-      {visibleSections.length > 1 ? (
+      {tabbed ? (
         <Tabs value={currentId} className="w-full shrink-0" onValueChange={(id) => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)}>
           <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
             {visibleSections.map((section, index) => {
@@ -161,6 +162,8 @@ export function SyllabusTeacherForm({
                 <TabsTrigger
                   key={section.id}
                   value={section.id}
+                  id={`section-tab-${section.id}`}
+                  aria-controls={section.id === currentId ? `section-${section.id}` : undefined}
                   disabled={locked}
                   title={locked ? LOCKED_HINT : undefined}
                   data-locked={locked ? "" : undefined}
@@ -192,6 +195,8 @@ export function SyllabusTeacherForm({
         <section
           key={section.id}
           id={`section-${section.id}`}
+          role={tabbed ? "tabpanel" : undefined}
+          aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
           className="teacher-form flex scroll-mt-6 [&_[data-slot=field-label]]:uppercase flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
         >
