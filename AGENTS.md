@@ -68,7 +68,7 @@ cd packages/shared && npx vitest run
 - Recorte las salidas (`| grep`, `| tail`). En el navegador, prefiera un script que devuelva solo los datos buscados a listados de toda la pantalla, y una sola captura para confirmar.
 - Para recordar trabajo anterior: `docs/sistema.md` y el documento de `odd/tasks/` de la tarea; en Engram, buscar y abrir solo la nota que sirva.
 - Una sesión por tema.
-- Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Gotenberg (`podman start gotenberg-local`).
+- Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` (es la misma contraseña de las cuentas locales, porque con ella se abren los certificados de `.firmas`) y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Gotenberg (`podman start gotenberg-local`).
 - Agregar o quitar una ruta de la API exige tocar `apps/api/src/server/http/apiRoutes.json`, el controlador Nest, `apiContract.test.ts` (conteo) y las pruebas de rutas.
 - Una prueba de tiempos (`src/server/redis/lock.test.ts`) puede fallar en la corrida completa y pasar sola.
 

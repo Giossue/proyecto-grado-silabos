@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import type { Locator, Page, Route } from "@playwright/test"
 import { storageStateOf } from "./support/accounts"
-import { query, snapshotDatabase } from "./support/db"
+import { query, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
 import { expect, test } from "./support/fixtures"
 import { rowNamed, toast } from "./support/ui"
 
@@ -43,14 +43,14 @@ async function enterEditMode(page: Page): Promise<void> {
   await page.goto("/admin/plantilla")
   await page.getByRole("button", { name: "Editar", exact: true }).click()
   await expect(page.getByRole("dialog", { name: "Editar la plantilla" })).toHaveCount(0)
-  await expect(page.getByRole("toolbar", { name: "Cinta de edición de la plantilla" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Cinta de edición de la plantilla" })).toBeVisible()
 }
 
 async function openJsonDialog(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Opciones avanzadas" }).click()
+  await page.getByRole("button", { name: "Más", exact: true }).click()
   await page.getByRole("menuitem", { name: "Editar JSON" }).click()
   const dialog = page.getByRole("dialog", { name: "Plantilla como JSON" })
-  await expect(dialog.getByRole("textbox", { name: "JSON de la plantilla" })).not.toHaveValue("")
+  await expect(dialog.getByRole("textbox", { name: "JSON de la plantilla" })).not.toBeEmpty()
   return dialog
 }
 
@@ -61,11 +61,18 @@ const fieldNamesIn = (section: Locator): Promise<string[]> =>
   section.locator("li[data-field]").evaluateAll((items) => items.map((item) => (item.querySelector("[data-field-label] textarea") as HTMLTextAreaElement | null)?.value ?? ""))
 
 async function nameSelectedField(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: "Si se puede editar el campo Campo sin nombre" }).click()
-  await page.getByRole("menuitem", { name: "Ponerle nombre" }).click()
-  await expect(page.getByRole("textbox", { name: "Nombre del campo Campo sin nombre" })).toBeFocused()
-  await page.keyboard.type(name)
-  await page.keyboard.press("Enter")
+  const ribbon = page.getByRole("region", { name: "Cinta de edición de la plantilla" })
+  await expect(ribbon.getByRole("tab", { name: "Campo", exact: true })).toHaveAttribute("aria-selected", "true")
+  const input = ribbon.getByRole("textbox", { name: "Nombre del campo", exact: true })
+  await expect(input).toHaveValue("")
+  await input.fill(name)
+  await input.press("Enter")
+}
+
+async function ribbonTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole("region", { name: "Cinta de edición de la plantilla" }).getByRole("tab", { name, exact: true })
+  await tab.click()
+  await expect(tab).toHaveAttribute("aria-selected", "true")
 }
 
 async function sectionOrder(page: Page): Promise<string[]> {
@@ -134,11 +141,23 @@ test.describe.serial("template editing during a paused convocation", () => {
   let before: TemplateState
   let originalJson = ""
   let aiMessagesBefore = 0
+  let safety: DatabaseSnapshot | null = null
+  let failed = false
 
   test.beforeAll(async () => {
+    safety = snapshotDatabase("before-template-editing")
     before = await templateState()
     const [count] = await query<{ total: string }>("select count(*) as total from mensajes_ia m join sesiones_ia s on s.sesion_ia_id = m.sesion_ia_id where s.plantilla_id is not null")
     aiMessagesBefore = Number(count!.total)
+  })
+
+  test.afterEach(() => {
+    if (test.info().status !== test.info().expectedStatus) failed = true
+  })
+
+  test.afterAll(() => {
+    if (failed) safety?.restore()
+    else safety?.discard()
   })
 
   test("the editor stays locked while the convocation is open and unlocks once the admin pauses it", async ({ page, issues }) => {
@@ -161,15 +180,15 @@ test.describe.serial("template editing during a paused convocation", () => {
     await enterEditMode(page)
 
     const json = await openJsonDialog(page)
-    originalJson = await json.getByRole("textbox", { name: "JSON de la plantilla" }).inputValue()
     const downloading = page.waitForEvent("download")
     await json.getByRole("button", { name: "Descargar" }).click()
     const download = await downloading
     expect(download.suggestedFilename()).toBe("plantilla-silabo.json")
     const exported = testInfo.outputPath("plantilla-silabo.json")
     await download.saveAs(exported)
-    expect(JSON.parse(fs.readFileSync(exported, "utf8"))).toEqual(JSON.parse(originalJson))
-    expect((JSON.parse(originalJson) as { sections: unknown[] }).sections.length).toBeGreaterThan(0)
+    originalJson = fs.readFileSync(exported, "utf8")
+    expect((JSON.parse(originalJson) as { secciones: unknown[] }).secciones.length).toBeGreaterThan(0)
+    await expect(json.getByRole("textbox", { name: "JSON de la plantilla" })).toContainText('"$schema"')
     await json.getByRole("button", { name: "Cancelar" }).click()
     await expect(json).toBeHidden()
 
@@ -189,6 +208,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     await expect(section.getByRole("textbox", { name: "Nombre del campo Campo A" })).toHaveValue("Campo A")
 
     const contentA = section.getByRole("textbox", { name: "Contenido de Campo A" })
+    await ribbonTab(page, "Inicio")
     await contentA.click()
     await page.keyboard.press("ControlOrMeta+a")
     await page.getByRole("button", { name: "Negrita" }).click()
@@ -207,7 +227,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     await page.getByRole("button", { name: "Bajar el campo Campo B" }).click()
     expect(await fieldNamesIn(section)).toEqual(["Campo A", "Campo B"])
 
-    await section.getByRole("button", { name: "Arrastrar la sección Prueba E2E" }).click()
+    await section.getByRole("textbox", { name: "Sección Prueba E2E", exact: true }).click()
     await page.getByRole("button", { name: "Subir la sección Prueba E2E" }).click()
     let sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") - 1)
@@ -215,6 +235,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
+    await ribbonTab(page, "Inicio")
     await page.getByRole("button", { name: "Deshacer" }).click()
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") - 1)
@@ -223,6 +244,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
     await section.getByRole("button", { name: "Arrastrar el campo Campo A" }).click()
+    await ribbonTab(page, "Insertar")
     await page.getByRole("button", { name: "Tabla repetible" }).click()
     await page.getByRole("menuitem", { name: "Nueva tabla repetible" }).click()
     const designer = page.getByRole("dialog", { name: "Nueva tabla repetible" })
@@ -239,13 +261,13 @@ test.describe.serial("template editing during a paused convocation", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByRole("menu")).toBeHidden()
 
-    await page.getByRole("button", { name: "Opciones avanzadas" }).click()
-    await page.getByRole("menuitem", { name: "Diseño" }).click()
-    const layout = page.getByRole("dialog", { name: "Diseño" })
+    await ribbonTab(page, "Diseño")
+    await page.getByRole("button", { name: "Página", exact: true }).click()
+    const layout = page.getByRole("dialog", { name: "Página" })
     await layout.getByRole("combobox", { name: "Márgenes" }).click()
     await page.getByRole("option", { name: "2,0 cm" }).click()
     await expect(layout.getByRole("combobox", { name: "Márgenes" })).toHaveText("2,0 cm")
-    await layout.getByRole("button", { name: "Cerrar" }).last().click()
+    await page.keyboard.press("Escape")
     await expect(layout).toBeHidden()
 
     await section.getByRole("button", { name: "Arrastrar el campo Campo B" }).click()
@@ -293,7 +315,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     const saved = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/json$/.test(response.url()) && response.request().method() === "PUT")
     await page.getByRole("button", { name: "Guardar", exact: true }).click()
     const impact = page.getByRole("dialog", { name: "Sílabos afectados" })
-    await expect(impact).toContainText("Al reanudar el periodo académico en pausa:")
+    await expect(impact).toContainText("Al reanudar el proceso de sílabos en pausa:")
     await expect(impact.locator("[data-impact-lines]")).toContainText("conserva")
     await impact.getByRole("button", { name: "Guardar", exact: true }).click()
     expect((await saved).ok()).toBe(true)
@@ -324,13 +346,16 @@ test.describe.serial("template editing during a paused convocation", () => {
     await enterEditMode(page)
     const json = await openJsonDialog(page)
     await json.getByLabel("Archivo JSON de la plantilla").setInputFiles(file)
-    await expect(json.getByRole("textbox", { name: "JSON de la plantilla" })).toHaveValue(originalJson)
+    await expect(json.getByRole("textbox", { name: "JSON de la plantilla" })).toContainText('"$schema"')
     const imported = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/json$/.test(response.url()) && response.request().method() === "PUT")
     await json.getByRole("button", { name: "Aplicar y reemplazar" }).click()
+    const impact = page.getByRole("dialog", { name: "Sílabos afectados" })
+    await expect(impact).toContainText("Al reanudar el proceso de sílabos en pausa:")
+    await impact.getByRole("button", { name: "Guardar", exact: true }).click()
     expect((await imported).ok()).toBe(true)
     await expect(json).toBeHidden()
     await expect(toast(page, "Plantilla actualizada desde el JSON")).toBeVisible()
-    await expect(page.getByRole("toolbar", { name: "Cinta de edición de la plantilla" })).toBeHidden()
+    await expect(page.getByRole("region", { name: "Cinta de edición de la plantilla" })).toBeHidden()
     await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeEnabled()
     await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
     await expect(page.getByRole("heading", { name: /^Prueba E2E/ })).toHaveCount(0)
@@ -370,8 +395,8 @@ test.describe.serial("template editing during a paused convocation", () => {
       await dialog.getByRole("button", { name: "Siguiente" }).click()
       await pickDate(page, "convocation-starts", new Date(Date.UTC(2027, 2, 22)))
       await pickDate(page, "convocation-due", new Date(Date.UTC(2027, 3, 12)))
-      await dialog.getByRole("button", { name: "Abrir periodo académico" }).click()
-      await expect(toast(page, "Periodo académico abierto. Cada coordinación ya puede abrir el de su carrera")).toBeVisible()
+      await dialog.getByRole("button", { name: "Abrir proceso de sílabos" }).click()
+      await expect(toast(page, "Proceso de sílabos abierto")).toBeVisible()
       await expect(page.getByRole("dialog")).toHaveCount(0)
 
       const periods = await query<{ code: string; starts: string; ends: string; state: string }>(

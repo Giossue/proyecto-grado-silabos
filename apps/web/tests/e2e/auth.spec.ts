@@ -48,17 +48,17 @@ test.describe("login", () => {
     await expect(page).toHaveURL(/\/ingresar/)
   })
 
-  test("the coordinator chooses a scope and switches career and role", async ({ page }) => {
+  test("the coordinator chooses a scope and switches role", async ({ page }) => {
     await fillLogin(page, accounts.coordinator.email, password())
     await expect(page).toHaveURL(/\/rol$/)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hola,")
-    await chooseScope(page, "Software · SW-9", "Coordinación")
+    await chooseScope(page, "Software", "Coordinación")
     await expect(page).toHaveURL(/\/coordinacion\/revisiones$/)
     await page.locator("[data-user-menu]").click()
     await page.getByRole("menuitem", { name: "Cambiar carrera o rol" }).click()
-    await chooseScope(page, "Software · SW-8", "Docencia")
+    await chooseScope(page, "Software", "Docencia")
     await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
-    await expect(page.getByRole("list", { name: "Mis sílabos" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Mis sílabos" })).toBeVisible()
   })
 })
 

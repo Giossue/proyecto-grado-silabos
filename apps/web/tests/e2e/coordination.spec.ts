@@ -1,4 +1,4 @@
-import path from "node:path"
+import type { Page } from "@playwright/test"
 import { expect, test } from "./support/fixtures"
 import { writeDocx, writePdf } from "./support/files"
 import { storageStateOf } from "./support/accounts"
@@ -6,6 +6,14 @@ import { expireInvitation, query } from "./support/db"
 import { chooseFirstOption, chooseOption, lettersOnly, dragBetween, rowNamed, toast, uniqueSuffix } from "./support/ui"
 
 test.use({ storageState: storageStateOf("coordinator") })
+
+async function saveCurriculum(page: Page): Promise<void> {
+  const save = page.getByRole("button", { name: "Guardar cambios" })
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(toast(page, "Cambios de la malla guardados")).toBeVisible()
+  await expect(save).toBeDisabled()
+}
 
 const requirementsOf = (code: string) =>
   query("select 1 from requisitos_asignatura r join asignaturas a on a.asignatura_id = r.asignatura_id where a.codigo_asignatura = $1", [code])
@@ -27,7 +35,7 @@ test.describe.serial("coordination", () => {
     for (const [label, value] of [["ACD", "48"], ["APE", "32"], ["AA", "64"], ["CRED", "3"]]) {
       await form.getByLabel(new RegExp(`^${label}\\b`)).fill(value)
     }
-    await expect(form.getByLabel(/^TOTAL\b/)).toHaveValue("144")
+    await expect(form.getByLabel(/^TOTAL\b/)).toHaveCount(0)
     await form.getByRole("button", { name: "Agregar materia" }).click()
     await expect(form).toBeHidden()
     const created = canvas.getByRole("article", { name: new RegExp(`${subjectName}$`) })
@@ -36,30 +44,38 @@ test.describe.serial("coordination", () => {
     const node = (name: string) => canvas.getByRole("group").filter({ has: page.getByRole("article", { name: new RegExp(`: ${name}$`) }) })
     await dragBetween(
       page,
-      node("Estructura de Datos").getByRole("button", { name: "Conectar a la materia que requiere esta" }),
+      node("Estructura de datos").getByRole("button", { name: "Conectar a la materia que requiere esta" }),
       node(subjectName).getByRole("button", { name: "Conectar el requisito de esta materia" }),
     )
-    const edge = canvas.getByRole("group", { name: `Prerrequisito: Estructura de Datos → ${subjectName}` })
-    await expect(edge).toBeAttached()
+    const requirementName = `Prerrequisito: Estructura de datos → ${subjectName}`
+    const edge = canvas.getByRole("group", { name: requirementName })
+    await expect(edge).toHaveAccessibleName(`${requirementName} (sin guardar)`)
+    expect(await requirementsOf(`E2E-${suffix}`)).toHaveLength(0)
+    await saveCurriculum(page)
+    await expect(edge).toHaveAccessibleName(requirementName)
     await expect.poll(async () => (await requirementsOf(`E2E-${suffix}`)).length).toBe(1)
 
+    const neighbour = canvas.getByRole("article", { name: "SW-IC8-039: Calidad de software" })
     const before = await canvas.getByRole("article").evaluateAll((articles) => articles.map((article) => article.getAttribute("aria-label")))
+    await dragBetween(page, created, neighbour)
     const layout = page.waitForResponse((response) => /subject-layout$/.test(response.url()) && response.ok())
-    await dragBetween(page, created, canvas.getByRole("article", { name: "SW-1010: BASE DE DATOS" }))
+    await saveCurriculum(page)
     await layout
     await expect
       .poll(async () => canvas.getByRole("article").evaluateAll((articles) => articles.map((article) => article.getAttribute("aria-label"))))
       .not.toEqual(before)
+    await dragBetween(page, created, neighbour)
     const restored = page.waitForResponse((response) => /subject-layout$/.test(response.url()) && response.ok())
-    await dragBetween(page, created, canvas.getByRole("article", { name: "SW-1010: BASE DE DATOS" }))
+    await saveCurriculum(page)
     await restored
 
-    const middle = await edge.locator(".react-flow__edge-interaction").evaluate((path: SVGPathElement) => {
-      const point = path.getPointAtLength(path.getTotalLength() / 2)
+    await created.scrollIntoViewIfNeeded()
+    const nearTarget = await edge.locator(".react-flow__edge-interaction").evaluate((path: SVGPathElement) => {
+      const point = path.getPointAtLength(Math.max(0, path.getTotalLength() - 30))
       const matrix = path.getScreenCTM()!
       return { x: point.x * matrix.a + point.y * matrix.c + matrix.e, y: point.x * matrix.b + point.y * matrix.d + matrix.f }
     })
-    await page.mouse.click(middle.x, middle.y)
+    await page.mouse.click(nearTarget.x, nearTarget.y)
     const requirement = page.getByRole("dialog", { name: "Prerrequisito" })
     await requirement.getByRole("button").filter({ hasText: /Quitar|Eliminar/ }).click()
     await expect(edge).toHaveCount(0)
@@ -138,29 +154,47 @@ test.describe.serial("coordination", () => {
     issues.expectClean()
   })
 
-  test("coordinator edits a career project field and restores it", async ({ page, issues }) => {
+  test("coordinator adds, edits and deletes options in the career project bank", async ({ page, issues }) => {
+    const option = `Opción E2E ${suffix}`
+    const another = `Otra opción E2E ${suffix}`
+    const stored = () =>
+      query<{ options: string[]; targets: string[] }>("select textos_opcion as options, destinos_opcion as targets from opciones_banco_carrera where textos_opcion ->> 0 = $1", [option])
     await page.goto("/coordinacion/proyecto-carrera")
-    await page.getByRole("list", { name: "Materias del ciclo 1" }).getByRole("heading", { name: "Cálculo I", exact: true }).click()
-    await expect(page.getByRole("heading", { level: 1, name: "Proyecto de carrera de Cálculo I" })).toBeVisible()
-    const editor = page.getByRole("textbox", { name: "2. Descripción de la asignatura" })
-    const original = (await editor.innerText()).trim()
-    const save = page.getByRole("button", { name: "Guardar información" })
+    const bank = page.getByRole("table", { name: "Banco de opciones" })
+    await expect(bank).toBeVisible()
+    const row = bank.getByRole("row").filter({ has: page.getByRole("button", { name: `Editar ${option}`, exact: true }) })
 
-    await editor.click()
-    await page.keyboard.press("ControlOrMeta+End")
-    await page.keyboard.type(" Incluye prácticas guiadas.", { delay: 15 })
-    await save.click()
-    await expect(toast(page)).toBeVisible()
-    await page.reload()
-    await expect(editor).toContainText("Incluye prácticas guiadas.")
+    await page.getByRole("button", { name: "Agregar opciones" }).click()
+    const create = page.getByRole("dialog", { name: "Agregar opciones" })
+    await create.getByRole("textbox", { name: "Opción 1" }).fill(option)
+    await create.getByRole("checkbox").first().check()
+    await create.getByRole("button", { name: "Guardar" }).click()
+    await expect(create).toBeHidden()
+    await expect(toast(page, "Opciones agregadas")).toBeVisible()
+    await expect(row).toContainText("1 opción")
+    await expect(row).not.toContainText("En ningún campo de la plantilla")
+    const [created] = await stored()
+    expect(created!.options).toEqual([option])
+    expect(created!.targets).toHaveLength(1)
 
-    await editor.click()
-    await page.keyboard.press("ControlOrMeta+a")
-    await page.keyboard.type(original, { delay: 5 })
-    await save.click()
-    await expect(toast(page)).toBeVisible()
-    await page.reload()
-    await expect(editor).toHaveText(original)
+    await row.getByRole("button", { name: `Editar ${option}`, exact: true }).click()
+    const edit = page.getByRole("dialog", { name: "Editar opciones" })
+    await expect(edit.getByRole("textbox", { name: "Opción 1" })).toHaveValue(option)
+    await edit.getByRole("button", { name: "Agregar otra opción" }).click()
+    await edit.getByRole("textbox", { name: "Opción 2" }).fill(another)
+    await edit.getByRole("button", { name: "Guardar" }).click()
+    await expect(edit).toBeHidden()
+    await expect(toast(page, "Opciones guardadas")).toBeVisible()
+    await expect(row).toContainText("2 opciones")
+    expect((await stored())[0]!.options).toEqual([option, another])
+
+    await row.getByRole("button", { name: `Eliminar ${option}`, exact: true }).click()
+    const removal = page.getByRole("dialog", { name: "¿Eliminar estas opciones?" })
+    await removal.getByRole("button", { name: "Eliminar", exact: true }).click()
+    await expect(removal).toBeHidden()
+    await expect(toast(page, "Opciones eliminadas")).toBeVisible()
+    await expect(row).toHaveCount(0)
+    expect(await stored()).toHaveLength(0)
     issues.expectClean()
   })
 
