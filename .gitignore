@@ -56,3 +56,7 @@ test-artifacts/informe-calidad/
 Informe_Calidad_Software_Silabos_UEB.docx
 Informe_Calidad_Software_Silabos_UEB.pdf
 firmas/
+
+
+/.atl/*
+.atl/
