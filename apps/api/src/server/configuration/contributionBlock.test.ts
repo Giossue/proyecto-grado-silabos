@@ -186,7 +186,7 @@ describe("point 9 as a Coordinación field", () => {
   }
 
   function teacherTemplates(template: SyllabusTemplate, fieldId: string, stored: PhpRecord) {
-    return profileTemplates({ template, definition: template.definition, store: fakeTemplateStore({ template, values: [{ fieldId, subjectId: SUBJECT, value: stored }] }) }, SUBJECT)
+    return profileTemplates({ template, definition: template.definition, store: fakeTemplateStore({ template, values: [{ fieldId, subjectId: SUBJECT, value: stored }] }) })
   }
 
   const rows: Row[] = [{ resultado: "Analiza datos", nivel: "alta", perfil: "Aplicar teorías" }]

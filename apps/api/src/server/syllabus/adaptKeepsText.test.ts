@@ -9,7 +9,6 @@ import { fakeTemplateStore } from "../configuration/testing"
 import { officialDefinition } from "../configuration/officialTemplate"
 import { InProgressWork } from "./inProgressWork"
 
-const PROCESS = "0195e7a0-0000-7000-8000-000000000007"
 const CONVOCATION = "0195e7a0-0000-7000-8000-000000000002"
 const PARALLEL = "0195e7a0-0000-7000-8000-000000000003"
 const SUBJECT = "0195e7a0-0000-7000-8000-000000000004"
@@ -64,7 +63,6 @@ function harness(setup: Setup) {
   const reply = (text: string, values: unknown[]): unknown[] => {
     if (text.startsWith("select convocatoria_carrera_id::text as id from convocatorias_carreras")) return [{ id: CONVOCATION }]
     if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return rows
-    if (text.startsWith("select asignatura_id::text as id from paralelos")) return [{ id: SUBJECT }]
     if (text.startsWith("select asignatura.nombre_asignatura as name")) return [{ name: "Cálculo I" }]
     if (text.includes("from valores_campo where silabo_id")) {
       const index = rows.findIndex((row) => values.includes(row.id))

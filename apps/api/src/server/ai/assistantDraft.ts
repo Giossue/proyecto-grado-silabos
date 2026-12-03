@@ -47,7 +47,7 @@ export const CELL_COLORS = ["#C3D4EA", "#4F81BD"]
 export const TEXT_COLORS = ["#000000", "#365F91", "#FFFFFF"]
 export const START = "(inicio)"
 export const END = "(final)"
-export const RESPONSIBLE_LABELS: Record<string, string> = { carrera: "Carrera", institucional: "Institucional" }
+export const RESPONSIBLE_LABELS: Record<string, string> = { carrera: "Docente", institucional: "Nadie (texto fijo)" }
 
 type Located = { section: AssistantSection; field: AssistantField }
 
@@ -621,7 +621,7 @@ export class AssistantDraft {
 
   private responsible(value: string): string {
     const mapped = phpString(responsibleOf(phpTrim(value).replace(/[A-Z]/g, (letter) => letter.toLowerCase())))
-    if (!RESPONSIBLES.includes(mapped)) throw new TemplateDraftError("quien_llena debe ser «carrera» o «institucional».")
+    if (!RESPONSIBLES.includes(mapped)) throw new TemplateDraftError("quien_llena debe ser «carrera» (lo llena el docente) o «institucional» (texto fijo).")
     return mapped
   }
 
@@ -649,7 +649,7 @@ export class AssistantDraft {
       contentForField(responsible, content)
     } catch (error) {
       if (error instanceof TemplateValidationError) {
-        throw new TemplateDraftError("Un campo «Nadie (texto fijo)» (institucional) no lleva respuestas. Cámbielo a «Coordinación» (carrera) o quite las respuestas.")
+        throw new TemplateDraftError("Un campo «Nadie (texto fijo)» no lleva respuestas. Cámbielo a «Docente» o quite las respuestas.")
       }
       throw error
     }

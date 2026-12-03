@@ -54,12 +54,12 @@ function contextFor(content: PhpRecord, profile: PhpRecord | null, using: Templa
   return { template, definition: using, store: fakeTemplateStore({ template, values: profile === null ? [] : [{ fieldId: "f", subjectId: "m", value: profile }] }) }
 }
 
-const teacherTemplate = async (content: PhpRecord, profile: PhpRecord | null = null) => (await profileTemplates(contextFor(content, profile), "m")).f
+const teacherTemplate = async (content: PhpRecord, profile: PhpRecord | null = null) => (await profileTemplates(contextFor(content, profile))).f
 
 async function shown(content: PhpRecord, held: unknown, profile: PhpRecord | null = null): Promise<PhpRecord> {
   const context = contextFor(content, profile)
   const section = context.template.sections[0]
-  const templates = await profileTemplates(context, "m")
+  const templates = await profileTemplates(context)
   return (syllabusSectionPayload(section, () => held ?? templates.f ?? content, {}, definition, templates).fields as PhpRecord[])[0]
 }
 
@@ -133,7 +133,7 @@ describe("S3: el docente recibe el contenido de la plantilla y lo edita entero",
 
   it("una tabla con formulario sigue con su formulario", async () => {
     const content: PhpRecord = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "plan", props: [], value: [] } }] }
-    expect(await profileTemplates(contextFor(content, null, withPlan), "m")).toEqual({})
+    expect(await profileTemplates(contextFor(content, null, withPlan))).toEqual({})
     expect(teacherEditable(fieldOf(content), {})).toBe(true)
   })
 })
@@ -271,7 +271,6 @@ describe("S1: guardar «¿Quién lo llena?» desde el editor de la plantilla", (
 describe("S7: la plantilla oficial", () => {
   const fields = officialSections().flatMap((section) => section.fields.map((field) => ({ ...field, section: section.key })))
   const teacher = officialDefinition().teacher_fields as string[]
-  const keysIn = (...sections: string[]) => fields.filter((field) => sections.includes(field.section))
 
   it("Coordinación ya no llena ningún campo: arma el banco de opciones de la carrera", () => {
     expect(fields.filter((field) => field.responsible === "carrera" && !teacher.includes(field.key))).toEqual([])

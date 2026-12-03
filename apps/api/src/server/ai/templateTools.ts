@@ -150,7 +150,7 @@ export class TemplateTools {
       type: "string",
       enum: RESPONSIBLES,
       description:
-        "carrera: lo escriben la carrera en el proyecto de carrera de cada asignatura y el docente en los espacios que le dejen (Carrera); institucional: texto de la plantilla, igual para todos (Institucional).",
+        "carrera: lo llena el docente en su sílabo (en el editor: «Docente»); institucional: texto fijo de la plantilla, igual para todos (en el editor: «Nadie (texto fijo)»).",
     }
     const html = { type: "string", description: "Contenido en HTML permitido. <p></p> deja un espacio vacío para responder." }
     const specs = [

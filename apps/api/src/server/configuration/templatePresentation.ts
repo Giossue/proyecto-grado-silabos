@@ -1,4 +1,4 @@
-import { hasOwnText, markTeacherDefault, openShape, teacherEdits, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
+import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, teacherDefault, teacherEdits, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
 import {
   blank,
@@ -159,6 +159,13 @@ export function helpOf(definition: TemplateDefinition, key: string): PhpRecord {
   return help === undefined ? {} : { help }
 }
 
+function teacherHelpOf(definition: TemplateDefinition, field: TemplateField, source: unknown): PhpRecord {
+  const own = helpOf(definition, field.key)
+  if ("help" in own || !isCareerField(field)) return own
+  const help = openSpaceHelp(teacherDefault(source) ? normalizeFieldDocument(field.content, definition) : source)
+  return help === null ? {} : { help }
+}
+
 export function withFieldHelp(definition: TemplateDefinition, help: Record<string, string>): TemplateDefinition {
   const rest = Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_help")) as TemplateDefinition
   const keys = Object.keys(help).sort()
@@ -233,7 +240,7 @@ export function syllabusSectionPayload(
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),
           ...labelInDocument(definition, field.key),
-          ...helpOf(definition, field.key),
+          ...teacherHelpOf(definition, field, source),
         }
       }),
     ),

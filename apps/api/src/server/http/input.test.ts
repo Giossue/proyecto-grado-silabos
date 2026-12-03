@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { bodyInput, requestInput } from "./input"
+import { bodyInput, inputValue, requestInput } from "./input"
 
 function post(body: unknown, query = ""): Request {
   return new Request(`http://localhost:3000/api/v1/x${query}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -48,6 +48,58 @@ describe("bodyInput", () => {
       variables: body.variables,
       presets: { "0": body.presets[0] },
       contenidos_predefinidos: { "0": body.contenidos_predefinidos[0] },
+    })
+  })
+
+  it("keeps the spaces of the field contents in the template assistant draft and trims the rest of it", async () => {
+    const body = { message: " Agrega ", draft: [{ title: " T ", fields: [{ label: " Firmas ", content: { content: [{ type: "text", text: "Fecha de entrega: " }, { type: "text", text: "" }] } }] }] }
+    expect(await bodyInput(post(body))).toEqual({
+      message: "Agrega",
+      draft: { "0": { title: "T", fields: { "0": { label: "Firmas", content: { content: { "0": { type: "text", text: "Fecha de entrega: " }, "1": { type: "text", text: null } } } } } } },
+    })
+  })
+
+  describe("tables of a saved template", () => {
+    const cell = (text: string) => ({ type: "tableCell", attrs: { textColor: " #FFFFFF " }, content: [{ type: "paragraph", content: [{ type: "text", text }, { type: "variable", attrs: { id: " nombre_facultad " } }] }] })
+    const table = (...texts: string[]) => ({
+      title: " Sílabo ",
+      block_changes: {
+        identificacion: {
+          label: " Identificación ",
+          props: { titulo: { title: " Título " } },
+          value: { tipo: { title: " Tipo ", help: " Ayuda " } },
+          rules: [{ code: " r1 ", message: " Falta " }],
+          layout: [{ type: "table", content: [{ type: "tableRow", content: texts.map(cell) }] }],
+        },
+      },
+    })
+    it("keeps the spaces of the texts in their cells and still turns empty ones into null", async () => {
+      const input = await requestInput(post(table("FACULTAD: ", "Tipo de discapacidad: ", " ", "")))
+
+      const texts = [0, 1, 2, 3].map((index) => inputValue(input, `block_changes.identificacion.layout.0.content.0.content.${index}.content.0.content.0.text`))
+      expect(texts).toEqual(["FACULTAD: ", "Tipo de discapacidad: ", " ", null])
+    })
+
+    it("still trims the labels, titles, help, rules, attributes and the rest of the request", async () => {
+      const input = await requestInput(post(table("FACULTAD:")))
+
+      expect(input).toEqual({
+        title: "Sílabo",
+        block_changes: {
+          identificacion: {
+            label: "Identificación",
+            props: { titulo: { title: "Título" } },
+            value: { tipo: { title: "Tipo", help: "Ayuda" } },
+            rules: { "0": { code: "r1", message: "Falta" } },
+            layout: {
+              "0": {
+                type: "table",
+                content: { "0": { type: "tableRow", content: { "0": { type: "tableCell", attrs: { textColor: "#FFFFFF" }, content: { "0": { type: "paragraph", content: { "0": { type: "text", text: "FACULTAD:" }, "1": { type: "variable", attrs: { id: "nombre_facultad" } } } } } } } } },
+              },
+            },
+          },
+        },
+      })
     })
   })
 

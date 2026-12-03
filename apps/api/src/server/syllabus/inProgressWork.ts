@@ -393,7 +393,7 @@ export class InProgressWork {
     }
     const previous = await this.heldByKey(syllabus.id)
     const context = await this.profileContext()
-    const templates = await this.templatesOf(context, syllabus.parallelId)
+    const templates = await profileTemplates(context)
     let state = syllabus.state
     if (SENT_STATES.includes(syllabus.state)) {
       await this.clearHistory([syllabus.id])
@@ -431,23 +431,13 @@ export class InProgressWork {
     const context = await this.profileContext()
     const kept = templateFields(context.template).filter((field) => previous.has(field.key) && teacherTemplate(field, context.definition) !== null)
     if (kept.length === 0) return
-    const templates = await this.templatesOf(context, syllabus.parallelId)
+    const templates = await profileTemplates(context)
     for (const field of kept) {
       const document = this.restartedValue(field, previous, templates, context)
       if (phpEquals(document, templates[field.id] ?? field.content)) continue
       await this.executor.$executeRaw(Prisma.sql`update valores_campo set valor_campo = ${JSON.stringify(phpShape(document))}::jsonb
         where silabo_id = ${fresh}::uuid and definicion_campo_id = ${field.id}::uuid`)
     }
-  }
-
-  private async subjectOf(parallelId: string): Promise<string> {
-    const [subject] = await rowsOf<{ id: string }>(this.executor, Prisma.sql`select asignatura_id::text as id from paralelos where paralelo_id = ${parallelId}::uuid limit 1`)
-    if (!subject) failServerError()
-    return subject.id
-  }
-
-  private async templatesOf(context: ProfileContext, parallelId: string): Promise<Record<string, PhpRecord>> {
-    return profileTemplates(context, await this.subjectOf(parallelId))
   }
 
   private async heldByKey(syllabusId: string): Promise<Map<string, HeldValue>> {
@@ -624,7 +614,7 @@ export class InProgressWork {
     const fields = profileFields(context)
     const built = new Map<string, Record<string, PhpRecord>>()
     return async (parallel, syllabus) => {
-      if (!built.has(parallel.subject_id)) built.set(parallel.subject_id, await profileTemplates(context, parallel.subject_id))
+      if (!built.has(parallel.subject_id)) built.set(parallel.subject_id, await profileTemplates(context))
       const templates = built.get(parallel.subject_id) as Record<string, PhpRecord>
       const held = await this.heldValues(syllabus.id)
       const documents = new Map<string, unknown>()
@@ -846,7 +836,7 @@ export class InProgressWork {
     await this.executor.$executeRaw(Prisma.sql`insert into silabos (silabo_id, convocatoria_carrera_id, paralelo_id, datos_academicos_silabo, estado_silabo)
       values (${id}::uuid, ${convocationId}::uuid, ${parallel.id}::uuid, ${JSON.stringify(phpShape(context))}::jsonb, 'sin_iniciar')`)
     const template = await this.institutionalTemplate()
-    const templates = await profileTemplates({ template, definition: template.definition!, store: this.templates }, parallel.subject_id)
+    const templates = await profileTemplates({ template, definition: template.definition!, store: this.templates })
     for (const field of templateFields(template)) {
       if (!isCareerField(field)) continue
       const value = templates[field.id] ?? field.content

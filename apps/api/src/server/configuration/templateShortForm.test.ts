@@ -589,7 +589,7 @@ describe("the whole template JSON in Spanish", () => {
 
   it("exports a field without «ayuda» exactly as before and keeps the definition without help when no field has one", () => {
     const official = officialDefinition()
-    const { field_help: _help, ...bare } = official
+    const bare = Object.fromEntries(Object.entries(official).filter(([key]) => key !== "field_help"))
     const payload = exported(bare as TemplateDefinition)
     const fields = (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
     expect(fields.some((item) => "ayuda" in item)).toBe(false)

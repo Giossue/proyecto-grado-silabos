@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { RESPONSE_TEXT_LENGTH, responseHasOptions, responseSettingNames, type ResponseDisplay, type ResponseSettings } from "../lib/responseKinds"
+import { responseHasOptions, responseSettingNames, type ResponseDisplay, type ResponseSettings } from "../lib/responseKinds"
 import {
   addFailures,
   checkItems,

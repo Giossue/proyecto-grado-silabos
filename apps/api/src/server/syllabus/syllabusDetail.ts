@@ -185,7 +185,7 @@ export async function syllabusPayload(
     }))
   }
   const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
-  const setups = frozen === null && archivedView === null ? await profileTemplates({ template, definition: current, store: deps.templates }, syllabus.subjectId) : {}
+  const setups = frozen === null && archivedView === null ? await profileTemplates({ template, definition: current, store: deps.templates }) : {}
   const submittedOn = chosenDate(syllabus.deliveryDate)
   const draftData = submittedOn === null ? { identification } : { identification, approval: { submitted_on: submittedOn } }
   const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(current, draftData)

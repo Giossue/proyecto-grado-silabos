@@ -344,7 +344,7 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
     field.content = { ...content, content: [{ ...first, content: [{ type: "text", text: "Pregunta nueva de Administración: " }, ...(first.content as PhpRecord[]).slice(1)] }, ...rest] }
 
     expect(storedValue()).toEqual(saved)
-    const setup = (await profileTemplates(context(), SUBJECT))[RESPUESTAS]
+    const setup = (await profileTemplates(context()))[RESPUESTAS]
     expect(textOf(setup)).toContain("Pregunta nueva de Administración")
     expect(textOf(setup)).not.toContain("Texto propio de la carrera.")
     const shown = (await (await showSubjectProfile(apiRequest(`/api/v1/academic/asignaturas/${SUBJECT}/ficha`, { cookie }), SUBJECT, deps())).json()) as { values: Record<string, unknown> }
@@ -354,7 +354,7 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
   it("el docente ya no recibe el texto editado de la materia, sino el de la plantilla con su espacio abierto", async () => {
     await put({ values: { [RESPUESTAS]: edited() } })
 
-    const setups = await profileTemplates(context(), SUBJECT)
+    const setups = await profileTemplates(context())
 
     expect(textOf(setups[RESPUESTAS])).not.toContain("Texto propio de la carrera.")
     expect(teacherEditable({ id: RESPUESTAS, responsible: "carrera" } as TemplateField, setups)).toBe(true)
@@ -376,7 +376,7 @@ describe("Coordinación edita el texto de un campo Editable en el editor", () =>
     ;(cell.content as PhpRecord[])[0] = { type: "paragraph", content: [{ type: "text", text: "Escrito en la celda" }] }
     return document
   }
-  const setupJson = async (): Promise<string> => JSON.stringify((await profileTemplates(context(), SUBJECT))[RESPUESTAS] ?? null)
+  const setupJson = async (): Promise<string> => JSON.stringify((await profileTemplates(context()))[RESPUESTAS] ?? null)
 
   it("una materia que solo llenó espacios no cambia lo que recibe el docente: el texto nuevo de la plantilla", async () => {
     expect((await put({ values: { [RESPUESTAS]: slotted() } })).status).toBe(200)

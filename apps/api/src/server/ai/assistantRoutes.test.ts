@@ -164,6 +164,20 @@ describe("template assistant API", () => {
     expect(Object.keys(((await again.json()) as { errors: Record<string, unknown> }).errors)).toEqual(["proposal"])
   })
 
+  it("hands back the fields it did not change as the editor sent them, with the spaces around their texts", async () => {
+    script([addField("Competencias"), call("responder", { mensaje: "Propongo **Competencias**." })])
+    const sections = draft()
+    const others = (list: AssistantSection[]) => list.flatMap((section) => section.fields).filter((field) => field.key !== "competencias")
+    expect(JSON.stringify(others(sections))).toContain('"text":"Fecha de entrega: "')
+    expect(JSON.stringify(others(sections))).toContain('"text":" en las clases virtuales')
+
+    expect((await ask("Agrega Competencias", null, sections)).status).toBe(202)
+
+    const proposalId = messages((await chat()).body)[1]!.proposal!.id
+    const shown = (await (await showProposal(assistantRequest("GET", `/proposals/${proposalId}`), proposalId, deps())).json()) as { sections: AssistantSection[] }
+    expect(others(shown.sections)).toEqual(others(sections))
+  })
+
   it("cannot apply a discarded proposal", async () => {
     script([addField("Competencias"), call("responder", { mensaje: "Listo." })])
     await ask("Agrega Competencias")

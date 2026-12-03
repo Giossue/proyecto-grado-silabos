@@ -407,7 +407,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
   if (template === null) return null
   return assistantSnapshot({
     template,
-    templates: await profileTemplates({ template, definition: template.definition, store: reading.templates }, syllabus.subjectId),
+    templates: await profileTemplates({ template, definition: template.definition, store: reading.templates }),
     values: await reading.values(syllabus.id),
     allowedKeys: await reading.allowedKeys(template.id),
     academicContext: await reading.academicContext(syllabus.id),

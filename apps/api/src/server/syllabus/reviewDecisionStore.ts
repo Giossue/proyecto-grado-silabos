@@ -99,11 +99,11 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
   }
 }
 
-export async function teacherEditableKeys(executor: Db, subjectId: string): Promise<ReadonlySet<string>> {
+export async function teacherEditableKeys(executor: Db): Promise<ReadonlySet<string>> {
   const store = createTemplateStore(executor)
   const template = await store.template()
   if (template === null) return new Set()
-  const setups = await profileTemplates({ template, definition: template.definition, store }, subjectId)
+  const setups = await profileTemplates({ template, definition: template.definition, store })
   return new Set(templateFields(template).filter((field) => teacherEditable(field, setups)).map((field) => field.key))
 }
 
@@ -117,7 +117,7 @@ export function reviewDecisionDepsOn(executor: Db, transaction: TransactionRunne
   const now = options.now ?? systemNow
   return {
     store: reviewDetailStoreOn(executor),
-    editableFields: (syllabus) => teacherEditableKeys(executor, syllabus.subjectId),
+    editableFields: () => teacherEditableKeys(executor),
     now,
     transaction: (work) => withAfterCommit((afterCommit) => transaction((inner) => work(reviewDecisionTx(inner, afterCommit, now(), options.mail)))),
   }

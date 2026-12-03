@@ -3,7 +3,8 @@ import { officialDefinition } from "./officialTemplate"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { IDENTIFICATION_SAMPLE } from "./templatePresentation"
+import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherTemplate, type TemplateSection } from "./templatePresentation"
+import { markTeacherChoice } from "./teacherText"
 import { fakeTemplateStore, goldenSample, goldenTemplate, goldenFields, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import { exportTemplateJson, teacherPreview, templateExport, type TemplateReadDeps } from "./templateReads"
 import { documentLines } from "./documentHtml"
@@ -222,3 +223,91 @@ describe("tablas vacías en el JSON de la plantilla", () => {
   })
 })
 
+
+describe("ayuda de un texto libre en «Ver como docente»", () => {
+  const HELP = "Describa la asignatura en un párrafo"
+  const freeText = (attrs: PhpRecord = {}): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", help: HELP, ...attrs } }] }] })
+  const withField = (key: string, content: PhpRecord, fieldHelp: Record<string, string> | null = null) => {
+    const template = goldenTemplate()
+    for (const section of template.sections) for (const block of section.blocks) for (const field of block.fields) if (field.key === key) field.content = content
+    templates.template = fieldHelp === null ? template : { ...template, definition: { ...template.definition, field_help: fieldHelp } }
+  }
+  const previewed = async (key: string): Promise<PhpRecord> => {
+    const body = JSON.parse((await read(await preview())).text) as { sections: { fields: PhpRecord[] }[] }
+    return body.sections.flatMap((section) => section.fields).find((field) => field.key === key)!
+  }
+
+  it("muestra al docente la ayuda que el asistente puso en el texto libre de un campo", async () => {
+    withField("descripcion", freeText())
+
+    const field = await previewed("descripcion")
+
+    expect(field.help).toBe(HELP)
+    expect(field.teacher_editable).toBe(true)
+  })
+
+  it("deja la ayuda del campo cuando la plantilla tiene una", async () => {
+    withField("descripcion", freeText(), { descripcion: "Ayuda del campo." })
+
+    expect((await previewed("descripcion")).help).toBe("Ayuda del campo.")
+  })
+
+  it("no repite como ayuda del campo la de una respuesta que el docente ve en el formulario", async () => {
+    withField("descripcion", freeText({ required: false }))
+
+    expect(await previewed("descripcion")).not.toHaveProperty("help")
+  })
+})
+
+describe("ayuda de un texto libre en el formulario del docente", () => {
+  const HELP = "Describa la asignatura en un párrafo"
+  const space = (attrs: PhpRecord = {}): PhpRecord => ({ type: "response", attrs: { kind: "texto", options: [], value: "", help: HELP, ...attrs } })
+  const doc = (...inlines: PhpRecord[]): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: inlines }] })
+  const text = (value: string): PhpRecord => ({ type: "text", text: value })
+  const field = (content: PhpRecord, responsible = "carrera") => ({ id: "f", blockId: "b", key: "descripcion", label: "Descripción", responsible, content })
+  const shown = (content: PhpRecord, copy: PhpRecord | null, { responsible = "carrera", teacherOnly = false } = {}): PhpRecord => {
+    const definition = teacherOnly ? { ...goldenTemplate().definition, teacher_fields: ["descripcion"] } : goldenTemplate().definition
+    const section: TemplateSection = { id: "s", key: "s", title: "S", orientation: "portrait", position: 1, blocks: [{ id: "b", key: "descripcion", title: "Descripción", position: 1, fields: [field(content, responsible)] }] }
+    const templates: Record<string, unknown> = copy === null ? {} : { f: copy }
+    return (syllabusSectionPayload(section, () => copy ?? content, {}, definition, templates).fields as PhpRecord[])[0]!
+  }
+
+  it("no da la ayuda al campo cuando el texto de Coordinación deja el espacio a la vista", () => {
+    const form = shown(doc(space()), doc(text("Antes "), space()))
+
+    expect(form).not.toHaveProperty("help")
+    expect(JSON.stringify(form.template)).toContain(HELP)
+    expect(JSON.stringify(form.value)).toContain(HELP)
+  })
+
+  it("no da la ayuda al campo cuando el espacio de Coordinación ya tiene respuesta y el docente edita el texto", () => {
+    const form = shown(doc(space()), markTeacherChoice(doc(space({ value: "Texto de Coordinación" })), null))
+
+    expect(form.teacher_edits).toBe(true)
+    expect(form).not.toHaveProperty("help")
+    expect(JSON.stringify(form.value)).toContain(HELP)
+  })
+
+  it("no da la ayuda al campo cuando nadie lo llena y el espacio sigue en el texto fijo", () => {
+    const form = shown(doc(space()), null, { responsible: "institucional" })
+
+    expect(form).not.toHaveProperty("help")
+    expect(JSON.stringify(form.value)).toContain(HELP)
+  })
+
+  it("da al campo la ayuda del espacio de Coordinación que el docente ve como texto", () => {
+    const form = shown(doc(text("Texto de la plantilla")), doc(space()))
+
+    expect(form.help).toBe(HELP)
+    expect(JSON.stringify(form.value)).not.toContain("response")
+    expect(JSON.stringify(form.template)).not.toContain("response")
+  })
+
+  it("da al campo «Solo el docente» la ayuda del espacio que su plantilla ya volvió texto", () => {
+    const definition = { ...goldenTemplate().definition, teacher_fields: ["descripcion"] }
+    const form = shown(doc(space()), teacherTemplate(field(doc(space())), definition), { teacherOnly: true })
+
+    expect(form.help).toBe(HELP)
+    expect(JSON.stringify(form.value)).not.toContain("response")
+  })
+})

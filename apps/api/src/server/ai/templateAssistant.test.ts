@@ -131,6 +131,29 @@ describe("template assistant", () => {
     expect(gateway.toolResults(1)[0]).toContain("es obligatoria y no se puede quitar")
   })
 
+  it("names who fills a field the way the editor does: «Docente» or «Nadie (texto fijo)»", async () => {
+    script([
+      calls(
+        ["cambiar_responsable_campo", { clave: "objetivo_general", quien_llena: "institucional" }],
+        ["cambiar_responsable_campo", { clave: "indicadores_evaluacion", quien_llena: "carrera" }],
+        ["agregar_campo", { seccion: "descripcion", nombre: "Dato", quien_llena: "institucional", contenido_html: laboratory, despues_de: "(final)" }],
+      ),
+      call("responder", { mensaje: "Listo." }),
+    ])
+
+    const outcome = await run("Cambia quién llena dos campos")
+
+    const responsible = JSON.stringify(gateway.requests[0].tools.find((tool) => tool.name === "cambiar_responsable_campo"))
+    expect(responsible).toContain("Docente")
+    expect(responsible).toContain("Nadie (texto fijo)")
+    expect(responsible).not.toContain("proyecto de carrera")
+    const withResponses = gateway.toolResults(1)[2]
+    expect(withResponses).toContain("Un campo «Nadie (texto fijo)» no lleva respuestas. Cámbielo a «Docente» o quite las respuestas.")
+    expect(outcome.proposal?.changes).toContain("«Objetivo general» ahora lo llena: Nadie (texto fijo).")
+    expect(outcome.proposal?.changes).toContain("«Indicadores por parcial» ahora lo llena: Docente.")
+    expect(JSON.stringify(outcome.proposal?.changes)).not.toMatch(/Carrera|Institucional|Coordinación/)
+  })
+
   it("reports unknown variables and invalid responsibles to the model", async () => {
     script([
       calls(

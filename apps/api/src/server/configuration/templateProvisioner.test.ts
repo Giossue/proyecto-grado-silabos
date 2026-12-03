@@ -33,6 +33,7 @@ let locked: boolean
 let structure: boolean
 let documents: DocumentSection[][]
 let fields: { templateId: string; blockId: string; responsible: string }[]
+let contents: unknown[]
 let definitions: unknown[]
 let coordination: Map<string, string>[]
 let ids: number
@@ -57,7 +58,7 @@ const tx = (): ProvisionTx => ({
     if (sections.length === 0) permissions = new Set()
   },
   suffixRetiredSections: async (id) => void log.push(`suffix ${id}`),
-  insertField: async (field) => void fields.push({ templateId: field.templateId, blockId: field.blockId, responsible: field.responsible }),
+  insertField: async (field) => void (fields.push({ templateId: field.templateId, blockId: field.blockId, responsible: field.responsible }), contents.push(field.content)),
   saveDefinition: async (id, definition) => void (log.push(`definition ${id}`), definitions.push(definition)),
   coordinationFields: async () => {
     const current = coordination.shift() ?? new Map()
@@ -112,6 +113,7 @@ beforeEach(() => {
   structure = true
   documents = []
   fields = []
+  contents = []
   definitions = []
   coordination = []
   ids = 0
@@ -218,7 +220,7 @@ describe("PUT /api/v1/admin/template/{template}/json", () => {
     const put = async (body: unknown) => read(await importTemplateJson(send("PUT", `/api/v1/admin/template/${TEMPLATE_ID}/json`, body), TEMPLATE_ID, deps()))
 
     expect(await put(spanish)).toEqual({ status: 200, text: '{"message":"Plantilla importada desde el JSON."}' })
-    const { "versión": _ignored, ...withoutVersion } = spanish
+    const withoutVersion = Object.fromEntries(Object.entries(spanish).filter(([key]) => key !== "versión"))
     expect(await put(withoutVersion)).toEqual({ status: 200, text: '{"message":"Plantilla importada desde el JSON."}' })
     expect(documents.at(-1)?.[0]).toMatchObject({ key: "datos", title: "Datos", orientation: "landscape" })
 
@@ -533,6 +535,48 @@ describe("variables and presets edited in the visual editor", () => {
     expect(await save(visualDraft())).toEqual(UNCHANGED)
     expect(await save(visualDraft({ presets: presets() }))).toEqual(UNCHANGED)
     expect(log.filter((line) => line.startsWith("definition") || line.startsWith("sync"))).toEqual([])
+  })
+
+  it("keeps the spaces around the texts of a field and of its preset", async () => {
+    const signatures = {
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Fecha de revisión: " }, { type: "variable", attrs: { id: "fecha_revision", label: "fecha_revision" } }] },
+        { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Puntualidad:", marks: [{ type: "bold" }] }, { type: "text", text: " en las clases" }] },
+      ],
+    }
+
+    expect((await save(withContent(visualDraft(), "firmas", signatures))).text).toBe(SAVED)
+
+    const stored = JSON.stringify(contents)
+    expect(stored).toContain('"text":"Fecha de revisión: "')
+    expect(stored).toContain('"text":" en las clases"')
+    expect(presetContent("firmas")).toContain('"text":"Fecha de revisión: "')
+  })
+
+  it("keeps the spaces of the texts of a table that the save sends back as it is", async () => {
+    const identification = structuredClone(templates.template!.definition.blocks.identificacion) as Record<string, unknown>
+
+    expect((await save(visualDraft({ title: "Otro título", block_changes: { identificacion: identification } }))).text).toBe(SAVED)
+
+    const saved = written() as unknown as { blocks: Record<string, { layout: unknown }>; document: { title: { text: string } } }
+    const layout = JSON.stringify(saved.blocks.identificacion.layout)
+    expect(layout).toContain('"text":"FACULTAD: "')
+    expect(layout).toContain('"text":"Tipo de discapacidad: "')
+    expect(layout).toBe(JSON.stringify(identification.layout))
+    expect(saved.document.title.text).toBe("Otro título")
+  })
+
+  it("keeps the spaces of the texts of a table applied from «Código»", async () => {
+    const identification = structuredClone(templates.template!.definition.blocks.identificacion) as Record<string, unknown>
+
+    expect((await save(visualDraft({ title: "Otro título", block_code: { identificacion: identification } }))).text).toBe(SAVED)
+
+    const saved = written() as unknown as { blocks: Record<string, { layout: unknown }> }
+    const layout = JSON.stringify(saved.blocks.identificacion.layout)
+    expect(layout).toContain('"text":"FACULTAD: "')
+    expect(layout).toContain('"text":"Tipo de discapacidad: "')
+    expect(layout).toBe(JSON.stringify(identification.layout))
   })
 
   it("refuses a preset with a repeated key or a field that is not in the template", async () => {

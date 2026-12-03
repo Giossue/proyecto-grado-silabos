@@ -215,7 +215,7 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const definition = template.definition
   const values = await tx.values(locked.id)
   const variables = resolveVariables(definition, { identification: identificationOf(await tx.identification(locked.id)) })
-  const templates = await profileTemplates({ template, definition, store: tx.templateStore }, locked.subjectId)
+  const templates = await profileTemplates({ template, definition, store: tx.templateStore })
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
   const issues: ValidationIssue[] = []
   const fields = await tx.documentFields(locked.id)
