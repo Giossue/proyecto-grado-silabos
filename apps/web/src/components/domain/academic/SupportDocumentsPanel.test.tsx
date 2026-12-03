@@ -6,6 +6,7 @@ import {
   downloadSupportDocument,
   getCoordinationSupportDocuments,
   getTeacherSupportDocuments,
+  setSupportDocumentAiReading,
   updateSupportDocument,
   uploadSupportDocument,
   viewSupportDocument,
@@ -20,6 +21,7 @@ vi.mock("@/api/support-documents", () => ({
   getTeacherSupportDocuments: vi.fn(),
   uploadSupportDocument: vi.fn(),
   updateSupportDocument: vi.fn(),
+  setSupportDocumentAiReading: vi.fn(),
   deleteSupportDocument: vi.fn(),
   viewSupportDocument: vi.fn(),
   downloadSupportDocument: vi.fn(),
@@ -31,6 +33,7 @@ const doc = (id: string, title: string, view: SupportDocument["view"] = "lista")
   view,
   size: 2048,
   uploaded_at: "2026-11-02T15:00:00Z",
+  ai_readable: true,
 })
 
 const loading = vi.fn()
@@ -79,6 +82,8 @@ describe("Documentos de apoyo", () => {
     expect(document.body.textContent).not.toContain("PDF")
     expect(document.body.querySelector('[aria-label^="Eliminar "]')).toBeNull()
     expect(document.body.querySelector('[data-testid="support-document-form"]')).toBeNull()
+    expect(screen.queryAllByRole("switch")).toHaveLength(0)
+    expect(document.body.textContent).not.toContain("Lo lee la IA")
     expect(getCoordinationSupportDocuments).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole("button", { name: "Proyecto de carrera" }))
@@ -214,6 +219,48 @@ describe("Documentos de apoyo", () => {
     fireEvent.submit(form)
     await flush()
     expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto de carrera", file)
+  })
+
+  it("Coordinación decide si la IA lee cada documento y, si no se guarda, el interruptor vuelve como estaba", async () => {
+    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), { ...doc("d2", "TIC TAC", "sin_vista"), ai_readable: false }] })
+    vi.mocked(setSupportDocumentAiReading).mockResolvedValue({ message: "La IA ya no leerá el documento." })
+    await mountPanel("coordination")
+
+    expect(screen.getByRole("columnheader", { name: /Lo lee la IA/ })).toBeTruthy()
+    const first = screen.getByRole("switch", { name: "Lo lee la IA: Proyecto de carrera" })
+    const second = screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" })
+    expect(first.getAttribute("aria-checked")).toBe("true")
+    expect(second.getAttribute("aria-checked")).toBe("false")
+
+    fireEvent.click(first)
+    await flush()
+    expect(setSupportDocumentAiReading).toHaveBeenCalledWith("d1", false)
+    expect(screen.getByRole("switch", { name: "Lo lee la IA: Proyecto de carrera" }).getAttribute("aria-checked")).toBe("false")
+    expect(viewSupportDocument).not.toHaveBeenCalled()
+
+    vi.mocked(setSupportDocumentAiReading).mockRejectedValueOnce(new Error("caída"))
+    fireEvent.click(second)
+    await flush()
+    expect(setSupportDocumentAiReading).toHaveBeenLastCalledWith("d2", true)
+    expect(screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" }).getAttribute("aria-checked")).toBe("false")
+  })
+
+  it("cada interruptor de la IA queda bloqueado hasta que se guarda su propio cambio", async () => {
+    const pending: Record<string, () => void> = {}
+    vi.mocked(setSupportDocumentAiReading).mockImplementation((id) => new Promise((resolve) => (pending[id] = () => resolve({ message: "" }))))
+    await mountPanel("coordination")
+
+    fireEvent.click(screen.getByRole("switch", { name: "Lo lee la IA: Proyecto de carrera" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" }))
+    await flush()
+    pending.d1()
+    await flush()
+
+    expect(screen.getByRole("switch", { name: "Lo lee la IA: Proyecto de carrera" })).not.toBeDisabled()
+    expect(screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" })).toBeDisabled()
+    pending.d2()
+    await flush()
+    expect(screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" })).not.toBeDisabled()
   })
 
   it("el docente no puede actualizar documentos", async () => {

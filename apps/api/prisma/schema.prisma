@@ -244,6 +244,7 @@ model documentos_apoyo {
   archivo_id                                           String    @unique(map: "documentos_apoyo_archivo_id_unica") @db.Uuid
   archivo_vista_id                                     String?   @db.Uuid
   estado_vista                                         String    @default("pendiente") @db.VarChar(20)
+  lectura_ia_activa                                    Boolean   @default(true)
   subido_por                                           String    @db.Uuid
   subido_en                                            DateTime  @default(now()) @db.Timestamptz(0)
   actualizado_en                                       DateTime  @default(now()) @db.Timestamptz(6)

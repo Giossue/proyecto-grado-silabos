@@ -3,7 +3,7 @@ import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps } from "../auth/types"
 import { apiJson } from "../http/responses"
 
-export type SupportDocumentRecord = { id: string; title: string; size: number; view: string; uploadedAt: string }
+export type SupportDocumentRecord = { id: string; title: string; size: number; view: string; uploadedAt: string; aiReadable: boolean }
 
 export interface SupportDocumentRepository {
   careerActive(careerId: string): Promise<boolean>
@@ -19,7 +19,7 @@ async function list(request: Request, roles: string[], deps: SupportDocumentDeps
   if (role === null || !roles.includes(role.role) || role.careerId === null || !(await deps.documents.careerActive(role.careerId))) return jsonError(403, "")
   const documents = await deps.documents.forCareer(role.careerId)
   return apiJson({
-    data: documents.map((document) => ({ id: document.id, title: document.title, size: document.size, view: document.view, uploaded_at: document.uploadedAt })),
+    data: documents.map((document) => ({ id: document.id, title: document.title, size: document.size, view: document.view, uploaded_at: document.uploadedAt, ai_readable: document.aiReadable })),
   })
 }
 

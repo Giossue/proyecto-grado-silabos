@@ -10,7 +10,7 @@ import { epochDate } from "./prisma-values"
 
 type Runner = Prisma.TransactionClient
 
-type DocumentRow = { id: string; title: string; size: string; view: string; uploaded_at: string }
+type DocumentRow = { id: string; title: string; size: string; view: string; uploaded_at: string; ai_readable: boolean }
 
 function writeTx(runner: Runner): SupportDocumentTx {
   return {
@@ -51,6 +51,9 @@ function writeTx(runner: Runner): SupportDocumentTx {
         },
       })
     },
+    async setAiReading(id, readable) {
+      await runner.documentos_apoyo.update({ where: { documento_apoyo_id: id }, data: { lectura_ia_activa: readable } })
+    },
     async deleteDocument(id) {
       await runner.documentos_apoyo.deleteMany({ where: { documento_apoyo_id: id } })
     },
@@ -74,12 +77,12 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
   async forCareer(careerId: string): Promise<SupportDocumentRecord[]> {
     const found = await this.prisma.$queryRaw<DocumentRow[]>`select documento.documento_apoyo_id::text as id, documento.titulo_documento as title,
         archivo.tamano_bytes::text as size, documento.estado_vista as view,
-        to_char(documento.subido_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') as uploaded_at
+        to_char(documento.subido_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') as uploaded_at, documento.lectura_ia_activa as ai_readable
       from documentos_apoyo documento
       inner join archivos archivo on archivo.archivo_id = documento.archivo_id
       where documento.carrera_id = ${careerId}::uuid
       order by documento.subido_en desc, documento.titulo_documento asc`
-    return found.map((row) => ({ id: row.id, title: row.title, size: Number(row.size), view: row.view, uploadedAt: row.uploaded_at }))
+    return found.map((row) => ({ id: row.id, title: row.title, size: Number(row.size), view: row.view, uploadedAt: row.uploaded_at, aiReadable: row.ai_readable }))
   }
 
   async documentCareer(id: string): Promise<string | null> {

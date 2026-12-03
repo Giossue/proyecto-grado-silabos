@@ -117,7 +117,7 @@
     },
     "/coordinacion/proyecto-carrera": {
         "title": "Proyecto de carrera",
-        "content": "Aquí arma el banco de opciones de la carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Agregar opciones». Escriba una opción en cada recuadro (con «+» agrega otra) y marque dónde aparecen.\n• Al escribir en esos campos, el docente ve las opciones, las pega y las puede cambiar.\n• En «Documentos de apoyo» suba archivos para sus docentes."
+        "content": "Aquí arma el banco de opciones de la carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Agregar opciones». Escriba una opción en cada recuadro (con «+» agrega otra) y marque dónde aparecen.\n• Al escribir en esos campos, el docente ve las opciones, las pega y las puede cambiar.\n• En «Documentos de apoyo» suba archivos para sus docentes; «Lo lee la IA» decide si el asistente los usa."
     },
     "/coordinacion/proyecto-carrera/:malla/:subject": {
         "title": "Proyecto de carrera de una materia",

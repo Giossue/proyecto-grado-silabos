@@ -17,6 +17,7 @@ const doc = (id: string, title: string, view: SupportDocument["view"] = "lista")
   view,
   size: 2048,
   uploaded_at: "2026-11-02T15:00:00Z",
+  ai_readable: true,
 })
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]')
 const mountButton = async () => {

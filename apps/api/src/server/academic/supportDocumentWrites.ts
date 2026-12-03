@@ -6,7 +6,7 @@ import { strSlug } from "../documents/slug"
 import { clientExtension, requestBody, postMaxSize, postTooLarge, type UploadedFile } from "../files/uploads"
 import { detectMimeType, guessExtension } from "../files/mimeType"
 import { spreadsheetProblem } from "../files/spreadsheetCells"
-import { isPhpArray, type PhpArray, type PhpValue } from "../http/input"
+import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { jsonError, apiJson, validationError } from "../http/responses"
 import { phpDirname, storageWriter, type StorageWriter } from "../http/storageWriter"
 import { sharedRateLimiter, throttle, type RateLimiter, type Throttle } from "../http/throttle"
@@ -64,6 +64,7 @@ export interface SupportDocumentTx {
   lockDocument(id: string): Promise<{ id: string; careerId: string; objectId: string; previewId: string | null } | null>
   objects(ids: string[]): Promise<StoredFile[]>
   updateDocument(id: string, changes: SupportDocumentChanges): Promise<void>
+  setAiReading(id: string, readable: boolean): Promise<void>
   deleteDocument(id: string): Promise<void>
   deleteObjects(ids: string[]): Promise<void>
 }
@@ -316,7 +317,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   if (readsItself) await queueSupportDocumentText(deps.dispatchText, id, objectId)
   return finish(
     apiJson(
-      { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
+      { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now), ai_readable: true } },
       201,
     ),
   )
@@ -426,6 +427,30 @@ export async function destroySupportDocument(request: Request, documentId: strin
       })
     })
     return apiJson({ message: "Documento eliminado." })
+  })
+}
+
+const AI_READING_REQUIRED = "Indique si la IA puede leer el documento."
+
+export async function setSupportDocumentAiReading(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  const original = request.clone()
+  if (!routeAllows(request)) return unmatchedRoute(request)
+  const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
+  if (session instanceof Response) return session
+  const documentCareer = await deps.store.documentCareer(documentId)
+  if (documentCareer === null) return modelNotFound(MODELS.supportDocument, documentId)
+  const careerId = await coordinationCareer(session, deps)
+  if (careerId === null) return jsonError(403, "")
+  if (careerId !== documentCareer) return jsonError(404, "")
+  const readable = (await requestInput(request)).ai_readable
+  if (typeof readable !== "boolean") return validationError({ ai_readable: [AI_READING_REQUIRED] })
+  return settle(original, deps, async () => {
+    await deps.store.transaction(async (tx) => {
+      const locked = await tx.lockDocument(documentId)
+      if (locked === null) throw new Missing(MODELS.supportDocument, documentId)
+      await tx.setAiReading(locked.id, readable)
+    })
+    return apiJson({ message: readable ? "La IA leerá el documento." : "La IA ya no leerá el documento." })
   })
 }
 
