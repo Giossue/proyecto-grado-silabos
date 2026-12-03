@@ -39,6 +39,7 @@ function deps(): SubjectProfileWriteDeps {
       const careerId = subjects.get(id)
       return careerId === undefined ? null : { careerId }
     },
+    careerActive: async () => true,
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
     deleteValue: async (subjectId, field) => {
       log.push(`delete:${subjectId}:${field}`)

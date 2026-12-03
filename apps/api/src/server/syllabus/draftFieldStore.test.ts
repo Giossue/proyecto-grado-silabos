@@ -4,7 +4,7 @@ import type { Db } from "../../prisma/db"
 import { TRANSACTION_OPTIONS } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { createDraftFieldStore, draftTx, syllabusFacts } from "./draftFieldStore"
-import { draftStartTx } from "./draftStartStore"
+import { createDraftStartStore, draftStartTx } from "./draftStartStore"
 import { authoredBySql } from "./syllabusSql"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
@@ -111,5 +111,18 @@ describe("draft field store", () => {
     const prisma = { $transaction: async (work: (tx: Db) => Promise<unknown>, options: unknown) => (calls.push(options), work(db)) } as unknown as PrismaService
     await createDraftFieldStore(prisma).transaction(async (tx) => tx.lockSyllabus(SYLLABUS))
     expect(calls).toEqual([TRANSACTION_OPTIONS])
+  })
+
+  it("reads the faculty logo of a starting syllabus on the transaction's connection, never on the global client", async () => {
+    const faculty = "0195e7a0-0000-7000-8000-000000000003"
+    const inside = recordingDb((query) => (query.text.includes("from facultades") ? [{ id: faculty, has_logo: false, disk: null, path: null, classification: null }] : []))
+    const global = async () => {
+      throw new Error("global client used inside the transaction")
+    }
+    const prisma = { $queryRaw: global, $executeRaw: global, $transaction: async (work: (tx: Db) => Promise<unknown>) => work(inside.db) } as unknown as PrismaService
+    const found = await createDraftStartStore(prisma).transaction((tx) => tx.logos.faculty(faculty))
+    expect(found).toEqual({ id: faculty, logo: null })
+    expect(inside.queries.map(text)).toEqual([expect.stringMatching(/^select facultades\.facultad_id::text as id, .* from facultades left join archivos /)])
+    expect(inside.queries[0].values).toEqual([faculty])
   })
 })

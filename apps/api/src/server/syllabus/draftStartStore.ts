@@ -4,6 +4,7 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch, jsonbValue, jsonText, uuidList } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import { phpJsonDecode, phpShape } from "../configuration/phpValues"
+import { createLogoStore } from "../shared/logoStore"
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftStartTx } from "./draftStart"
 import { draftTx } from "./draftFieldStore"
@@ -17,6 +18,7 @@ export function draftStartTx(executor: Executor): DraftStartTx {
   return {
     detail: syllabusDetailStoreOn(executor),
     templateStore: createTemplateStore(executor),
+    logos: createLogoStore(executor),
     lockSyllabus: (id) => draft.lockSyllabus(id),
     async previousPeriodSource(syllabusId, subjectId, userId, templateModifiedAt) {
       const [row] = await rowsOf<{ id: string; unchanged: boolean }>(

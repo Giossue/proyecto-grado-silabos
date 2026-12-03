@@ -8,7 +8,7 @@ import { expectsJson } from "../http/request"
 import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
-import { createLogoStore, type LogoStore } from "../shared/logoStore"
+import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, isRecord, list, phpShape, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { phpIntCast, toRuntime } from "../configuration/templateDraft"
@@ -33,6 +33,7 @@ export type PreviousValue = { fieldId: string; key: string; live: boolean; value
 export interface DraftStartTx {
   detail: SyllabusDetailStore
   templateStore: TemplateStore
+  logos: LogoStore
   lockSyllabus(id: string): Promise<LockedDraft | null>
   previousPeriodSource(syllabusId: string, subjectId: string, userId: string, templateModifiedAt: string | null): Promise<PreviousSource | null>
   teacherFields(templateId: string): Promise<TeacherField[]>
@@ -48,7 +49,6 @@ export interface DraftStartTx {
 export type DraftStartDeps = {
   bridge: BridgeDeps
   store: SyllabusDetailStore
-  logos: LogoStore
   today: () => string
   now: () => number
   transaction<T>(work: (tx: DraftStartTx) => Promise<T>): Promise<T>
@@ -59,7 +59,6 @@ export function defaultDraftStartDeps(prisma: PrismaService): DraftStartDeps {
   return {
     bridge: defaultBridgeDeps(),
     store: store.detail,
-    logos: createLogoStore(prisma),
     today: institutionToday,
     now: () => Math.floor(Date.now() / 1000),
     transaction: store.transaction,
@@ -95,7 +94,7 @@ async function bound(request: Request, syllabusId: string, sourceId: string | nu
 async function payloadWithin(tx: DraftStartTx, request: Request, session: AppSession, syllabusId: string, deps: DraftStartDeps): Promise<PhpRecord> {
   const current = await tx.detail.syllabus(syllabusId, session.user.id)
   if (current === null) throw new Missing(MODELS.syllabus, syllabusId)
-  return syllabusPayload(request, session, current, { bridge: deps.bridge, store: tx.detail, templates: tx.templateStore, logos: deps.logos, today: deps.today })
+  return syllabusPayload(request, session, current, { bridge: deps.bridge, store: tx.detail, templates: tx.templateStore, logos: tx.logos, today: deps.today })
 }
 
 async function run(original: Request, work: () => Promise<Response>): Promise<Response> {

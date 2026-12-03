@@ -44,6 +44,8 @@ let subjects: Map<string, string>
 let period: { processState: string; convocationState: string | null } | null
 let purge: Record<string, string[]> | null
 let log: string[]
+let transactionOpen: boolean
+let activeChecks: string[]
 
 const periodDb = (): Db => ({ $queryRaw: async () => (period === null ? [] : [period]) }) as unknown as Db
 const BLOCKED_PERIOD = { processState: "cerrado", convocationState: "cerrado" }
@@ -56,6 +58,10 @@ function deps(): SubjectProfileBulkDeps {
       log.push(`lock:${id.slice(-2)}`)
       const careerId = subjects.get(id)
       return careerId === undefined ? null : { careerId }
+    },
+    careerActive: async (careerId) => {
+      activeChecks.push(careerId)
+      return true
     },
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
     deleteValue: async (subjectId, field) => {
@@ -76,16 +82,22 @@ function deps(): SubjectProfileBulkDeps {
     bridge: fakeDeps(world),
     store: fakeTemplateStore(templates),
     subjectCareer: async (id) => subjects.get(id) ?? null,
-    careerActive: async () => true,
+    careerActive: async () => {
+      if (transactionOpen) throw new Error("careerActive asked the global pool for a second connection while the transaction holds one")
+      return true
+    },
     careerBlock: (careerId) => careerProfileBlock(periodDb(), careerId),
     careerSubjects: async (careerId) => [...subjects].filter(([, career]) => career === careerId).map(([id]) => id),
     async transaction(work) {
       const values = templates.values
+      transactionOpen = true
       try {
         return await work(tx)
       } catch (error) {
         templates.values = values
         throw error
+      } finally {
+        transactionOpen = false
       }
     },
   }
@@ -125,6 +137,8 @@ beforeEach(() => {
   period = { processState: "abierto", convocationState: "preparacion" }
   purge = null
   log = []
+  transactionOpen = false
+  activeChecks = []
   put(WRITTEN, doc(paragraph(words("Texto que ya escribió Coordinación"))))
   put(NO_OPTIONS_YET, doc(paragraph(question("varias"))))
 })
@@ -218,6 +232,11 @@ describe("POST ficha-bulk", () => {
     expect(log).toEqual(["lock:a1", "lock:a3", `keep:false:${CAREER}:a1,a3`, "save:a1", "save:a3"])
     expect((await apply(fill(teacherWrites(), { subjects: [WRITTEN], confirm_purge: true }))).status).toBe(200)
     expect((await apply(fill(teacherWrites(), { subjects: [WRITTEN] }))).json).toEqual({ message: "Campo llenado.", applied: 1 })
+  })
+
+  it("checks the coordinator's career on the transaction's connection for every chosen subject, so many saves at once cannot use up the connection pool", async () => {
+    expect(await apply(fill(teacherWrites(), { subjects: [EMPTY, NO_OPTIONS_YET] }))).toEqual({ status: 200, json: { message: "Campo llenado.", applied: 2 } })
+    expect(activeChecks).toEqual([CAREER, CAREER])
   })
 
   it("leaves the subjects that were not chosen as they were", async () => {

@@ -35,6 +35,7 @@ function deps(): SubjectProfileWriteDeps {
   const tx: SubjectProfileTx = {
     store: fakeTemplateStore(templates),
     lockSubject: async () => ({ careerId: CAREER }),
+    careerActive: async () => true,
     careerBlock: (careerId) => careerProfileBlock(periodDb, careerId),
     deleteValue: async (subjectId, field) => {
       templates.values = templates.values.filter((value) => !(value.subjectId === subjectId && value.fieldId === field))
