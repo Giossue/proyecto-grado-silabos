@@ -85,6 +85,12 @@ export function openShape(template: unknown): unknown {
   return space !== null && !space.value ? { type: "doc", content: [paragraph("")] } : template
 }
 
+export function openSpaceHelp(template: unknown): string | null {
+  if (openShape(template) === template) return null
+  const help = (loneSpace(template) as PhpRecord).help
+  return typeof help === "string" && help.trim() !== "" ? help : null
+}
+
 function spaceAsText(value: unknown): unknown {
   const space = loneSpace(value)
   return space === null ? value : { type: "doc", content: String(space.value ?? "").split("\n").map(paragraph) }

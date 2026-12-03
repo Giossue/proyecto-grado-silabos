@@ -71,7 +71,7 @@ async function shownValues(): Promise<Record<string, PhpRecord | null>> {
 const stored = (field: string): PhpRecord | undefined => templates.values.find((value) => value.subjectId === FIRST && value.fieldId === field)?.value as PhpRecord | undefined
 const keep = (field: string, value: PhpRecord) => templates.values.push({ fieldId: field, subjectId: FIRST, value })
 const context = () => ({ template: templates.template!, definition: templates.template!.definition, store: fakeTemplateStore(templates) })
-const teacherTemplates = () => profileTemplates(context(), FIRST)
+const teacherTemplates = () => profileTemplates(context())
 const fieldOf = (id: string) => templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((item) => item.id === id)!
 
 async function teacherSees(id: string, held: unknown = null): Promise<PhpRecord> {

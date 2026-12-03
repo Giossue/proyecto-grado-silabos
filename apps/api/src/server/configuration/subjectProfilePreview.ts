@@ -134,7 +134,7 @@ export async function previewSubjectProfile(request: Request, subjectId: string,
   const { template, definition } = context
   try {
     const identification = buildIdentification(academic, [], [], [])
-    const templates = await profileTemplates(context, subjectId)
+    const templates = await profileTemplates(context)
     const stored = (field: TemplateField) => templates[field.id] ?? field.content
     return apiJson(
       phpShape({

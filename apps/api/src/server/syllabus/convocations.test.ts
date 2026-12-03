@@ -25,7 +25,6 @@ let listCalls: { filters: ConvocationListFilters; page: number }[]
 let rows: ProcessListRow[]
 let record: ConvocationRecord | null
 let syllabi: ConvocationSyllabus[]
-let log: string[]
 
 const repository = (): ConvocationRepository => ({
   async page(filters, page) {
@@ -74,7 +73,6 @@ beforeEach(() => {
   ]
   record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "abierto", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
   syllabi = []
-  log = []
 })
 
 describe("GET /api/v1/coordination/convocations", () => {

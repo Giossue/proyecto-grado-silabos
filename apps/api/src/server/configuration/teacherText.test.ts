@@ -4,7 +4,7 @@ import type { PhpRecord } from "./phpValues"
 import { profileTemplateOf, teacherTemplateOf } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type TemplateField } from "./templatePresentation"
 import { fieldResponseNormalize } from "./templateRehearsal"
-import { careerResponse, fieldCarried, fieldFits, followTemplate, normalizeFieldDocument, responseIsEmpty, type TemplateDefinition } from "./templateRuntime"
+import { careerResponse, fieldCarried, fieldFits, followTemplate, responseIsEmpty, type TemplateDefinition } from "./templateRuntime"
 import { hasOwnText, teacherEdits } from "./teacherText"
 
 const definition = { document: {}, variables: {}, blocks: {}, response_policy: "protected" } as unknown as TemplateDefinition

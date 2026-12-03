@@ -58,14 +58,14 @@ describe("«El docente llena esta tabla»", () => {
   })
 
   it("sin la marca, la tabla vacía también la llena el docente", async () => {
-    expect(teacherEditable(field, await profileTemplates(contextFor(null), "m"))).toBe(true)
+    expect(teacherEditable(field, await profileTemplates(contextFor(null)))).toBe(true)
     const saved = save(list, grid(row("", ""), row("", "")))
-    expect(teacherEditable(field, await profileTemplates(contextFor(saved), "m"))).toBe(true)
+    expect(teacherEditable(field, await profileTemplates(contextFor(saved)))).toBe(true)
     expect(rowsOf(saved)).toHaveLength(2)
   })
 
   it("el docente recibe la tabla como hoy y agrega o quita filas", async () => {
-    const templates = await profileTemplates(contextFor(save(list, filling(grid(row("", ""), row("", ""))))), "m")
+    const templates = await profileTemplates(contextFor(save(list, filling(grid(row("", ""), row("", ""))))))
     const template = templates.f ?? list
     expect(teacherEditable(field, templates)).toBe(true)
     expect(teacherFills(templates.f)).toBe(false)
@@ -89,7 +89,7 @@ describe("«El docente llena esta tabla»", () => {
 
   it("al reconstruir sílabos conserva lo que el docente ya escribió", async () => {
     const own = clean(grid(row("Lectura", "2"), row("Foro", "1")))
-    const templates = await profileTemplates(contextFor(save(list, filling(list))), "m")
+    const templates = await profileTemplates(contextFor(save(list, filling(list))))
     const template = templates.f ?? list
     expect(rowsOf(fieldCarried(template, own, definition, list))).toHaveLength(3)
     expect(rowsOf(fieldCarried(template, own, definition, list))[2]).toEqual(["Foro", "1"])
@@ -108,7 +108,7 @@ describe("filas de una tabla que admite filas", () => {
   it("Coordinación agrega filas y el docente las puede seguir cambiando", async () => {
     const saved = save(list, grid(row("Lectura", "2"), row("Foro", "1")))
     expect(rowsOf(saved)).toHaveLength(3)
-    const templates = await profileTemplates(contextFor(saved), "m")
+    const templates = await profileTemplates(contextFor(saved))
     expect(teacherEditable(field, templates)).toBe(true)
     expect(rowsOf(fieldResponseNormalize(templates.f, grid(row("Lectura", "2"), row("Foro", "1"), row("Otro", "")), definition, "value", list))).toHaveLength(4)
   })

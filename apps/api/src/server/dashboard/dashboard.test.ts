@@ -43,7 +43,7 @@ type SetupWorld = {
 }
 
 const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002"]
-const TEMPLATE_HINT = "Secciones y campos con un responsable: Docente, Coordinación o Institucional. El mismo editor permite texto, listas y tablas."
+const TEMPLATE_HINT = "Secciones y campos; en cada campo, «¿Quién lo llena?»: Docente o Nadie (texto fijo). El mismo editor permite texto, listas y tablas."
 
 function officialTemplate(): SyllabusTemplate {
   const golden = goldenTemplate()

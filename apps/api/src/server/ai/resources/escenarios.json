@@ -1709,7 +1709,7 @@
             ]
           ],
           "errores": [
-            "Un campo «Nadie (texto fijo)» (institucional) no lleva respuestas"
+            "Un campo «Nadie (texto fijo)» no lleva respuestas. Cámbielo a «Docente»"
           ]
         }
       }

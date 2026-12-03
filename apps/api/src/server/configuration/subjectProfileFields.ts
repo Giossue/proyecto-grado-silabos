@@ -71,7 +71,7 @@ export function teacherTemplateOf(content: unknown, stored: unknown, definition:
   return responseWithin(document) ? document : markTeacherChoice(document, teacherOptions(stored))
 }
 
-export async function profileTemplates(context: ProfileContext, _subjectId: string): Promise<Record<string, PhpRecord>> {
+export async function profileTemplates(context: ProfileContext): Promise<Record<string, PhpRecord>> {
   const templates: Record<string, PhpRecord> = {}
   for (const field of templateFields(context.template)) {
     if (!teacherOnly(field, context.definition)) continue

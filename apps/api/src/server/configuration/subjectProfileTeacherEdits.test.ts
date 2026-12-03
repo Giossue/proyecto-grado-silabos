@@ -2,12 +2,12 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { GenerationRejected, purgeRequired } from "../syllabus/inProgressWorkHelpers"
+import { GenerationRejected } from "../syllabus/inProgressWorkHelpers"
 import type { Db } from "../../prisma/db"
 import type { PhpRecord } from "./phpValues"
 import { careerProfileBlock, showSubjectProfile } from "./subjectProfile"
-import { profileProgress, profileTemplates } from "./subjectProfileFields"
-import { normalizeFieldDocument, plainText, responseTemplate } from "./templateRuntime"
+import { profileProgress } from "./subjectProfileFields"
+import { normalizeFieldDocument, responseTemplate } from "./templateRuntime"
 import { updateSubjectProfile, type SubjectProfileTx, type SubjectProfileWriteDeps } from "./subjectProfileWrites"
 import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"
 
@@ -21,8 +21,6 @@ const FOREIGN = "01a1c5bc-7a00-7000-8000-0000000000cc"
 
 const index = (key: string) => goldenFields.findIndex((field) => field.key === key)
 const SOLO_TEXTO = fieldId(index("sin_espacios"))
-
-const text = (value: string): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
 
 let world: FakeWorld
 let templates: FakeTemplateWorld

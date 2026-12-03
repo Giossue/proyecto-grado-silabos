@@ -162,7 +162,7 @@ function previousOf(field: TeacherField, previous: PreviousValue[], source: Prev
 
 async function inheritPreviousPeriod(tx: DraftStartTx, template: SyllabusTemplate, syllabusId: string, subjectId: string, source: PreviousSource): Promise<void> {
   const definition = template.definition
-  const setups = await profileTemplates({ template, definition, store: tx.templateStore }, subjectId)
+  const setups = await profileTemplates({ template, definition, store: tx.templateStore })
   const fields = (await tx.teacherFields(template.id)).filter((field) => teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, setups))
   const previous = await tx.previousValues(source.id)
   const inherited: { field: TeacherField; document: PhpRecord }[] = []
@@ -242,7 +242,7 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
         const template = await tx.templateStore.template()
         if (template === null) throw new Missing(MODELS.template)
         const definition = template.definition
-        const setups = await profileTemplates({ template, definition, store: tx.templateStore }, locked.subjectId)
+        const setups = await profileTemplates({ template, definition, store: tx.templateStore })
         const fields = (await tx.teacherFields(template.id)).filter(
           (field) => field.responsible !== INSTITUTIONAL && teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, setups),
         )

@@ -70,7 +70,7 @@ export function defaultReviewDetailDeps(prisma: PrismaService): ReviewDetailDeps
     store: createReviewDetailStore(prisma),
     libraryReviews: createLibraryReviewRepository(prisma),
     logos: createLogoStore(prisma),
-    editableFields: (syllabus) => teacherEditableKeys(prisma, syllabus.subjectId),
+    editableFields: () => teacherEditableKeys(prisma),
   }
 }
 

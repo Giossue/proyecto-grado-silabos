@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { attributeName, checkItems, is, itemsAt, nullableField, requiredField, sometimesField, type Check } from "./fields"
+import { checkItems, is, itemsAt, nullableField, requiredField, sometimesField, type Check } from "./fields"
 
 export const STUDY_MODALITY_LABELS: Record<string, string> = {
   presencial: "Presencial",

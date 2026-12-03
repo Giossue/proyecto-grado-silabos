@@ -176,7 +176,6 @@ describe("DELETE /api/v1/admin/processes/{process}", () => {
     const response = await destroy()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso de sílabos eliminado." }))
     expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "lock:convocations", "lock:syllabi", "purge:2", `delete:${PROCESS}:${CONVOCATION}`, "commit"])
-    const message = "Administración eliminó el proceso de sílabos 2026-2 y todos sus sílabos."
     expect(notices.notifications).toEqual([])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
@@ -215,7 +214,6 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
     expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:abierto`, `generate-missing:${PROCESS}`, "commit"])
-    const at = "20270115080000007"
     expect(notices.notifications).toEqual([])
   })
 

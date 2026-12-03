@@ -137,7 +137,7 @@ async function save(input: PhpArray, auth: DraftFieldBound, deps: DraftFieldDeps
   const definition = template.definition
   const { field } = auth
   if (field.templateId !== template.id || (!field.live && !(await tx.valueExists(locked.id, field.id)))) reject("field", "El campo no pertenece a la plantilla vigente.")
-  const templates = await profileTemplates({ template, definition, store: tx.templateStore }, locked.subjectId)
+  const templates = await profileTemplates({ template, definition, store: tx.templateStore })
   const asTemplateField = { id: field.id, responsible: field.responsible } as TemplateField
   if (!teacherEditable(asTemplateField, templates)) reject("field", NOT_TEACHER_FIELD)
   const profileTemplate = templates[field.id]

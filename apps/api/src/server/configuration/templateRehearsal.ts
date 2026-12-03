@@ -237,7 +237,7 @@ function keyedValues(rows: { fieldId: string; value: unknown }[]): Map<string, u
 }
 
 async function writtenText(syllabus: RehearsedSyllabus, context: ProfileContext, reads: RehearsalReads): Promise<Map<string, unknown>> {
-  const templates = await profileTemplates(context, syllabus.subjectId)
+  const templates = await profileTemplates(context)
   const values = keyedValues(await reads.syllabusValues(syllabus.id))
   const written = new Map<string, unknown>()
   for (const field of templateFields(context.template)) {
@@ -256,7 +256,7 @@ async function adaptToTemplate(syllabus: RehearsedSyllabus, context: ProfileCont
     const key = keys.get(value.fieldId) ?? ""
     if (key !== "") previous.set(key, value.value)
   }
-  const templates = await profileTemplates(context, syllabus.subjectId)
+  const templates = await profileTemplates(context)
   const state = SENT_STATES.includes(syllabus.state) ? "borrador" : syllabus.state
   const values = new Map<string, unknown>()
   for (const field of templateFields(context.template)) {
@@ -270,7 +270,7 @@ async function adaptToTemplate(syllabus: RehearsedSyllabus, context: ProfileCont
 
 async function losesText(syllabus: RehearsedSyllabus, values: Map<string, unknown>, written: Map<string, unknown>, context: ProfileContext): Promise<boolean> {
   if (written.size === 0) return false
-  const templates = await profileTemplates(context, syllabus.subjectId)
+  const templates = await profileTemplates(context)
   const fields = new Map(templateFields(context.template).map((field) => [field.key, field]))
   for (const [key, before] of written) {
     const field = fields.get(key)

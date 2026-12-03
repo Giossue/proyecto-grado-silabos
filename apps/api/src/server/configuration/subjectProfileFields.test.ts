@@ -30,7 +30,7 @@ describe("avance del proyecto de carrera de una materia", () => {
     expect((await profileComplete(context({}), [SUBJECT])).get(SUBJECT)).toBe(true)
     const values = await profileValues(context({}), SUBJECT)
     expect(values.get(id("vacio"))).toBeUndefined()
-    const templates = await profileTemplates(context({}), SUBJECT)
+    const templates = await profileTemplates(context({}))
     expect(templates[id("vacio")]).toMatchObject({ type: "doc", attrs: { teacherEdits: true } })
     expect(JSON.stringify(templates[id("vacio")])).not.toContain("response")
   })
@@ -62,12 +62,12 @@ describe("avance del proyecto de carrera de una materia", () => {
     let reads = 0
     const counted = { ...context(stored), store: { ...store, subjectValues: async (subjectId: string) => (reads++, store.subjectValues(subjectId)) } }
 
-    expect(await profileTemplates(counted, SUBJECT)).toEqual(await profileTemplates(context({}), SUBJECT))
+    expect(await profileTemplates(counted)).toEqual(await profileTemplates(context({})))
     expect(reads).toBe(0)
   })
 
   it("una respuesta que puso Administración en la plantilla la sigue contestando el docente", async () => {
-    const templates = await profileTemplates(context({}), SUBJECT)
+    const templates = await profileTemplates(context({}))
     expect(JSON.stringify(templates[id("puesta")])).toContain("response")
     expect((templates[id("puesta")] as { attrs?: unknown }).attrs).toBeUndefined()
   })

@@ -103,7 +103,7 @@ export function teacherWrites(world: TeacherWorld, key: string, value: unknown):
 
 export function templatesOf(world: TeacherWorld): Promise<Record<string, PhpRecord>> {
   const store = fakeTemplateStore({ template: world.template, values: world.subjectValues })
-  return profileTemplates({ template: world.template, definition: world.template.definition, store }, SUBJECT_ID)
+  return profileTemplates({ template: world.template, definition: world.template.definition, store })
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
