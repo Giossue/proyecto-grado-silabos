@@ -3,6 +3,7 @@ import { addUnreadNotices } from "./support/db"
 import { expect, test } from "./support/fixtures"
 import type { Locator, Page } from "@playwright/test"
 import { toast } from "./support/ui"
+import { DARK_MODE_AVAILABLE } from "../../src/lib/darkMode"
 
 async function saveWith(page: Page, button: Locator): Promise<void> {
   const saved = page.waitForResponse((response) => ["PUT", "PATCH", "POST"].includes(response.request().method()) && response.url().includes("/api/v1/"))
@@ -93,24 +94,37 @@ test.describe.serial("account", () => {
   test("accessibility preferences apply and reset", async ({ page, issues }) => {
     await page.goto("/docente/mis-silabos")
     const html = page.locator("html")
-    await page.getByRole("button", { name: "Accesibilidad" }).click()
-    const dialog = page.getByRole("dialog", { name: "Accesibilidad" })
-    await dialog.getByRole("radio", { name: "Grande", exact: true }).click()
-    await expect(html).not.toHaveAttribute("data-text-size", "100")
-    await dialog.getByRole("switch", { name: "Alto contraste" }).click()
-    await expect(html).toHaveAttribute("data-contrast", /high|alto|more/)
-    await dialog.getByRole("button", { name: "Restablecer" }).click()
-    await expect(html).toHaveAttribute("data-text-size", "100")
-    await expect(html).toHaveAttribute("data-contrast", "normal")
-    await dialog.getByRole("button", { name: "Cerrar" }).last().click()
-    await expect(dialog).toBeHidden()
+    const fontScale = () => html.evaluate((element) => element.style.getPropertyValue("--font-scale"))
+    await page.getByRole("button", { name: "Abrir preferencias de accesibilidad" }).click()
+    const menu = page.getByRole("menu", { name: "Preferencias de accesibilidad" })
+    await expect(menu).toContainText("115%")
+    await expect.poll(fontScale).toBe("1.15")
+    await menu.getByRole("menuitem", { name: "Aumentar texto" }).click()
+    await expect(menu).toContainText("120%")
+    await expect.poll(fontScale).toBe("1.2")
+    await menu.getByRole("menuitemcheckbox", { name: "Alto contraste" }).click()
+    await expect(html).toHaveAttribute("data-a11y-theme", "high-contrast")
+    await menu.getByRole("menuitem", { name: "Restablecer" }).click()
+    await expect(menu).toBeHidden()
+    await expect.poll(fontScale).toBe("1.15")
+    await expect(html).not.toHaveAttribute("data-a11y-theme")
+    await page.getByRole("button", { name: "Abrir preferencias de accesibilidad" }).click()
+    await expect(menu).toContainText("115%")
+    await page.keyboard.press("Escape")
+    await expect(menu).toBeHidden()
     issues.expectClean()
   })
 
-  test("theme toggle switches to dark and back", async ({ page, issues }) => {
+  test("theme toggle switches to dark and back while dark mode is available", async ({ page, issues }) => {
     await page.goto("/docente/mis-silabos")
     const html = page.locator("html")
     await page.locator("header [data-user-menu]").click()
+    if (!DARK_MODE_AVAILABLE) {
+      await expect(page.getByRole("menuitem", { name: /^Tema (oscuro|claro)$/ })).toHaveCount(0)
+      await expect(html).not.toHaveClass(/dark/)
+      issues.expectClean()
+      return
+    }
     await page.getByRole("menuitem", { name: "Tema oscuro" }).click()
     await expect(html).toHaveClass(/dark/)
     await page.reload()

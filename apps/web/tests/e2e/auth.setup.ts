@@ -11,6 +11,9 @@ for (const key of keys) {
     const file = storageStateOf(key)
     fs.mkdirSync(path.dirname(file), { recursive: true })
     await loginAs(page, accounts[key])
+    // The pending-steps checklist opens once per person and role and remembers it in localStorage.
+    // Saving before it loads would make it pop up again in every test, over dialogs and floating buttons.
+    await page.waitForLoadState("networkidle")
     await page.context().storageState({ path: file })
   })
 }

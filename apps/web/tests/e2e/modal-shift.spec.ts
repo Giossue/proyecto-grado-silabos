@@ -33,14 +33,11 @@ async function anchorX(page: Page): Promise<number[]> {
 
 const cases: ModalCase[] = [
   {
-    name: "accessibility dialog",
+    name: "accessibility menu",
     path: "/admin/usuarios",
     open: async (page) => {
-      if (isNarrow(page)) {
-        await page.locator("[data-user-menu]").click()
-        await page.getByRole("menuitem", { name: "Accesibilidad" }).click()
-      } else await page.getByRole("button", { name: "Accesibilidad" }).click()
-      return page.getByRole("dialog", { name: "Accesibilidad" })
+      await page.getByRole("button", { name: "Abrir preferencias de accesibilidad" }).click()
+      return page.getByRole("menu", { name: "Preferencias de accesibilidad" })
     },
     close: escape,
   },
@@ -57,10 +54,13 @@ const cases: ModalCase[] = [
     close: escape,
   },
   {
-    name: "multi-step form dialog",
+    name: "nested form dialog",
     path: "/admin/estructura-academica",
     open: async (page) => {
-      await page.getByRole("button", { name: "Crear carrera" }).click()
+      if (isNarrow(page)) {
+        await page.getByRole("button", { name: /^Ver \d+ acciones de la pantalla$/ }).click()
+        await page.getByRole("menuitem", { name: "Crear carrera" }).or(page.getByRole("button", { name: "Crear carrera" })).first().click()
+      } else await page.getByRole("button", { name: "Crear carrera" }).click()
       await page.locator("#catalog-faculty").click()
       await page.getByRole("option", { name: "Registrar nueva facultad" }).click()
       return page.getByRole("dialog", { name: "Nueva facultad" })

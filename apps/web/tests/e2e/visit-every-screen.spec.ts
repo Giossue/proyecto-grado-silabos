@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { routeTable } from "../../src/lib/routeTable"
 import { accounts, storageStateOf, type AccountKey } from "./support/accounts"
-import { approvedCareerRevisionOf, latestCareerRevisionOf, latestLibraryRevision, latestSyllabusOf, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
+import { approvedCareerRevisionOf, careerSubjectCodes, latestCareerRevisionOf, latestLibraryRevision, latestSyllabusOf, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
 import { expect, test, watchPage } from "./support/fixtures"
 import { submitSampleSyllabus } from "./support/syllabus"
 
@@ -73,7 +73,7 @@ for (const [area, { key, visits }] of Object.entries(roleScreens)) {
   })
 }
 
-const SAMPLE_SUBJECT = "Cálculo III"
+const SAMPLE_SUBJECT = "Cálculo I"
 const NO_SUBMISSION = "no convocation is open for the teacher, so no syllabus can be submitted to review"
 
 test.describe("screens reached from data", () => {
@@ -100,7 +100,7 @@ test.describe("screens reached from data", () => {
       const issues = watchPage(page)
       await page.goto("/docente/mis-silabos")
       const listed = page.getByRole("list", { name: "Mis sílabos" }).getByRole("heading").first()
-      const noConvocation = page.getByText("Todavía no hay un periodo académico abierto")
+      const noConvocation = page.getByText("Todavía no hay un proceso de sílabos abierto")
       await expect(listed.or(noConvocation)).toBeVisible()
       if (await listed.isVisible()) await listed.click()
       else await page.goto(`/docente/mis-silabos/${await latestSyllabusOf(accounts.teacher.email)}`)
@@ -121,14 +121,18 @@ test.describe("screens reached from data", () => {
     test("subject career project, review, review history and documents load", async ({ page }) => {
       const issues = watchPage(page)
       await page.goto("/coordinacion/proyecto-carrera")
-      await page.getByRole("list", { name: "Materias del ciclo 1" }).getByRole("heading").first().click()
-      await expect(page).toHaveURL(/\/coordinacion\/proyecto-carrera\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+$/)
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("Proyecto de carrera de")
+      await expect(page.getByRole("tab", { name: "Banco de opciones" })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("tab", { name: "Documentos de apoyo" })).toBeVisible()
+      // The career project no longer links each subject; its old page still answers by address.
+      const codes = await careerSubjectCodes(accounts.coordinator.email, SAMPLE_SUBJECT)
+      expect(codes).not.toBeNull()
+      await page.goto(`/coordinacion/proyecto-carrera/${codes!.malla.toLowerCase()}/${codes!.subject.toLowerCase()}`)
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Proyecto de carrera de ${SAMPLE_SUBJECT}`)
 
       await page.goto("/coordinacion/revisiones?tab=seguimiento")
-      await expect(page.getByRole("table", { name: "Seguimiento del periodo académico" })).toBeVisible()
+      await expect(page.getByRole("table", { name: "Seguimiento del proceso de sílabos" })).toBeVisible()
       await page.waitForLoadState("networkidle")
-      const reviewed = page.getByRole("table", { name: "Seguimiento del periodo académico" }).getByRole("row").getByRole("link")
+      const reviewed = page.getByRole("table", { name: "Seguimiento del proceso de sílabos" }).getByRole("row").getByRole("link")
       if ((await reviewed.count()) > 0) {
         await reviewed.first().click()
       } else {
@@ -167,7 +171,8 @@ test.describe("screens reached from data", () => {
         await page.goto(`/biblioteca/revisiones/${revision}`)
       }
       await expect(page).toHaveURL(/\/biblioteca\/revisiones\/[0-9a-f-]{36}$/)
-      await expect(page.getByRole("article", { name: "Bibliografía" })).toBeVisible()
+      // A pending review shows the bibliography to check; an approved one shows the whole approved syllabus.
+      await expect(page.getByRole("article", { name: "Bibliografía" }).or(page.getByRole("region", { name: "Vista previa del sílabo" }))).toBeVisible()
       issues.expectClean()
     })
   })

@@ -18,16 +18,10 @@ export const accounts: Record<AccountKey, Account> = {
     email: "coordinador@email.com",
     home: "/coordinacion/revisiones",
     p12: "coordinador.p12",
-    scope: { career: "Software · SW-8", role: "Coordinación" },
+    scope: { career: "Software", role: "Coordinación" },
   },
   teacher: { key: "teacher", email: "docente1@email.com", home: "/docente/mis-silabos", p12: "docente1.p12" },
-  teacher2: {
-    key: "teacher2",
-    email: "docente2@email.com",
-    home: "/docente/mis-silabos",
-    p12: "docente2.p12",
-    scope: { career: "Software · SW-8", role: "Docencia" },
-  },
+  teacher2: { key: "teacher2", email: "docente2@email.com", home: "/docente/mis-silabos", p12: "docente2.p12" },
   teacher3: { key: "teacher3", email: "docente3@email.com", home: "/docente/mis-silabos", p12: "docente3.p12" },
   librarian: { key: "librarian", email: "bibliotecario@email.com", home: "/biblioteca/revisiones", p12: "bibliotecario.p12" },
 }

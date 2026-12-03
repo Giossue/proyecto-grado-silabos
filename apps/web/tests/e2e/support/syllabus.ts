@@ -54,8 +54,10 @@ export async function openTeacherSyllabus(page: Page, subject: string, parallel 
 
 export async function restartFromReview(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Más" }).click()
-  const reset = page.waitForResponse((response) => /\/reset$/.test(response.url()) && response.request().method() === "POST")
   await page.getByRole("menuitem", { name: "Reiniciar sílabo" }).click()
+  const confirm = page.getByRole("dialog", { name: "¿Reiniciar sílabo?" })
+  const reset = page.waitForResponse((response) => /\/reset$/.test(response.url()) && response.request().method() === "POST")
+  await confirm.getByRole("button", { name: "Reiniciar sílabo" }).click()
   expect((await reset).status()).toBe(200)
 }
 
@@ -67,7 +69,7 @@ export async function openCoordinationReview(page: Page, subject: string): Promi
 
 export async function openTrackedReview(page: Page, subject: string, parallel = "A"): Promise<void> {
   await page.goto("/coordinacion/revisiones?tab=seguimiento")
-  await rowNamed(page.getByRole("table", { name: "Seguimiento del periodo académico" }), subject)
+  await rowNamed(page.getByRole("table", { name: "Seguimiento del proceso de sílabos" }), subject)
     .filter({ has: page.getByText(`Paralelo ${parallel}`, { exact: true }) })
     .getByRole("link", { name: subject, exact: true })
     .click()
@@ -85,10 +87,53 @@ export async function approvedRevisionOf(page: Page): Promise<string> {
 
 export const stampCount = (text: string): number => (text.match(/Firmado electrónicamente por/gi) ?? []).length
 
+const sectionTabs = (page: Page): Locator => page.getByRole("tablist", { name: "Secciones del sílabo" })
+const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
+
+/** Presses «Siguiente». When the wizard holds the section, fills what it marks as missing and presses again. */
+async function nextSection(page: Page): Promise<void> {
+  const tabs = sectionTabs(page).getByRole("tab")
+  const selectedIndex = (): Promise<number> => tabs.evaluateAll((items) => items.findIndex((item) => item.getAttribute("aria-selected") === "true"))
+  const from = await selectedIndex()
+  const next = page.getByRole("navigation", { name: "Secciones anterior y siguiente" }).getByRole("button", { name: "Siguiente" })
+  const held = page.getByText(HOLD_MESSAGE).first()
+  await next.click()
+  await expect.poll(async () => (await selectedIndex()) > from || (await held.isVisible())).toBe(true)
+  if ((await selectedIndex()) > from) return
+  const missing = page.getByText(HOLD_MESSAGE)
+  for (let filled = 0; filled < 20 && (await missing.count()) > 0; filled += 1) {
+    const box = missing.first().locator("xpath=..").locator('[data-invalid="true"]').getByRole("textbox").first()
+    const text = `Completado por la prueba ${filled + 1}`
+    if (await box.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) await box.fill(text)
+    else {
+      await box.click()
+      await page.keyboard.type(text, { delay: 10 })
+    }
+  }
+  await settleAutosave(page)
+  await next.click()
+  await expect.poll(selectedIndex).toBeGreaterThan(from)
+}
+
+/** The teacher wizard opens one section at a time: a locked tab is reached by completing the sections before it. */
 export async function openSection(page: Page, name: string | RegExp): Promise<void> {
-  const tab = page.getByRole("tablist", { name: "Secciones del sílabo" }).getByRole("tab", { name })
+  const tab = sectionTabs(page).getByRole("tab", { name })
+  for (let step = 0; step < 20 && (await tab.isDisabled()); step += 1) await nextSection(page)
   await tab.click()
   await expect(tab).toHaveAttribute("aria-selected", "true")
+}
+
+export async function openLastSection(page: Page): Promise<void> {
+  const tab = sectionTabs(page).getByRole("tab").last()
+  for (let step = 0; step < 20 && (await tab.isDisabled()); step += 1) await nextSection(page)
+  await tab.click()
+  await expect(tab).toHaveAttribute("aria-selected", "true")
+}
+
+export async function pickToday(page: Page, trigger: Locator): Promise<void> {
+  await trigger.click()
+  await page.getByRole("grid").last().getByRole("button", { name: /^Hoy, / }).click()
+  await expect(page.getByRole("grid")).toHaveCount(0)
 }
 
 async function fillAll(scope: Locator, valueFor: (name: string, index: number) => string): Promise<void> {
@@ -108,8 +153,10 @@ const hoursOf = (name: string): string | undefined => weeklyHours[name.split(","
 export async function fillIdentification(page: Page, description: string): Promise<void> {
   await openSection(page, "1. Identificación institucional")
   await page.getByRole("radiogroup", { name: "Estudiantes con discapacidad" }).getByRole("radio", { name: "Sí" }).check()
-  await page.getByRole("textbox", { name: "Capacidades esp (obligatorio)" }).fill("Baja visión")
+  await page.getByRole("textbox", { name: "Tipo de discapacidad (obligatorio)" }).fill("Baja visión")
   await page.getByRole("textbox", { name: "Breve descripción (obligatorio)" }).fill(description)
+  const campus = page.getByRole("combobox", { name: "Elegir en Campus universitario" })
+  if ((await campus.innerText()).trim() === "Elegir") await chooseOption(page, campus, "Matriz Dr. Gabriel Galarza López")
   const formation = page.getByRole("textbox", { name: /^Formación y experiencia académica-investigativa/ })
   if ((await formation.innerText()).trim() === "") {
     await formation.click()
@@ -163,8 +210,15 @@ export async function fillRichText(page: Page): Promise<void> {
 
 export async function fillOutcomes(page: Page): Promise<void> {
   await openSection(page, /^9\. Relación/)
-  const table = page.getByRole("table", { name: /^9\. Relación/ })
-  await fillAll(table, (name) => (/^(ALTA|MEDIA|BAJA)/.test(name) ? (name.startsWith("ALTA") ? "X" : "") : `Resultado ${name}`))
+  const table = page.getByRole("group", { name: "Resultados de la asignatura frente a los de la carrera" }).getByRole("table")
+  const rows = await table.getByRole("radio", { name: /^ALTA \(A\), resultado \d+$/ }).count()
+  expect(rows).toBeGreaterThan(0)
+  for (let row = 1; row <= rows; row += 1) {
+    const own = table.getByRole("textbox", { name: `Resultados de aprendizaje de la asignatura, resultado ${row}` })
+    if ((await own.isEditable()) && (await own.inputValue()).trim() === "") await own.fill(`Resultado ${row} de la asignatura`)
+    await table.getByRole("radio", { name: `ALTA (A), resultado ${row}` }).check()
+    await table.getByRole("textbox", { name: `Resultados de aprendizaje que aportan al perfil de egreso de la carrera, resultado ${row}` }).fill(`Resultado ${row} del perfil de egreso`)
+  }
   await settleAutosave(page)
 }
 
@@ -185,8 +239,8 @@ export async function fillBook(page: Page, region: Locator, row: number, title: 
 }
 
 export async function addFromCatalog(page: Page, group: Locator): Promise<string | null> {
-  await group.getByRole("button", { name: "Buscar en la biblioteca" }).click()
-  const dialog = page.getByRole("dialog", { name: "Buscar en la biblioteca" })
+  await group.getByRole("button", { name: "Buscar en la biblioteca física" }).click()
+  const dialog = page.getByRole("dialog", { name: "Buscar en la biblioteca física" })
   await dialog.getByRole("textbox", { name: "Texto a buscar" }).fill("programación")
   const response = page.waitForResponse((candidate) => candidate.url().includes("/library-catalog/search"), { timeout: 30_000 }).catch(() => null)
   await dialog.getByRole("button", { name: "Buscar" }).click()
@@ -219,10 +273,10 @@ export async function fillBibliography(page: Page, stamp: string): Promise<{ cat
       await settleAutosave(page)
     }
   } else {
-    await fillBook(page, basic.getByRole("region", { name: "Libro" }), 1, `Cálculo vectorial ${stamp}`)
+    await fillBook(page, basic.getByRole("table", { name: "Libro" }), 1, `Cálculo vectorial ${stamp}`)
   }
   const complementary = page.getByRole("group", { name: "Complementaria", exact: true })
-  await fillBook(page, complementary.getByRole("region", { name: "Libro" }), 1, `Ecuaciones diferenciales ${stamp}`)
+  await fillBook(page, complementary.getByRole("table", { name: "Libro" }), 1, `Ecuaciones diferenciales ${stamp}`)
   return { catalogTitle }
 }
 
@@ -235,7 +289,15 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   await expect(dialog).toBeHidden({ timeout: 60_000 })
 }
 
+/** «Enviar» lives at the end of the last section, next to the delivery date the teacher must choose. */
 export async function submitSyllabus(page: Page): Promise<void> {
+  await openLastSection(page)
+  const delivery = page.getByRole("button", { name: "Fecha de entrega (obligatorio)" })
+  if ((await delivery.count()) > 0 && /Elegir fecha/.test(await delivery.innerText())) {
+    const saved = page.waitForResponse((response) => /\/delivery-date$/.test(response.url()) && response.ok())
+    await pickToday(page, delivery)
+    await saved
+  }
   const send = page.getByRole("button", { name: "Enviar", exact: true })
   await expect(send).toBeEnabled()
   await send.click()
@@ -253,6 +315,14 @@ export async function signFinalSyllabus(page: Page, account: Account): Promise<v
   await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
 }
 
+/** Coordination signs the approval after choosing the review date of point 12. */
+export async function signApproval(page: Page, account: Account): Promise<void> {
+  await page.getByRole("button", { name: "Firmar y aprobar" }).click()
+  const dialog = page.getByRole("dialog", { name: "Firmar y aprobar" })
+  await pickToday(page, dialog.getByRole("button", { name: /^Fecha de revisión/ }))
+  await signWith(page, "Firmar y aprobar", account, "Firmar y aprobar")
+}
+
 export async function addTeacherParallel(page: Page, subject: string, teacherName: string): Promise<string> {
   await page.goto("/coordinacion/materias-asignaciones")
   await page.getByRole("cell", { name: subject, exact: true }).click()
@@ -267,11 +337,21 @@ export async function addTeacherParallel(page: Page, subject: string, teacherNam
   return code
 }
 
+/** Removes a parallel whose syllabus was never started, so each run gives back the letter it took. */
+export async function removeTeacherParallel(page: Page, subject: string, code: string): Promise<void> {
+  await page.goto("/coordinacion/materias-asignaciones")
+  await page.getByRole("cell", { name: subject, exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Paralelos y docentes de la materia" })
+  await dialog.getByRole("button", { name: `Eliminar paralelo ${code}` }).click()
+  await expect(dialog.getByRole("cell", { name: code, exact: true })).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Cerrar" }).last().click()
+}
+
 export async function submitSampleSyllabus(page: Page, subject: string): Promise<boolean> {
   trackAutosave(page)
   await page.goto("/docente/mis-silabos")
   const item = teacherListItem(page, subject)
-  await expect(item.or(page.getByText("Todavía no hay un periodo académico abierto"))).toBeVisible()
+  await expect(item.or(page.getByText("Todavía no hay un proceso de sílabos abierto"))).toBeVisible()
   if (!(await item.isVisible()) || !/Sin iniciar|Borrador/.test(await item.innerText())) return false
   await openTeacherSyllabus(page, subject)
   const stamp = String(Date.now())
