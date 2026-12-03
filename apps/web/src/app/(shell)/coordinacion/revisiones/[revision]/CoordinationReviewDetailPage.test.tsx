@@ -447,6 +447,8 @@ describe("CoordinationReviewDetailPage", () => {
     expect(resetSyllabus).not.toHaveBeenCalled()
     expect(restartDialog()!.textContent).toContain("¿Reiniciar sílabo?")
     expect(restartDialog()!.textContent).toContain("2 revisiones, 3 firmas y el PDF")
+    expect(restartDialog()!.textContent).toContain("se crea un sílabo nuevo")
+    expect(restartDialog()!.textContent).not.toContain("con su contenido")
     expect(document.body.querySelector("#restart-reason")).toBeNull()
     expect(restartDialogButton("Reiniciar sílabo").className).toContain("destructive")
     fireEvent.click(restartDialogButton("Reiniciar sílabo"))
