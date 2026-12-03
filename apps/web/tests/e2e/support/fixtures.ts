@@ -8,12 +8,25 @@ export type PageIssues = {
 }
 
 const ignoredConsole = [/Download the React DevTools/]
+const cspViolation = /^CSP violation:|Refused to .*Content Security Policy|violates the following Content Security Policy directive/
+
+export async function reportCspViolations(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      console.error(`CSP violation: ${event.effectiveDirective} blocked ${event.blockedURI || "inline code"} at ${event.sourceFile}:${event.lineNumber}`)
+    })
+  })
+}
 
 export function watchPage(page: Page): PageIssues {
   const issues: string[] = []
   page.on("console", (message) => {
-    if (message.type() !== "error") return
     const text = message.text()
+    if (cspViolation.test(text)) {
+      issues.push(`csp: ${text.slice(0, 400)} @ ${page.url()}`)
+      return
+    }
+    if (message.type() !== "error") return
     if (ignoredConsole.some((pattern) => pattern.test(text))) return
     issues.push(`console: ${text.slice(0, 400)} @ ${page.url()}`)
   })
@@ -30,7 +43,7 @@ export function watchPage(page: Page): PageIssues {
   return {
     issues,
     expectClean(allow = []) {
-      const unexpected = issues.filter((issue) => !allow.some((pattern) => pattern.test(issue)))
+      const unexpected = issues.filter((issue) => issue.startsWith("csp: ") || !allow.some((pattern) => pattern.test(issue)))
       expect(unexpected, unexpected.join("\n")).toEqual([])
     },
     reset() {
@@ -42,10 +55,15 @@ export function watchPage(page: Page): PageIssues {
 type Actors = (key: AccountKey) => Promise<Page>
 
 export const test = base.extend<{ actor: Actors; issues: PageIssues }>({
+  context: async ({ context }, provide) => {
+    await reportCspViolations(context)
+    await provide(context)
+  },
   actor: async ({ browser }, provide) => {
     const contexts: BrowserContext[] = []
     await provide(async (key) => {
       const context = await browser.newContext({ storageState: storageStateOf(key) })
+      await reportCspViolations(context)
       contexts.push(context)
       return context.newPage()
     })

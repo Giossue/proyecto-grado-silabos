@@ -93,9 +93,13 @@ function htmlError(status: number, headers: Record<string, string> = {}): Respon
   return new Response(body, { status, headers: { ...headers, ...HTML_HEADERS } })
 }
 
+export function unknownJsonRoute(request: Request): Response {
+  return jsonError(404, `The route ${routePath(request)} could not be found.`)
+}
+
 export function unknownRoute(request: Request): Response {
   if (!rendersJson(request)) return htmlError(404)
-  return jsonError(404, `The route ${routePath(request)} could not be found.`)
+  return unknownJsonRoute(request)
 }
 
 function methodNotAllowed(request: Request, methods: string[]): Response {

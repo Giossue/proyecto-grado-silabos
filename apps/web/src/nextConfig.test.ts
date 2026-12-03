@@ -1,15 +1,41 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import nextConfig from "../next.config"
+
+const CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
 ]
+
+type Config = typeof nextConfig
+
+const headersOf = async (config: Config): Promise<Map<string, string>> => {
+  const [rule] = (await config.headers?.()) ?? []
+  return new Map((rule?.headers ?? []).map((header) => [header.key, header.value]))
+}
+
+const directivesOf = (policy: string): Map<string, string[]> =>
+  new Map(
+    policy.split(";").map((directive) => {
+      const [name = "", ...sources] = directive.trim().split(/\s+/)
+      return [name, sources]
+    }),
+  )
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.resetModules()
+})
 
 describe("next.config", () => {
   it("does not announce Next.js in X-Powered-By", () => {
@@ -20,10 +46,34 @@ describe("next.config", () => {
     expect(await nextConfig.headers?.()).toEqual([{ source: "/:path*", headers: SECURITY_HEADERS }])
   })
 
-  it("keeps the content policy from restricting scripts, styles or form posts", async () => {
-    const [rule] = (await nextConfig.headers?.()) ?? []
-    const policy = rule?.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? ""
-    const directives = policy.split(";").map((directive) => directive.trim().split(" ")[0])
-    expect(directives).toEqual(["frame-ancestors", "object-src", "base-uri"])
+  it("keeps the headers it already sent, and the policy still blocks framing by other sites, plugins and a foreign base", async () => {
+    const headers = await headersOf(nextConfig)
+    expect(Object.fromEntries([...headers].filter(([key]) => !key.startsWith("Cross-Origin") && key !== "Content-Security-Policy"))).toEqual({
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Strict-Transport-Security": "max-age=63072000",
+    })
+    const directives = directivesOf(headers.get("Content-Security-Policy") ?? "")
+    expect([directives.get("frame-ancestors"), directives.get("object-src"), directives.get("base-uri")]).toEqual([["'self'"], ["'none'"], ["'self'"]])
+  })
+
+  it("limits every source to the site itself, with no wildcard and no directive left without a fallback", async () => {
+    const directives = directivesOf((await headersOf(nextConfig)).get("Content-Security-Policy") ?? "")
+    expect(directives.get("default-src")).toEqual(["'self'"])
+    expect(directives.get("form-action")).toEqual(["'self'"])
+    expect([...directives.values()].flat().filter((source) => source.includes("*") || /^(https?|wss?):$/.test(source))).toEqual([])
+    expect([...directives].filter(([, sources]) => sources.includes("'unsafe-inline'")).map(([name]) => name)).toEqual(["script-src", "style-src"])
+    expect([...directives.values()].flat()).not.toContain("'unsafe-eval'")
+  })
+
+  it("allows eval only under next dev, where React needs it to rebuild server error stacks", async () => {
+    vi.stubEnv("NODE_ENV", "development")
+    vi.resetModules()
+    const { default: developmentConfig } = await import("../next.config")
+    const directives = directivesOf((await headersOf(developmentConfig)).get("Content-Security-Policy") ?? "")
+    expect(directives.get("script-src")).toEqual(["'self'", "'unsafe-inline'", "'unsafe-eval'"])
+    expect(directives.get("style-src")).toEqual(["'self'", "'unsafe-inline'"])
   })
 })
