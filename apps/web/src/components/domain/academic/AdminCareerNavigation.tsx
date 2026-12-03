@@ -41,7 +41,7 @@ export function AdminCareerTabs({ careerCode, current }: { careerCode: string; c
     <Tabs value={current} onValueChange={go}>
       <TabsList className="justify-start" aria-label="Trabajo de la carrera">
         {screens.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} className="flex-none gap-2 px-3">
+          <TabsTrigger key={value} value={value} aria-controls={undefined} className="flex-none gap-2 px-3">
             <Icon aria-hidden="true" />
             {label}
           </TabsTrigger>

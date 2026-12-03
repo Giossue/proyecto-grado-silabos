@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react"
+import { fireEvent, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { getDashboard } from "@/api/dashboard"
@@ -144,5 +144,15 @@ describe("TeacherSyllabiPage", () => {
     await mountPage()
 
     expect(getTeacherSyllabi).toHaveBeenCalledWith({ q: "algebra", state: "borrador", page: 2 })
+  })
+
+  it("titula cada sílabo con un h2 bajo el h1 de la página, con el mismo estilo de tarjeta", async () => {
+    const { container } = await mountPage()
+
+    const title = within(list(container)).getByRole("heading", { name: "Álgebra Lineal" })
+    expect(title.tagName).toBe("H2")
+    expect(title).toHaveAttribute("data-slot", "card-title")
+    expect(title.className).toBe("font-heading leading-snug font-medium")
+    expect(container.querySelector("h1")).not.toBeNull()
   })
 })

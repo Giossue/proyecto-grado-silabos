@@ -593,6 +593,18 @@ export default function TeacherSyllabusDetailPage() {
     target.querySelector<HTMLElement>("input, textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
 
+  const showSummary = (): void => {
+    const summary = document.querySelector<HTMLElement>("[data-validation-summary]")
+    if (!summary) return
+    summary.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" })
+    summary.querySelector<HTMLElement>("button")?.focus({ preventScroll: true })
+  }
+
+  const goToMissingPart = (fieldId: string | null): void => {
+    if (previewing) flushSync(() => setPreviewing(false))
+    goToPart(fieldId)
+  }
+
   const showValidation = async (): Promise<void> => {
     const current = syllabusRef.current
     if (!current) return
@@ -601,7 +613,8 @@ export default function TeacherSyllabusDetailPage() {
     const blocking = blockingOf(withDeliveryField(validation.results))
     const targets = new Set([...fieldsOf(syllabusRef.current).map((field) => field.id), DELIVERY_FIELD])
     const failing = new Set(blocking.map((result) => result.field_id))
-    goToPart([...targets].find((id) => failing.has(id)) ?? null)
+    if (previewing) showSummary()
+    else goToPart([...targets].find((id) => failing.has(id)) ?? null)
     const orphans = blocking.filter((result) => !result.field_id || !targets.has(result.field_id))
     if (orphans.length) setError(orphans.map((result) => result.message).join(" "))
   }
@@ -761,6 +774,24 @@ export default function TeacherSyllabusDetailPage() {
     </span>
   )
 
+  const missingSummary =
+    missingParts.length > 0 ? (
+      <Alert variant="destructive" data-validation-summary="">
+        <AlertTitle>{missingTitle(missingParts.length)}</AlertTitle>
+        <AlertDescription>
+          <ul className="flex flex-col items-start gap-1">
+            {missingParts.map((result) => (
+              <li key={`${result.field_id}|${result.message}`}>
+                <Button type="button" variant="link" className="h-auto p-0 text-left whitespace-normal text-current" onClick={() => goToMissingPart(result.field_id)}>
+                  {result.message}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </AlertDescription>
+      </Alert>
+    ) : null
+
   return (
     <>
       <PageFrame
@@ -880,22 +911,7 @@ export default function TeacherSyllabusDetailPage() {
                 ) : null}
                 {showEditor && !previewing ? (
                   <PauseBlockZone className="flex min-w-0 flex-col gap-8">
-                    {missingParts.length > 0 ? (
-                      <Alert variant="destructive" data-validation-summary="">
-                        <AlertTitle>{missingTitle(missingParts.length)}</AlertTitle>
-                        <AlertDescription>
-                          <ul className="flex flex-col items-start gap-1">
-                            {missingParts.map((result) => (
-                              <li key={`${result.field_id}|${result.message}`}>
-                                <Button type="button" variant="link" className="h-auto p-0 text-left whitespace-normal text-current" onClick={() => goToPart(result.field_id)}>
-                                  {result.message}
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
+                    {missingSummary}
                     <OptionBankProvider bank={syllabus.option_bank ?? NO_OPTION_BANK}>
                       <SyllabusTeacherForm
                         sections={syllabus.sections}
@@ -923,7 +939,10 @@ export default function TeacherSyllabusDetailPage() {
                     </OptionBankProvider>
                   </PauseBlockZone>
                 ) : (
-                  <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
+                  <>
+                    {previewing ? missingSummary : null}
+                    <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
+                  </>
                 )}
               </div>
             ) : null}

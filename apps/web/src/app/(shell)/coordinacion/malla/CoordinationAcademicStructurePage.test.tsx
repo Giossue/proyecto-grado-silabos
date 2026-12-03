@@ -772,6 +772,15 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     expect(academicCareerScope()).toBeNull()
   })
 
+  it("las pestañas de la carrera llevan a otra pantalla y no apuntan a un panel que no existe", async () => {
+    renderWithProviders(<CoordinationAcademicStructurePage mode="curriculum" adminCareer={{ id: "career-9", code: "RED" }} />)
+    await flush()
+
+    const tabs = [...document.querySelector<HTMLElement>('[aria-label="Trabajo de la carrera"]')!.querySelectorAll('[role="tab"]')]
+    expect(tabs.length).toBeGreaterThan(1)
+    for (const tab of tabs) expect(tab).not.toHaveAttribute("aria-controls")
+  })
+
   it("alinea con la malla la cabecera, los botones y las pestañas", async () => {
     renderWithProviders(<CoordinationAcademicStructurePage mode="curriculum" adminCareer={{ id: "career-9", code: "RED" }} />)
     await flush()

@@ -74,4 +74,28 @@ describe("Formulario del docente", () => {
     expect(getByRole("textbox", { name: "Notas" }).getAttribute("spellcheck")).toBe("true")
     expect(getByRole("textbox", { name: "Notas" }).getAttribute("lang")).toBe("es")
   })
+
+  it("la pestaña de la sección abierta apunta a su panel, que está en la página", async () => {
+    const two: Section[] = [
+      sections("formacion_docente", "Formación")[0]!,
+      { ...sections("correquisitos_asignatura", "Correquisitos")[0]!, id: "s2", key: "requisitos", title: "Requisitos", fields: [{ ...sections("correquisitos_asignatura", "Correquisitos")[0]!.fields[0]!, id: "f2" }] },
+    ]
+    const { container } = render(<SyllabusTeacherForm sections={two} />)
+    await flush()
+    const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')]
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false"])
+    const panel = document.getElementById(tabs[0]!.getAttribute("aria-controls") ?? "")
+    expect(panel).not.toBeNull()
+    expect(panel!.getAttribute("role")).toBe("tabpanel")
+    expect(panel!.getAttribute("aria-labelledby")).toBe(tabs[0]!.id)
+    expect(panel!.querySelector("h2")!.textContent).toBe("Identificación")
+    expect(tabs[1]!.hasAttribute("aria-controls")).toBe(false)
+  })
+
+  it("con una sola sección no hay pestañas ni panel de pestaña", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
+    await flush()
+    expect(container.querySelector('[role="tab"]')).toBeNull()
+    expect(container.querySelector('[role="tabpanel"]')).toBeNull()
+  })
 })
