@@ -63,6 +63,18 @@ const roleScreens: Record<string, { key: AccountKey; visits: () => Visit[] }> = 
   library: { key: "librarian", visits: () => ownRoutes("/biblioteca/").map((path) => ({ path })) },
 }
 
+test.describe("content security policy", () => {
+  test.use({ storageState: storageStateOf("teacher") })
+
+  test("the screens are served under the full policy and cross-origin isolated, so the walks below catch any violation", async ({ page }) => {
+    const response = await page.goto("/docente/mis-silabos")
+    const policy = (response?.headers()["content-security-policy"] ?? "").split("; ")
+    expect(policy).toEqual(expect.arrayContaining(["default-src 'self'", "script-src 'self' 'unsafe-inline'", "form-action 'self'", "frame-ancestors 'self'"]))
+    expect(response?.headers()["cross-origin-opener-policy"]).toBe("same-origin")
+    expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true)
+  })
+})
+
 for (const [area, { key, visits }] of Object.entries(roleScreens)) {
   test.describe(`${area} screens`, () => {
     test.use({ storageState: storageStateOf(key) })

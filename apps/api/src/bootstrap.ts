@@ -12,16 +12,37 @@ import { rawBodyMiddleware } from "./common/middleware/raw-body.middleware"
 import { ZodValidationPipe } from "./common/pipes/zod-validation.pipe"
 import { SESSION_COOKIE } from "./common/decorators/authenticated.decorator"
 import { UNPREFIXED_PATHS } from "./common/http/root-paths"
+import { type ApiRequest, webRequestOf } from "./common/http/web-request"
+import { sendWebResponse } from "./common/http/web-response"
+import { unknownJsonRoute } from "./server/http/router"
 
 export const DOCS_PATH = "api/docs"
+
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-src 'none'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ")
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "SAMEORIGIN",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
   "Strict-Transport-Security": "max-age=63072000",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
 }
 
 export function useSecurityHeaders(app: NestExpressApplication): NestExpressApplication {
@@ -54,4 +75,11 @@ export function setupSwagger(app: INestApplication): void {
     .build()
   const document = cleanupOpenApiDoc(SwaggerModule.createDocument(app, config))
   SwaggerModule.setup(DOCS_PATH, app, document, { jsonDocumentUrl: `${DOCS_PATH}-json` })
+}
+
+export function useJsonNotFound(app: NestExpressApplication): NestExpressApplication {
+  app.use((request: ApiRequest, response: Response) => {
+    void sendWebResponse(response, unknownJsonRoute(webRequestOf(request)))
+  })
+  return app
 }
