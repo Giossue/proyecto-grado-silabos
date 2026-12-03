@@ -6,6 +6,7 @@ export type SupportDocument = {
   size: number;
   view: 'pendiente' | 'lista' | 'sin_vista';
   uploaded_at: string;
+  ai_readable: boolean;
 };
 
 export const getCoordinationSupportDocuments = () =>
@@ -29,6 +30,9 @@ export const updateSupportDocument = (id: string, title: string, file: File | nu
 
   return api<{ message: string }>(`/coordination/support-documents/${id}`, { method: 'POST', body });
 };
+
+export const setSupportDocumentAiReading = (id: string, readable: boolean) =>
+  api<{ message: string }>(`/coordination/support-documents/${id}/ai-reading`, { method: 'PATCH', body: JSON.stringify({ ai_readable: readable }) });
 
 export const deleteSupportDocument = (id: string) =>
   api<{ message: string }>(`/coordination/support-documents/${id}`, { method: 'DELETE' });

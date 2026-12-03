@@ -970,6 +970,18 @@
   },
   {
     "methods": [
+      "PATCH"
+    ],
+    "uri": "api/v1/coordination/support-documents/{document}/ai-reading",
+    "wheres": {
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+    }
+  },
+  {
+    "methods": [
       "DELETE"
     ],
     "uri": "api/v1/coordination/support-documents/{document}",

@@ -163,6 +163,12 @@ describe("authentication on the registered routes", () => {
     expect(await nestShape("GET", path, { accept: "application/json" })).toMatchObject({ status: 401, body: '{"message":"Unauthenticated."}' })
   })
 
+  it("answers PATCH /api/v1/coordination/support-documents/{document}/ai-reading with 401 without a session", async () => {
+    expect(
+      await nestShape("PATCH", `/api/v1/coordination/support-documents/${UUID}/ai-reading`, { accept: "application/json", "content-type": "application/json" }),
+    ).toMatchObject({ status: 401, body: '{"message":"Unauthenticated."}' })
+  })
+
   it("answers POST /api/v1/coordination/academic/parallels with 401 without a session", async () => {
     expect(await nestShape("POST", "/api/v1/coordination/academic/parallels", { accept: "application/json", "content-type": "application/json" })).toMatchObject({
       status: 401,

@@ -40,17 +40,17 @@ beforeEach(() => {
     [
       CAREER,
       [
-        { id: "d-1", title: "Proyecto de carrera", size: 1024, view: "lista", uploadedAt: "2026-11-23T15:04:05+00:00" },
-        { id: "d-2", title: "Malla", size: 20971520, view: "pendiente", uploadedAt: "2026-11-22T00:00:00+00:00" },
+        { id: "d-1", title: "Proyecto de carrera", size: 1024, view: "lista", uploadedAt: "2026-11-23T15:04:05+00:00", aiReadable: true },
+        { id: "d-2", title: "Malla", size: 20971520, view: "pendiente", uploadedAt: "2026-11-22T00:00:00+00:00", aiReadable: false },
       ],
     ],
-    [OTHER, [{ id: "d-9", title: "Ajeno", size: 1, view: "sin_vista", uploadedAt: "2026-11-22T00:00:00+00:00" }]],
+    [OTHER, [{ id: "d-9", title: "Ajeno", size: 1, view: "sin_vista", uploadedAt: "2026-11-22T00:00:00+00:00", aiReadable: true }]],
   ])
 })
 
 const LIST =
-  '{"data":[{"id":"d-1","title":"Proyecto de carrera","size":1024,"view":"lista","uploaded_at":"2026-11-23T15:04:05+00:00"},' +
-  '{"id":"d-2","title":"Malla","size":20971520,"view":"pendiente","uploaded_at":"2026-11-22T00:00:00+00:00"}]}'
+  '{"data":[{"id":"d-1","title":"Proyecto de carrera","size":1024,"view":"lista","uploaded_at":"2026-11-23T15:04:05+00:00","ai_readable":true},' +
+  '{"id":"d-2","title":"Malla","size":20971520,"view":"pendiente","uploaded_at":"2026-11-22T00:00:00+00:00","ai_readable":false}]}'
 
 describe("GET /api/v1/teacher/support-documents", () => {
   const request = () => apiRequest("/api/v1/teacher/support-documents", { cookie })

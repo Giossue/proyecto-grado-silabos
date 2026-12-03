@@ -13,6 +13,7 @@ import { failSupportDocumentView, prepareSupportDocumentView, type SupportDocume
 import {
   destroySupportDocument,
   downloadSupportDocument,
+  setSupportDocumentAiReading,
   storeSupportDocument,
   updateSupportDocument,
   viewSupportDocument,
@@ -33,6 +34,7 @@ let root: string
 let storage: StorageWriter
 let documents: Map<string, SupportDocumentInput>
 let objects: Map<string, StoredObjectInput>
+let readings: Map<string, boolean>
 let dispatched: string[]
 let texted: string[]
 let ids: number
@@ -58,7 +60,7 @@ const store = (): SupportDocumentWriteStore => ({
   },
   async transaction(work) {
     const after: (() => unknown)[] = []
-    const staged = { documents: new Map(documents), objects: new Map(objects) }
+    const staged = { documents: new Map(documents), objects: new Map(objects), readings: new Map(readings) }
     const result = await work(
       {
         insertObject: async (row) => void staged.objects.set(row.id, row),
@@ -72,6 +74,7 @@ const store = (): SupportDocumentWriteStore => ({
           staged.documents.set(id, { ...(staged.documents.get(id) as SupportDocumentInput), ...rest, ...(file ?? {}) })
         },
         objects: async (list) => list.flatMap((id) => (staged.objects.has(id) ? [{ disk: staged.objects.get(id)!.disk, path: staged.objects.get(id)!.path }] : [])),
+        setAiReading: async (id, readable) => void staged.readings.set(id, readable),
         deleteDocument: async (id) => void staged.documents.delete(id),
         deleteObjects: async (list) => list.forEach((id) => staged.objects.delete(id)),
       },
@@ -79,6 +82,7 @@ const store = (): SupportDocumentWriteStore => ({
     )
     documents = staged.documents
     objects = staged.objects
+    readings = staged.readings
     for (const callback of after) await callback()
     return result
   },
@@ -162,6 +166,7 @@ beforeEach(() => {
   storage = createStorageWriter(root)
   documents = new Map()
   objects = new Map()
+  readings = new Map()
   dispatched = []
   texted = []
   ids = 0
@@ -178,7 +183,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     const id = "00000001-81b0-45fa-b5a4-70f744af0244"
     expect(response).toEqual({
       status: 201,
-      text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","uploaded_at":"2027-01-15T08:00:00+00:00"}}`,
+      text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","uploaded_at":"2027-01-15T08:00:00+00:00","ai_readable":true}}`,
     })
     const stored = `documentos-apoyo/${CAREER}/${id}/original.pdf`
     expect(readFileSync(storage.path("private", stored), "latin1")).toBe(PDF)
@@ -372,6 +377,54 @@ describe("DELETE /api/v1/coordination/support-documents/{document}", () => {
     expect((await destroySupportDocument(request("DELETE", "/api/v1/coordination/support-documents/x"), "x", deps())).status).toBe(404)
     const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
     expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${missing}`), missing, deps()))).toEqual({
+      status: 404,
+      text: '{"message":"No se encontró el registro."}',
+    })
+  })
+})
+
+describe("PATCH /api/v1/coordination/support-documents/{document}/ai-reading", () => {
+  const INVALID = '{"message":"Indique si la IA puede leer el documento.","errors":{"ai_readable":["Indique si la IA puede leer el documento."]}}'
+  const reading = (id: string, body: unknown) =>
+    request("PATCH", `/api/v1/coordination/support-documents/${id}/ai-reading`, JSON.stringify(body), { "content-type": "application/json" })
+  const uploaded = async () => JSON.parse((await read(await storeSupportDocument(upload("Reglamento", { name: "r.pdf", content: PDF }), deps()))).text).document.id as string
+
+  it("lets the coordinator turn the AI reading of a document off and on again", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+
+    expect(await read(await setSupportDocumentAiReading(reading(id, { ai_readable: false }), id, deps()))).toEqual({ status: 200, text: '{"message":"La IA ya no leerá el documento."}' })
+    expect(readings.get(id)).toBe(false)
+    expect(await read(await setSupportDocumentAiReading(reading(id, { ai_readable: true }), id, deps()))).toEqual({ status: 200, text: '{"message":"La IA leerá el documento."}' })
+    expect(readings.get(id)).toBe(true)
+  })
+
+  it("rejects a value that is not true or false and leaves the document as it was", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+
+    for (const body of [{}, { ai_readable: "no" }, { ai_readable: null }, { ai_readable: 0 }]) {
+      expect(await read(await setSupportDocumentAiReading(reading(id, body), id, deps()))).toEqual({ status: 422, text: INVALID })
+    }
+    expect(readings.has(id)).toBe(false)
+  })
+
+  it("answers 403 to a teacher and 404 to the coordinator of another career", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+
+    asRole("docente")
+    expect(await read(await setSupportDocumentAiReading(reading(id, { ai_readable: false }), id, deps()))).toEqual({ status: 403, text: '{"message":""}' })
+    asRole("coordinador", OTHER_CAREER)
+    expect((await setSupportDocumentAiReading(reading(id, { ai_readable: false }), id, deps())).status).toBe(404)
+    expect(readings.has(id)).toBe(false)
+  })
+
+  it("answers the router 404 for a malformed id and the model 404 for an unknown document", async () => {
+    asRole("coordinador")
+    expect((await setSupportDocumentAiReading(reading("x", { ai_readable: false }), "x", deps())).status).toBe(404)
+    const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
+    expect(await read(await setSupportDocumentAiReading(reading(missing, { ai_readable: false }), missing, deps()))).toEqual({
       status: 404,
       text: '{"message":"No se encontró el registro."}',
     })
