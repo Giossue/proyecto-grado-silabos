@@ -3,6 +3,7 @@ import { Reflector } from "@nestjs/core"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 import cookieParser from "cookie-parser"
+import type { NextFunction, Request, Response } from "express"
 import { cleanupOpenApiDoc } from "nestjs-zod"
 import { API_PREFIX, webOrigins } from "./config/api.config"
 import { ApiExceptionFilter } from "./common/filters/api-exception.filter"
@@ -13,6 +14,23 @@ import { SESSION_COOKIE } from "./common/decorators/authenticated.decorator"
 import { UNPREFIXED_PATHS } from "./common/http/root-paths"
 
 export const DOCS_PATH = "api/docs"
+
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+  "Strict-Transport-Security": "max-age=63072000",
+}
+
+export function useSecurityHeaders(app: NestExpressApplication): NestExpressApplication {
+  app.use((_request: Request, response: Response, next: NextFunction) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value)
+    next()
+  })
+  return app
+}
 
 export function configureApi(app: NestExpressApplication): NestExpressApplication {
   app.disable("x-powered-by")
