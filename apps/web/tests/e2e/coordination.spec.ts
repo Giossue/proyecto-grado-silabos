@@ -4,6 +4,7 @@ import { writeDocx, writePdf } from "./support/files"
 import { storageStateOf } from "./support/accounts"
 import { expireInvitation, query } from "./support/db"
 import { chooseFirstOption, chooseOption, lettersOnly, dragBetween, rowNamed, toast, uniqueSuffix } from "./support/ui"
+import { removeTeacherParallel } from "./support/syllabus"
 
 test.use({ storageState: storageStateOf("coordinator") })
 
@@ -223,6 +224,7 @@ test.describe.serial("coordination", () => {
     await expect(created).toContainText("JUAN CARLOS GAIBOR NARANJO")
     await dialog.getByRole("button", { name: "Cerrar" }).last().click()
     await expect(rowNamed(page, "Cálculo III", "button")).toContainText(code)
+    await removeTeacherParallel(page, "Cálculo III", code)
     issues.expectClean()
   })
 
