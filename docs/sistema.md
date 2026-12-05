@@ -440,7 +440,7 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
   - guías *Modern Web Guidance* de Google Chrome, con objetivo Baseline 2024;
   - navegación con teclado, lectores de pantalla y movimiento reducido;
   - panel de accesibilidad en un botón flotante, igual al de la plantilla de la UEB: tamaño del texto (de 80 % a 150 %, de cinco en cinco; empieza en 115 % para quien no lo cambió, y «Restablecer» vuelve a 115 %), colores (deuteranopia, protanopia, tritanopia y alto contraste), fuente legible (Atkinson Hyperlegible Next), texto espaciado, reducir efectos, lectura de texto en voz alta y restablecer, con atajos de teclado (Alt + J abre el panel; no actúan mientras se escribe). No cambia la letra ni la maqueta del documento del sílabo y se guarda solo en el navegador, sin pasar por el servidor;
-  - tema claro al entrar, sin seguir el del sistema operativo; quien elige el oscuro lo conserva en su navegador;
+  - tema claro al entrar, sin seguir el del sistema operativo, y tema oscuro a elección: «Tema oscuro» / «Tema claro» en el menú de usuario (también en «Más» del editor de la plantilla) y el botón de sol o luna en las pantallas de ingreso y de cuenta y en el historial de una revisión. La elección se guarda en el navegador (`localStorage` y cookie `appearance`) y se aplica antes de pintar la pantalla (`preferencesScript`), así que no parpadea al recargar. Funciona junto con los colores del panel de accesibilidad. La hoja del sílabo y el PDF no cambian con el tema: siguen en el formato oficial. Los colores del oscuro (`.dark` en `globals.css`) cumplen contraste AA, comprobado en `globals.colors.test.ts`;
   - tablas ordenables;
   - diseño adaptable a celular.
 

@@ -1,4 +1,3 @@
-import { DARK_MODE_AVAILABLE } from "@/lib/darkMode"
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type ChangeListener = (event: MediaQueryListEvent) => void;
@@ -62,7 +61,7 @@ describe('tema visual', () => {
         expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
 
-    it.skipIf(!DARK_MODE_AVAILABLE)('conserva el oscuro que la persona eligió', async () => {
+    it('conserva el oscuro que la persona eligió', async () => {
         mockSystemScheme(false);
         localStorage.setItem('appearance', 'dark');
         const { initializeTheme } = await load();
@@ -72,7 +71,7 @@ describe('tema visual', () => {
         expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
 
-    it.skipIf(!DARK_MODE_AVAILABLE)('una elección guardada manda sobre el sistema', async () => {
+    it('una elección guardada manda sobre el sistema', async () => {
         mockSystemScheme(true);
         localStorage.setItem('appearance', 'light');
         const { initializeTheme, updateAppearance } = await load();

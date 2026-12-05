@@ -288,7 +288,7 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("[data-sheet], .template-sheet")).not.toBeNull()
   })
 
-  it("al editar no hay título ni barra de encabezado: la cinta lleva volver, «Ver como docente» y «Más» sin selector de tema", async () => {
+  it("al editar no hay título ni barra de encabezado: la cinta lleva volver, «Ver como docente» y el tema en «Más»", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -306,7 +306,7 @@ describe("AdminTemplatePage", () => {
 
     fireEvent.keyDown(buttonWithText("Más", actions)!, { key: "Enter" })
     await settle()
-    expect([...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Editar JSON"])
+    expect([...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Editar JSON", "Tema oscuro"])
     fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
     await settle()
 

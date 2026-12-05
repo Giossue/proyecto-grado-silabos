@@ -121,6 +121,12 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(level("muted")).toBeGreaterThan(level("card"))
   })
 
+  it("las flechas de prerrequisito de la malla se distinguen en el tema oscuro (3:1) y en claro siguen en el rojo de la guía", () => {
+    const lane = { ...dark, ...declarations(/\.dark \.curriculum-canvas/) }
+    for (const surface of ["background", "card", "curriculum-lane"]) expect(contrast(lane, "curriculum-prerequisite", surface)).toBeGreaterThanOrEqual(3)
+    expect(resolve(light, "curriculum-prerequisite")).toBe("oklch(0.533 0.165 25.1)")
+  })
+
   it.each([
     ["claro", light],
     ["oscuro", dark],
