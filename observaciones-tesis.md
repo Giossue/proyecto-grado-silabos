@@ -1,6 +1,6 @@
 # Observaciones de la revisora a la tesis
 
-Comentarios de Monica Bonilla al Word devuelto el 4 de diciembre de 2026 (79 en total). Se atienden uno por uno. Avance: 76 de 79.
+Comentarios de Monica Bonilla al Word devuelto el 4 de diciembre de 2026 (79 en total). Se atienden uno por uno. Avance: 79 de 79.
 Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-2026-12-04.docx`.
 
 ## Decisiones
@@ -8,7 +8,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 - [x] **Orden de revisión (C50, C65, C75):** cambiar el sistema: el docente envía → Coordinación revisa y firma → Biblioteca verifica y firma → el docente firma al final. Sistema hecho y probado (pruebas unitarias y de navegador). Tesis al día en todo el documento: capítulos I a 4.1 y Anexo E (actualizar-2026-12-04-t, -w y -x), y 4.2 a 4.4, con diagramas, pantallas, algoritmo y casos de prueba (-y, -z y -za); ya no quedan «Firmar y enviar a coordinación», «Volver directamente a Coordinación», «antes que la coordinación» ni «verificada por la biblioteca». Solo la Tabla 4 cuenta, como historia, que el orden se invirtió y se corrigió en la iteración 13. Los manuales los actualiza T6.
 - [x] **Prueba con todos los docentes y encuesta de satisfacción (C6, C9, C53, C54, C55):** no hay tiempo para hacerla ahora. Se redacta así: la prueba con 3 docentes ya se hizo y la prueba con todos los docentes va en el piloto del periodo académico 2027 (C25). Riesgo: que la revisora la pida antes de aprobar.
 - [x] **Citas APA (C12, C20, C31, C34, C35, C36):** se aplicó APA 7 investigada en fuentes de APA y guías universitarias (S9 «1»; actualizar-2026-12-05-a.py): las normas (leyes y reglamentos) se citan con el artículo, «(UEB, 2023, art. 3)», como en la guía APA 7 de la UTPL; los títulos de obras nombradas en el texto, en cursiva; las definiciones, parafraseadas; página solo donde se verificó (Yao et al., 2026, p. 4089). Las 51 referencias están citadas y cada cita tiene su referencia.
-- [ ] **Entrevistas no estructuradas y manuales (C79):** entrevistas: hecho, Anexo I con la guía de temas y la Tabla I1 (tema → requisito), sin respuestas inventadas, porque no hay registro (S9 «4»). Manuales: van completos como anexos (S9 «3»); los inserta T11.
+- [x] **Entrevistas no estructuradas y manuales (C79):** entrevistas: hecho, Anexo I con la guía de temas y la Tabla I1 (tema → requisito), sin respuestas inventadas, porque no hay registro (S9 «4»). Manuales: hecho, completos como anexos (S9 «3»; actualizar-2026-12-05-e.py): Anexo D con las 62 páginas del manual de usuario y Anexo F con las 82 del técnico, como imágenes de página completa de sus PDF finales.
 - [x] **Capturas de 4.2.3.2 (C73, C74):** se quitaron de la tesis (el manual de usuario ya tiene 7 de las 8 pantallas; falta la del PDF con los sellos) y 4.2.3.2 tiene la especificación del diseño de la interfaz (Tabla 36), tomada del código.
 
 ## Comentarios
@@ -180,9 +180,9 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 ### 3.2. Enfoque de investigación
 
-- [ ] **C40.** «Se debe considerar l cantidad de sílabos, docentes»
+- [x] **C40.** «Se debe considerar l cantidad de sílabos, docentes»
   - Marca: «correspondió a la verificación del»
-  - Pendiente: falta el número de docentes de la carrera y de sílabos por periodo (ver Dudas para el final).
+  - Hecho (actualizar-2026-12-05-f.py). En 3.2 el componente cuantitativo considera el volumen del proceso: en el periodo académico ordinario agosto–diciembre 2026 (PAO II), según el horario de exámenes del segundo parcial, la carrera tuvo 25 docentes a cargo de 53 sílabos, uno por asignatura y paralelo (Universidad Estatal de Bolívar, Carrera de Software, 2026); la prueba de rendimiento simuló más del doble (60 docentes y 129 sílabos). Referencia nueva como documento interno no publicado, en orden alfabético.
 
 ### 3.3. Diseño de investigación
 
@@ -246,9 +246,9 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 ### 3.7. Población y muestra
 
-- [ ] **C54.** «Establezca el universo es decir el total de docentes de la carrera a los que se debe capacitar en la aplicación y medir la usabilidad»
+- [x] **C54.** «Establezca el universo es decir el total de docentes de la carrera a los que se debe capacitar en la aplicación y medir la usabilidad»
   - Marca: «disponibles»
-  - Pendiente: falta el número total de docentes de la carrera para establecer el universo (ver Dudas para el final). 3.6 ya dice que la prueba con todos los docentes y la coordinación es en el piloto 2027.
+  - Hecho (actualizar-2026-12-05-f.py). 3.6 establece el universo con la misma fuente: 25 docentes, 11 paralelos de primero a octavo ciclo (primero, segundo y tercero con A y B) y 53 sílabos; esos 25 docentes y la coordinación son a quienes se debe capacitar y en quienes se medirá la usabilidad. Se mantienen la prueba con tres docentes (muestra no probabilística intencional) y el piloto con todos en el periodo académico 2027 (S7d).
 
 ### 3.8. Procedimiento de validación del sistema
 
@@ -357,17 +357,16 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 ### Anexo F. Manual técnico
 
-- [ ] **C79.** «Falta manual de usuario  y técnico , además no se presenta la entrevisats no estructuradas que usted usaron para levantar los requisitos»
+- [x] **C79.** «Falta manual de usuario  y técnico , además no se presenta la entrevisats no estructuradas que usted usaron para levantar los requisitos»
   - Marca: «Manual técnico»
-  - Entrevistas: hecho (actualizar-2026-12-05-d.py): Anexo I «Guía de entrevistas no estructuradas» con quiénes participaron, los temas y preguntas orientadoras y la Tabla I1 (tema → RF, RNF y HU de la sección 4.1); dice que no se grabaron ni se levantaron actas. Pendiente solo la parte de los manuales: van completos como anexos, como en las tesis de ejemplo (decisión de S9 «3»); los inserta T11.
+  - Hecho. Entrevistas (actualizar-2026-12-05-d.py): Anexo I «Guía de entrevistas no estructuradas» con quiénes participaron, los temas y preguntas orientadoras y la Tabla I1 (tema → RF, RNF y HU de la sección 4.1); dice que no se grabaron ni se levantaron actas. Manuales (actualizar-2026-12-05-e.py): completos como en las tesis de ejemplo (S9 «3»); el Anexo D tiene las 62 páginas del manual de usuario y el Anexo F las 82 del manual técnico, como imágenes de página completa de sus PDF finales, después de la frase que dice que también se publican en GitHub y del enlace.
 
 ## Dudas para el final
 
 Lo que no se puede resolver sin el usuario o la revisora.
 
 - **Citas APA (C12, C20, C31, C34, C35, C36):** decidido y hecho (S9 «1»): APA 7 con el artículo como localizador en leyes y reglamentos, títulos de obras en cursiva y paráfrasis propias. Queda opcional: si se tienen los libros de Sommerville (2011) y Pressman (2010), agregar la página de sus definiciones en 2.2.1 y 2.3.8 (APA no la exige en la paráfrasis y no se pudo verificar).
-- **Universo de docentes y cantidad de sílabos (C40, C54):** ¿cuántos docentes tiene la carrera de Software en el periodo académico vigente y cuántos sílabos (asignaturas por paralelo) se elaboran en ese periodo? ¿De qué fuente sale el dato (distributivo docente, coordinación)? Con eso se escribe el universo en 3.6 y la cantidad de sílabos y docentes en el componente cuantitativo de 3.2.
-- **Manuales dentro de la tesis (C79):** decidido (S9 «3»): el manual de usuario y el técnico van completos como Anexos D y F, como en las tesis de ejemplo; los inserta T11.
-- **Tema oscuro en los requerimientos:** RNF-10 (Tabla 31) dice «tema claro al entrar y tema oscuro a elección» y RI-02 (Tabla 32) nombra el «cambio de tema», pero el sistema tiene oculto el tema oscuro (`apps/web/src/lib/darkMode.ts`, commit acf9d71 «oculta el modo oscuro por ahora»); la Tabla 36 nueva describe solo el tema claro. ¿Se quita el tema oscuro de RNF-10 y RI-02, o se vuelve a mostrar en el sistema?
-- **Cifras de pruebas (Tabla 45, resumen y conclusiones):** reportan las pruebas medidas el 3 de diciembre (5039 automáticas y 83 de extremo a extremo). Con los cambios de hoy hay más pruebas (API 3140, web 1729, shared 217). ¿Se dejan las del 3 de diciembre o se vuelven a medir y se actualizan?
-- **Captura del PDF aprobado con los tres sellos:** salió de 4.2.3.2 y el manual de usuario no la tiene. ¿Se agrega al manual?
+- **Manuales dentro de la tesis (C79):** decidido y hecho (S9 «3»): el manual de usuario y el técnico van completos como Anexos D y F, como en las tesis de ejemplo (actualizar-2026-12-05-e.py).
+- **Tema oscuro (RNF-10, RI-02):** decidido y hecho: el tema oscuro volvió al sistema (commit 8b5226e) y está en los dos manuales.
+- **Cifras de pruebas (Tabla 45, resumen y conclusiones):** decidido y hecho (S9 «8»): medidas de nuevo el 5 de diciembre (Vitest 5097: API 3140, web 1740, shared 217; E2E 85) y actualizadas en toda la tesis, con la Tabla 46 por módulo (actualizar-2026-12-05-f.py).
+- **Captura del PDF aprobado con los tres sellos:** decidido y hecho: Figura 27 del manual de usuario.
