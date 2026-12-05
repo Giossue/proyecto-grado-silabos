@@ -44,10 +44,10 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C8.** «El sistema brinda beneficios a los docentes y coordinador de carrera, mejore la redacción»
   - Marca: «apoyo al administrador en el diseño de la plantilla. El trabajo respondió a tres problemas:»
-  - Hecho. La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract). La introducción nombra a los beneficiarios directos (docentes, coordinación, biblioteca) y dice que la coordinación se beneficia de la IA de forma indirecta. El sistema no tiene asistente de IA para la coordinación (decisión del usuario: opción 1, escribir lo que hace el sistema).
+  - Hecho (actualizar-2026-12-04-g.py y actualizar-2026-12-05-g.py). La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract), y la coordinación se beneficia de forma indirecta (decide qué documentos de la carrera consulta el asistente del docente). La introducción describe los beneficios por lo que el sistema permite, sin resultados que no se midieron, y 4.4.8 explica el papel de la coordinación: revisó el sistema como usuaria a inicios de noviembre de 2026, lo validó en las reuniones periódicas y participará en el piloto del periodo académico 2027. El sistema no tiene asistente de IA para la coordinación (decisión del usuario).
 - [x] **C9.** «Se debe establecer que método de selección utilizaron para la selección de los usuarios, al ser en beneficio de la coordinación de carrera se debe considerar como usuario»
   - Marca: «probaron su usabilidad y sus observaciones mejoraron el sistema; el siguiente paso es medir sus resultados en un piloto.»
-  - Hecho. Resumen: «Tres docentes, seleccionados por su experiencia en la elaboración de sílabos, probaron la usabilidad…; la coordinación lo validó en reuniones periódicas. El piloto con todos los docentes y la coordinación será en el periodo académico 2027.» (250 palabras). 3.7 dice lo mismo (muestra no probabilística intencional). La coordinadora no participó en la prueba del 30 de noviembre.
+  - Hecho (actualizar-2026-12-04-h.py, -i.py y actualizar-2026-12-05-g.py). Resumen y 3.6: tres docentes seleccionados por su experiencia en la elaboración de sílabos (muestra no probabilística intencional); la coordinación validó el sistema en reuniones periódicas; el piloto con todos los docentes y la coordinación será en el periodo académico 2027. La coordinadora no participó en la prueba del 30 de noviembre, pero revisó el sistema como usuaria a inicios de noviembre de 2026 (4.4.8): en general lo consideró bien; pidió que el docente pudiera elegir entre opciones preparadas, también en las celdas de las tablas (atendido con los tipos de respuesta y el banco de opciones), y que los datos, como los de los docentes, se tomen de la base de datos de la universidad (fuera del alcance, 4.1.2.4; queda como trabajo futuro en la primera recomendación).
 
 ### ABSTRACT
 
@@ -62,7 +62,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
   - Hecho junto con C2: la cita pasa a (CES, 2023), la versión vigente.
 - [x] **C12.** «Revisar las normas APA para reglamentos»
   - Marca: «y que cada carrera conserve un archivo de los sílabos de cada periodo académico (Universidad Estatal de Bolívar [UEB], 2023»
-  - Hecho (actualizar-2026-12-05-a.py, APA 7 investigada; ver Decisiones). El reglamento se cita con el artículo, como norma: «(Universidad Estatal de Bolívar [UEB], 2023, art. 3)» y «(UEB, 2023, arts. 5, 9 y 12)»; se corrigió lo que el reglamento no dice (art. 9: impreso o digital; art. 12: archivo físico y digital).
+  - Hecho (actualizar-2026-12-05-a.py y -g.py). Las normas se citan con el artículo, «(Universidad Estatal de Bolívar [UEB], 2023, art. 3)» y «(UEB, 2023, arts. 5, 9 y 12)». Los títulos del Reglamento de Régimen Académico y del Reglamento para la Elaboración, Implementación, Seguimiento y Evaluación al Sílabo van en cursiva en el texto y en las tablas, como en sus referencias (los títulos de 2.4.5 y 2.4.6 y el índice quedan como títulos). El Reglamento del Sistema de Evaluación Estudiantil se cita «(UEB, 2021, art. 9)», con su referencia (Consejo Universitario, Sesión Ordinaria 012-2021, 12 de octubre de 2021; Repositorio Digital UEB).
 - [x] **C13.** «Se tiene que citar el nombre del tema no solo los autores revisar normas APA»
   - Marca: «docentes indicó que elaborar un sílabo nuevo le tomaba más de 10 horas (Llumitaxi Chacha y Morocho Tualombo, 2019»
   - Hecho. Se nombra el trabajo en cursiva: «Reingeniería del sistema informático para el control de los sílabos en la Facultad de Ciencias Administrativas, Gestión Empresarial e Informática de la Universidad Estatal de Bolívar, año 2019» (Llumitaxi Chacha y Morocho Tualombo, 2019).
@@ -89,13 +89,13 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C20.** «No se esta citando correctamente  /»
   - Marca: «(UEB, 2023).»
-  - Hecho (actualizar-2026-12-05-a.py). 1.3 nombra el Reglamento para la Elaboración, Implementación, Seguimiento y Evaluación al Sílabo y lo cita con sus artículos: «(UEB, 2023, arts. 4, 12 y 14)».
+  - Hecho (actualizar-2026-12-05-a.py y -g.py). 1.3 nombra en cursiva el Reglamento para la Elaboración, Implementación, Seguimiento y Evaluación al Sílabo y lo cita con sus artículos: «(UEB, 2023, arts. 4, 12 y 14)».
 - [x] **C21.** «Por parte del coordinador de carrera»
   - Marca: «registrarán una sola»
   - Hecho. 1.3: «el coordinador de carrera registra una sola vez los datos de la malla curricular y los sílabos los heredan».
 - [x] **C22.** «Mejore la redacción : no hay información repetida dentro del sílabo»
   - Marca: «copiar información repetida; la coordinación de la carrera, q»
-  - Hecho (actualizar-2026-12-04-s.py). 1.3: los docentes «ya no copian a mano los datos de la malla en cada sílabo y lo elaboran con la estructura vigente» (texto mostrado al usuario).
+  - Hecho (actualizar-2026-12-04-s.py y actualizar-2026-12-05-g.py). Ya no se dice que haya información repetida dentro del sílabo: 1.2 quitó «campos que se repiten» y «contenido duplicado» (ahora «errores al copiar los datos de un documento a otro»), 3.1 dice «datos de la malla copiados a mano» y el resumen y el abstract, que los datos se copiaban a mano. 1.3: los docentes «ya no copian a mano los datos de la malla en cada sílabo».
 - [x] **C23.** «Beneficiario indirectos son los estudiantes de la carrera siempre y cuando ellos tengan un acceso a consultar  los sílabos»
   - Marca: «beneficiarios indirectos son la Facultad de Ciencias Administrativas»
   - Hecho (actualizar-2026-12-04-s.py). 1.3: los beneficiarios indirectos son los estudiantes de la carrera, que consultan el sílabo aprobado y firmado en el PDF que les entrega el docente, y la facultad.
@@ -107,7 +107,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
   - Hecho (actualizar-2026-12-04-s.py). 1.3: el sistema pasó por una prueba de usabilidad con tres docentes y la prueba piloto con todos los docentes y la coordinación empezará en el periodo académico 2027.
 - [x] **C26.** «Se debe establecer que son las herramientas informáticas alineadas al framework que trabaja Tics  /»
   - Marca: «PostgreSQL como base de datos y Next.js con React en la interfaz. Se despliega en contenedores sobre un servidor Linux y se utiliza desde el…»
-  - Hecho (actualizar-2026-12-04-s.py y actualizar-2026-12-05-c.py). 1.3 nombra en cursiva la Especificación del stack tecnológico para el desarrollo de sistemas informáticos internos de la DTIC, dice lo que establece el documento (Prisma o TypeORM; SeaweedFS o MinIO) y la cita: «(Universidad Estatal de Bolívar, Dirección de Tecnologías de la Información y Comunicación, 2026)», con su referencia como documento interno sin enlace.
+  - Hecho (actualizar-2026-12-05-c.py y -g.py). 1.3 nombra en cursiva la Especificación del stack tecnológico para el desarrollo de sistemas informáticos internos de la Dirección de Tecnologías de la Información y Comunicación (DTIC) y la cita sin fecha, «(Universidad Estatal de Bolívar, Dirección de Tecnologías de la Información y Comunicación, s. f.)», igual que su referencia. Dice qué toma el sistema (NestJS con OpenAPI y Swagger, Prisma, Next.js, PostgreSQL 18, MinIO y un contenedor Docker por servicio) y en qué se aparta (Better Auth, con Keycloak como opción; firma .p12 dentro del sistema; diseño de la UEB sin el paquete UEB Design System; sin integración con SIANET). Se quitó la frase repetida del navegador y el agradecimiento dice «(DTIC)».
 - [x] **C27.** «Metodología de desarrollo ágil»
   - Marca: «etodolog»
   - Hecho. «metodología de desarrollo ágil Extreme Programming (XP)» en la introducción y en 1.3 (en 1.3 también en pasado).
@@ -116,10 +116,10 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C28.** «El apoyo con la IA es para los coordinador y docentes revise la redacción»
   - Marca: «como herramienta de apoyo para el administrador en el diseño de la plantilla.»
-  - Hecho. La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract). La introducción nombra a los beneficiarios directos (docentes, coordinación, biblioteca) y dice que la coordinación se beneficia de la IA de forma indirecta. El sistema no tiene asistente de IA para la coordinación (decisión del usuario: opción 1, escribir lo que hace el sistema).
+  - Hecho (actualizar-2026-12-04-g.py y actualizar-2026-12-05-g.py). La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract), y la coordinación se beneficia de forma indirecta (decide qué documentos de la carrera consulta el asistente del docente). La introducción describe los beneficios por lo que el sistema permite, sin resultados que no se midieron, y 4.4.8 explica el papel de la coordinación: revisó el sistema como usuaria a inicios de noviembre de 2026, lo validó en las reuniones periódicas y participará en el piloto del periodo académico 2027. El sistema no tiene asistente de IA para la coordinación (decisión del usuario).
 - [x] **C29.** «(sin texto)»
   - Marca: «como herramienta de apoyo para el administrador en el diseño de la plantilla.»
-  - Hecho. La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract). La introducción nombra a los beneficiarios directos (docentes, coordinación, biblioteca) y dice que la coordinación se beneficia de la IA de forma indirecta. El sistema no tiene asistente de IA para la coordinación (decisión del usuario: opción 1, escribir lo que hace el sistema).
+  - Hecho (actualizar-2026-12-04-g.py y actualizar-2026-12-05-g.py). La IA se describe como apoyo para el docente en la redacción del sílabo y para el administrador en el diseño de la plantilla (introducción, objetivo general, resumen y abstract), y la coordinación se beneficia de forma indirecta (decide qué documentos de la carrera consulta el asistente del docente). La introducción describe los beneficios por lo que el sistema permite, sin resultados que no se midieron, y 4.4.8 explica el papel de la coordinación: revisó el sistema como usuaria a inicios de noviembre de 2026, lo validó en las reuniones periódicas y participará en el piloto del periodo académico 2027. El sistema no tiene asistente de IA para la coordinación (decisión del usuario).
 
 ### 2.1. Antecedentes
 
@@ -137,7 +137,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C32.** «Revisar la estructuar del formato del trabajo de titulación: solo existe antecedentes y en el desarrollo de este punto se establece desde lo macro, meso y micro (internacional, regional y nacional )»
   - Marca: «Antecedente internacional»
-  - Hecho (actualizar-2026-12-04-t.py). 2.1 queda sin subtítulos (se quitaron 2.1.1, 2.1.2 y 2.1.3 y sus entradas del índice) y va de lo macro a lo micro: internacional (Meza Luque, Perú), nacional (dos de la UNL) y local (UEB); la Tabla 1 sigue el mismo orden.
+  - Hecho (actualizar-2026-12-04-t.py y actualizar-2026-12-05-i.py). 2.1 sin subtítulos, de lo macro a lo micro: internacional (Yao et al., 2026, Arizona State University, Estados Unidos: un sistema de varios agentes de IA que genera el sílabo y los materiales del curso, ya en la bibliografía), regional (Meza Luque, 2022, Perú) y nacional (dos trabajos de la UNL y uno de la UEB). La Tabla 1 sigue el mismo orden y su columna «Ámbito» dice Internacional, Regional y Nacional; 2.3.6 remite a 2.1.
 
 ### 2.1.3. Comparación de los antecedentes y aporte del proyecto
 
@@ -242,7 +242,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
   - Hecho (actualizar-2026-12-04-v.py). Tabla 5: «Recorrido de las funcionalidades del sistema y, en el piloto, encuesta de satisfacción».
 - [x] **C53.** «Las encuestas deberían aplicarse para medir el grado de satisfacción d ellos usuarios»
   - Marca: «encuestas.»
-  - Hecho (actualizar-2026-12-04-v.py). 3.5: la encuesta de satisfacción se aplicará en la prueba piloto del periodo académico 2027, con todos los docentes y la coordinación (decisión de C25).
+  - Hecho (actualizar-2026-12-04-v.py y actualizar-2026-12-05-h.py). La encuesta de satisfacción se aplicará en la prueba piloto del periodo académico 2027, con todos los docentes y la coordinación. Su instrumento, el cuestionario SUS de Brooke (1996), está en el Anexo C (Tabla C1: las diez afirmaciones traducidas y la regla de puntuación), que dice que todavía no se aplicó; 3.5, la Tabla 5 y 3.7 remiten a él.
 
 ### 3.7. Población y muestra
 
@@ -254,7 +254,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C55.** «Debe ser a la totalidad de los docentes»
   - Marca: «docentes»
-  - Hecho (actualizar-2026-12-04-v.py). 3.7: la prueba de usabilidad con la totalidad de los docentes y la coordinación, con tareas medidas y encuesta de satisfacción, se realizará en el piloto del periodo académico 2027.
+  - Hecho (actualizar-2026-12-04-v.py, actualizar-2026-12-05-g.py y -h.py). 3.7: la prueba de usabilidad con la totalidad de los docentes y la coordinación, con tareas medidas y la encuesta de satisfacción (cuestionario SUS del Anexo C), se realizará en el piloto del periodo académico 2027. 3.6: el universo son los 25 docentes y la coordinación; con el personal de biblioteca, son los usuarios a capacitar.
 
 ### 4.1.1.1. Introducción
 
@@ -308,7 +308,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C68.** «Represente de mejor manera el caso de uso donde se identifique las funcionalidades de cada usuario»
   - Marca: «: acceso y administración»
-  - Hecho (actualizar-2026-12-04-y.py). 4.2.2.1 presenta un diagrama de casos de uso por usuario: administrador, coordinador, docente y bibliotecario (Figuras 5 a 8), con los códigos y nombres de la Tabla 34; la Tabla 34 ya tiene el orden nuevo (-za).
+  - Hecho (actualizar-2026-12-04-y.py y actualizar-2026-12-05-h.py y -j.py). Un diagrama de casos de uso por usuario (Figuras 5 a 8), con los códigos y nombres de la Tabla 34. El asistente de plantilla es ahora el caso CU-19 «Usar el asistente de plantilla» (Figura 5, Tabla 34 y Tabla E19 del Anexo E; 19 casos de uso), y la Figura 7 va en una página horizontal, más grande.
 
 ### 4.2.2.6. Diagrama Entidad Relación
 
@@ -359,7 +359,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C79.** «Falta manual de usuario  y técnico , además no se presenta la entrevisats no estructuradas que usted usaron para levantar los requisitos»
   - Marca: «Manual técnico»
-  - Hecho. Entrevistas (actualizar-2026-12-05-d.py): Anexo I «Guía de entrevistas no estructuradas» con quiénes participaron, los temas y preguntas orientadoras y la Tabla I1 (tema → RF, RNF y HU de la sección 4.1); dice que no se grabaron ni se levantaron actas. Manuales (actualizar-2026-12-05-e.py): completos como en las tesis de ejemplo (S9 «3»); el Anexo D tiene las 62 páginas del manual de usuario y el Anexo F las 82 del manual técnico, como imágenes de página completa de sus PDF finales, después de la frase que dice que también se publican en GitHub y del enlace.
+  - Hecho. Entrevistas (actualizar-2026-12-05-d.py, -h.py y -k.py): el Anexo I dice el periodo (agosto a noviembre de 2026) y los roles que participaron (coordinación de carrera y docentes), presenta la guía de temas y, en la Tabla I1, la necesidad que surgió de cada tema (de los problemas de la sección 1.2) y sus requisitos; dice que no se grabaron ni se levantaron actas. Manuales (actualizar-2026-12-05-e.py): completos como Anexos D (62 páginas) y F (82 páginas); las páginas 31 a 33 del técnico se reemplazaron por la versión que dice que la formación del docente no se copia (-j.py).
 
 ## Dudas para el final
 
@@ -370,3 +370,5 @@ Lo que no se puede resolver sin el usuario o la revisora.
 - **Tema oscuro (RNF-10, RI-02):** decidido y hecho: el tema oscuro volvió al sistema (commit 8b5226e) y está en los dos manuales.
 - **Cifras de pruebas (Tabla 45, resumen y conclusiones):** decidido y hecho (S9 «8»): medidas de nuevo el 5 de diciembre (Vitest 5097: API 3140, web 1740, shared 217; E2E 85) y actualizadas en toda la tesis, con la Tabla 46 por módulo (actualizar-2026-12-05-f.py).
 - **Captura del PDF aprobado con los tres sellos:** decidido y hecho: Figura 27 del manual de usuario.
+- **LOES con su última reforma (repaso final, 2026-12-05):** sin cambiar. La tesis cita la ley de 2010 (Registro Oficial Suplemento 298, 12-X-2010). En la web se confirmó una reforma de 2026 (Ley Orgánica Reformatoria de diversos cuerpos legales para el fortalecimiento de la educación ambiental para el desarrollo sostenible, R.O. 375, Tercer Suplemento, 23-IX-2026, que agrega el artículo 124.1; lista de leyes aprobadas de la Asamblea Nacional), pero no se pudo confirmar en un texto oficial consolidado que sea la última (copias universitarias dan otras fechas: 14-V-2025, 9-IV-2026). Falta el texto consolidado vigente (por ejemplo, de Lexis o FielWeb por la biblioteca) para citar «(LOES, 2026)» con la ley original y su última reforma.
+- **Resumen en kichwa:** no repite todos los cambios del resumen (beneficiarios, selección de docentes, piloto 2027); se necesita alguien que escriba en kichwa.
