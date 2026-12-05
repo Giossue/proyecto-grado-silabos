@@ -76,6 +76,14 @@ export async function openTrackedReview(page: Page, subject: string, parallel = 
   await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
 }
 
+export async function syllabusStateOf(page: Page): Promise<{ state: string; stage: string | null }> {
+  const syllabus = new URL(page.url()).pathname.split("/").pop()
+  const response = await page.request.get(`/api/v1/teacher/syllabi/${syllabus}`, { headers: { Accept: "application/json", Referer: page.url() } })
+  expect(response.ok()).toBe(true)
+  const body = (await response.json()) as { syllabus: { state: string; review_stage?: string | null } }
+  return { state: body.syllabus.state, stage: body.syllabus.review_stage ?? null }
+}
+
 export async function approvedRevisionOf(page: Page): Promise<string> {
   const syllabus = new URL(page.url()).pathname.split("/").pop()
   const response = await page.request.get(`/api/v1/teacher/syllabi/${syllabus}`, { headers: { Accept: "application/json", Referer: page.url() } })
@@ -290,7 +298,7 @@ export async function signWith(page: Page, dialogName: string, account: Account,
 }
 
 /** «Enviar» lives at the end of the last section, next to the delivery date the teacher must choose. */
-export async function submitSyllabus(page: Page): Promise<void> {
+export async function submitSyllabus(page: Page, options: { unchanged?: boolean } = {}): Promise<void> {
   await openLastSection(page)
   const delivery = page.getByRole("button", { name: "Fecha de entrega (obligatorio)" })
   if ((await delivery.count()) > 0 && /Elegir fecha/.test(await delivery.innerText())) {
@@ -302,7 +310,7 @@ export async function submitSyllabus(page: Page): Promise<void> {
   await expect(send).toBeEnabled()
   await send.click()
   const dialog = page.getByRole("dialog", { name: "¿Enviar a revisión?" })
-  await expect(dialog.getByText("No ha cambiado nada desde que pidieron la corrección")).toBeHidden()
+  if (!options.unchanged) await expect(dialog.getByText("No ha cambiado nada desde que pidieron la corrección")).toBeHidden()
   await dialog.getByRole("button", { name: "Enviar", exact: true }).click()
   await expect(page.getByText("Sílabo enviado correctamente")).toBeVisible()
   await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
@@ -321,6 +329,12 @@ export async function signApproval(page: Page, account: Account): Promise<void> 
   const dialog = page.getByRole("dialog", { name: "Firmar y aprobar" })
   await pickToday(page, dialog.getByRole("button", { name: /^Fecha de revisión/ }))
   await signWith(page, "Firmar y aprobar", account, "Firmar y aprobar")
+}
+
+/** Biblioteca signs the bibliography that Coordinación already approved; the teacher signs last. */
+export async function signBibliography(page: Page, account: Account): Promise<void> {
+  await page.getByRole("button", { name: "Firmar bibliografía" }).click()
+  await signWith(page, "Firmar bibliografía", account, "Firmar")
 }
 
 export async function addTeacherParallel(page: Page, subject: string, teacherName: string): Promise<string> {

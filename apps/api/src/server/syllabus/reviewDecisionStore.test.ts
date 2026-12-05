@@ -71,3 +71,15 @@ describe("reviewDecisionTx correction", () => {
     expect(queries[1].values[5]).toBeNull()
   })
 })
+
+describe("reviewDecisionTx stage", () => {
+  const stageOf = (row: { approved: boolean; verified: boolean; final: boolean }) => reviewDecisionTx(fakeDb(() => [row]).db, () => undefined, 1767225600).revisionStage(PROCESS)
+
+  it("goes to coordination first, then to the library, then to the teacher's final signature", async () => {
+    expect(await stageOf({ approved: false, verified: false, final: true })).toBe("coordinacion")
+    expect(await stageOf({ approved: false, verified: true, final: true })).toBe("coordinacion")
+    expect(await stageOf({ approved: true, verified: false, final: true })).toBe("biblioteca")
+    expect(await stageOf({ approved: true, verified: true, final: true })).toBe("docente")
+    expect(await stageOf({ approved: true, verified: true, final: false })).toBeNull()
+  })
+})

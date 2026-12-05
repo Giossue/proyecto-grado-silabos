@@ -9,6 +9,8 @@ import { signatureSchema } from "@silabos/shared/schemas/signature"
 import { list, record } from "../configuration/phpValues"
 import { bookCommentLine, libraryBooks } from "@silabos/shared/lib/libraryBooks"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
+import { requestExport, type ExportRequestTx } from "../documents/syllabusExport"
+import { uuid7 } from "../http/uuid7"
 import { SignatureRejected, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
@@ -23,8 +25,10 @@ export type LockedLibrarySubmission = { id: string; verified: boolean }
 
 export interface LibraryDecisionTx extends SignatureTx {
   notifications: NotificationScope
-  coordinatorsForCareer(careerId: string): Promise<string[]>
+  exports: ExportRequestTx
   teachersFor(syllabusId: string): Promise<string[]>
+  approvalId(revisionId: string): Promise<string | null>
+  markApproved(syllabusId: string, version: number): Promise<void>
   lockedDecisionBlock(syllabusId: string): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   lockSubmission(revisionId: string): Promise<LockedLibrarySubmission | null>
@@ -42,10 +46,13 @@ export type LibraryDecisionDeps = {
   settings: () => SignatureSettings
   verify?: Verifier
   now: () => number
+  newId?: () => string
   transaction<T>(work: (tx: LibraryDecisionTx) => Promise<T>): Promise<T>
 }
 
 const LIBRARY = "biblioteca"
+const TO_TEACHER = "Bibliografía firmada. Queda pendiente la firma del docente."
+const FINISHED = "Sílabo firmado y aprobado."
 const OTHER = OTHER_REASON
 export { LIBRARY_COMMENT_REASONS }
 
@@ -140,13 +147,13 @@ export async function verifyBoundRevision(original: Request, session: AppSession
     if (!mayReview(session, syllabus) || decisionBlock(syllabus) !== null) return aborted(403)
     const settings = deps.settings()
     const actor = { id: session.user.id, name: (await deps.store.userName(session.user.id)) ?? "" }
-    await deps.transaction(async (tx) => {
+    const message = await deps.transaction(async (tx) => {
       const block = await tx.lockedDecisionBlock(revision.syllabusId)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       const submission = await tx.lockSubmission(revision.id)
       if (submission === null) throw new Missing(MODELS.submission)
-      if (submission.verified) return
+      if (submission.verified) return revision.finalTeacherSignature ? TO_TEACHER : FINISHED
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id || (await tx.revisionStage(revision.id)) !== LIBRARY) {
         rejectRevision("Este sílabo ya no espera la revisión de biblioteca.")
       }
@@ -154,15 +161,25 @@ export async function verifyBoundRevision(original: Request, session: AppSession
       const now = deps.now()
       await signDecision(tx, { revision: { id: revision.id, syllabusId: locked.id, number: revision.number, fingerprint: revision.fingerprint }, role: LIBRARY, signature, actor, now }, settings, deps.verify)
       await tx.markVerified(submission.id, session.user.id, now)
-      await scheduleWorkflowNotification(tx.notifications, {
-        syllabusId: locked.id,
-        eventType: "biblioteca.verificado",
-        deduplicationKey: `biblioteca.verificado:${revision.id}`,
-        recipientIds: await tx.coordinatorsForCareer(syllabus.careerId),
-        revisionNumber: revision.number,
-      })
+      if (revision.finalTeacherSignature) {
+        await scheduleWorkflowNotification(tx.notifications, {
+          syllabusId: locked.id,
+          eventType: "silabo.pendiente_firma",
+          deduplicationKey: `silabo.pendiente_firma:${revision.id}`,
+          recipientIds: await tx.teachersFor(locked.id),
+          revisionNumber: revision.number,
+        })
+        return TO_TEACHER
+      }
+      const approvalId = await tx.approvalId(revision.id)
+      if (approvalId === null) rejectRevision("Este sílabo ya no espera la revisión de biblioteca.")
+      await tx.markApproved(locked.id, locked.version + 1)
+      if ((await tx.exports.existingArtifact(revision.id, approvalId)) === null) {
+        await requestExport(tx.exports, { revisionId: revision.id, syllabusId: locked.id, key: approvalId, actor: { id: actor.id }, now, newId: deps.newId ?? uuid7 })
+      }
+      return FINISHED
     })
-    return apiJson({ message: "Sílabo firmado y enviado a Coordinación." }, 201)
+    return apiJson({ message }, 201)
   })
 }
 

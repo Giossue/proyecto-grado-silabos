@@ -18,7 +18,7 @@ const SYLLABUS = "01a2094b-56da-719b-a847-c1c9a1aa0584"
 const KEY = "0b000000-0000-4000-8000-000000000001"
 const PREVIOUS = "70000000-0000-4000-8000-000000000001"
 const NEW_ID = "70000000-0000-4000-8000-0000000000ff"
-const LIBRARIAN = "b1000000-0000-4000-8000-000000000001"
+const COORDINATOR = "c1000000-0000-4000-8000-000000000001"
 const VERIFIER = "b1000000-0000-4000-8000-000000000002"
 const SNAPSHOT = { schema_version: 9, template_definition: { library_sections: ["bibliografia"] }, sections: [{ key: "bibliografia", fields: [{ key: "basica", quien_llena: "docente", value: "Libro" }] }] }
 const FINGERPRINT = canonicalHash(SNAPSHOT)
@@ -66,7 +66,7 @@ function deps(): SubmissionDeps {
               dispatchExport: () => void log.push("dispatch"),
             },
             notifications,
-            librarians: async () => [LIBRARIAN],
+            coordinatorsForCareer: async (careerId) => (careerId === CAREER ? [COORDINATOR] : []),
             lockSyllabus: async (id) => {
               log.push(`lock:${id}`)
               return locked
@@ -106,6 +106,9 @@ function deps(): SubmissionDeps {
     newId: () => NEW_ID,
   }
 }
+
+const COORDINATOR_MAIL = `${COORDINATOR.slice(0, 4)}@ueb.edu.ec`
+const mailed = () => notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title, (mail.data as { body: string }).body])
 
 const draft = (overrides: Partial<DetailSyllabus> = {}): DetailSyllabus => ({
   id: SYLLABUS,
@@ -151,7 +154,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ careerId: CAREER })],
   }
-  notices = notificationWorld({ users: [recipient(LIBRARIAN)], subjects: new Map([[SYLLABUS, "Biología"]]) })
+  notices = notificationWorld({ users: [recipient(COORDINATOR)], subjects: new Map([[SYLLABUS, "Biología"]]), emailEvents: ["silabo.enviado", "silabo.reenviado_coordinacion"] })
   syllabus = draft()
   schedule = { convocationState: "abierto", processState: "abierto", startsOn: "2026-11-01", dueOn: "2026-12-01" }
   keyed = null
@@ -274,6 +277,7 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
     expect(log).toEqual(["validate", "begin", `lock:${SYLLABUS}`, `submitted:${SYLLABUS}:8:${NOW}`, "commit"])
     expect(notices.notifications).toEqual([])
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo enviado", "Revise y apruebe el sílabo de Biología, revisión 1."]])
   })
 
   it("sends a syllabus the teacher opened and left as it came, without writing anything", async () => {
@@ -304,6 +308,19 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(revisions[0]).toMatchObject({ previousId: PREVIOUS, number: 3 })
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: VERIFIER, verifiedAt: NOW - 100, inherited: true }])
     expect(notices.notifications).toEqual([])
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido para revisar", "El docente corrigió el sílabo de Biología, revisión 3. Revíselo de nuevo."]])
+  })
+
+  it("sends a correction asked by the library back to coordination first, without the library signature", async () => {
+    signedRoles = ["docente"]
+    syllabus = draft({ state: "correccion_solicitada" })
+    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
+    latest = { id: PREVIOUS, number: 2, correctionStage: "biblioteca" }
+    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: structuredClone(SNAPSHOT) }
+    await submit({ version_bloqueo: 7, idempotency_key: KEY })
+    expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
+    expect(log).toContain(`submitted:${SYLLABUS}:8:${NOW}`)
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido para revisar", "El docente corrigió el sílabo de Biología, revisión 3. Revíselo de nuevo."]])
   })
 
   it("goes back to the library when the bibliography changed or the library asked for the correction", async () => {

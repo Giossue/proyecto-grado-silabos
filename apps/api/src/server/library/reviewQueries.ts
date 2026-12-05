@@ -1,4 +1,5 @@
 import { libraryStatusLabel } from "@silabos/shared/lib/libraryStates"
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import { SYLLABUS_STATE_LABELS } from "@silabos/shared/lib/syllabusStates"
 import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { Prisma } from "../../generated/prisma/client"
@@ -28,7 +29,21 @@ export const RESPONSIBLE_SQL = Prisma.raw(`COALESCE(
             )
         )`)
 
-// A superseded delivery reads «Anterior»; any other one shows the state of its syllabus.
+const reachedLibrary = (revision: string, submission: string, approval: string): Prisma.Sql =>
+  Prisma.raw(`(exists (select 1 from aprobaciones as ${approval} where ${approval}.revision_silabo_id = ${revision}.revision_silabo_id)
+      or ${submission}.verificado_en is not null or ${revision}.correccion_etapa = 'biblioteca')`)
+
+export const REACHED_LIBRARY_SQL = reachedLibrary("revision", "envios_biblioteca", "aprobacion_envio")
+
+export const LIBRARY_PENDING_SQL = Prisma.sql`(${OUTCOME_SQL}) = 'pendiente' and ${REACHED_LIBRARY_SQL}`
+
+const LATEST_OF_SYLLABUS = Prisma.raw(`from revisiones_silabo as ultima where ultima.silabo_id = revision.silabo_id order by ultima.numero_revision desc limit 1`)
+
+const LATEST_APPROVED_SQL = Prisma.sql`(select exists (select 1 from aprobaciones where aprobaciones.revision_silabo_id = ultima.revision_silabo_id) ${LATEST_OF_SYLLABUS})`
+
+const LATEST_VERIFIED_SQL = Prisma.sql`(select exists (select 1 from envios_biblioteca as envio_ultima
+  where envio_ultima.revision_silabo_id = ultima.revision_silabo_id and envio_ultima.verificado_en is not null) ${LATEST_OF_SYLLABUS})`
+
 const SHOWN_STATE: Record<"firmado" | "devuelto" | "pendiente", string> = { pendiente: "en_revision", devuelto: "correccion_solicitada", firmado: "aprobado" }
 
 export const STATE_SQL = Prisma.sql`CASE (${OUTCOME_SQL}) WHEN 'pendiente' THEN 'pendiente' ELSE 'atendido' END`
@@ -79,10 +94,12 @@ async function currentProcessId(db: Db): Promise<string | null> {
 function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql {
   const where: Prisma.Sql[] = [
     Prisma.sql`envios_biblioteca.verificacion_heredada = false`,
+    REACHED_LIBRARY_SQL,
     Prisma.sql`not exists (select 1 from revisiones_silabo as posterior
       inner join envios_biblioteca as envio_posterior on envio_posterior.revision_silabo_id = posterior.revision_silabo_id
       where envio_posterior.verificacion_heredada = false and posterior.silabo_id = revision.silabo_id
-        and posterior.numero_revision > revision.numero_revision)`,
+        and posterior.numero_revision > revision.numero_revision
+        and ${reachedLibrary("posterior", "envio_posterior", "aprobacion_posterior")})`,
   ]
   if (filters.state !== null) {
     const shown = SHOWN_STATE[filters.state as keyof typeof SHOWN_STATE]
@@ -131,7 +148,7 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
   )
 }
 
-type PageRow = Omit<ReviewRow, "sentBy" | "signedBy"> & { sentBy: string; signedBy: string | null }
+type PageRow = Omit<ReviewRow, "sentBy" | "signedBy" | "reviewStage"> & { sentBy: string; signedBy: string | null; latestApproved: boolean; latestVerified: boolean }
 
 type SummaryRow = { id: string; subject: string; code: string; parallel: string; faculty: string | null; career: string; period: string }
 
@@ -148,7 +165,8 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
       if (total === 0) return { total: 0, items: [] }
       const found = await db.$queryRaw<PageRow[]>`select revision.revision_silabo_id::text as "revisionId", revision.silabo_id::text as "syllabusId",
           revision.numero_revision as "revisionNumber", revision.enviado_por::text as "sentBy", envios_biblioteca.verificado_por::text as "signedBy",
-          ${isoText(Prisma.raw("revision.enviado_en"))} as "sentAt", ${STATE_SQL} as state, ${OUTCOME_SQL} as outcome, silabo.estado_silabo as "syllabusState", (${RESPONSIBLE_SQL})::text as "responsibleId"
+          ${isoText(Prisma.raw("revision.enviado_en"))} as "sentAt", ${STATE_SQL} as state, ${OUTCOME_SQL} as outcome, silabo.estado_silabo as "syllabusState", (${RESPONSIBLE_SQL})::text as "responsibleId",
+          ${LATEST_APPROVED_SQL} as "latestApproved", ${LATEST_VERIFIED_SQL} as "latestVerified"
         ${LIBRARY_FROM}
         where ${where}
         order by ${libraryOrder(sort)}
@@ -168,6 +186,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
             state: row.state,
             outcome: row.outcome,
             syllabusState: row.syllabusState,
+            reviewStage: row.syllabusState === "en_revision" ? reviewStage({ approved: row.latestApproved === true, verified: row.latestVerified === true }) : null,
           }),
         ),
       }
@@ -240,11 +259,11 @@ export async function libraryReviewCounts(db: Db): Promise<Record<string, number
   const where = conditions(filters, await currentProcessId(db))
   const totals = await db.$queryRaw<{ state: string; outcome: string; total: number }[]>`select estado as state, resultado_envio as outcome, count(*)::int as total
     from (select silabo.estado_silabo as estado, ${OUTCOME_SQL} as resultado_envio ${LIBRARY_FROM} where ${where}) as envios group by estado, resultado_envio`
-  const counts = { pendiente: 0, coordinacion: 0, firmado: 0, devuelto: 0 }
+  const counts = { pendiente: 0, biblioteca: 0, firmado: 0, devuelto: 0 }
   for (const { state, outcome, total } of totals) {
     if (outcome === "reemplazado") continue
     for (const [key, shown] of Object.entries(SHOWN_STATE)) if (shown === state) counts[key as keyof typeof SHOWN_STATE] += Number(total)
-    if (state === SHOWN_STATE.pendiente && outcome === "firmado") counts.coordinacion += Number(total)
+    if (state === SHOWN_STATE.pendiente && outcome === "pendiente") counts.biblioteca += Number(total)
   }
   return counts
 }

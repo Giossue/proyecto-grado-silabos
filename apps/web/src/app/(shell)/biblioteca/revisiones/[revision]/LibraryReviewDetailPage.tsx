@@ -128,7 +128,7 @@ export default function LibraryReviewDetailPage() {
       const result = await verifyLibraryReview(review.revision_id, null)
       leaveWith(result.message)
     } catch (failure) {
-      toast.error(failure instanceof ApiError ? failure.message : "No se pudo enviar a coordinación")
+      toast.error(failure instanceof ApiError ? failure.message : "No se pudo aprobar la bibliografía")
     } finally {
       setSendingOn(false)
     }
@@ -237,13 +237,13 @@ export default function LibraryReviewDetailPage() {
             {canSign ? (
               <Button type="button" onClick={() => act("sign")}>
                 <FileSignature data-icon="inline-start" aria-hidden="true" />
-                Firmar y enviar a coordinación
+                Firmar bibliografía
               </Button>
             ) : null}
             {canSendWithoutSigning ? (
               <Button type="button" disabled={sendingOn} onClick={() => act("send")}>
                 {sendingOn ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
-                Enviar a coordinación
+                Aprobar bibliografía
               </Button>
             ) : null}
           </>
@@ -367,7 +367,7 @@ export default function LibraryReviewDetailPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y enviar a coordinación" confirmLabel="Firmar y enviar" run={approve} />
+        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar bibliografía" confirmLabel="Firmar" run={approve} />
       </PageFrame>
     )
   }

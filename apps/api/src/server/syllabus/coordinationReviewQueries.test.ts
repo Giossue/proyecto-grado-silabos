@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
-import { historyOrder, reviewOrder } from "./coordinationReviewQueries"
+import { historyOrder, reviewConditions, reviewOrder } from "./coordinationReviewQueries"
 
 const render = (terms: Prisma.Sql[]): string => Prisma.join(terms, ", ").text
 
@@ -33,5 +33,14 @@ describe("coordination list order", () => {
     const history = render(historyOrder({ column: "approved", direction: "asc" }))
     expect(history.startsWith(render([PERIOD_END]))).toBe(true)
     expect(history).toMatch(/aprobaciones\.aprobado_en[\s\S]* asc nulls last, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
+  })
+})
+
+describe("coordination review queue", () => {
+  it("holds every syllabus whose latest revision coordination has not approved yet, before the library", () => {
+    const where = reviewConditions({ careerId: null, search: "" }).text.replace(/\s+/g, " ")
+    expect(where).toContain("silabos.estado_silabo = 'en_revision'")
+    expect(where).toMatch(/not exists \(select 1 from aprobaciones where revisiones_silabo\.revision_silabo_id = aprobaciones\.revision_silabo_id\) and numero_revision = \(select max/)
+    expect(where).not.toContain("envios_biblioteca")
   })
 })

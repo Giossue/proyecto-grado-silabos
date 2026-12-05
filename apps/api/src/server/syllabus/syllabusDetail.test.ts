@@ -328,6 +328,17 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     ])
   })
 
+  it("tells the teacher where the sent syllabus is: coordination, then the library, then their final signature", async () => {
+    syllabus = draft({ state: "en_revision", version: 4 })
+    const approval = { approver: "Coordinadora", at: 1795000100 }
+    const stages = []
+    for (const latest of [revision(), revision({ approval, finalTeacherSignature: true }), revision({ approval, verified: true, finalTeacherSignature: true })]) {
+      revisions = [latest]
+      stages.push((await show()).json!.syllabus.review_stage)
+    }
+    expect(stages).toEqual(["coordinacion", "biblioteca", "docente"])
+  })
+
   it("shows the sent revision frozen with its signature variables while it is under review", async () => {
     syllabus = draft({ state: "en_revision", version: 4 })
     revisions = [revision({ verified: true })]

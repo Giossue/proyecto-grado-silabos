@@ -5,7 +5,7 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { canonicalHash } from "../documents/canonicalJson"
 import { SignatureRejected } from "../signatures/cmsVerifier"
 import type { SignatureRow } from "../signatures/signDecision"
-import { fakeNotificationTransaction, notificationWorld } from "../notifications/testing"
+import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
 import { approveReview, REVIEW_DATE_INVALID, type ReviewApprovalDeps } from "./reviewApproval"
 import type { ReviewRevision } from "./reviewDetails"
 import type { DetailSyllabus } from "./syllabusDetail"
@@ -21,6 +21,8 @@ const STATEMENT = `silabos-ueb|silabo:${SYLLABUS}|accion:aprobacion_coordinacion
 const KEY = "4f3c2b1a-0d9e-4c8b-a7f6-e5d4c3b2a190"
 const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const ISO_NOW = new Date(NOW * 1000).toISOString().slice(0, 19) + "+00:00"
+const LIBRARIAN = "b1000000-0000-4000-8000-000000000001"
+const TEACHER = "a1000000-0000-4000-8000-000000000001"
 
 let world: FakeWorld
 let syllabus: DetailSyllabus
@@ -31,6 +33,8 @@ let latest: string | null
 let stage: string | null
 let review: string | null
 let approved: boolean
+let verified: boolean
+let notices: NotificationWorld
 let signedRoles: string[]
 let log: string[]
 let signatures: SignatureRow[]
@@ -59,9 +63,11 @@ function deps(): ReviewApprovalDeps {
     newKey: () => KEY,
     async transaction(work) {
       const staged = { signatures: [] as SignatureRow[], reviews: [] as typeof reviews, approvals: [] as typeof approvals, artifacts: [] as typeof artifacts, dispatched: [] as string[], log: [] as string[] }
-      const result = await fakeNotificationTransaction(notificationWorld({ subjects: new Map([[SYLLABUS, "Biología"]]) }), NOW, (notifications) => work({
+      const result = await fakeNotificationTransaction(notices, NOW, (notifications) => work({
         notifications,
-        teachersFor: async () => [],
+        teachersFor: async () => [TEACHER],
+        librarians: async () => [LIBRARIAN],
+        libraryVerified: async () => verified,
         lockedDecisionBlock: async () => {
           staged.log.push("lock:process+convocation")
           return lockedBlock
@@ -151,6 +157,12 @@ beforeEach(() => {
   stage = "coordinacion"
   review = null
   approved = false
+  verified = true
+  notices = notificationWorld({
+    users: [recipient(LIBRARIAN), recipient(TEACHER)],
+    subjects: new Map([[SYLLABUS, "Biología"]]),
+    emailEvents: ["coordinacion.aprobado", "silabo.pendiente_firma"],
+  })
   signedRoles = ["docente", "biblioteca"]
   log = []
   signatures = []
@@ -162,7 +174,28 @@ beforeEach(() => {
 })
 
 describe("POST coordination/reviews/{revision}/approve", () => {
-  it("keeps the new workflow pending until the teacher signs", async () => {
+  it("signs and approves first, then hands the syllabus to the library without finishing it", async () => {
+    revision.finalTeacherSignature = true
+    verified = false
+    expect(await approve(signature())).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."}' })
+    expect(signatures.map((row) => row.role)).toEqual(["coordinacion"])
+    expect(reviews).toEqual([expect.objectContaining({ reviewDate: REVIEW_DATE })])
+    expect(approvals).toHaveLength(1)
+    expect([artifacts, dispatched]).toEqual([[], []])
+    expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
+    expect(notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title])).toEqual([[`${LIBRARIAN.slice(0, 4)}@ueb.edu.ec`, "Sílabo aprobado por Coordinación"]])
+    expect(notices.notifications).toEqual([])
+  })
+
+  it("hands a syllabus the teacher signed when sending to the library too", async () => {
+    verified = false
+    expect(await approve(signature())).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."}' })
+    expect(approvals).toHaveLength(1)
+    expect([artifacts, dispatched]).toEqual([[], []])
+    expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
+  })
+
+  it("goes straight to the teacher's final signature when the library already signed this bibliography", async () => {
     revision.finalTeacherSignature = true
     const response = await approve(signature())
     expect(response.status).toBe(200)
@@ -171,6 +204,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect(signatures).toHaveLength(1)
     expect(artifacts).toHaveLength(0)
     expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
+    expect(notices.notifications.map((row) => [row.userId, row.type])).toEqual([[TEACHER, "silabo.pendiente_firma"]])
   })
 
   it("signs, records the review and the approval, approves the syllabus and requests the PDF after commit", async () => {
@@ -188,6 +222,16 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     approved = true
     expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: APPROVED })
     expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
+  })
+
+  it("answers a repeated approval with where the syllabus went, without writing again", async () => {
+    approved = true
+    revision.finalTeacherSignature = true
+    verified = false
+    expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."}' })
+    verified = true
+    expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Queda pendiente la firma del docente."}' })
+    expect([signatures, reviews, approvals, artifacts, dispatched, notices.mails]).toEqual([[], [], [], [], [], []])
   })
 
   it("keeps an existing coordination review and its signature when coordination approves its own submission", async () => {

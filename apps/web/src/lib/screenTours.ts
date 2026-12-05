@@ -71,7 +71,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
     step(TABS, 'Por revisar y seguimiento', '«Cola de revisión» es lo que le toca revisar. «Seguimiento» muestra cómo va cada sílabo', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia por nombre o código', 'bottom'),
-    step(TABLE, 'Sílabos', 'Llegan con la bibliografía ya verificada por Biblioteca. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo', 'top'),
+    step(TABLE, 'Sílabos', 'Llegan cuando el docente los envía. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
     checklist,
     ...basics,
   ],
@@ -124,7 +124,7 @@ export const screenTours: Record<string, TourStep[]> = {
     shell.user,
   ],
   '/biblioteca/revisiones/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme y envíe el sílabo a coordinación. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
+    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía: el docente firma al final. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
     step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Revise que cada libro esté en la biblioteca y que sus datos sean correctos', 'top'),
   ],
   '/biblioteca/historial': [
@@ -147,7 +147,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente', 'Pida ideas, copie la que le sirva y péguela en su campo. Revise las respuestas y no escriba datos personales', 'left'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Antes de enviar, elija la «Fecha de entrega» en el punto 12. Si falta algo, arriba sale la lista: pulse cada aviso para ir al campo. Cuando Coordinación apruebe, vuelva para firmarlo', 'top'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Antes de enviar, elija la «Fecha de entrega» en el punto 12. Si falta algo, arriba sale la lista: pulse cada aviso para ir al campo. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo', 'top'),
   ],
   '/docente/historial': [
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),

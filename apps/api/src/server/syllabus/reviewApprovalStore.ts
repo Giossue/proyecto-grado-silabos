@@ -7,7 +7,7 @@ import { exportRequestTxOn } from "../documents/syllabusExportStore"
 import { dispatchSyllabusExport } from "../documents/syllabusExportJob"
 import { uuid7 } from "../http/uuid7"
 import { systemNow } from "../shared/clock"
-import { type WriteOptions } from "../notifications/queries"
+import { recipientsOn, type WriteOptions } from "../notifications/queries"
 import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import { signatureTxOn } from "../signatures/signatureStore"
 import type { ReviewApprovalDeps, ReviewApprovalTx } from "./reviewApproval"
@@ -23,6 +23,14 @@ export function reviewApprovalTx(executor: Db, afterCommit: AfterCommit, now: nu
     ...signatureTxOn(executor),
     notifications: decisions.notifications,
     teachersFor: decisions.teachersFor,
+    librarians: () => recipientsOn(executor).librarians(),
+    async libraryVerified(revisionId) {
+      const [row] = await rowsOf<{ id: string }>(
+        executor,
+        Prisma.sql`select "envio_biblioteca_id"::text as id from "envios_biblioteca" where "envios_biblioteca"."revision_silabo_id" = ${revisionId}::uuid and "envios_biblioteca"."verificado_en" is not null limit 1`,
+      )
+      return row !== undefined
+    },
     exports: exportRequestTxOn(executor, afterCommit, options.dispatch ?? dispatchSyllabusExport),
     lockedDecisionBlock: decisions.lockedDecisionBlock,
     lockSyllabus: decisions.lockSyllabus,

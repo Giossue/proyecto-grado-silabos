@@ -1,3 +1,4 @@
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import { HttpFailure } from "../http/failures"
 import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -107,11 +108,11 @@ async function previousComments(deps: ReviewDetailDeps, syllabusId: string, prev
 
 const LIBRARY = "biblioteca"
 const COORDINATION = "coordinacion"
-const WEIGHTS: Record<string, number> = { enviado: 0, coordinacion_aprobo: 1, biblioteca_verifico: 2, correccion: 3, devuelto_biblioteca: 3, aprobado: 4, docente_firmo: 5 }
+const WEIGHTS: Record<string, number> = { enviado: 0, coordinacion_aprobo: 1, correccion: 2, aprobado: 2, biblioteca_verifico: 3, devuelto_biblioteca: 3, docente_firmo: 4 }
 
-function revisionStage(entry: HistoryEntry | undefined): string | null {
-  if (entry?.approval) return null
-  return entry?.library?.verifiedAt ? COORDINATION : LIBRARY
+function revisionStage(entry: HistoryEntry | undefined, finalTeacherSignature: boolean | undefined): string | null {
+  if (entry === undefined) return null
+  return reviewStage({ approved: entry.approval !== null, verified: Boolean(entry.library?.verifiedAt), finalTeacherSignature: finalTeacherSignature === true })
 }
 
 function stageForRole(session: AppSession): string | null {
@@ -196,7 +197,7 @@ export async function coordinationReviewDetailFor(
     const latest = history[history.length - 1]
     const block = decisionBlock(syllabus)
     const myStage = stageForRole(session)
-    const stage = syllabus.state === "en_revision" && latest?.id === revision.id ? (revisionStage(history.find((item) => item.id === revision.id)) ?? LIBRARY) : null
+    const stage = syllabus.state === "en_revision" && latest?.id === revision.id ? revisionStage(history.find((item) => item.id === revision.id), revision.finalTeacherSignature) : null
     const fotografia = record(await deps.store.snapshot(revision.id))
     const definition = snapshotDefinition(fotografia)
     const canDecide = block === null && stage !== null && stage === myStage

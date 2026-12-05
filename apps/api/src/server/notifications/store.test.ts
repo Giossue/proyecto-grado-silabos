@@ -70,7 +70,7 @@ describe("storeInternalNotifications", () => {
     expect(world.notifications).toHaveLength(1)
   })
 
-  it.each(["convocatoria.abierta", "convocatoria.reanudada", "silabo.asignado", "silabo.aprobado", "silabo.enviado", "silabo.reenviado_biblioteca", "biblioteca.verificado", "proceso.reanudado", "proceso.plazo_extendido", "proceso.eliminado"])(
+  it.each(["convocatoria.abierta", "convocatoria.reanudada", "silabo.asignado", "silabo.aprobado", "silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "proceso.reanudado", "proceso.plazo_extendido", "proceso.eliminado"])(
     "no longer shows %s inside the system, but its optional email still goes out",
     async (eventType) => {
       const world = notificationWorld({ users: [recipient(TEACHER)], emailEvents: [eventType] })

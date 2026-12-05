@@ -2,20 +2,28 @@ import { type Db, inTransactionAfterCommit } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch } from "../../prisma/sql"
 import { systemNow } from "../shared/clock"
-import { recipientsOn, type WriteOptions } from "../notifications/queries"
+import { type WriteOptions } from "../notifications/queries"
 import type { AfterCommit } from "../queue/dispatch"
+import { exportRequestTxOn } from "../documents/syllabusExportStore"
+import { dispatchSyllabusExport } from "../documents/syllabusExportJob"
 import { signatureTxOn } from "../signatures/signatureStore"
+import { reviewApprovalTx } from "../syllabus/reviewApprovalStore"
 import { reviewDecisionTx } from "../syllabus/reviewDecisionStore"
 import { reviewDetailStoreOn } from "../syllabus/reviewDetailQueries"
 import type { LibraryDecisionDeps, LibraryDecisionTx } from "./reviewDecisions"
 
 function libraryDecisionTx(db: Db, afterCommit: AfterCommit, now: number, mail?: WriteOptions["mail"]): LibraryDecisionTx {
   const decisions = reviewDecisionTx(db, afterCommit, now, mail)
-  const recipients = recipientsOn(db)
+  const approvals = reviewApprovalTx(db, afterCommit, now, { mail })
   return {
     ...decisions,
     ...signatureTxOn(db),
-    coordinatorsForCareer: (careerId) => recipients.coordinatorsForCareer(careerId),
+    exports: exportRequestTxOn(db, afterCommit, dispatchSyllabusExport),
+    markApproved: approvals.markApproved,
+    async approvalId(revisionId) {
+      const [row] = await db.$queryRaw<{ id: string }[]>`select aprobacion_id::text as id from aprobaciones where revision_silabo_id = ${revisionId}::uuid limit 1`
+      return row?.id ?? null
+    },
     async lockSubmission(revisionId) {
       const [row] = await db.$queryRaw<{ id: string; verified: boolean }[]>`select envio_biblioteca_id::text as id, verificado_en is not null as verified
         from envios_biblioteca where revision_silabo_id = ${revisionId}::uuid limit 1 for update`

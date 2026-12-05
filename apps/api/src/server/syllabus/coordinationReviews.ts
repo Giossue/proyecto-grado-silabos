@@ -1,3 +1,4 @@
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -66,9 +67,6 @@ export function defaultCoordinationReviewDeps(prisma: PrismaService): Coordinati
   return { bridge: defaultBridgeDeps(), reviews: createCoordinationReviewRepository(prisma) }
 }
 
-export function reviewStage(row: { approved: boolean; verified: boolean }): string {
-  return row.approved || !row.verified ? "biblioteca" : "coordinacion"
-}
 
 async function coordinator(request: Request, deps: CoordinationReviewDeps): Promise<AppSession | Response> {
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)

@@ -13,15 +13,15 @@ export function workflowMessage(eventType: string, subject: string | null, revis
   const revisionLabel = revision === null ? "" : `, revisión ${revision}`
   switch (eventType) {
     case "silabo.enviado":
-      return ["Sílabo enviado", `Revise la bibliografía del sílabo de ${subject}${revisionLabel}.`]
-    case "silabo.reenviado_biblioteca":
-      return ["Sílabo corregido para revisar", `El docente atendió su pedido en el sílabo de ${subject}${revisionLabel}. Revise de nuevo la bibliografía.`]
+      return ["Sílabo enviado", `Revise y apruebe el sílabo de ${subject}${revisionLabel}.`]
+    case "silabo.reenviado_coordinacion":
+      return ["Sílabo corregido para revisar", `El docente corrigió el sílabo de ${subject}${revisionLabel}. Revíselo de nuevo.`]
     case "silabo.correccion_solicitada":
       return ["Corrección solicitada", `Revise las observaciones del sílabo de ${subject}${revisionLabel}, corríjalo y envíelo otra vez.`]
+    case "coordinacion.aprobado":
+      return ["Sílabo aprobado por Coordinación", `Revise y firme la bibliografía del sílabo de ${subject}${revisionLabel}.`]
     case "silabo.pendiente_firma":
-      return ["Sílabo pendiente de firma", `Coordinación aprobó el sílabo de ${subject}${revisionLabel}. Revíselo y firme para finalizar.`]
-    case "biblioteca.verificado":
-      return ["Bibliografía verificada por Biblioteca", `Revise y apruebe el sílabo de ${subject}${revisionLabel}.`]
+      return ["Sílabo pendiente de firma", `Coordinación aprobó y Biblioteca firmó la bibliografía del sílabo de ${subject}${revisionLabel}. Revíselo y firme para finalizar.`]
     case "silabo.aprobado":
       return ["Sílabo aprobado", `Ya puede descargar el PDF firmado del sílabo de ${subject}${revisionLabel}.`]
     case "silabo.eliminado":

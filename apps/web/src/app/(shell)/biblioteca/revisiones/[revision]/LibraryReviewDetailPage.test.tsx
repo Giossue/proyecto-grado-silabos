@@ -143,18 +143,18 @@ describe("LibraryReviewDetailPage", () => {
     expect(text).not.toContain("Enviado por")
     expect(text).not.toContain("Por revisar")
     expect(headerButton("Devolver al docente")).toBeDefined()
-    expect(headerButton("Firmar y enviar a coordinación")).toBeDefined()
-    expect(headerButton("Enviar a coordinación")).toBeUndefined()
+    expect(headerButton("Firmar bibliografía")).toBeDefined()
+    expect(headerButton("Aprobar bibliografía")).toBeUndefined()
   })
 
-  it("firma la bibliografía y la envía a coordinación", async () => {
+  it("firma la bibliografía que Coordinación ya aprobó y deja la firma final al docente", async () => {
     vi.mocked(getLibraryReview)
       .mockResolvedValueOnce({ review: detail() })
       .mockResolvedValueOnce({ review: detail({ state: "atendido", outcome: "firmado", can_verify: false, can_comment: false, signing_statement: null }) })
-    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a Coordinación." })
+    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Bibliografía firmada. Queda pendiente la firma del docente." })
     await mountPage()
 
-    fireEvent.click(headerButton("Firmar y enviar a coordinación")!)
+    fireEvent.click(headerButton("Firmar bibliografía")!)
     await flush()
     expect(verifyLibraryReview).not.toHaveBeenCalled()
     await fillSignatureDialog(makeTestP12("BIBLIOTECA DEMO", "clave"), "clave")
@@ -165,21 +165,21 @@ describe("LibraryReviewDetailPage", () => {
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
     })
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
-    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a Coordinación.")
+    expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
     expect(toastSuccess.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
   })
 
-  it("si Biblioteca ya firmó el sílabo, lo envía a coordinación sin volver a firmar", async () => {
+  it("si Biblioteca ya firmó el sílabo, aprueba la bibliografía sin volver a firmar", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ signing_statement: null }) })
-    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Sílabo firmado y enviado a Coordinación." })
+    vi.mocked(verifyLibraryReview).mockResolvedValue({ message: "Bibliografía firmada. Queda pendiente la firma del docente." })
     await mountPage()
 
-    expect(headerButton("Firmar y enviar a coordinación")).toBeUndefined()
-    fireEvent.click(headerButton("Enviar a coordinación")!)
+    expect(headerButton("Firmar bibliografía")).toBeUndefined()
+    fireEvent.click(headerButton("Aprobar bibliografía")!)
     await flush()
 
     expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", null)
-    expect(toastSuccess).toHaveBeenCalledWith("Sílabo firmado y enviado a Coordinación.")
+    expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
     expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones")
   })
 
@@ -378,13 +378,13 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Aprobado")
   })
 
-  it("verificado pero sin la aprobación de Coordinación no ofrece «Ver PDF»", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", approved_at: null, can_comment: false, can_verify: false, signing_statement: null }) })
+  it("firmado por Biblioteca pero sin la firma final del docente no ofrece «Ver PDF»", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", approved_at: null, can_comment: false, can_verify: false, signing_statement: null, review_stage: "docente" }) })
     await mountPage()
 
     expect(headerButton("Ver PDF")).toBeUndefined()
     expect(document.body.textContent).toContain("En revisión")
-    expect(document.body.textContent).toContain("En coordinación")
+    expect(document.body.textContent).toContain("Firma del docente")
     expect(document.body.textContent).not.toContain("Aprobado")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })

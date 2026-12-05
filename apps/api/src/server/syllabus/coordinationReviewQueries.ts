@@ -19,7 +19,6 @@ export function reviewConditions(filters: { careerId: string | null; search: str
     SYLLABUS_EXISTS,
     Prisma.sql`silabos.estado_silabo = 'en_revision'`,
     Prisma.sql`exists (select 1 from revisiones_silabo where silabos.silabo_id = revisiones_silabo.silabo_id
-      and exists (select 1 from envios_biblioteca where revisiones_silabo.revision_silabo_id = envios_biblioteca.revision_silabo_id and envios_biblioteca.verificado_en is not null)
       and not exists (select 1 from aprobaciones where revisiones_silabo.revision_silabo_id = aprobaciones.revision_silabo_id)
       and numero_revision = (select max(latest.numero_revision) from revisiones_silabo latest where latest.silabo_id = revisiones_silabo.silabo_id)
       and ${REVISION_EXISTS})`,

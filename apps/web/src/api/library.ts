@@ -3,6 +3,7 @@ import type { ReviewDetail, SnapshotSection } from '@/api/reviews';
 import type { SignaturePayload, SignatureSummary } from '@/api/signatures';
 import type { PaginationMeta } from '@/types/pagination';
 import type { LibraryReviewOutcome, LibraryReviewState } from '@silabos/shared/lib/libraryStates';
+import type { ReviewStage } from '@silabos/shared/lib/reviewStages';
 
 export type { LibraryReviewOutcome, LibraryReviewState };
 
@@ -25,6 +26,7 @@ export type LibraryReviewItem = {
   outcome: LibraryReviewOutcome | null;
   /** Estado del sílabo, el mismo que ven docente y coordinación. */
   syllabus_state: string;
+  review_stage?: ReviewStage | null;
 };
 
 export type LibraryComment = {
@@ -46,9 +48,9 @@ export type LibraryReviewDetail = LibraryReviewItem & {
   signatures?: SignatureSummary[];
   verified_at: string | null;
   verified_by: string | null;
-  /** Coordinación aprobó el sílabo y ya hay PDF. */
+  /** El sílabo quedó aprobado y ya hay PDF. */
   approved_at?: string | null;
-  /** El sílabo completo y firmado; solo cuando Coordinación ya lo aprobó. */
+  /** El sílabo completo y firmado; solo cuando ya está aprobado. */
   approved_document?: { revision_id: string; approved_at: string; sections: SnapshotSection[]; template_variables: Record<string, string> } | null;
   presentation: ReviewDetail['presentation'];
   template_variables: Record<string, string>;

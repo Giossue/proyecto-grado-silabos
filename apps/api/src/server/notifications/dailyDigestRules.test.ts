@@ -36,6 +36,27 @@ describe("what counts as pending", () => {
   })
 })
 
+describe("pending work in the review order", () => {
+  it("waits on coordination before the library, on the library only after coordination approved, and on the teacher's signature last", async () => {
+    const queries: string[] = []
+    const db = {
+      $queryRaw: vi.fn(async (parts: TemplateStringsArray, ...values: unknown[]) => {
+        const query = sqlOf(parts, values).sql.replace(/\s+/g, " ")
+        queries.push(query)
+        return query.includes('as "careerId"') ? [{ id: "c", name: "C", email: "c@x", preferences: null, careerId: "00000000-0000-0000-0000-000000000000" }] : []
+      }),
+    }
+    await digestPendingOn(db as unknown as Db, "2026-11-26")
+    const [teachers] = queries
+    const coordination = queries.find((query) => query.startsWith("select 1 from silabos"))!
+    const library = queries.find((query) => query.includes("'bibliotecario'"))!
+    expect(teachers).toMatch(/join aprobaciones on aprobaciones\.revision_silabo_id = revision\.revision_silabo_id join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
+    expect(coordination).toContain("not exists (select 1 from aprobaciones")
+    expect(coordination).not.toContain("envios_biblioteca")
+    expect(library).toContain("exists (select 1 from aprobaciones as aprobacion_envio where aprobacion_envio.revision_silabo_id = revision.revision_silabo_id)")
+  })
+})
+
 describe("summary settings", () => {
   it("does not fall back to the defaults when the saved ones cannot be read", async () => {
     const db = { $queryRaw: async () => Promise.reject(new Error("sin base")) }

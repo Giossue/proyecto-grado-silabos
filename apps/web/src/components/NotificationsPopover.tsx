@@ -28,7 +28,7 @@ type Status = NotificationStatus
 const PREVIEW_LIMIT = 10
 const ROLES_WITH_NOTICES = ["docente", "administrador"]
 const statusOptions = [{ value: "all", label: "Todas" }, { value: "unread", label: "No leídas" }]
-const LIBRARY_NOTICES = ["silabo.enviado", "silabo.reenviado_biblioteca", "coordinacion.aprobado"]
+const LIBRARY_NOTICES = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
 
 const iconFor = (tipo: string): LucideIcon => {
   if (LIBRARY_NOTICES.includes(tipo) || tipo.startsWith("biblioteca")) return Library

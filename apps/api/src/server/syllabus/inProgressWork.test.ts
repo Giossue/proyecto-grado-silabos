@@ -4,7 +4,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { returnApprovals } from "./coordinationHandover"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
-import { fieldId, FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplate, withFormation } from "../configuration/testing"
+import { fieldId, goldenTemplate, withFormation } from "../configuration/testing"
 import { templateFields } from "../configuration/templatePresentation"
 import { definitionHash } from "../ficha/definitionHash"
 import { InProgressWork } from "./inProgressWork"
@@ -123,7 +123,7 @@ describe("InProgressWork locking", () => {
 })
 
 describe("InProgressWork generation", () => {
-  it("writes every generated value with the fingerprint of its definition and carries the teacher formation", async () => {
+  it("writes every generated value with the fingerprint of its definition and leaves the formation for the teacher to write", async () => {
     const formation = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Magíster en Redes" }] }] }
     const writes: Prisma.Sql[] = []
     const reply = (text: string): unknown[] => {
@@ -145,10 +145,10 @@ describe("InProgressWork generation", () => {
     await work.generateForParallel(CONVOCATION, PARALLEL)
     const inserts = writes.filter((query) => query.text.includes("insert into valores_campo"))
     const career = templateFields(template).filter((field) => field.responsible !== "institucional")
-    expect(inserts).toHaveLength(career.length + 1)
+    expect(inserts).toHaveLength(career.length)
     for (const insert of inserts) expect(insert.text.replace(/\s+/g, " ")).toContain("valor_campo, huella_definicion_campo)")
     for (const [index, field] of career.entries()) expect(inserts[index].values.at(-1)).toBe(definitionHash(field.content))
-    expect(inserts.at(-1)?.values.slice(2)).toEqual([FORMATION_FIELD_ID, JSON.stringify(formation), definitionHash(FORMATION_CONTENT)])
+    expect(inserts.some((insert) => insert.values.includes(JSON.stringify(formation)))).toBe(false)
   })
 })
 

@@ -5,7 +5,7 @@ import path from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
+import { fakeTemplateStore, fieldId, FORMATION_FIELD_ID, goldenFields, goldenTemplate, type FakeTemplateWorld, withFormation } from "../configuration/testing"
 import { fieldResponseNormalize } from "../configuration/templateRehearsal"
 import { teacherTemplateOf } from "../configuration/subjectProfileFields"
 import { definitionHash } from "../ficha/definitionHash"
@@ -272,6 +272,18 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     expect([...rows.get(TARGET)!.values.keys()]).toEqual(inherited)
     const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
     expect(rows.get(TARGET)!.values.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), answer, definition(), "value", content))
+  })
+
+  it("never inherits the teacher's formation from the previous period: the teacher writes it in each syllabus", async () => {
+    templates.template = withFormation()
+    previousSource = { id: PREVIOUS, templateUnchanged: true }
+    const techniques = fieldId(fieldIndex("tecnicas_ensenanza"))
+    const answer = goldenFields[fieldIndex("tecnicas_ensenanza")].stored
+    const formation = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Magíster en Redes" }] }] }
+    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[techniques, answer], [FORMATION_FIELD_ID, formation]]) }))
+    const response = await start()
+    expect(response.status).toBe(200)
+    expect([...rows.get(TARGET)!.values.keys()]).toEqual([techniques])
   })
 
   describe("after the template changed since the previous period", () => {

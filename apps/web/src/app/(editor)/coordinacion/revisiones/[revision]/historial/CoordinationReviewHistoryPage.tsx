@@ -63,7 +63,7 @@ const capitalized = (value: string): string => value.charAt(0).toUpperCase() + v
 const eventText = (event: ReviewTimelineEvent): string =>
   ({
     enviado: "El docente envió el sílabo",
-    biblioteca_verifico: "Biblioteca verificó la bibliografía y envió a Coordinación",
+    biblioteca_verifico: "Biblioteca firmó la bibliografía",
     coordinacion_aprobo: "Coordinación aprobó y envió a Biblioteca",
     correccion: "Coordinación pidió correcciones",
     devuelto_biblioteca: "Biblioteca devolvió al docente",
@@ -72,7 +72,7 @@ const eventText = (event: ReviewTimelineEvent): string =>
   })[event.kind]
 
 const versionLabel = (version: Version): string => {
-  if (version.events.some((event) => event.kind === "aprobado")) return "Aprobada"
+  if (version.events.some((event) => event.kind === "aprobado") && !version.events.some((event) => event.kind === "devuelto_biblioteca")) return "Aprobada"
   return version.number === 1 ? "Primer envío" : "Corregida tras observaciones"
 }
 

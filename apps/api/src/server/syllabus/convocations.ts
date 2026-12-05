@@ -1,3 +1,4 @@
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -55,8 +56,8 @@ function mayView(session: AppSession, convocation: ConvocationRecord): boolean {
 }
 
 export function revisionStage(syllabusState: string, revision: LatestRevision | null): string | null {
-  if (syllabusState !== "en_revision" || revision === null || revision.stage.approved) return null
-  return revision.stage.verified ? "coordinacion" : "biblioteca"
+  if (syllabusState !== "en_revision" || revision === null) return null
+  return reviewStage(revision.stage)
 }
 
 function byteOrder(left: string, right: string): number {

@@ -903,7 +903,7 @@ export default function TeacherSyllabusDetailPage() {
                 {mustSign ? (
                   <Alert data-final-signature="">
                     <FileSignature aria-hidden="true" />
-                    <AlertDescription>Coordinación aprobó su sílabo. Solo falta su firma.</AlertDescription>
+                    <AlertDescription>Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.</AlertDescription>
                   </Alert>
                 ) : null}
                 {syllabus.state === "correccion_solicitada" && reviewComments.length ? (

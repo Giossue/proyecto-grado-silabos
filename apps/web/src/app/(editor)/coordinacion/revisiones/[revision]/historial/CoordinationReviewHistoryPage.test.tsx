@@ -61,20 +61,36 @@ describe("CoordinationReviewHistoryPage", () => {
     expect(container.textContent).toContain("Calidad de Software")
   })
 
-  it("muestra que Biblioteca verificó antes y que Coordinación dio la aprobación final", async () => {
+  it("muestra que Coordinación aprobó primero y que después Biblioteca firmó la bibliografía", async () => {
     vi.mocked(getReview).mockResolvedValue({
       ...detail("r2", 2),
       timeline: [
+        { kind: "biblioteca_verifico", at: "2026-10-31T15:00:00Z", revision_id: "r2", revision_number: 2, by: "Bibliotecaria Demo", comment: null, previous_id: null },
         { kind: "aprobado", at: "2026-10-31T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Coordinadora Demo", comment: null, previous_id: null },
-        { kind: "biblioteca_verifico", at: "2026-10-30T15:00:00Z", revision_id: "r2", revision_number: 2, by: "Bibliotecaria Demo", comment: null, previous_id: null },
         { kind: "enviado", at: "2026-10-30T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Docente Demo", comment: null, previous_id: "r1" },
       ],
     } as ReviewDetail)
     await mountPage()
 
-    expect(panel().textContent).toContain("Biblioteca verificó la bibliografía y envió a Coordinación")
+    expect(panel().textContent).toContain("Biblioteca firmó la bibliografía")
     expect(panel().textContent).toContain("Coordinación aprobó el sílabo")
-    expect(panel().textContent).not.toContain("Sílabo aprobado por Biblioteca")
+    expect(panel().textContent).toContain("Versión 2 · Aprobada")
+  })
+
+  it("una versión que Coordinación aprobó y Biblioteca devolvió no se marca como aprobada", async () => {
+    vi.mocked(getReview).mockResolvedValue({
+      ...detail("r2", 2),
+      timeline: [
+        { kind: "devuelto_biblioteca", at: "2026-10-31T15:00:00Z", revision_id: "r2", revision_number: 2, by: null, comment: "Básica, libro 1: el ISBN es incorrecto.", previous_id: null },
+        { kind: "aprobado", at: "2026-10-31T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Coordinadora Demo", comment: null, previous_id: null },
+        { kind: "enviado", at: "2026-10-30T10:00:00Z", revision_id: "r2", revision_number: 2, by: "Docente Demo", comment: null, previous_id: "r1" },
+      ],
+    } as ReviewDetail)
+    await mountPage()
+
+    expect(panel().textContent).toContain("Biblioteca devolvió al docente")
+    expect(panel().textContent).toContain("Versión 2 · Corregida tras observaciones")
+    expect(panel().textContent).not.toContain("Aprobada")
   })
 
   it("muestra la firma final del docente después de la aprobación, con su hora", async () => {

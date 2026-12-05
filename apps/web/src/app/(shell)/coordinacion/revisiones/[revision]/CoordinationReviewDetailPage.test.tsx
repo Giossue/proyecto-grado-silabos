@@ -314,6 +314,8 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(headerButton("Solicitar corrección")!)
     await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain("Después de que el docente corrija")
+    expect(document.querySelector("#correction-destination")).toBeNull()
     type("#correction-justification", "Debe precisar el resultado observado")
     await flush()
     fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
@@ -332,6 +334,8 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(headerButton("Solicitar corrección")!)
     await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain("Después de que el docente corrija")
+    expect(document.querySelector("#correction-destination")).toBeNull()
     type("#correction-justification", "Debe precisar el resultado observado")
     await flush()
     fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
@@ -339,7 +343,6 @@ describe("CoordinationReviewDetailPage", () => {
 
     expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
       justification: "Debe precisar el resultado observado",
-      correction_destination: "biblioteca",
     })
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
   })
@@ -366,7 +369,6 @@ describe("CoordinationReviewDetailPage", () => {
 
     expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
       comments: [{ section_key: "descripcion", field_key: "unidades", part: "Fila 1", quote: null, text: "Agregue los resultados de la semana" }],
-      correction_destination: "biblioteca",
     })
   })
 
