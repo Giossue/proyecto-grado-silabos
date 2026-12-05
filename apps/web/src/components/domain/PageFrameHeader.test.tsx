@@ -22,6 +22,18 @@ describe("cabecera de página", () => {
     expect(document.querySelector('[data-skeleton="page-description"]')).toBeNull()
   })
 
+  it("si las herramientas no caben junto al título, bajan a otra línea en vez de taparlo", () => {
+    renderWithProviders(
+      <PageFrame title="Notificaciones" tools={<button type="button">Marcar todas como leídas</button>}>
+        contenido
+      </PageFrame>,
+    )
+    const titleBlock = screen.getByRole("heading", { level: 1 }).closest('[data-tour="page-header"] > div')!
+    expect(header().classList.contains("flex-wrap")).toBe(true)
+    expect(titleBlock.classList.contains("min-w-min")).toBe(true)
+    expect(titleBlock.classList.contains("min-w-0")).toBe(false)
+  })
+
   it("conserva la línea de datos de las pantallas de detalle, también mientras carga", () => {
     renderWithProviders(<PageFrame title="Álgebra" description="Software · Docente de muestra" />)
     expect(header().querySelector("p")!.textContent).toBe("Software · Docente de muestra")

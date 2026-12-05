@@ -24,7 +24,7 @@ const isMalla = (node: DocumentNode): boolean => node.type === "text" && (node.m
 export const reviewRenderOptions: RenderOptions = {
   node: (node, options) =>
     isMalla(node) ? (
-      <span data-origin="malla" className="rounded-sm bg-muted">
+      <span data-origin="malla" className="rounded-sm bg-muted text-(--document-text)">
         {renderFreeText({ ...node, marks: (node.marks ?? []).filter((mark) => mark.type !== "origin") }, { ...options, node: undefined })}
       </span>
     ) : undefined,

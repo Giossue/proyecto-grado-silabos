@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { DOCUMENT_COLORS } from "@/lib/documentPalette"
 
 const css = readFileSync(path.join(__dirname, "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
 
@@ -125,6 +126,11 @@ describe("colores de la guía de diseño de la UEB", () => {
     const lane = { ...dark, ...declarations(/\.dark \.curriculum-canvas/) }
     for (const surface of ["background", "card", "curriculum-lane"]) expect(contrast(lane, "curriculum-prerequisite", surface)).toBeGreaterThanOrEqual(3)
     expect(resolve(light, "curriculum-prerequisite")).toBe("oklch(0.533 0.165 25.1)")
+  })
+
+  it("las marcas de la malla en la revisión se leen en los dos temas: texto del documento sobre el gris del pliego, que siempre usa los colores claros (AA)", () => {
+    const [high, low] = [luminance(DOCUMENT_COLORS.text), luminance(resolve(light, "muted"))].sort((x, y) => y - x) as [number, number]
+    expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5)
   })
 
   it.each([

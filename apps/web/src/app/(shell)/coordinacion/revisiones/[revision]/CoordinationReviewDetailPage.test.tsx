@@ -405,6 +405,14 @@ describe("CoordinationReviewDetailPage", () => {
     expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto lo pone Coordinación en el proyecto de carrera")
   })
 
+  it("la marca de lo que viene de la malla lleva su propio color de texto, el del documento, y no hereda el blanco de una celda azul", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    await mountPage()
+    const mark = document.querySelector('[data-origin="malla"]')!
+    expect(mark.classList.contains("bg-muted")).toBe(true)
+    expect(mark.classList.contains("text-(--document-text)")).toBe(true)
+  })
+
   it("sin comentarios ni nota general pide al menos uno y no envía", async () => {
     vi.mocked(getReview).mockResolvedValue(commentable())
     await mountPage()

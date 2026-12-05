@@ -1,14 +1,14 @@
 # Observaciones de la revisora a la tesis
 
-Comentarios de Monica Bonilla al Word devuelto el 4 de diciembre de 2026 (79 en total). Se atienden uno por uno. Avance: 70 de 79.
+Comentarios de Monica Bonilla al Word devuelto el 4 de diciembre de 2026 (79 en total). Se atienden uno por uno. Avance: 76 de 79.
 Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-2026-12-04.docx`.
 
 ## Decisiones
 
 - [x] **Orden de revisión (C50, C65, C75):** cambiar el sistema: el docente envía → Coordinación revisa y firma → Biblioteca verifica y firma → el docente firma al final. Sistema hecho y probado (pruebas unitarias y de navegador). Tesis al día en todo el documento: capítulos I a 4.1 y Anexo E (actualizar-2026-12-04-t, -w y -x), y 4.2 a 4.4, con diagramas, pantallas, algoritmo y casos de prueba (-y, -z y -za); ya no quedan «Firmar y enviar a coordinación», «Volver directamente a Coordinación», «antes que la coordinación» ni «verificada por la biblioteca». Solo la Tabla 4 cuenta, como historia, que el orden se invirtió y se corrigió en la iteración 13. Los manuales los actualiza T6.
 - [x] **Prueba con todos los docentes y encuesta de satisfacción (C6, C9, C53, C54, C55):** no hay tiempo para hacerla ahora. Se redacta así: la prueba con 3 docentes ya se hizo y la prueba con todos los docentes va en el piloto del periodo académico 2027 (C25). Riesgo: que la revisora la pida antes de aprobar.
-- [ ] **Citas APA (C12, C20, C31, C34, C35, C36):** pedir a la revisora un ejemplo de cita corregida; según eso se corrigen todas.
-- [ ] **Entrevistas no estructuradas y manuales (C79):** falta saber si hay registro de las entrevistas y si los manuales vuelven completos a la tesis (ver Dudas para el final).
+- [x] **Citas APA (C12, C20, C31, C34, C35, C36):** se aplicó APA 7 investigada en fuentes de APA y guías universitarias (S9 «1»; actualizar-2026-12-05-a.py): las normas (leyes y reglamentos) se citan con el artículo, «(UEB, 2023, art. 3)», como en la guía APA 7 de la UTPL; los títulos de obras nombradas en el texto, en cursiva; las definiciones, parafraseadas; página solo donde se verificó (Yao et al., 2026, p. 4089). Las 51 referencias están citadas y cada cita tiene su referencia.
+- [ ] **Entrevistas no estructuradas y manuales (C79):** entrevistas: hecho, Anexo I con la guía de temas y la Tabla I1 (tema → requisito), sin respuestas inventadas, porque no hay registro (S9 «4»). Manuales: van completos como anexos (S9 «3»); los inserta T11.
 - [x] **Capturas de 4.2.3.2 (C73, C74):** se quitaron de la tesis (el manual de usuario ya tiene 7 de las 8 pantallas; falta la del PDF con los sellos) y 4.2.3.2 tiene la especificación del diseño de la interfaz (Tabla 36), tomada del código.
 
 ## Comentarios
@@ -60,9 +60,9 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 - [x] **C11.** «Revisar vigencia de documentos»
   - Marca: «autónomo y aprendizaje práctico-experimental (Consejo de Educación Superior [CES], 2022).»
   - Hecho junto con C2: la cita pasa a (CES, 2023), la versión vigente.
-- [ ] **C12.** «Revisar las normas APA para reglamentos»
+- [x] **C12.** «Revisar las normas APA para reglamentos»
   - Marca: «y que cada carrera conserve un archivo de los sílabos de cada periodo académico (Universidad Estatal de Bolívar [UEB], 2023»
-  - Pendiente: falta un ejemplo de la revisora. Las citas ya tienen forma APA, igual que las tesis de ejemplo aprobadas; puede pedir el gestor de referencias de Word, números de página o citar los reglamentos por su nombre.
+  - Hecho (actualizar-2026-12-05-a.py, APA 7 investigada; ver Decisiones). El reglamento se cita con el artículo, como norma: «(Universidad Estatal de Bolívar [UEB], 2023, art. 3)» y «(UEB, 2023, arts. 5, 9 y 12)»; se corrigió lo que el reglamento no dice (art. 9: impreso o digital; art. 12: archivo físico y digital).
 - [x] **C13.** «Se tiene que citar el nombre del tema no solo los autores revisar normas APA»
   - Marca: «docentes indicó que elaborar un sílabo nuevo le tomaba más de 10 horas (Llumitaxi Chacha y Morocho Tualombo, 2019»
   - Hecho. Se nombra el trabajo en cursiva: «Reingeniería del sistema informático para el control de los sílabos en la Facultad de Ciencias Administrativas, Gestión Empresarial e Informática de la Universidad Estatal de Bolívar, año 2019» (Llumitaxi Chacha y Morocho Tualombo, 2019).
@@ -87,9 +87,9 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 ### 1.3. Justificación
 
-- [ ] **C20.** «No se esta citando correctamente  /»
+- [x] **C20.** «No se esta citando correctamente  /»
   - Marca: «(UEB, 2023).»
-  - Pendiente: falta un ejemplo de la revisora. Las citas ya tienen forma APA, igual que las tesis de ejemplo aprobadas; puede pedir el gestor de referencias de Word, números de página o citar los reglamentos por su nombre.
+  - Hecho (actualizar-2026-12-05-a.py). 1.3 nombra el Reglamento para la Elaboración, Implementación, Seguimiento y Evaluación al Sílabo y lo cita con sus artículos: «(UEB, 2023, arts. 4, 12 y 14)».
 - [x] **C21.** «Por parte del coordinador de carrera»
   - Marca: «registrarán una sola»
   - Hecho. 1.3: «el coordinador de carrera registra una sola vez los datos de la malla curricular y los sílabos los heredan».
@@ -107,7 +107,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
   - Hecho (actualizar-2026-12-04-s.py). 1.3: el sistema pasó por una prueba de usabilidad con tres docentes y la prueba piloto con todos los docentes y la coordinación empezará en el periodo académico 2027.
 - [x] **C26.** «Se debe establecer que son las herramientas informáticas alineadas al framework que trabaja Tics  /»
   - Marca: «PostgreSQL como base de datos y Next.js con React en la interfaz. Se despliega en contenedores sobre un servidor Linux y se utiliza desde el…»
-  - Hecho (actualizar-2026-12-04-s.py). 1.3: las herramientas siguen la «Especificación del stack tecnológico para el desarrollo de sistemas informáticos internos» de la DTIC (NestJS con OpenAPI/Swagger y Prisma, Next.js, PostgreSQL 18, MinIO, Keycloak y un contenedor Docker por servicio), según odd/tasks/migracion-nestjs-prisma.md. Ver duda sobre su cita.
+  - Hecho (actualizar-2026-12-04-s.py y actualizar-2026-12-05-c.py). 1.3 nombra en cursiva la Especificación del stack tecnológico para el desarrollo de sistemas informáticos internos de la DTIC, dice lo que establece el documento (Prisma o TypeORM; SeaweedFS o MinIO) y la cita: «(Universidad Estatal de Bolívar, Dirección de Tecnologías de la Información y Comunicación, 2026)», con su referencia como documento interno sin enlace.
 - [x] **C27.** «Metodología de desarrollo ágil»
   - Marca: «etodolog»
   - Hecho. «metodología de desarrollo ágil Extreme Programming (XP)» en la introducción y en 1.3 (en 1.3 también en pasado).
@@ -129,8 +129,9 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 ### 2.1.1. Antecedentes nacionales
 
-- [ ] **C31.** «Revisar normas APA para las citas»
+- [x] **C31.** «Revisar normas APA para las citas»
   - Marca: «2019), en la Universidad Estatal de Bolívar, desarrollaron el trabajo Reingeniería del sistema informático para el control de los sílabos en…»
+  - Hecho (actualizar-2026-12-05-a.py). Los títulos de los cuatro antecedentes van en cursiva en el texto (APA 7: obras independientes en cursiva), igual que en la introducción y en 1.2.
 
 ### 2.1.2. Antecedente internacional
 
@@ -143,18 +144,21 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 - [x] **C33.** «Esta información ya se cito antes , revisar»
   - Marca: «Llumitaxi Chacha y Morocho Tualombo, 2019), lo que muestra el riesgo de fijar la estructura del documento en el código. El módulo de Alarcón…»
   - Hecho (actualizar-2026-12-04-t.py). Los dos párrafos de cierre de 2.1 se unieron en uno que remite a la Tabla 1 sin volver a citar cada antecedente; el aporte nombra el flujo nuevo (coordinación, biblioteca y firma final del docente).
-- [ ] **C34.** «No hay cita en formato APA»
+- [x] **C34.** «No hay cita en formato APA»
   - Marca: «et al. (2026).»
+  - Hecho (actualizar-2026-12-05-a.py). «como recomiendan Yao et al. (2026)» pasó a cita parentética con página: «…antes de llegar a los estudiantes (Yao et al., 2026, p. 4089)». La referencia coincide con el artículo (EACL 2026, pp. 4087–4109, DOI verificado en Crossref); et al. es correcto en APA 7 desde la primera cita con tres o más autores.
 
 ### 2.2.1. Ingeniería de software
 
-- [ ] **C35.** «No se encuentran normas apa en las citas»
+- [x] **C35.** «No se encuentran normas apa en las citas»
   - Marca: «2011) define la ingeniería de software como una disciplina de la ingeniería que se ocupa de todos los aspectos de la producción de software,…»
+  - Hecho (actualizar-2026-12-05-a.py). Las definiciones de Sommerville (2011) y Pressman (2010) se reescribieron como paráfrasis propias (antes copiaban casi literal la definición del libro sin comillas ni página). Sin número de página: no se pudo verificar en los libros y APA 7 no lo exige en la paráfrasis.
 
 ### 2.3.8. Pruebas de software
 
-- [ ] **C36.** «LAS CITAS NO TIENEN NORMAS APA , FALTA DEFINICIONES RELACIONADAS A LA VARIABLE DE la aplicación»
+- [x] **C36.** «LAS CITAS NO TIENEN NORMAS APA , FALTA DEFINICIONES RELACIONADAS A LA VARIABLE DE la aplicación»
   - Marca: «Sommerville (2011),»
+  - Hecho (actualizar-2026-12-05-a.py). 2.3.8 parafrasea a Sommerville (2011) y agrega un párrafo que define los tipos de prueba aplicados al sistema: de unidad, de componentes, del sistema (de extremo a extremo), de rendimiento, de aceptación, auditorías de accesibilidad (WCAG 2.1) y escaneos de seguridad (OWASP ZAP), con sus citas.
 
 ### 2.4. Legal
 
@@ -166,7 +170,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C38.** «EN EL MARCO LEGAL NO HACE FALTA QUE INDIQUE COMO LO UTILIZA EN SU APLICACIÓN , solo se debe establecer la normativa que se esta usando para la seguridad de la información»
   - Marca: «personales»
-  - Hecho (actualizar-2026-12-04-t.py). 2.4 solo enuncia las normas: se quitaron los 8 párrafos «En el proyecto…» y las frases de aplicación de 2.4.2 y 2.4.6. Ver duda sobre 2.4.4.
+  - Hecho (actualizar-2026-12-04-t.py y actualizar-2026-12-05-b.py). 2.4 solo enuncia las normas. Salió 2.4.4 (Ley Orgánica de Gestión de la Identidad y Datos Civiles, que no trata de la seguridad de la información), con su entrada del índice y su referencia; 2.4.5 a 2.4.7 pasaron a 2.4.4 a 2.4.6.
 
 ### 3.1. Tipo de investigación
 
@@ -232,7 +236,7 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [x] **C51.** «Las conversaciones para la redacción del documento se denominan entrevistas»
   - Marca: «conversaciones c»
-  - Hecho (actualizar-2026-12-04-v.py y -t.py). «Entrevistas no estructuradas» en 2.2.2, 3.2, 3.5, Tabla 5 y 3.6. Se conservó el agregado de la revisora en la Tabla 5 («Proyecto de carrera», «Malla curricular»).
+  - Hecho (actualizar-2026-12-04-v.py, -t.py y actualizar-2026-12-05-d.py). «Entrevistas no estructuradas» en 2.2.2, 3.2, 3.5, Tabla 5 y 3.6; la Tabla 5 y 3.5 remiten al Anexo I (guía de entrevistas). Se conservó el agregado de la revisora en la Tabla 5 («Proyecto de carrera», «Malla curricular»).
 - [x] **C52.** «Funcionalidades»
   - Marca: «tareas»
   - Hecho (actualizar-2026-12-04-v.py). Tabla 5: «Recorrido de las funcionalidades del sistema y, en el piloto, encuesta de satisfacción».
@@ -355,18 +359,15 @@ Copia del Word con comentarios: `temp/tesis/observaciones/tesis-con-comentarios-
 
 - [ ] **C79.** «Falta manual de usuario  y técnico , además no se presenta la entrevisats no estructuradas que usted usaron para levantar los requisitos»
   - Marca: «Manual técnico»
-  - Pendiente (ver Dudas para el final). Las tres tesis de ejemplo ponen los manuales completos como anexos (tesis-ref-1, Anexo 4; tesis-ref-2, capítulo 9; tesis-ref-3, Anexos 10 y 11); la nuestra los enlaza en los Anexos D y F desde que salieron el 2026-11-21. No se insertaron ahora porque se están actualizando (T6). En el repositorio no hay registro de las entrevistas no estructuradas.
+  - Entrevistas: hecho (actualizar-2026-12-05-d.py): Anexo I «Guía de entrevistas no estructuradas» con quiénes participaron, los temas y preguntas orientadoras y la Tabla I1 (tema → RF, RNF y HU de la sección 4.1); dice que no se grabaron ni se levantaron actas. Pendiente solo la parte de los manuales: van completos como anexos, como en las tesis de ejemplo (decisión de S9 «3»); los inserta T11.
 
 ## Dudas para el final
 
 Lo que no se puede resolver sin el usuario o la revisora.
 
-- **Citas APA (C12, C20, C31, C34, C35, C36):** falta un ejemplo de cita corregida de la revisora.
+- **Citas APA (C12, C20, C31, C34, C35, C36):** decidido y hecho (S9 «1»): APA 7 con el artículo como localizador en leyes y reglamentos, títulos de obras en cursiva y paráfrasis propias. Queda opcional: si se tienen los libros de Sommerville (2011) y Pressman (2010), agregar la página de sus definiciones en 2.2.1 y 2.3.8 (APA no la exige en la paráfrasis y no se pudo verificar).
 - **Universo de docentes y cantidad de sílabos (C40, C54):** ¿cuántos docentes tiene la carrera de Software en el periodo académico vigente y cuántos sílabos (asignaturas por paralelo) se elaboran en ese periodo? ¿De qué fuente sale el dato (distributivo docente, coordinación)? Con eso se escribe el universo en 3.6 y la cantidad de sílabos y docentes en el componente cuantitativo de 3.2.
-- **Cita de la especificación de la DTIC (C26):** 1.3 dice que las herramientas siguen la «Especificación del stack tecnológico para el desarrollo de sistemas informáticos internos» de la DTIC de la UEB. ¿Se agrega ese documento a la bibliografía? Si es así, ¿cuál es su fecha y, si tiene, su enlace?
-- **Ley de identidad en el marco legal (C38):** sin el párrafo de aplicación, 2.4.4 (Ley Orgánica de Gestión de la Identidad y Datos Civiles, nombres y apellidos) ya no se relaciona con la seguridad de la información que pide la revisora. ¿Se deja o se quita esa sección?
-- **Manuales dentro de la tesis (C79):** las tres tesis de ejemplo ponen el manual de usuario y el técnico completos como anexos (tesis-ref-1, Anexo 4; tesis-ref-2, capítulo 9; tesis-ref-3, Anexos 10 y 11). Nuestra tesis solo los enlaza en los Anexos D y F desde el 2026-11-21, cuando salieron por su tamaño (entonces 94 y 82 páginas). La revisora escribe «Falta manual de usuario y técnico». ¿Se vuelven a poner completos como Anexos D y F cuando terminen de actualizarse (T6)? La tesis pasaría de 231 a unas 400 páginas.
-- **Entrevistas no estructuradas (C79):** la revisora pide presentar las entrevistas que se usaron para levantar los requisitos. ¿Hay algún registro de ellas (notas, actas, audios, correos o mensajes, con fecha y con quién se habló: coordinación, docentes, biblioteca)? Si lo hay, se agrega como anexo con la guía de temas y lo que se registró, como en tesis-ref-1 (Anexo 3) y tesis-ref-3 (Anexo 4). Si no lo hay, ¿se le explica a la revisora que no se registraron, o se pone solo la guía de temas tratados, sin respuestas inventadas?
+- **Manuales dentro de la tesis (C79):** decidido (S9 «3»): el manual de usuario y el técnico van completos como Anexos D y F, como en las tesis de ejemplo; los inserta T11.
 - **Tema oscuro en los requerimientos:** RNF-10 (Tabla 31) dice «tema claro al entrar y tema oscuro a elección» y RI-02 (Tabla 32) nombra el «cambio de tema», pero el sistema tiene oculto el tema oscuro (`apps/web/src/lib/darkMode.ts`, commit acf9d71 «oculta el modo oscuro por ahora»); la Tabla 36 nueva describe solo el tema claro. ¿Se quita el tema oscuro de RNF-10 y RI-02, o se vuelve a mostrar en el sistema?
 - **Cifras de pruebas (Tabla 45, resumen y conclusiones):** reportan las pruebas medidas el 3 de diciembre (5039 automáticas y 83 de extremo a extremo). Con los cambios de hoy hay más pruebas (API 3140, web 1729, shared 217). ¿Se dejan las del 3 de diciembre o se vuelven a medir y se actualizan?
 - **Captura del PDF aprobado con los tres sellos:** salió de 4.2.3.2 y el manual de usuario no la tiene. ¿Se agrega al manual?
