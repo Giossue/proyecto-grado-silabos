@@ -580,6 +580,7 @@
     --toggle-active-foreground: var(--primary-readable);
     --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
     --overlay-scrim: oklch(0 0 0 / 0.5);
+    --curriculum-prerequisite: var(--destructive-text);
 }
 
 .dark .curriculum-canvas {

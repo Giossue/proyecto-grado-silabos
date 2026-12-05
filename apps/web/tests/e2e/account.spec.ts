@@ -3,7 +3,6 @@ import { addUnreadNotices } from "./support/db"
 import { expect, test } from "./support/fixtures"
 import type { Locator, Page } from "@playwright/test"
 import { toast } from "./support/ui"
-import { DARK_MODE_AVAILABLE } from "../../src/lib/darkMode"
 
 async function saveWith(page: Page, button: Locator): Promise<void> {
   const saved = page.waitForResponse((response) => ["PUT", "PATCH", "POST"].includes(response.request().method()) && response.url().includes("/api/v1/"))
@@ -115,16 +114,10 @@ test.describe.serial("account", () => {
     issues.expectClean()
   })
 
-  test("theme toggle switches to dark and back while dark mode is available", async ({ page, issues }) => {
+  test("theme toggle switches to dark and back", async ({ page, issues }) => {
     await page.goto("/docente/mis-silabos")
     const html = page.locator("html")
     await page.locator("header [data-user-menu]").click()
-    if (!DARK_MODE_AVAILABLE) {
-      await expect(page.getByRole("menuitem", { name: /^Tema (oscuro|claro)$/ })).toHaveCount(0)
-      await expect(html).not.toHaveClass(/dark/)
-      issues.expectClean()
-      return
-    }
     await page.getByRole("menuitem", { name: "Tema oscuro" }).click()
     await expect(html).toHaveClass(/dark/)
     await page.reload()

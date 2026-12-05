@@ -61,6 +61,16 @@ describe("ProcessLockAlert", () => {
     expect(container.textContent).not.toContain("¿Por qué?")
   })
 
+  it.each([true, false])("en el tema oscuro el fondo del aviso deja leer sus enlaces con contraste AA (banda: %s)", (banner) => {
+    signIn("administrador")
+    const { container } = renderWithProviders(<ProcessLockAlert banner={banner} lock={{ scope: "process", period: "2026-I", delivery_on: null }} />)
+    const box = screen.getByRole("link").closest(".bg-accent")!
+
+    expect(container.contains(box)).toBe(true)
+    expect(box.className.split(" ")).toContain("dark:bg-primary/20")
+    expect(box.className).not.toContain("dark:bg-primary/25")
+  })
+
   it("mantiene el mensaje genérico cuando el servidor no envía el detalle", () => {
     signIn("coordinador")
     const { container } = renderWithProviders(<ProcessLockAlert />)

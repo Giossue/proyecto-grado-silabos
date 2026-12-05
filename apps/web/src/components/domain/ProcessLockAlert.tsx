@@ -59,7 +59,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     return (
       <div
         role="status"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-primary/15 bg-accent px-4 py-1.5 text-base text-accent-foreground sm:px-6 dark:border-primary/40 dark:bg-primary/25"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-primary/15 bg-accent px-4 py-1.5 text-base text-accent-foreground sm:px-6 dark:border-primary/40 dark:bg-primary/20"
       >
         <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
         <span className="font-medium">{headline}</span>
@@ -71,7 +71,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
   }
 
   return (
-    <Alert className="w-fit max-w-full border-primary/20 bg-accent text-accent-foreground dark:border-primary/40 dark:bg-primary/25">
+    <Alert className="w-fit max-w-full border-primary/20 bg-accent text-accent-foreground dark:border-primary/40 dark:bg-primary/20">
       <Icon className="text-primary" aria-hidden="true" />
       <AlertTitle>{headline}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-2 text-accent-foreground/80">

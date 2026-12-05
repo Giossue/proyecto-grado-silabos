@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { leaveActiveRole } from "@/api/session"
 import { UserInfo } from "@/components/UserInfo"
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { DARK_MODE_AVAILABLE, useAppearance } from "@/composables/useAppearance"
+import { useAppearance } from "@/composables/useAppearance"
 import { paths, roleSetting } from "@/lib/routes"
 import { sessionState, useSession } from "@/state/session"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
@@ -48,12 +48,10 @@ export function UserMenuContent({ user }: { user: User }) {
           Cambiar carrera o rol
         </DropdownMenuItem>
       ) : null}
-      {DARK_MODE_AVAILABLE ? (
-        <DropdownMenuItem onSelect={() => updateAppearance(dark ? "light" : "dark")}>
-          {dark ? <Sun data-icon="inline-start" aria-hidden="true" /> : <Moon data-icon="inline-start" aria-hidden="true" />}
-          {dark ? "Tema claro" : "Tema oscuro"}
-        </DropdownMenuItem>
-      ) : null}
+      <DropdownMenuItem onSelect={() => updateAppearance(dark ? "light" : "dark")}>
+        {dark ? <Sun data-icon="inline-start" aria-hidden="true" /> : <Moon data-icon="inline-start" aria-hidden="true" />}
+        {dark ? "Tema claro" : "Tema oscuro"}
+      </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" className="w-full" data-test="logout-button" onSelect={() => { logoutConfirmOpen.value = true }}>
         <LogOut data-icon="inline-start" aria-hidden="true" />

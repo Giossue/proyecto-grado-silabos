@@ -1,4 +1,3 @@
-import { DARK_MODE_AVAILABLE } from "@/lib/darkMode"
 import type { ReactElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootLayout from "@/app/layout"
@@ -33,7 +32,7 @@ describe("el tema antes de pintar la pantalla", () => {
     expect(runBeforePaint()).toBe(false)
   })
 
-  it.skipIf(!DARK_MODE_AVAILABLE)("respeta el tema que la persona eligió", () => {
+  it("respeta el tema que la persona eligió", () => {
     localStorage.setItem("appearance", "dark")
     expect(runBeforePaint()).toBe(true)
 
