@@ -103,11 +103,11 @@ export function PageFrame({
       >
         <header
           data-tour="page-header"
-          className={cn("flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerWidth && "mx-auto", awaitingInsets && "lg:invisible", headerClass)}
+          className={cn("flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerWidth && "mx-auto", awaitingInsets && "lg:invisible", headerClass)}
           style={headerStyle}
         >
           <div
-            className={cn("flex min-w-0 flex-1 flex-col gap-2", titleInset !== undefined && "lg:pl-(--page-title-inset)")}
+            className={cn("flex min-w-min flex-1 flex-col gap-2", titleInset !== undefined && "lg:pl-(--page-title-inset)")}
             style={titleInset !== undefined ? ({ "--page-title-inset": `${titleInset}px` } as CSSProperties) : undefined}
           >
             {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}
