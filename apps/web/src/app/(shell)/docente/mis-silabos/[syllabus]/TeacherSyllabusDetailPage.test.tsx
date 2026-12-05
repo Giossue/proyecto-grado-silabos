@@ -1392,13 +1392,13 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("con la aprobación de Coordinación avisa que solo falta su firma", async () => {
+  it("con la aprobación de Coordinación y la firma de Biblioteca avisa que solo falta su firma", async () => {
     const draft = syllabus("en_revision")
     draft.review_stage = "docente"
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     const page = mountPage()
     await flush()
-    expect(page.container.textContent).toContain("Coordinación aprobó su sílabo. Solo falta su firma.")
+    expect(page.container.textContent).toContain("Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.")
     page.unmount()
 
     const waiting = syllabus("en_revision")

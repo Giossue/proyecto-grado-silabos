@@ -12,8 +12,8 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 export { isTeacherField, teacherFieldKeys } from "../configuration/templatePresentation"
 export { CAMPUS_FIELD, COREQUISITES_FIELD, FORMATION_FIELD }
 
-// Corequisites belong to the subject, so a teacher's value from another syllabus is not carried over.
-const NOT_CARRIED = [COREQUISITES_FIELD]
+// The formation is written by the teacher in each syllabus; the corequisites belong to each subject.
+const NOT_CARRIED = [COREQUISITES_FIELD, FORMATION_FIELD]
 
 
 const TEXT_ONLY: TemplateDefinition = { document: {}, variables: {}, blocks: {} }

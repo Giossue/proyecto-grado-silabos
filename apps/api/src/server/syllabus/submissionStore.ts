@@ -39,6 +39,7 @@ async function finalRevision(executor: Executor, syllabusId: string) {
       aprobacion.aprobacion_id::text as "approvalId"
     from revisiones_silabo revision
       join aprobaciones aprobacion on aprobacion.revision_silabo_id = revision.revision_silabo_id
+      join envios_biblioteca envio on envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null
     where revision.silabo_id = ${syllabusId}::uuid and revision.firma_docente_final = true
       and revision.revision_silabo_id = (select r.revision_silabo_id from revisiones_silabo r where r.silabo_id = ${syllabusId}::uuid order by r.numero_revision desc limit 1)
       and revision.correccion_solicitada_en is null
@@ -52,7 +53,7 @@ function submissionTx(executor: Executor, notifications: SubmissionTx["notificat
     ...signatureTxOn(executor),
     exports: exportRequestTxOn(executor, afterCommit, dispatchSyllabusExport),
     notifications,
-    librarians: () => recipients.librarians(),
+    coordinatorsForCareer: (careerId) => recipients.coordinatorsForCareer(careerId),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; started: boolean }>(
         executor,

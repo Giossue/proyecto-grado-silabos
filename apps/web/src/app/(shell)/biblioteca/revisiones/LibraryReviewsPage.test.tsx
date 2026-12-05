@@ -109,18 +109,19 @@ describe("LibraryReviewsPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revisiones/revision-2")
   })
 
-  it("un envío firmado por Biblioteca sigue «En revisión» en coordinación y solo dice «Aprobado» cuando lo está el sílabo", async () => {
+  it("un envío firmado por Biblioteca sigue «En revisión» hasta la firma del docente y solo dice «Aprobado» cuando lo está el sílabo", async () => {
     const base = page()
     const item = base.reviews.data[0]!
-    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 3, to: 3, data: [
-      { ...item, revision_id: "r-1", outcome: "firmado", syllabus_state: "en_revision" },
-      { ...item, revision_id: "r-2", outcome: null, state: "pendiente", syllabus_state: "en_revision" },
-      { ...item, revision_id: "r-3", outcome: "firmado", syllabus_state: "aprobado" },
+    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 4, to: 4, data: [
+      { ...item, revision_id: "r-1", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
+      { ...item, revision_id: "r-2", outcome: null, state: "pendiente", syllabus_state: "en_revision", review_stage: "biblioteca" },
+      { ...item, revision_id: "r-3", outcome: "devuelto", syllabus_state: "en_revision", review_stage: "coordinacion" },
+      { ...item, revision_id: "r-4", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
     ] } })
     const { container } = await mountPage()
 
     const states = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!.textContent)
-    expect(states).toEqual(["En revisiónEn coordinación", "En revisiónEn biblioteca", "Aprobado"])
+    expect(states).toEqual(["En revisiónFirma del docente", "En revisiónEn biblioteca", "En revisiónEn coordinación", "Aprobado"])
   })
 
   it("recuerda la facultad que cada bibliotecario eligió y la usa al volver", async () => {

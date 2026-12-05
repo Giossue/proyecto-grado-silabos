@@ -51,7 +51,7 @@ export type LibrarySubmissionRow = { revisionId: string; verifiedBy: string | nu
 export interface SubmissionTx extends SignatureTx {
   exports: ExportRequestTx
   notifications: NotificationScope
-  librarians(): Promise<string[]>
+  coordinatorsForCareer(careerId: string): Promise<string[]>
   lockSyllabus(id: string): Promise<LockedSubmission | null>
   revisionByKey(syllabusId: string, key: string): Promise<KeyedRevision | null>
   lockLatestRevision(syllabusId: string): Promise<LatestRevision | null>
@@ -302,16 +302,14 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
           : await unchangedVerification(tx, locked.id, snapshot)
       await tx.createLibrarySubmission({ revisionId: revision.id, verifiedBy: carried?.verifiedBy ?? null, verifiedAt: carried?.verifiedAt ?? null, inherited: carried !== null, ...(carried?.originRevisionId ? { originRevisionId: carried.originRevisionId } : {}) })
       await tx.markSubmitted(locked.id, locked.version + 1, now)
-      if (carried === null) {
-        const event = previous?.correctionStage === "biblioteca" ? "silabo.reenviado_biblioteca" : "silabo.enviado"
-        await scheduleWorkflowNotification(tx.notifications, {
-          syllabusId: locked.id,
-          eventType: event,
-          deduplicationKey: `${event}:${revision.id}`,
-          recipientIds: await tx.librarians(),
-          revisionNumber: revision.number,
-        })
-      }
+      const event = previous?.correctionStage ? "silabo.reenviado_coordinacion" : "silabo.enviado"
+      await scheduleWorkflowNotification(tx.notifications, {
+        syllabusId: locked.id,
+        eventType: event,
+        deduplicationKey: `${event}:${revision.id}`,
+        recipientIds: await tx.coordinatorsForCareer(syllabus.careerId),
+        revisionNumber: revision.number,
+      })
       return revision.number
     })
     return sent(original, session, syllabus.id, number, deps)

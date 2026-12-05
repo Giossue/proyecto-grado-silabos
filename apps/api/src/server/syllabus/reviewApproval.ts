@@ -25,6 +25,8 @@ import { calendarDate } from "./snapshotDocuments"
 export interface ReviewApprovalTx extends SignatureTx {
   notifications: NotificationScope
   teachersFor(syllabusId: string): Promise<string[]>
+  librarians(): Promise<string[]>
+  libraryVerified(revisionId: string): Promise<boolean>
   exports: ExportRequestTx
   lockedDecisionBlock(syllabusId: string): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
@@ -55,6 +57,9 @@ export function defaultReviewApprovalDeps(prisma: PrismaService): ReviewApproval
 const COORDINATION = "coordinacion"
 const NOT_CURRENT = "Solo puede aprobarse la revisión vigente."
 const NOT_WAITING = "La revisión ya no espera la decisión de coordinación."
+const TO_LIBRARY = "Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."
+const TO_TEACHER = "Sílabo aprobado. Queda pendiente la firma del docente."
+const FINISHED = "Sílabo firmado y aprobado."
 export const REVIEW_DATE_INVALID = "Elige la fecha de revisión en el calendario."
 
 export type ApprovalBound = { session: AppSession; revision: ReviewRevision; syllabus: DetailSyllabus }
@@ -108,11 +113,11 @@ export async function approveReviewFor(request: Request, { session, revision, sy
     const signature = decisionSignatureFrom(input.signature)
     const settings = deps.settings()
     const actor = { id: session.user.id, name: (await deps.store.userName(session.user.id)) ?? "" }
-    await deps.transaction(async (tx) => {
+    const message = await deps.transaction(async (tx) => {
       const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
-      if (await tx.approvalExists(revision.id)) return
+      if (await tx.approvalExists(revision.id)) return !(await tx.libraryVerified(revision.id)) ? TO_LIBRARY : revision.finalTeacherSignature ? TO_TEACHER : FINISHED
       const latest = await tx.latestRevisionId(locked.id)
       if (latest === null) throw new Missing(MODELS.revision)
       if (locked.state !== "en_revision" || latest !== revision.id) rejectRevision(NOT_CURRENT)
@@ -134,6 +139,16 @@ export async function approveReviewFor(request: Request, { session, revision, sy
       })
       const approvalId = deps.newId()
       await tx.insertApproval({ id: approvalId, revisionId: revision.id, key, fingerprint, approverId: actor.id, at: approvedAt })
+      if (!(await tx.libraryVerified(revision.id))) {
+        await scheduleWorkflowNotification(tx.notifications, {
+          syllabusId: locked.id,
+          eventType: "coordinacion.aprobado",
+          deduplicationKey: `coordinacion.aprobado:${revision.id}`,
+          recipientIds: await tx.librarians(),
+          revisionNumber: revision.number,
+        })
+        return TO_LIBRARY
+      }
       if (revision.finalTeacherSignature) {
         await scheduleWorkflowNotification(tx.notifications, {
           syllabusId: locked.id,
@@ -142,12 +157,14 @@ export async function approveReviewFor(request: Request, { session, revision, sy
           recipientIds: await tx.teachersFor(locked.id),
           revisionNumber: revision.number,
         })
-        return
+        return TO_TEACHER
       }
       await tx.markApproved(locked.id, locked.version + 1)
-      if ((await existingExport(tx.exports, revision.id, approvalId, actor.id)) !== null) return
-      await requestExport(tx.exports, { revisionId: revision.id, syllabusId: revision.syllabusId, key: approvalId, actor: { id: actor.id }, now: deps.now(), newId: deps.newId })
+      if ((await existingExport(tx.exports, revision.id, approvalId, actor.id)) === null) {
+        await requestExport(tx.exports, { revisionId: revision.id, syllabusId: revision.syllabusId, key: approvalId, actor: { id: actor.id }, now: deps.now(), newId: deps.newId })
+      }
+      return FINISHED
     })
-    return apiJson({ message: revision.finalTeacherSignature ? "Sílabo aprobado. Queda pendiente la firma del docente." : "Sílabo firmado y aprobado." })
+    return apiJson({ message })
   })
 }

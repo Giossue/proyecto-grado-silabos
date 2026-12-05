@@ -23,7 +23,7 @@ import { createDraftStartStore } from "./draftStartStore"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
-import { fieldFingerprint } from "./teacherFields"
+import { fieldFingerprint, FORMATION_FIELD } from "./teacherFields"
 
 export type LockedDraft = { id: string; state: string; version: number; subjectId: string; started?: boolean }
 export type TeacherField = { id: string; key: string; responsible: string; content: unknown }
@@ -166,6 +166,8 @@ async function inheritPreviousPeriod(tx: DraftStartTx, template: SyllabusTemplat
   const previous = await tx.previousValues(source.id)
   const inherited: { field: TeacherField; document: PhpRecord }[] = []
   for (const field of fields) {
+    // The teacher writes the formation in each syllabus; it is never inherited.
+    if (field.key === FORMATION_FIELD) continue
     const value = previousOf(field, previous, source)
     if (value === null) continue
     const document = carriedDocument(setups[field.id], field.content, value.value, definition)

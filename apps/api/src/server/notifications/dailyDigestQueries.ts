@@ -2,7 +2,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { institutionDateSql, jsonText } from "../../prisma/sql"
 import { phpJsonDecode } from "../configuration/phpValues"
-import { LIBRARY_FROM, OUTCOME_SQL } from "../library/reviewQueries"
+import { LIBRARY_FROM, LIBRARY_PENDING_SQL } from "../library/reviewQueries"
 import { reviewConditions } from "../syllabus/coordinationReviewQueries"
 import { convocationWhere } from "../syllabus/syllabusSql"
 import type { DigestPending, DigestPerson } from "./dailyDigest"
@@ -33,6 +33,7 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
         (silabos.estado_silabo in ('sin_iniciar', 'borrador', 'correccion_solicitada') or
           (silabos.estado_silabo = 'en_revision' and exists (
             select 1 from revisiones_silabo revision join aprobaciones on aprobaciones.revision_silabo_id = revision.revision_silabo_id
+              join envios_biblioteca envio on envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null
             where revision.silabo_id = silabos.silabo_id and revision.firma_docente_final
               and revision.revision_silabo_id = (select r.revision_silabo_id from revisiones_silabo r where r.silabo_id = silabos.silabo_id order by r.numero_revision desc limit 1)
           ))) and ${open})`
@@ -51,7 +52,7 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
     where usuarios.usuario_activo = true
       and exists (select 1 from asignaciones_rol where asignaciones_rol.usuario_id = usuarios.usuario_id
         and asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.rol = 'bibliotecario')
-      and exists (select 1 ${LIBRARY_FROM} where (${OUTCOME_SQL}) = 'pendiente'
+      and exists (select 1 ${LIBRARY_FROM} where ${LIBRARY_PENDING_SQL}
         and exists (select 1 from silabos where silabos.silabo_id = silabo.silabo_id and ${open}))`
 
   return [...pendingFor("docente", teachers), ...pendingFor("coordinador", coordinators), ...pendingFor("bibliotecario", librarians)]

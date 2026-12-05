@@ -29,6 +29,16 @@ function recordingDb(reply: (query: Prisma.Sql) => unknown[] = () => []) {
 
 const text = (query: Prisma.Sql) => query.text.replace(/\s+/g, " ").trim()
 
+/** The template of withFormation with the campus in place of the formation: a teacher field that is carried over. */
+function withCampus() {
+  const template = withFormation()
+  for (const block of template.sections[0].blocks) {
+    for (const field of block.fields) if (field.key === FORMATION_FIELD) Object.assign(field, { key: CAMPUS_FIELD, label: "Campus universitario" })
+    if (block.key === FORMATION_FIELD) block.key = CAMPUS_FIELD
+  }
+  return { ...template, definition: { ...template.definition, teacher_fields: [CAMPUS_FIELD] } }
+}
+
 describe("teacher fields of the template", () => {
   it("reads the field keys the template marks as filled by the teacher", () => {
     expect(teacherFieldKeys(withFormation().definition)).toEqual([FORMATION_FIELD])
@@ -80,7 +90,7 @@ describe("carry over of the teacher fields", () => {
       if (sql.startsWith("select valores_campo.valor_campo_id as id from valores_campo")) return [{ id: "v1" }]
       return []
     })
-    await carryTeacherFields(db, SYLLABUS, withFormation(), () => "new-id")
+    await carryTeacherFields(db, SYLLABUS, withCampus(), () => "new-id")
     const lookup = queries.map(text).find((sql) => sql.includes("order by silabos.guardado_en desc")) ?? ""
     expect(lookup).toContain("campos_plantilla.clave_campo_plantilla = $1")
     expect(lookup).toContain("valores_campo.huella_definicion_campo = $2")
@@ -90,15 +100,15 @@ describe("carry over of the teacher fields", () => {
     expect(lookup).not.toContain("cualquiera")
     const lookups = queries.filter((query) => text(query).includes("order by silabos.guardado_en desc"))
     expect(lookups.map((query) => query.values.slice(0, 3))).toEqual([
-      [FORMATION_FIELD, huella, SYLLABUS],
-      [FORMATION_FIELD, huella, SYLLABUS],
+      [CAMPUS_FIELD, huella, SYLLABUS],
+      [CAMPUS_FIELD, huella, SYLLABUS],
     ])
     const update = queries.find((query) => text(query).startsWith("update valores_campo"))
     expect(update && text(update)).toBe("update valores_campo set valor_campo = $1::jsonb, huella_definicion_campo = $2 where valores_campo.valor_campo_id = $3::uuid")
     expect(update?.values).toEqual([JSON.stringify(paragraphs("Magíster", "", "Doctor")), huella, "v1"])
   })
 
-  it("carries the campus a teacher wrote before but never the corequisites, which belong to each subject", async () => {
+  it("carries the campus a teacher wrote before but never the formation or the corequisites, which the teacher writes in each syllabus", async () => {
     const template = withFormation()
     const block = "0195e7a0-0000-7000-8000-0000000000b2"
     template.sections[0].blocks.push({
@@ -115,12 +125,12 @@ describe("carry over of the teacher fields", () => {
     const { db, queries } = recordingDb((query) => (text(query).startsWith("select docentes_vigentes_silabo.usuario_id") ? [{ id: "t1" }] : []))
     await carryTeacherFields(db, SYLLABUS, template, () => "new-id")
     const carried = queries.filter((query) => text(query).includes("order by silabos.guardado_en desc")).map((query) => query.values[0])
-    expect(carried).toEqual([FORMATION_FIELD, CAMPUS_FIELD])
+    expect(carried).toEqual([CAMPUS_FIELD])
   })
 
   it("keeps a teacher field that already has text and does nothing when the template has no teacher fields", async () => {
     const filled = recordingDb((query) => (text(query).startsWith("select valores_campo.valor_campo_id as id, valores_campo.valor_campo::text") ? [{ id: "v1", value: JSON.stringify(paragraphs("Propia")) }] : []))
-    await carryTeacherFields(filled.db, SYLLABUS, withFormation(), () => "new-id")
+    await carryTeacherFields(filled.db, SYLLABUS, withCampus(), () => "new-id")
     expect(filled.queries).toHaveLength(1)
     const none = recordingDb()
     await carryTeacherFields(none.db, SYLLABUS, goldenTemplate(), () => "new-id")
@@ -129,8 +139,20 @@ describe("carry over of the teacher fields", () => {
 
   it("leaves the field as it is when no current teacher wrote it before", async () => {
     const { db, queries } = recordingDb((query) => (text(query).startsWith("select docentes_vigentes_silabo.usuario_id") ? [{ id: "t1" }] : []))
-    await carryTeacherFields(db, SYLLABUS, withFormation(), () => "new-id")
+    await carryTeacherFields(db, SYLLABUS, withCampus(), () => "new-id")
     expect(queries.map(text).some((sql) => sql.startsWith("update") || sql.startsWith("insert"))).toBe(false)
+  })
+
+  it("never fills the formation from another syllabus: the teacher writes it in each one", async () => {
+    const { db, queries } = recordingDb((query) => {
+      const sql = text(query)
+      if (sql.startsWith("select valores_campo.valor_campo_id as id, valores_campo.valor_campo::text as value")) return [{ id: "v1", value: JSON.stringify(EMPTY) }]
+      if (sql.includes("order by silabos.guardado_en desc")) return [{ value: JSON.stringify(paragraphs("Magíster")) }]
+      if (sql.startsWith("select docentes_vigentes_silabo.usuario_id")) return [{ id: "t1" }]
+      return []
+    })
+    await carryTeacherFields(db, SYLLABUS, withFormation(), () => "new-id")
+    expect(queries).toEqual([])
   })
 })
 

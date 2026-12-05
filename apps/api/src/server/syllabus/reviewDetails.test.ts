@@ -159,7 +159,37 @@ beforeEach(() => {
   comments = []
 })
 
+const APPROVED = {
+  coordination: { at: "2026-11-19T10:00:00+00:00", reviewerId: "coord", reviewer: "Coordinadora" },
+  approval: { at: "2026-11-19T10:00:00+00:00", approverId: "coord", approver: "Coordinadora" },
+}
+
 describe("GET coordination/reviews/{revision}", () => {
+  it("lets coordination decide a new revision first, before the library signs it", async () => {
+    history = [entry()]
+    const { json } = await coordination()
+    expect(json).toMatchObject({
+      syllabus: { state: "en_revision", stage: "coordinacion" },
+      my_stage: "coordinacion",
+      can_decide: true,
+      signing_statement: `silabos-ueb|silabo:${SYLLABUS}|accion:aprobacion_coordinacion|huella:${"a".repeat(64)}`,
+    })
+  })
+
+  it("after its approval, shows the library and then the teacher's final signature, with nothing left for coordination to decide", async () => {
+    revisions = [revision({ finalTeacherSignature: true })]
+    history = [entry(APPROVED)]
+    expect((await coordination()).json).toMatchObject({ syllabus: { stage: "biblioteca" }, can_decide: false, signing_statement: null })
+    history = [entry({ ...APPROVED, library: { verifiedAt: "2026-11-20T10:00:00+00:00", verifier: "Bibliotecaria", inherited: false } })]
+    expect((await coordination()).json).toMatchObject({ syllabus: { stage: "docente" }, can_decide: false, signing_statement: null })
+  })
+
+  it("lists the library signature after the coordination approval when both happen at the same time", async () => {
+    history = [entry({ ...APPROVED, library: { verifiedAt: "2026-11-19T10:00:00+00:00", verifier: "Bibliotecaria", inherited: false } })]
+    const { json } = await coordination()
+    expect(json!.timeline.map((event: { kind: string }) => event.kind)).toEqual(["biblioteca_verifico", "aprobado", "enviado"])
+  })
+
   it("lets the coordinator decide the current revision once the library verified it, with the signing statement", async () => {
     const { status, json } = await coordination()
     expect(status).toBe(200)
@@ -326,7 +356,12 @@ describe("GET coordination/reviews/{revision}", () => {
 describe("GET library/reviews/{revision}", () => {
   beforeEach(() => {
     world.assignments = [makeAssignment({ role: "bibliotecario", careerId: null })]
+    history = [entry(APPROVED)]
+  })
+
+  it("waits for coordination before the librarian can sign or return the bibliography", async () => {
     history = [entry()]
+    expect((await library()).json!.review).toMatchObject({ state: "pendiente", review_stage: "coordinacion", can_comment: false, can_verify: false, signing_statement: null })
   })
 
   it("shows the pending bibliography to the librarian with the comment reasons and the library signing statement", async () => {
@@ -336,7 +371,7 @@ describe("GET library/reviews/{revision}", () => {
     const review = json!.review
     expect(Object.keys(review)).toEqual([
       "syllabus_id", "subject", "code", "faculty", "career", "period", "parallels", "teachers", "revision_number", "revision_id", "sent_at", "sent_by",
-      "state", "outcome", "syllabus_state", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
+      "state", "outcome", "syllabus_state", "review_stage", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
       "verified_at", "verified_by", "approved_at", "approved_document", "presentation", "template_variables", "sections", "comments", "comment_reasons",
     ])
     expect(review).toMatchObject({
@@ -362,6 +397,7 @@ describe("GET library/reviews/{revision}", () => {
       approved_at: null,
       approved_document: null,
       syllabus_state: "en_revision",
+      review_stage: "biblioteca",
       template_variables: { nombre_asignatura: "Biología" },
       comments: [{ comment: "El ISBN es incorrecto.", commented_at: "2026-11-10T10:00:00+00:00", commented_by: "Bibliotecario", revision_number: 1 }],
       comment_reasons: [

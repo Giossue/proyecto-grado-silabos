@@ -130,6 +130,18 @@ describe("GET /api/v1/coordination/convocations/{convocation}", () => {
     ])
   })
 
+  it("follows each syllabus under review through coordination, the library and the teacher's final signature", async () => {
+    const sent = (id: string, parallel: string, stage: { approved: boolean; verified: boolean }) =>
+      syllabus({ id, liveSubject: "Redes", parallel, state: "en_revision", latestRevision: { id: `r${parallel}`, stage, returnedBy: null } })
+    syllabi = [
+      sent("50000000-0000-4000-8000-000000000011", "A", { approved: false, verified: false }),
+      sent("50000000-0000-4000-8000-000000000012", "B", { approved: true, verified: false }),
+      sent("50000000-0000-4000-8000-000000000013", "C", { approved: true, verified: true }),
+    ]
+    const { text } = await send((request) => convocationDetail(request, CONVOCATION, deps()), `/api/v1/coordination/convocations/${CONVOCATION}`)
+    expect(JSON.parse(text).convocation.syllabi.map((item: { stage: string | null }) => item.stage)).toEqual(["coordinacion", "biblioteca", "docente"])
+  })
+
   it("aborts with an empty 403 for another career and leaves unknown ones to Laravel", async () => {
     world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
     const denied = await send((request) => convocationDetail(request, CONVOCATION, deps()), `/api/v1/coordination/convocations/${CONVOCATION}`)

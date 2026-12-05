@@ -18,7 +18,7 @@ const CAREER = "c0000000-0000-4000-8000-000000000001"
 const SYLLABUS = "01a2094b-56da-719b-a847-c1c9a1aa0584"
 const REVISION = "70000000-0000-4000-8000-000000000001"
 const SUBMISSION = "e0000000-0000-4000-8000-000000000001"
-const COORDINATOR = "c1000000-0000-4000-8000-000000000001"
+const APPROVAL = "a2000000-0000-4000-8000-000000000001"
 const TEACHER = "a1000000-0000-4000-8000-000000000001"
 const FINGERPRINT = "cd".repeat(32)
 const STATEMENT = `silabos-ueb|silabo:${SYLLABUS}|accion:aprobacion_biblioteca|huella:${FINGERPRINT}`
@@ -57,6 +57,8 @@ let lockedRevision: { id: string; number: number; correctionRequested: boolean }
 let signedRoles: string[]
 let log: string[]
 let stored: SignatureRow[]
+let approval: string | null
+let artifacts: { revisionId: string; key: string; requestedBy: string }[]
 
 function deps(): LibraryDecisionDeps {
   return {
@@ -80,8 +82,17 @@ function deps(): LibraryDecisionDeps {
       const result = await fakeNotificationTransaction(notices, NOW, (notifications) =>
         work({
           notifications,
-          coordinatorsForCareer: async (careerId) => (careerId === CAREER ? [COORDINATOR] : []),
           teachersFor: async () => [TEACHER],
+          approvalId: async () => approval,
+          markApproved: async (id, version) => void log.push(`syllabus:${id}:aprobado:${version}`),
+          exports: {
+            existingArtifact: async () => null,
+            lockSyllabus: async (id) => id === SYLLABUS,
+            lockRevision: async (id) => (id === REVISION ? { syllabusId: SYLLABUS, number: 2 } : null),
+            approved: async () => approval !== null,
+            insertArtifact: async (row) => void artifacts.push(row),
+            dispatchExport: () => void log.push("dispatch"),
+          },
           lockedDecisionBlock: async () => {
             log.push("lock:process+convocation")
             return lockedBlock
@@ -137,7 +148,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "bibliotecario", careerId: null, careerLabel: null })],
   }
-  notices = notificationWorld({ users: [recipient(COORDINATOR), recipient(TEACHER)], subjects: new Map([[SYLLABUS, "Biología"]]) })
+  notices = notificationWorld({ users: [recipient(TEACHER)], subjects: new Map([[SYLLABUS, "Biología"]]) })
   syllabus = {
     id: SYLLABUS,
     state: "en_revision",
@@ -170,11 +181,14 @@ beforeEach(() => {
   signedRoles = []
   log = []
   stored = []
+  approval = APPROVAL
+  artifacts = []
 })
 
 describe("POST library/reviews/{r}/verify", () => {
-  it("signs, records the verification and tells coordination", async () => {
-    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Sílabo firmado y enviado a Coordinación." } })
+  it("signs the bibliography after coordination and leaves the syllabus for the teacher's final signature", async () => {
+    revision = { ...revision!, finalTeacherSignature: true }
+    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Bibliografía firmada. Queda pendiente la firma del docente." } })
     expect(log).toEqual([
       "begin",
       "lock:process+convocation",
@@ -185,6 +199,24 @@ describe("POST library/reviews/{r}/verify", () => {
       "commit",
     ])
     expect(stored.map((row) => [row.role, row.holder, row.revisionId])).toEqual([["biblioteca", "ROSA ELENA YÁNEZ CAMPOS", REVISION]])
+    expect(notices.notifications.map((row) => [row.userId, row.key])).toEqual([[TEACHER, `flujo:silabo.pendiente_firma:${REVISION}`]])
+    expect(artifacts).toEqual([])
+  })
+
+  it("finishes a syllabus the teacher signed when sending: approves it and asks for its PDF", async () => {
+    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Sílabo firmado y aprobado." } })
+    expect(log).toEqual([
+      "begin",
+      "lock:process+convocation",
+      `lock:syllabus:${SYLLABUS}`,
+      `lock:submission:${REVISION}`,
+      `verify:${STATEMENT}`,
+      `verified:${SUBMISSION}:${golden.userId}:${NOW}`,
+      `syllabus:${SYLLABUS}:aprobado:9`,
+      "dispatch",
+      "commit",
+    ])
+    expect(artifacts).toEqual([expect.objectContaining({ revisionId: REVISION, key: APPROVAL, requestedBy: golden.userId })])
     expect(notices.notifications).toEqual([])
   })
 

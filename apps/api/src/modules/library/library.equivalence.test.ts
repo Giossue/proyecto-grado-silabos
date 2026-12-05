@@ -101,6 +101,7 @@ const row = (overrides: Partial<ReviewRow> = {}): ReviewRow => ({
   state: "pendiente",
   outcome: "pendiente",
   syllabusState: "en_revision",
+  reviewStage: "biblioteca",
   ...overrides,
 })
 
@@ -151,7 +152,18 @@ function freshState(): State {
     summaries: new Map([[SYLLABUS, { subject: "Biología", code: "C2", faculty: "Ciencias", career: "Software · SW-1", period: "2026-2", parallel: "A", teachers: ["Ana Pérez", "Luis Díaz"] }]]),
     revisions: [{ id: REVISION, syllabusId: SYLLABUS, number: 2, submittedAt: NOW - 100, submittedBy: "Ana Pérez", fingerprint: FINGERPRINT }],
     syllabus: detailSyllabus(),
-    history: [{ id: REVISION, number: 2, submittedAt: "2026-11-18T11:06:40+00:00", submittedBy: "Ana Pérez", coordination: null, approval: null, library: { verifiedAt: null, verifier: null, inherited: false }, correction: null }],
+    history: [
+      {
+        id: REVISION,
+        number: 2,
+        submittedAt: "2026-11-18T11:06:40+00:00",
+        submittedBy: "Ana Pérez",
+        coordination: { at: "2026-11-19T10:00:00+00:00", reviewerId: COORDINATOR, reviewer: "Coordinadora" },
+        approval: { at: "2026-11-19T10:00:00+00:00", approverId: COORDINATOR, approver: "Coordinadora" },
+        library: { verifiedAt: null, verifier: null, inherited: false },
+        correction: null,
+      },
+    ],
     submission: { sentAt: 1795000000, sentBy: "Ana Pérez", verifiedAt: null, verifiedBy: null, state: "pendiente", outcome: null, responsibleId: OTHER_LIBRARIAN },
     decision: {
       lockedBlock: null,
@@ -232,8 +244,17 @@ const decisions: Omit<LibraryDecisionDeps, "bridge"> = {
     const result = await fakeNotificationTransaction(notices, NOW, (notifications) =>
       work({
         notifications,
-        coordinatorsForCareer: async (careerId) => (careerId === CAREER ? [COORDINATOR] : []),
         teachersFor: async () => [TEACHER],
+        approvalId: async () => "a2000000-0000-4000-8000-000000000001",
+        markApproved: async (id, version) => void writes.push(`syllabus:${id}:aprobado:${version}`),
+        exports: {
+          existingArtifact: async () => null,
+          lockSyllabus: async () => true,
+          lockRevision: async (id) => ({ syllabusId: decision.locked?.id ?? "", number: 2, id }),
+          approved: async () => true,
+          insertArtifact: async (row) => void writes.push(`export:${row.revisionId}:${row.key}`),
+          dispatchExport: () => undefined,
+        },
         lockedDecisionBlock: async () => {
           writes.push("lock:process+convocation")
           return decision.lockedBlock

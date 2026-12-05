@@ -106,9 +106,9 @@ async function libraryMetrics(deps: DashboardCoreDeps) {
       label: "En revisión",
       value: count("pendiente"),
       suffix: null,
-      hint: count("pendiente") === 0 ? "Nada pendiente por ahora" : `${count("pendiente") - count("coordinacion")} por revisar en Biblioteca y ${count("coordinacion")} en Coordinación`,
+      hint: count("pendiente") === 0 ? "Nada pendiente por ahora" : `${count("biblioteca")} por revisar en Biblioteca y ${count("pendiente") - count("biblioteca")} con Coordinación o el docente`,
     },
-    { key: "library_signed", label: "Aprobados", value: count("firmado"), suffix: null, hint: "Con la aprobación de Coordinación" },
+    { key: "library_signed", label: "Aprobados", value: count("firmado"), suffix: null, hint: "Con todas las firmas" },
     { key: "library_commented", label: "Corrección solicitada", value: count("devuelto"), suffix: null, hint: "Devueltos al docente para que los corrija" },
   ]
 }

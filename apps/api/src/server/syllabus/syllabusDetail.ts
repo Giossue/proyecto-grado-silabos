@@ -1,3 +1,4 @@
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import { archivedSections } from "../documents/syllabusSnapshot"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -87,8 +88,7 @@ const TEACHER_RESPONSIBLES = ["docente", "carrera"]
 const COPYABLE_STATES = ["sin_iniciar", "borrador"]
 
 export function reviewStageOf(revision: Pick<DetailRevision, "approval" | "verified" | "finalTeacherSignature">): string | null {
-  if (revision.approval !== null) return revision.finalTeacherSignature ? "docente" : null
-  return revision.verified ? "coordinacion" : "biblioteca"
+  return reviewStage({ approved: revision.approval !== null, verified: revision.verified, finalTeacherSignature: revision.finalTeacherSignature === true })
 }
 
 export function latestRevision(revisions: DetailRevision[]): DetailRevision | null {

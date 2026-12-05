@@ -157,4 +157,15 @@ describe('screenTours', () => {
     expect(selection?.description).toContain('quién lo llena');
     expect(selection?.description).not.toMatch(/puede editar/);
   });
+
+  it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {
+    const queue = (screenTours['/coordinacion/revisiones'] ?? []).find((item) => item.title === 'Sílabos')?.description;
+    const library = (screenTours['/biblioteca/revisiones/:revision'] ?? []).find((item) => item.title === 'Qué puede hacer')?.description;
+    const submit = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="syllabus-submit"]')?.description;
+    expect(queue).toContain('después pasa a Biblioteca');
+    expect(queue).not.toContain('ya verificada por Biblioteca');
+    expect(library).toContain('el docente firma al final');
+    expect(library).not.toContain('coordinación');
+    expect(submit).toContain('Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo');
+  });
 });

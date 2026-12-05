@@ -18,8 +18,8 @@ const COORDINATOR = "coordinador"
 const TEACHER = "docente"
 const LIBRARIAN = "bibliotecario"
 
-const COORDINATION_EVENTS = ["biblioteca.verificado", "biblioteca.aprobado", "biblioteca.correccion_solicitada"]
-const LIBRARY_EVENTS = ["silabo.enviado", "silabo.reenviado_biblioteca", "coordinacion.aprobado"]
+const COORDINATION_EVENTS = ["silabo.enviado", "silabo.reenviado_coordinacion", "biblioteca.verificado", "biblioteca.aprobado", "biblioteca.correccion_solicitada"]
+const LIBRARY_EVENTS = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
 const PROCESS_STAFF_EVENTS = ["proceso.reanudado"]
 const PROCESS_TEACHER_EVENTS = ["proceso.plantilla_rehecho", "proceso.plazo_extendido"]
 const TEACHER_EVENTS = [

@@ -12,6 +12,7 @@ import { rowsOf } from "./teacherSyllabusQueries"
 import { createTemplateStore } from "../shared/templateStore"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { teacherEditable, templateFields } from "../configuration/templatePresentation"
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -78,13 +79,13 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
       return row ? { id: row.id, number: Number(row.number), correctionRequested: Boolean(row.requested) } : null
     },
     async revisionStage(id) {
-      const [row] = await rowsOf<{ approved: boolean; verified: boolean }>(
+      const [row] = await rowsOf<{ approved: boolean; verified: boolean; final: boolean }>(
         executor,
         Prisma.sql`select exists (select 1 from aprobaciones where revision_silabo_id = ${id}::uuid) as approved,
-          exists (select 1 from envios_biblioteca where revision_silabo_id = ${id}::uuid and verificado_en is not null) as verified`,
+          exists (select 1 from envios_biblioteca where revision_silabo_id = ${id}::uuid and verificado_en is not null) as verified,
+          coalesce((select firma_docente_final from revisiones_silabo where revision_silabo_id = ${id}::uuid), true) as final`,
       )
-      if (row.approved) return null
-      return row.verified ? "coordinacion" : "biblioteca"
+      return reviewStage({ approved: row.approved === true, verified: row.verified === true, finalTeacherSignature: row.final !== false })
     },
     async requestCorrection(revisionId, justification, stage, actorId, at, destination, comments) {
       await executor.$executeRaw`update "revisiones_silabo" set "correccion_justificacion" = ${justification}, "correccion_etapa" = ${stage},

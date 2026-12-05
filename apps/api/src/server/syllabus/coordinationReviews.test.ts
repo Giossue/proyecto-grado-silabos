@@ -160,10 +160,16 @@ describe("GET /api/v1/coordination/reviews", () => {
   })
 
   it("keeps an empty search as an empty string and computes the stage of each revision", async () => {
-    reviewRows = [reviewRow({ verified: false }), reviewRow({ approved: true }), reviewRow({ state: "aprobado" }), reviewRow({ revisionId: null, revisionNumber: null, submittedAt: null })]
+    reviewRows = [
+      reviewRow({ verified: false }),
+      reviewRow({ approved: true, verified: false }),
+      reviewRow({ approved: true }),
+      reviewRow({ state: "aprobado" }),
+      reviewRow({ revisionId: null, revisionNumber: null, submittedAt: null }),
+    ]
     const { json } = await call((request) => coordinationReviews(request, deps()), "/api/v1/coordination/reviews")
     expect(json?.filters).toEqual({ search: "" })
-    expect((json?.syllabi as { data: { stage: unknown }[] }).data.map((item) => item.stage)).toEqual(["biblioteca", "biblioteca", null, null])
+    expect((json?.syllabi as { data: { stage: unknown }[] }).data.map((item) => item.stage)).toEqual(["coordinacion", "biblioteca", "docente", null, null])
   })
 
   it("forbids a teacher and validates the search", async () => {

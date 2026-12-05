@@ -86,6 +86,6 @@ describe("screen help about the assistant on the teacher syllabus", () => {
 
   it("keeps what the screen already explained", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
-    for (const part of ["Los campos con asterisco son suyos", "Todo se guarda solo mientras escribe", "Su formación y experiencia llega de su último sílabo", "pulse «Enviar»"]) expect(text, part).toContain(part)
+    for (const part of ["Los campos con asterisco son suyos", "Todo se guarda solo mientras escribe", "pulse «Enviar»"]) expect(text, part).toContain(part)
   })
 })

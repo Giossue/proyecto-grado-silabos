@@ -47,4 +47,13 @@ describe("submission store", () => {
     expect(text(queries[0])).toMatch(/^insert into revisiones_silabo .* \$7::jsonb, \$8, \$9::uuid, to_timestamp\(\$10\), true\)$/)
     expect(queries[0].values).toEqual(["r1", SYLLABUS, null, 1, "k1", 5, '{"a":2,"b":1}', "f", "u1", 1700000000])
   })
+
+  it("offers the final signature only on the latest revision that coordination approved and the library signed", async () => {
+    const { db, queries } = recordingDb(() => [{ id: "r2", number: 2, fingerprint: "f", approvalId: "a1" }])
+    const tx = await submissionTx(db)
+    expect(await tx.finalRevision(SYLLABUS)).toEqual({ id: "r2", number: 2, fingerprint: "f", approvalId: "a1" })
+    expect(text(queries[0])).toMatch(/join aprobaciones aprobacion on aprobacion\.revision_silabo_id = revision\.revision_silabo_id/)
+    expect(text(queries[0])).toMatch(/join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
+    expect(text(queries[0])).toMatch(/revision\.firma_docente_final = true/)
+  })
 })

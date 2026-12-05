@@ -1,3 +1,4 @@
+import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import { HttpFailure } from "../http/failures"
 import type { AppSession } from "../auth/types"
 import { aborted, apiJson, validationError } from "../http/responses"
@@ -23,11 +24,10 @@ export type LibraryReviewDetailDeps = {
 }
 
 const LIBRARY = "biblioteca"
-const COORDINATION = "coordinacion"
 
 function revisionStage(entry: HistoryEntry | undefined): string | null {
-  if (entry?.approval) return null
-  return entry?.library?.verifiedAt ? COORDINATION : LIBRARY
+  if (entry === undefined) return null
+  return reviewStage({ approved: entry.approval !== null, verified: Boolean(entry.library?.verifiedAt) })
 }
 
 /** The whole signed syllabus, which Library reads only once Coordination has approved it. */
@@ -68,6 +68,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
     const responsible = submission.responsibleId === null ? null : await deps.store.userName(submission.responsibleId)
     const block = decisionBlock(syllabus)
     const reviewable = submission.state === "pendiente" && syllabus.state === "en_revision" && revisionStage(entry) === LIBRARY && block === null
+    const latest = history.reduce<HistoryEntry | undefined>((found, item) => (found === undefined || item.number > found.number ? item : found), undefined)
     const signatures = await deps.store.signatures(syllabus.id, bound.id)
     const snapshot = presentSnapshot(record(await deps.store.snapshot(bound.id)))
     const definition = snapshotDefinition(snapshot)
@@ -90,6 +91,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         state: submission.state,
         outcome: submission.state === "atendido" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,
+        review_stage: syllabus.state === "en_revision" ? revisionStage(latest) : null,
         newer_submission: history.some((item) => item.number > bound.number),
         responsible,
         assigned_to_other: submission.state === "pendiente" && submission.responsibleId !== null && submission.responsibleId !== session.user.id,

@@ -1,20 +1,48 @@
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
-import { accounts } from "./support/accounts"
+import { accounts, type AccountKey } from "./support/accounts"
 import { userName } from "./support/db"
 import { rowNamed } from "./support/ui"
 import { expect, test, watchPage } from "./support/fixtures"
 import type { Page } from "@playwright/test"
-import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, removeTeacherParallel, restartFromReview, settleAutosave, teacherListItem, signApproval, signWith, signFinalSyllabus, submitSyllabus, trackAutosave } from "./support/syllabus"
+import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, removeTeacherParallel, restartFromReview, settleAutosave, teacherListItem, signApproval, signBibliography, signFinalSyllabus, submitSyllabus, syllabusStateOf, trackAutosave } from "./support/syllabus"
 
 const subject = "Cálculo I"
+const CATALOG_UNAVAILABLE = [/^http 503: GET \S+\/api\/v1\/teacher\/library-catalog\/search\?/, /^console: Failed to load resource: the server responded with a status of 503 /]
 
 /** Opens the submission Biblioteca still has to review; approved parallels of the same subject stay in the list. */
 async function openPendingLibraryReview(page: Page): Promise<void> {
   await page.goto("/biblioteca/revisiones")
   await expect(page.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
   await rowNamed(page, subject).filter({ hasText: "En biblioteca" }).getByRole("link", { name: subject, exact: true }).click()
+}
+
+async function finishLeftoverReview(actor: (key: AccountKey) => Promise<Page>): Promise<void> {
+  for (let step = 0; step < 6; step++) {
+    const teacher = await actor("teacher")
+    await openTeacherSyllabus(teacher, subject)
+    const { state, stage } = await syllabusStateOf(teacher)
+    if (state === "aprobado") return
+    if (state === "correccion_solicitada") {
+      await submitSyllabus(teacher, { unchanged: true })
+    } else if (state === "en_revision" && stage === "coordinacion") {
+      const coordinator = await actor("coordinator")
+      await openCoordinationReview(coordinator, subject)
+      await signApproval(coordinator, accounts.coordinator)
+      await expect(coordinator.locator("[data-sonner-toast]").first()).toBeVisible()
+    } else if (state === "en_revision" && stage === "biblioteca") {
+      const librarian = await actor("librarian")
+      await openPendingLibraryReview(librarian)
+      await signBibliography(librarian, accounts.librarian)
+      await expect(librarian.locator("[data-sonner-toast]").first()).toBeVisible()
+    } else if (state === "en_revision" && stage === "docente") {
+      await signFinalSyllabus(teacher, accounts.teacher)
+    } else {
+      throw new Error(`The leftover syllabus is ${state} (${stage ?? "no stage"}) and cannot be taken to approval.`)
+    }
+  }
+  throw new Error("The leftover syllabus did not reach approval.")
 }
 
 test.describe.serial("syllabus lifecycle", () => {
@@ -30,6 +58,7 @@ test.describe.serial("syllabus lifecycle", () => {
       test.info().annotations.push({ type: "precondition", description: `the syllabus is already editable (${state}), nothing to restart` })
       return
     }
+    await finishLeftoverReview(actor)
     const coordinator = await actor("coordinator")
     await openTrackedReview(coordinator, subject)
     await restartFromReview(coordinator)
@@ -60,58 +89,18 @@ test.describe.serial("syllabus lifecycle", () => {
     await openLastSection(page)
     await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeVisible()
     await submitSyllabus(page)
-    health.expectClean()
+    health.expectClean(catalogTitle ? [] : CATALOG_UNAVAILABLE)
   })
 
-  test("librarian reviews the bibliography and returns it once with a comment", async ({ actor }) => {
-    const page = await actor("librarian")
-    const health = watchPage(page)
-    await openPendingLibraryReview(page)
-    await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
-    await expect(page.getByRole("article", { name: "Bibliografía" })).toContainText("Ecuaciones diferenciales")
-    await page.getByRole("button", { name: "Devolver al docente" }).click()
-    const dialog = page.getByRole("dialog", { name: "Devolver al docente" })
-    await dialog.getByRole("group", { name: "Libros de Complementaria" }).getByRole("checkbox", { name: /^1\. Ecuaciones diferenciales/ }).check()
-    await dialog.getByRole("group", { name: "Motivos del libro 1 de Complementaria" }).getByRole("checkbox").first().check()
-    await dialog.getByRole("button", { name: "Devolver al docente" }).click()
-    await expect(dialog).toBeHidden()
-    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
-    health.expectClean()
-  })
-
-  test("teacher fixes the returned syllabus and resubmits", async ({ actor }) => {
-    const page = await actor("teacher")
-    const health = watchPage(page)
-    trackAutosave(page)
-    await openTeacherSyllabus(page, subject)
-    await expect(page.getByText("Corrección solicitada").first()).toBeVisible()
-    await expect(page.getByText("Biblioteca").first()).toBeVisible()
-    await openSection(page, /^11\. Bibliografía/)
-    const complementary = page.getByRole("group", { name: "Complementaria", exact: true }).getByRole("table", { name: "Libro" })
-    await complementary.getByRole("textbox", { name: "Título, libro 1" }).fill(`Ecuaciones diferenciales, 2.ª edición ${Date.now()}`)
-    await settleAutosave(page)
-    await submitSyllabus(page)
-    health.expectClean()
-  })
-
-  test("librarian verifies the bibliography with a signature", async ({ actor }) => {
-    const page = await actor("librarian")
-    const health = watchPage(page)
-    await openPendingLibraryReview(page)
-    await expect(page.getByRole("article", { name: "Bibliografía" })).toContainText("2.ª edición")
-    await page.getByRole("button", { name: "Firmar y enviar a coordinación" }).click()
-    await signWith(page, "Firmar y enviar a coordinación", accounts.librarian, "Firmar y enviar")
-    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
-    health.expectClean()
-  })
-
-  test("coordinator requests a correction once", async ({ actor }) => {
+  test("coordinator reviews first and requests a correction once", async ({ actor }) => {
     const page = await actor("coordinator")
     const health = watchPage(page)
     await openCoordinationReview(page, subject)
     await expect(page.getByRole("region", { name: "Vista previa del sílabo" })).toContainText("Baja visión")
+    await expect(page.getByText("En coordinación").first()).toBeVisible()
     await page.getByRole("button", { name: "Solicitar corrección" }).click()
     const dialog = page.getByRole("dialog", { name: "Solicitar corrección" })
+    await expect(dialog.getByText("Después de que el docente corrija")).toHaveCount(0)
     await dialog.getByLabel("Nota general (opcional)").fill("Revise los resultados de aprendizaje de la unidad 2")
     await dialog.getByRole("button", { name: "Solicitar corrección" }).click()
     await expect(dialog).toBeHidden()
@@ -137,16 +126,51 @@ test.describe.serial("syllabus lifecycle", () => {
     health.expectClean()
   })
 
-  test("coordinator approves with a signature", async ({ actor }) => {
+  test("coordinator approves the corrected version with a signature and it goes to the library", async ({ actor }) => {
+    const page = await actor("coordinator")
+    const health = watchPage(page)
+    await openCoordinationReview(page, subject)
+    await signApproval(page, accounts.coordinator)
+    await expect(page.locator("[data-sonner-toast]").first()).toContainText("Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía")
+    health.expectClean()
+  })
+
+  test("librarian reviews the approved bibliography and returns it once with a comment", async ({ actor }) => {
+    const page = await actor("librarian")
+    const health = watchPage(page)
+    await openPendingLibraryReview(page)
+    await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
+    await expect(page.getByRole("article", { name: "Bibliografía" })).toContainText("Ecuaciones diferenciales")
+    await page.getByRole("button", { name: "Devolver al docente" }).click()
+    const dialog = page.getByRole("dialog", { name: "Devolver al docente" })
+    await dialog.getByRole("group", { name: "Libros de Complementaria" }).getByRole("checkbox", { name: /^1\. Ecuaciones diferenciales/ }).check()
+    await dialog.getByRole("group", { name: "Motivos del libro 1 de Complementaria" }).getByRole("checkbox").first().check()
+    await dialog.getByRole("button", { name: "Devolver al docente" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
+    health.expectClean()
+  })
+
+  test("teacher fixes the returned bibliography and resubmits", async ({ actor }) => {
+    const page = await actor("teacher")
+    const health = watchPage(page)
+    trackAutosave(page)
+    await openTeacherSyllabus(page, subject)
+    await expect(page.getByText("Corrección solicitada").first()).toBeVisible()
+    await expect(page.getByText("Biblioteca").first()).toBeVisible()
+    await openSection(page, /^11\. Bibliografía/)
+    const complementary = page.getByRole("group", { name: "Complementaria", exact: true }).getByRole("table", { name: "Libro" })
+    await complementary.getByRole("textbox", { name: "Título, libro 1" }).fill(`Ecuaciones diferenciales, 2.ª edición ${Date.now()}`)
+    await settleAutosave(page)
+    await submitSyllabus(page)
+    health.expectClean()
+  })
+
+  test("the resubmission starts again at coordination, which compares and approves it", async ({ actor }) => {
     const librarian = await actor("librarian")
     await librarian.goto("/biblioteca/revisiones")
     await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
-    const pending = rowNamed(librarian, subject).filter({ hasText: "En biblioteca" })
-    if (await pending.isVisible()) {
-      await pending.getByRole("link", { name: subject, exact: true }).click()
-      await librarian.getByRole("button", { name: "Firmar y enviar a coordinación" }).click()
-      await signWith(librarian, "Firmar y enviar a coordinación", accounts.librarian, "Firmar y enviar")
-    }
+    await expect(rowNamed(librarian, subject).filter({ hasText: "En coordinación" }).first()).toBeVisible()
 
     const page = await actor("coordinator")
     const health = watchPage(page)
@@ -159,9 +183,20 @@ test.describe.serial("syllabus lifecycle", () => {
     health.expectClean()
   })
 
-  test("teacher signs the approved syllabus", async ({ actor }) => {
+  test("librarian signs the bibliography after coordination", async ({ actor }) => {
+    const page = await actor("librarian")
+    const health = watchPage(page)
+    await openPendingLibraryReview(page)
+    await expect(page.getByRole("article", { name: "Bibliografía" })).toContainText("2.ª edición")
+    await signBibliography(page, accounts.librarian)
+    await expect(page.locator("[data-sonner-toast]").first()).toContainText("Bibliografía firmada. Queda pendiente la firma del docente")
+    health.expectClean()
+  })
+
+  test("teacher signs last, once coordination and the library signed", async ({ actor }) => {
     const page = await actor("teacher")
     await openTeacherSyllabus(page, subject)
+    await expect(page.getByText("Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.")).toBeVisible()
     await signFinalSyllabus(page, accounts.teacher)
   })
 
@@ -197,6 +232,7 @@ test.describe.serial("syllabus lifecycle", () => {
     const versions = page.getByRole("complementary", { name: "Historial de versiones" })
     await expect(versions.getByRole("button", { name: /^Versión 3 · Aprobada/ })).toBeVisible()
     await expect(versions).toContainText("Biblioteca devolvió al docente")
+    await expect(versions).toContainText("Biblioteca firmó la bibliografía")
     await expect(versions).toContainText("Revise los resultados de aprendizaje de la unidad 2")
     const highlight = page.getByRole("button", { name: "Resaltar cambios" })
     await expect(highlight).toHaveAttribute("aria-pressed", "true")
@@ -272,16 +308,6 @@ test.describe.serial("syllabus lifecycle", () => {
   })
 
   test("coordinator approves the copied parallel, restarts it and removes it", async ({ actor }) => {
-    const librarian = await actor("librarian")
-    await librarian.goto("/biblioteca/revisiones")
-    await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
-    const libraryRow = rowNamed(librarian, subject).filter({ hasText: "En biblioteca" }).first()
-    if (await libraryRow.isVisible()) {
-      await libraryRow.getByRole("link", { name: subject, exact: true }).click()
-      await librarian.getByRole("button", { name: "Firmar y enviar a coordinación" }).click()
-      await signWith(librarian, "Firmar y enviar a coordinación", accounts.librarian, "Firmar y enviar")
-    }
-
     const page = await actor("coordinator")
     const health = watchPage(page)
     await page.goto("/coordinacion/revisiones")
@@ -291,6 +317,15 @@ test.describe.serial("syllabus lifecycle", () => {
     if (await queued.isVisible()) {
       await queued.getByRole("link", { name: subject, exact: true }).click()
       await signApproval(page, accounts.coordinator)
+    }
+
+    const librarian = await actor("librarian")
+    await librarian.goto("/biblioteca/revisiones")
+    await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
+    const libraryRow = rowNamed(librarian, subject).filter({ hasText: "En biblioteca" }).first()
+    if (await libraryRow.isVisible()) {
+      await libraryRow.getByRole("link", { name: subject, exact: true }).click()
+      await signBibliography(librarian, accounts.librarian)
     }
 
     expect(copiedParallel).not.toBe("")

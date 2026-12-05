@@ -31,8 +31,8 @@ export type ReviewRow = {
   responsibleId: string | null
   state: string
   outcome: string | null
-  /** Estado del sílabo: el mismo que ven docente y coordinación. */
   syllabusState: string
+  reviewStage: string | null
 }
 
 export type SyllabusSummary = {
@@ -133,6 +133,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
       state: item.state,
       outcome: item.state === "atendido" && typeof item.outcome === "string" ? item.outcome : null,
       syllabus_state: item.syllabusState,
+      review_stage: item.reviewStage,
     }
   })
   return {
