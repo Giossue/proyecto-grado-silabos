@@ -9,6 +9,7 @@ import type { TemplateDraft } from "@/components/domain/configuration/useTemplat
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { templateRuntime } from "@/lib/blocks/runtime"
+import type { Choice } from "@/lib/templateLayout"
 import { toast } from "@/lib/toast"
 
 type TemplateFormTableDesignProps = {
@@ -17,11 +18,12 @@ type TemplateFormTableDesignProps = {
   design: RepeatableTableDesign | null
   shape?: TableShape
   lists?: EarlierList[]
+  variables?: Choice[]
   onCancel?: () => void
   onCreated?: () => void
 }
 
-export function TemplateFormTableDesign({ draft, field, design, shape, lists, onCancel, onCreated }: TemplateFormTableDesignProps) {
+export function TemplateFormTableDesign({ draft, field, design, shape, lists, variables, onCancel, onCreated }: TemplateFormTableDesignProps) {
   const id = useId()
   const designText = JSON.stringify(design)
   const [shown, setShown] = useState(designText)
@@ -47,7 +49,7 @@ export function TemplateFormTableDesign({ draft, field, design, shape, lists, on
 
   return (
     <form noValidate className="flex flex-col gap-6" data-card-table onSubmit={table.submit}>
-      <TableDesignFields id={id} table={table} />
+      <TableDesignFields id={id} table={table} variables={variables} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {table.creating ? (
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>

@@ -2114,23 +2114,13 @@ html[data-motion='none'] [class*='animate-spin'] {
     color: color-mix(in srgb, var(--sidebar-foreground) 75%, transparent);
 }
 
-/* Template card builder: soft motion when sections fold and cards appear. Off with reduced motion or the app's motion setting. */
+/* Template card builder: soft motion when sections fold and cards appear. Off with reduced motion or the app's motion setting.
+   Sections open and close at once (animating height relays out the whole page every frame); only the opened content fades in. */
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion='none']) [data-form-builder] {
-        interpolate-size: allow-keywords;
-    }
-
     html:not([data-motion='none']) [data-form-builder] [data-section-body] {
-        transition-property: height, opacity, display;
-        transition-duration: var(--motion-duration-normal);
+        transition-property: opacity;
+        transition-duration: 120ms;
         transition-timing-function: var(--motion-ease-standard);
-        transition-behavior: allow-discrete;
-    }
-
-    html:not([data-motion='none']) [data-form-builder] [data-section-body]:is([hidden], .hidden) {
-        height: 0;
-        opacity: 0;
-        overflow: clip;
     }
 
     html:not([data-motion='none']) [data-form-builder] [data-section-card] {
@@ -2147,7 +2137,6 @@ html[data-motion='none'] [class*='animate-spin'] {
 
     @starting-style {
         html:not([data-motion='none']) [data-form-builder] [data-section-body]:not([hidden], .hidden) {
-            height: 0;
             opacity: 0;
         }
 

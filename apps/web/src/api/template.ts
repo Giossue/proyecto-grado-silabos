@@ -7,15 +7,17 @@ import type { DocumentLayout, DocumentLayoutOptions, DocumentStyleDraft } from '
 import { api } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
+import type { FixedQuestion, FixedTable } from '@silabos/shared/schemas/template';
 
 export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; orientation: 'portrait' | 'landscape'; fields: TemplateField[] };
 export type RepeatableTableCellType = 'text' | 'choice' | 'number';
-export type RepeatableTableColumn = { key?: string; title: string; type: RepeatableTableCellType; max_length?: number; multiline?: boolean; options?: Array<{ value?: string; label: string }>; maximum?: number; decimals?: number; width: number | null; required: boolean };
+export type RepeatableTableColumn = { key?: string; title: string; type: RepeatableTableCellType; max_length?: number; multiline?: boolean; options?: Array<{ value?: string; label: string }>; maximum?: number; decimals?: number; width: number | null; required: boolean; catalog?: string; option_columns?: boolean; heading?: string; display?: 'marca' | 'círculo' };
 export type RepeatableTableEntry = { max_length: number; multiline: boolean; help: string | null };
-export type RepeatableTableDesign = { kind: string; label: string; list: string; item: string; min: number; max: number; initial: number; band: string | null; shape?: 'rows' | 'entries'; entry?: RepeatableTableEntry; same_count_as?: string | null; columns: RepeatableTableColumn[]; extras?: Record<string, unknown> };
+export type RepeatableTableHeader = { background: string | null; color: string | null; size: number | null; bold: boolean | null; sub_size?: number | null };
+export type RepeatableTableDesign = { kind: string; label: string; list: string; item: string; min: number; max: number; initial: number; band: string | null; header?: RepeatableTableHeader | null; shape?: 'rows' | 'entries' | 'fixed'; entry?: RepeatableTableEntry; same_count_as?: string | null; tables?: FixedTable[]; group?: string; questions?: FixedQuestion[]; columns: RepeatableTableColumn[]; extras?: Record<string, unknown> };
 export type BlockDesignState = { design: RepeatableTableDesign | null; reason: string | null };
 export type DesignedTable = { kind: string; definition: BlockDefinition; design: RepeatableTableDesign; initial: Record<string, unknown> };
 export type TemplatePayload = { processLock: string | null; blockDesigns?: Record<string, BlockDesignState>; processLockDetail?: LockDetail | null; templateChangedDuringPause?: boolean; variables?: TemplateVariable[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };

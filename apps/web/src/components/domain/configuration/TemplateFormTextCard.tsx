@@ -202,7 +202,6 @@ export function TemplateFormTextCard({ draft, field, editable, variables = NO_VA
           />
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">Se imprime igual en todos los sílabos. El docente no lo cambia.</p>
     </div>
   )
 }

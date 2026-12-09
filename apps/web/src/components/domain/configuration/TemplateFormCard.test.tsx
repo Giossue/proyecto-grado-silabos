@@ -6,7 +6,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -104,7 +104,7 @@ describe("TemplateFormCard", () => {
     await openMenu(card("f-nombre_campus").querySelector("[data-card-type]"))
     const menu = body().querySelector('[role="menu"]')!
     expect([...menu.querySelectorAll('[role="menuitemradio"], [role="separator"]')].map((child) => (child.getAttribute("role") === "separator" ? "|" : child.textContent?.trim()))).toEqual([
-      "Respuesta corta", "Párrafo", "|", "Varias opciones", "Casillas", "Desplegable", "|", "Número", "|", "Escala lineal", "Tabla (el docente agrega filas)", "Lista (el docente agrega entradas)", "|", "Fecha", "Hora",
+      "Respuesta corta", "Párrafo", "|", "Varias opciones", "Casillas", "Desplegable", "|", "Número", "|", "Escala lineal", "Tabla (el docente agrega filas)", "Lista (el docente agrega entradas)", "Tabla fija (la escribe el admin)", "|", "Fecha", "Hora",
     ])
     fireEvent.keyDown(menu, { key: "Escape" })
     await settle()
@@ -179,11 +179,11 @@ describe("TemplateFormCard", () => {
     expect(columnTitles(tableEditor("f-nombre_campus"))).toEqual(["Sede"])
     expect(buttonIn(tableEditor("f-nombre_campus"), "Aplicar cambios")).toBeTruthy()
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
     expect(typeOf("f-nombre_campus")).toBe("Desplegable")
     expect(card("f-nombre_campus").querySelector("[data-card-table]")).toBeNull()
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
   it("las columnas de la tabla se editan en la tarjeta, de arriba abajo, y «Aplicar cambios» cambia solo esa tabla en un paso", async () => {
@@ -212,7 +212,7 @@ describe("TemplateFormCard", () => {
     expect(Object.keys(edited.block_changes!)).toEqual(["tabla_practicas"])
     expect(edited.block_changes!.tabla_practicas).not.toEqual(created.block_changes!.tabla_practicas)
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(created))
     expect(columnTitles(tableEditor("f-descripcion"))).toEqual(["Tema"])
   })
@@ -302,9 +302,9 @@ describe("TemplateFormCard", () => {
     expect(changed).toEqual({ bibliografia: applied.definition })
     expect(JSON.stringify(rest)).toBe(base)
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(base)
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
   it("«Más ajustes» abre las propiedades completas de la tabla, y su «Aplicar» cambia solo esa tabla en un paso sin cerrar la ventana", async () => {
@@ -331,9 +331,9 @@ describe("TemplateFormCard", () => {
     expect(changedFields(base, after)).toEqual([])
     expect(after.block_code).toEqual({ unidades: applied.definition })
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
   it("si «Aplicar» falla, la vista sencilla marca el dato con su error y lista aparte los que están en «Más ajustes»", async () => {

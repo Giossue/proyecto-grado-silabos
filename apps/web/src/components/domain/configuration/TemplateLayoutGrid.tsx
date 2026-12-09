@@ -33,6 +33,8 @@ type TemplateLayoutGridProps = {
   invalidRows: Record<string, string[]>
   onSelect: (selection: CellSelection) => void
   onEdit: () => void
+  /** Draw it like the app's own tables (not like the document page): no row labels, no document colours or widths. */
+  web?: boolean
 }
 
 const MOVES: Record<string, [number, number]> = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }
@@ -82,7 +84,7 @@ export function cellPreview(cell: LayoutCell, scope: Scope, variables: Choice[])
   }
 }
 
-export function TemplateLayoutGrid({ table, scope, catalog, variables, selected, invalid, invalidRows, onSelect, onEdit }: TemplateLayoutGridProps) {
+export function TemplateLayoutGrid({ table, scope, catalog, variables, selected, invalid, invalidRows, onSelect, onEdit, web = false }: TemplateLayoutGridProps) {
   const rows = rowsOf(table)
   const placement = placeCells(rows)
   const widths = tableWidths(rows)
@@ -109,6 +111,55 @@ export function TemplateLayoutGrid({ table, scope, catalog, variables, selected,
     element?.focus()
     element?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
   }
+
+  if (web)
+    return (
+      <div className="w-full overflow-x-auto rounded-md bg-card shadow-surface ring-1 ring-surface-ring" data-web-grid>
+        <table role="grid" aria-label="Diseño de la tabla" className="w-full border-collapse text-sm">
+          <tbody>
+            {rows.map((row, r) => (
+              <tr key={r} role="row" data-row={r} className="border-b last:border-b-0">
+                {cellsOf(row).map((cell, index) => {
+                  const key = cellKey(r, index)
+                  const header = cellLook(cell, catalog).header
+                  const placed = placement.cells.find((item) => item.row === r && item.index === index)
+                  const isSelected = selected?.row === r && selected.index === index
+                  const isActive = active.row === r && active.index === index
+                  const errors = invalid[key] ?? []
+                  const preview = cellPreview(cell, scope, variables)
+                  return createElement(
+                    header ? "th" : "td",
+                    {
+                      key,
+                      role: "gridcell",
+                      "data-cell": key,
+                      "data-kind": cellKind(cell),
+                      tabIndex: isActive ? 0 : -1,
+                      "aria-selected": isSelected,
+                      "aria-invalid": errors.length ? true : undefined,
+                      colSpan: placed && placed.colSpan > 1 ? placed.colSpan : undefined,
+                      rowSpan: placed && placed.rowSpan > 1 ? placed.rowSpan : undefined,
+                      className: cn(
+                        "cursor-pointer border-r px-3 py-2 text-left align-top whitespace-pre-line outline-none transition-interactive last:border-r-0 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                        header ? "bg-muted/60 font-medium text-foreground" : "font-normal",
+                        isSelected && "bg-accent shadow-[inset_0_0_0_2px_var(--ring)]",
+                        errors.length && "shadow-[inset_0_0_0_2px_var(--destructive)]",
+                      ),
+                      onClick: () => onSelect({ row: r, index }),
+                      onFocus: () => {
+                        if (!isSelected) onSelect({ row: r, index })
+                      },
+                      onKeyDown: (event: KeyboardEvent<HTMLTableCellElement>) => keyDown(event, r, index),
+                    },
+                    preview === "" ? <span className="text-muted-foreground">Vacía</span> : preview,
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
 
   return (
     <div className="free-text-content -m-1 overflow-x-auto p-1">

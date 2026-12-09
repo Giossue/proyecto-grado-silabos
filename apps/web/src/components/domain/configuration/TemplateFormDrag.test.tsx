@@ -2,7 +2,7 @@ import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { addInSection, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -35,7 +35,7 @@ const unfold = async (id: string): Promise<void> => {
   const toggle = sectionCard(id).querySelector<HTMLButtonElement>('[data-section-toggle][aria-label="Desplegar"]')
   if (toggle) await pick(toggle)
 }
-const undo = async (): Promise<void> => pick(buttonIn(topBar(), "Deshacer")!)
+const undo = async (): Promise<void> => pick(cardButton(topBar(), "Deshacer")!)
 
 describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
   beforeEach(() => {
@@ -65,7 +65,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
 
     await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
     await chooseInMenu("Subir")
@@ -93,7 +93,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
 
     await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
     fireEvent.keyDown(menuItem("Mover a otra sección")!, { key: "ArrowRight" })
@@ -124,7 +124,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(before))
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
 
     await drag(sectionCard("s-identificacion"), formSection("s-descripcion"), "lower")
     expect(payload().sections.slice(0, 2).map((section) => section.key)).toEqual(["descripcion", "identificacion"])
@@ -139,7 +139,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
     await drag(sectionCard("s-identificacion"), formSection("s-identificacion"), "upper")
 
     expect(JSON.stringify(payload())).toBe(before)
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
   })
 

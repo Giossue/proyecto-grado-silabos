@@ -194,9 +194,9 @@ describe("TemplateFormBuilder", () => {
     const fixed = keysOf(payload(), "objetivos")[2]!
     expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(before)
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
   it("«Guardar» muestra su estado y pasa por los sílabos afectados", async () => {

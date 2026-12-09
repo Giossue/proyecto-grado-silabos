@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { BlockDesignState, DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -142,9 +142,9 @@ describe("Lista (el docente agrega entradas)", () => {
     expect(vi.mocked(templateApi.designRepeatableTable).mock.calls.at(-1)![1]).toMatchObject({ kind: "lista_habilidades", list: "entradas", entry: { max_length: 800 } })
     expect(vi.mocked(templateApi.designRepeatableTable).mock.calls.at(-1)![1]).not.toHaveProperty("new")
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(created))
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
     expect(typeOf("f-habilidades_blandas")).toBe("Párrafo")
   })

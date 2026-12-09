@@ -59,7 +59,7 @@ export function TemplateBuilderLoadingSkeleton() {
           ))}
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3">
         <div className="flex justify-center pb-1">
           <Skeleton className="h-10 w-full max-w-xl" />
         </div>

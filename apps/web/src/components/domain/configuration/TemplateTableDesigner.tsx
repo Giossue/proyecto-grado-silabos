@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
-import type { FormEvent } from "react"
+import type { CSSProperties, FormEvent } from "react"
 import { Controller, useFieldArray, useWatch } from "react-hook-form"
 import { ApiError } from "@/api/client"
 import { designRepeatableTable, type DesignedTable, type RepeatableTableCellType, type RepeatableTableColumn, type RepeatableTableDesign } from "@/api/template"
@@ -17,7 +17,9 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { applyApiErrors, errorMap, serverMessage, useSchemaForm } from "@/lib/forms"
 import type { ResponseOption } from "@silabos/shared/lib/responseKinds"
-import { tableDesignerSchema, type TableDesignerValues } from "@silabos/shared/schemas/template"
+import { FixedTableFields, newFixedTable } from "@/components/domain/configuration/TemplateFixedTable"
+import type { Choice } from "@/lib/templateLayout"
+import { tableDesignerSchema, type FixedTable, type TableDesignerValues } from "@silabos/shared/schemas/template"
 
 type ColumnDraft = TableDesignerValues["columns"][number]
 
@@ -27,6 +29,24 @@ const CELL_TYPES: Array<{ value: RepeatableTableCellType; label: string }> = [
   { value: "number", label: "Número" },
 ]
 const DECIMALS = ["0", "1", "2", "3"]
+const BOOK_FIELDS = [
+  { value: "author", label: "Autor" },
+  { value: "title", label: "Título" },
+  { value: "year", label: "Año" },
+  { value: "place", label: "Ciudad" },
+  { value: "publisher", label: "Editorial" },
+  { value: "isbn", label: "ISBN" },
+  { value: "call_number", label: "Signatura" },
+  { value: "format", label: "Formato" },
+]
+const NO_BOOK_FIELD = "ninguno"
+const NEW_HEADER = { background: "#4F81BD", color: "#FFFFFF", size: "", bold: true }
+const EMPTY_HEADER = { background: null, color: null, size: "", bold: null }
+const MARKS = [
+  { value: "marca", label: "Con una X" },
+  { value: "círculo", label: "Con un círculo" },
+] as const
+const NEW_BAND = "#E1E9F4"
 
 const text = (value: number | null | undefined, fallback = ""): string => (value === null || value === undefined ? fallback : String(value))
 const toColumn = (column: RepeatableTableColumn): ColumnDraft => ({
@@ -37,24 +57,55 @@ const toColumn = (column: RepeatableTableColumn): ColumnDraft => ({
   maximum: text(column.maximum, "999.99"),
   decimals: text(column.decimals, "2"),
   width: text(column.width),
+  catalog: column.catalog ?? "",
+  option_columns: column.option_columns ?? false,
+  heading: column.heading ?? "",
+  display: column.display ?? "marca",
 })
 const blankColumn = (position: number): ColumnDraft => toColumn({ title: `Columna ${position}`, type: "text", max_length: 1000, multiline: false, width: null, required: false })
-export type TableShape = "rows" | "entries"
+export type TableShape = "rows" | "entries" | "fixed"
 export type EarlierList = { value: string; label: string }
 const NEW_ENTRIES = { shape: "entries" as const, entry: { max_length: "1000", multiline: true, help: "" }, same_count_as: null }
+type StoredCatalog = { list?: unknown; map?: Record<string, unknown> }
+const catalogByColumn = (design: RepeatableTableDesign): Record<string, string> | null => {
+  const catalog = design.extras?.catalog as StoredCatalog | undefined
+  if (!catalog?.map || catalog.list !== design.list) return null
+  const fields = Object.entries(catalog.map)
+  const positions = fields.map(([, key]) => design.columns.findIndex((column) => column.key === key && column.type === "text"))
+  if (positions.some((position, index) => position < 0 || (index > 0 && position <= positions[index - 1]!))) return null
+  return Object.fromEntries(fields.map(([field, key]) => [String(key), field]))
+}
+const fixedValues = (kind: string, label: string, tables: FixedTable[], asked: Pick<RepeatableTableDesign, "group" | "questions" | "extras"> = {}): TableDesignerValues => ({
+  kind, label, list: "", item: "", min: "", max: "", initial: "", band: null, columns: [], shape: "fixed", tables,
+  ...(asked.group ? { group: asked.group } : {}),
+  ...(asked.questions?.length ? { questions: asked.questions } : {}),
+  ...(asked.extras ? { extras: asked.extras } : {}),
+})
+
 const fromDesign = (design: RepeatableTableDesign | null, shape: TableShape = "rows"): TableDesignerValues => {
+  if (design?.shape === "fixed") return fixedValues(design.kind, design.label, design.tables ?? [], design)
+  if (!design && shape === "fixed") return fixedValues("", "", [newFixedTable()])
   if (!design) {
     const base = { kind: "", label: "", list: "", min: "1", max: "20", initial: "1", band: null }
-    return shape === "entries" ? { ...base, item: "entrada", columns: [], ...NEW_ENTRIES } : { ...base, item: "fila", columns: [blankColumn(1)] }
+    return shape === "entries" ? { ...base, item: "entrada", columns: [], ...NEW_ENTRIES } : { ...base, item: "fila", columns: [blankColumn(1)], header: null, catalog: false }
   }
-  const { entry, ...rest } = design
+  const { entry, header, ...rest } = design
   const values = { ...rest, min: String(design.min), max: String(design.max), initial: String(design.initial), columns: design.columns.map(toColumn) }
-  if (design.shape !== "entries") return values
+  if (design.shape !== "entries") {
+    const styled = header ? { background: header.background, color: header.color, size: text(header.size), bold: header.bold, sub_size: text(header.sub_size) } : null
+    const catalog = catalogByColumn(design)
+    if (!catalog) return { ...values, header: styled, catalog: false }
+    const { catalog: _stored, ...extras } = design.extras ?? {}
+    void _stored
+    return { ...values, header: styled, catalog: true, extras, columns: values.columns.map((column) => ({ ...column, catalog: (column.key && catalog[column.key]) || "" })) }
+  }
   return { ...values, entry: { max_length: text(entry?.max_length, "1000"), multiline: entry?.multiline ?? false, help: entry?.help ?? "" }, same_count_as: design.same_count_as ?? null }
 }
 
 const whole = (value: string): number | string => (/^\d+$/.test(value.trim()) ? Number(value.trim()) : value.trim())
 const optionsOf = (column: ColumnDraft): ResponseOption[] => (column.options ?? []).map((option, index) => ({ const: option.value ?? `o${index + 1}`, title: option.label }))
+const optionColumns = (column: ColumnDraft): boolean => column.type === "choice" && Boolean(column.option_columns) && (column.options ?? []).length > 0
+const markHint = (column: ColumnDraft): string => (column.display === "círculo" ? "○" : "X")
 const cellHint = (column: ColumnDraft): string => {
   if (column.type === "choice") return (column.options ?? []).map((option) => option.label).filter(Boolean).join(" / ") || "Elegir una"
   if (column.type === "number") return "Número"
@@ -86,6 +137,7 @@ export function useTableDesign({ templateId, design, shape = "rows", lists = [],
   const busy = form.formState.isSubmitting
   const creating = design === null
   const entries = (design?.shape ?? shape) === "entries"
+  const fixed = (design?.shape ?? shape) === "fixed"
 
   const friendly = (message: string): string => {
     const match = /\.catalog\.map\.([a-z_]+): /.exec(message)
@@ -100,7 +152,7 @@ export function useTableDesign({ templateId, design, shape = "rows", lists = [],
 
   const apply = form.handleSubmit(async (converted) => {
     const body = converted as RepeatableTableDesign
-    if (!creating && design && same(body, design)) {
+    if (!creating && design && (same(body, design) || same(body, tableDesignerSchema.safeParse(fromDesign(design, shape)).data))) {
       onUnchanged()
       return
     }
@@ -129,12 +181,13 @@ export function useTableDesign({ templateId, design, shape = "rows", lists = [],
   }
   const reset = (): void => form.reset(fromDesign(design, shape))
 
-  return { form, columns, draft, busy, creating, entries, lists, submit, reset }
+  return { form, columns, draft, busy, creating, entries, fixed, lists, submit, reset }
 }
 
 export type TableDesign = ReturnType<typeof useTableDesign>
 
-export function TableDesignFields({ id, table }: { id: string; table: TableDesign }) {
+export function TableDesignFields({ id, table, variables = [] }: { id: string; table: TableDesign; variables?: Choice[] }) {
+  if (table.fixed) return <FixedTableFields id={id} table={table} variables={variables} />
   if (table.entries) return <ListDesignFields id={id} table={table} />
   const { form, columns, draft } = table
   const watchedColumns = draft.columns ?? []
@@ -148,6 +201,10 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
   const columnErrors = (index: number, field: string): string[] | undefined => errors[`columns.${index}.${field}`]
 
   const previewRows = Math.max(1, Math.min(5, Number(whole(draft.initial ?? "")) || 1))
+  const headStyle = headerPreview(draft.header, draft.header?.size)
+  const optionStyle = headerPreview(draft.header, draft.header?.sub_size?.trim() ? draft.header.sub_size : draft.header?.size)
+  const shown = columns.fields.map((row, index) => ({ row, column: watchedColumns[index] ?? row }))
+  const grouped = shown.some(({ column }) => optionColumns(column))
   const limitsLabel = `Entre ${draft.min || 0} y ${draft.max || 0} filas; el docente usa «Agregar ${(draft.item ?? "").trim() || "fila"}».`
 
   return (
@@ -187,6 +244,17 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
           <FieldError errors={errorOf("initial")} />
         </Field>
       </FieldGroup>
+
+      <TableStyleFields id={id} table={table} />
+
+      <section className="flex flex-col gap-3" aria-label="Biblioteca">
+        <Field orientation="horizontal" className="w-fit" data-invalid={invalid(errorOf("catalog"))}>
+          <Controller control={form.control} name="catalog" render={({ field }) => <Switch id={`${id}-catalog`} checked={field.value ?? false} data-catalog onCheckedChange={field.onChange} />} />
+          <FieldLabel htmlFor={`${id}-catalog`}>Buscar en el catálogo de Biblioteca</FieldLabel>
+        </Field>
+        {draft.catalog ? <FieldDescription>El docente busca un libro y cada dato llena la columna que elija abajo</FieldDescription> : null}
+        <FieldError errors={errorOf("catalog")} />
+      </section>
 
       <section className="flex flex-col gap-3" aria-label="Columnas">
         <div className="flex items-center justify-between">
@@ -266,13 +334,76 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
                       />
                       <FieldLabel htmlFor={`${id}-multiline-${row.id}`}>Varias líneas</FieldLabel>
                     </Field>
+                    {draft.catalog ? (
+                      <Field className="w-40" data-invalid={invalid(columnErrors(index, "catalog"))}>
+                        <FieldLabel htmlFor={`${id}-catalog-${row.id}`}>Dato del libro</FieldLabel>
+                        <Controller
+                          control={form.control}
+                          name={`columns.${index}.catalog`}
+                          render={({ field }) => (
+                            <Select value={field.value || NO_BOOK_FIELD} onValueChange={(value) => field.onChange(value === NO_BOOK_FIELD ? "" : value)}>
+                              <SelectTrigger id={`${id}-catalog-${row.id}`} data-column-catalog>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectGroup>
+                                  <SelectItem value={NO_BOOK_FIELD}>Ninguno</SelectItem>
+                                  {BOOK_FIELDS.map((book) => <SelectItem key={book.value} value={book.value}>{book.label}</SelectItem>)}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
+                        <FieldError errors={columnErrors(index, "catalog")} />
+                      </Field>
+                    ) : null}
                   </>
                 ) : column.type === "choice" ? (
-                  <Field className="min-w-56 flex-1" data-invalid={invalid(columnErrors(index, "options"))}>
-                    <FieldLabel>Opciones</FieldLabel>
-                    <ResponseOptionsEditor value={optionsOf(column)} onValueChange={(options) => setOptions(index, options)} />
-                    <FieldError errors={columnErrors(index, "options")} />
-                  </Field>
+                  <div className="flex min-w-56 flex-1 flex-col gap-3">
+                    <Field data-invalid={invalid(columnErrors(index, "options"))}>
+                      <FieldLabel>Opciones</FieldLabel>
+                      <ResponseOptionsEditor value={optionsOf(column)} onValueChange={(options) => setOptions(index, options)} />
+                      <FieldError errors={columnErrors(index, "options")} />
+                    </Field>
+                    <Field orientation="horizontal" className="w-fit">
+                      <Controller
+                        control={form.control}
+                        name={`columns.${index}.option_columns`}
+                        render={({ field }) => <Switch id={`${id}-option-columns-${row.id}`} checked={field.value ?? false} data-column-option-columns onCheckedChange={field.onChange} />}
+                      />
+                      <FieldLabel htmlFor={`${id}-option-columns-${row.id}`}>Mostrar las opciones como columnas</FieldLabel>
+                    </Field>
+                    {column.option_columns ? (
+                      <div className="flex flex-wrap items-start gap-4">
+                        <Field className="min-w-56 flex-1" data-invalid={invalid(columnErrors(index, "heading"))}>
+                          <FieldLabel htmlFor={`${id}-heading-${row.id}`}>Encabezado agrupado</FieldLabel>
+                          <Input id={`${id}-heading-${row.id}`} {...form.register(`columns.${index}.heading`)} maxLength={300} placeholder={column.title} data-column-heading />
+                          <FieldDescription>Va sobre las columnas de las opciones; si lo deja vacío, usa el nombre</FieldDescription>
+                          <FieldError errors={columnErrors(index, "heading")} />
+                        </Field>
+                        <Field className="w-44" data-invalid={invalid(columnErrors(index, "display"))}>
+                          <FieldLabel htmlFor={`${id}-mark-${row.id}`}>El docente marca</FieldLabel>
+                          <Controller
+                            control={form.control}
+                            name={`columns.${index}.display`}
+                            render={({ field }) => (
+                              <Select value={field.value ?? "marca"} onValueChange={field.onChange}>
+                                <SelectTrigger id={`${id}-mark-${row.id}`} data-column-mark>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    {MARKS.map((mark) => <SelectItem key={mark.value} value={mark.value}>{mark.label}</SelectItem>)}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                          <FieldError errors={columnErrors(index, "display")} />
+                        </Field>
+                      </div>
+                    ) : null}
+                  </div>
                 ) : (
                   <>
                     <Field className="w-32" data-invalid={invalid(columnErrors(index, "maximum"))}>
@@ -321,20 +452,38 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
         <Table className="table-fixed" data-table-preview>
           <TableHeader>
             <TableRow>
-              {columns.fields.map((row, index) => ({ row, column: watchedColumns[index] ?? row })).map(({ row, column }) => (
-                <TableHead key={row.id} className="bg-muted" style={column.width.trim() && /^\d+$/.test(column.width.trim()) ? { width: `${column.width.trim()}px` } : undefined}>
-                  {column.title || "Sin nombre"}
-                  {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
-                </TableHead>
-              ))}
+              {shown.map(({ row, column }) =>
+                optionColumns(column) ? (
+                  <TableHead key={row.id} colSpan={(column.options ?? []).length} className="bg-muted" style={headStyle}>
+                    {column.heading?.trim() || column.title || "Sin nombre"}
+                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
+                  </TableHead>
+                ) : (
+                  <TableHead key={row.id} rowSpan={grouped ? 2 : undefined} className="bg-muted" style={{ ...headStyle, ...widthOf(column) }}>
+                    {column.title || "Sin nombre"}
+                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
+                  </TableHead>
+                ),
+              )}
             </TableRow>
+            {grouped ? (
+              <TableRow>
+                {shown.filter(({ column }) => optionColumns(column)).flatMap(({ row, column }) =>
+                  (column.options ?? []).map((option, position) => (
+                    <TableHead key={`${row.id}-${position}`} className="bg-muted" style={{ ...optionStyle, ...widthOf(column) }}>{option.label || "Sin texto"}</TableHead>
+                  )),
+                )}
+              </TableRow>
+            ) : null}
           </TableHeader>
           <TableBody>
             {Array.from({ length: previewRows }, (_, row) => (
-              <TableRow key={row}>
-                {columns.fields.map((row, index) => ({ row, column: watchedColumns[index] ?? row })).map(({ row, column }) => (
-                  <TableCell key={row.id} className="truncate text-muted-foreground">{cellHint(column)}</TableCell>
-                ))}
+              <TableRow key={row} style={draft.band && row % 2 === 1 ? { backgroundColor: draft.band } : undefined}>
+                {shown.flatMap(({ row, column }) =>
+                  optionColumns(column)
+                    ? (column.options ?? []).map((_option, position) => <TableCell key={`${row.id}-${position}`} className="text-center text-muted-foreground">{position === 0 ? markHint(column) : ""}</TableCell>)
+                    : [<TableCell key={row.id} className="truncate text-muted-foreground">{cellHint(column)}</TableCell>],
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -342,6 +491,87 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
         <p className="text-sm text-muted-foreground" data-table-limits>{limitsLabel}</p>
       </section>
     </>
+  )
+}
+
+const widthOf = (column: ColumnDraft): CSSProperties => (/^\d+$/.test(column.width.trim()) ? { width: `${column.width.trim()}px` } : {})
+const headerPreview = (header: TableDesignerValues["header"], points: string | undefined): CSSProperties => {
+  if (!header) return {}
+  const size = Number((points ?? "").trim().replace(",", "."))
+  return {
+    ...(header.background ? { backgroundColor: header.background } : {}),
+    ...(header.color ? { color: header.color } : {}),
+    ...(size >= 6 && size <= 72 ? { fontSize: `${size}pt` } : {}),
+    ...(header.bold === null || header.bold === undefined ? {} : { fontWeight: header.bold ? "bold" : "normal" }),
+  }
+}
+
+function ColorField({ id, label, value, name, onChange }: { id: string; label: string; value: string; name: string; onChange: (value: string) => void }) {
+  return (
+    <Field className="w-fit">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <input id={id} type="color" value={value.toLowerCase()} className="h-9 w-14 cursor-pointer rounded-md border border-input bg-control p-1 focus-ring" {...{ [name]: "" }} onInput={(event) => onChange(event.currentTarget.value.toUpperCase())} onChange={(event) => onChange(event.target.value.toUpperCase())} />
+    </Field>
+  )
+}
+
+function TableStyleFields({ id, table }: { id: string; table: TableDesign }) {
+  const { form, draft } = table
+  const errors = errorMap(form.formState.errors)
+  const header = draft.header ?? null
+  const colored = header !== null && (header.background !== null || header.color !== null || header.bold !== null)
+  const grouped = (draft.columns ?? []).some((column) => column.type === "choice" && column.option_columns)
+  const set = (name: "header" | "band", value: TableDesignerValues["header"] | string | null): void => form.setValue(name, value as never, { shouldDirty: true })
+  const sized = (next: NonNullable<TableDesignerValues["header"]>): boolean => next.size.trim() !== "" || (next.sub_size ?? "").trim() !== ""
+  const setHeader = (change: Partial<NonNullable<TableDesignerValues["header"]>>): void => {
+    const next = { ...(header ?? EMPTY_HEADER), ...change }
+    set("header", next.background !== null || next.color !== null || next.bold !== null || sized(next) ? next : null)
+  }
+  const setColored = (on: boolean): void =>
+    setHeader(on ? { background: NEW_HEADER.background, color: NEW_HEADER.color, bold: NEW_HEADER.bold } : { background: null, color: null, bold: null })
+  const errorOf = (path: string): string[] | undefined => errors[path]
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="Estilo de la tabla">
+      <h3 className="text-sm font-medium">Estilo</h3>
+      <div className="flex flex-wrap items-start gap-4">
+        <Field className="w-36" data-invalid={invalid(errorOf("header.size"))}>
+          <FieldLabel htmlFor={`${id}-header-size`}>Tamaño de letra</FieldLabel>
+          <Input id={`${id}-header-size`} value={header?.size ?? ""} onChange={(event) => setHeader({ size: event.target.value })} inputMode="decimal" placeholder="Normal" data-header-size />
+          <FieldError errors={errorOf("header.size")} />
+        </Field>
+        {grouped ? (
+          <Field className="w-44" data-invalid={invalid(errorOf("header.sub_size"))}>
+            <FieldLabel htmlFor={`${id}-header-sub-size`}>Tamaño de las opciones</FieldLabel>
+            <Input id={`${id}-header-sub-size`} value={header?.sub_size ?? ""} onChange={(event) => setHeader({ sub_size: event.target.value })} inputMode="decimal" placeholder="Igual" data-header-sub-size />
+            <FieldError errors={errorOf("header.sub_size")} />
+          </Field>
+        ) : null}
+      </div>
+      <Field orientation="horizontal" className="w-fit">
+        <Switch id={`${id}-header-style`} checked={colored} data-header-style onCheckedChange={setColored} />
+        <FieldLabel htmlFor={`${id}-header-style`}>Encabezado con color</FieldLabel>
+      </Field>
+      {colored ? (
+        <div className="flex flex-wrap items-start gap-4">
+          <ColorField id={`${id}-header-background`} label="Fondo" name="data-header-background" value={header.background ?? "#FFFFFF"} onChange={(background) => setHeader({ background })} />
+          <ColorField id={`${id}-header-color`} label="Letra" name="data-header-color" value={header.color ?? "#000000"} onChange={(color) => setHeader({ color })} />
+          <Field orientation="horizontal" className="w-fit self-end pb-2">
+            <Switch id={`${id}-header-bold`} checked={header.bold === true} data-header-bold onCheckedChange={(bold) => setHeader({ bold })} />
+            <FieldLabel htmlFor={`${id}-header-bold`}>Negrita</FieldLabel>
+          </Field>
+        </div>
+      ) : null}
+      <FieldError errors={[...(errorOf("header.background") ?? []), ...(errorOf("header.color") ?? []), ...(errorOf("header.bold") ?? [])]} />
+      <div className="flex flex-wrap items-end gap-4">
+        <Field orientation="horizontal" className="w-fit pb-2">
+          <Switch id={`${id}-band`} checked={Boolean(draft.band)} data-band onCheckedChange={(on) => set("band", on ? NEW_BAND : null)} />
+          <FieldLabel htmlFor={`${id}-band`}>Filas alternas de color</FieldLabel>
+        </Field>
+        {draft.band ? <ColorField id={`${id}-band-color`} label="Color" name="data-band-color" value={draft.band} onChange={(band) => set("band", band)} /> : null}
+      </div>
+      <FieldError errors={errorOf("band")} />
+    </section>
   )
 }
 

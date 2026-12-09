@@ -5,6 +5,8 @@ import {
   canMoveColumn,
   canMoveRow,
   designTables,
+  fixedLayoutTable,
+  fixedTableRows,
   insertColumn,
   insertRow,
   mergeDown,
@@ -13,6 +15,7 @@ import {
   moveRow,
   placeCells,
   placeLayoutErrors,
+  questionScope,
   removeColumn,
   removeRow,
   rowsOf,
@@ -127,5 +130,51 @@ describe("templateLayout", () => {
     expect(Object.keys(placed.cells)).toEqual(["2.4", "1.2"])
     expect(placed.rows["2"]?.[0]).toContain("no es una lista")
     expect(placed.rest).toEqual(["tablas.contribucion_perfil.titulo: falta el título."])
+  })
+})
+
+describe("fixed tables the admin writes", () => {
+  const rows = [
+    { cells: [{ text: "INDICADORES", header: true, rowspan: 2, width: [200], background: "#4F81BD", color: "#FFFFFF", align: "center" as const, bold: true, size: 9 }, { text: "PRIMER PARCIAL", header: true, colspan: 2 }] },
+    { cells: [{ text: "Puntos" }, { variable: "horas_practicas" }] },
+  ]
+
+  it("opens the cells in the layout grid and gives them back unchanged", () => {
+    const layout = fixedLayoutTable(rows)
+    expect(layout.filas).toEqual([
+      { celdas: [{ texto: "INDICADORES", es_encabezado: true, filas_combinadas: 2, anchos: [200], fondo: "#4F81BD", color_texto_celda: "#FFFFFF", alineacion: "centro", negrita_celda: true, "tamaño_texto": 9 }, { texto: "PRIMER PARCIAL", es_encabezado: true, columnas_combinadas: 2 }] },
+      { celdas: [{ texto: "Puntos" }, { variable: "horas_practicas" }] },
+    ])
+    expect(fixedTableRows(layout)).toEqual(rows)
+  })
+
+  it("keeps merges and new rows made in the grid", () => {
+    const merged = fixedTableRows(mergeRight(fixedLayoutTable(rows), 1, 0))
+    expect(merged[1]!.cells).toEqual([{ text: "Puntos", colspan: 2 }])
+    const added = fixedTableRows(insertRow(fixedLayoutTable(rows), 2, 1))
+    expect(added).toHaveLength(3)
+    expect(added[2]!.cells.every((cell) => cell.text === "")).toBe(true)
+  })
+
+  it("opens cells with teacher answers and mixed text, and gives them back unchanged", () => {
+    const asked = [
+      { cells: [{ parts: [{ text: "FACULTAD: " }, { variable: "nombre_facultad" }], header: true, colspan: 9 }] },
+      { cells: [{ question: "answer", option: "si", rowspan: 2 }, { parts: [{ text: "Tipo: " }, { question: "type" }] }, { question: "type" }] },
+    ]
+    const layout = fixedLayoutTable(asked)
+    expect(layout.filas).toEqual([
+      { celdas: [{ contenido: [{ texto: "FACULTAD: " }, { variable: "nombre_facultad" }], es_encabezado: true, columnas_combinadas: 9 }] },
+      { celdas: [{ campo: "answer", opcion: "si", filas_combinadas: 2 }, { contenido: [{ texto: "Tipo: " }, { campo: "type" }] }, { campo: "type" }] },
+    ])
+    expect(fixedTableRows(layout)).toEqual(asked)
+  })
+
+  it("offers the questions of the table as fields of its cells", () => {
+    const scope = questionScope([
+      { key: "answer", title: "Estudiantes con discapacidad", type: "choice", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }] },
+      { key: "type", title: "Tipo de discapacidad", type: "text", max_length: 500 },
+    ])
+    expect(scopeChoices(scope).values).toEqual([{ value: "answer", label: "Estudiantes con discapacidad" }, { value: "type", label: "Tipo de discapacidad" }])
+    expect(scopeChoices(scope).choices).toEqual([{ value: "answer", label: "Estudiantes con discapacidad", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }] }])
   })
 })

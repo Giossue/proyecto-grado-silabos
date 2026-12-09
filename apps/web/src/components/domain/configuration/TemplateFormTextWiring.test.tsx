@@ -5,7 +5,7 @@ import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addInSection, buttonIn, card, changedFields, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, cardButton, changedFields, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -72,10 +72,10 @@ describe("Tarjeta de texto fijo en el constructor", () => {
     for (const character of "Hola") act(() => { editor.commands.insertContent(character) })
     await settle()
     expect(changedFields(untouched(template), payload())).toEqual(["verificacion_bibliografia"])
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
     expect(textbox("f-verificacion_bibliografia").textContent).toBe("Firma de biblioteca")
-    await pick(buttonIn(topBar(), "Rehacer")!)
+    await pick(cardButton(topBar(), "Rehacer")!)
     expect(textbox("f-verificacion_bibliografia").textContent).toBe("Firma de bibliotecaHola")
     await pick(buttonIn(topBar(), "Guardar")!)
     const impact = vi.mocked(templateApi.getTemplateDraftImpact).mock.calls[0]![1] as TemplateDraftPayload
@@ -92,9 +92,9 @@ describe("Tarjeta de texto fijo en el constructor", () => {
     const created = [...body().querySelectorAll<HTMLElement>('[data-form-section="s-objetivos"] [data-field-card]')].at(-1)!.getAttribute("data-field-card")!
     expect(card(created).getAttribute("data-card-kind")).toBe("texto-fijo")
     expect(document.activeElement).toBe(textbox(created))
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
   it("Ctrl+Z dentro del texto deshace una sola vez", async () => {

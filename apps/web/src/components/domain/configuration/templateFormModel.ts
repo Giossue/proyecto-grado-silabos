@@ -29,6 +29,9 @@ export type QuestionType = { id: string; label: string; group: number; kind?: st
 export const TABLE_TYPE: QuestionType = { id: "tabla", label: "Tabla (el docente agrega filas)", group: 3 }
 export const LIST_TYPE: QuestionType = { id: "lista", label: "Lista (el docente agrega entradas)", group: 3 }
 export const LIST_DESCRIPTION = "El docente agrega las entradas que necesite; en el documento salen con viñetas."
+export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla fija (la escribe el admin)", group: 3 }
+export const FIXED_TABLE_DESCRIPTION = "Se imprime igual en todos los sílabos. El docente no la llena."
+export const FIXED_QUESTIONS_DESCRIPTION = "Se imprime igual en todos los sílabos, con las respuestas del docente a sus preguntas."
 
 export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
@@ -40,6 +43,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "escala", label: "Escala lineal", group: 3, kind: SCALE_KIND },
   TABLE_TYPE,
   LIST_TYPE,
+  FIXED_TABLE_TYPE,
   { id: "fecha", label: "Fecha", group: 4, kind: DATE_KIND },
   { id: "hora", label: "Hora", group: 4, kind: TIME_KIND },
 ]
@@ -60,7 +64,7 @@ export type QuestionChange = Partial<Pick<Question, "type" | "required" | "forma
 const FIXED_LABELS = { "texto-fijo": "Texto fijo", "texto-respuestas": "Texto con respuestas", "diseno-fijo": "Diseño fijo" } as const
 const TEXT_BLOCKS = new Set(["paragraph", "heading", "bulletList", "orderedList", "listItem", "text", "hardBreak", "variable"])
 
-export const designedType = (type: QuestionType): boolean => type.id === TABLE_TYPE.id || type.id === LIST_TYPE.id
+export const designedType = (type: QuestionType): boolean => type.id === TABLE_TYPE.id || type.id === LIST_TYPE.id || type.id === FIXED_TABLE_TYPE.id
 export const choosable = (type: QuestionType): boolean => Boolean(type.kind) || designedType(type)
 export const entriesTable = (design: RepeatableTableDesign | null | undefined, definition: BlockDefinition | null | undefined): boolean => {
   if (design) return design.shape === "entries"
@@ -72,6 +76,13 @@ export const cardLabel = (card: FormCard): string => (card.kind === "pregunta" ?
 export const cardTypeId = (card: FormCard): string => (card.kind === "pregunta" ? card.question.type.id : card.kind)
 
 const blocksOf = (content: DocumentNode): DocumentNode[] => content.content ?? []
+
+export const withFixedTable = (card: FormCard, field: TemplateField, fixed: (kind: string) => boolean): FormCard => {
+  if (card.kind !== "diseno-fijo") return card
+  const blocks = blocksOf(field.content)
+  const kind = blocks.length === 1 && blocks[0]!.type === "documentBlock" ? String(blocks[0]!.attrs?.kind ?? "") : ""
+  return kind && fixed(kind) ? { kind: "tabla", block: kind } : card
+}
 
 export const fieldBlocks = (field: TemplateField): string[] => [
   ...new Set(blocksOf(field.content).flatMap((node) => (node.type === "documentBlock" && typeof node.attrs?.kind === "string" ? [node.attrs.kind] : []))),

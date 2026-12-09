@@ -10,7 +10,7 @@ import { TemplateFormSettings } from "@/components/domain/configuration/Template
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
 import type { EarlierList, TableShape } from "@/components/domain/configuration/TemplateTableDesigner"
 import { TemplateFormMixedCard } from "@/components/domain/configuration/TemplateFormMixedCard"
-import { TemplateFormTextCard } from "@/components/domain/configuration/TemplateFormTextCard"
+import { cardCatalog, TemplateFormTextCard } from "@/components/domain/configuration/TemplateFormTextCard"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
@@ -21,10 +21,11 @@ import {
   designedType,
   entriesTable,
   fieldBlocks,
-  LIST_DESCRIPTION,
+  FIXED_TABLE_TYPE,
   LIST_TYPE,
   losesOptions,
   TABLE_TYPE,
+  withFixedTable,
   withQuestion,
   type FormCard,
   type Question,
@@ -58,7 +59,6 @@ import {
   NUMBER_KIND,
   RESPONSE_HELP_LENGTH,
   RESPONSE_NUMBER_FORMATS,
-  RESPONSE_TEXT_LENGTH,
   SCALE_KIND,
   responseScale,
   responseSetting,
@@ -84,14 +84,7 @@ type TemplateFormCardProps = {
   onRemoved: (card: FormCard) => void
 }
 
-const DESCRIPTIONS: Record<Exclude<FormCard["kind"], "pregunta">, string> = {
-  tabla: "El docente agrega las filas que necesite.",
-  "texto-fijo": "Se imprime igual en todos los sílabos. El docente no lo cambia.",
-  "texto-respuestas": "El docente llena las respuestas dentro del texto.",
-  "diseno-fijo": "Conserva el diseño de la UEB en el documento.",
-}
 const MARKERS: Record<string, OptionMarker> = { opciones: "radio", casillas: "check", desplegable: "number" }
-const SHORT_LIMIT = `Una sola línea, de hasta ${RESPONSE_TEXT_LENGTH} caracteres.`
 const SCALE_NUMBERS: ScaleSettingName[] = ["scaleMin", "scaleMax"]
 
 const earlierLists = (draft: TemplateDraft, sections: TemplateSectionPayload[], field: TemplateField, designs: Record<string, BlockDesignState> | undefined): EarlierList[] => {
@@ -108,6 +101,10 @@ const earlierLists = (draft: TemplateDraft, sections: TemplateSectionPayload[], 
   )
 }
 
+const NO_VARIABLES: TemplateVariable[] = []
+const SHAPE_TYPES: Record<TableShape, QuestionType> = { rows: TABLE_TYPE, entries: LIST_TYPE, fixed: FIXED_TABLE_TYPE }
+const shapeOf = (type: QuestionType): TableShape => (type.id === LIST_TYPE.id ? "entries" : type.id === FIXED_TABLE_TYPE.id ? "fixed" : "rows")
+
 const scaleValues = (question: Question) => {
   const scale = responseScale(question.attrs ?? {})
   return { scaleMin: String(scale.min), scaleMax: String(scale.max), minLabel: scale.minLabel, maxLabel: scale.maxLabel }
@@ -119,15 +116,19 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [newShape, setNewShape] = useState<TableShape | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const card = cardOf(field)
+  const designOf = (kind: string) => (draft.tables[kind] ? draft.tables[kind].design : (designs?.[kind]?.design ?? null))
+  const card = withFixedTable(cardOf(field), field, (kind) => designOf(kind)?.shape === "fixed")
   const question = card.kind === "pregunta" ? card.question : null
   const creatingTable = newShape !== null && question !== null
   const blocks = fieldBlocks(field)
   const blockName = blocks.map(tableName).find(Boolean) ?? null
   const shownTable = card.kind === "tabla" ? draft.tables[card.block] : undefined
-  const tableDesign = card.kind !== "tabla" ? null : shownTable ? shownTable.design : (designs?.[card.block]?.design ?? null)
-  const tableType = card.kind === "tabla" && entriesTable(tableDesign, shownTable?.definition ?? templateRuntime().definition?.blocks[card.block]) ? LIST_TYPE : TABLE_TYPE
+  const tableDesign = card.kind !== "tabla" ? null : designOf(card.block)
+  const tableType =
+    card.kind !== "tabla" ? TABLE_TYPE : tableDesign?.shape === "fixed" ? FIXED_TABLE_TYPE : entriesTable(tableDesign, shownTable?.definition ?? templateRuntime().definition?.blocks[card.block]) ? LIST_TYPE : TABLE_TYPE
   const listShown = creatingTable ? newShape === "entries" : card.kind === "tabla" && tableType === LIST_TYPE
+  const fixedShown = creatingTable ? newShape === "fixed" : card.kind === "tabla" && tableType === FIXED_TABLE_TYPE
+  const systemData = fixedShown ? cardCatalog(draft, variables ?? NO_VARIABLES).map((item) => ({ value: item.key, label: item.label || item.key })) : []
   const editable = draft.editable
   const helpShown = helpOpen || Boolean(field.help)
   const others = sections.filter((item) => item.id !== section.id)
@@ -136,7 +137,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
   const writeQuestion = (current: Question, change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, current, change))
   const setScale = (current: Question, name: ScaleSettingName, value: string): void => writeQuestion(current, { settings: { [name]: SCALE_NUMBERS.includes(name) ? Number(value) : value } })
   const applyType = (current: Question, type: QuestionType): void => {
-    if (designedType(type)) setNewShape(type.id === LIST_TYPE.id ? "entries" : "rows")
+    if (designedType(type)) setNewShape(shapeOf(type))
     else writeQuestion(current, changeType(current, type))
   }
   const chooseType = (type: QuestionType): void => {
@@ -198,7 +199,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
             />
           </div>
           {question ? (
-            <TemplateFormTypeMenu value={creatingTable ? (newShape === "entries" ? LIST_TYPE : TABLE_TYPE) : question.type} disabled={!editable} onChoose={chooseType} />
+            <TemplateFormTypeMenu value={creatingTable ? SHAPE_TYPES[newShape ?? "rows"] : question.type} disabled={!editable} onChoose={chooseType} />
           ) : card.kind === "tabla" ? (
             <TemplateFormTypeMenu value={tableType} disabled onChoose={() => {}} />
           ) : (
@@ -230,16 +231,14 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
             design={null}
             shape={newShape ?? "rows"}
             lists={listShown ? earlierLists(draft, sections, field, designs) : []}
+            variables={systemData}
             onCancel={() => setNewShape(null)}
             onCreated={() => setNewShape(null)}
           />
         ) : question && MARKERS[question.type.id] ? (
           <TemplateFormOptions value={question.options} marker={MARKERS[question.type.id]!} disabled={!editable} onValueChange={(options) => writeQuestion(question, { options })} />
         ) : question?.type.singleLine ? (
-          <div className="flex flex-col gap-1" data-card-short>
-            <p className="border-b border-dashed pb-1 text-sm text-muted-foreground">Texto de respuesta corta</p>
-            <p className="text-sm text-muted-foreground">{SHORT_LIMIT}</p>
-          </div>
+null
         ) : question?.type.kind === NUMBER_KIND ? (
           <Field className="sm:max-w-60">
             <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
@@ -262,20 +261,17 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
             <TemplateScaleSettings values={scaleValues(question)} disabled={!editable} onValueChange={(name, value) => setScale(question, name, value)} />
           </div>
         ) : question?.type.kind === FREE_TEXT_KIND ? (
-          <p className="border-b border-dashed pb-1 text-sm text-muted-foreground" data-card-long>Texto de respuesta larga</p>
+null
         ) : card.kind === "tabla" && tableDesign ? (
           <div className="flex min-w-0 flex-col gap-3">
-            <p className="text-sm text-muted-foreground" data-card-description>{listShown ? LIST_DESCRIPTION : DESCRIPTIONS.tabla}</p>
-            <TemplateFormTableDesign draft={draft} field={field} design={tableDesign} lists={listShown ? earlierLists(draft, sections, field, designs) : []} />
+            <TemplateFormTableDesign draft={draft} field={field} design={tableDesign} lists={listShown ? earlierLists(draft, sections, field, designs) : []} variables={systemData} />
           </div>
         ) : (card.kind === "tabla" || card.kind === "diseno-fijo") && blocks.length ? (
-          <TemplateFormFixedProperties draft={draft} kinds={blocks} name={field.label.trim()} description={listShown ? LIST_DESCRIPTION : DESCRIPTIONS[card.kind]} selected={selected} variables={variables} />
+          <TemplateFormFixedProperties draft={draft} kinds={blocks} name={field.label.trim()} selected={selected} variables={variables} />
         ) : card.kind === "texto-fijo" ? (
           <TemplateFormTextCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
         ) : card.kind === "texto-respuestas" ? (
           <TemplateFormMixedCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
-        ) : card.kind !== "pregunta" ? (
-          <p className="text-sm text-muted-foreground" data-card-description>{DESCRIPTIONS[card.kind]}</p>
         ) : null}
 
         {problems.length ? (
@@ -291,10 +287,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
         ) : null}
 
         <div className="flex flex-wrap items-center gap-1 border-t pt-3" data-card-actions>
-          <Button type="button" variant="ghost" size="sm" className="-ml-1.5" data-card-settings-open onClick={() => setSettingsOpen(true)}>
-            <Settings2 data-icon="inline-start" aria-hidden="true" />
-            Ajustes
-          </Button>
           <div className="ml-auto flex flex-wrap items-center gap-1">
             <IconTooltip label="Duplicar">
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Duplicar" disabled={!editable} onClick={duplicate}>
@@ -312,6 +304,11 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
                 <Switch id={`${id}-required`} checked={question.required} disabled={!editable} data-card-required onCheckedChange={(required) => writeQuestion(question, { required })} />
               </Field>
             ) : null}
+            <IconTooltip label="Ajustes">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" data-card-settings-open onClick={() => setSettingsOpen(true)}>
+                <Settings2 aria-hidden="true" />
+              </Button>
+            </IconTooltip>
             <DropdownMenu>
               <IconTooltip label="Más">
                 <DropdownMenuTrigger asChild>

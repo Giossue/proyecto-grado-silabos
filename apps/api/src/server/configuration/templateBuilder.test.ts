@@ -118,8 +118,10 @@ describe("GET admin/template and admin/template/{template}", () => {
     expect(columns[0].required).toBe(false)
     expect(designs.unidades.design).toBeNull()
     expect(designs.unidades.reason).toBe(`Tiene listas o grupos dentro de cada fila. ${POINTER}`)
-    expect(designs.identificacion.reason).toBe(`No es una sola lista de filas. ${POINTER}`)
-    expect(designs.evaluacion.reason).toBe(`No tiene datos que llene el docente: es una tabla fija. ${POINTER}`)
+    expect(designs.identificacion.reason).toBeNull()
+    expect(designs.identificacion.design).toMatchObject({ kind: "identificacion", shape: "fixed", group: "disability", questions: [{ key: "answer", type: "choice" }, { key: "type" }, { key: "description" }] })
+    expect(designs.evaluacion.reason).toBeNull()
+    expect(designs.evaluacion.design).toMatchObject({ kind: "evaluacion", shape: "fixed", tables: [{ when: { variable: "horas_practicas", zero: false } }, { when: { variable: "horas_practicas", zero: true } }] })
   })
 
   it("reports the active process lock and template changes during a pause", async () => {
@@ -162,6 +164,41 @@ describe("POST admin/template/{template}/blocks/design", () => {
     expect(body.design).toMatchObject({ shape: "entries", entry: { max_length: 500, multiline: true, help: "Escriba una meta." }, same_count_as: "objetivos_especificos/objetivos", columns: [] })
   })
 
+  it("designs a fixed table the admin writes, with merged cells, system data and a condition", async () => {
+    const tables = [{ when: { variable: "horas_practicas", zero: false }, rows: [{ cells: [{ text: "HORAS", header: true, colspan: 2, width: [120, 80], background: "#4F81BD", color: "#FFFFFF", align: "center", bold: true, size: 9 }] }, { cells: [{ text: "Prácticas" }, { variable: "horas_practicas" }] }] }]
+    const { status, body } = await json(await design({ kind: "horas_fijas", new: true, label: "Horas", shape: "fixed", tables }))
+    expect(status).toBe(200)
+    const definition = body.definition as PhpRecord
+    expect(definition.value).toEqual([])
+    expect((definition.layout as PhpRecord[])[0].attrs).toEqual({ when: { variable: "horas_practicas", zero: false } })
+    expect(body.design).toEqual({ kind: "horas_fijas", label: "Horas", shape: "fixed", tables, columns: [] })
+    expect(body.initial).toEqual([])
+  })
+
+  it("designs a fixed table with a yes/no question and an answer shown only with «sí»", async () => {
+    const questions = [
+      { key: "pregunta_1", title: "Estudiantes con discapacidad", type: "choice", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }] },
+      { key: "pregunta_2", title: "Tipo de discapacidad", type: "text", max_length: 500, multiline: false, show_if: { question: "pregunta_1", equals: "si" } },
+    ]
+    const tables = [{ when: null, rows: [{ cells: [{ text: "Sí" }, { question: "pregunta_1", option: "si" }, { parts: [{ text: "Tipo: " }, { question: "pregunta_2" }] }] }] }]
+    const { status, body } = await json(await design({ kind: "apoyos", new: true, label: "Apoyos", shape: "fixed", questions, tables }))
+    expect(status).toBe(200)
+    const value = (body.definition as PhpRecord).value as PhpRecord
+    expect(value).toEqual({ preguntas: { type: "object", properties: { pregunta_1: { type: "string", title: "Estudiantes con discapacidad", oneOf: [{ const: "si", title: "Sí" }, { const: "no", title: "No" }] }, pregunta_2: { type: "string", title: "Tipo de discapacidad", keep_if: { value: "pregunta_1", equals: "si" }, maxLength: 500, multiline: false } } } })
+    expect(body.design).toMatchObject({ kind: "apoyos", shape: "fixed", group: "preguntas", questions, tables })
+    expect(body.initial).toEqual({ preguntas: { pregunta_1: null, pregunta_2: "" } })
+  })
+
+  it("explains in Spanish what is wrong with a fixed table", async () => {
+    const tables = [{ when: { variable: "horas_practicas" }, rows: [{ cells: [{ text: "A", background: "rojo" }] }] }]
+    const { status, body } = await json(await design({ kind: "horas_fijas", new: true, label: "Horas", shape: "fixed", tables }))
+    expect(status).toBe(422)
+    expect(body.errors).toEqual({
+      "tables.0.when": ["Elija el dato del sistema y cuándo se muestra la tabla."],
+      "tables.0.rows.0.cells.0.background": ["Elija un color válido para el fondo de la celda."],
+    })
+  })
+
   it("asks for a valid list to keep the same count", async () => {
     const list = { kind: "metas", new: true, label: "Metas", list: "metas", item: "meta", min: 1, max: 6, initial: 1, band: null, shape: "entries", entry: { max_length: 0, multiline: false, help: null }, same_count_as: "Objetivos" }
     const { status, body } = await json(await design(list))
@@ -169,6 +206,51 @@ describe("POST admin/template/{template}/blocks/design", () => {
     expect(body.errors).toEqual({
       "entry.max_length": ["El campo máximo de caracteres debe ser al menos 1."],
       same_count_as: ["Elija una lista anterior para «Misma cantidad que otra lista»."],
+    })
+  })
+
+  it("designs a new table with a styled header that the library catalog fills", async () => {
+    const styled: PhpRecord = { ...practices(), header: { background: "#4F81BD", color: "#FFFFFF", size: 9, bold: false }, band: "#E1E9F4" }
+    const columns = styled.columns as PhpRecord[]
+    columns[0].catalog = "title"
+    columns.push({ title: "Autor", type: "text", max_length: 300, multiline: false, width: null, required: false, catalog: "author" })
+    const { status, body } = await json(await design(styled))
+    expect(status).toBe(200)
+    const definition = body.definition as PhpRecord
+    expect(definition.catalog).toEqual({ list: "practicas", map: { title: "tema", author: "autor" } })
+    const header = ((definition.layout as PhpRecord[])[0].content as PhpRecord[])[0].content as PhpRecord[]
+    expect(header[0].attrs).toMatchObject({ backgroundColor: "#4F81BD", textColor: "#FFFFFF", bold: false })
+    expect(((header[0].content as PhpRecord[])[0].content as PhpRecord[])[0]).toEqual({ type: "text", text: "Tema", marks: [{ type: "textStyle", attrs: { fontSize: 9 } }] })
+    expect(body.design).toMatchObject({ band: "#E1E9F4", header: { background: "#4F81BD", color: "#FFFFFF", size: 9, bold: false }, extras: { catalog: { list: "practicas", map: { title: "tema", author: "autor" } } } })
+    const invalid = await json(await design({ ...styled, header: { background: "azul", color: null, size: 100, bold: null } }))
+    expect(invalid.status).toBe(422)
+    expect(invalid.body.errors).toEqual({
+      "header.background": ["Elija un color válido para el fondo del encabezado."],
+      "header.size": ["El tamaño de letra del encabezado va de 6 a 72 puntos, en pasos de 0,5."],
+    })
+  })
+
+  it("designs a new table whose choice shows each option as a column under a grouped header", async () => {
+    const grouped: PhpRecord = { ...practices(), header: { background: null, color: null, size: 9, bold: null, sub_size: 7 } }
+    const columns = grouped.columns as PhpRecord[]
+    columns[1] = { ...columns[1], option_columns: true, heading: "Modalidad de la práctica", display: "círculo" }
+    const { status, body } = await json(await design(grouped))
+    expect(status).toBe(200)
+    const definition = body.definition as PhpRecord
+    expect(((definition.value as PhpRecord).practicas as PhpRecord).items).toMatchObject({ properties: { modalidad: { display: "círculo" } } })
+    const rows = (definition.layout as PhpRecord[])[0].content as PhpRecord[]
+    const texts = (row: PhpRecord): unknown[] => (row.content as PhpRecord[]).map((cell) => (((cell.content as PhpRecord[])[0].content as PhpRecord[])[0] as PhpRecord).text)
+    expect(texts(rows[0])).toEqual(["Tema", "Modalidad de la práctica", "Horas"])
+    expect(texts(rows[1])).toEqual(["Presencial", "Virtual"])
+    expect((rows[0].content as PhpRecord[]).map((cell) => [(cell.attrs as PhpRecord).colspan, (cell.attrs as PhpRecord).rowspan])).toEqual([[1, 2], [2, 1], [1, 2]])
+    expect(body.design).toMatchObject({ header: { size: 9, sub_size: 7 }, columns: [{}, { option_columns: true, heading: "Modalidad de la práctica", display: "círculo" }, {}] })
+    const invalid = await json(await design({ ...grouped, header: { ...(grouped.header as PhpRecord), sub_size: 2 }, columns: [columns[0], { ...columns[1], display: "estrella", option_columns: "sí", heading: "x".repeat(301) }, columns[2]] }))
+    expect(invalid.status).toBe(422)
+    expect(invalid.body.errors).toEqual({
+      "header.sub_size": ["El tamaño de letra de las opciones va de 6 a 72 puntos, en pasos de 0,5."],
+      "columns.1.display": ["Elija cómo marca el docente: con una X o con un círculo."],
+      "columns.1.option_columns": ["El campo opciones como columnas debe ser verdadero o falso."],
+      "columns.1.heading": ["El campo encabezado agrupado no debe tener más de 300 caracteres."],
     })
   })
 

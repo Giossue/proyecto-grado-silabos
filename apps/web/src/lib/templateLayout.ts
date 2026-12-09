@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 import { isObject } from "@/lib/templateCode"
 import { withProperty, type JsonObject } from "@/lib/templateSchema"
+import type { FixedCell, FixedPart, FixedQuestion } from "@silabos/shared/schemas/template"
 
 export type LayoutCell = JsonObject
 export type LayoutRow = JsonObject
@@ -215,6 +216,8 @@ export function kindContent(kind: CellKind, cell: LayoutCell, choices: ScopeChoi
       return { numeracion: true }
     case "variable":
       return { variable: variables[0]?.value ?? "" }
+    case "contenido":
+      return { contenido: [{ texto: typeof cell.texto === "string" ? cell.texto : "" }] }
     default:
       return {}
   }
@@ -544,4 +547,86 @@ export function placeLayoutErrors(errors: Record<string, string[]>, kind: string
     }
   }
   return placed
+}
+
+type FixedAlign = NonNullable<FixedCell["align"]>
+const FIXED_ALIGN: Record<FixedAlign, string> = { left: "izquierda", center: "centro", right: "derecha", justify: "justificado" }
+const FIXED_KEYS: Array<[keyof FixedCell, string]> = [
+  ["header", "es_encabezado"],
+  ["colspan", "columnas_combinadas"],
+  ["rowspan", "filas_combinadas"],
+  ["width", "anchos"],
+  ["background", "fondo"],
+  ["color", "color_texto_celda"],
+  ["align", "alineacion"],
+  ["bold", "negrita_celda"],
+  ["size", "tamaño_texto"],
+]
+
+export function questionScope(questions: FixedQuestion[]): Scope {
+  return { fields: fieldsOf(Object.fromEntries(questions.map((question) => [question.key, { title: question.title, type: question.type, ...(question.type === "choice" ? { options: question.options ?? [] } : {}) }]))), resolved: true }
+}
+
+const answerOf = (question: string, option: string | undefined): LayoutCell => ({ campo: question, ...(option ? { opcion: option } : {}) })
+
+const layoutPiece = (piece: FixedPart): LayoutCell => {
+  if (typeof piece.variable === "string") return { variable: piece.variable }
+  if (typeof piece.question === "string") return answerOf(piece.question, piece.option)
+  return { texto: piece.text ?? "" }
+}
+
+const fixedPiece = (piece: LayoutCell): FixedPart => {
+  if (typeof piece.variable === "string") return { variable: piece.variable }
+  if (typeof piece.campo === "string") return { question: piece.campo, ...(typeof piece.opcion === "string" && piece.opcion ? { option: piece.opcion } : {}) }
+  return { text: text(piece.texto) }
+}
+
+export function fixedLayoutTable(rows: Array<{ cells: FixedCell[] }>): LayoutTable {
+  const cell = (fixed: FixedCell): LayoutCell => {
+    const layout: LayoutCell = fixed.parts ? { contenido: fixed.parts.map(layoutPiece) } : layoutPiece(fixed)
+    for (const [name, key] of FIXED_KEYS) {
+      const value = fixed[name]
+      if (value === undefined || value === null || (name === "header" && value !== true)) continue
+      layout[key] = name === "align" ? FIXED_ALIGN[value as FixedAlign] : value
+    }
+    return layout
+  }
+  return { filas: rows.map((row) => ({ celdas: row.cells.map(cell) })) }
+}
+
+export function fixedTableRows(table: LayoutTable): Array<{ cells: FixedCell[] }> {
+  const aligned = Object.fromEntries(Object.entries(FIXED_ALIGN).map(([name, value]) => [value, name])) as Record<string, FixedAlign>
+  const cell = (layout: LayoutCell): FixedCell => {
+    const fixed: Record<string, unknown> = Array.isArray(layout.contenido) ? { parts: objects(layout.contenido).map(fixedPiece) } : { ...fixedPiece(layout) }
+    for (const [name, key] of FIXED_KEYS) {
+      const value = layout[key]
+      if (value === undefined || value === null || (name === "header" && value !== true)) continue
+      if (name === "align") {
+        if (typeof value === "string" && aligned[value]) fixed.align = aligned[value]
+        continue
+      }
+      fixed[name] = value
+    }
+    return fixed as FixedCell
+  }
+  return rowsOf(table).map((row) => ({ cells: cellsOf(row).map(cell) }))
+}
+
+export function fixedQuestionKeys(tables: Array<{ rows: Array<{ cells: FixedCell[] }> }>): Set<string> {
+  const keys = new Set<string>()
+  for (const table of tables) {
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        for (const piece of cell.parts ?? [cell]) if (typeof piece.question === "string") keys.add(piece.question)
+      }
+    }
+  }
+  return keys
+}
+
+export function dropUnusedQuestions(questions: FixedQuestion[], before: Array<{ rows: Array<{ cells: FixedCell[] }> }>, after: Array<{ rows: Array<{ cells: FixedCell[] }> }>): FixedQuestion[] {
+  const used = fixedQuestionKeys(after)
+  const gone = new Set([...fixedQuestionKeys(before)].filter((key) => !used.has(key)))
+  if (!questions.some((question) => gone.has(question.key))) return questions
+  return questions.filter((question) => !gone.has(question.key)).map((question) => (question.show_if && gone.has(question.show_if.question) ? { ...question, show_if: null } : question))
 }

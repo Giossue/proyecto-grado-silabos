@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest"
 import { templateFields, type TemplateField } from "../configuration/templatePresentation"
 import { officialDefinition, officialSections } from "../configuration/officialTemplate"
+import { defineBlock } from "../configuration/blockDefinition"
+import { buildTable, designWithKeys } from "../configuration/repeatableTable"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
 import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, holdsDisabilityData, initialAiReadableKeys } from "./readableFields"
 import { officialTemplate } from "./testing"
@@ -37,6 +39,21 @@ describe("AI-readable fields", () => {
 
     expect(keys(aiReadableFields(definition, [description], new Set(["descripcion"])))).toEqual(["descripcion"])
     expect(aiReadableFields(definition, [gained], new Set(["descripcion"]))).toEqual([])
+  })
+
+  it("blocks a fixed table the admin builds from scratch with disability questions, and keeps reading one without them", () => {
+    const variables = Object.keys(definition.variables)
+    const fixed = (label: string, title: string) =>
+      defineBlock("apoyos", buildTable(designWithKeys({ kind: "apoyos", label, shape: "fixed", questions: [{ key: "pregunta_1", title, type: "choice", options: [{ label: "Sí" }, { label: "No" }] }], tables: [{ when: null, rows: [{ cells: [{ question: "pregunta_1" }] }] }] })), variables)
+    const asking = fixed("Apoyos", "Estudiantes con discapacidad")
+    const plain = fixed("Apoyos", "Usa laboratorio")
+    const holding = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "apoyos", props: [], value: { preguntas: {} } } }] }
+    const field = { ...byKey("descripcion"), content: holding }
+
+    expect(asking.value).toMatchObject({ preguntas: { type: "object" } })
+    expect(aiBlockReason(field, { ...definition, blocks: { ...definition.blocks, apoyos: asking } } as TemplateDefinition)).toBe(AI_BLOCKED_PROTECTED)
+    expect(aiReadableFields({ ...definition, blocks: { ...definition.blocks, apoyos: asking } } as TemplateDefinition, [field], new Set(["descripcion"]))).toEqual([])
+    expect(holdsDisabilityData(holding, { ...definition, blocks: { ...definition.blocks, apoyos: plain } } as TemplateDefinition)).toBe(false)
   })
 
   it("blocks a renamed table that still asks for disability data, stored disability values and tables it cannot identify", () => {

@@ -79,19 +79,92 @@ describe("Tabla repetible en la tarjeta, sin JSON", () => {
     expect(onCreated).toHaveBeenCalledTimes(1)
   })
 
+  it("crea una tabla con encabezado de color, filas alternas y búsqueda en Biblioteca", async () => {
+    vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent.kind, sent))
+    await mountDesigner()
+
+    await input("[data-table-label]", "Libros")
+    await input("[data-column-title]", "Título")
+    await click(dialog()!.querySelector("[data-header-style]"))
+    fireEvent.input(dialog()!.querySelector("[data-header-background]")!, { target: { value: "#4f81bd" } })
+    await settle()
+    await input("[data-header-size]", "9")
+    await click(dialog()!.querySelector("[data-header-bold]"))
+    await click(dialog()!.querySelector("[data-band]"))
+    await click(dialog()!.querySelector("[data-catalog]"))
+    await press(dialog()!.querySelector("[data-column-catalog]"))
+    expect([...document.body.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim())).toEqual(["Ninguno", "Autor", "Título", "Año", "Ciudad", "Editorial", "ISBN", "Signatura", "Formato"])
+    fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent?.trim() === "Título")!)
+    await settle()
+    const head = dialog()!.querySelector<HTMLElement>("[data-table-preview] th")!
+    expect(head.style.backgroundColor).toBe("rgb(79, 129, 189)")
+    expect(head.style.fontSize).toBe("9pt")
+    await click(dialog()!.querySelector("[data-table-apply]"))
+
+    expect(templateApi.designRepeatableTable).toHaveBeenCalledWith("t1", {
+      kind: "tabla_libros", new: true, label: "Libros", list: "", item: "fila", min: 1, max: 20, initial: 1, band: "#E1E9F4",
+      header: { background: "#4F81BD", color: "#FFFFFF", size: 9, bold: false },
+      columns: [{ title: "Título", type: "text", width: null, required: false, max_length: 1000, multiline: false, catalog: "title" }],
+    })
+  })
+
+  it("crea una tabla con una elección cuyas opciones son columnas bajo un encabezado agrupado", async () => {
+    vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent.kind, sent))
+    await mountDesigner()
+
+    await input("[data-table-label]", "Perfil")
+    await input("[data-column-title]", "Resultado")
+    await click(dialog()!.querySelector("[data-table-add-column]"))
+    await input("[data-column-title]", "Nivel", 1)
+    await press(dialog()!.querySelectorAll("[data-column-type]")[1]!)
+    fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent?.trim() === "Elegir una")!)
+    await settle()
+    const column = dialog()!.querySelectorAll<HTMLElement>("[data-table-column]")[1]!
+    for (const label of ["ALTA (A)", "BAJA (B)"]) {
+      await click(column.querySelector("[data-response-add-option]"))
+      const options = column.querySelectorAll<HTMLInputElement>('input[aria-label^="Opción"]')
+      fireEvent.change(options[options.length - 1]!, { target: { value: label } })
+      await settle()
+    }
+    expect(dialog()!.querySelector("[data-column-heading]")).toBeNull()
+    await click(dialog()!.querySelector("[data-column-option-columns]"))
+    await input("[data-column-heading]", "Nivel de contribución")
+    await press(dialog()!.querySelector("[data-column-mark]"))
+    fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent?.trim() === "Con un círculo")!)
+    await settle()
+    await input("[data-header-size]", "9")
+    await input("[data-header-sub-size]", "7")
+
+    const preview = dialog()!.querySelector("[data-table-preview]")!
+    const rows = [...preview.querySelectorAll("thead tr")].map((row) => [...row.querySelectorAll("th")].map((cell) => cell.textContent?.trim()))
+    expect(rows).toEqual([["Resultado", "Nivel de contribución"], ["ALTA (A)", "BAJA (B)"]])
+    expect(preview.querySelector("thead th")!.getAttribute("rowspan")).toBe("2")
+    expect(preview.querySelectorAll("thead th")[1]!.getAttribute("colspan")).toBe("2")
+    expect(preview.querySelector("tbody tr")!.querySelectorAll("td")).toHaveLength(3)
+    expect(dialog()!.querySelector("[data-header-style]")!.getAttribute("aria-checked")).toBe("false")
+    await click(dialog()!.querySelector("[data-table-apply]"))
+
+    const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
+    expect(sent.header).toEqual({ background: null, color: null, size: 9, bold: null, sub_size: 7 })
+    expect(sent.columns[0]).toEqual({ title: "Resultado", type: "text", width: null, required: false, max_length: 1000, multiline: false })
+    expect(sent.columns[1]).toMatchObject({ title: "Nivel", type: "choice", width: null, required: false, option_columns: true, heading: "Nivel de contribución", display: "círculo" })
+    expect(sent.columns[1]!.options!.map((option) => option.label)).toEqual(["ALTA (A)", "BAJA (B)"])
+  })
+
   it("edita columnas y límites de una tabla existente y conserva lo que no muestra", async () => {
     vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent.kind, sent))
     const { applyTable, onCreated } = await mountDesigner({ design: books })
 
     await input("[data-table-max]", "20")
-    await input("[data-column-title]", "Autores")
-    await click(dialog()!.querySelectorAll("[data-column-remove]")[1])
+    await input("[data-column-title]", "Títulos", 1)
+    await click(dialog()!.querySelectorAll("[data-column-remove]")[0])
     await click(dialog()!.querySelector("[data-table-apply]"))
 
     const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
-    expect(sent).toMatchObject({ kind: "bibliografia", max: 20, extras: books.extras })
+    expect(sent).toMatchObject({ kind: "bibliografia", max: 20, extras: { rules: [] } })
     expect(sent).not.toHaveProperty("new")
-    expect(sent.columns).toEqual([{ key: "autor", title: "Autores", type: "text", width: null, required: false, max_length: 1000, multiline: false }])
+    expect(sent).not.toHaveProperty("header")
+    expect(sent.columns).toEqual([{ key: "titulo", title: "Títulos", type: "text", width: null, required: true, max_length: 1000, multiline: false, catalog: "title" }])
     expect(applyTable).toHaveBeenCalledWith(designed("bibliografia", sent), null, false)
     expect(onCreated).not.toHaveBeenCalled()
   })

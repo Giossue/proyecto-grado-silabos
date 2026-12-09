@@ -29,9 +29,17 @@ type TemplateFormDataButtonProps = {
   onGoTo?: (fieldId: string) => void
 }
 
-export function TemplateFormDataButton({ draft, presets, onGoTo }: TemplateFormDataButtonProps) {
-  const [open, setOpen] = useState(false)
-  const afterClose = useAfterMenuClose()
+type TemplateFormDataPanelProps = {
+  draft: TemplateDraft
+  presets?: SavedPresets
+  open: boolean
+  onGoTo?: (fieldId: string) => void
+  afterClose: (action: () => void) => () => void
+  onClose: () => void
+}
+
+/** «Datos del sistema» and «Contenidos predefinidos», shown inside a dialog the caller owns. */
+export function TemplateFormDataPanel({ draft, presets, open, onGoTo, afterClose, onClose }: TemplateFormDataPanelProps) {
   const exportQuery = useQuery({
     queryKey: ["template", draft.templateId, "json", draft.session],
     queryFn: () => getTemplateJson(draft.templateId),
@@ -50,15 +58,39 @@ export function TemplateFormDataButton({ draft, presets, onGoTo }: TemplateFormD
     const field = fields.find((item) => item.key === key)
     if (field) {
       onGoTo?.(field.id)
-      afterClose.afterClose(() => {
+      afterClose(() => {
         const card = document.querySelector<HTMLElement>(`[data-field-card="${field.id}"]`)
         if (!card) return
         card.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" })
         card.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
       })()
     }
-    setOpen(false)
+    onClose()
   }
+
+  return (
+    <div data-form-data className="flex flex-col gap-6">
+      <TemplateVariablesEditor
+        variables={draft.variables ?? variableBase}
+        failed={exportQuery.isError}
+        disabled={disabled}
+        usesOf={usesOf}
+        onChange={(next) => draft.setVariables(next, variableBase)}
+      />
+      <TemplatePresetsEditor
+        presets={draft.presets ?? savedPresets}
+        fields={fields.map((field) => ({ key: field.key, label: field.label.trim() || field.key }))}
+        disabled={disabled}
+        onChange={(next) => draft.setPresets(next, savedPresets)}
+        onGoTo={goTo}
+      />
+    </div>
+  )
+}
+
+export function TemplateFormDataButton({ draft, presets, onGoTo }: TemplateFormDataButtonProps) {
+  const [open, setOpen] = useState(false)
+  const afterClose = useAfterMenuClose()
 
   return (
     <>
@@ -72,22 +104,7 @@ export function TemplateFormDataButton({ draft, presets, onGoTo }: TemplateFormD
             <DialogTitle>Datos y contenidos</DialogTitle>
             <DialogDescription>Los cambios se aplican al guardar la plantilla</DialogDescription>
           </DialogHeader>
-          <div data-form-data className="flex flex-col gap-6">
-            <TemplateVariablesEditor
-              variables={draft.variables ?? variableBase}
-              failed={exportQuery.isError}
-              disabled={disabled}
-              usesOf={usesOf}
-              onChange={(next) => draft.setVariables(next, variableBase)}
-            />
-            <TemplatePresetsEditor
-              presets={draft.presets ?? savedPresets}
-              fields={fields.map((field) => ({ key: field.key, label: field.label.trim() || field.key }))}
-              disabled={disabled}
-              onChange={(next) => draft.setPresets(next, savedPresets)}
-              onGoTo={goTo}
-            />
-          </div>
+          <TemplateFormDataPanel draft={draft} presets={presets} open={open} onGoTo={onGoTo} afterClose={afterClose.afterClose} onClose={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>

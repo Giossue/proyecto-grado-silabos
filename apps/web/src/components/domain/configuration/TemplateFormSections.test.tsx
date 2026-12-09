@@ -4,7 +4,7 @@ import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addInSection, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -149,7 +149,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     await pick(toggleOf("s-bibliografia"))
 
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
     expect(onDirty).not.toHaveBeenCalledWith(true)
   })
@@ -207,7 +207,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     await pick(toggleOf("s-descripcion"))
     expect(isOpen("s-descripcion")).toBe(false)
 
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(payload().sections[1]!.fields[0]!.label).toBe("Descripción")
     expect(isOpen("s-descripcion")).toBe(true)
     expect(openSections()).toEqual(["s-identificacion", "s-descripcion"])

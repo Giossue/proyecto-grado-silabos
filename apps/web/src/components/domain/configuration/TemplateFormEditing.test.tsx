@@ -102,6 +102,8 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(topBar().contains(input)).toBe(false)
     const cards = body().querySelector<HTMLElement>('[data-tour="template-cards"]')!
     expect(cards.firstElementChild!.contains(input)).toBe(true)
+    expect(cards.className).toContain("max-w-5xl")
+    expect(input.className).toContain("max-w-xl")
     expect(input.className).toContain("text-center")
     expect(input.compareDocumentPosition(body().querySelector("[data-section-card]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -117,7 +119,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     })
     await typeIn(title(), "Uno bis")
     expect(payload().sections[0]!.title).toBe("Uno bis")
-    await pick(buttonIn(topBar(), "Deshacer")!)
+    await pick(cardButton(topBar(), "Deshacer")!)
     expect(title().value).toBe("Uno")
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
 

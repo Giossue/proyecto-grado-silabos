@@ -20,6 +20,7 @@ const UNTRIMMED = [
   "sections.*.fields.*.content",
   "sections.*.fields.*.content.*",
   "block_changes.*.layout.*.text",
+  "tables.*.rows.*.cells.*.parts.*.text",
   ...["sections", "secciones"].flatMap((sections) => ["fields", "campos"].flatMap((fields) => ["content", "contenido"].map((content) => `${sections}.*.${fields}.*.${content}.*.*`))),
   ...["blocks", "tablas"].map((blocks) => `${blocks}.*.diseño.*.*`),
 ].map((pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "su"))

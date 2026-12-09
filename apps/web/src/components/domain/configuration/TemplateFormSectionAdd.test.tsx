@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addInSection, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionAdd, sectionCard } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionAdd, sectionCard } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -27,9 +27,9 @@ const withEmptyFirst = (): Template => {
   return { ...template, sections: [{ id: "s-vacia", key: "vacia", title: "Vacía", orientation: "portrait", fields: [] }, ...template.sections] }
 }
 const undoToStart = async (template: Template, payload: () => TemplateDraftPayload): Promise<void> => {
-  await pick(buttonIn(topBar(), "Deshacer")!)
+  await pick(cardButton(topBar(), "Deshacer")!)
   expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-  expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+  expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
 }
 
 describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", () => {
@@ -177,7 +177,7 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
 
     expect(body().querySelector('[role="menu"]')).toBeNull()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-    expect(buttonIn(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
     expect(onDirty).not.toHaveBeenCalledWith(true)
   })

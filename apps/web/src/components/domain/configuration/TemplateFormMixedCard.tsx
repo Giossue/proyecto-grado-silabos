@@ -22,8 +22,6 @@ type TemplateFormMixedCardProps = {
 }
 
 const NO_VARIABLES: TemplateVariable[] = []
-const WITH_ANSWERS = "El docente llena las respuestas. Haga clic en una respuesta para cambiarla o quitarla."
-const WITHOUT_ANSWERS = "El docente recibe este texto y lo puede cambiar."
 
 const answerChosen = (editor: Editor | null): boolean => {
   const selection = editor?.state.selection
@@ -36,7 +34,6 @@ export function TemplateFormMixedCard({ draft, field, editable, variables = NO_V
   const catalog = cardCatalog(draft, variables)
   const name = field.label.trim()
   const chosen = ready && answerChosen(editor)
-  const answers = nodesOfType(field.content, RESPONSE_NODE).length
 
   const removeAnswer = (): void => {
     if (chosen) editor!.chain().focus().deleteSelection().run()
@@ -87,7 +84,6 @@ export function TemplateFormMixedCard({ draft, field, editable, variables = NO_V
           />
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">{answers ? WITH_ANSWERS : WITHOUT_ANSWERS}</p>
     </div>
   )
 }

@@ -4,15 +4,15 @@ import { useId, type ReactNode } from "react"
 import type { TemplateField, TemplatePayload } from "@/api/template"
 import { useAiReadPermission } from "@/components/domain/configuration/TemplateAiReadSwitch"
 import { TemplateConditionBadge } from "@/components/domain/configuration/TemplateConditionBadge"
-import { TemplateFillerToggle } from "@/components/domain/configuration/TemplateFieldControls"
 import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSelectionTools"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { fieldFiller, type FieldFiller } from "@/types/configuration"
 
 type FormatSetting = { checked: boolean; onChange: (format: boolean) => void }
 
@@ -27,7 +27,7 @@ type TemplateFormSettingsProps = {
   presets?: TemplatePayload["presets"]
 }
 
-const FILLER_HINT = "Nadie: el texto sale igual en todos los sílabos. Docente: cada docente lo completa"
+const FILLER_HINT = "Apagado, el texto sale igual en todos los sílabos"
 const AI_HINT = "El asistente del docente puede leer este campo"
 const CONDITION_HINT = "Muestra este campo solo cuando otra respuesta cumple una condición"
 const FORMAT_HINT = "Permite negrita, cursiva y listas"
@@ -46,6 +46,19 @@ function Setting({ name, title, hint, children }: SettingProps) {
       </div>
       {children}
     </section>
+  )
+}
+
+function TeacherEditsField({ field, disabled, onChange }: { field: TemplateField; disabled: boolean; onChange: (filler: FieldFiller) => void }) {
+  const id = useId()
+  return (
+    <Field orientation="horizontal" className="w-fit" data-setting="quien" data-field-filler>
+      <Switch id={id} checked={fieldFiller(field) === "docente"} disabled={disabled} data-teacher-edits onCheckedChange={(on) => onChange(on ? "docente" : "institucional")} />
+      <FieldContent>
+        <FieldLabel htmlFor={id} data-setting-title>El docente puede modificarlo</FieldLabel>
+        <FieldDescription data-setting-hint>{FILLER_HINT}</FieldDescription>
+      </FieldContent>
+    </Field>
   )
 }
 
@@ -95,13 +108,10 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
       <DialogContent className="max-h-(--overlay-max-height) overflow-y-auto sm:max-w-lg" data-card-settings={field.id}>
         <DialogHeader>
           <DialogTitle>{name ? `Ajustes de «${name}»` : "Ajustes de esta tarjeta"}</DialogTitle>
-          <DialogDescription>Los cambios se aplican al momento.</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Setting name="quien" title="¿Quién lo llena?" hint={FILLER_HINT}>
-            <TemplateFillerToggle field={field} disabled={disabled} onFiller={(filler) => draft.setFieldFiller(field.id, filler)} />
-          </Setting>
+          <TeacherEditsField field={field} disabled={disabled} onChange={(filler) => draft.setFieldFiller(field.id, filler)} />
           <AiReadField draft={draft} field={field} />
           <Setting name="condicion" title="Mostrar solo si…" hint={CONDITION_HINT}>
             <TemplateConditionBadge fieldId={field.id} sectionId={sectionId} draft={draft} emptyText="Elegir condición" />

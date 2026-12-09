@@ -40,13 +40,26 @@ function LogoGroup({ source, uploading, error, disabled, onFile }: LogoGroupProp
   )
 }
 
-export function TemplateFormDesignButton({ draft, options, logos, onLogoChange }: TemplateFormDesignButtonProps) {
-  const [open, setOpen] = useState(false)
+type TemplateFormDesignPanelProps = Omit<TemplateFormDesignButtonProps, never>
+
+/** Logo, page, letter and colours of the document, shown inside a dialog the caller owns. */
+export function TemplateFormDesignPanel({ draft, options, logos, onLogoChange }: TemplateFormDesignPanelProps) {
   const [logoError, setLogoError] = useState<string | null>(null)
   const logo = useTemplateLogo({ templateId: draft.templateId, onError: setLogoError, onChange: onLogoChange })
   const disabled = !draft.editable
   const changeLayout = useStableCallback((key: keyof DocumentLayout, value: string): void => draft.setLayout(key, value))
   const changeStyle = useStableCallback((style: DocumentStyleDraft, group: string): void => draft.setStyle(style, group))
+  return (
+    <div className="flex flex-col gap-6" data-form-design-panel>
+      {logos ? <LogoGroup source={logo.uploaded ?? logos.institution} uploading={logo.uploading} error={logoError} disabled={disabled} onFile={(event) => void logo.change(event)} /> : null}
+      <TemplateDesignTools options={options} layout={draft.layout} style={draft.style} disabled={disabled} onLayout={changeLayout} onStyle={changeStyle} />
+    </div>
+  )
+}
+
+export function TemplateFormDesignButton({ draft, options, logos, onLogoChange }: TemplateFormDesignButtonProps) {
+  const [open, setOpen] = useState(false)
+  const disabled = !draft.editable
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -61,10 +74,7 @@ export function TemplateFormDesignButton({ draft, options, logos, onLogoChange }
           <DialogTitle>Diseño del documento</DialogTitle>
           <DialogDescription>Los cambios se ven en «Vista previa»</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-6">
-          {logos ? <LogoGroup source={logo.uploaded ?? logos.institution} uploading={logo.uploading} error={logoError} disabled={disabled} onFile={(event) => void logo.change(event)} /> : null}
-          <TemplateDesignTools options={options} layout={draft.layout} style={draft.style} disabled={disabled} onLayout={changeLayout} onStyle={changeStyle} />
-        </div>
+        <TemplateFormDesignPanel draft={draft} options={options} logos={logos} onLogoChange={onLogoChange} />
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button">Listo</Button>
