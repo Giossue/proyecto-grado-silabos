@@ -1,9 +1,9 @@
-import { act } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import { ApiError } from "@/api/client"
 import type { TemplateDraftImpact, TemplatePayload } from "@/api/template"
-import { body, byText, click, mountBuilder, typeInto } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, click } from "@/components/domain/configuration/templateBuilderTesting"
+import { buttonIn, card, mountForm, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { locateDraftProblems, problemCount } from "@/components/domain/configuration/templateDraftProblems"
 import { emptyDocument } from "@/types/configuration"
 
@@ -23,15 +23,11 @@ const impact = (changes: Partial<TemplateDraftImpact> = {}): TemplateDraftImpact
   { name: "Agronomía", in_progress: 2, keep: 2, lose: 0, back_to_draft: 1 },
 ], ...changes })
 
-const mountEditing = () => mountBuilder({ template })
-const rename = () => typeInto("Sección Uno", "Uno nuevo")
-const advance = async (ms: number) => {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
-  })
-}
+const mountEditing = () => mountForm({ template })
+const rename = () => typeIn(card("f1").querySelector("[data-card-name]"), "Primero nuevo")
+const save = () => click(buttonIn(body().querySelector<HTMLElement>("[data-form-topbar]")!, "Guardar"))
 
-describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
+describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -48,9 +44,9 @@ describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
     await mountEditing()
     await rename()
 
-    await click(byText("button", "Guardar"))
+    await save()
 
-    expect(templateApi.getTemplateDraftImpact).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1, title: "SÍLABO", sections: expect.arrayContaining([expect.objectContaining({ key: "uno", title: "Uno nuevo" })]) }))
+    expect(templateApi.getTemplateDraftImpact).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1, title: "SÍLABO", sections: expect.arrayContaining([expect.objectContaining({ key: "uno", fields: expect.arrayContaining([expect.objectContaining({ key: "f1", label: "Primero nuevo" })]) })]) }))
     expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
     const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain("Sílabos afectados")
@@ -63,7 +59,7 @@ describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
     await click([...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Cancelar"))
     expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
 
-    await click(byText("button", "Guardar"))
+    await save()
     await click([...body().querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Guardar"))
     expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
     expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toEqual(vi.mocked(templateApi.getTemplateDraftImpact).mock.calls[0]![1])
@@ -74,7 +70,7 @@ describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
     await mountEditing()
     await rename()
 
-    await click(byText("button", "Guardar"))
+    await save()
 
     expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
     expect(body().querySelector('[role="dialog"]')).toBeNull()
@@ -88,7 +84,7 @@ describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
     await mountEditing()
     await rename()
 
-    await click(byText("button", "Guardar"))
+    await save()
 
     const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain("No se pudieron contar los sílabos afectados")
@@ -106,58 +102,11 @@ describe("TemplateVisualBuilder: borrador revisado antes de guardar", () => {
     await mountEditing()
     await rename()
 
-    await click(byText("button", "Guardar"))
+    await save()
 
     expect(body().querySelector('[role="dialog"]')).toBeNull()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("El título de la sección es obligatorio")
     expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
-  })
-
-  it("marca en vivo cada problema en su campo o sección y lo cuenta en la cinta", async () => {
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [
-      { path: "sections.0.fields.1.key", message: "La clave del campo «f2» está repetida.", blocking: true },
-      { path: "sections.1", message: "La sección «Dos» no tiene campos; agregue al menos uno o quítela.", blocking: false },
-    ] })
-    await mountEditing()
-    vi.mocked(templateApi.checkTemplateDraft).mockClear()
-    await rename()
-    await advance(799)
-    expect(templateApi.checkTemplateDraft).not.toHaveBeenCalled()
-
-    await advance(1)
-    await advance(0)
-
-    expect(templateApi.checkTemplateDraft).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1 }))
-    expect(body().querySelector('[data-field-problems="f2"]')?.textContent).toContain("La clave del campo «f2» está repetida.")
-    expect(body().querySelector('[data-field="f2"]')?.getAttribute("data-invalid")).toBe("true")
-    expect(body().querySelector('[data-field-problems="f1"]')).toBeNull()
-    expect(body().querySelector('[data-section-problems="s2"]')?.textContent).toContain("no tiene campos")
-    const count = body().querySelector<HTMLElement>("[data-problems]")!
-    expect(count.textContent?.trim()).toBe("2 problemas")
-    expect(byText("button", "Guardar")!.hasAttribute("disabled")).toBe(false)
-
-    await click(count)
-    expect(body().querySelector('[data-field="f2"]')?.className).toContain("outline-primary")
-  })
-
-  it("muestra la vista previa del borrador sin guardar y vuelve a editar", async () => {
-    const sheets = [{ id: "x1", key: "uno", title: "Uno nuevo", orientation: "portrait" as const, fields: [{ id: "y1", key: "f1", label: "Primero", quien_llena: "carrera" as const, content: emptyDocument() }, { id: "y9", key: "formacion_docente", label: "Formación", quien_llena: "carrera" as const, content: emptyDocument() }] }]
-    vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sections: [], sheets })
-    await mountEditing()
-    await rename()
-
-    await click(body().querySelector('button[aria-label="Vista previa"]'))
-
-    expect(templateApi.previewTemplateDraft).toHaveBeenCalledWith("t1", expect.objectContaining({ sections: expect.arrayContaining([expect.objectContaining({ title: "Uno nuevo" })]) }))
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
-    expect([...body().querySelectorAll("h3[data-section-title]")].map((item) => item.textContent?.trim())).toEqual(["Uno nuevo"])
-    expect(body().querySelector("[data-section-heading]")).toBeNull()
-    expect(body().querySelector('[data-field="y1"]')).toBeTruthy()
-    expect(body().querySelector('[data-field="y9"]')).toBeNull()
-
-    await click(body().querySelector('button[aria-label="Volver a editar"]'))
-    expect(body().querySelectorAll("[data-section-heading]")).toHaveLength(2)
-    expect(byText("button", "Guardar")!.hasAttribute("disabled")).toBe(false)
   })
 })
 

@@ -7,12 +7,10 @@ import { AdminCareerAcademicController } from "./academic/admin-career-academic.
 import { CoordinationAcademicController } from "./academic/coordination-academic.controller"
 import { SupportDocumentsController } from "./academic/support-documents.controller"
 import { OptionBankController } from "./academic/option-bank.controller"
-import { TemplateAssistantController } from "./ai/template-assistant.controller"
 import { AuthenticationController } from "./auth/authentication.controller"
 import { SessionController } from "./auth/session.controller"
 import { DashboardController } from "./dashboard/dashboard.controller"
 import { DocumentsController } from "./exports/documents.controller"
-import { FichaController } from "./ficha/ficha.controller"
 import { HelpController } from "./help/help.controller"
 import { KeycloakController } from "./keycloak/keycloak.controller"
 import { LibraryController } from "./library/library.controller"
@@ -40,7 +38,6 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   CoordinationReviewsController,
   TeacherController,
   TeacherAssistantController,
-  TemplateAssistantController,
   TemplateController,
   TemplateAssetsController,
   LibraryController,
@@ -49,7 +46,6 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   DocumentsController,
   UsersController,
   SettingsController,
-  FichaController,
   ProcessesController,
   KeycloakController,
 ]

@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import { TRANSACTION_OPTIONS, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { createTeacherAssistantStore, teacherAssistantTx } from "./teacherAssistantStore"
+import { answerText, createTeacherAssistantStore, sourcesOf, teacherAssistantTx } from "./teacherAssistantStore"
 
 const SYLLABUS = "50000000-0000-4000-8000-000000000001"
 const TEACHER = "d0000000-0000-4000-8000-000000000001"
 const MESSAGE = "b0000000-0000-4000-8000-000000000001"
 const FIELD = "f0000000-0000-4000-8000-000000000001"
-const question = { id: MESSAGE, syllabusId: SYLLABUS, userId: TEACHER, role: "usuario" as const, state: "completado" as const, replyTo: null, content: {}, sentFields: [], proposals: [], errorCode: null, key: "k", createdAt: 0 }
+const question = { id: MESSAGE, syllabusId: SYLLABUS, userId: TEACHER, role: "usuario" as const, state: "completado" as const, replyTo: null, content: {}, sentFields: [], oldProposals: [], errorCode: null, key: "k", createdAt: 0 }
 
 function recordingDb(reply: (query: Prisma.Sql) => unknown[] = () => []) {
   const queries: Prisma.Sql[] = []
@@ -26,7 +26,7 @@ function recordingDb(reply: (query: Prisma.Sql) => unknown[] = () => []) {
 }
 
 const text = (query: Prisma.Sql) => query.text.replace(/\s+/g, " ").trim()
-const target = (space: number | null) => ({ kind: space === null ? "campo" : "espacio", space, fieldKey: "descripcion", fieldLabel: "Descripción" })
+const target = (space: number | null, fieldLabel = "Descripción") => ({ kind: space === null ? "campo" : "espacio", space, fieldKey: "descripcion", fieldLabel })
 const offer = (id: string, texto: string, space: number | null, extra: Record<string, unknown> = {}) => ({ id, campo_id: FIELD, destino: target(space), texto, fundamento: "Los datos.", ...extra })
 const answerRow = (id: string, content: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
   id, syllabusId: SYLLABUS, userId: TEACHER, role: "asistente", state: "completado", replyTo: MESSAGE, content: JSON.stringify(content), errorCode: null, key: null, createdAt: 10, ...extra,
@@ -81,74 +81,90 @@ describe("teacher assistant store", () => {
     expect(queries[0].values).toEqual([TEACHER, SYLLABUS, MESSAGE, null, "usuario", "completado", '{"texto":"Hola"}', "k"])
   })
 
-  it("keeps the proposals and the sent fields inside the content of the answer, never of a question", async () => {
+  it("keeps the sent fields inside the content of the answer, never of a question, and stores no proposals", async () => {
     const { db, queries } = recordingDb()
     const tx = teacherAssistantTx(db)
 
-    await tx.updateAnswer(MESSAGE, {
-      state: "completado",
-      content: { texto: "Listo." },
-      sentFields: [FIELD],
-      proposals: [{ id: "e1", fieldId: FIELD, target: target(null) as never, text: "Estudia redes.", basis: "Los datos." }],
-      errorCode: null,
-      completedAt: 1_800_000_000,
-    })
+    await tx.updateAnswer(MESSAGE, { state: "completado", content: { texto: "Listo." }, sentFields: [FIELD], errorCode: null, completedAt: 1_800_000_000 })
     await tx.lockMessage(MESSAGE)
 
     expect(text(queries[0])).toMatch(/^update mensajes_ia set .* where mensaje_ia_id = \$\d+::uuid and rol = 'asistente'$/)
-    expect(JSON.parse(String(queries[0].values[1]))).toEqual({ texto: "Listo.", campos_enviados: [FIELD], propuestas: [offer("e1", "Estudia redes.", null)] })
+    expect(JSON.parse(String(queries[0].values[1]))).toEqual({ texto: "Listo.", campos_enviados: [FIELD] })
     expect(queries[0].values.filter((_value, index) => index !== 1)).toEqual(["completado", null, 1_800_000_000, MESSAGE])
     expect(text(queries[1])).toMatch(/for update of m$/)
   })
 
-  it("adds nothing to the content of an answer without proposals or sent fields", async () => {
+  it("adds nothing to the content of an answer without sent fields", async () => {
     const { db, queries } = recordingDb()
 
-    await teacherAssistantTx(db).updateAnswer(MESSAGE, { state: "fallido", content: { texto: "", error: "No" }, sentFields: [], proposals: [], errorCode: "x", completedAt: null })
+    await teacherAssistantTx(db).updateAnswer(MESSAGE, { state: "fallido", content: { texto: "", error: "No" }, sentFields: [], errorCode: "x", completedAt: null })
 
     expect(JSON.parse(String(queries[0].values[1]))).toEqual({ texto: "", error: "No" })
   })
 
-  it("reads a message with its proposals and sent fields apart from its text", async () => {
-    const { db } = recordingDb(() => [answerRow("m1", { texto: "Listo.", campos_enviados: [FIELD], propuestas: [offer("e1", "Uno", null)] })])
+  it("reads a message with the proposals an earlier version stored and its sent fields apart from its text", async () => {
+    const entry = offer("e2", "Comparar protocolos", 2, { destino: { kind: "entrada", space: 2, fieldKey: "objetivos_especificos", fieldLabel: "Objetivo 2 de Objetivos específicos" } })
+    const { db } = recordingDb(() => [answerRow("m1", { texto: "Listo.", campos_enviados: [FIELD], propuestas: [offer("e1", "Uno", null, { estado: "aceptada" }), entry] })])
 
-    expect(await createTeacherAssistantStore(db as PrismaService).message("m1")).toMatchObject({
+    const message = await createTeacherAssistantStore(db as PrismaService).message("m1")
+
+    expect(message).toMatchObject({
       content: { texto: "Listo." },
       sentFields: [FIELD],
-      proposals: [{ id: "e1", fieldId: FIELD, text: "Uno", basis: "Los datos." }],
+      oldProposals: [
+        { label: "Descripción", text: "Uno" },
+        { label: "Objetivo 2 de Objetivos específicos", text: "Comparar protocolos" },
+      ],
     })
+    expect(message!.content).not.toHaveProperty("propuestas")
   })
 
-  it("shows a proposal as replaced only when a later answer proposes the same field and space", async () => {
+  it("writes each earlier proposal after the text of its answer, as a bold title and its text, in groups apart", () => {
+    const answer = { content: { texto: "Le propongo esto." }, oldProposals: [{ label: "Descripción", text: "Estudia redes.\n- Capa física" }, { label: "Objetivo 2 de Objetivos específicos", text: "Comparar protocolos" }] }
+
+    expect(answerText(answer)).toBe("Le propongo esto.\n\n**Descripción**\n\nEstudia redes.\n- Capa física\n\n**Objetivo 2 de Objetivos específicos**\n\nComparar protocolos")
+    expect(answerText({ content: { texto: "Solo texto." }, oldProposals: [] })).toBe("Solo texto.")
+    expect(answerText({ content: { texto: "" }, oldProposals: [{ label: "", text: "Sin campo" }] })).toBe("Sin campo")
+  })
+
+  it("reads the conversation oldest first, with every earlier proposal, also replaced ones, kept in its answer", async () => {
     const newestFirst = [
       answerRow("m2", { texto: "Dos", propuestas: [offer("e5", "Nueva", null)] }),
-      answerRow("m1", { texto: "Uno", propuestas: [offer("e1", "Vieja", null), offer("e2", "Espacio", 2), offer("e3", "Usada antes", null, { estado: "aceptada" }), offer("e4", "Repetida", null)] }),
+      answerRow("m1", { texto: "Uno", propuestas: [offer("e1", "Vieja", null), offer("e3", "Usada antes", null, { estado: "aceptada" })] }),
     ]
     const { db } = recordingDb(() => newestFirst)
 
-    const { messages, proposals } = await createTeacherAssistantStore(db as PrismaService).conversation(SYLLABUS, TEACHER, 100)
+    const messages = await createTeacherAssistantStore(db as PrismaService).conversation(SYLLABUS, TEACHER, 100)
 
-    expect(messages.map((message) => message.id)).toEqual(["m1", "m2"])
-    expect(proposals.map((proposal) => [proposal.id, proposal.messageId, proposal.position, proposal.state])).toEqual([
-      ["e1", "m1", 0, "reemplazada"],
-      ["e2", "m1", 1, "pendiente"],
-      ["e3", "m1", 2, "aceptada"],
-      ["e4", "m1", 3, "reemplazada"],
-      ["e5", "m2", 0, "pendiente"],
+    expect(messages.map((message) => [message.id, answerText(message)])).toEqual([
+      ["m1", "Uno\n\n**Descripción**\n\nVieja\n\n**Descripción**\n\nUsada antes"],
+      ["m2", "Dos\n\n**Descripción**\n\nNueva"],
     ])
-    expect(proposals[0]).toMatchObject({ syllabusId: SYLLABUS, userId: TEACHER, fieldId: FIELD, target: target(null) })
   })
 
-  it("hands the model the earlier answers with their proposals and the fields that were sent", async () => {
+  it("hands the model the earlier answers with the proposals they carried, as the same text, and the fields that were sent", async () => {
     const { db } = recordingDb(() => [
-      { ...answerRow("m2", { texto: "Segunda", propuestas: [offer("e2", "Nueva", null)] }), question: "Otra vez" },
+      { ...answerRow("m2", { texto: "Segunda" }), question: "Otra vez" },
       { ...answerRow("m1", { texto: "Primera", campos_enviados: [FIELD], propuestas: [offer("e1", "Vieja", null)] }), question: "Mejore" },
     ])
 
     expect(await createTeacherAssistantStore(db as PrismaService).earlierTurns(question, 6)).toEqual([
-      { question: "Mejore", answer: "Primera", sentFields: [FIELD], proposals: [{ label: "Descripción", state: "reemplazada", text: "Vieja" }] },
-      { question: "Otra vez", answer: "Segunda", sentFields: [], proposals: [{ label: "Descripción", state: "pendiente", text: "Nueva" }] },
+      { question: "Mejore", answer: "Primera\n\n**Descripción**\n\nVieja", sentFields: [FIELD], sources: [] },
+      { question: "Otra vez", answer: "Segunda", sentFields: [], sources: [] },
     ])
+  })
+
+  it("reads the pages each answer stored, numbered, and hands them to the model with its earlier answer", async () => {
+    const pages = [
+      { n: 1, titulo: "Redes", url: "https://scielo.org/redes", sitio: "scielo.org", resumen: "Capa física." },
+      { n: 2, titulo: "Enlace", url: "https://www.redalyc.org/enlace", sitio: "redalyc.org", resumen: "Tramas." },
+    ]
+    const { db } = recordingDb(() => [{ ...answerRow("m1", { texto: "- Modelo OSI [1]", fuentes: [...pages, { n: "x", url: "javascript:alert(1)" }] }), question: "Deme temas" }])
+    const store = createTeacherAssistantStore(db as PrismaService)
+
+    expect(sourcesOf((await store.message("m1"))!)).toEqual(pages)
+    expect(sourcesOf({ content: { texto: "Antes de las fuentes." } })).toEqual([])
+    expect(await store.earlierTurns(question, 6)).toEqual([{ question: "Deme temas", answer: "- Modelo OSI [1]", sentFields: [], sources: pages }])
   })
 
   it("runs its writes with the shared transaction options", async () => {

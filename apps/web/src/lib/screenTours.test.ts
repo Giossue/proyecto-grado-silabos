@@ -56,12 +56,12 @@ describe('screenTours', () => {
 
   it('en «Sistema» se señala el interruptor del asistente del docente', () => {
     expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('Empieza apagado');
+    expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
-  it('en la plantilla se explican «Vista previa», «Ver como docente» y lo que lee la IA', () => {
+  it('en la plantilla se explican «Vista previa» y «Ver como docente»', () => {
     expect(stepOf('/admin/plantilla', '[data-tour="template-preview"]')?.title).toBe('Vista previa');
     expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
-    expect(stepOf('/admin/plantilla', '[data-tour="template-selection"]')?.description).toContain('si la IA puede leerlo');
   });
 
   it('el docente ve en la guía cómo elegir opciones y usar el asistente', () => {
@@ -90,10 +90,19 @@ describe('screenTours', () => {
     expect(steps.at(-1)?.selector).toBe('[data-tour="syllabus-submit"]');
   });
 
-  it('la guía del sílabo del docente señala el botón flotante «Asistente» después de «Vista previa»', () => {
+  it('la guía del sílabo del docente señala el botón «Asistente IA» de la cabecera después de «Vista previa»', () => {
     const steps = screenTours['/docente/mis-silabos/:syllabus'] ?? [];
-    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Documentos de apoyo', 'Vista previa', 'Asistente', 'Enviar']);
-    expect(steps.find((item) => item.title === 'Asistente')).toMatchObject({ selector: '[data-tour="teacher-assistant"]', side: 'left' });
+    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Documentos de apoyo', 'Vista previa', 'Asistente IA', 'Enviar']);
+    expect(steps.find((item) => item.title === 'Asistente IA')).toMatchObject({ selector: '[data-tour="teacher-assistant"]', side: 'bottom' });
+    expect(steps.find((item) => item.title === 'Asistente IA')?.description).toContain('ventana a la derecha');
+  });
+
+  it('la guía de la plantilla no señala ningún asistente: después de «Ver como docente» sigue «Guardar»', () => {
+    const steps = screenTours['/admin/plantilla'] ?? [];
+    const titles = steps.map((item) => item.title);
+    expect(titles.indexOf('Guardar')).toBe(titles.indexOf('Ver como docente') + 1);
+    expect(titles.filter((title) => /asistente/i.test(title))).toEqual([]);
+    expect(steps.filter((item) => /asistente|template-assistant/i.test(`${item.selector} ${item.description}`))).toEqual([]);
   });
 
   it('las guías de la revisión y del sílabo explican cómo comentar una parte y qué indica «Cambiado»', () => {
@@ -103,35 +112,22 @@ describe('screenTours', () => {
     expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
   });
 
-  it('la guía de la plantilla señala el menú «Más» del editor, no «Opciones avanzadas»', () => {
+  it('la guía de la plantilla señala el menú «Más» de las tarjetas, no «Opciones avanzadas»', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     expect(steps.map((item) => item.selector)).not.toContain('[aria-label="Opciones avanzadas"]');
-    expect(steps.find((item) => item.selector === '[data-tour="template-more"]')).toMatchObject({ title: 'Más', description: 'Editar JSON: descargue la plantilla o reemplácela con un archivo. Antes le muestra qué sílabos cambian' });
+    expect(steps.find((item) => item.selector === '[data-tour="template-more"]')).toMatchObject({ title: 'Más', description: '«Plantilla como JSON»: descargue la plantilla o reemplácela con un archivo. Antes le muestra qué sílabos cambian' });
   });
 
-  it('la guía de la plantilla explica la pestaña «Código» del bloque elegido', () => {
-    expect((screenTours['/admin/plantilla'] ?? []).find((item) => item.selector === '[data-tour="template-code"]')).toMatchObject({ title: 'Código', description: 'Muestra el JSON de la sección o la tabla elegida. Cámbielo, pulse Aplicar y luego guarde' });
+  it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
+    expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
+      'Editar', 'La hoja', 'Volver', 'Tarjetas', 'Tipo de pregunta', 'Mostrar solo si', 'Agregar', 'Datos', 'Diseño', 'Más', 'Vista previa', 'Ver como docente', 'Guardar',
+    ]);
   });
 
-  it('la guía de la plantilla explica la pestaña «Propiedades» de la tabla elegida', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
-    const properties = steps.findIndex((item) => item.selector === '[data-tour="template-properties"]');
-    expect(steps[properties]).toMatchObject({ title: 'Propiedades', description: 'Con una tabla elegida, cambie sus datos y reglas con controles. Pulse Aplicar y luego guarde' });
-    expect(properties).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-layout"]') - 1);
-  });
-
-  it('la guía de la plantilla explica la pestaña «Diseño de tabla» entre «Propiedades» y «Código»', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
-    const layout = steps.findIndex((item) => item.selector === '[data-tour="template-layout"]');
-    expect(steps[layout]).toMatchObject({ title: 'Diseño de tabla', description: 'Arme la tabla como se imprime: elija una celda y diga qué muestra, combine celdas o agregue filas y columnas. Pulse Aplicar y luego guarde' });
-    expect(layout).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-code"]') - 1);
-  });
-
-  it('la guía de la plantilla explica la pestaña «Datos y contenidos» antes del campo elegido', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
-    const data = steps.findIndex((item) => item.selector === '[data-tour="template-data"]');
-    expect(steps[data]).toMatchObject({ title: 'Datos y contenidos', description: 'Cree o cambie los datos automáticos y los contenidos predefinidos. Un dato que se usa no se puede borrar. Luego guarde' });
-    expect(data).toBe(steps.findIndex((item) => item.selector === '[data-tour="template-selection"]') - 1);
+  it('la guía de la plantilla ya no señala las partes de la hoja editable', () => {
+    const selectors = (screenTours['/admin/plantilla'] ?? []).map((item) => item.selector);
+    for (const gone of ['[aria-label="Formato del texto"]', '[data-tour="template-selection"]', '[data-tour="template-properties"]', '[data-tour="template-layout"]', '[data-tour="template-code"]']) expect(selectors).not.toContain(gone);
+    expect(JSON.stringify(screenTours['/admin/plantilla'])).not.toMatch(/Escriba directo|Editar JSON|Dato automático/);
   });
 
   it('«Mis sílabos» resalta la lista de tarjetas, no una tabla que no existe', () => {
@@ -152,10 +148,8 @@ describe('screenTours', () => {
     expect((screenTours['/coordinacion/materias-asignaciones'] ?? []).map((item) => item.title)).toEqual(['Malla', 'Buscar', 'Materias', 'Para lo marcado']);
   });
 
-  it('la guía de la plantilla habla de quién llena el campo, no de si se puede editar', () => {
-    const selection = (screenTours['/admin/plantilla'] ?? []).find((item) => item.selector === '[data-tour="template-selection"]');
-    expect(selection?.description).toContain('quién lo llena');
-    expect(selection?.description).not.toMatch(/puede editar/);
+  it('la guía de la plantilla no habla de si un campo se puede editar', () => {
+    expect(JSON.stringify(screenTours['/admin/plantilla'])).not.toMatch(/puede editar|editable/);
   });
 
   it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {

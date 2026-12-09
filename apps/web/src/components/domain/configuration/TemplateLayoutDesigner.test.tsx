@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import { ApiError } from "@/api/client"
 import type { AppliedTableCode, TemplatePayload } from "@/api/template"
-import { body, click, mountBuilder, selectField, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { buttonIn, card, mountCard, pick as choose } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -20,6 +21,7 @@ vi.mock("@/api/template", async (original) => ({
   importTemplateJson: vi.fn(),
   checkTemplateDraft: vi.fn(),
   getTemplateDraftImpact: vi.fn(),
+  getTemplateAiPermissions: vi.fn(),
 }))
 vi.mock("@/components/domain/configuration/TemplateCodeEditor", () => ({
   TemplateCodeEditor: ({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) => (
@@ -47,7 +49,9 @@ const template: Template = {
   ] }],
 }
 
-const panel = (): HTMLElement => body().querySelector<HTMLElement>("[data-layout-designer]")!
+const dialog = (): HTMLElement => body().querySelector<HTMLElement>('[role="dialog"][data-card-more]')!
+const part = (name: string): HTMLElement => dialog().querySelector<HTMLElement>(`[data-more-part="${name}"]`)!
+const panel = (): HTMLElement => part("tabla").querySelector<HTMLElement>("[data-layout-designer]")!
 const grid = (): HTMLTableElement => panel().querySelector<HTMLTableElement>('table[role="grid"]')!
 const cell = (key: string): HTMLElement => {
   const found = grid().querySelector<HTMLElement>(`[data-cell="${key}"]`)
@@ -69,15 +73,10 @@ const change = async (label: string, value: string): Promise<void> => {
   fireEvent.change(labelled(label), { target: { value } })
   await settle()
 }
-const openTab = async (name: string): Promise<void> => {
-  const tab = [...body().querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent?.trim() === name)
-  expect(tab, name).toBeTruthy()
-  fireEvent.mouseDown(tab!)
-  await settle()
-}
-const openDesigner = async (kind: string): Promise<void> => {
-  await selectField(`f-${kind}`)
-  await openTab("Diseño de tabla")
+const openDesigner = async (kind: string) => {
+  const mounted = await mountCard({ template, fieldId: `f-${kind}`, variables })
+  await choose(buttonIn(card(`f-${kind}`).querySelector<HTMLElement>("[data-card-simple]")!, "Más ajustes")!)
+  return mounted
 }
 const pick = async (key: string): Promise<void> => click(cell(key))
 const apply = async (): Promise<void> => click(panel().querySelector("[data-layout-apply]"))
@@ -86,7 +85,7 @@ const sentRows = (): Json[] => ((sent()["diseño"] as Json[])[0]!.filas as Json[
 const rowsOf = (code: Json): Json[] => ((code["diseño"] as Json[])[0]!.filas as Json[])
 const applied = (kind: string, block: BlockDefinition = blocks.bibliografia as BlockDefinition): AppliedTableCode => ({ kind, definition: block, fields: [], changed: true })
 
-describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
+describe("«Más ajustes» de una tabla: «Diseño de tabla»", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -96,13 +95,13 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()
   })
 
   it("abre el punto 9 como se imprime: dos filas de encabezado combinadas y la fila que se repite con sus celdas", async () => {
-    await mountBuilder({ template, variables })
     await openDesigner("contribucion_perfil")
 
     expect(templateApi.getTemplateBlockCode).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1 }), { table: "contribucion_perfil" })
@@ -123,12 +122,11 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     expect(labelled("Se repite por").value).toBe("filas")
   })
 
-  it("cambiar el tipo y el dato de una celda lo manda por «draft/block» y cambia el borrador y la hoja", async () => {
+  it("cambiar el tipo y el dato de una celda lo manda por «draft/block» y cambia el borrador", async () => {
     const block = structuredClone(blocks.bibliografia) as unknown as Json
     const header = JSON.stringify(block.layout).replace('"text":"Autor"', '"text":"Autores"')
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("bibliografia", { ...(block as unknown as BlockDefinition), layout: JSON.parse(header) }) })
-    const { payload } = await mountBuilder({ template, variables })
-    await openDesigner("bibliografia")
+    const { payload, draft } = await openDesigner("bibliografia")
     await pick("0.0")
     await change("Texto de la celda", "Autores")
     expect(cell("0.0").textContent?.trim()).toBe("Autores")
@@ -145,13 +143,11 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     expect(templateApi.applyTemplateBlockCode).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1 }), { table: "bibliografia" }, expected, catalog)
     expect(payload().block_code).toHaveProperty("bibliografia")
     expect(JSON.stringify(templateRuntime().definition?.blocks.bibliografia?.layout)).toContain("Autores")
-    expect(body().querySelector('[data-block][data-kind="bibliografia"]')?.textContent).toContain("Autores")
-    expect(body().querySelector("[data-unsaved]")).not.toBeNull()
+    expect(draft().status).toBe("unsaved")
   })
 
   it("abre la bibliografía con su encabezado azul y sus filas alternas, y al cambiar un título conserva esos estilos", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("bibliografia") })
-    await mountBuilder({ template, variables })
     await openDesigner("bibliografia")
     const header = (rowsOf(official.tablas.bibliografia!)[0]!.celdas as Json[])[0]!
     expect((official.estilos as Record<string, Json>)[header.estilo as string]).toMatchObject({ fondo: "azul", color_texto_celda: "blanco", "tamaño_texto": 9 })
@@ -172,7 +168,6 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
 
   it("pone el texto de una celda en vertical desde sus herramientas", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("contribucion_perfil") })
-    await mountBuilder({ template, variables })
     await openDesigner("contribucion_perfil")
     await pick("0.0")
     expect(labelled("Orientación del texto").value).toBe("")
@@ -184,8 +179,7 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
 
   it("combinar dos celdas del encabezado y separarlas vuelve a la tabla original", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("contribucion_perfil") })
-    const { payload } = await mountBuilder({ template, variables })
-    await openDesigner("contribucion_perfil")
+    const { payload } = await openDesigner("contribucion_perfil")
     const before = JSON.stringify(payload())
     await pick("1.0")
     await click(button("Combinar a la derecha"))
@@ -208,8 +202,7 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
 
   it("mover una columna cambia solo el orden del diseño, nunca el de los datos", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("contribucion_perfil") })
-    const { payload } = await mountBuilder({ template, variables })
-    await openDesigner("contribucion_perfil")
+    const { payload } = await openDesigner("contribucion_perfil")
     await pick("2.1")
     await click(button("Mover columna a la derecha"))
     await apply()
@@ -219,10 +212,8 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     expect(payload().block_code).toHaveProperty("contribucion_perfil")
   })
 
-
   it("agregar una columna a la fila que se repite, ligada a un dato, agrega la columna y su encabezado", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("contribucion_perfil") })
-    await mountBuilder({ template, variables })
     await openDesigner("contribucion_perfil")
     await pick("2.4")
     await click(button("Columna a la derecha"))
@@ -248,8 +239,7 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
       return { code, catalog }
     })
     vi.mocked(templateApi.applyTemplateBlockCode).mockRejectedValue(new ApiError("Datos inválidos", 422, { definition: ["tablas.contribucion_perfil.diseño: «resultadx» no es un dato del valor del bloque."] }))
-    const { payload } = await mountBuilder({ template, variables })
-    await openDesigner("contribucion_perfil")
+    const { payload } = await openDesigner("contribucion_perfil")
     const before = JSON.stringify(payload())
     await pick("2.0")
     expect([...labelled("Campo").options].find((option) => option.selected)?.textContent).toContain("no está en los datos")
@@ -264,16 +254,17 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
     expect(JSON.stringify(payload())).toBe(before)
   })
 
-  it.each(LIST_KINDS)("«%s» se imprime como lista con viñetas y el diseñador manda a «Código»", async (kind) => {
-    await mountBuilder({ template, variables })
+  it.each([["objetivos_especificos", "objetivo"], ["resultados_aprendizaje", "resultado"]])("«%s» dice cómo se imprime su lista y lleva a Propiedades, sin mandar a «Código»", async (kind, item) => {
     await openDesigner(kind)
     expect(panel().querySelector('table[role="grid"]')).toBeNull()
-    expect(panel().querySelector("[data-layout-empty]")?.textContent).toContain("Cámbiela en «Código»")
+    expect(panel().querySelector("[data-layout-list]")?.textContent).toContain(`Se imprime como una lista con viñetas, una por cada ${item} que escribe el docente.`)
+    expect(panel().textContent).not.toContain("Código")
+    await click(button("Ir a Propiedades"))
+    expect(part("propiedades").contains(document.activeElement)).toBe(true)
   })
 
   it.each(GRID_KINDS)("ida y vuelta: abrir «%s» en el diseñador y aplicar sin cambios deja el borrador idéntico", async (kind) => {
-    const { payload } = await mountBuilder({ template, variables })
-    await openDesigner(kind)
+    const { payload, draft } = await openDesigner(kind)
     const before = JSON.stringify(payload())
     expect(grid()).toBeTruthy()
     await pick("0.0")
@@ -281,11 +272,10 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
 
     expect(templateApi.applyTemplateBlockCode).not.toHaveBeenCalled()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(body().querySelector("[data-unsaved]")).toBeNull()
+    expect(draft().status).toBe("saved")
   })
 
   it("las teclas de flecha mueven la celda elegida y Enter edita su texto", async () => {
-    await mountBuilder({ template, variables })
     await openDesigner("contribucion_perfil")
     await pick("0.0")
     fireEvent.keyDown(cell("0.0"), { key: "ArrowRight" })
@@ -302,7 +292,6 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
 
   it("marca una fila como repetida por una lista del bloque y le pone color alterno", async () => {
     vi.mocked(templateApi.applyTemplateBlockCode).mockResolvedValue({ table: applied("unidades") })
-    await mountBuilder({ template, variables })
     await openDesigner("unidades")
     expect(panel().textContent).toContain("Se repite por «unidades»")
     await pick("5.0")
@@ -316,23 +305,11 @@ describe("TemplateVisualBuilder: pestaña «Diseño de tabla»", () => {
   })
 
   it("una celda con texto y datos juntos se muestra y se cambia en «Código»", async () => {
-    await mountBuilder({ template, variables })
     await openDesigner("identificacion")
     await pick("0.0")
     expect(cell("0.0").textContent).toContain("FACULTAD:")
     expect(panel().textContent).toContain("Esta celda junta texto y datos")
     await click(button("Editar en Código"))
-    expect(body().querySelector("[data-block-code]")?.closest('[data-state="active"]')).not.toBeNull()
-  })
-
-  it("«Propiedades» y «Código» siguen en la cinta junto al diseñador", async () => {
-    await mountBuilder({ template, variables })
-    await selectField("f-unidades")
-    const tabs = [...body().querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())
-    expect(tabs.slice(tabs.indexOf("Propiedades"), tabs.indexOf("Propiedades") + 3)).toEqual(["Propiedades", "Diseño de tabla", "Código"])
-    await openTab("Propiedades")
-    expect(body().querySelector("[data-block-properties]")?.closest('[data-state="active"]')).not.toBeNull()
-    await openTab("Código")
-    expect(body().querySelector("[data-block-code]")?.closest('[data-state="active"]')).not.toBeNull()
+    expect(part("codigo").contains(document.activeElement)).toBe(true)
   })
 })

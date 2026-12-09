@@ -1,14 +1,15 @@
 "use client"
 
-import { memo, useState, type ComponentType, type ReactNode } from "react"
-import { Popover as PopoverPrimitive } from "radix-ui"
-import { Ban, Bold, ChevronDown, FileText, Heading, Italic, Palette, Pilcrow, Type } from "lucide-react"
-import { TemplateRibbonGroup } from "@/components/domain/configuration/TemplateRibbonGroup"
-import { Button } from "@/components/ui/button"
+import { memo, useState, type ChangeEvent, type ComponentType, type ReactNode } from "react"
+import { Ban, Bold, FileText, Heading, Italic, Palette, Pilcrow, Type } from "lucide-react"
+import { uploadTemplateLogo } from "@/api/template"
+import { apiMessage } from "@/components/domain/configuration/templateStructure"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Toggle } from "@/components/ui/toggle"
+import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import type { DocumentLayout, DocumentStyleDraft, DocumentLayoutOptions as TemplateLayoutOptions } from "@/lib/documentLayout"
 
@@ -16,7 +17,6 @@ type LayoutControl = { key: keyof DocumentLayout; label: string; options: Templa
 type Choice = { value: string; label: string }
 type Colors = DocumentStyleDraft["colors"]
 type Heading = DocumentStyleDraft["title"]
-
 type TemplateDesignToolsProps = {
   options?: TemplateLayoutOptions | null
   layout: DocumentLayout
@@ -69,27 +69,17 @@ function Labelled({ id, label, children }: { id: string; label: string; children
   )
 }
 
-function DesignMenu({ label, icon: Icon, disabled, children }: { label: string; icon: ComponentType<{ "aria-hidden"?: boolean | "true" }>; disabled: boolean; children: ReactNode }) {
+type DesignIcon = ComponentType<{ "aria-hidden"?: boolean | "true"; className?: string }>
+
+export function TemplateDesignPanelGroup({ label, icon: Icon, children }: { label: string; icon: DesignIcon; children: ReactNode }) {
   return (
-    <TemplateRibbonGroup label={label} caption={false}>
-      <PopoverPrimitive.Root>
-        <PopoverPrimitive.Trigger asChild>
-          <Button type="button" variant="ghost" size="sm" disabled={disabled} className="h-9 gap-1.5 px-2.5">
-            <Icon aria-hidden="true" />
-            {label}
-            <ChevronDown aria-hidden="true" className="opacity-60" />
-          </Button>
-        </PopoverPrimitive.Trigger>
-        <PopoverPrimitive.Content
-          align="start"
-          sideOffset={6}
-          aria-label={label}
-          className="z-50 w-96 max-w-(--radix-popover-content-available-width) rounded-md bg-popover p-4 text-popover-foreground shadow-menu ring-1 ring-surface-ring outline-hidden"
-        >
-          <div className="flex flex-col gap-3">{children}</div>
-        </PopoverPrimitive.Content>
-      </PopoverPrimitive.Root>
-    </TemplateRibbonGroup>
+    <FieldSet data-design-group={label} className="gap-3">
+      <FieldLegend variant="label" className="mb-0 flex items-center gap-2">
+        <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+        {label}
+      </FieldLegend>
+      {children}
+    </FieldSet>
   )
 }
 
@@ -207,25 +197,25 @@ export const TemplateDesignTools = memo(function TemplateDesignTools({ options, 
   const sizes = sizeControls(options).map((control) => <LayoutSelect key={control.key} control={control} layout={layout} disabled={disabled} onLayout={onLayout} />)
 
   return (
-    <div className="flex shrink-0 items-center gap-1" data-design-tools>
-      <DesignMenu label="Página" icon={FileText} disabled={disabled}>
+    <div className="flex flex-col gap-6" data-design-tools>
+      <TemplateDesignPanelGroup label="Página" icon={FileText}>
         {style ? <ChoiceSelect id="template-style-paper" label="Papel" value={style.paper} choices={PAPERS} disabled={disabled} onChange={(value) => change("paper", value as DocumentStyleDraft["paper"])} /> : null}
         {style ? <ChoiceSelect id="template-style-orientation" label="Orientación" value={style.orientation} choices={ORIENTATIONS} disabled={disabled} onChange={(value) => change("orientation", value as DocumentStyleDraft["orientation"])} /> : null}
         {pageControls(options).map((control) => <LayoutSelect key={control.key} control={control} layout={layout} disabled={disabled} onLayout={onLayout} />)}
-      </DesignMenu>
-      <DesignMenu label="Fuente" icon={Type} disabled={disabled}>
+      </TemplateDesignPanelGroup>
+      <TemplateDesignPanelGroup label="Fuente" icon={Type}>
         {style ? <ChoiceSelect id="template-style-font_family" label="Letra" value={style.font_family} choices={FONTS} disabled={disabled} onChange={(value) => change("font_family", value)} /> : null}
         {sizes}
-      </DesignMenu>
+      </TemplateDesignPanelGroup>
       {style ? (
         <>
-          <DesignMenu label="Párrafo" icon={Pilcrow} disabled={disabled}>
+          <TemplateDesignPanelGroup label="Párrafo" icon={Pilcrow}>
             <NumberInput id="template-style-line_height" label="Interlineado" value={style.line_height} min={1} max={3} step={0.05} disabled={disabled} onChange={(value) => change("line_height", value)} />
             <NumberInput id="template-style-paragraph_spacing_pt" label="Espacio entre párrafos (pt)" value={style.paragraph_spacing_pt} min={0} max={36} step={1} disabled={disabled} onChange={(value) => change("paragraph_spacing_pt", value)} />
             <ChoiceSelect id="template-style-body-alignment" label="Alineación del texto" value={style.body.alignment} choices={ALIGNMENTS} disabled={disabled} onChange={(alignment) => change("body", { alignment })} />
             <TextInput id="template-style-empty_text" label="Texto vacío" value={style.empty_text} maxLength={120} disabled={disabled} onChange={(value) => change("empty_text", value)} />
-          </DesignMenu>
-          <DesignMenu label="Colores" icon={Palette} disabled={disabled}>
+          </TemplateDesignPanelGroup>
+          <TemplateDesignPanelGroup label="Colores" icon={Palette}>
             {COLORS.map((color) => (
               <ColorInput
                 key={color.key}
@@ -237,9 +227,9 @@ export const TemplateDesignTools = memo(function TemplateDesignTools({ options, 
                 onChange={(value) => change("colors", { ...style.colors, [color.key]: value === null ? null : value.toUpperCase() })}
               />
             ))}
-          </DesignMenu>
-          <DesignMenu label="Títulos" icon={Heading} disabled={disabled}>
-            <TextInput id="template-style-title-text" label="Título" value={title} maxLength={180} disabled={disabled} onChange={(value) => onTitle?.(value)} />
+          </TemplateDesignPanelGroup>
+          <TemplateDesignPanelGroup label="Títulos" icon={Heading}>
+            {onTitle ? <TextInput id="template-style-title-text" label="Título" value={title} maxLength={180} disabled={disabled} onChange={onTitle} /> : null}
             <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-2">
               <span className="text-sm text-muted-foreground">Formato del título</span>
               <HeadingControls name="del título" prefix="title" heading={style.title} disabled={disabled} onChange={(heading) => change("title", heading)} />
@@ -248,9 +238,35 @@ export const TemplateDesignTools = memo(function TemplateDesignTools({ options, 
               <span className="text-sm text-muted-foreground">Títulos de sección</span>
               <HeadingControls name="de los títulos de sección" prefix="section_title" heading={style.section_title} disabled={disabled} onChange={(heading) => change("section_title", heading)} />
             </div>
-          </DesignMenu>
+          </TemplateDesignPanelGroup>
         </>
       ) : null}
     </div>
   )
 })
+
+type TemplateLogoOptions = { templateId: string; onError: (message: string | null) => void; onChange?: (logo: string) => void }
+
+export function useTemplateLogo({ templateId, onError, onChange }: TemplateLogoOptions) {
+  const [uploaded, setUploaded] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const change = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ""
+    if (!file || uploading) return
+    setUploading(true)
+    onError(null)
+    try {
+      const logo = (await uploadTemplateLogo(templateId, file)).logo
+      setUploaded(logo)
+      onChange?.(logo)
+      toast.success("Logo actualizado")
+    } catch (reason) {
+      onError(apiMessage(reason, "No se pudo cambiar el logo"))
+    } finally {
+      setUploading(false)
+    }
+  }
+  return { uploaded, uploading, change }
+}

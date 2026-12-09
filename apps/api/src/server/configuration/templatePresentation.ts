@@ -1,6 +1,7 @@
-import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, teacherDefault, teacherEdits, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
+import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, optionalText, teacherDefault, teacherEdits, teacherLocked, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
 import {
+  asksForAnswer,
   blank,
   fieldConditions,
   INSTITUTIONAL,
@@ -134,7 +135,7 @@ export function teacherTemplate(field: Pick<TemplateField, "key" | "responsible"
 export function teacherEditable(field: TemplateField, templates: Record<string, unknown>): boolean {
   if (!isCareerField(field)) return false
   if (!(field.id in templates)) return true
-  return !teacherLocked(templates[field.id]) && (teacherEdits(templates[field.id]) || openTemplate(templates[field.id]))
+  return teacherEdits(templates[field.id]) || openTemplate(templates[field.id])
 }
 
 export function hiddenLabels(definition: TemplateDefinition): Set<string> {
@@ -159,7 +160,7 @@ export function helpOf(definition: TemplateDefinition, key: string): PhpRecord {
   return help === undefined ? {} : { help }
 }
 
-function teacherHelpOf(definition: TemplateDefinition, field: TemplateField, source: unknown): PhpRecord {
+export function teacherHelpOf(definition: TemplateDefinition, field: TemplateField, source: unknown): PhpRecord {
   const own = helpOf(definition, field.key)
   if ("help" in own || !isCareerField(field)) return own
   const help = openSpaceHelp(teacherDefault(source) ? normalizeFieldDocument(field.content, definition) : source)
@@ -219,12 +220,12 @@ export function syllabusSectionPayload(
         const rewritable = isCareerField(field) && teacherEdits(setups[field.id])
         const editable = teacherEditable(field, setups)
         const source = setups[field.id] ?? field.content
-        const template = normalizeFieldDocument(isCareerField(field) ? openShape(source) : source, definition)
+        const opened = isCareerField(field) ? openShape(source) : source
+        const template = normalizeFieldDocument(opened, definition)
         const held = field.responsible === INSTITUTIONAL ? field.content : writtenValue(source, stored(field))
         const modified = rewritable && hasOwnText(held)
         const document = (rewritable && !modified) || teacherLocked(source) ? template : normalizeFieldDocument(held, definition)
         const admitsRows = rewritable ? rowTables(field.content, definition, true) : []
-        const options = rewritable ? teacherOptions(source) : null
         return {
           id: field.id,
           key: field.key,
@@ -232,10 +233,10 @@ export function syllabusSectionPayload(
           quien_llena: field.responsible,
           ...(responsesEnabled(definition) && field.responsible !== INSTITUTIONAL && !rewritable ? { template: editable ? responseTemplate(template) : template } : {}),
           ...(rewritable ? { teacher_edits: true } : {}),
-          ...(options === null ? {} : { teacher_options: options }),
           ...(admitsRows.includes(true) ? { row_tables: admitsRows } : {}),
           teacher_editable: editable,
-          required: field.responsible !== INSTITUTIONAL,
+          // The same rule the server applies on submit (draftValidation): a field with only optional answers is not required.
+          required: field.responsible !== INSTITUTIONAL && !optionalText(opened) && (rewritable || !responsesEnabled(definition) || asksForAnswer(responseTemplate(template))),
           value: document,
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),

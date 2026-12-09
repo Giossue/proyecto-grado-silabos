@@ -1,0 +1,232 @@
+# Constructor de la plantilla tipo formulario
+
+Objetivo: que Administración arme la plantilla con tarjetas, como en Google Forms, en vez de editar una hoja Word. La vista previa y el documento final siguen siendo la hoja Word de la UEB. Rama: main (el usuario hace sus commits). Pruebas: vitest (`apps/web`, `apps/api`, `packages/shared`); e2e de Playwright con los servidores detenidos. Sigue de `odd/tasks/respuestas-de-la-plantilla.md` (L13–L18), que conserva los tipos, «Con formato», el asterisco y las condiciones sin JSON.
+
+## Specs
+
+- S1 — Pedido (2026-12-09): «pensaba que el constructor sea algo como estos la verdad [captura: OpnForm, HeyForm, Formbricks, LimeSurvey, Nextcloud Forms], en vez que se parezca como una hoja de word, eso si, en la vista previa y como resultado final si será como tal una hoja de word, porque me dijeron que actualmente es complejo como admin modifica la plantilla».
+- S2 — Decisión «Todo en formulario». Todo se arma en tarjetas, también los textos fijos y las tablas; la hoja se genera sola. Hay seis campos de diseño fijo que no caben en tarjetas planas: la tabla de identificación, unidades, firmas, componentes de evaluación, Campus (respuesta dentro de una frase) y conducta ética. Supuesto: esos salen como una tarjeta con sus preguntas editables, y su diseño UEB queda como está.
+- S3 — Basarse en lo que existe. Pedido: «lo primero sería que veas cada de esos repositorios, incluso el mismo google form puedes revisarlo en chrome para que veas como se crea, porque como digo, tenemos que hacerlo muy fácil y para eso debemos basarnos en lo que existe». Patrones tomados de la investigación (Log L2):
+  - **Tarjetas:** una columna de tarjetas por sección. Cada tarjeta tiene nombre, tipo en un desplegable, ayuda, «Obligatoria», duplicar, borrar, ⋮ y asa para arrastrar.
+  - **Agregar:** un «+ Agregar» con buscador y dos grupos (Preguntas: Texto, Elegir una, Elegir varias, Número, Tabla repetible; Contenido: Texto fijo, Dato del sistema).
+  - **Opciones:** se escriben en una lista; Enter agrega la siguiente y se pueden pegar varias, una por línea.
+  - **Mostrar solo si:** una marca en la tarjeta que abre una ventanita (pregunta → condición → valor). Solo ofrece preguntas anteriores, nunca códigos, y «Listo» marca lo que falta en vez de desactivarse (AGENTS.md:15).
+  - **Tabla repetible:** como el «Input table» de HeyForm; Administración define las columnas y el docente agrega filas.
+  - **Seguridad al editar:** deshacer y rehacer. Cambiar el tipo avisa antes de perder opciones. Cada tarjeta cuenta sus errores antes de guardar. Guardar muestra «Cambios sin guardar / Guardando / Guardado».
+- S4 — Vista previa. Respuesta: «Como en google form capaz». Las tarjetas ocupan todo el ancho; la hoja Word se ve con «Vista previa».
+- S5 — Sin cambios en lo guardado. No hay migración. Un campo que no se tocó se guarda idéntico byte a byte, para que ningún sílabo salga «afectado». La vista previa, el PDF y el Word de la plantilla oficial no cambian. Antes de guardar se siguen mostrando los «Sílabos afectados».
+- S6 — El formulario del docente sigue el orden de las tarjetas, como hoy (secciones y campos por posición).
+- S7 — Documentación, ayuda de pantalla, guías y manuales al día; las pruebas de la hoja que se reemplaza se pasan al constructor nuevo.
+- S8 — Tipos con los nombres de Google. El usuario mostró el menú de Google Forms («esto tiene»: Respuesta corta, Párrafo / Varias opciones, Casillas, Desplegable / Subir archivos / Escala lineal, Calificación, Cuadrícula de varias opciones, Cuadrícula de casillas / Fecha, Hora). Respuesta: «Cómo los de google y añadimos los nuestros creo».
+  - El menú de tipos tiene: Respuesta corta, Párrafo / Varias opciones, Casillas, Desplegable / Número / Tabla (el docente agrega filas). Lleva separadores como Google.
+  - Texto fijo y Dato del sistema van en la barra lateral, como «Título y descripción».
+  - Por dentro se guardan igual que hoy:
+    - Respuesta corta = texto de una línea;
+    - Párrafo = texto de varias líneas o «Con formato»;
+    - Varias opciones = elegir una, en lista;
+    - Desplegable = elegir una, en desplegable;
+    - Casillas = elegir varias.
+- S9 — Tipos nuevos. Respuesta: «Escala lineal, Fecha, Hora». El docente:
+  - elige una fecha en un calendario;
+  - escribe una hora;
+  - elige un número en una escala (por ejemplo, de 1 a 5, con etiquetas opcionales en los extremos, como Google).
+
+  Se agregan como clases nuevas de respuesta (ningún dato guardado cambia), se validan en el servidor y se imprimen en el Word. Supuesto: la fecha se imprime dd/mm/aaaa y la hora en 24 h (HH:MM).
+- S10 — Quitar el asistente de IA de la plantilla. Pedido (2026-12-09): «una cosa, toca quitar lo del agente para el admin, porque haremos super configurable y facil el formulario para el admin».
+  - Se quitan:
+    - el panel del asistente en el editor (`TemplateAssistant`);
+    - sus rutas y servicio (`template-assistant.controller.ts`, `templateAssistant.ts`, `templateKnowledge.json`, `templateTables`);
+    - la cola de respuestas y lo que el asistente le pasaba al borrador (`applyProposal` y las marcas);
+    - su ajuste en «Configuración › Sistema»;
+    - la ayuda y la guía de pantalla.
+  - El asistente del docente sigue igual.
+  - Supuesto: no se borran datos. Las sesiones y mensajes guardados quedan, y una petición o trabajo viejo del asistente de plantilla falla sin romper nada.
+- S11 — Secciones plegables. Pedido (2026-12-09): «Puedes hacer que los campos se guarde como acordeon en las secciones? para agruparlos y que no sea muy extenso».
+  - En el constructor de tarjetas, cada sección se pliega y despliega como un acordeón (Google Forms también deja contraer una sección). Plegada muestra su título y cuántas preguntas tiene.
+  - Supuestos: varias secciones pueden estar abiertas a la vez; al entrar a editar solo la primera está abierta; una sección se abre sola al elegir, agregar o mover una tarjeta dentro de ella, al ir a un problema o al deshacer algo que está dentro; plegada muestra cuántos problemas tiene. Es solo de la pantalla: no cambia lo guardado ni la hoja Word.
+
+## Tasks
+
+- [x] T1 (S5) — escritor (respaldo de contexto del padre).
+  - **Hook:** `useTemplateDraft.ts`, con ayudantes puros en `templateDraftState.ts`. Tiene el borrador, deshacer y rehacer, los ids `nuevo-N`, el payload, guardar (impacto y luego guardar) con `status` unsaved/saving/saved, la vista previa, la revisión automática y las funciones de código y propuesta. Además operaciones por sección y por campo: agregar, mover, duplicar, borrar, renombrar, contenido, ayuda, quién llena, nombre visible y condición.
+  - **Builder:** `TemplateVisualBuilder` lo usa (1536 → 1090 líneas).
+  - **Pruebas:** RED → verde 9. Las de configuración y plantilla pasan sin cambios; la única falla es la prueba RED de T10, que sigue en curso. tsc y eslint limpios. El padre volvió a correr: 42.
+  - **Antes y después:** todas las peticiones (`draft/check`, `draft/preview`, `draft/impact`, `PUT :id/json`) son idénticas byte a byte con la plantilla oficial, con y sin el diálogo de impacto.
+  - **Detalle:** `setField` registra su propio paso de deshacer.
+  - Risk: none (refactor puro).
+- [x] T2 (S3, S4, S6, S8; S2 en parte) — escritor (paralelo con T4 y T10).
+  - **Archivos:** `TemplateFormBuilder`, `TemplateFormCard`, `TemplateFormTypeMenu`, `TemplateFormOptions`, `TemplateFormToolbar`, `templateFormModel` y `templateFormTesting`.
+  - **Selector temporal:** «Vista: Hoja | Tarjetas» en `AdminTemplatePage`, con «Hoja» por omisión. No deja cambiar de vista con cambios sin guardar.
+  - **Barra de arriba:** estado del guardado, conteo de problemas, deshacer y rehacer (Ctrl+Z/Y/S), «Vista previa» y «Guardar» con el diálogo de impacto.
+  - **Tarjetas:**
+    - borde azul al elegirla y barra flotante («Agregar pregunta / texto fijo / sección»);
+    - menú de tipos con los nombres de Google y separadores;
+    - opciones: Enter agrega, Backspace borra, Alt+↑/↓ o arrastrar reordena, «Pegar varias»;
+    - pie con Duplicar, Eliminar (aviso con «Deshacer»), «Obligatoria» y «Más» (Ayuda, nombre en el documento, Subir, Bajar, Mover a otra sección);
+    - errores por tarjeta y la marca de T4.
+  - **Tipo deducido en la plantilla oficial:**
+    - Párrafo: formación, descripción, objetivo general, habilidades, 7.1–7.5;
+    - Desplegable: campus;
+    - Tabla: objetivos, resultados, contribución, bibliografías;
+    - Texto fijo: verificación de bibliografía;
+    - Diseño fijo: identificación, correquisitos, unidades, indicadores, componentes, ética y firmas.
+  - **Pruebas:** RED 13 → verde. Configuración+plantilla 292. tsc y eslint limpios. El padre volvió a correr: 31.
+  - **Payload:** sin tocar, idéntico al de la hoja. Editar una opción cambia solo ese campo; deshacer vuelve a idéntico.
+  - **Hallazgo:** «Respuesta corta» y «Número» no existen como respuesta suelta (solo como datos de tabla). En el menú salen desactivados → T12.
+  - **Falta en el hook:**
+    - `addField` no recibe un campo inicial, así que «Agregar texto fijo» deja 2 pasos de deshacer;
+    - `setFieldHelp` deja un paso por tecla;
+    - `setFieldLabelVisible` deja 2 pasos.
+  - Risk: item 3 (la página manda su estado al constructor activo; las 18 pruebas de la página pasan sin cambios).
+- [x] T3 (S3, S8) — hecho dentro de T2: barra flotante (agregar pregunta / texto fijo / sección) y menú de tipos con separadores, como Google.
+- [x] T4 (S3) — escritor (paralelo con T2 y T10).
+  - **Componente:** `TemplateConditionBadge.tsx` con props `{fieldId, sectionId, draft}`.
+    - Es una marca que abre una ventanita: «Pregunta» (por su texto, solo las anteriores), «es» con casillas, «Listo» y «Quitar condición».
+    - Con una condición puesta, la marca dice «Se muestra si: «…» es «…»».
+    - Si no hay preguntas anteriores, la marca queda desactivada y explica por qué.
+    - Si al reordenar la condición queda después, avisa «La pregunta de la condición ya no está antes de esta». También muestra los problemas que el servidor devuelve en `show_if`.
+  - **Helper compartido:** `templateConditionSources.ts`, que también usa `TemplateFieldConditionTool`. El payload es el mismo que con la herramienta anterior.
+  - **Corrección del padre:** «Listo» no se desactiva, por la regla de AGENTS.md:15. Al pulsarlo con datos incompletos marca «Elija una pregunta» o «Elija al menos una opción» y no guarda. RED con el botón desactivado → verde. Badge + condiciones: 10; eslint limpio.
+  - **Pruebas:** RED 7 → verde. Configuración: 261. tsc y eslint limpios.
+  - Risk: none.
+- [x] T5 (S2, S3, S5) — escritor (paralelo con T6).
+  - **Pregunta → «Tabla (el docente agrega filas)»:** ya no está desactivada. Si la pregunta tiene opciones avisa antes. Muestra el editor de columnas en la tarjeta («Cancelar», «Insertar tabla»); insertar cambia solo ese campo y un `block_changes`, en un paso de deshacer.
+  - **Tabla con diseño:** columnas en lista de arriba abajo (nombre, tipo de celda, ancho, obligatoria y sus ajustes), vista previa, «Descartar» y «Aplicar cambios». Es el formulario del diseñador de la hoja, sacado a `useTableDesign` + `TableDesignFields` (`TemplateTableDesigner.tsx`); sus 13 pruebas pasan sin cambios.
+  - **Listas, tablas sin diseño y diseños fijos con tabla:** al elegir la tarjeta abre «Propiedades» (`TemplateBlockProperties`) dentro de ella (`TemplateFormFixedProperties.tsx`). Diseños fijos sin tabla (correquisitos, componentes, ética, firmas): solo su descripción.
+  - **L9:** con el nombre vacío, la tarjeta usa el nombre de su tabla como pista («Identificación institucional»); lo guardado sigue "".
+  - **Hook:** `templateId` expuesto; `applyTable(table, into, replace = false)` deja un solo paso de deshacer (antes dos; también arregla la inserción de la hoja).
+  - **Pruebas:** RED 9 → verde; configuración+página 325; tsc y eslint limpios. Antes y después: sin editar, `draft/check`, `draft/preview` y `draft/block` idénticos; una tabla editada cambia solo su bloque; deshacer vuelve a idéntico.
+  - **Padre:** conectó `blockDesigns` de `AdminTemplatePage` → `TemplateFormBuilder` → tarjeta. RED (sin pasar el diseño, la tarjeta mostraba Propiedades) → verde.
+  - **Supuestos para confirmar:** las tarjetas de tabla conservan «Aplicar cambios»/«Aplicar»; textos «Pulse la tarjeta para cambiar sus datos.» y «Esa parte se cambia en la vista «Hoja», con «Código».».
+  - Risk: item 3 (`applyTable` y `TemplateTableDesigner` se comparten con la hoja; sus pruebas pasan sin cambios).
+- [x] T5b (S2, S3, S5) — escritor de T5 (respaldo de contexto del padre). Tablas oficiales fáciles.
+  - Ninguna de las 7 tablas oficiales entraba en el editor de columnas (motivos del servidor en `blockDesigns`), así que la tarjeta mostraba «Propiedades» con claves, tipos y mensajes de error.
+  - Ahora cada tarjeta oficial muestra una vista simple (`TemplateFormTableSimple.tsx`): «Cada fila/entrada se llama», mínimo y máximo, «El docente pulsa «Agregar …»», y por columna o dato su título, «Obligatoria» (datos de texto) y «Ayuda». Una frase dice que encabezados, totales y filas fijas conservan el diseño de la UEB. Botones «Más ajustes» (el panel completo en un diálogo, `TemplateFormTableMore.tsx`), «Descartar» y «Aplicar», con «Hay cambios sin aplicar.».
+  - Escribe por el mismo camino de la hoja: `useBlockCode`, sacado de `TemplateBlockProperties.tsx` (`getTemplateBlockCode` / `applyTemplateBlockCode` / `draft.applyTableCode`).
+  - Por tabla: identificación (sus 3 datos), objetivos y resultados (entradas 1–8), unidades (filas 1–8 y «Filas de cada unidad» 0–52), evaluación (solo la frase y «Más ajustes»), contribución (filas 4–100, el nivel solo con su título), bibliografía (filas 1–40, 7 columnas).
+  - Pruebas: RED 5 → verde; 4 nuevas (lo que muestra cada tarjeta, editar, «Más ajustes» con el camino completo, errores). Configuración+página 353; suite web 1909; tsc y eslint limpios. Sin editar, peticiones idénticas; una tabla editada cambia solo su `block_code`; cada acción es un paso de deshacer.
+  - Padre en el navegador (L12): «Básica» muestra la vista simple; máximo 40 → 30 y «Aplicar» pasa a «Cambios sin guardar»; «Deshacer» deja 40 y «Guardado».
+  - Supuestos: no se muestra el título propio de la tabla (ninguna lo imprime; está en «Más ajustes»); el título de una columna es el que ve el docente al llenar, el documento usa los encabezados de la UEB.
+  - Risk: item 3 (el panel «Propiedades» de la hoja usa ahora `useBlockCode`; sus pruebas pasan sin cambios).
+- [x] T6 (S2, S3, S5) — escritor (paralelo con T5); el padre la conectó.
+  - **Tarjeta:** `TemplateFormTextCard.tsx` usa el editor de la hoja (`FreeTextEditor`, con `align` y `bare` para no reescribir el campo). Barra: negrita, cursiva, subrayado, color, alineación y listas. «Dato del sistema» inserta una variable del mismo catálogo con su nombre, nunca el código. Al pegar entra solo texto (no crea tablas ni espacios del docente). Ctrl+Z/Ctrl+Y usan el deshacer del constructor (el de Tiptap dejaba el JSON normalizado). Escribir seguido es un paso; insertar un dato es un paso. «Agregar texto fijo» pone el cursor en el texto.
+  - **Pruebas:** RED 8 → verde, más 1 (un texto que acaba en lista no cambia al hacer clic). Antes y después: sin editar, payload, `draft/check` y `draft/preview` idénticos; editar cambia solo `verificacion_bibliografia`; deshacer vuelve a idéntico.
+  - **Padre:** conexión en `TemplateFormCard` (rama `texto-fijo`, `variables`) y en `TemplateFormBuilder`; prueba de conexión `TemplateFormTextWiring.test.tsx` (4). Configuración+página 330; suite web completa 1885; tsc y eslint limpios.
+  - **Supuestos para confirmar:** pegar sin formato en esta tarjeta; el nombre «Dato del sistema» (la hoja dice «Dato automático»); Ctrl+Z dentro del texto usa el deshacer del constructor.
+  - **Queda:** escribir e insertar un dato dentro de 1 s se juntan en un paso (haría falta un grupo opcional en `setFieldContent`).
+  - Risk: none.
+- [x] T7 (S4, S5) — Verificado sin cambios: «Vista previa» con la hoja Word y «Volver a editar» (L9), deshacer y rehacer en el navegador (L9, L10), guardar con estado e impacto en las pruebas de T2. Una Escala vacía sale «Sin contenido» en la vista previa, igual que un Párrafo vacío; se deja así.
+- [ ] T8 (S2, S4, S5, S7) — Reemplazar la hoja editable. Mapa del explorador (L11): faltan en las tarjetas unas 15 funciones. Se divide así:
+  - [x] T8a — escritor, hecho (S2, S4, S5, S7; `TemplateFormPreview.tsx`, página sin hoja, guía y ayuda). Entrada: la página sin editar muestra la hoja Word (la vista previa) y «Editar» abre las tarjetas; se quita el selector «Hoja | Tarjetas». `AdminTemplatePage` deja de montar la hoja. Guías (`screenTours.ts`, pasos de `/admin/plantilla` con anclas de la hoja) y ayuda (`screenHelpCatalog.json`:52).
+  - [x] T8b1 — escritor (paralelo con T8a y T8b2), hecho (S2, S3, S5; `TemplateFormSettings(.test).tsx`; el padre conectó `presets` en el constructor con prueba RED→GREEN). Ajustes de la tarjeta: «¿Quién lo llena?», «La IA puede leerlo», aplicar «Contenido predefinido», y «Diseño de tabla» y «Código» dentro de «Más ajustes» (en lugar del aviso que manda a la «Hoja»).
+  - [x] T8b2 — escritor, hecho (S2, S3, S5, S8; `TemplateFormMixedCard(.test).tsx`; el padre la conectó en `TemplateFormCard` con prueba RED→GREEN). Campos con texto y respuestas dentro (Campus en una frase; campos del docente con texto inicial), hoy «Diseño fijo» sin editor: tarjeta con el texto editable y sus respuestas (insertar, cambiar, quitar), reutilizando la herramienta de respuesta de la hoja. El padre la conecta en `TemplateFormCard`.
+  - [x] T8c — escritor (paralelo con T5b y T8d); el padre lo conectó.
+    - «Diseño» en la barra abre «Diseño del documento» con todo a la vista: Logo («Cambiar logo», se guarda al elegirlo, sin deshacer), Página, Fuente, Párrafo, Colores y Títulos. «Listo» o la X lo cierran.
+    - Usa los mismos controles de la hoja (`TemplateDesignTools.tsx` con `variant` "ribbon"/"panel") y el logo en un gancho compartido (`useTemplateLogo`).
+    - Pruebas: RED 7 → verde 9 (`TemplateFormDesign.test.tsx`). 18 cambios dan el mismo payload que la hoja; sin tocar, las 4 peticiones idénticas; un cambio toca solo `document`; cada cambio es un paso de deshacer.
+    - Padre: botón en «Acciones de la plantilla» antes de «Vista previa»; el logo nuevo pasa a la vista previa. Prueba de conexión: RED (la vista previa seguía con el logo viejo) → verde. tsc y eslint limpios.
+    - Supuestos: diálogo centrado; textos «Diseño», «Diseño del documento», «Listo»; el título del documento solo en la barra; Escape no cierra tras un cambio (como otros diálogos).
+    - Risk: item 3 (`TemplateDesignTools` y la subida del logo se comparten con la hoja; sus pruebas pasan sin cambios).
+  - [x] T8d — escritor (paralelo con T5b y T8c); el padre lo conectó.
+    - «Datos» en la barra abre «Datos y contenidos» con los editores de la hoja (`TemplateVariablesEditor`, `TemplatePresetsEditor`) a la vista; «Ir al campo» lleva a la tarjeta.
+    - «Más» tiene «Plantilla como JSON» (el `TemplateJsonDialog` de siempre: descargar, cargar archivo, «Aplicar y reemplazar» con el diálogo de impacto) y «Tema oscuro»/«Tema claro». Con un proceso abierto el JSON queda apagado, como en la hoja. Tras aplicar un JSON se cierran las tarjetas.
+    - Pruebas: RED 10 → verde (`TemplateFormData.test.tsx`). Comparado con la hoja: sin tocar, peticiones idénticas; editar datos o contenidos da el mismo payload que la hoja y deshacer vuelve a idéntico; el JSON manda lo mismo.
+    - Padre: «Datos», «Diseño» y «Más» en «Acciones de la plantilla» antes de «Vista previa»; la página pasa `presets`; la vista previa usa `formVariables` (un dato nuevo o renombrado se ve sin guardar). Prueba de conexión: RED (sin `presets`, «Datos» no tenía los contenidos) → verde. tsc y eslint limpios.
+    - Queda para T8f: los editores todavía dicen «Dato automático» y «edite el campo en la hoja».
+    - Supuestos: el menú dice «Plantilla como JSON» (la hoja decía «Editar JSON»); diálogo centrado; las tarjetas se cierran tras aplicar un JSON.
+    - Risk: none (componentes nuevos; la hoja no cambia).
+  - [x] T8e — Arrastrar tarjetas y secciones; insertar en cualquier punto; tema claro/oscuro en «Más». Hecho por escritor junto con T13 (S3, S5): asas «Arrastrar para mover…», arrastre nativo con `moveFieldTo`/`moveSectionTo`, un paso de deshacer; insertar tras la selección ya funcionaba (prueba añadida); el tema ya estaba.
+  - [x] T8f — Quitar la hoja y sus componentes sin uso; pasar unas 174 pruebas (20 archivos con `mountBuilder`) y los e2e (`apps/web/tests/e2e/template-editing.spec.ts` :129 y :276, `administration.spec.ts`:293, `visit-every-screen.spec.ts`:42). Hecho por escritor (motivo: respaldo de contexto). e2e reescrito sin correr (falta permiso para detener la app).
+- [x] T10 (S9) — escritor (paralelo con T1).
+  - **Tipos nuevos:** `escala`, `fecha` y `hora` en shared (las reglas se escriben una sola vez).
+    - Escala: `scaleMin` 0/1 (por omisión 1), `scaleMax` 2–10 (por omisión 5), `minLabel`/`maxLabel` de hasta 40 caracteres.
+    - Fecha: se imprime dd/mm/aaaa.
+    - Hora: HH:MM.
+  - **Servidor:** registro «Escala lineal», «Fecha», «Hora». Se valida al guardar y al enviar, con mensajes en español. Notación `fecha`/`hora`/`escala` con `minimo`, `maximo`, `etiqueta_minimo` y `etiqueta_maximo`, también en `plantilla.schema.json`.
+  - **Docente:** `DatePicker` en español, campo de hora y `LinearScale.tsx`. Se puede quitar la respuesta si no es obligatoria.
+  - **Editor:** `TemplateResponseTool` ofrece los tres tipos; la escala tiene «Desde», «Hasta» y las dos etiquetas.
+  - **IA:** lee los marcadores `[fecha sin elegir]`…
+  - **No hecho:**
+    - escala como fuente de «Mostrar solo si»: las opciones de condición deben ser claves de letras, así que cambiaría el formato;
+    - los tres tipos como columnas de tabla: cambiaría la definición guardada.
+  - **Supuestos para confirmar:** etiquetas de hasta 40 caracteres, escala de 1 a 5 por omisión, los textos «Desde/Hasta/Etiqueta del N».
+  - **Pruebas:** RED → verde en 40 pruebas nuevas. shared 237, api 1232, web 741. tsc y eslint limpios. Antes y después: 14 de 14 salidas idénticas byte a byte (plantilla oficial, payload del docente, `document.xml`). El padre volvió a correr: 14 + 7.
+  - Risk: item 3 (el mensaje de tipo desconocido ahora nombra seis tipos).
+- [x] T12 (S8, S9) — escritor (paralelo con T11).
+  - **Tipos nuevos:**
+    - `texto` + `singleLine` (`una_linea`) = Respuesta corta, sin formato y sin saltos de línea («Escriba la respuesta en una sola línea.»);
+    - tipo `numero` + `numberFormat` número/horas (`formato`), con la regla de tabla: 0 a 999.99 y 2 decimales.
+  - **Tarjetas:** el menú queda Respuesta corta, Párrafo | Varias opciones, Casillas, Desplegable | Número | Escala lineal, Tabla | Fecha, Hora. Los cuerpos de Número y Escala usan `TemplateScaleSettings.tsx`, compartido con la herramienta vieja. La herramienta vieja también ofrece Respuesta corta y Número.
+  - **IA:** lee «[número sin escribir]» y «[horas sin escribir]».
+  - **Sin límite configurable para Respuesta corta:** `docs/sistema.md:184` dice «Sin límites de caracteres configurables». La tarjeta muestra «Una sola línea, de hasta 3000 caracteres.» Se sacó el límite de la propuesta de T2.
+  - **Pruebas:** RED → verde. shared 244, api 1187, web 780. tsc y eslint limpios. Antes y después: 14 de 14 idénticas. El padre volvió a correr 20.
+  - Risk: item 3 (el mensaje de tipo desconocido nombra siete tipos; `valor` acepta números en el esquema).
+- [x] T11 (S10 en parte + arreglos del hook) — escritor (paralelo con T12).
+  - **Se quitó:**
+    - controlador, servicio, módulo `ai`, trabajo de cola, 6 rutas (`apiRoutes.json` 227 → 219, `REMOVED_ROUTES`);
+    - el panel web, el cliente y las consultas;
+    - `applyProposal`/`marks`/`snapshot` del hook y de la hoja;
+    - el texto de Sistema, la ayuda, la guía y el e2e `template-editing` sin asistente.
+  - **Datos viejos:** un trabajo encolado viejo falla una vez como «Unknown job» y la cola sigue. No había clave de ajuste guardada.
+  - **Hook:** `addField(sectionId, index?, initial?)` en un solo paso. La ayuda agrupa lo que se escribe en un paso de deshacer. «Mostrar el nombre» deja un solo paso.
+  - **Pruebas:** RED → verde. api 3027/3028 (la que falla es `lock.test.ts`, inestable, que pasa sola). web 1704/1707 (las 3 que fallan eran las RED de T12 en curso). tsc y eslint limpios. El padre volvió a correr 226 + 27.
+- [x] T11b (S10) — escritor (paralelo con T12) y el padre al final.
+  - **Escritor:**
+    - las constantes que comparte el asistente del docente pasan a `assistantShared.ts`; `userTag` pide siempre su prefijo;
+    - se borraron `templateAssistant.ts`, `templateTools.ts`, `knowledge.ts`, `templateKnowledge.json`, `assistantDraft`, `assistantStore`, `sendMessageRequest`, `resources/`, los simulados de plantilla en `testing.ts`, la excepción `draft.*` de `input.ts` y `assistant.repository` (la carpeta `modules/ai/` ya no existe);
+    - `setFieldCondition` deja un solo paso de deshacer. RED (el segundo deshacer no quitaba la condición) → verde.
+  - **Padre:**
+    - se quitaron `assistantRequestSchema` y `assistantMessageSchema` de shared con sus pruebas;
+    - se quitó el simulador de plantilla (`baselineGateway`) de `gateway.ts`; el del docente sigue en `teacherGateway.ts`;
+    - `sessionStore.ts` solo abre sesiones de sílabo. El SQL sale idéntico al anterior.
+  - **Pruebas:** api 3015 (src/server y src/modules), configuración web 289, hook 11, shared 242, api/ai 198. tsc y eslint limpios.
+  - **Queda igual a propósito:** `AI_TEMPLATE_MODEL` (en `config.ts`, `.env.example` y los compose). Si tiene valor, el docente usa ese modelo, así que quitarlo cambiaría la configuración del despliegue.
+  - Risk: none (código sin uso; el asistente del docente no cambia).
+- [x] T13 (S11) — Secciones plegables en el constructor de tarjetas. Hecho (escritor con T8e; el padre arregló «Ir al campo» de «Datos» para abrir la sección plegada, RED→GREEN).
+- [ ] T9 (S7, S10) — Docs (`docs/sistema.md`), ayuda de pantalla, `screenTours.ts` y manuales.
+  - `docs/sistema.md` (líneas que dieron los escritores): :18, :141, :154 (quitar «Asistente de IA y tablas en forma corta»), :161–184 (:162 quitar «distinto del de la plantilla»; :173–174 las tablas y propuestas de plantilla quedan como datos viejos), :190–195, :250, :256, :341, :352, :364.
+  - Manual de usuario ¶615/¶690: «Insertar opción» → «Opciones». Manual técnico ¶383: `ficha`.
+  - Hecho por el padre (2026-12-09): `docs/sistema.md` ya no describe el asistente de la plantilla (:18, tablas en forma corta, :162, ventana, conversaciones y propuestas, colas, trabajos, DeepSeek, `input.ts`, `block_changes`, botones flotantes) y el conteo de rutas sale del OpenAPI actual: 184 en `/api/v1` (190 con las de fuera), `apiRoutes.json` 164 (219 con `HEAD`); admin 59, carreras 32, coordinación 46, sin `academic`. Falta lo de las tarjetas (después de T5–T8) y los manuales.
+
+## Log
+
+- L1 (2026-12-09) — Pedido del usuario (S1), textual: «pensaba que el constructor sea algo como estos la verdad [captura], en vez que se parezca como una hoja de word, eso si, en la vista previa y como resultado final si será como tal una hoja de word, porque me dijeron que actualmente es complejo como admin modifica la plantilla». Decisión: «Todo en formulario».
+- L2 (2026-12-09) — Investigación:
+  - **OpnForm:** probado en vivo. Tiene lista de bloques, vista previa al centro, panel Options/Logic/Validation y «Add Block» con buscador.
+  - **Formbricks:** la marca «Show question if…» con ventanita y el conteo de errores por tarjeta.
+  - **HeyForm:** el «Input table».
+  - **Google Forms:** tarjetas con el tipo a la derecha, «Obligatorio», duplicar, borrar y ⋮, más una barra flotante para agregar.
+  - **Nextcloud:** el editor de filas y columnas.
+  - **LimeSurvey:** qué evitar: códigos en vez de textos, perder opciones al cambiar el tipo, no poder deshacer y condiciones que se rompen al reordenar.
+  - Detalle en `respuestas-de-la-plantilla.md` L13–L17.
+- L3 (2026-12-09) — Mapa del modelo (explorador):
+  - **Campos:** un campo es un documento Tiptap.
+  - **Guardado:** se guarda todo por `PUT :id/json`, y el servidor compara campo por campo (`templateRehearsal.ts:98-134`).
+  - **Vista previa:** la dibuja `TemplateVisualBuilder` con `draft/preview`.
+  - **Pruebas:** cambiar el constructor rompe unas 165 pruebas web.
+  - **Reutilizable:** `api/template.ts`, `lib/templateSchema`, `templateLayout`, `responseConditions`, `TemplateResponseTool` (sin editor), `TemplateSchemaControls`, `TemplateTableDesigner`, `TemplateImpactDialog`, `TemplateSettingsPanel`.
+- L4 (2026-12-09) — Respuesta sobre la vista previa: «Como en google form capaz» (S4).
+- L5 (2026-12-09) — El usuario mostró el menú de tipos de Google Forms. Respuestas: nombres «Cómo los de google y añadimos los nuestros creo»; tipos extra «Escala lineal, Fecha, Hora» (S8, S9; T10 nueva).
+- L6 (2026-12-09) — S3 ajustada: «Listo» ya no se desactiva hasta completar, porque eso choca con AGENTS.md:15 (los botones de enviar no se desactivan para validar). El patrón de Formbricks era una propuesta del padre, no una decisión del usuario. T10 y T4 cerradas; T2 sigue.
+- L7 (2026-12-09) — Usuario: «una cosa, toca quitar lo del agente para el admin, porque haremos super configurable y facil el formulario para el admin» (S10, T11). Se hace al terminar T2, que tiene `AdminTemplatePage`.
+- L8 (2026-12-09) — T2 cerrada. Por S8 se agregan Respuesta corta y Número (T12), porque hoy no existen como respuesta suelta. Arreglos del hook en T11, que ya toca `useTemplateDraft`.
+- L9 (2026-12-09) — Revisión en el navegador de Admin (vista «Tarjetas», sin guardar):
+  - Funciona: Campus como Desplegable con sus 5 opciones; el menú de tipos con separadores y los tipos nuevos; agregar pregunta (sale Párrafo); cambiar a Escala lineal (Desde 1, Hasta 5, etiquetas); «Vista previa» y «Volver a editar»; deshacer dos veces vuelve a «Guardado». La consola no tiene errores.
+  - Para T5: la tarjeta de diseño fijo de identificación dice «Sin título»; debe llevar un nombre que se entienda.
+  - Para T7: en la vista previa, una Escala sin título sale como «Sin contenido», igual que un Párrafo vacío.
+  - Para T8: el selector «Hoja | Tarjetas» no marca cuál está activo (es temporal).
+- L10 (2026-12-09) — Revisión en el navegador de Admin tras T5 y T6 (sin guardar):
+  - Funciona: el texto fijo de biblioteca con «Firma de biblioteca» como dato; escribir pasa a «Cambios sin guardar» y «Deshacer» vuelve a «Guardado» con el texto original; Párrafo → «Tabla» abre el editor de columnas y «Cancelar» deja el Párrafo; la tarjeta de identificación dice «Identificación institucional».
+  - Problema: las tablas oficiales (por ejemplo Complementaria) abren «Propiedades» con «Clave: libros», «Tipo: Lista», «Mensaje de error»… No es fácil para Administración → T5b.
+- L11 (2026-12-09) — Mapa del explorador (hoja frente a tarjetas):
+  - Ya está en las tarjetas: volver con aviso, vista previa, ver como docente, guardar con impacto, problemas, Ctrl+S/Z/Y, secciones (título, agregar, mover, duplicar, borrar, hoja horizontal), campos (mover, a otra sección, duplicar, borrar con «Deshacer», nombre, nombre en el documento, ayuda, obligatoria, «Mostrar solo si»), formato y dato en el texto fijo, tabla repetible.
+  - Falta: vista sin editar y «Editar» (la página los toma de la hoja); diseño del documento y logo; «¿Quién lo llena?» y «La IA puede leerlo»; campos con texto y respuestas dentro (diseño fijo sin editor); tabla dentro del texto fijo; «Contenido predefinido»; «Diseño de tabla» y «Código»; variables, contenidos predefinidos y «Plantilla como JSON»; arrastrar; insertar en cualquier punto; tema en «Más».
+  - Pruebas atadas a la hoja: unas 174 en 20 archivos (`mountBuilder` en `templateBuilderTesting.tsx`); e2e en `apps/web/tests/e2e`.
+- L12 (2026-12-09) — Navegador tras T5b, T8c y T8d (sin guardar): la barra tiene Volver, Deshacer, Rehacer, Datos, Diseño, Más, Vista previa, Ver como docente y Guardar; «Diseño del documento» muestra logo, página, fuente, párrafo y colores; la vista simple de «Básica» aplica y deshace bien.
+- L13 (2026-12-09) — Usuario: «Puedes hacer que los campos se guarde como acordeon en las secciones? para agruparlos y que no sea muy extenso» (S11, T13). Cambia la regla anterior de no usar acordeones (era para «Proyecto de carrera»); aquí lo pide el usuario.
+- L14 (2026-12-09) — Usuario: «y nos vamos a deshacer del modo de edicion en hoja, solo exisitirá el de tipo tarjeta, es más cómodo». Confirma S2 y T8: la hoja editable se quita (T8a quita el selector, T8f borra la hoja y sus componentes); la hoja Word queda solo como vista y documento final (S4).
+- L15 (2026-12-09) — T8b1 hecho. Los ajustes van a la vista en la tarjeta elegida; «Más ajustes» de tablas muestra «Propiedades», «Diseño de tabla» y «Código», cada una con su «Aplicar» (ya no cierra la ventana; «Cerrar» la cierra). `useTemplateDraft` ganó `savedField(id)` y el interruptor de IA de la hoja usa el hook compartido `useAiReadPermission` (sus pruebas pasan sin cambios). Carga idéntica a la hoja sin tocar y por cada cambio. Falta: «Más ajustes» en tablas hechas con el editor de columnas y el «Código» de un campo o sección (el JSON completo sigue en «Más › Plantilla como JSON»). Pendiente de T8b2: la descripción de `texto-respuestas` en `TemplateFormCard` (error de tipos) y la prueba «deduce el tipo…» que espera «Diseño fijo».
+- L16 (2026-12-09) — T8a y T8b2 hechos y conectados. Sin editar, la página muestra la hoja Word guardada; «Editar» abre las tarjetas; «Volver», «Guardar» y un JSON aplicado regresan a la vista (antes las tarjetas seguían abiertas tras guardar; a confirmar). Cambiar el logo recarga los datos de la página. «Texto con respuestas» es la tarjeta de los campos del docente con texto y respuestas dentro (oficial: `correquisitos_asignatura`, `conducta_etica`); Campus sigue como «Desplegable». El padre devolvió a la ayuda «¿Quién lo llena?» (dos opciones: «Nadie (texto fijo)» y «Docente») y «La IA puede leerlo», y corrigió la prueba de la API que pedía las opciones antiguas «Coordinación» y «Solo el docente». Pruebas: web 608/608 en configuración, plantilla y lib; API operations 102/102; typecheck y eslint limpios. Navegador (Admin, sin guardar): vista de lectura, «Editar», barra completa, tarjeta «Texto con respuestas» con sus herramientas y ajustes. Pendiente: las respuestas dentro del texto aún muestran los nombres de la hoja («Elegir una: …»), seguimiento de S8; e2e `template-editing.spec.ts:129` sigue usando la hoja (T8f).
+- L17 (2026-12-09) — Usuario, sobre «Columnas» de la vista sencilla de tablas oficiales (captura de Bibliografía): «aqui podriamos hacer que sea tipo tabla como se ve». Hecho inline por el padre: las columnas se muestran con el componente `Table` de la web, una fila por columna con «Columna», «Obligatoria» y «Ayuda» (aria: «Título de la columna», «Obligatoria: <columna>», «Ayuda: <columna>»); lo guardado no cambia hasta «Aplicar». Prueba nueva `TemplateFormTableSimple.test.tsx` RED→GREEN; `TemplateFormCard`/`TemplateFormSettings` 28/28; eslint y tsc limpios; revisado en el navegador de Admin sin guardar.
+- L18 (2026-12-09) — T8e y T13 hechos. Secciones: botón «Plegar»/«Desplegar» junto al título; al entrar solo la primera abierta; plegada muestra p. ej. «2 preguntas · 1 texto fijo · 3 problemas»; se abre sola al agregar, mover, arrastrar, duplicar, deshacer o rehacer algo dentro, al elegir una tarjeta o ir a un problema. Las tarjetas plegadas siguen montadas, solo ocultas (no se pierden ediciones sin aplicar). Soltar sobre una sección plegada deja la tarjeta al final y la abre. Sin «Plegar todo» (no cabe en la barra). El padre conectó `onGoTo` de «Datos» para que «Ir al campo» elija la tarjeta y abra su sección (prueba nueva RED→GREEN). Pruebas: 625/625 en configuración, plantilla y lib; typecheck y eslint limpios. Navegador (Admin, sin guardar): primera sección abierta, las demás plegadas con su cuenta y asas de arrastre. No probado: arrastre real en Firefox.
+- L19 (2026-12-09) — T8f hecho. Se borraron la hoja editable y sus piezas (`TemplateVisualBuilder`, `TemplateSheetControls`, `TemplateSheetField`, `TemplateInlineText`, `TemplateInsertPoint`, `TemplateSettingsPanel`, `TemplateTableTool`, `TemplateFieldConditionTool`, `TemplateFormatTools`, `TemplateRibbonGroup`, `TemplateToolbarButton`) y 7 archivos de pruebas solo de la hoja; de los archivos compartidos solo se quitó lo de la hoja. Las comparaciones con la hoja (S5) ahora comparan con la carga sin tocar, con la misma operación de `useTemplateDraft` o con un valor fijo. Nuevo `TemplateFormEditing.test.tsx` (8). Textos: «Datos del sistema», «edite su tarjeta». Web completa: antes 1957/1957 en 251 archivos, después 1858/1858 en 245; typecheck (incluye e2e) y eslint limpios; el padre repitió configuración+plantilla: 305/305. e2e `template-editing.spec.ts`:129 reescrito para tarjetas, sin correr. Diferencias con la hoja: borrar sección no pide confirmación (se deshace desde el aviso); «Mostrar el nombre en el documento» sigue activo en un campo sin nombre. Sin cubrir en tarjetas: elegir entre varias tablas en «Propiedades» y «Código» de una sección o campo (ya en L15). Respaldo de los archivos borrados (algunos nunca confirmados en git): `/tmp/t8f-isv2/backup`.

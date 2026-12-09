@@ -43,7 +43,6 @@ import { WebResponseExpressAdapter } from "../../common/http/web-response.adapte
 import { PrismaService } from "../../prisma/prisma.service"
 import { AuthModule } from "../auth/auth.module"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../auth/auth.tokens"
-import { AssistantRepository } from "../ai/assistant.repository"
 import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED } from "../../server/ai/readableFields"
 import type { AiReadPermissionStore } from "../../server/ai/readPermissionStore"
 import { AiPermissionsRepository } from "./ai-permissions.repository"
@@ -484,8 +483,6 @@ beforeAll(async () => {
     .useValue(rehearsal)
     .overrideProvider(LogosRepository)
     .useValue(logos)
-    .overrideProvider(AssistantRepository)
-    .useValue({ store: {} })
     .overrideProvider(TEMPLATE_IDS)
     .useValue(ids)
     .overrideProvider(TEMPLATE_STORAGE)

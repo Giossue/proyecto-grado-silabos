@@ -4,7 +4,8 @@ import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
-import { body, byLabel, byText, chooseMenuItem, click, mountBuilder, press, selectField, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, byText, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { card, mountForm, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -42,25 +43,11 @@ const presets: TemplatePreset[] = [
   { key: "firmas", field_key: "segundo", label: "Firmas", quien_llena: "institucional", content: text("Firmas de la plantilla") },
 ]
 
-const ribbon = (): HTMLElement => body().querySelector<HTMLElement>("[data-template-ribbon]")!
-const openTab = async (name: string): Promise<void> => {
-  const tab = [...ribbon().querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent?.trim() === name)
-  expect(tab, name).toBeTruthy()
-  fireEvent.mouseDown(tab!)
-  await settle()
-}
-const panel = (): HTMLElement => body().querySelector<HTMLElement>("[data-template-data]")!
-const dialog = (): HTMLElement => body().querySelector<HTMLElement>('[role="dialog"]')!
+const panel = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-data]")!
+const dialog = (): HTMLElement => [...body().querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1)!
 const control = <T extends HTMLElement = HTMLInputElement>(dotted: string): T => dialog().querySelector<T>(`[data-path="${dotted}"] input, [data-path="${dotted}"] select`)!
 const change = async (dotted: string, value: string): Promise<void> => {
   fireEvent.change(control(dotted), { target: { value } })
-  await settle()
-}
-const chooseSource = async (value: string): Promise<void> => {
-  const select = control<HTMLSelectElement>("fuente")
-  const option = [...select.options].find((item) => item.dataset.value === value)
-  expect(option, value).toBeTruthy()
-  fireEvent.change(select, { target: { value: option!.value } })
   await settle()
 }
 const row = (kind: "variable" | "preset", key: string): HTMLElement => panel().querySelector<HTMLElement>(`[data-${kind}="${key}"]`)!
@@ -69,13 +56,22 @@ const submit = async (): Promise<void> => {
   fireEvent.submit(dialog().querySelector("form")!)
   await settle()
 }
+const mount = () => mountForm({ template, variables, presets })
 const openData = async (): Promise<void> => {
-  await openTab("Datos y contenidos")
+  await click(byText("[data-form-topbar] button", "Datos"))
+}
+const closeData = async (): Promise<void> => {
+  fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })
   await settle()
 }
-const variableIds = (node: DocumentNode): unknown[] => [node.type === "variable" ? node.attrs?.id : undefined, ...(node.content ?? []).flatMap(variableIds)].filter(Boolean)
+const applyPresetTo = async (fieldId: string, name: string): Promise<void> => {
+  await pick(card(fieldId))
+  await press(card(fieldId).querySelector("[data-card-settings] [data-preset-tool]"))
+  await chooseMenuItem(name)
+}
+const contentOf = (payload: templateApi.TemplateDraftPayload, index: number): string => JSON.stringify(payload.sections[0]!.fields[index]!.content)
 
-describe("TemplateVisualBuilder: pestaña «Datos y contenidos»", () => {
+describe("Constructor en tarjetas: datos del sistema y contenidos predefinidos", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -95,67 +91,8 @@ describe("TemplateVisualBuilder: pestaña «Datos y contenidos»", () => {
     Reflect.deleteProperty(Range.prototype, "getBoundingClientRect")
   })
 
-  it("lista los datos automáticos y los contenidos predefinidos de la plantilla", async () => {
-    await mountBuilder({ template, variables, presets })
-    await openData()
-
-    expect(templateApi.getTemplateJson).toHaveBeenCalledWith("t1")
-    expect(row("variable", "nombre_facultad").textContent).toContain("Nombre de la facultad")
-    expect(row("variable", "nombre_facultad").textContent).toContain("Identificación: facultad")
-    expect(panel().querySelectorAll("[data-variable]")).toHaveLength(Object.keys(official.variables).length)
-    expect(row("preset", "firmas").textContent).toContain("Segundo")
-  })
-
-  it("crea un dato y lo inserta en un campo con «Dato automático»", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
-    await openData()
-    await click(panel().querySelector("[data-variable-new]"))
-    await change("etiqueta", "Sede de la carrera")
-    await chooseSource("identificacion.campus_docente")
-    await change("ejemplo", "Matriz")
-    await submit()
-
-    expect(payload().variables?.sede_de_la_carrera).toEqual({ etiqueta: "Sede de la carrera", fuente: "identificacion.campus_docente", ejemplo: "Matriz" })
-    expect(Object.keys(payload().variables ?? {}).slice(0, -1)).toEqual(Object.keys(official.variables))
-
-    await selectField("f3")
-    await openTab("Insertar")
-    await press(byLabel("Dato automático"))
-    await chooseMenuItem("Sede de la carrera")
-
-    expect(variableIds(payload().sections[0]!.fields[2]!.content as DocumentNode)).toEqual(["sede_de_la_carrera"])
-    expect(body().querySelector("[data-unsaved]")).not.toBeNull()
-  })
-
-  it("cambiar el nombre de un dato conserva su clave y el contenido de los campos", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
-    await openData()
-    await click(rowButton("variable", "nombre_facultad", "Editar"))
-    expect(control("clave")).toBeNull()
-    await change("etiqueta", "Facultad de la carrera")
-    await submit()
-
-    expect(Object.keys(payload().variables ?? {})).toEqual(Object.keys(official.variables))
-    expect(payload().variables?.nombre_facultad).toEqual({ ...official.variables.nombre_facultad, etiqueta: "Facultad de la carrera" })
-    expect(payload().sections[0]!.fields[0]!.content).toEqual(withVariable("nombre_facultad"))
-    expect(row("variable", "nombre_facultad").textContent).toContain("Facultad de la carrera")
-  })
-
-  it("no deja borrar un dato que se usa y dice dónde", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
-    await openData()
-    await click(rowButton("variable", "nombre_facultad", "Borrar"))
-
-    const alert = row("variable", "nombre_facultad").querySelector('[role="alert"]')
-    expect(alert?.textContent).toContain("No se puede borrar: se usa en")
-    expect(alert?.textContent).toContain("el campo «Primero»")
-    expect(alert?.textContent).toContain("el contenido predefinido «Identificación institucional»")
-    expect(payload().variables).toBeUndefined()
-    expect(row("variable", "nombre_facultad")).not.toBeNull()
-  })
-
   it("borra un dato que nadie usa", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
+    const { payload } = await mount()
     await openData()
     await click(rowButton("variable", "unidad_organizacion_curricular", "Borrar"))
 
@@ -164,10 +101,10 @@ describe("TemplateVisualBuilder: pestaña «Datos y contenidos»", () => {
   })
 
   it("marca el nombre que falta al aplicar, con el botón activo, y pone el foco en él", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
+    const { payload } = await mount()
     await openData()
     await click(panel().querySelector("[data-variable-new]"))
-    const apply = byText('[role="dialog"] button', "Aplicar") as HTMLButtonElement
+    const apply = [...dialog().querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === "Aplicar")!
     expect(apply.disabled).toBe(false)
     await submit()
 
@@ -177,72 +114,24 @@ describe("TemplateVisualBuilder: pestaña «Datos y contenidos»", () => {
     expect(payload().variables).toBeUndefined()
   })
 
-  it("crea, renombra y borra contenidos predefinidos, y el nuevo se aplica a un campo", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
+  it("un contenido predefinido creado en «Datos» se ofrece en la tarjeta y pega el contenido de su campo", async () => {
+    const { payload } = await mount()
     await openData()
     await click(panel().querySelector("[data-preset-new]"))
     await change("etiqueta", "Texto base")
     await change("campo", "segundo")
     await submit()
-    await click(rowButton("preset", "identificacion", "Editar"))
-    await change("etiqueta", "Identificación")
-    await submit()
-    await click(rowButton("preset", "firmas", "Borrar"))
+    await closeData()
 
-    expect(payload().presets).toEqual([
-      { key: "identificacion", label: "Identificación", field: "primero" },
-      { key: "texto_base", label: "Texto base", field: "segundo" },
-    ])
-
-    await selectField("f3")
-    await openTab("Insertar")
-    await press(byLabel("Contenido predefinido"))
-    await chooseMenuItem("Texto base")
-    expect(JSON.stringify(payload().sections[0]!.fields[2]!.content)).toContain("Texto del segundo")
+    await applyPresetTo("f3", "Texto base")
+    expect(contentOf(payload(), 2)).toContain("Texto del segundo")
   })
 
   it("un contenido predefinido pega siempre lo que su campo tiene ahora en el borrador", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
-    await selectField("f3")
-    await openTab("Insertar")
-    await press(byLabel("Contenido predefinido"))
-    await chooseMenuItem("Firmas")
+    const { payload } = await mount()
+    await applyPresetTo("f3", "Firmas")
 
-    const pasted = JSON.stringify(payload().sections[0]!.fields[2]!.content)
-    expect(pasted).toContain("Texto del segundo")
-    expect(pasted).not.toContain("Firmas de la plantilla")
-  })
-
-  it("«Ir al campo» elige el campo de donde sale el contenido predefinido", async () => {
-    await mountBuilder({ template, variables, presets })
-    await openData()
-    await click(rowButton("preset", "firmas", "Ir al campo"))
-
-    expect(body().querySelector('[data-field="f2"]')?.getAttribute("data-selected")).toBe("true")
-  })
-
-  it("sin cambios no manda datos ni contenidos, y deshacer vuelve al borrador sin cambios", async () => {
-    const { payload } = await mountBuilder({ template, variables, presets })
-    await openData()
-    expect(payload().variables).toBeUndefined()
-    expect(payload().presets).toBeUndefined()
-    expect(body().querySelector("[data-unsaved]")).toBeNull()
-
-    await click(rowButton("preset", "firmas", "Borrar"))
-    expect(payload().presets).toHaveLength(1)
-    await click(byLabel("Deshacer"))
-    expect(payload().presets).toBeUndefined()
-    expect(row("preset", "firmas")).not.toBeNull()
-  })
-
-  it("«Guardar» manda los cambios por la revisión de impacto antes de guardar", async () => {
-    await mountBuilder({ template, variables, presets })
-    await openData()
-    await click(rowButton("variable", "unidad_organizacion_curricular", "Borrar"))
-    await click(byText("button", "Guardar"))
-
-    const sent = vi.mocked(templateApi.getTemplateDraftImpact).mock.calls[0]![1] as templateApi.TemplateDraftPayload
-    expect(sent.variables?.unidad_organizacion_curricular).toBeUndefined()
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toEqual(sent)
+    expect(contentOf(payload(), 2)).toContain("Texto del segundo")
+    expect(contentOf(payload(), 2)).not.toContain("Firmas de la plantilla")
   })
 })

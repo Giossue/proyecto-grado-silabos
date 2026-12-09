@@ -19,7 +19,7 @@ import {
   type SyllabusDetail,
   type SyllabusField,
 } from "@/api/syllabi"
-import { TeacherAssistant } from "@/components/domain/ai/TeacherAssistant"
+import { TeacherAssistant, TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistant"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -193,6 +193,7 @@ export default function TeacherSyllabusDetailPage() {
   const [editedHere, setEditedHere] = useState(false)
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const assistantButton = useRef<HTMLButtonElement>(null)
   const [chosenSectionId, setChosenSectionId] = useState<string | null>(null)
   const [previewHint] = useState(() => isSyllabusPreview(syllabusId))
   const [submitKey] = useState(attemptKey)
@@ -254,7 +255,8 @@ export default function TeacherSyllabusDetailPage() {
   const loading = (!syllabus || canStart) && !error && !loadError
   const assistantQuery = useQuery({ ...teacherAssistantQuery(syllabusId), enabled: canEdit })
   const assistantChat = assistantRefused(assistantQuery.error) ? null : (assistantQuery.data ?? null)
-  const assistantAvailable = canEdit && assistantChat?.available === true
+  const assistantShown = canEdit && (assistantChat?.available === true || assistantOpen)
+  const assistantSkeleton = assistantChat?.available === true ? ["w-32"] : []
 
   const fieldTargets = new Set([...allFields.map((field) => field.id), ...(deliverySectionId ? [DELIVERY_FIELD] : [])])
   const missingParts = blockingOf(validationResults).filter((result) => result.field_id !== null && fieldTargets.has(result.field_id))
@@ -798,7 +800,7 @@ export default function TeacherSyllabusDetailPage() {
         title={syllabus?.subject ?? ""}
         description={syllabus?.period ?? ""}
         loading={loading}
-        actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", "w-24"] : []}
+        actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", ...assistantSkeleton, "w-24"] : []}
         headerClass="syllabus-editor-header"
         headerWidth={documentHeaderWidth}
         eyebrow={
@@ -824,6 +826,15 @@ export default function TeacherSyllabusDetailPage() {
                 <Eye aria-hidden="true" />
                 <span className="max-lg:sr-only">Vista previa</span>
               </Button>
+            ) : null}
+            {assistantShown ? (
+              <TeacherAssistantButton
+                ref={assistantButton}
+                syllabusId={syllabusId}
+                chat={assistantChat}
+                open={assistantOpen}
+                onClick={() => (assistantOpen ? setAssistantOpen(false) : openAssistant())}
+              />
             ) : null}
             {syllabus?.state === "aprobado" && syllabus.approved_revision_id ? (
               <Button
@@ -971,7 +982,7 @@ export default function TeacherSyllabusDetailPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        {canEdit && (assistantAvailable || assistantOpen) ? (
+        {assistantShown ? (
           <TeacherAssistant
             syllabusId={syllabusId}
             chat={assistantChat}
@@ -979,6 +990,7 @@ export default function TeacherSyllabusDetailPage() {
             onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
             onBeforeSend={flushAutosave}
             onForbidden={blockFromAssistant}
+            opener={assistantButton}
           />
         ) : null}
         <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign) => submit(sign)} />

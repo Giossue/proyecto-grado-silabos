@@ -38,7 +38,10 @@ export class TeacherAssistantController {
   @Get()
   @Authenticated(PRELOADED)
   @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiOkResponse({ description: "Si el asistente está disponible y, en ese caso, la conversación vigente del docente con sus propuestas." })
+  @ApiOkResponse({
+    description:
+      "Si el asistente está disponible y, en ese caso, la conversación vigente del docente; cada respuesta es texto en Markdown sencillo y trae en `sources` las páginas de internet que citó con [n] (número, título, dirección, sitio y resumen).",
+  })
   @ApiNotFoundResponse(MISSING)
   show(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
     return respond(request, () => showTeacherAssistantFor({ session, syllabus }, this.deps))

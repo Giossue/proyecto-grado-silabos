@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
@@ -46,21 +46,43 @@ describe("Responder un tipo de respuesta", () => {
     expect(last()).toBe("Primera línea\nSegunda línea")
   })
 
-  it("elegir una marca una sola opción, queda fija y solo se quita", async () => {
-    const { container, last } = answer({ kind: "una", options, value: "o1" })
+  it("«Lista» muestra las opciones a la vista, con el mismo control de elegir que los datos de las tablas", () => {
+    const { container, last, rerender } = answer({ kind: "una", options, value: null })
     expect(container.querySelector("input")).toBeNull()
     expect(container.querySelector("textarea")).toBeNull()
-    expect(container.querySelector("[data-response-chosen]")!.textContent).toContain("Clase magistral")
+    expect(container.querySelector('button[aria-label="Elegir en Técnica"]')).toBeNull()
+    const group = within(container).getByRole("radiogroup", { name: "Técnica" })
+    expect(within(group).getAllByRole("radio").map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
+      ["Clase magistral", "false"],
+      ["Taller", "false"],
+      ["Seminario", "false"],
+    ])
+    expect(within(group).getAllByRole("radio").every((item) => item.getAttribute("data-slot") === "radio-group-item")).toBe(true)
 
-    fireEvent.click(button(container, "Elegir en Técnica"))
-    await flush()
-    expect(document.querySelector('[role="dialog"] input, [role="dialog"] textarea')).toBeNull()
-    expect([...document.querySelectorAll('[role="option"]')].map((item) => item.textContent?.trim())).toEqual(["Clase magistral", "Taller", "Seminario"])
-    await chooseOption(2)
+    fireEvent.click(within(group).getByRole("radio", { name: "Seminario" }))
     expect(last()).toBe("o3")
+    rerender({ kind: "una", options, value: "o3" })
+    expect(within(container).getByRole("radio", { name: "Seminario" }).getAttribute("aria-checked")).toBe("true")
+  })
 
-    fireEvent.click(button(container, "Quitar «Clase magistral»"))
-    expect(last()).toBeNull()
+  it("una elección opcional se quita con «Quitar elección»; una obligatoria no se puede quitar", async () => {
+    const optional = answer({ kind: "una", options, value: "o1", required: false })
+    const clear = within(optional.container).getByRole("button", { name: /Quitar elección/ })
+    expect(clear.textContent).toBe("Quitar elección")
+    expect(clear.querySelector("svg")).not.toBeNull()
+    fireEvent.click(clear)
+    expect(optional.last()).toBeNull()
+
+    optional.rerender({ kind: "una", options, value: null, required: false })
+    expect(within(optional.container).queryByRole("button", { name: /Quitar elección/ })).toBeNull()
+
+    const required = answer({ kind: "una", options, value: "o1" })
+    expect(within(required.container).queryByRole("button", { name: /Quitar/ })).toBeNull()
+
+    const dropdown = answer({ kind: "una", options, value: "o2", required: false, display: "desplegable" })
+    fireEvent.click(within(dropdown.container).getByRole("button", { name: /Quitar elección/ }))
+    expect(dropdown.last()).toBeNull()
+    expect(within(answer({ kind: "una", options, value: "o2", display: "desplegable" }).container).queryByRole("button", { name: /Quitar/ })).toBeNull()
   })
 
   it("elegir varias marca una o más opciones y cada una se quita por separado", async () => {
@@ -75,6 +97,14 @@ describe("Responder un tipo de respuesta", () => {
     expect(last()).toEqual(["o1"])
   })
 
+  it("elegir varias opcional también se vacía con «Quitar elección»; obligatoria no lo ofrece", () => {
+    const optional = answer({ kind: "varias", options, value: ["o2", "o1"], required: false })
+    fireEvent.click(within(optional.container).getByRole("button", { name: /Quitar elección/ }))
+    expect(optional.last()).toEqual([])
+
+    expect(within(answer({ kind: "varias", options, value: ["o2"] }).container).queryByRole("button", { name: /Quitar elección/ })).toBeNull()
+  })
+
   it("lo elegido se ve como una lista de arriba abajo y el botón dice para qué sirve", () => {
     const many = answer({ kind: "varias", options, value: ["o1", "o2"] })
     const list = many.container.querySelector('ul[aria-label="Elegido en Técnica"]')!
@@ -83,20 +113,25 @@ describe("Responder un tipo de respuesta", () => {
     expect([...list.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Clase magistral", "Taller"])
     expect(button(many.container, "Elegir en Técnica").textContent).toBe("Agregar o quitar")
 
-    expect(button(answer({ kind: "una", options, value: "o1" }).container, "Elegir en Técnica").textContent).toBe("Elegir otra")
     expect(button(answer({ kind: "varias", options, value: [] }).container, "Elegir en Técnica").textContent).toBe("Elegir varias")
   })
 
   it("sin opciones escritas pide que el coordinador las escriba", () => {
     const { container } = answer({ kind: "una", options: [], value: null })
     expect(container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
-    expect(button(container, "Elegir en Técnica").disabled).toBe(true)
+    expect(container.querySelector('[role="radio"]')).toBeNull()
+    const many = answer({ kind: "varias", options: [], value: [] })
+    expect(many.container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
+    expect(button(many.container, "Elegir en Técnica").disabled).toBe(true)
   })
 
   it("bloqueada no deja elegir ni quitar", () => {
     const { container } = answer({ kind: "varias", options, value: ["o1"] }, true)
     expect(button(container, "Elegir en Técnica").disabled).toBe(true)
     expect(button(container, "Quitar «Clase magistral»").disabled).toBe(true)
+    const one = answer({ kind: "una", options, value: "o1", required: false }, true)
+    expect(within(one.container).getAllByRole("radio").every((item) => (item as HTMLButtonElement).disabled)).toBe(true)
+    expect((within(one.container).getByRole("button", { name: /Quitar elección/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
@@ -144,9 +179,8 @@ describe("El editor del docente con tipos de respuesta", () => {
     expect(value.content![0]!.content![1]!.attrs!.value).toBe("8")
     rerender(<FieldResponseEditor id="campo" label="Estrategias" template={template} value={value} onValueChange={onValueChange} />)
 
-    fireEvent.click(button(container, "Elegir en Técnica, fila 1"))
+    fireEvent.click(within(within(container).getByRole("radiogroup", { name: "Técnica, fila 1" })).getByRole("radio", { name: "Taller" }))
     await flush()
-    await chooseOption(1)
     value = onValueChange.mock.calls.at(-1)![0] as DocumentNode
     expect(value.content![1]!.content![1]!.content![0]!.content![0]!.content![0]).toEqual(response("una", "o2"))
     expect(value.content![0]!.content![1]!.attrs!.value).toBe("8")

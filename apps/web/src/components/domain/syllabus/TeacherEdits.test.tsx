@@ -1,6 +1,6 @@
 import { createRef } from "react"
-import { fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { FreeTextEditor, type FreeTextEditorHandle } from "@/components/domain/syllabus/FreeTextEditor"
@@ -33,67 +33,13 @@ describe("el docente y un texto que puede editar", () => {
   })
 })
 
-describe("las opciones de Coordinación en el editor del docente", () => {
-  const options = (kind: "una" | "varias") => ({ kind, options: ["Aula invertida", "Estudio de casos"] })
-  const pick = async (option: string) => {
-    fireEvent.keyDown(screen.getByRole("button", { name: "Insertar opción" }), { key: "Enter" })
+describe("las opciones antiguas de «Insertar opción» en el editor del docente", () => {
+  it("un campo que todavía llega con opciones no muestra «Insertar opción» y se escribe como cualquier texto", async () => {
+    const old = { ...field({ value: doc("Enfoque: ") }), teacher_options: { kind: "una", options: ["Aula invertida", "Estudio de casos"] } } as SyllabusField
+    render(<SyllabusTeacherForm sections={sections(old)} />)
     await flush()
-    fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === option)!)
-    await flush()
-  }
-  const written = () => screen.getByRole("textbox", { name: "Conducta" }).textContent ?? ""
-  beforeEach(() => {
-    Object.defineProperty(Range.prototype, "getClientRects", { value: () => Object.assign([], { item: () => null }), configurable: true })
-    Object.defineProperty(Range.prototype, "getBoundingClientRect", { value: () => new DOMRect(0, 0, 0, 0), configurable: true })
-  })
-  afterEach(() => {
-    Reflect.deleteProperty(Range.prototype, "getClientRects")
-    Reflect.deleteProperty(Range.prototype, "getBoundingClientRect")
-  })
-
-  it("sin opciones no muestra el botón", async () => {
-    render(<SyllabusTeacherForm sections={sections(field())} />)
-    await flush()
-    await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Conducta" })).toBeTruthy())
+    await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Conducta" }).textContent).toContain("Enfoque:"))
     expect(button("Insertar opción")).toBeNull()
-  })
-
-  it("con «Elegir una» pega la opción como texto y la siguiente reemplaza a la anterior", async () => {
-    const onValueChange = vi.fn()
-    render(<SyllabusTeacherForm sections={sections(field({ value: doc("Enfoque: "), teacher_options: options("una") }))} onValueChange={onValueChange} />)
-    await flush()
-    await vi.waitFor(() => expect(button("Insertar opción")).not.toBeNull())
-    await pick("Aula invertida")
-    expect(written()).toContain("Aula invertida")
-    await pick("Estudio de casos")
-    expect(written()).toContain("Estudio de casos")
-    expect(written()).not.toContain("Aula invertida")
-    const saved = JSON.stringify(onValueChange.mock.calls.at(-1)?.[1])
-    expect(saved).toContain("Estudio de casos")
-    expect(saved).not.toContain("response")
-  })
-
-  it("con «Elegir una» no toca palabras que contienen una opción ni el texto que el docente ya cambió", async () => {
-    const levels = { kind: "una" as const, options: ["Alta", "Media", "Baja"] }
-    render(<SyllabusTeacherForm sections={sections(field({ value: doc("Mediante proyectos y nivel Alta. "), teacher_options: levels }))} />)
-    await flush()
-    await vi.waitFor(() => expect(button("Insertar opción")).not.toBeNull())
-    await pick("Media")
-    expect(written()).toContain("Mediante proyectos y nivel Alta.")
-    await pick("Baja")
-    expect(written()).toContain("Mediante proyectos y nivel Alta.")
-    expect(written()).toContain("Baja")
-    expect(written()).not.toMatch(/Media(?!nte)/u)
-  })
-
-  it("con «Elegir varias» cada opción se agrega al texto", async () => {
-    render(<SyllabusTeacherForm sections={sections(field({ value: doc("Enfoque:"), teacher_options: options("varias") }))} />)
-    await flush()
-    await vi.waitFor(() => expect(button("Insertar opción")).not.toBeNull())
-    await pick("Aula invertida")
-    await pick("Estudio de casos")
-    expect(written()).toContain("Aula invertida")
-    expect(written()).toContain("Estudio de casos")
   })
 })
 

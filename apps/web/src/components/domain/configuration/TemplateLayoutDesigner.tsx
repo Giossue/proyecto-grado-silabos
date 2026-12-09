@@ -1,6 +1,6 @@
 "use client"
 
-import { Braces, Check, Undo2 } from "lucide-react"
+import { Braces, Check, SlidersHorizontal, Undo2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { applyTemplateBlockCode, getTemplateBlockCode } from "@/api/template"
@@ -14,7 +14,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { isObject } from "@/lib/templateCode"
-import { cellKey, designTables, placeCells, placeLayoutErrors, rowsOf, tableAt, withTable, type LayoutErrors, type LayoutTable } from "@/lib/templateLayout"
+import { cellKey, designTables, fieldsOf, placeCells, placeLayoutErrors, rowsOf, tableAt, withTable, type LayoutErrors, type LayoutTable } from "@/lib/templateLayout"
 import type { JsonObject } from "@/lib/templateSchema"
 import { toast } from "@/lib/toast"
 
@@ -32,11 +32,36 @@ type TemplateLayoutDesignerProps = {
   onChoose: (id: string) => void
   onTable: (table: AppliedTableCode) => void
   onCode: () => void
+  onProperties: () => void
 }
 
 const NO_ERRORS: LayoutErrors = { cells: {}, rows: {}, rest: [] }
+const LIST_LOOKS: Record<string, { look: string; each: string }> = {
+  "lista_viñetas": { look: "con viñetas", each: "una" },
+  "lista_numerada": { look: "numerada", each: "con un número" },
+}
 
-export function TemplateLayoutDesigner({ templateId, targets, chosen, active, disabled, draft, draftVersion, variables, onChoose, onTable, onCode }: TemplateLayoutDesignerProps) {
+type FoundList = { tipo: string; list: string | null }
+
+const firstList = (nodes: unknown, list: string | null): FoundList | null => {
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!isObject(node)) continue
+    if (typeof node.tipo === "string" && LIST_LOOKS[node.tipo]) return { tipo: node.tipo, list }
+    const inner = node.tipo === "repeticion" ? firstList(node.contenido, typeof node.por === "string" ? node.por : list) : node.tipo === "grupo" ? firstList(node.contenido, list) : null
+    if (inner) return inner
+  }
+  return null
+}
+
+const listSentence = (code: JsonObject): string | null => {
+  const found = firstList(code["diseño"], null)
+  if (!found) return null
+  const { look, each } = LIST_LOOKS[found.tipo]!
+  const item = found.list ? fieldsOf(code.campos).find((field) => field.key === found.list)?.title : undefined
+  return item ? `Se imprime como una lista ${look}, ${each} por cada ${item} que escribe el docente.` : `Se imprime como una lista ${look}.`
+}
+
+export function TemplateLayoutDesigner({ templateId, targets, chosen, active, disabled, draft, draftVersion, variables, onChoose, onTable, onCode, onProperties }: TemplateLayoutDesignerProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [value, setValue] = useState<JsonObject | null>(null)
   const [tableIndex, setTableIndex] = useState(0)
@@ -56,6 +81,8 @@ export function TemplateLayoutDesigner({ templateId, targets, chosen, active, di
   const current = tables[Math.min(tableIndex, tables.length - 1)] ?? null
   const table = current && value ? tableAt(value, current.path) : null
   const rows = table ? rowsOf(table) : []
+  const list = ready && !table && value ? listSentence(value) : null
+  const editable = !ready || table !== null
   const selection = selected && rows[selected.row] && Array.isArray(rows[selected.row]!.celdas) && (rows[selected.row]!.celdas as unknown[])[selected.index] !== undefined ? selected : rows.length ? { row: 0, index: 0 } : null
 
   useEffect(() => {
@@ -189,16 +216,20 @@ export function TemplateLayoutDesigner({ templateId, targets, chosen, active, di
             {tables.map((item, index) => <NativeSelectOption key={item.where} value={String(index)}>{item.label}</NativeSelectOption>)}
           </NativeSelect>
         ) : null}
-        <span className="text-base text-muted-foreground">Elija una celda y cámbiela. Pulse «Aplicar»; se guarda con «Guardar».</span>
-        <span className="flex-1" />
-        <Button type="button" variant="outline" size="sm" disabled={!loaded || applying} onClick={discard} data-layout-discard>
-          <Undo2 data-icon="inline-start" aria-hidden="true" />
-          Descartar
-        </Button>
-        <Button type="submit" size="sm" disabled={!loaded || applying || disabled} data-layout-apply>
-          {applying ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" aria-hidden="true" />}
-          Aplicar
-        </Button>
+        {editable ? (
+          <>
+            <span className="text-base text-muted-foreground">Elija una celda y cámbiela. Pulse «Aplicar»; se guarda con «Guardar».</span>
+            <span className="flex-1" />
+            <Button type="button" variant="outline" size="sm" disabled={!loaded || applying} onClick={discard} data-layout-discard>
+              <Undo2 data-icon="inline-start" aria-hidden="true" />
+              Descartar
+            </Button>
+            <Button type="submit" size="sm" disabled={!loaded || applying || disabled} data-layout-apply>
+              {applying ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" aria-hidden="true" />}
+              Aplicar
+            </Button>
+          </>
+        ) : null}
       </div>
       {failure ? (
         <Alert variant="destructive" role="alert" data-layout-errors>
@@ -248,6 +279,14 @@ export function TemplateLayoutDesigner({ templateId, targets, chosen, active, di
             onBack={focusSelected}
           />
         </>
+      ) : list ? (
+        <div className="flex flex-col items-start gap-2 text-base text-muted-foreground" data-layout-list>
+          <span>{`${list} La cantidad y la ayuda se cambian en «Propiedades».`}</span>
+          <Button type="button" variant="outline" size="sm" onClick={onProperties}>
+            <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
+            Ir a Propiedades
+          </Button>
+        </div>
       ) : ready ? (
         <div className="flex flex-col items-start gap-2 text-base text-muted-foreground" data-layout-empty>
           <span>Esta tabla no tiene filas y celdas que se puedan armar aquí. Cámbiela en «Código».</span>

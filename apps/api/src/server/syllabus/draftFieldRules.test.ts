@@ -31,3 +31,84 @@ describe("the rules a draft save applies to one field", () => {
     expect(FIXED_BLOCKS).toBe("Los bloques de este campo los define la plantilla; el docente solo los responde.")
   })
 })
+
+describe("a draft save of a date, a time or a linear scale answer", () => {
+  const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { options: [], ...attrs } }] }] })
+  const protectedDefinition = { ...definition, response_policy: "protected" }
+  const saved = (template: PhpRecord, value: unknown) => {
+    const document = draftDocument({ ...fieldOf(8), content: template }, undefined, space({ ...((template.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord, value }), protectedDefinition)
+    return (((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord).value
+  }
+  const refused = (template: PhpRecord, value: unknown) => {
+    try {
+      saved(template, value)
+    } catch (error) {
+      if (error instanceof TemplateValidationError) return error.errors
+      throw error
+    }
+    return null
+  }
+
+  it("stores a real date, a 24-hour time and a number of the scale", () => {
+    expect(saved(space({ kind: "fecha", value: "" }), "2026-12-09")).toBe("2026-12-09")
+    expect(saved(space({ kind: "hora", value: "" }), "18:05")).toBe("18:05")
+    expect(saved(space({ kind: "escala", value: null, scaleMin: 0, scaleMax: 10 }), 10)).toBe(10)
+  })
+
+  it("refuses a bad date, a bad time and a number out of the scale with a Spanish message", () => {
+    expect(refused(space({ kind: "fecha", value: "" }), "2026-13-01")).toEqual({ value: ["Elija una fecha válida en el calendario."] })
+    expect(refused(space({ kind: "hora", value: "" }), "6 pm")).toEqual({ value: ["Escriba una hora válida, de 00:00 a 23:59."] })
+    expect(refused(space({ kind: "escala", value: null }), 7)).toEqual({ value: ["Elija un número de la escala, de 1 a 5."] })
+  })
+
+  it("stores a cleared answer as unanswered", () => {
+    expect(saved(space({ kind: "fecha", value: "", required: false }), "")).toBe("")
+    expect(saved(space({ kind: "escala", value: null, required: false }), null)).toBeNull()
+  })
+})
+
+describe("a draft save of a short answer or a number", () => {
+  const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Dato: " }, { type: "response", attrs: { options: [], ...attrs } }] }] })
+  const protectedDefinition = { ...definition, response_policy: "protected" }
+  const attempt = (template: PhpRecord, value: unknown): { value?: unknown; errors?: Record<string, string[]> } => {
+    const attrs = ((template.content as PhpRecord[])[0].content as PhpRecord[])[1].attrs as PhpRecord
+    try {
+      const document = draftDocument({ ...fieldOf(8), content: template }, undefined, space({ ...attrs, value }), protectedDefinition)
+      return { value: (((document.content as PhpRecord[])[0].content as PhpRecord[])[1].attrs as PhpRecord).value }
+    } catch (error) {
+      if (error instanceof TemplateValidationError) return { errors: error.errors }
+      throw error
+    }
+  }
+
+  it("stores a short answer in one line and refuses one with line breaks", () => {
+    const short = space({ kind: "texto", value: "", singleLine: true })
+    expect(attempt(short, "Laboratorio 3")).toEqual({ value: "Laboratorio 3" })
+    expect(attempt(short, "Laboratorio 3\nBloque B")).toEqual({ errors: { value: ["Escriba la respuesta en una sola línea."] } })
+    expect(attempt(space({ kind: "texto", value: "", format: false }), "Uno\nDos")).toEqual({ value: "Uno\nDos" })
+  })
+
+  it("stores a number of the table rule and refuses another with a Spanish message", () => {
+    expect(attempt(space({ kind: "numero", value: null }), 40)).toEqual({ value: 40 })
+    expect(attempt(space({ kind: "numero", value: null, numberFormat: "horas" }), 2.75)).toEqual({ value: 2.75 })
+    expect(attempt(space({ kind: "numero", value: null, numberFormat: "horas" }), 1500)).toEqual({ errors: { value: ["Escriba las horas, de 0 a 999.99, con hasta 2 decimales."] } })
+    expect(attempt(space({ kind: "numero", value: null, required: false }), null)).toEqual({ value: null })
+  })
+})
+
+describe("a draft save of a «Texto libre» answer", () => {
+  const space = (value: string): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value, format: false } }] }] })
+  const field = { ...fieldOf(8), content: space("") }
+
+  it("keeps up to 3000 characters and refuses more", () => {
+    expect(JSON.stringify(draftDocument(field, undefined, space("x".repeat(3000)), { ...definition, response_policy: "protected" }))).toContain("x".repeat(3000))
+    let caught: unknown
+    try {
+      draftDocument(field, undefined, space("x".repeat(3001)), { ...definition, response_policy: "protected" })
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(TemplateValidationError)
+    expect((caught as TemplateValidationError).errors).toEqual({ value: ["Escriba una respuesta de hasta 3000 caracteres."] })
+  })
+})

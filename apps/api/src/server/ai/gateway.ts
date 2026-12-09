@@ -57,19 +57,6 @@ export const disabledGateway: AiAgentGateway = {
   },
 }
 
-const BASELINE_ANSWER = "El simulador revisó la plantilla. Configure DeepSeek para recibir propuestas de cambios."
-
-export const baselineGateway: AiAgentGateway = {
-  version: () => "agent-simulator-v1",
-  step: async (request) => {
-    const consulted = request.messages.some((message) => message.role === "tool")
-    const call: AiToolCall = consulted
-      ? { id: "simulador-2", name: "responder", arguments: { mensaje: BASELINE_ANSWER }, rawArguments: `{"mensaje":"${BASELINE_ANSWER}"}` }
-      : { id: "simulador-1", name: "ver_plantilla", arguments: {}, rawArguments: "{}" }
-    return { gatewayVersion: "agent-simulator-v1", content: null, toolCalls: [call], usage: { prompt: 0, completion: 0, cached: 0 } }
-  },
-}
-
 export type HttpDeps = {
   fetch: (url: string, init: RequestInit) => Promise<Response>
   sleep: (milliseconds: number) => Promise<void>
@@ -309,7 +296,7 @@ export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps
   return {
     version,
     async step(request) {
-      if (!strictDriver(config)) throw new AiProviderError(UNAVAILABLE, "El asistente de la plantilla solo funciona con DeepSeek.")
+      if (!strictDriver(config)) throw new AiProviderError(UNAVAILABLE, "El asistente solo funciona con DeepSeek.")
       const strict = config.strictTools
       const payload = hostedPayload(config, request, strict)
       const endpoint = endpointOf(config, strict)
@@ -332,7 +319,6 @@ export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps
 }
 
 export function gatewayFor(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
-  if (config.driver === "baseline") return baselineGateway
   if (config.driver === "deepseek") return hostedGateway(config, deps)
   return disabledGateway
 }

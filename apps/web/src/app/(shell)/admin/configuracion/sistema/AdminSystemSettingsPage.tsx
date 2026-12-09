@@ -1,8 +1,9 @@
 "use client"
 
-import { Bell, GraduationCap, Library, PlugZap, Save } from "lucide-react"
+import { Bell, GraduationCap, Library, PlugZap, Plus, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
+import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { ApiError } from "@/api/client"
 import { testSystemConnection, updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog"
@@ -20,11 +21,12 @@ import { Switch } from "@/components/ui/switch"
 import { SettingsLayout } from "@/layouts/settings/Layout"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
+import { withoutFinalPeriod } from "@/lib/utils"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
 type LibraryForm = { driver: string; base_url: string }
-type TeacherAssistantForm = { enabled: boolean }
+type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[] }
 type Forms = { notifications: NotificationsForm; library: LibraryForm; teacherAssistant: TeacherAssistantForm }
 type Snapshot = { notifications: string; library: string; teacherAssistant: string }
 
@@ -36,7 +38,7 @@ const formsFrom = (value: SystemSettings): Forms => ({
     digest_time: value.notifications.digest_time.value ?? "08:00",
   },
   library: { driver: value.library.driver.value ?? "disabled", base_url: value.library.base_url.value ?? "" },
-  teacherAssistant: { enabled: value.teacher_assistant.enabled.value === true },
+  teacherAssistant: { enabled: value.teacher_assistant.enabled.value === true, trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value) },
 })
 
 const snapshot = ({ notifications, library, teacherAssistant }: Forms): Snapshot => ({
@@ -46,6 +48,9 @@ const snapshot = ({ notifications, library, teacherAssistant }: Forms): Snapshot
 })
 
 const DEFAULT_CONFIRM_DESCRIPTION = "Por seguridad, confirme su contraseña actual para guardar"
+const INVALID_SITE = "Escriba una dirección válida (ejemplo: scielo.org)"
+const REPEATED_SITE = "Esa página ya está en la lista"
+const TOO_MANY_SITES = withoutFinalPeriod(TRUSTED_SITES_TOO_MANY)
 
 export default function AdminSystemSettingsPage() {
   const queryClient = useQueryClient()
@@ -60,7 +65,10 @@ export default function AdminSystemSettingsPage() {
   const [openSection, setOpenSection] = useState("notificaciones")
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
   const [library, setLibrary] = useState<LibraryForm>({ driver: "disabled", base_url: "" })
-  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false })
+  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [] })
+  const [siteDraft, setSiteDraft] = useState("")
+  const [siteError, setSiteError] = useState<string | null>(null)
+  const siteInput = useRef<HTMLInputElement>(null)
   const [baseline, setBaseline] = useState<Snapshot>(EMPTY_SNAPSHOT)
 
   if (query.data && query.data !== settings) {
@@ -107,6 +115,32 @@ export default function AdminSystemSettingsPage() {
       setSaving(null)
     }
   }
+
+  const addSite = (): void => {
+    const host = trustedSiteHost(siteDraft)
+    const sites = teacherAssistant.trusted_sites
+    const problem = host === null ? INVALID_SITE : sites.includes(host) ? REPEATED_SITE : sites.length >= TRUSTED_SITES_MAX ? TOO_MANY_SITES : null
+    if (host === null || problem !== null) {
+      setSiteError(problem)
+      siteInput.current?.focus()
+      return
+    }
+    setTeacherAssistant((previous) => ({ ...previous, trusted_sites: [...previous.trusted_sites, host] }))
+    setSiteDraft("")
+    setSiteError(null)
+  }
+
+  const addSiteOnEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== "Enter") return
+    event.preventDefault()
+    addSite()
+  }
+
+  const removeSite = (site: string): void => {
+    setTeacherAssistant((previous) => ({ ...previous, trusted_sites: previous.trusted_sites.filter((item) => item !== site) }))
+  }
+
+  const siteMessage = siteError ?? errors.trusted_sites
 
   const openConfirm = (): void => {
     setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== "current_password")))
@@ -193,7 +227,7 @@ export default function AdminSystemSettingsPage() {
                 <Switch
                   id="settings-teacher-assistant"
                   checked={teacherAssistant.enabled}
-                  onCheckedChange={(enabled) => setTeacherAssistant({ enabled })}
+                  onCheckedChange={(enabled) => setTeacherAssistant((previous) => ({ ...previous, enabled }))}
                   aria-describedby="settings-teacher-assistant-help"
                 />
                 <FieldContent>
@@ -201,9 +235,49 @@ export default function AdminSystemSettingsPage() {
                     Activar el asistente del docente
                   </FieldLabel>
                   <FieldDescription id="settings-teacher-assistant-help">
-                    Apagado, el docente no ve el asistente. No cambia el asistente de la plantilla. Lo que la IA puede leer se elige campo por campo en la plantilla del sílabo
+                    Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige campo por campo en la plantilla del sílabo
                   </FieldDescription>
                 </FieldContent>
+              </Field>
+              <Field data-invalid={Boolean(siteMessage)}>
+                <FieldLabel htmlFor="settings-trusted-site">Páginas confiables</FieldLabel>
+                <FieldDescription id="settings-trusted-sites-help">El asistente del docente busca en internet solo en estas páginas y en sus subdominios</FieldDescription>
+                {teacherAssistant.trusted_sites.length === 0 ? (
+                  <p className="text-muted-foreground">Sin páginas: el asistente no busca en internet</p>
+                ) : (
+                  <ul className="flex flex-col gap-1" aria-label="Páginas confiables">
+                    {teacherAssistant.trusted_sites.map((site) => (
+                      <li key={site} data-slot="trusted-site" className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate">{site}</span>
+                        <Button type="button" variant="ghost" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
+                          <Trash2 data-icon="inline-start" aria-hidden="true" />
+                          Quitar
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    ref={siteInput}
+                    id="settings-trusted-site"
+                    value={siteDraft}
+                    onChange={(event) => {
+                      setSiteDraft(event.target.value)
+                      setSiteError(null)
+                    }}
+                    onKeyDown={addSiteOnEnter}
+                    placeholder="Ej. scielo.org"
+                    autoComplete="off"
+                    className="w-72 max-w-full"
+                    aria-describedby="settings-trusted-sites-help"
+                  />
+                  <Button type="button" variant="outline" onClick={addSite}>
+                    <Plus data-icon="inline-start" aria-hidden="true" />
+                    Agregar página
+                  </Button>
+                </div>
+                {siteMessage ? <FieldError errors={[siteMessage]} /> : null}
               </Field>
               <div>
                 <Button type="button" disabled={saving !== null || !dirty["asistente-docente"]} onClick={() => void save("asistente-docente")}>

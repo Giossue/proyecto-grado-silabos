@@ -1,4 +1,4 @@
-import { RESPONSE_NODE, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
+import { RESPONSE_NODE, SCALE_KIND, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
 export type ResponseCondition = { response: string; options: string[] };
@@ -65,7 +65,7 @@ export const withoutHiddenAnswers = (node: DocumentNode | null | undefined, answ
     if (!node) return node;
     if (node.type === RESPONSE_NODE && !responseShown(node, answers)) {
         const attrs = responseAttrs(node);
-        return { ...node, attrs: { ...node.attrs, value: (Array.isArray(attrs.value) ? [] : responseHasOptions(attrs.kind) ? null : '') as never } };
+        return { ...node, attrs: { ...node.attrs, value: (Array.isArray(attrs.value) ? [] : responseHasOptions(attrs.kind) || attrs.kind === SCALE_KIND ? null : '') as never } };
     }
     return node.content ? { ...node, content: node.content.map((child) => withoutHiddenAnswers(child, answers)!) } : node;
 };

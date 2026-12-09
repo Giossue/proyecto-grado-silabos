@@ -1254,15 +1254,19 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("marca con asterisco todo campo del docente: en el sílabo todos son obligatorios", async () => {
+  it("marca con asterisco solo el campo del docente que el servidor exige", async () => {
     const detail = syllabus("borrador", "docente")
-    detail.sections[0]!.fields[0]!.required = false
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const page = mountPage()
+    const required = mountPage()
     await flush()
+    expect(required.container.querySelector("#field-field-1")!.textContent).toContain("*")
+    required.unmount()
 
-    expect(page.container.querySelector("#field-field-1")!.textContent).toContain("*")
-    page.unmount()
+    detail.sections[0]!.fields[0]!.required = false
+    const optional = mountPage()
+    await flush()
+    expect(optional.container.querySelector("#field-field-1")!.textContent).not.toContain("*")
+    optional.unmount()
   })
 
   it("al enviar con faltantes resume arriba lo que falta, marca su pestaña y cada aviso lleva a su campo", async () => {

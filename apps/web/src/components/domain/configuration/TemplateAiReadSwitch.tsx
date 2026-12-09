@@ -1,14 +1,8 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useId } from "react"
 import { setTemplateAiPermission, type TemplateAiPermission, type TemplateField } from "@/api/template"
-import { TemplateRibbonGroup } from "@/components/domain/configuration/TemplateRibbonGroup"
 import { apiMessage } from "@/components/domain/configuration/templateStructure"
-import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
 import { failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -31,8 +25,16 @@ function draftReason(field: TemplateField, saved: TemplateField | null): string 
   return saved.quien_llena === "institucional" ? UNSAVED : null
 }
 
-export function TemplateAiReadSwitch({ templateId, field, saved }: TemplateAiReadSwitchProps) {
-  const id = useId()
+export type AiReadPermission = {
+  reason: string | null
+  loadFailed: boolean
+  checked: boolean
+  waiting: boolean
+  retry: () => void
+  toggle: (readable: boolean) => void
+}
+
+export function useAiReadPermission({ templateId, field, saved }: TemplateAiReadSwitchProps): AiReadPermission {
   const queryClient = useQueryClient()
   const query = useQuery(templateAiPermissionsQuery(templateId))
   const entry = saved ? query.data?.fields.find((item) => item.id === saved.id) : undefined
@@ -57,37 +59,14 @@ export function TemplateAiReadSwitch({ templateId, field, saved }: TemplateAiRea
   const reason = fromDraft ?? (loadFailed ? LOAD_FAILED : outdated ? OUTDATED : blocked)
   const waiting = save.isPending || (reason === null && !entry)
 
-  return (
-    <TemplateRibbonGroup
-      label="Asistente del docente"
-      note={
-        reason ? (
-          <span className="flex items-center gap-1.5 text-xs leading-none whitespace-nowrap text-muted-foreground">
-            <span id={`${id}-reason`}>{reason}</span>
-            {loadFailed ? (
-              <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs leading-none" onClick={() => void query.refetch()}>
-                Reintentar
-              </Button>
-            ) : null}
-          </span>
-        ) : undefined
-      }
-    >
-      <Field orientation="horizontal" data-disabled={Boolean(reason) || waiting || undefined} className="w-auto gap-2 px-1">
-        <Switch
-          id={id}
-          checked={reason === null && entry?.readable === true}
-          disabled={reason !== null || waiting}
-          aria-describedby={reason ? `${id}-reason` : undefined}
-          onCheckedChange={(readable) => {
-            if (entry) save.mutate({ fieldId: entry.id, readable })
-          }}
-        />
-        <FieldLabel htmlFor={id} className="font-normal whitespace-nowrap">
-          La IA puede leerlo
-        </FieldLabel>
-        {waiting ? <Spinner /> : null}
-      </Field>
-    </TemplateRibbonGroup>
-  )
+  return {
+    reason,
+    loadFailed,
+    checked: reason === null && entry?.readable === true,
+    waiting,
+    retry: () => void query.refetch(),
+    toggle: (readable) => {
+      if (entry) save.mutate({ fieldId: entry.id, readable })
+    },
+  }
 }

@@ -56,6 +56,21 @@ const describePath = (definition: BlockDefinition, path: Path): { label: string;
 }
 
 const EMPTY_LABELS: Record<string, string> = {}
+const SAMPLE_ROWS = 2
+
+const blank = (item: unknown): boolean => item === null || item === undefined || String(item).trim() === ""
+const withSampleRows = (definition: BlockDefinition, value: Record<string, unknown>): Record<string, unknown> => {
+  const sampled = { ...value }
+  for (const [key, schema] of Object.entries(definition.value)) {
+    if (schema.type !== "array" || schema.items.type === "object" || schema.items.type === "array") continue
+    const current = value[key]
+    if (Array.isArray(current) && !current.every(blank)) continue
+    const name = (schema.title ?? "").trim() || "elemento"
+    const title = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
+    sampled[key] = Array.from({ length: Math.min(SAMPLE_ROWS, Math.max(1, schema.maxItems)) }, (_, index) => `${title} ${index + 1}`)
+  }
+  return sampled
+}
 
 export function DocumentBlockContent({ kind, blockProps, value: stored, mode = "read", labels = EMPTY_LABELS, onValueChange, onPropsChange }: DocumentBlockContentProps) {
   const definition = blockDefinition(kind)
@@ -276,7 +291,7 @@ export function DocumentBlockContent({ kind, blockProps, value: stored, mode = "
       </div>
     )
   }
-  const resolved = resolveBlock(definition, blockProps, value, variables, { template: mode === "configure" })
+  const resolved = resolveBlock(definition, blockProps, mode === "configure" ? withSampleRows(definition, value) : value, variables, { template: mode === "configure" })
   if (mode !== "fill") return createElement("div", { className: "document-block" }, ...toDocument(resolved).map((child) => renderFreeText(child, { variable })))
   const search = definition.catalog ? (
     <LibraryCatalogSearch

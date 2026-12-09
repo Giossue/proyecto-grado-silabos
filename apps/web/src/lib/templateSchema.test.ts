@@ -1,17 +1,24 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { holds } from "@silabos/shared/lib/blocks/condition"
+import { Scope } from "@silabos/shared/lib/blocks/scope"
 import type { JsonSchema } from "@/lib/templateCode"
 import {
   blockProperties,
+  conditionFor,
+  conditionTargets,
+  conditionTest,
   controlPaths,
   dataTypes,
   fieldProperties,
   newKey,
   placeErrors,
+  readCondition,
   retyped,
   shownProperties,
   withProperty,
+  writtenCondition,
   type JsonObject,
   type SchemaProperty,
 } from "@/lib/templateSchema"
@@ -53,7 +60,8 @@ describe("templateSchema: controles generados desde plantilla.schema.json", () =
     expect(byName.minimo!.control).toEqual({ kind: "number", integer: true })
     expect(byName.minimo!.description).toBe("Filas mínimas.")
     expect(byName.campos!.control.kind).toBe("fields")
-    expect(byName.visible_si!.control.kind).toBe("code")
+    expect(byName.visible_si!.control.kind).toBe("condition")
+    expect(byName.elemento!.control.kind).toBe("field")
     expect(byName).not.toHaveProperty("tipo")
 
     const number = Object.fromEntries(fieldProperties(schema, { tipo: "número" })!.map((property) => [property.name, property.control.kind]))
@@ -114,6 +122,67 @@ describe("templateSchema: controles generados desde plantilla.schema.json", () =
     const again = rewritten(blockProperties(schema), code)
     expect(JSON.stringify(again)).toBe(JSON.stringify(code))
     expect(controlPaths(schema, code).has("titulo")).toBe(true)
+  })
+
+  it("lee y escribe «Mostrar solo si» con la forma de siempre, sin cambiar el orden de sus claves", () => {
+    for (const raw of [{ campo: "answer", es_igual_a: "si" }, { propiedad: "nota", esta_vacio: false }, { elemento: "objetivo", esta_vacio: false }, { variable: "horas_practicas", es_cero: true }, { campo: "n", es_igual_a: 3 }, { campo: "n", es_igual_a: null }]) {
+      const condition = readCondition(raw)
+      expect(condition, JSON.stringify(raw)).not.toBeNull()
+      expect(JSON.stringify(writtenCondition(condition!))).toBe(JSON.stringify(raw))
+    }
+    expect(readCondition({ campo: "answer", es_igual_a: "si" })).toEqual({ value: "answer", equals: "si" })
+    for (const raw of [{ campo: "a" }, { campo: "a", es_igual_a: "si", esta_vacio: true }, { campo: 1, esta_vacio: true }, { campo: "a", esta_vacio: "no" }, { campo: "a", es_igual_a: {} }, "a", null]) expect(readCondition(raw), JSON.stringify(raw)).toBeNull()
+    expect(conditionTest({ value: "a", equals: "x" })).toBe("es")
+    expect(conditionTest({ value: "a", empty: true })).toBe("vacio")
+    expect(conditionTest({ value: "a", empty: false })).toBe("lleno")
+    expect(conditionTest({ value: "a", zero: true })).toBe("cero")
+    expect(conditionTest({ value: "a", zero: false })).toBe("no_cero")
+  })
+
+  it("ofrece solo los datos que la condición ve: los de la misma tabla, los de sus grupos y los textos de la tabla", () => {
+    const siblings: JsonObject = {
+      answer: { tipo: "sí/no", titulo: "Estudiantes con discapacidad" },
+      type: { tipo: "texto", titulo: "Tipo de discapacidad" },
+      level: { tipo: "opciones", opciones: { alta: "Alta", baja: "Baja" } },
+      hours: { tipo: "horas", titulo: "Horas" },
+      extra: { tipo: "grupo", titulo: "Extra", campos: { note: { tipo: "texto largo", titulo: "Nota" }, rows: { tipo: "lista", campos: { a: { tipo: "texto" } } } } },
+      rows: { tipo: "lista", titulo: "Filas", elemento: { tipo: "texto" } },
+      odd: "texto",
+    }
+    const targets = conditionTargets(siblings, "type", { lugar: { tipo: "texto", titulo: "Lugar" }, sede: "texto" })
+    expect(targets.map((target) => [target.key, target.label, target.kind])).toEqual([
+      ["value:answer", "Estudiantes con discapacidad", "choice"],
+      ["value:level", "level", "choice"],
+      ["value:hours", "Horas", "number"],
+      ["value:extra.note", "Extra › Nota", "text"],
+      ["value:odd", "odd", "text"],
+      ["prop:lugar", "Lugar (texto fijo de la tabla)", "text"],
+      ["prop:sede", "sede (texto fijo de la tabla)", "text"],
+    ])
+    expect(targets[0]!.options).toEqual([{ value: "si", label: "Sí" }, { value: "no", label: "No" }])
+    expect(targets[1]!.options).toEqual([{ value: "alta", label: "Alta" }, { value: "baja", label: "Baja" }])
+
+    const [answer, , hours, note] = targets
+    expect(conditionFor(answer!, "es")).toEqual({ value: "answer", equals: "si" })
+    expect(conditionFor(answer!, "es", "no")).toEqual({ value: "answer", equals: "no" })
+    expect(conditionFor(answer!, "es", "otra")).toEqual({ value: "answer", equals: "si" })
+    expect(conditionFor(note!, "es", "si")).toEqual({ value: "extra.note", equals: "si" })
+    expect(conditionFor(note!, "lleno")).toEqual({ value: "extra.note", empty: false })
+    expect(conditionFor(hours!, "no_cero")).toEqual({ value: "hours", zero: false })
+    expect(conditionFor(targets[5]!, "vacio")).toEqual({ prop: "lugar", empty: true })
+
+    const record = { answer: "si", level: "alta", hours: "2", extra: { note: "x" }, odd: "x" }
+    for (const target of targets) {
+      expect(holds(conditionFor(target, "lleno"), new Scope(record, { lugar: "x", sede: "x" }, {})), target.key).toBe(true)
+      expect(holds(conditionFor(target, "lleno"), new Scope({}, {}, {})), target.key).toBe(false)
+    }
+  })
+
+  it("el elemento de una lista tiene sus rutas de error como cualquier dato", () => {
+    const paths = controlPaths(schema, official.tablas.objetivos_especificos!)
+    expect(paths.has("campos.objetivos.elemento")).toBe(true)
+    expect(paths.has("campos.objetivos.elemento.tipo")).toBe(true)
+    expect(paths.has("campos.objetivos.elemento.ayuda")).toBe(true)
   })
 
   it("pone cada error del servidor junto a su control, con su ruta en español", () => {

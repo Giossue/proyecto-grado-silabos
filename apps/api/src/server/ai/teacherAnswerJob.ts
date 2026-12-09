@@ -4,12 +4,13 @@ import type { AppSession, SessionStore } from "../auth/types"
 import type { PhpRecord } from "../configuration/phpValues"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit, ROLE_TEACHER } from "../syllabus/policy"
+import { userTag } from "./assistantShared"
 import { assistantAvailable, type AiConfig } from "./config"
 import type { AiAgentGateway } from "./gateway"
+import type { WebSearch } from "./webSearch"
 import { NOT_ALLOWED, runTeacherAssistant, TEACHER_NOT_ALLOWED, TEACHER_UNAVAILABLE, type TeacherOutcome } from "./teacherAssistant"
 import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherMessage } from "./teacherAssistantStore"
 import { readAssistantSnapshot } from "./teacherContext"
-import { userTag } from "./templateAssistant"
 
 export const HISTORY_TURNS = 6
 export const JOB_FAILED = "asistente_fallido"
@@ -23,7 +24,8 @@ export type TeacherAnswerDeps = TeacherAccessDeps & {
   gateway: (config: AiConfig) => AiAgentGateway
   appKey: () => string
   now: () => number
-  newProposalId: () => string
+  /** The search on the trusted pages for this run; null when the list is empty or the provider has no search. */
+  web?: (config: AiConfig) => Promise<WebSearch | null>
   optionBank?: (careerId: string) => Promise<OptionBankEntry[]>
 }
 
@@ -58,7 +60,7 @@ async function close(messageId: string, deps: Pick<TeacherAnswerDeps, "store" | 
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "fallido", content: failure(error), sentFields: [], proposals: [], errorCode, completedAt: deps.now() })
+    await tx.updateAnswer(messageId, { state: "fallido", content: failure(error), sentFields: [], errorCode, completedAt: deps.now() })
   })
 }
 
@@ -71,13 +73,13 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
       state: outcome.status,
       content: {
         ...(completed ? { texto: outcome.message } : failure(outcome.message)),
+        ...(completed && outcome.sources.length > 0 ? { fuentes: outcome.sources } : {}),
         traza: outcome.trace,
         uso: outcome.usage,
         pasos: outcome.steps,
         version_pasarela: outcome.gatewayVersion,
       },
       sentFields: outcome.sentFields,
-      proposals: outcome.proposals.map((proposal) => ({ ...proposal, id: deps.newProposalId() })),
       errorCode: outcome.errorCode,
       completedAt: deps.now(),
     })
@@ -88,7 +90,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
   const message = await deps.store.transaction(async (tx) => {
     const locked = await tx.lockMessage(messageId)
     if (!isOpen(locked)) return null
-    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: locked.content, sentFields: [], proposals: [], errorCode: null, completedAt: null })
+    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: locked.content, sentFields: [], errorCode: null, completedAt: null })
     return locked
   })
   if (message === null) return
@@ -101,7 +103,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
   }
   const config = deps.config()
   const outcome = await runTeacherAssistant(
-    { gateway: deps.gateway(config), config, permitted: async () => (await editableSyllabus(message, deps)) !== null },
+    { gateway: deps.gateway(config), config, permitted: async () => (await editableSyllabus(message, deps)) !== null, web: (await deps.web?.(config)) ?? null },
     snapshot,
     String(question.content.texto ?? ""),
     await deps.store.earlierTurns(question, HISTORY_TURNS),

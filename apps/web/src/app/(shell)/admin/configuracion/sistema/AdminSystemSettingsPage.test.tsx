@@ -16,7 +16,7 @@ vi.mock("@/layouts/settings/Layout", () => ({ SettingsLayout: ({ children }: { c
 const settings = (): SystemSettings => ({
   notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
   library: { driver: { value: "koha", source: "pantalla" }, base_url: { value: "http://biblioteca.ueb.edu.ec", source: "pantalla" } },
-  teacher_assistant: { enabled: { value: false, source: "entorno" } },
+  teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" } },
 })
 
 const button = (text: string): HTMLButtonElement[] =>
@@ -29,6 +29,7 @@ const saveIn = (title: string): HTMLButtonElement => {
   const section = [...document.body.querySelectorAll('[data-slot="accordion-item"]')].find((item) => item.querySelector('[data-slot="accordion-trigger"]')?.textContent?.includes(title))!
   return [...section.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === "Guardar")!
 }
+const sites = (): string[] => [...document.body.querySelectorAll('[data-slot="trusted-site"]')].map((item) => item.querySelector("span")?.textContent ?? "")
 const setInput = async (id: string, value: string): Promise<void> => {
   fireEvent.change(document.body.querySelector<HTMLInputElement>(`#${id}`)!, { target: { value } })
   await flush()
@@ -107,7 +108,7 @@ describe("Configuración › Sistema", () => {
   })
 
   it("el asistente del docente empieza apagado y se guarda solo, sin contraseña", async () => {
-    const on = { ...settings(), teacher_assistant: { enabled: { value: true, source: "pantalla" as const } } }
+    const on = { ...settings(), teacher_assistant: { enabled: { value: true, source: "pantalla" as const }, trusted_sites: { value: [], source: "entorno" as const } } }
     vi.mocked(updateSystemSettings).mockResolvedValue(on)
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
@@ -117,7 +118,8 @@ describe("Configuración › Sistema", () => {
     expect(toggle().getAttribute("role")).toBe("switch")
     expect(toggle().getAttribute("aria-checked")).toBe("false")
     expect(document.body.querySelector('label[for="settings-teacher-assistant"]')!.textContent).toBe("Activar el asistente del docente")
-    expect(document.body.textContent).toContain("No cambia el asistente de la plantilla")
+    expect(document.body.querySelector("#settings-teacher-assistant-help")!.textContent).toBe("Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige campo por campo en la plantilla del sílabo")
+    expect(document.body.textContent).not.toContain("asistente de la plantilla")
     expect(button("Guardar")[0]!.disabled).toBe(true)
     expect(button("Probar conexión")).toHaveLength(0)
 
@@ -127,11 +129,87 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [] })
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
     expect(toggle().getAttribute("aria-checked")).toBe("true")
     expect(button("Guardar")[0]!.disabled).toBe(true)
+  })
+
+  it("las páginas confiables se agregan, se quitan y se guardan con el asistente", async () => {
+    vi.mocked(getSystemSettings).mockResolvedValue({ ...settings(), teacher_assistant: { enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } } })
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+
+    expect(document.body.textContent).toContain("El asistente del docente busca en internet solo en estas páginas y en sus subdominios")
+    expect(sites()).toEqual(["scielo.org"])
+    expect(saveIn("Asistente del docente").disabled).toBe(true)
+
+    await setInput("settings-trusted-site", "https://www.Redalyc.org/revistas?id=1")
+    fireEvent.click(button("Agregar página")[0]!)
+    await flush()
+    expect(sites()).toEqual(["scielo.org", "redalyc.org"])
+    expect(document.body.querySelector<HTMLInputElement>("#settings-trusted-site")!.value).toBe("")
+
+    await setInput("settings-trusted-site", "repositorio.ueb.edu.ec")
+    fireEvent.keyDown(document.body.querySelector("#settings-trusted-site")!, { key: "Enter" })
+    await flush()
+    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Quitar scielo.org"]')!)
+    await flush()
+    expect(sites()).toEqual(["redalyc.org", "repositorio.ueb.edu.ec"])
+    expect(button("Quitar")).toHaveLength(2)
+
+    fireEvent.click(saveIn("Asistente del docente"))
+    await flush()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"] })
+    expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
+  })
+
+  it("sin páginas lo dice, y una dirección no válida, repetida o de más se marca sin agregarla", async () => {
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+    const input = (): HTMLInputElement => document.body.querySelector<HTMLInputElement>("#settings-trusted-site")!
+    const add = async (value: string): Promise<void> => {
+      await setInput("settings-trusted-site", value)
+      fireEvent.click(button("Agregar página")[0]!)
+      await flush()
+    }
+
+    expect(document.body.textContent).toContain("Sin páginas: el asistente no busca en internet")
+    await add("localhost")
+    expect(button("Agregar página")[0]!.disabled).toBe(false)
+    expect(document.body.textContent).toContain("Escriba una dirección válida (ejemplo: scielo.org)")
+    expect(input().getAttribute("aria-invalid")).toBe("true")
+    expect(document.activeElement).toBe(input())
+    expect(sites()).toEqual([])
+
+    await add("scielo.org")
+    expect(input().getAttribute("aria-invalid")).toBeNull()
+    await add("www.SCIELO.org")
+    expect(document.body.textContent).toContain("Esa página ya está en la lista")
+    expect(sites()).toEqual(["scielo.org"])
+
+    for (let index = 1; index < 30; index += 1) await add(`sitio${index}.org`)
+    expect(sites()).toHaveLength(30)
+    await add("redalyc.org")
+    expect(document.body.textContent).toContain("Puede guardar hasta 30 páginas")
+    expect(sites()).toHaveLength(30)
+  })
+
+  it("muestra bajo la lista el error que devuelve el servidor", async () => {
+    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { trusted_sites: ["La página 2 no es una dirección válida (ejemplo: scielo.org)."] }))
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+    await setInput("settings-trusted-site", "scielo.org")
+    fireEvent.click(button("Agregar página")[0]!)
+    await flush()
+    fireEvent.click(saveIn("Asistente del docente"))
+    await flush()
+
+    expect(document.body.querySelector('[data-slot="field-error"]')!.textContent).toBe("La página 2 no es una dirección válida (ejemplo: scielo.org)")
   })
 
   it("«Probar conexión» avisa el resultado", async () => {

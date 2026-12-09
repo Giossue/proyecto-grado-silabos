@@ -1,5 +1,5 @@
 import { countOf, parseNumber, Scope } from './scope';
-import type { BlockRule } from './types';
+import type { BlockRule, ValueSchema } from './types';
 
 export type CheckResult = { label: string | null; actual: string; expected: string; ok: boolean };
 export type SumBudget = { path: string; label: string; used: number; limit: number | null };
@@ -45,3 +45,23 @@ export const ruleFailures = (rules: BlockRule[], value: Record<string, unknown>,
         const detail = failed.map((result) => `${result.label ?? ''} ${result.actual} de ${result.expected}`.trim()).join(', ');
         return [{ code: rule.code, message: rule.message.replaceAll('{actual}', first.actual).replaceAll('{expected}', first.expected).replaceAll('{detail}', detail) }];
     });
+
+type RequiredSource = { value: Record<string, ValueSchema>; rules: BlockRule[] };
+
+const alwaysShown = (fields: Record<string, ValueSchema>, prefix: string[] = []): string[] =>
+    Object.entries(fields).flatMap(([key, schema]) => {
+        if (schema.keep_if || schema.type === 'array') return [];
+        const path = [...prefix, key];
+        return schema.type === 'object' ? alwaysShown(schema.properties, path) : [path.join('.')];
+    });
+
+/** The data a teacher must fill in a table: what its submit rules ask for («filled»); without such rules, the only datum always on screen. */
+export const requiredValuePaths = (block: RequiredSource): Set<string> => {
+    const filled = block.rules.filter((rule) => rule.on === 'submit').flatMap((rule) => rule.checks.flatMap((check) => (check.filled ? [check.filled] : [])));
+    if (filled.length > 0) return new Set(filled);
+    const shown = alwaysShown(block.value);
+    return new Set(shown.length === 1 ? shown : []);
+};
+
+/** «units.*.nombre» for the path units → 0 → nombre. */
+export const valuePathPattern = (path: ReadonlyArray<string | number>): string => path.map((part) => (typeof part === 'number' ? '*' : part)).join('.');

@@ -36,9 +36,9 @@ describe("screen help about who fills each field", () => {
     }
   })
 
-  it("describes the three choices of «¿Quién lo llena?» on the template screen", () => {
+  it("describes the two choices of «¿Quién lo llena?» on the template screen", () => {
     const text = JSON.stringify(catalog["/admin/plantilla"])
-    for (const name of ["«¿Quién lo llena?»", "«Nadie (texto fijo)»", "«Coordinación»", "«Solo el docente»"]) expect(text).toContain(name)
+    for (const name of ["«¿Quién lo llena?»", "«Nadie (texto fijo)»", "«Docente»"]) expect(text).toContain(name)
   })
 })
 
@@ -56,8 +56,10 @@ describe("screen help about «El docente puede editar» and the options", () => 
     for (const part of ["uno por entrada", "tantos resultados como objetivos", "punto 6"]) expect(text, part).toContain(part)
   })
 
-  it("tells the teacher how to paste an option", () => {
-    expect(catalog["/docente/mis-silabos/:syllabus"].content).toContain("«Insertar opción»")
+  it("tells the teacher how to paste an option with «Opciones», not the removed «Insertar opción»", () => {
+    const text = catalog["/docente/mis-silabos/:syllabus"].content
+    expect(text).toContain("pulse «Opciones»")
+    expect(text).not.toContain("Insertar opción")
   })
 })
 
@@ -71,6 +73,11 @@ describe("screen help about what the teacher assistant may read", () => {
   it("names the general switch of the teacher assistant on the system settings screen", () => {
     expect(catalog["/admin/configuracion/sistema"].content).toContain("«Asistente del docente»")
     expect(catalog["/admin/configuracion/sistema"].content).toContain("apagado")
+    expect(catalog["/admin/configuracion/sistema"].content).toContain("«Páginas confiables»")
+  })
+
+  it("never names the removed template assistant", () => {
+    for (const [screen, entry] of Object.entries(catalog)) expect(entry.content, screen).not.toMatch(/asistente de (la )?plantilla|Asistente IA.*plantilla/i)
   })
 })
 
@@ -78,10 +85,11 @@ describe("screen help about the assistant on the teacher syllabus", () => {
   it("explains the panel as the screen names it, what each button does, its limits and its notice", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
     for (const part of [
-      "Si Administración lo activa", "«Asistente»", "abajo a la derecha", "«Copiar»", "péguelo", "Al asistente se envía", "discapacidad", "no reconoce los nombres escritos dentro de un texto", "«Nuevo chat»",
-      "datos personales", "revíselas", "no escribe en su sílabo", "no envía el sílabo", "no busca en internet", "ni en la biblioteca",
+      "Si Administración lo activa", "arriba verá el botón «Asistente IA», que abre una ventana a la derecha", "cópielo y péguelo", "ordenado en listas", "Al asistente se envía", "discapacidad", "no reconoce los nombres escritos dentro de un texto", "«Nuevo chat»",
+      "datos personales", "revíselas", "no escribe en su sílabo ni lo envía", "páginas confiables", "solo en esas páginas", "no busca en la biblioteca", "tal como los ve en pantalla",
+      "Los números entre corchetes muestran de qué página sale cada idea", "pase el cursor sobre uno para ver esa página", "«3 páginas web»",
     ]) expect(text, part).toContain(part)
-    for (const gone of ["DeepSeek", "«Usar»", "«Descartar»", "en qué se basó", "junto a «Vista previa» verá", "pedidos al día"]) expect(text, gone).not.toContain(gone)
+    for (const gone of ["DeepSeek", "«Usar»", "«Descartar»", "«Copiar»", "en qué se basó", "junto a «Vista previa» verá", "pedidos al día", "no busca en internet", "dice de cuál sacó cada idea", "abajo a la derecha", "el botón «Asistente»", "abre a un lado"]) expect(text, gone).not.toContain(gone)
   })
 
   it("keeps what the screen already explained", () => {

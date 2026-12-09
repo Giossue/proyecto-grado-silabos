@@ -21,7 +21,7 @@ import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit } from "../syllabus/policy"
 import { assistantSwitchedOn, failTeacherAssistant, type TeacherAccessDeps } from "./teacherAnswerJob"
 import { TEACHER_UNAVAILABLE } from "./teacherAssistant"
-import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage, type TeacherProposal } from "./teacherAssistantStore"
+import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 
 export const STALE_ANSWER_SECONDS = 900
 export const ASSISTANT_OFF = "El asistente no está disponible por ahora."
@@ -93,36 +93,21 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   const open = await tx.openAnswer(auth.syllabus.id, auth.session.user.id)
   if (open === null) return
   if (!isStale(open, deps.now())) refuse(attribute, REQUEST_OPEN)
-  await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], proposals: [], errorCode: "asistente_fallido", completedAt: deps.now() })
+  await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
 const isoDate = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 
-const proposalView = (proposal: TeacherProposal): PhpRecord => ({
-  id: proposal.id,
-  status: proposal.state,
-  field_id: proposal.fieldId,
-  field_key: proposal.target.fieldKey,
-  field_label: proposal.target.fieldLabel,
-  target: proposal.target.kind,
-  space: proposal.target.space,
-  text: proposal.text,
-  basis: proposal.basis,
-})
-
-function messageView(message: TeacherMessage, proposals: TeacherProposal[], now: number): PhpRecord {
+function messageView(message: TeacherMessage, now: number): PhpRecord {
   const abandoned = isOpen(message) && isStale(message, now)
   return {
     id: message.id,
     role: message.role,
     status: abandoned ? "fallido" : message.state,
-    content: phpString(message.content.texto ?? ""),
+    content: answerText(message),
     error: abandoned ? TEACHER_UNAVAILABLE : (message.content.error ?? null),
     created_at: isoDate(message.createdAt),
-    proposals: proposals
-      .filter((proposal) => proposal.messageId === message.id)
-      .toSorted((left, right) => left.position - right.position)
-      .map(proposalView),
+    sources: sourcesOf(message).map((source) => ({ n: source.n, title: source.titulo, url: source.url, site: source.sitio, summary: source.resumen })),
   }
 }
 
@@ -130,12 +115,12 @@ export function showTeacherAssistantFor(auth: TeacherAssistantBound, deps: Teach
   return settled(async () => {
     if (!mayEdit(auth.session, auth.syllabus, deps.today())) reject(forbidden())
     if (!(await assistantSwitchedOn(deps))) return apiJson({ available: false })
-    const { messages, proposals } = await deps.store.conversation(auth.syllabus.id, auth.session.user.id, CONVERSATION_MESSAGES)
+    const messages = await deps.store.conversation(auth.syllabus.id, auth.session.user.id, CONVERSATION_MESSAGES)
     const now = deps.now()
     return apiJson({
       available: true,
       busy: messages.some((message) => isOpen(message) && !isStale(message, now)),
-      messages: messages.map((message) => messageView(message, proposals, now)),
+      messages: messages.map((message) => messageView(message, now)),
     })
   })
 }

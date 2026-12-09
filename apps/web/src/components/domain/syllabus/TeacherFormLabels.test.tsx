@@ -28,6 +28,51 @@ describe("Formulario del docente", () => {
     expect(sectionTitle).toHaveClass("uppercase")
   })
 
+  it("no muestra el nombre del campo que la plantilla no muestra en el documento, ni el que repite el título de la sección", async () => {
+    const hidden = sections("conducta_etica", "Conducta y comportamiento ético")
+    hidden[0]!.fields[0] = { ...hidden[0]!.fields[0]!, label_in_document: false }
+    hidden[0]!.fields.push({ ...hidden[0]!.fields[0]!, id: "f2", key: "titulo_repetido", label: "identificación", label_in_document: undefined })
+    const { container } = render(<SyllabusTeacherForm sections={hidden} />)
+    await flush()
+
+    for (const key of ["conducta_etica", "titulo_repetido"]) {
+      const field = container.querySelector(`[data-field-key="${key}"]`)!
+      expect(field.querySelector("h3")).toBeNull()
+      expect(field.querySelector('[data-slot="field-label"]')).toHaveClass("sr-only")
+    }
+    expect(container.querySelector('[data-field-key="conducta_etica"] [data-slot="field-label"]')!.textContent).toContain("Conducta y comportamiento ético")
+  })
+
+  it("el asterisco rojo de obligatorio pasa al título de la sección cuando el campo no muestra su nombre", async () => {
+    const hidden = sections("conducta_etica", "Conducta y comportamiento ético")
+    hidden[0]!.fields[0] = { ...hidden[0]!.fields[0]!, label_in_document: false }
+    const { container } = render(<SyllabusTeacherForm sections={hidden} />)
+    await flush()
+    const mark = container.querySelector("section.teacher-form h2 [data-required-mark]")!
+    expect(mark.textContent).toBe("*")
+    expect(mark).toHaveClass("text-destructive-text")
+    expect(mark.getAttribute("aria-hidden")).toBe("true")
+  })
+
+  it("con el nombre del campo a la vista, el asterisco sigue junto al nombre y no en el título de la sección", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
+    await flush()
+    expect(container.querySelector("section.teacher-form h2 [data-required-mark]")).toBeNull()
+    expect(container.querySelector('[data-field-key="formacion_docente"] h3')!.textContent).toContain("*")
+  })
+
+  it("un campo que el servidor no exige no lleva asterisco, ni junto a su nombre ni en el título de la sección", async () => {
+    const optional = sections("formacion_docente", "Formación")
+    optional[0]!.fields[0] = { ...optional[0]!.fields[0]!, required: false }
+    optional[0]!.fields.push({ ...optional[0]!.fields[0]!, id: "f2", key: "conducta_etica", label: "Conducta", label_in_document: false })
+    const { container } = render(<SyllabusTeacherForm sections={optional} />)
+    await flush()
+
+    expect(container.querySelector('[data-field-key="formacion_docente"] h3')!.textContent).not.toContain("*")
+    expect(container.querySelector("section.teacher-form h2 [data-required-mark]")).toBeNull()
+    for (const label of container.querySelectorAll('[data-slot="field-label"]')) expect(label.textContent).not.toContain("(obligatorio)")
+  })
+
   it("en correquisitos no hay aviso fijo: el docente ve escrito el texto que trae la plantilla", async () => {
     const ninguno: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Ninguno" }] }] }
     const fields = sections("correquisitos_asignatura", "Correquisitos")

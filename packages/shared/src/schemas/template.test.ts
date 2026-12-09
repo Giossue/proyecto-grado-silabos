@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
-import { assistantRequestSchema, excludedColumnPath, sectionOrderSchema, sectionSchema, tableDesignSchema, templateDraftSchema, templateFieldSchema } from "./template"
+import { excludedColumnPath, sectionOrderSchema, sectionSchema, tableDesignSchema, templateDraftSchema, templateFieldSchema } from "./template"
 
 const UUID = "01a1c5ba-2222-7000-8000-999999999999"
 
@@ -60,16 +60,5 @@ describe("templateDraftSchema", () => {
 
   it("rejects document styles that are not an object", async () => {
     expect(await schemaErrors(schema, { ...draft, document: "a4" })).toEqual({ document: ["El campo documento debe ser una lista."] })
-  })
-})
-
-describe("assistantRequestSchema", () => {
-  it("checks every section and field of the draft", async () => {
-    const schema = assistantRequestSchema({ messageCharacters: 10, readable: () => false, unreadable: "Ilegible" })
-    expect(await schemaErrors(schema, { message: "hola", idempotency_key: UUID, draft_version: "1", draft: [{ key: "a", orientation: "portrait", fields: [{ key: "b", quien_llena: "carrera", content: [] }] }] })).toEqual({
-      "draft.0.title": ["El campo título de la sección debe estar presente."],
-      "draft.0.fields.0.label": ["El campo nombre del campo debe estar presente."],
-      "draft.0.fields.0.content": ["El campo contenido es obligatorio."],
-    })
   })
 })

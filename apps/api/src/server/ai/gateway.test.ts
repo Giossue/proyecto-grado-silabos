@@ -287,6 +287,6 @@ describe("hosted AI gateway", () => {
 
     await providerError(UNAVAILABLE)
     expect(sent).toEqual([])
-    await expect(hostedGateway({ ...config(), driver: "openai" }, http).step(request())).rejects.toThrow("El asistente de la plantilla solo funciona con DeepSeek.")
+    await expect(hostedGateway({ ...config(), driver: "openai" }, http).step(request())).rejects.toThrow("El asistente solo funciona con DeepSeek.")
   })
 })

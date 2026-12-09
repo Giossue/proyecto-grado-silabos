@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { Db } from "../../prisma/db"
-import { teacherAssistantEnabledOn } from "./systemSettings"
+import { teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
 
 function dbWith(rows: [string, unknown][]) {
   const queries: string[] = []
@@ -31,5 +31,21 @@ describe("teacherAssistantEnabledOn", () => {
     const db = { $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db
 
     expect(await teacherAssistantEnabledOn(db)).toBe(false)
+  })
+})
+
+describe("trustedSitesOn", () => {
+  it("is empty until Administration saves a list", async () => {
+    expect(await trustedSitesOn(dbWith([["teacher_assistant.enabled", true]]).db)).toEqual([])
+  })
+
+  it("reads the saved pages, keeping only valid domains", async () => {
+    expect(await trustedSitesOn(dbWith([["teacher_assistant.trusted_sites", ["scielo.org", "repositorio.ueb.edu.ec"]]]).db)).toEqual(["scielo.org", "repositorio.ueb.edu.ec"])
+    expect(await trustedSitesOn(dbWith([["teacher_assistant.trusted_sites", ["localhost", "SciELO.org", 5]]]).db)).toEqual(["scielo.org"])
+  })
+
+  it("is empty when the saved value is not a list or the settings cannot be read", async () => {
+    for (const value of ["scielo.org", null, { sitio: 1 }, true]) expect(await trustedSitesOn(dbWith([["teacher_assistant.trusted_sites", value]]).db), JSON.stringify(value)).toEqual([])
+    expect(await trustedSitesOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual([])
   })
 })

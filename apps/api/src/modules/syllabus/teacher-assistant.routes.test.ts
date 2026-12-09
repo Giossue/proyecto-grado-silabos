@@ -7,9 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import golden from "../../server/http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../../server/auth/testing"
 import type { TeacherAssistantRouteDeps } from "../../server/ai/teacherAssistantRoutes"
-import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld, proposalsIn } from "../../server/ai/teacherStoreTesting"
-import { assistantSnapshot } from "../../server/ai/teacherContext"
-import { fieldByKey, templatesOf } from "../../server/ai/teacherTesting"
+import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld } from "../../server/ai/teacherStoreTesting"
 import { testConfig } from "../../server/ai/testing"
 import { createRateLimiter } from "../../server/http/throttle"
 import { configureApi } from "../../bootstrap"
@@ -97,21 +95,11 @@ function call(method: "get" | "head" | "post" | "delete", path: string, body?: o
   return body === undefined ? pending : pending.set("content-type", "application/json").send(JSON.stringify(body))
 }
 
-async function seedProposals(): Promise<void> {
-  const snapshot = assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents })
-  const readable = snapshot.fields[0]
-  const target = readable.targets[0]
-  const base = { syllabusId: SYLLABUS_ID, userId: golden.userId, sentFields: [], proposals: [], errorCode: null, createdAt: world.clock }
-  const proposals = [PROPOSAL, SECOND].map((id) => ({
-    id,
-    fieldId: fieldByKey(world.template, "descripcion").id,
-    target: { kind: target.kind, space: target.space, fieldKey: "descripcion", fieldLabel: "Descripción" },
-    text: "Estudia redes.",
-    basis: "Los datos.",
-  }))
+function seedConversation(): void {
+  const base = { syllabusId: SYLLABUS_ID, userId: golden.userId, sentFields: [], oldProposals: [], errorCode: null, createdAt: world.clock }
   world.messages = [
     { ...base, id: "a1", role: "usuario", state: "completado", replyTo: null, content: { texto: "Pedido" }, key: "k" },
-    { ...base, id: "b1", role: "asistente", state: "completado", replyTo: "a1", content: { texto: "Hecho." }, proposals, key: null },
+    { ...base, id: "b1", role: "asistente", state: "completado", replyTo: "a1", content: { texto: "Hecho." }, oldProposals: [{ label: "Descripción", text: "Estudia redes." }], key: null },
   ]
 }
 
@@ -130,8 +118,16 @@ describe("the teacher assistant routes served by Nest", () => {
     expect(world.messages[0].content).toEqual({ texto: "Mejore la descripción" })
   })
 
+  it("show an answer with the proposals an earlier version stored as its text", async () => {
+    seedConversation()
+
+    const shown = await call("get", PATH)
+
+    expect(shown.body.messages[1]).toEqual({ id: "b1", role: "asistente", status: "completado", content: "Hecho.\n\n**Descripción**\n\nEstudia redes.", error: null, created_at: expect.any(String), sources: [] })
+  })
+
   it("start a new chat with DELETE, so the conversation shows empty", async () => {
-    await seedProposals()
+    seedConversation()
 
     const cleared = await call("delete", PATH)
 
@@ -141,13 +137,14 @@ describe("the teacher assistant routes served by Nest", () => {
   })
 
   it("offer no way to apply or discard a proposal", async () => {
-    await seedProposals()
+    seedConversation()
+    const before = structuredClone(world.messages)
 
     const accepted = await call("post", `${PATH}/proposals/${PROPOSAL}/accept`, { version_bloqueo: 3 })
     const discarded = await call("post", `${PATH}/proposals/${SECOND}/discard`)
 
     expect([accepted.status, discarded.status]).toEqual([404, 404])
-    expect(proposalsIn(world).map((item) => item.state)).toEqual(["pendiente", "pendiente"])
+    expect(world.messages).toEqual(before)
   })
 
   it("ask for a session and find the syllabus before anything else", async () => {

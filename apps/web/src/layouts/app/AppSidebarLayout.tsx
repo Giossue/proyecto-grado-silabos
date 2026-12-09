@@ -9,6 +9,7 @@ import { AppSidebar } from "@/components/AppSidebar"
 import { AppSidebarHeader } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
+import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { SetupChecklist } from "@/components/domain/SetupChecklist"
@@ -41,27 +42,33 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
   const editorOpen = templateEditorOpen
   const sidebarVisible = showsSidebar && !curriculumEditorOpen
+  const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
 
   return (
     <BreadcrumbsContext.Provider value={breadcrumbs}>
       <PageTitleContext.Provider value={pageTitleState}>
-        <AppShell variant="sidebar" className="h-dvh min-h-0 max-sm:h-auto max-sm:min-h-dvh">
-          {!editorOpen && sidebarVisible ? <AppSidebar /> : null}
-          <AppContent variant="sidebar" className={editorOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
-            {!editorOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
-            {!editorOpen ? (
-              <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
-                <RoleDeadlineBanner />
+        <AssistantDock.Provider value={assistantDock}>
+          <AppShell variant="sidebar" className="h-dvh min-h-0 max-sm:h-auto max-sm:min-h-dvh">
+            {!editorOpen && sidebarVisible ? <AppSidebar /> : null}
+            <AppContent variant="sidebar" className={editorOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
+              {!editorOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
+              {!editorOpen ? (
+                <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
+                  <RoleDeadlineBanner />
+                </div>
+              ) : null}
+              <div data-app-body className="contents xl:flex xl:min-h-0 xl:flex-1">
+                <ScrollArea data-app-scroll className="min-h-0 flex-1 xl:min-w-0">
+                  {children}
+                </ScrollArea>
+                <div ref={setAssistantDock} data-assistant-dock className="contents" />
               </div>
-            ) : null}
-            <ScrollArea data-app-scroll className="min-h-0 flex-1">
-              {children}
-            </ScrollArea>
-            {!teacherSyllabus ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
-            {!editorOpen ? <SetupChecklist /> : null}
-            {!editorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
-          </AppContent>
-        </AppShell>
+              {!teacherSyllabus ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
+              {!editorOpen ? <SetupChecklist /> : null}
+              {!editorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
+            </AppContent>
+          </AppShell>
+        </AssistantDock.Provider>
         <LogoutConfirmDialog />
         <PurgeConfirmDialog />
       </PageTitleContext.Provider>

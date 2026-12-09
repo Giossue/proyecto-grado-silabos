@@ -60,8 +60,8 @@ function samplePaths(route: ApiRoute): string[][] {
 describe("API contract", () => {
   const rows = API_ROUTES.flatMap((route) => route.methods.map((method) => ({ method, route })))
 
-  it("is the committed route list, without the audit, report, two-factor, password change, teacher formation, open sessions, accessibility, catalog libraries and coordination pause routes removed from the system", () => {
-    expect(rows.length).toBe(238)
+  it("is the committed route list, without the audit, report, two-factor, password change, teacher formation, open sessions, accessibility, catalog libraries, coordination pause, subject ficha and template assistant routes removed from the system", () => {
+    expect(rows.length).toBe(219)
     expect(REMOVED_ROUTES.filter((uri) => API_ROUTES.some((route) => route.uri === uri))).toEqual([])
   })
 

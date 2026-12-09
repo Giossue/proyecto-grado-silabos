@@ -1,18 +1,7 @@
 import { api } from "@/api/client"
 
-export type TeacherProposalStatus = "pendiente" | "aceptada" | "descartada" | "reemplazada"
-
-export type TeacherProposal = {
-  id: string
-  status: TeacherProposalStatus
-  field_id: string
-  field_key: string
-  field_label: string
-  target: "campo" | "espacio" | "entrada"
-  space: number | null
-  text: string
-  basis: string
-}
+/** A web page an answer cites with «[n]». */
+export type TeacherAssistantSource = { n: number; title: string; url: string; site: string; summary: string }
 
 export type TeacherAssistantMessage = {
   id: string
@@ -21,7 +10,7 @@ export type TeacherAssistantMessage = {
   content: string
   error: string | null
   created_at: string
-  proposals: TeacherProposal[]
+  sources: TeacherAssistantSource[]
 }
 
 export type TeacherAssistantChat =

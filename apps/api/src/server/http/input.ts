@@ -19,8 +19,6 @@ const UNTRIMMED = [
   "values.*.*",
   "sections.*.fields.*.content",
   "sections.*.fields.*.content.*",
-  "draft.*.fields.*.content",
-  "draft.*.fields.*.content.*",
   "block_changes.*.layout.*.text",
   ...["sections", "secciones"].flatMap((sections) => ["fields", "campos"].flatMap((fields) => ["content", "contenido"].map((content) => `${sections}.*.${fields}.*.${content}.*.*`))),
   ...["blocks", "tablas"].map((blocks) => `${blocks}.*.diseño.*.*`),

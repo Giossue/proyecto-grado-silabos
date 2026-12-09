@@ -424,62 +424,6 @@
       "GET",
       "HEAD"
     ],
-    "uri": "api/v1/admin/template/assistant",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/assistant/messages",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "DELETE"
-    ],
-    "uri": "api/v1/admin/template/assistant",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/admin/template/assistant/proposals/{proposal}",
-    "wheres": {},
-    "bindings": {
-      "proposal": "App\\Modules\\AiAssistance\\Infrastructure\\Persistence\\Models\\TemplateAssistantProposal"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/assistant/proposals/{proposal}/apply",
-    "wheres": {},
-    "bindings": {
-      "proposal": "App\\Modules\\AiAssistance\\Infrastructure\\Persistence\\Models\\TemplateAssistantProposal"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/assistant/proposals/{proposal}/discard",
-    "wheres": {},
-    "bindings": {
-      "proposal": "App\\Modules\\AiAssistance\\Infrastructure\\Persistence\\Models\\TemplateAssistantProposal"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
     "uri": "api/v1/admin/template/{template}/teacher-preview",
     "wheres": {},
     "bindings": {
@@ -792,61 +736,6 @@
     "wheres": {
       "curriculum": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/academic/asignaturas/{asignatura}/ficha",
-    "wheres": {
-      "asignatura": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "asignatura": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Subject"
-    }
-  },
-  {
-    "methods": [
-      "PUT"
-    ],
-    "uri": "api/v1/academic/asignaturas/{asignatura}/ficha",
-    "wheres": {
-      "asignatura": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "asignatura": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Subject"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/academic/asignaturas/{asignatura}/ficha/vista-previa",
-    "wheres": {
-      "asignatura": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "asignatura": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Subject"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/coordination/ficha-bulk",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/coordination/ficha-bulk",
-    "wheres": {},
     "bindings": {}
   },
   {
@@ -1186,31 +1075,6 @@
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
       "curriculum": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/admin/careers/{career}/ficha-bulk",
-    "wheres": {
-      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/careers/{career}/ficha-bulk",
-    "wheres": {
-      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
       "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"

@@ -86,7 +86,7 @@ function PresetForm({ presets, fields, editing, onDone }: { presets: PresetDraft
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <FieldDescription id={`${id}-campo-ayuda`}>El contenido es el de ese campo. Para cambiarlo, edite el campo en la hoja</FieldDescription>
+          <FieldDescription id={`${id}-campo-ayuda`}>El contenido es el de ese campo. Para cambiarlo, edite su tarjeta</FieldDescription>
           <FieldError errors={errors.campo} />
         </Field>
       </FieldGroup>

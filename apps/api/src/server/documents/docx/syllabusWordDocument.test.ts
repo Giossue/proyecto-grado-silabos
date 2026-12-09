@@ -222,6 +222,51 @@ describe("Word document like PhpWordDocumentRenderer", () => {
     expect(xml).toContain("Nombre visible")
   })
 
+  it("prints a date as dd/mm/aaaa, a time and the number of a linear scale, and a blank one like other blank answers", async () => {
+    const answer = (kind: string, value: unknown) => ({ type: "response", attrs: { kind, options: [], value } })
+    const line = (...pieces: PhpRecord[]) => ({ type: "paragraph", content: pieces })
+    const document = {
+      type: "doc",
+      content: [
+        line({ type: "text", text: "Inicio: " }, answer("fecha", "2026-12-09")),
+        line({ type: "text", text: "Hora: " }, answer("hora", "07:45")),
+        line({ type: "text", text: "Nivel: " }, answer("escala", 4)),
+        line({ type: "text", text: "Fin: " }, answer("fecha", "")),
+        line({ type: "text", text: "Opinión: " }, answer("texto", "")),
+      ],
+    }
+    const sections = [{ key: "datos", title: "Datos", orientation: "portrait", fields: [{ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key: "datos", label: "", quien_llena: "carrera", document }] }]
+    const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
+    const textOf = (label: string) => (xml.match(new RegExp(`<w:p>(?:(?!<w:p>).)*?${label}.*?</w:p>`)) ?? [""])[0].replace(/<[^>]+>/g, "")
+    expect(textOf("Inicio: ")).toBe("Inicio: 09/12/2026")
+    expect(textOf("Hora: ")).toBe("Hora: 07:45")
+    expect(textOf("Nivel: ")).toBe("Nivel: 4")
+    expect(textOf("Fin: ")).toBe("Fin: ")
+    expect(textOf("Opinión: ")).toBe("Opinión: ")
+    expect(xml).not.toContain("2026-12-09")
+  })
+
+  it("prints a number, hours and a short answer as written, and a blank number like other blank answers", async () => {
+    const answer = (kind: string, value: unknown, extra: PhpRecord = {}) => ({ type: "response", attrs: { kind, options: [], value, ...extra } })
+    const line = (...pieces: PhpRecord[]) => ({ type: "paragraph", content: pieces })
+    const document = {
+      type: "doc",
+      content: [
+        line({ type: "text", text: "Grupos: " }, answer("numero", 3)),
+        line({ type: "text", text: "Horas: " }, answer("numero", 12.5, { numberFormat: "horas" })),
+        line({ type: "text", text: "Aula: " }, answer("texto", "Laboratorio 3", { singleLine: true })),
+        line({ type: "text", text: "Sin número: " }, answer("numero", null)),
+      ],
+    }
+    const sections = [{ key: "datos", title: "Datos", orientation: "portrait", fields: [{ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key: "datos", label: "", quien_llena: "carrera", document }] }]
+    const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
+    const textOf = (label: string) => (xml.match(new RegExp(`<w:p>(?:(?!<w:p>).)*?${label}.*?</w:p>`)) ?? [""])[0].replace(/<[^>]+>/g, "")
+    expect(textOf("Grupos: ")).toBe("Grupos: 3")
+    expect(textOf("Horas: ")).toBe("Horas: 12.5")
+    expect(textOf("Aula: ")).toBe("Aula: Laboratorio 3")
+    expect(textOf("Sin número: ")).toBe("Sin número: ")
+  })
+
   it("turns the text of a cell the template marks vertical so it reads from bottom to top, and leaves the others", async () => {
     const cell = (text: string, attrs: PhpRecord) => ({ type: "tableHeader", attrs: { colspan: 1, rowspan: 1, ...attrs }, content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
     const sections = [{ key: "tablas", title: "Tablas", orientation: "portrait", fields: [{ definition_id: "01a1c5ba-0000-7000-8000-000000000099", key: "tablas", label: "", quien_llena: "institucional", document: { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [cell("Semanas", { textOrientation: "vertical" }), cell("ACD", {})] }] }] } }] }]

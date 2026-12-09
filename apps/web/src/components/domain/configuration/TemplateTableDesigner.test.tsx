@@ -1,17 +1,18 @@
 import { fireEvent, render } from "@testing-library/react"
 import { createWrapper } from "@/test/render"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import { ApiError } from "@/api/client"
-import type { DesignedTable, RepeatableTableDesign } from "@/api/template"
-import { TemplateTableDesigner } from "@/components/domain/configuration/TemplateTableDesigner"
-import { byLabel, chooseMenuItem, click, menuItems, mountBuilder, press, selectField, settle, typeInto } from "@/components/domain/configuration/templateBuilderTesting"
-import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
-import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
-import definition from "@silabos/shared/test/fixtures/template-definition.json"
+import type { DesignedTable, RepeatableTableDesign, TemplateField } from "@/api/template"
+import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
+import { click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
+import { toast } from "@/lib/toast"
+import type { BlockDefinition } from "@silabos/shared/lib/blocks/types"
 import { emptyDocument } from "@/types/configuration"
 
-vi.mock("@/api/template", async (original) => ({ ...(await original<typeof templateApi>()), designRepeatableTable: vi.fn(), importTemplateJson: vi.fn(), checkTemplateDraft: vi.fn(), getTemplateDraftImpact: vi.fn() }))
+vi.mock("@/api/template", async (original) => ({ ...(await original<typeof templateApi>()), designRepeatableTable: vi.fn() }))
+vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
 const books: RepeatableTableDesign = {
   kind: "bibliografia", label: "Bibliografía", list: "libros", item: "libro", min: 1, max: 40, initial: 1, band: null,
@@ -24,27 +25,29 @@ const books: RepeatableTableDesign = {
 const blockDefinition = (label: string): BlockDefinition => ({ label, props: {}, value: { filas: { type: "array", minItems: 1, maxItems: 10, initial: 2, items: { type: "object", properties: { tema: { type: "string", maxLength: 200, multiline: false } } } } }, rules: [], layout: [] })
 const designed = (kind: string, design: RepeatableTableDesign): DesignedTable => ({ kind, definition: blockDefinition(design.label), design, initial: { filas: [{ tema: "" }, { tema: "" }] } })
 
-const dialog = () => document.body.querySelector<HTMLElement>("[data-table-designer]")
+const field: TemplateField = { id: "f1", key: "f1", label: "Prácticas", quien_llena: "carrera", content: emptyDocument() }
+const dialog = () => document.body.querySelector<HTMLElement>("[data-card-table]")
 const input = async (selector: string, value: string, index = 0) => {
   fireEvent.change(dialog()!.querySelectorAll<HTMLInputElement>(selector)[index]!, { target: { value } })
   await settle()
 }
-const mountDesigner = async (props: Partial<Parameters<typeof TemplateTableDesigner>[0]> = {}) => {
-  const onApplied = vi.fn()
-  const onOpenChange = vi.fn()
-  render(<TemplateTableDesigner open templateId="t1" design={null} takenKinds={["bibliografia"]} onApplied={onApplied} onOpenChange={onOpenChange} {...props} />, { wrapper: createWrapper() })
+const mountDesigner = async ({ design = null }: { design?: RepeatableTableDesign | null } = {}) => {
+  const applyTable = vi.fn()
+  const onCreated = vi.fn()
+  const draft = { templateId: "t1", editable: true, applyTable } as unknown as TemplateDraft
+  render(<TemplateFormTableDesign draft={draft} field={field} design={design} onCreated={onCreated} />, { wrapper: createWrapper() })
   await settle()
-  return { onApplied, onOpenChange }
+  return { applyTable, onCreated }
 }
 
-describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
+describe("Tabla repetible en la tarjeta, sin JSON", () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
 
   it("crea una tabla nueva con columnas, tipos y límites de filas, y la muestra en vivo", async () => {
     vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent.kind, sent))
-    const { onApplied, onOpenChange } = await mountDesigner()
+    const { applyTable, onCreated } = await mountDesigner()
 
     await input("[data-table-label]", "Prácticas de laboratorio")
     await input("[data-table-item]", "práctica")
@@ -71,13 +74,14 @@ describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
         { title: "Horas", type: "text", width: null, required: false, max_length: 1000, multiline: false },
       ],
     })
-    expect(onApplied.mock.calls[0]![1]).toBe(true)
-    expect(onOpenChange.mock.calls[0]).toEqual([false])
+    const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
+    expect(applyTable).toHaveBeenCalledWith(designed(sent.kind, sent), field, true)
+    expect(onCreated).toHaveBeenCalledTimes(1)
   })
 
   it("edita columnas y límites de una tabla existente y conserva lo que no muestra", async () => {
     vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent.kind, sent))
-    const { onApplied } = await mountDesigner({ design: books })
+    const { applyTable, onCreated } = await mountDesigner({ design: books })
 
     await input("[data-table-max]", "20")
     await input("[data-column-title]", "Autores")
@@ -88,26 +92,30 @@ describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
     expect(sent).toMatchObject({ kind: "bibliografia", max: 20, extras: books.extras })
     expect(sent).not.toHaveProperty("new")
     expect(sent.columns).toEqual([{ key: "autor", title: "Autores", type: "text", width: null, required: false, max_length: 1000, multiline: false }])
-    expect(onApplied.mock.calls[0]![1]).toBe(false)
+    expect(applyTable).toHaveBeenCalledWith(designed("bibliografia", sent), null, false)
+    expect(onCreated).not.toHaveBeenCalled()
   })
 
-  it("sin cambios no pide nada al servidor y solo cierra", async () => {
-    const { onApplied, onOpenChange } = await mountDesigner({ design: books })
+  it("las columnas usan los mismos tipos que el resto del editor y un texto de varias líneas se ve como Texto", async () => {
+    await mountDesigner({ design: { ...books, columns: [{ ...books.columns[0]!, multiline: true }, ...books.columns.slice(1)] } })
+
+    await press(dialog()!.querySelector("[data-column-type]"))
+    expect([...document.body.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim())).toEqual(["Texto", "Elegir una", "Número"])
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+    await settle()
+
+    const cells = [...dialog()!.querySelector("[data-table-preview] tbody tr")!.querySelectorAll("td")].map((cell) => cell.textContent)
+    expect(cells).toEqual(["Texto, varias líneas", "Texto"])
+  })
+
+  it("sin cambios no pide nada al servidor y avisa que no hay cambios", async () => {
+    const { applyTable } = await mountDesigner({ design: books })
 
     await click(dialog()!.querySelector("[data-table-apply]"))
 
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
-    expect(onApplied).not.toHaveBeenCalled()
-    expect(onOpenChange.mock.calls[0]).toEqual([false])
-  })
-
-  it("una tabla que no puede representar se abre solo para ver, con el motivo", async () => {
-    await mountDesigner({ design: null, name: "Unidades", reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." })
-
-    expect(dialog()!.querySelector("[data-table-designer-readonly]")!.textContent).toContain("Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código».")
-    expect(dialog()!.querySelector("form")).toBeNull()
-    expect(dialog()!.querySelector("[data-table-apply]")).toBeNull()
-    expect(dialog()!.textContent).toContain("Tabla repetible: Unidades")
+    expect(applyTable).not.toHaveBeenCalled()
+    expect(toast.info).toHaveBeenCalledWith("No hay cambios que aplicar")
   })
 
   it("explica en palabras simples que la búsqueda en biblioteca usa la columna quitada", async () => {
@@ -127,7 +135,7 @@ describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
       max: ["El máximo de filas no puede ser menor que el mínimo."],
       definition: ["blocks.bibliografia.catalog.map.isbn: debe ser una columna de texto de la lista."],
     }))
-    const { onApplied } = await mountDesigner({ design: books })
+    const { applyTable } = await mountDesigner({ design: books })
 
     await input("[data-column-title]", "")
     await click(dialog()!.querySelector("[data-table-apply]"))
@@ -135,108 +143,6 @@ describe("TemplateTableDesigner: tabla repetible sin JSON", () => {
     expect(dialog()!.querySelector("[data-table-column]")!.textContent).toContain("Escriba el nombre de la columna")
     expect(dialog()!.textContent).toContain("El máximo de filas no puede ser menor que el mínimo")
     expect(dialog()!.querySelector("[data-table-designer-error]")!.textContent).toContain("blocks.bibliografia.catalog.map.isbn: debe ser una columna de texto de la lista")
-    expect(onApplied).not.toHaveBeenCalled()
-  })
-})
-
-describe("TemplateVisualBuilder: tabla repetible desde la cinta", () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    vi.useFakeTimers()
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-  })
-  afterEach(() => { vi.useRealTimers() })
-
-  const template = {
-    id: "t1", name: "Plantilla", description: null, titleBlock: { text: "SÍLABO" },
-    sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait" as const, fields: [
-      { id: "f1", key: "f1", label: "Primero", quien_llena: "carrera" as const, content: emptyDocument() },
-      { id: "f2", key: "f2", label: "Libros", quien_llena: "carrera" as const, content: { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: {}, value: {} } }] } },
-    ] }],
-  }
-  const mountEditing = () => mountBuilder({ template, blockDesigns: { bibliografia: { design: books, reason: null } } })
-  const save = async () => {
-    await click([...document.body.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Guardar"))
-  }
-
-  it("la tabla creada se pone en el campo elegido y viaja al guardar como cambio de bloque", async () => {
-    await mountEditing()
-    await selectField("f1")
-    const table = designed("tabla_practicas", { ...books, kind: "tabla_practicas", label: "Prácticas", list: "filas" })
-    vi.mocked(templateApi.designRepeatableTable).mockResolvedValue(table)
-
-    await press(byLabel("Tabla repetible"))
-    await chooseMenuItem("Nueva tabla repetible")
-    await input("[data-table-label]", "Prácticas")
-    await click(dialog()!.querySelector("[data-table-apply]"))
-
-    expect(templateRuntime().definition?.blocks.tabla_practicas?.label).toBe("Prácticas")
-    await save()
-    const sent = vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1] as templateApi.TemplateDraftPayload
-    expect(sent.block_changes).toEqual({ tabla_practicas: table.definition })
-    expect(sent.sections[0]!.fields[0]!.content).toEqual({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "tabla_practicas", props: {}, value: table.initial } }] })
-  })
-
-  it("crear una tabla repetible no llama a flushSync dentro de un efecto", async () => {
-    await mountEditing()
-    await selectField("f1")
-    vi.mocked(templateApi.designRepeatableTable).mockResolvedValue(designed("tabla_practicas", { ...books, kind: "tabla_practicas", label: "Prácticas", list: "filas" }))
-    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined)
-
-    await press(byLabel("Tabla repetible"))
-    await chooseMenuItem("Nueva tabla repetible")
-    await input("[data-table-label]", "Prácticas")
-    await click(dialog()!.querySelector("[data-table-apply]"))
-
-    expect(errors.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("flushSync"))).toEqual([])
-    expect(document.body.querySelector('[data-field-editor="f1"] [data-block-kind="tabla_practicas"], [data-field-editor="f1"] .react-renderer')).not.toBeNull()
-    errors.mockRestore()
-  })
-
-  it("al abrir el diseñador desde el menú, ningún elemento con el foco queda oculto", async () => {
-    await mountEditing()
-    await selectField("f2")
-    const blocked: string[] = []
-    const setAttribute = Element.prototype.setAttribute
-    vi.spyOn(Element.prototype, "setAttribute").mockImplementation(function (this: Element, name: string, value: string) {
-      if (name === "aria-hidden" && value === "true" && document.activeElement && this.contains(document.activeElement)) blocked.push(document.activeElement.textContent?.trim() ?? "")
-      setAttribute.call(this, name, value)
-    })
-
-    await press(byLabel("Tabla repetible"))
-    await chooseMenuItem("Editar «Bibliografía»")
-
-    expect(blocked).toEqual([])
-    expect(dialog()!.contains(document.activeElement)).toBe(true)
-    vi.mocked(Element.prototype.setAttribute).mockRestore()
-  })
-
-  it("la cinta ofrece editar las tablas del campo y guardar sin tocarlas no manda cambios de bloque", async () => {
-    await mountEditing()
-    await selectField("f2")
-
-    await press(byLabel("Tabla repetible"))
-    expect(menuItems().filter((item) => item.hasAttribute("data-table-edit")).map((item) => [item.getAttribute("data-table-edit"), item.textContent?.trim()])).toEqual([["bibliografia", "Editar «Bibliografía»"]])
-    await typeInto("Sección Uno", "Uno nuevo")
-    await save()
-
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).not.toHaveProperty("block_changes")
-  })
-
-  it("al pulsar un campo con tabla, la pestaña Campo ofrece editarla y abre el diseñador, sin panel lateral", async () => {
-    await mountEditing()
-    await selectField("f2")
-
-    expect(document.body.querySelector("[data-template-panel]")).toBeNull()
-    const campo = document.body.querySelector<HTMLElement>('[data-template-ribbon] [role="tabpanel"][data-state="active"]')!
-    expect(campo.querySelector('[data-ribbon-group="Tablas repetibles"]')).not.toBeNull()
-    const edit = campo.querySelector<HTMLButtonElement>('[data-field-table="bibliografia"]')!
-    expect(edit.textContent?.trim()).toBe("Editar «Bibliografía»")
-    await click(edit)
-
-    expect(dialog()!.textContent).toContain("Tabla repetible: Bibliografía")
+    expect(applyTable).not.toHaveBeenCalled()
   })
 })

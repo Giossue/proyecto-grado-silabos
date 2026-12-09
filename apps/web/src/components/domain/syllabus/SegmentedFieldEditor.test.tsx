@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
@@ -151,27 +151,5 @@ describe("una tabla de texto con columnas ALTA, MEDIA y BAJA", () => {
     expect(screen.queryByRole("radiogroup")).toBeNull()
     fireEvent.change(screen.getByRole("textbox", { name: "ALTA (A), fila 1" }), { target: { value: "X" } })
     expect(rowTexts(onValueChange.mock.calls.at(-1)![0] as DocumentNode, 2)).toEqual(["", "X", "", "", ""])
-  })
-})
-
-describe("las opciones de Coordinación en un campo con tabla", () => {
-  beforeEach(() => {
-    Object.defineProperty(Range.prototype, "getClientRects", { value: () => Object.assign([], { item: () => null }), configurable: true })
-    Object.defineProperty(Range.prototype, "getBoundingClientRect", { value: () => new DOMRect(0, 0, 0, 0), configurable: true })
-  })
-  afterEach(() => {
-    Reflect.deleteProperty(Range.prototype, "getClientRects")
-    Reflect.deleteProperty(Range.prototype, "getBoundingClientRect")
-  })
-
-  it("«Insertar opción» sigue en la barra del texto y pega en el texto", async () => {
-    const { last } = await mountTeacher(levelDoc(body("Analiza datos", "x", "", "", "P1")), { teacher_options: { kind: "una", options: ["Aula invertida"] } })
-    await vi.waitFor(() => expect(screen.getAllByRole("button", { name: "Insertar opción" })).toHaveLength(1))
-    fireEvent.keyDown(screen.getByRole("button", { name: "Insertar opción" }), { key: "Enter" })
-    await flush()
-    fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === "Aula invertida")!)
-    await flush()
-    expect(JSON.stringify(last().content![0])).toContain("Aula invertida")
-    expect(tableOf(last())).toEqual(tableOf(levelDoc(body("Analiza datos", "x", "", "", "P1"))))
   })
 })

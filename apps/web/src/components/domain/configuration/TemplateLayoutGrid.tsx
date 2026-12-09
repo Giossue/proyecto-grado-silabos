@@ -87,6 +87,7 @@ export function TemplateLayoutGrid({ table, scope, catalog, variables, selected,
   const placement = placeCells(rows)
   const widths = tableWidths(rows)
   const total = widths?.reduce((sum, width) => sum + width, 0) ?? 0
+  const columns = placement.cells.reduce((most, cell) => Math.max(most, cell.col + cell.colSpan), 0)
   const active = selected && placement.cells.some((cell) => cell.row === selected.row && cell.index === selected.index) ? selected : { row: 0, index: 0 }
 
   const keyDown = (event: KeyboardEvent<HTMLTableCellElement>, row: number, index: number): void => {
@@ -111,7 +112,7 @@ export function TemplateLayoutGrid({ table, scope, catalog, variables, selected,
 
   return (
     <div className="free-text-content -m-1 overflow-x-auto p-1">
-      <table role="grid" aria-label="Diseño de la tabla" className="free-text-table text-base" style={{ tableLayout: widths ? "fixed" : undefined }}>
+      <table role="grid" aria-label="Diseño de la tabla" className="free-text-table text-base" style={{ tableLayout: widths ? "fixed" : undefined, minWidth: `${9 + columns * 6}rem` }}>
         {widths ? (
           <colgroup>
             <col style={{ width: "9rem" }} />

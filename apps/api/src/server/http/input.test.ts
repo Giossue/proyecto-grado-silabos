@@ -51,14 +51,6 @@ describe("bodyInput", () => {
     })
   })
 
-  it("keeps the spaces of the field contents in the template assistant draft and trims the rest of it", async () => {
-    const body = { message: " Agrega ", draft: [{ title: " T ", fields: [{ label: " Firmas ", content: { content: [{ type: "text", text: "Fecha de entrega: " }, { type: "text", text: "" }] } }] }] }
-    expect(await bodyInput(post(body))).toEqual({
-      message: "Agrega",
-      draft: { "0": { title: "T", fields: { "0": { label: "Firmas", content: { content: { "0": { type: "text", text: "Fecha de entrega: " }, "1": { type: "text", text: null } } } } } } },
-    })
-  })
-
   describe("tables of a saved template", () => {
     const cell = (text: string) => ({ type: "tableCell", attrs: { textColor: " #FFFFFF " }, content: [{ type: "paragraph", content: [{ type: "text", text }, { type: "variable", attrs: { id: " nombre_facultad " } }] }] })
     const table = (...texts: string[]) => ({
@@ -103,7 +95,10 @@ describe("bodyInput", () => {
     })
   })
 
-  it("still trims a «code» or «draft» key of other requests", async () => {
+  it("still trims a «code» or «draft» key of other requests, field contents of a «draft» list included", async () => {
     expect(await bodyInput(post({ code: " MAT101 ", draft: { title: " T " } }))).toEqual({ code: "MAT101", draft: { title: "T" } })
+    expect(await bodyInput(post({ draft: [{ fields: [{ content: { content: [{ type: "text", text: "Fecha de entrega: " }] } }] }] }))).toEqual({
+      draft: { "0": { fields: { "0": { content: { content: { "0": { type: "text", text: "Fecha de entrega:" } } } } } } },
+    })
   })
 })

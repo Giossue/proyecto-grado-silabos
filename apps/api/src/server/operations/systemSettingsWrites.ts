@@ -5,9 +5,9 @@ import { phpBoolean } from "../identity/accountRules"
 import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { forbidden, apiJson, serverError, validationError } from "../http/responses"
 import { throttle, type RateLimiter, type Throttle } from "../http/throttle"
-import { PASSWORD_SECTIONS, systemSettingsSchema } from "@silabos/shared/schemas/operations"
+import { PASSWORD_SECTIONS, systemSettingsSchema, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { validateSchema } from "../http/schemaValidation"
-import { describeSettings, effectiveSettings, TEACHER_ASSISTANT_SETTING, type SystemSettingsDeps } from "./systemSettings"
+import { describeSettings, effectiveSettings, TEACHER_ASSISTANT_SETTING, TRUSTED_SITES_SETTING, type SystemSettingsDeps } from "./systemSettings"
 
 export type SettingRow = { field: string; value: unknown }
 
@@ -37,7 +37,10 @@ function sectionValues(section: string, input: PhpArray): SettingRow[] {
       { field: "notifications.digest_time", value: phpString(input.digest_time) },
     ]
   }
-  if (section === "asistente-docente") return [{ field: TEACHER_ASSISTANT_SETTING, value: phpBoolean(input.enabled) }]
+  if (section === "asistente-docente") {
+    const sites = input.trusted_sites === undefined ? [] : [{ field: TRUSTED_SITES_SETTING, value: trustedSitesFrom(input.trusted_sites) }]
+    return [{ field: TEACHER_ASSISTANT_SETTING, value: phpBoolean(input.enabled) }, ...sites]
+  }
   return [
     { field: "library.driver", value: phpString(input.driver) },
     { field: "library.base_url", value: url("base_url") },

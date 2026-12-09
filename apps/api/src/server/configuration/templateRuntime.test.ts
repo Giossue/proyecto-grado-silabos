@@ -94,9 +94,25 @@ describe("a «Texto libre» response with an old character limit", () => {
   })
   const answerOf = (document: PhpRecord) => ((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord
 
-  it("loads and accepts an answer past the old limit, up to the internal 3000 characters", () => {
+  it("loads an answer past the old limit and keeps one past the internal 3000 characters, which only saving and sending refuse", () => {
     expect(answerOf(normalizeFieldDocument(answered("Más de cinco caracteres"), definition)).value).toBe("Más de cinco caracteres")
     expect(answerOf(normalizeFieldDocument(answered("x".repeat(3000)), definition)).value).toHaveLength(3000)
-    expect(attempt(() => normalizeFieldDocument(answered("x".repeat(3001)), definition))).toMatchObject({ errors: { content: ["Escriba una respuesta de hasta 3000 caracteres."] } })
+    expect(answerOf(normalizeFieldDocument(answered("x".repeat(3001)), definition)).value).toHaveLength(3001)
+  })
+})
+
+describe("«Con formato» en una respuesta «Texto libre»", () => {
+  const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { options: [], value: "", ...attrs } }] }] })
+  const answerOf = (document: PhpRecord) => ((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord
+
+  it("guarda el ajuste encendido y apagado", () => {
+    expect(answerOf(normalizeFieldDocument(space({ kind: "texto", format: true }), definition)).format).toBe(true)
+    expect(answerOf(normalizeFieldDocument(space({ kind: "texto", format: false }), definition)).format).toBe(false)
+    expect(answerOf(normalizeFieldDocument(space({ kind: "texto" }), definition))).not.toHaveProperty("format")
+  })
+
+  it("rechaza un valor que no es sí o no, y el ajuste en una respuesta de elegir", () => {
+    expect(attempt(() => normalizeFieldDocument(space({ kind: "texto", format: "sí" }), definition))).toMatchObject({ errors: { content: ["Indique si la respuesta lleva formato."] } })
+    expect(attempt(() => normalizeFieldDocument(space({ kind: "una", value: null, format: true }), definition))).toMatchObject({ errors: { content: ["Una respuesta de elegir una no lleva esa opción."] } })
   })
 })

@@ -118,3 +118,17 @@ describe('Mostrar solo si', () => {
         expect(withoutHiddenLines(line({ type: 'text', text: 'Cuál: ' }, target()), result.answers)).toEqual(line({ type: 'text', text: 'Cuál: ' }, target()));
     });
 });
+
+describe('Mostrar solo si con escala lineal, fecha y hora', () => {
+    it('una fecha, una hora o una escala no se ofrecen para decidir lo que se muestra', () => {
+        const field = (kind: string, value: unknown) => ({ id: kind, label: kind, content: line({ type: 'response', attrs: { kind, options: [], value: value as never, id: `r_${kind}` } }) });
+        expect(conditionSources([field('fecha', ''), field('hora', ''), field('escala', null)])).toEqual([]);
+    });
+
+    it('una escala oculta queda sin número, y una fecha oculta queda vacía', () => {
+        const hidden = (kind: string, value: unknown) => withoutHiddenAnswers(line({ type: 'response', attrs: { kind, options: [], value: value as never, showIf: ifYes } }), { usa_lab: 'o2' })!.content![0]!.content![0]!.attrs;
+        expect(hidden('escala', 4)).toMatchObject({ value: null });
+        expect(hidden('fecha', '2026-12-09')).toMatchObject({ value: '' });
+        expect(hidden('varias', ['o1'])).toMatchObject({ value: [] });
+    });
+});

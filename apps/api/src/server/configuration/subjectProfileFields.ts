@@ -5,7 +5,6 @@ import {
   followTemplate,
   isDocument,
   normalizeFieldDocument,
-  responsesEnabled,
   responseTemplate,
   responseWithin,
   templateFor,
@@ -13,34 +12,14 @@ import {
   writable,
   type TemplateDefinition,
 } from "./templateRuntime"
-import { fieldSection, isCareerField, isTeacherField, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
+import { isCareerField, isTeacherField, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { markTeacherChoice, markTeacherEdits, markTeacherLocked, teacherEdits, teacherLocked, teacherOptions, withoutSpaces } from "./teacherText"
+import { markTeacherEdits, teacherEdits, withoutSpaces } from "./teacherText"
 
 export type ProfileContext = { template: SyllabusTemplate; definition: TemplateDefinition; store: TemplateStore }
 
 export function profileFields(context: ProfileContext): TemplateField[] {
   return templateFields(context.template).filter((field) => isCareerField(field) && !isTeacherField(field, context.definition) && writable(field.content, context.definition))
-}
-
-export function presentedProfileFields(context: ProfileContext, fields: TemplateField[]) {
-  const positions = profilePositions(context)
-  return fields.map((field) => ({
-    id: field.id,
-    key: field.key,
-    label: field.label,
-    quien_llena: field.responsible,
-    content: field.content,
-    ...(responsesEnabled(context.definition) ? { template: responseTemplate(normalizeFieldDocument(field.content, context.definition)) } : {}),
-    section: fieldSection(context.template, field)?.title ?? null,
-    position: positions.get(field.id) ?? 0,
-  }))
-}
-
-export function profilePositions(context: ProfileContext): Map<string, number> {
-  const positions = new Map<string, number>()
-  templateFields(context.template).forEach((field, index) => positions.set(field.id, index))
-  return positions
 }
 
 export function profileTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
@@ -61,14 +40,13 @@ function withoutMarks(document: PhpRecord): PhpRecord {
 
 function careerTemplateOf(content: unknown, definition: TemplateDefinition): PhpRecord {
   const document = withoutMarks(normalizeFieldDocument(content, definition))
-  return responseWithin(document) ? document : markTeacherChoice(document, null)
+  return responseWithin(document) ? document : markTeacherEdits(document)
 }
 
 export function teacherTemplateOf(content: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord {
   const career = profileTemplateOf(content, careerValue(content, stored, definition), definition)
   const document = withoutMarks(career ?? normalizeFieldDocument(content, definition))
-  if (teacherLocked(stored)) return markTeacherLocked(document)
-  return responseWithin(document) ? document : markTeacherChoice(document, teacherOptions(stored))
+  return responseWithin(document) ? document : markTeacherEdits(document)
 }
 
 export async function profileTemplates(context: ProfileContext): Promise<Record<string, PhpRecord>> {
@@ -101,10 +79,6 @@ export async function profileValues(context: ProfileContext, subjectId: string):
 
 export function storedAccepted(stored: unknown): boolean {
   return isDocument(stored) && templateAccepted(stored as DocumentNode)
-}
-
-export function subjectKeepsWork(field: TemplateField, stored: unknown, definition: TemplateDefinition): boolean {
-  return isDocument(stored) && profileTemplateOf(field.content, careerValue(field.content, stored, definition), definition) !== null
 }
 
 export async function profileProgress(context: ProfileContext, subjectIds: string[]): Promise<Map<string, { filled: number; total: number }>> {

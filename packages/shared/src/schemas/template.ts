@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { responseHasOptions, responseSettingNames, type ResponseDisplay, type ResponseSettings } from "../lib/responseKinds"
+import { collapsedSetting, responseHasOptions, responseSettingNames, scaleSettingProblem, type ResponseDisplay, type ResponseSettingName, type ResponseSettings } from "../lib/responseKinds"
 import {
   addFailures,
   checkItems,
@@ -271,33 +271,6 @@ export function templateDraftSchema(options: DraftOptions) {
     })
 }
 
-export function assistantRequestSchema({ messageCharacters, readable, unreadable }: { messageCharacters: number; readable: (value: unknown) => boolean; unreadable: string }) {
-  return z
-    .object({
-      message: requiredField("pedido", [is.string(), is.max(messageCharacters)]),
-      idempotency_key: requiredField("clave del pedido", [is.uuid()]),
-      draft_version: requiredField("versión del borrador", [is.string(), is.max(100)]),
-      draft: field("borrador", [is.array(), is.max(60)], { present: true }),
-    })
-    .superRefine(async (input, context) => {
-      const sections = itemsAt(input.draft, ["draft"])
-      await checkItems(context, nestedItems(sections, "key"), "clave de la sección", [is.string(), is.matches(KEY_PATTERN), is.max(KEY_MAX), is.distinct()], { required: true })
-      await checkItems(context, nestedItems(sections, "title"), "título de la sección", [is.string(), is.max(TITLE_MAX)], { present: true, nullable: true })
-      await checkItems(context, nestedItems(sections, "orientation"), "orientación", [is.oneOf(ORIENTATIONS)], { required: true })
-      await checkItems(context, nestedItems(sections, "fields"), "campos", [is.array(), is.max(60)], { present: true })
-      const fields = childItems(sections, "fields")
-      await checkItems(context, nestedItems(fields, "key"), "clave del campo", [is.string(), is.matches(KEY_PATTERN), is.max(KEY_MAX)], { required: true })
-      await checkItems(context, nestedItems(fields, "label"), "nombre del campo", [is.string(), is.max(TITLE_MAX)], { present: true, nullable: true })
-      await checkItems(context, nestedItems(fields, "quien_llena"), "quién lo llena", [is.oneOf(RESPONSIBLES)], { required: true })
-      await checkItems(context, nestedItems(fields, "content"), "contenido", [is.array(), is.satisfying(readable, unreadable)], { required: true })
-      await checkItems(context, nestedItems(fields, "show_if"), "mostrar solo si", [is.array()], { sometimes: true, nullable: true })
-      await checkItems(context, nestedItems(fields, "max_length"), "límite de caracteres", [is.integer(), is.min(FIELD_LIMIT_MIN), is.max(FIELD_LIMIT_MAX)], { sometimes: true, nullable: true })
-    })
-}
-
-export const assistantMessageSchema = (messageCharacters: number) =>
-  z.object({ message: requiredField<string>("pedido", [is.string(), is.max(messageCharacters)]) })
-
 export const CONDITION_OPTIONS_REQUIRED = "Elija al menos una opción"
 
 export const conditionChoiceSchema = z
@@ -315,9 +288,27 @@ const inRange = (text: string, max: number): boolean => text.trim() === "" || ((
 const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 type ResponseToolContext = { fixed: boolean; conditional: boolean; current: Pick<ResponseSettings, "minChoices" | "maxChoices"> | null }
-type ResponseToolValues = { kind: string; options: unknown[]; minChoices: string; maxChoices: string }
+type ResponseToolValues = { kind: string; options: unknown[]; minChoices: string; maxChoices: string; scaleMin?: string; scaleMax?: string; minLabel?: string; maxLabel?: string }
 
-function responseSettingsError({ kind, options, minChoices, maxChoices }: ResponseToolValues, { fixed, current }: ResponseToolContext): string {
+const scaleSettings = (values: ResponseToolValues): Partial<Record<ResponseSettingName, unknown>> => ({
+  scaleMin: values.scaleMin === undefined ? undefined : wholeOrNull(values.scaleMin) ?? values.scaleMin,
+  scaleMax: values.scaleMax === undefined ? undefined : wholeOrNull(values.scaleMax) ?? values.scaleMax,
+  minLabel: values.minLabel === undefined ? undefined : collapsedSetting(values.minLabel),
+  maxLabel: values.maxLabel === undefined ? undefined : collapsedSetting(values.maxLabel),
+})
+
+function scaleError(values: ResponseToolValues): string {
+  if (!responseSettingNames(values.kind).includes("scaleMin")) return ""
+  const settings = scaleSettings(values)
+  for (const name of ["scaleMin", "scaleMax", "minLabel", "maxLabel"] as const) {
+    const problem = settings[name] === undefined ? null : scaleSettingProblem(name, settings[name])
+    if (problem) return problem
+  }
+  return ""
+}
+
+function responseSettingsError(values: ResponseToolValues, { fixed, current }: ResponseToolContext): string {
+  const { kind, options, minChoices, maxChoices } = values
   const count = options.length
   if (fixed) {
     const min = current?.minChoices
@@ -334,7 +325,7 @@ function responseSettingsError({ kind, options, minChoices, maxChoices }: Respon
     const max = wholeOrNull(maxChoices)
     if (min !== null && max !== null && min > max) return "El mínimo para elegir no puede superar el máximo."
   }
-  return ""
+  return scaleError(values)
 }
 
 export function responseToolSchema(context: ResponseToolContext) {
@@ -347,6 +338,12 @@ export function responseToolSchema(context: ResponseToolContext) {
       minChoices: z.string(),
       maxChoices: z.string(),
       display: z.enum(["lista", "desplegable"]),
+      scaleMin: z.string().optional(),
+      scaleMax: z.string().optional(),
+      minLabel: z.string().optional(),
+      maxLabel: z.string().optional(),
+      singleLine: z.boolean().optional(),
+      numberFormat: z.enum(["numero", "horas"]).optional(),
       condition: z.object({ source: z.string(), options: z.array(z.string()) }),
     })
     .superRefine((values, issues) => {
@@ -363,6 +360,9 @@ export function responseToolSchema(context: ResponseToolContext) {
         minChoices: wholeOrNull(values.minChoices) ?? undefined,
         maxChoices: wholeOrNull(values.maxChoices) ?? undefined,
         display: values.display as ResponseDisplay,
+        ...(scaleSettings(values) as Pick<ResponseSettings, "scaleMin" | "scaleMax" | "minLabel" | "maxLabel">),
+        ...(values.singleLine === undefined ? {} : { singleLine: values.singleLine }),
+        ...(values.numberFormat === undefined ? {} : { numberFormat: values.numberFormat }),
       } satisfies ResponseSettings,
     }))
 }

@@ -8,6 +8,12 @@ export const isTeacherField = (field: SyllabusField): boolean => field.quien_lle
 /** Un campo sin nombre toma el título de su sección. */
 export const fieldTitle = (field: { label: string }, section: { title: string }): string => field.label.trim() || section.title;
 
+/** El documento muestra el nombre del campo solo si tiene uno, la plantilla lo muestra y no repite el título de la sección; el formulario sigue la misma regla. */
+export const labelShown = (field: { label: string; label_in_document?: false }, section: { title: string }): boolean => {
+  const label = field.label.trim();
+  return label !== '' && field.label_in_document !== false && label.toLowerCase() !== section.title.trim().toLowerCase();
+};
+
 const hasSignature = (node: DocumentNode | null | undefined): boolean =>
   node?.type === 'variable' && isSignatureVariable(String(node.attrs?.id ?? '')) ? true : (node?.content ?? []).some(hasSignature);
 

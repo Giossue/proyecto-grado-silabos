@@ -329,3 +329,82 @@ describe("corregir un encabezado en la plantilla no borra la tabla del docente",
     expect(() => fieldResponseNormalize(template, own(), definition, "value", corrected)).toThrow()
   })
 })
+
+describe("qué campo del docente es obligatorio en el formulario", () => {
+  const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Respuesta: " }, { type: "response", attrs: { kind: "texto", value: "", ...attrs } }] }] })
+
+  it("lo es cuando el servidor lo exige al enviar: un campo en blanco, con texto propio o con una respuesta obligatoria", async () => {
+    expect((await shown(empty, null)).required).toBe(true)
+    expect((await shown(ethics, null)).required).toBe(true)
+    expect((await shown(space({}), null)).required).toBe(true)
+  })
+
+  it("no lo es cuando solo tiene respuestas opcionales", async () => {
+    expect((await shown(space({ required: false }), null)).required).toBe(false)
+  })
+
+  it("un «Texto libre» con formato y opcional se escribe con la cinta y no es obligatorio", async () => {
+    const lone: PhpRecord = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "response", attrs: { kind: "texto", value: "", format: true, required: false } }] }] }
+    const field = await shown(lone, null)
+    expect(JSON.stringify(field.template ?? field.value)).not.toContain("response")
+    expect(field.required).toBe(false)
+  })
+})
+
+describe("cambiar el control de un «Texto libre» lleva lo escrito al control nuevo", () => {
+  const box = (attrs: PhpRecord = {}, value = ""): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "response", attrs: { kind: "texto", options: [], value, ...attrs } }] }] })
+  const answerOf = (document: unknown): unknown => {
+    const node = document as PhpRecord
+    if (node?.type === "response") return (node.attrs as PhpRecord).value
+    return ((node?.content ?? []) as PhpRecord[]).map(answerOf).find((value) => value !== undefined)
+  }
+  const linesOf = (document: unknown): string[] => ((document as PhpRecord).content as PhpRecord[]).map(textOf)
+  const plain = box({ format: false })
+  const rich = box({ format: true })
+
+  it("al reanudar, lo escrito con formato pasa al cuadro simple con un párrafo por línea", async () => {
+    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("Uno", "Dos") }])
+    expect(answerOf(result.values.f)).toBe("Uno\nDos")
+  })
+
+  it("al rehacer un sílabo sin abrir, lo escrito con formato pasa al cuadro simple", async () => {
+    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("Ninguno") }], "sin_iniciar", false)
+    expect(result.restarted).toBe(true)
+    expect(answerOf(result.values.f)).toBe("Ninguno")
+  })
+
+  it("no recorta un texto más largo que el cuadro", async () => {
+    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("x".repeat(3500)) }])
+    expect(answerOf(result.values.f)).toBe("x".repeat(3500))
+  })
+
+  it("al reanudar, lo escrito en el cuadro pasa al texto con formato, un párrafo por línea", async () => {
+    const result = await adapted(rich, [{ id: "f", key: "propio", value: box({ format: false }, "Uno\nDos") }])
+    expect(linesOf(result.values.f)).toEqual(["Uno", "Dos"])
+  })
+
+  it.each([
+    ["apagando «Con formato»", { format: false }],
+    ["apagando «Obligatoria» en una plantilla anterior", { required: false }],
+  ])("el formulario muestra en el cuadro lo que escribió con formato, %s", async (_name, attrs) => {
+    const field = await shown(box(attrs), doc("Uno", "Dos"))
+    expect(JSON.stringify(field.template)).toContain("response")
+    expect(answerOf(field.value)).toBe("Uno\nDos")
+  })
+
+  it("el ensayo del impacto cuenta que conserva lo escrito", async () => {
+    const before = templateWith(rich)
+    const reads = {
+      lockTemplate: async () => {},
+      currentTemplate: async () => before,
+      syllabi: async () => [{ id: "silabo", state: "borrador", subjectId: "m", career: "Software" }],
+      syllabusValues: async () => [{ fieldId: "f", value: doc("Ninguno") }],
+      fieldKeys: async () => new Map([["f", "propio"]]),
+      store: fakeTemplateStore({ template: before, values: [] }),
+      storedState: async () => ({ readable: new Set<string>(), blocks: 1, fields: 1 }),
+    }
+    const store: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work(reads) }
+    const sections = [{ key: "s", title: "S", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: plain }] }]
+    expect(await rehearseImpact(store, "t", sections, definition)).toMatchObject({ in_progress: 1, keep: 1, lose: 0 })
+  })
+})

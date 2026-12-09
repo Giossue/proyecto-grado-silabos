@@ -43,12 +43,12 @@ describe("«El docente puede editar» en un texto de Coordinación", () => {
     expect(teacherEdits(careerResponse(institutional, marked(space()), definition))).toBe(false)
   })
 
-  it("con «El docente puede editar» apagado, el texto queda bloqueado para el docente", () => {
+  it("una marca antigua de bloqueo en lo guardado se acepta y ya no bloquea al docente", () => {
     const saved = careerResponse(institutional, { ...doc("Texto de Coordinación"), attrs: { teacherLocked: true } }, definition)
     const template = teacherTemplateOf(institutional, saved, definition)
-    expect(teacherEdits(template)).toBe(false)
-    expect(teacherEditable({ id: "f", responsible: "carrera" } as TemplateField, { f: template })).toBe(false)
-    expect(() => fieldResponseNormalize(template, doc("Cambio del docente"), definition)).toThrow()
+    expect(teacherEdits(template)).toBe(true)
+    expect(JSON.stringify(template)).not.toContain("teacherLocked")
+    expect(teacherEditable({ id: "f", responsible: "carrera" } as TemplateField, { f: template })).toBe(true)
   })
 })
 
@@ -141,6 +141,50 @@ describe("un campo que es entero «Texto libre» se escribe con formato", () => 
   it("una respuesta con su propia condición sigue como respuesta", () => {
     const field = section(lone("", { showIf: { response: "modalidad", options: ["virtual"] } }), lone("", { showIf: { response: "modalidad", options: ["virtual"] } }))
     expect(JSON.stringify(field.template)).toContain("response")
+  })
+})
+
+describe("«Con formato» en un espacio «Texto libre»", () => {
+  const blankDoc = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }] }
+  const lone = (value: string, attrs: PhpRecord = {}): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "response", attrs: { kind: "texto", options: [], value, ...attrs } }] }] })
+  const beside = (attrs: PhpRecord = {}): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Horario: " }, { type: "response", attrs: { kind: "texto", options: [], value: "", ...attrs } }] }] })
+  const section = (held: unknown, template: PhpRecord) =>
+    (syllabusSectionPayload(
+      { id: "s", key: "s", title: "S", orientation: "vertical", blocks: [{ id: "b", fields: [{ id: "f", key: "metodologia", label: "Métodos", responsible: "carrera", content: blankDoc }] }] } as never,
+      () => held,
+      {},
+      definition,
+      { f: template },
+    ).fields as PhpRecord[])[0]
+
+  it("apagado, un espacio solo en su campo sigue como cuadro simple", () => {
+    const field = section(lone("", { format: false }), lone("", { format: false }))
+    expect(JSON.stringify(field.template)).toContain('"format":false')
+    expect(field.required).toBe(true)
+  })
+
+  it("encendido y opcional, el docente escribe con la cinta y el campo no es obligatorio", () => {
+    const field = section(lone("", { format: true, required: false }), lone("", { format: true, required: false }))
+    expect(JSON.stringify(field.template)).not.toContain("response")
+    expect(field.required).toBe(false)
+  })
+
+  it("encendido y opcional, lo que ya había escrito en la caja se conserva como párrafos", () => {
+    const field = section(lone("Primera\nSegunda", { format: true, required: false }), lone("", { format: true, required: false }))
+    expect((field.value as PhpRecord).content).toEqual([line("Primera"), line("Segunda")])
+  })
+
+  it("encendido, con «Mostrar solo si» sigue como cuadro simple", () => {
+    const condition = { showIf: { response: "modalidad", options: ["virtual"] }, format: true }
+    expect(JSON.stringify(section(lone("", condition), lone("", condition)).template)).toContain("response")
+  })
+
+  it("una plantilla sin el ajuste se ve como antes", () => {
+    expect(JSON.stringify(section(lone(""), lone("")).template)).not.toContain("response")
+    expect(JSON.stringify(section(beside(), beside()).template)).toContain("response")
+    const optional = section(lone("", { required: false }), lone("", { required: false }))
+    expect(JSON.stringify(optional.template)).toContain("response")
+    expect(optional.required).toBe(false)
   })
 })
 

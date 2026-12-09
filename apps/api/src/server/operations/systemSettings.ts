@@ -1,3 +1,4 @@
+import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import type { Db } from "../../prisma/db"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps } from "../auth/types"
@@ -12,12 +13,14 @@ export type SystemSettingsDeps = {
 }
 
 export const TEACHER_ASSISTANT_SETTING = "teacher_assistant.enabled"
+export const TRUSTED_SITES_SETTING = "teacher_assistant.trusted_sites"
 const FIELDS: [field: string, section: "notifications" | "library" | "teacher_assistant"][] = [
   ["notifications.emails", "notifications"],
   ["notifications.digest_time", "notifications"],
   ["library.driver", "library"],
   ["library.base_url", "library"],
   [TEACHER_ASSISTANT_SETTING, "teacher_assistant"],
+  [TRUSTED_SITES_SETTING, "teacher_assistant"],
 ]
 const FORBIDDEN = "No tiene permiso para hacer esto."
 
@@ -54,6 +57,7 @@ export function environmentSettings(environment: SettingsEnvironment): Record<st
     "library.driver": envValue(environment, "CATALOG_DRIVER", "disabled"),
     "library.base_url": envValue(environment, "KOHA_BASE_URL"),
     [TEACHER_ASSISTANT_SETTING]: false,
+    [TRUSTED_SITES_SETTING]: [],
   }
 }
 
@@ -72,9 +76,14 @@ export async function teacherAssistantEnabledOn(db: Db): Promise<boolean> {
   return (await storedSettingsOn(db)()).get(TEACHER_ASSISTANT_SETTING) === true
 }
 
+export async function trustedSitesOn(db: Db): Promise<string[]> {
+  return trustedSitesFrom((await storedSettingsOn(db)()).get(TRUSTED_SITES_SETTING))
+}
+
 export function effectiveSettings(stored: Map<string, unknown>, environment: SettingsEnvironment): Record<string, unknown> {
   const defaults = environmentSettings(environment)
-  return Object.fromEntries(FIELDS.map(([field]) => [field, stored.has(field) ? stored.get(field) : defaults[field]]))
+  const settings = Object.fromEntries(FIELDS.map(([field]) => [field, stored.has(field) ? stored.get(field) : defaults[field]]))
+  return { ...settings, [TRUSTED_SITES_SETTING]: trustedSitesFrom(settings[TRUSTED_SITES_SETTING]) }
 }
 
 export function describeSettings(stored: Map<string, unknown>, environment: SettingsEnvironment) {

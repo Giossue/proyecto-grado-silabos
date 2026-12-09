@@ -372,3 +372,11 @@ Lo que no se puede resolver sin el usuario o la revisora.
 - **Captura del PDF aprobado con los tres sellos:** decidido y hecho: Figura 27 del manual de usuario.
 - **LOES con su última reforma (repaso final, 2026-12-05):** sin cambiar. La tesis cita la ley de 2010 (Registro Oficial Suplemento 298, 12-X-2010). En la web se confirmó una reforma de 2026 (Ley Orgánica Reformatoria de diversos cuerpos legales para el fortalecimiento de la educación ambiental para el desarrollo sostenible, R.O. 375, Tercer Suplemento, 23-IX-2026, que agrega el artículo 124.1; lista de leyes aprobadas de la Asamblea Nacional), pero no se pudo confirmar en un texto oficial consolidado que sea la última (copias universitarias dan otras fechas: 14-V-2025, 9-IV-2026). Falta el texto consolidado vigente (por ejemplo, de Lexis o FielWeb por la biblioteca) para citar «(LOES, 2026)» con la ley original y su última reforma.
 - **Resumen en kichwa:** no repite todos los cambios del resumen (beneficiarios, selección de docentes, piloto 2027); se necesita alguien que escriba en kichwa.
+
+## Segunda revisión (7 de diciembre de 2026)
+
+Word devuelto desde Google Docs con 2 comentarios y cambios controlados de la revisora. Copia: `temp/tesis/observaciones/tesis-con-comentarios-2026-12-07.docx`; detalle: `temp/tesis/observaciones/cambios-y-comentarios-2026-12-07.txt`.
+
+- [ ] **N1.** Cambios controlados en tres párrafos de la introducción (primero, problema y solución), con dos frases a medias («ocasionando .» y «lo que un en la carga…») y erratas.
+- [ ] **N2.** «se elimina» (en el párrafo del problema: quitó la frase del sistema anterior de la facultad).
+- [ ] **N3.** «falta incluir , gestores de base de datos, sistemas operativos de acuerdo a lo que usaron» (al final de 2.3.7 Usabilidad).

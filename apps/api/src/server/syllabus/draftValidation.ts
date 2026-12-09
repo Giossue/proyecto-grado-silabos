@@ -1,4 +1,4 @@
-import { addsNothing, openShape, teacherDefault, teacherEdits, writtenValue } from "../configuration/teacherText"
+import { addsNothing, openShape, optionalText, teacherDefault, teacherEdits, writtenValue } from "../configuration/teacherText"
 import { HttpFailure, Missing } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -13,6 +13,7 @@ import { profileTemplates } from "../configuration/subjectProfileFields"
 import { documentIsEmpty, fieldResponseNormalize } from "../configuration/templateRehearsal"
 import { resolveVariables, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
 import {
+  asksForAnswer,
   awaitsRows,
   normalizeFieldDocument,
   fieldDocumentIsEmpty,
@@ -25,7 +26,6 @@ import {
   RESPONSE_NODE,
   responseAnswered,
   responseAttrs,
-  responseRequired,
   responsesEnabled,
   responseTemplate,
   TemplateValidationError,
@@ -86,16 +86,6 @@ function responseIsEmpty(template: unknown, value: unknown, definition: Template
   if (!responsesEnabled(definition)) return documentIsEmpty(value, definition)
   if (!isDocument(value)) return true
   return !answered(responseTemplate(record(template)), record(value), definition)
-}
-
-function asksForAnswer(template: PhpRecord): boolean {
-  const type = template.type ?? ""
-  if (type === "tableHeader") return false
-  if (type === RESPONSE_NODE) {
-    const attrs = template.attrs ?? []
-    return responseRequired(attrs) && !responseAnswered(attrs)
-  }
-  return blank(template) || type === "documentBlock" || list(template.content ?? []).some((child) => asksForAnswer(record(child)))
 }
 
 function violations(document: unknown): string[] {
@@ -166,7 +156,7 @@ function fieldIssues(
   const unfilledRows = rewritable && teacherDefault(original) && awaitsRows(original, definition) && (!isDocument(stored) || addsNothing(normalizeFieldDocument(original, definition), normalizeFieldDocument(stored, definition)))
   const empty = rewritable
     ? unfilledRows || fieldDocumentIsEmpty(isDocument(stored) ? stored : original, definition)
-    : responseIsEmpty(template, shown, definition) && (!responsesEnabled(definition) || asksForAnswer(responseTemplate(record(template))))
+    : responseIsEmpty(template, shown, definition) && !optionalText(original) && (!responsesEnabled(definition) || asksForAnswer(responseTemplate(record(template))))
   const shownAnswers = shownResponses(isDocument(stored) ? stored : original, answers)
   const pending = pendingResponses(shownAnswers)
   const name = field.displayName

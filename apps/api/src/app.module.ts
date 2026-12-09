@@ -2,12 +2,10 @@ import { Module } from "@nestjs/common"
 import { ConfigModule } from "@nestjs/config"
 import { envFiles } from "./config/workspace"
 import { AcademicModule } from "./modules/academic/academic.module"
-import { AiModule } from "./modules/ai/ai.module"
 import { AuthModule } from "./modules/auth/auth.module"
 import { DashboardModule } from "./modules/dashboard/dashboard.module"
 import { ExportsModule } from "./modules/exports/exports.module"
 import { FallbackModule } from "./modules/fallback/fallback.module"
-import { FichaModule } from "./modules/ficha/ficha.module"
 import { HelpModule } from "./modules/help/help.module"
 import { LibraryModule } from "./modules/library/library.module"
 import { MailModule } from "./modules/mail/mail.module"
@@ -30,14 +28,12 @@ import { PrismaModule } from "./prisma/prisma.module"
     AcademicModule,
     SyllabusModule,
     TemplateModule,
-    AiModule,
     LibraryModule,
     DashboardModule,
     HelpModule,
     ExportsModule,
     UsersModule,
     SettingsModule,
-    FichaModule,
     ProcessesModule,
     KeycloakModule,
     FallbackModule,

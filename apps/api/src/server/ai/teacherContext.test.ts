@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
-import { draftDocument } from "../syllabus/draftField"
-import { applyToTarget, assistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
+import { markTeacherChoice } from "../configuration/teacherText"
+import { assistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import {
   answerSpace,
   coordinationWrites,
@@ -24,8 +24,6 @@ import {
 
 const keys = (snapshot: AssistantSnapshot) => snapshot.fields.map((readable) => readable.field.key)
 const readableOf = (snapshot: AssistantSnapshot, key: string): ReadableField => snapshot.fields.find((readable) => readable.field.key === key)!
-const targetNames = (snapshot: AssistantSnapshot, key: string) => readableOf(snapshot, key).targets.map((target) => `${target.name}:${target.kind}`)
-const LEFT = { textAlign: "left" }
 
 function withContent(world: TeacherWorld, key: string, content: PhpRecord): void {
   fieldByKey(world.template, key).content = content
@@ -35,11 +33,6 @@ function writeBlock(world: TeacherWorld, key: string, value: PhpRecord): void {
   const content = structuredClone(fieldByKey(world.template, key).content) as { content: { attrs: PhpRecord }[] }
   content.content[0].attrs.value = value
   teacherWrites(world, key, content)
-}
-
-function applied(snapshot: AssistantSnapshot, key: string, name: string, text: string) {
-  const readable = readableOf(snapshot, key)
-  return applyToTarget(snapshot, readable, readable.targets.find((target) => target.name === name)!, text)
 }
 
 describe("what the teacher assistant is given about the subject", () => {
@@ -145,8 +138,16 @@ describe("the fields the teacher assistant reads", () => {
 
     expect(readableOf(snapshot, "descripcion").text).toContain(`Elabora: ${SYSTEM_DATA.repeat(SYSTEM_VARIABLES.length)}`)
     expect(readableOf(snapshot, "objetivo_general").text).toBe(`Responsable: ${SYSTEM_DATA.repeat(SYSTEM_VARIABLES.length)}`)
-    const given = JSON.stringify({ subject: snapshot.subject, texts: snapshot.fields.map((readable) => [readable.sectionTitle, readable.label, readable.text, readable.targets]) })
+    const given = JSON.stringify({ subject: snapshot.subject, texts: snapshot.fields.map((readable) => [readable.sectionTitle, readable.label, readable.text, readable.help, readable.rules]) })
     for (const forbidden of [TEACHER_NAME, TEACHER_EMAIL, "Firma del docente", "NOMBRE DEL DOCENTE", ...SYSTEM_VARIABLES]) expect(given).not.toContain(forbidden)
+  })
+
+  it("read an older stored text that no longer fits the spaces of the field as the teacher's own", async () => {
+    const world = teacherWorld(["descripcion"])
+    withContent(world, "descripcion", docOf(line("Fijo nuevo."), line("")))
+    teacherWrites(world, "descripcion", docOf(line("Texto anterior que ya no encaja.")))
+
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe("Texto anterior que ya no encaja.")
   })
 
   it("include a readable table as text with its headings and what was written", async () => {
@@ -159,7 +160,6 @@ describe("the fields the teacher assistant reads", () => {
 
     expect(readable.text).toContain("Nombre de la unidad")
     expect(readable.text).toContain("Capa de enlace")
-    expect(readable.targets).toEqual([])
   })
 
   it("number each entry of the specific objectives and mark the empty ones", async () => {
@@ -168,7 +168,7 @@ describe("the fields the teacher assistant reads", () => {
 
     const readable = readableOf(await snapshotOf(world), "objetivos_especificos")
 
-    expect(readable.text).toBe("Objetivo 1: Analizar datos\nObjetivo 2: [vacío]\nObjetivo 3: Diseñar redes")
+    expect(readable.text).toBe("Objetivo 1: Analizar datos\nObjetivo 2: [vacío] (ejemplo que se ve en el recuadro vacío: Escribe un objetivo específico.)\nObjetivo 3: Diseñar redes")
   })
 
   it("number the learning results and the units, with the result column of each unit", async () => {
@@ -178,7 +178,9 @@ describe("the fields the teacher assistant reads", () => {
 
     const snapshot = await snapshotOf(world)
 
-    expect(readableOf(snapshot, "resultados_aprendizaje").text).toBe("Resultado 1: Configura redes\nResultado 2: [vacío]")
+    expect(readableOf(snapshot, "resultados_aprendizaje").text).toBe(
+      "Resultado 1: Configura redes\nResultado 2: [vacío] (ejemplo que se ve en el recuadro vacío: Cada resultado se redacta a partir del objetivo específico con el mismo número (punto 3).)",
+    )
     const units = readableOf(snapshot, "unidades").text
     expect(units).toContain("Unidad 1:\n  Nombre de la unidad: Capa de enlace\n  Resultados de aprendizaje: Configura redes")
     expect(units).toContain("Unidad 2:\n  Nombre de la unidad: [vacío]\n  Resultados de aprendizaje: [vacío]")
@@ -199,6 +201,7 @@ describe("the fields the teacher assistant reads", () => {
       "Ayuda de cada resultado: Cada resultado se redacta a partir del objetivo específico con el mismo número (punto 3).",
     ])
     expect(readableOf(snapshot, "unidades").rules).toContain("«Resultados de aprendizaje» copia sola la entrada N de resultados_aprendizaje/resultados en la fila N: no se escribe aparte.")
+    expect(readableOf(snapshot, "unidades").text).toContain("Semana 1:\n    Contenidos temáticos: [vacío] (ejemplo que se ve en el recuadro vacío: Tema(s): Subtemas)")
   })
 
   it("carry the help of the field written in the template", async () => {
@@ -212,7 +215,7 @@ describe("the fields the teacher assistant reads", () => {
 
   it("show the campus options and which one was chosen", async () => {
     const world = teacherWorld(["nombre_campus"])
-    const options = "(opciones: Matriz Dr. Gabriel Galarza López; Laguacoto; CENI (Centro de Eventos Nacionales e Internacionales); Extensión San Miguel; Sede Chimbo)"
+    const options = "(opciones: Matriz Dr. Gabriel Galarza López · Laguacoto · CENI (Centro de Eventos Nacionales e Internacionales) · Extensión San Miguel · Sede Chimbo)"
     expect(readableOf(await snapshotOf(world), "nombre_campus").text).toBe(`[sin elegir] ${options}`)
 
     const chosen = structuredClone(fieldByKey(world.template, "nombre_campus").content) as { content: { content: { attrs: PhpRecord }[] }[] }
@@ -220,7 +223,6 @@ describe("the fields the teacher assistant reads", () => {
     teacherWrites(world, "nombre_campus", chosen)
     const readable = readableOf(await snapshotOf(world), "nombre_campus")
     expect(readable.text).toBe(`Laguacoto ${options}`)
-    expect(readable.targets).toEqual([])
   })
 
   it("show the contribution level of each row of table 9 and its options", async () => {
@@ -229,7 +231,8 @@ describe("the fields the teacher assistant reads", () => {
 
     const text = readableOf(await snapshotOf(world), "contribucion_perfil").text
 
-    expect(text).toContain("Opciones de «Nivel de contribución»: ALTA (A); MEDIA (M); BAJA (B)")
+    expect(text).toContain("Opciones de «Nivel de contribución»: ALTA (A) · MEDIA (M) · BAJA (B)")
+    expect(text).not.toContain(";")
     expect(text).toContain("Resultado 1:\n  Resultados de aprendizaje de la asignatura: Configura redes\n  Nivel de contribución: ALTA (A)")
     expect(text).toContain("Resultado 2:\n  Resultados de aprendizaje de la asignatura: [vacío]\n  Nivel de contribución: [sin elegir]")
   })
@@ -261,6 +264,24 @@ describe("the order of the sections the teacher fills", () => {
     expect((await snapshotOf(world)).firstIncomplete).toBeNull()
   })
 
+  it("counts a table or a list whose free text spaces are all unanswered as empty, like the form", async () => {
+    const cell = () => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [para(answerSpace())] })
+    const table = { type: "table", content: [{ type: "tableRow", content: [cell(), cell()] }, { type: "tableRow", content: [cell(), cell()] }] }
+    const item = () => ({ type: "listItem", content: [para(answerSpace())] })
+    const list = { type: "bulletList", content: [item(), item()] }
+    for (const unanswered of [table, list]) {
+      const world = teacherWorld(["objetivo_general"])
+      world.template.sections = world.template.sections.filter((section) => section.title === "3. Objetivo(s) de la asignatura")
+      withContent(world, "objetivo_general", docOf(unanswered))
+      writeBlock(world, "objetivos_especificos", { objetivos: ["Analizar datos"] })
+
+      const snapshot = await snapshotOf(world)
+
+      expect(snapshot.firstIncomplete).toBe("3. Objetivo(s) de la asignatura")
+      expect(readableOf(snapshot, "objetivo_general")).toMatchObject({ empty: true })
+    }
+  })
+
   it("has no incomplete section when every required field has text", async () => {
     const world = teacherWorld(["objetivo_general"])
     world.template.sections = world.template.sections.filter((section) => section.title === "3. Objetivo(s) de la asignatura")
@@ -290,224 +311,139 @@ describe("the options Coordination prepared for the career", () => {
   })
 })
 
-describe("where the teacher assistant may propose text", () => {
-  it("offers the whole field when the teacher writes all of it", async () => {
-    const world = teacherWorld(["descripcion", "conducta_etica"])
+describe("what the teacher sees in the fields the assistant reads", () => {
+  const choice = (kind: string, extra: PhpRecord = {}): PhpRecord => ({
+    type: "response",
+    attrs: { kind, options: [{ const: "o1", title: "Presencial" }, { const: "o2", title: "En línea" }, { const: "o3", title: "Híbrida" }], value: kind === "varias" ? [] : null, ...extra },
+  })
+
+  it("gives the help of a Coordinación field with the rule of the form, also from its single free text space", async () => {
+    const world = teacherWorld(["descripcion", "correquisitos_asignatura"])
+    withContent(world, "descripcion", docOf(para(answerSpace({ help: "Describa la asignatura en un párrafo." }))))
 
     const snapshot = await snapshotOf(world)
 
-    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion:campo"])
-    expect(targetNames(snapshot, "conducta_etica")).toEqual(["conducta_etica:campo"])
-    expect(readableOf(snapshot, "conducta_etica").text).toContain("Se aplicará el código de ética")
+    expect(readableOf(snapshot, "descripcion").help).toBe("Describa la asignatura en un párrafo.")
+    expect(readableOf(snapshot, "correquisitos_asignatura").help).toBe("Si la asignatura no tiene correquisitos, escriba «Ninguno».")
   })
 
-  it("never offers to replace a whole text that has a protected table or system data", async () => {
-    const world = teacherWorld(["contribucion_perfil", "descripcion"])
-    teacherWrites(world, "descripcion", docOf(para(variableNode("nombre_docente"))))
-
-    const snapshot = await snapshotOf(world)
-
-    expect(readableOf(snapshot, "contribucion_perfil").text).toContain("ALTA (A)")
-    expect(targetNames(snapshot, "contribucion_perfil")).toEqual([])
-    expect(targetNames(snapshot, "descripcion")).toEqual([])
-  })
-
-  it("offers only the free text spaces of a field whose template asks for answers, wherever they are", async () => {
+  it("shows each free text and choice space as the form does, with its help, «Opcional» and the limits of a choice", async () => {
     const world = teacherWorld(["descripcion"])
-    const choice = { type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }], value: null } }
-    const cell = (...content: unknown[]) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content })
     withContent(
       world,
       "descripcion",
       docOf(
         line("Texto de Coordinación."),
-        para(words("Enfoque: "), answerSpace()),
-        para(choice),
-        { type: "table", content: [{ type: "tableRow", content: [cell(para(words("Celda fija"))), cell(para(answerSpace()))] }] },
+        para(words("Enfoque: "), answerSpace({ help: "Escriba el enfoque de la asignatura" })),
+        para(words("Notas: "), answerSpace({ required: false })),
+        para(words("Modalidad: "), choice("varias", { help: "Marque las que use", minChoices: 1, maxChoices: 2, required: false })),
+        para(words("Sede: "), choice("una")),
+        para(words("Horario: "), choice("varias", { minChoices: 2, maxChoices: 2 })),
       ),
     )
 
-    const snapshot = await snapshotOf(world)
+    const text = readableOf(await snapshotOf(world), "descripcion").text
 
-    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion#1:espacio", "descripcion#2:espacio"])
-    expect(readableOf(snapshot, "descripcion").text).toContain("Texto de Coordinación.")
-    expect(readableOf(snapshot, "descripcion").text).toContain("Enfoque: [destino descripcion#1: vacío]")
-    expect(readableOf(snapshot, "descripcion").text).toContain("Celda fija | [destino descripcion#2: vacío]")
+    expect(text).toBe(
+      [
+        "Texto de Coordinación.",
+        "Enfoque: [espacio para escribir: Escriba el enfoque de la asignatura]",
+        "Notas: [espacio para escribir: Opcional]",
+        "Modalidad: [sin elegir] (opciones: Presencial · En línea · Híbrida) (ayuda: Marque las que use · Elija de 1 a 2 opciones · Opcional)",
+        "Sede: [sin elegir] (opciones: Presencial · En línea · Híbrida)",
+        "Horario: [sin elegir] (opciones: Presencial · En línea · Híbrida) (ayuda: Elija 2 opciones)",
+      ].join("\n"),
+    )
+    expect(text).not.toContain("destino")
   })
 
-  it("offers an empty line between fixed text, but not an empty table cell", async () => {
+  it("shows a date, a time and a linear scale with what they ask for, and what the teacher answered", async () => {
     const world = teacherWorld(["descripcion"])
-    const header = { type: "tableHeader", attrs: { colspan: 1, rowspan: 1 }, content: [para(words("Criterio"))] }
-    const empty = { type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [para()] }
-    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después."), para(answerSpace()), { type: "table", content: [{ type: "tableRow", content: [header] }, { type: "tableRow", content: [empty] }] }))
-
-    expect(targetNames(await snapshotOf(world), "descripcion")).toEqual(["descripcion#1:espacio", "descripcion#2:espacio"])
-  })
-
-  it("offers the whole field of Coordinación text the teacher may edit", async () => {
-    const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después.")))
-
-    expect(targetNames(await snapshotOf(world), "descripcion")).toEqual(["descripcion:campo"])
-  })
-})
-
-describe("a field whose stored value is not shaped like its spaces", () => {
-  it("offers the whole field when the stored value is the untouched template text", async () => {
-    const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Solo texto fijo.")))
-    teacherWrites(world, "descripcion", docOf(line("Solo texto fijo.")))
-    const snapshot = await snapshotOf(world)
-
-    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion:campo"])
-    const { value } = applied(snapshot, "descripcion", "descripcion", "Añadido") as { value: PhpRecord }
-    const { field } = readableOf(snapshot, "descripcion")
-    expect(draftDocument(field, snapshot.templates[field.id], value, snapshot.template.definition)).toEqual(value)
-  })
-
-  it("reads an older stored text as the teacher's own and offers the whole field", async () => {
-    const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Fijo nuevo."), line("")))
-    teacherWrites(world, "descripcion", docOf(line("Texto anterior que ya no encaja.")))
-
-    const snapshot = await snapshotOf(world)
-
-    expect(readableOf(snapshot, "descripcion").text).toBe("Texto anterior que ya no encaja.")
-    expect(targetNames(snapshot, "descripcion")).toEqual(["descripcion:campo"])
-  })
-})
-
-describe("placing a proposal in a field", () => {
-  const closing = async () => {
-    const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Texto de Coordinación."), para(words("Enfoque: "), answerSpace()), para(words("Cierre: "), answerSpace({ maxLength: 20 }))))
-    const written = structuredClone((await snapshotOf(world)).templates[fieldByKey(world.template, "descripcion").id]) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
-    written.content[1].content[1].attrs!.value = "Lo que ya escribió el docente"
-    teacherWrites(world, "descripcion", written)
-    return snapshotOf(world)
-  }
-
-  it("fills one space and keeps the rest of the field as it is", async () => {
-    const snapshot = await closing()
-    const before = readableOf(snapshot, "descripcion").document
-
-    const outcome = applied(snapshot, "descripcion", "descripcion#2", "Propuesta corta")
-
-    const expected = structuredClone(before) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
-    expected.content[2].content[1].attrs!.value = "Propuesta corta"
-    expect(outcome).toEqual({ value: expected })
-    expect(JSON.stringify(outcome)).toContain("Lo que ya escribió el docente")
-  })
-
-  it("answers with a value the draft save accepts and stores unchanged", async () => {
-    const snapshot = await closing()
-    const readable = readableOf(snapshot, "descripcion")
-    const outcome = applied(snapshot, "descripcion", "descripcion#2", "Propuesta corta") as { value: PhpRecord }
-
-    expect(draftDocument(readable.field, snapshot.templates[readable.field.id], outcome.value, snapshot.template.definition)).toEqual(outcome.value)
-  })
-
-  it("ignores the character limit a space had and offers it up to the internal cap", async () => {
-    const snapshot = await closing()
-    const long = "Una propuesta demasiado larga para el espacio"
-
-    expect(readableOf(snapshot, "descripcion").targets.map((target) => target.maxCharacters)).toEqual([3000, 3000])
-    const outcome = applied(snapshot, "descripcion", "descripcion#2", long) as { value: PhpRecord }
-    expect(JSON.stringify(outcome.value)).toContain(long)
-  })
-
-  it("refuses a text the draft save rules refuse for that space", async () => {
-    expect(applied(await closing(), "descripcion", "descripcion#2", "a".repeat(3001))).toEqual({
-      problem: "Escriba una respuesta de hasta 3000 caracteres.",
-    })
-  })
-
-  it("ignores a character limit saved before for the field", async () => {
-    const world = teacherWorld(["descripcion"])
-    world.template.definition.field_limits = { descripcion: 10 }
-    world.template.definition.teacher_fields = [...((world.template.definition.teacher_fields as string[] | undefined) ?? []), "descripcion"]
-    const snapshot = await snapshotOf(world)
-
-    expect(readableOf(snapshot, "descripcion")).not.toHaveProperty("limit")
-    const { value } = applied(snapshot, "descripcion", "descripcion", "Un texto que pasa el límite") as { value: PhpRecord }
-    expect(JSON.stringify(value)).toContain("Un texto que pasa el límite")
-  })
-
-  it("writes plain paragraphs and lists, never marks, variables or other nodes", async () => {
-    const snapshot = await snapshotOf(teacherWorld(["descripcion"]))
-
-    const outcome = applied(
-      snapshot,
+    const space = (kind: string, extra: PhpRecord = {}): PhpRecord => answerSpace({ kind, value: kind === "escala" ? null : "", ...extra })
+    withContent(
+      world,
       "descripcion",
-      "descripcion",
-      'La asignatura estudia redes.\n\n- Modelo OSI\n• Direccionamiento\n1. Primero\n2) Segundo\n<span data-variable="nombre_docente"></span> **negrita**\u0007',
+      docOf(
+        para(words("Inicio: "), space("fecha", { help: "Primer día de clases" })),
+        para(words("Hora: "), space("hora", { required: false })),
+        para(words("Nivel: "), space("escala", { scaleMin: 0, scaleMax: 10, minLabel: "Nada", maxLabel: "Mucho" })),
+        para(words("Agrado: "), space("escala")),
+      ),
     )
 
-    const item = (value: string) => ({ type: "listItem", content: [{ type: "paragraph", attrs: LEFT, content: [words(value)] }] })
-    const block = (value: string) => ({ type: "paragraph", attrs: LEFT, content: [words(value)] })
-    expect(outcome).toEqual({
-      value: {
-        type: "doc",
-        content: [
-          block("La asignatura estudia redes."),
-          { type: "bulletList", content: [item("Modelo OSI"), item("Direccionamiento")] },
-          { type: "orderedList", content: [item("Primero"), item("Segundo")] },
-          block('<span data-variable="nombre_docente"></span> **negrita**'),
-        ],
-        attrs: { ownText: true },
-      },
-    })
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      [
+        "Inicio: [fecha sin elegir] (ayuda: Primer día de clases)",
+        "Hora: [hora sin escribir] (ayuda: Opcional)",
+        "Nivel: [sin elegir] (escala de 0 a 10; 0: Nada; 10: Mucho)",
+        "Agrado: [sin elegir] (escala de 1 a 5)",
+      ].join("\n"),
+    )
+
+    const written = structuredClone((await snapshotOf(world)).templates[fieldByKey(world.template, "descripcion").id]) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
+    written.content[0].content[1].attrs!.value = "2027-03-01"
+    written.content[1].content[1].attrs!.value = "07:30"
+    written.content[2].content[1].attrs!.value = 8
+    teacherWrites(world, "descripcion", written)
+
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      ["Inicio: 01/03/2027 (ayuda: Primer día de clases)", "Hora: 07:30 (ayuda: Opcional)", "Nivel: 8 (escala de 0 a 10; 0: Nada; 10: Mucho)", "Agrado: [sin elegir] (escala de 1 a 5)"].join("\n"),
+    )
   })
 
-  it("keeps the line breaks of a text placed in an empty line", async () => {
+  it("shows a short answer and a number with what they ask for, and what the teacher answered", async () => {
     const world = teacherWorld(["descripcion"])
-    withContent(world, "descripcion", docOf(line("Antes."), line(""), line("Después."), para(answerSpace())))
+    withContent(
+      world,
+      "descripcion",
+      docOf(
+        para(words("Aula: "), answerSpace({ singleLine: true, help: "Nombre del aula" })),
+        para(words("Horas: "), answerSpace({ kind: "numero", value: null, numberFormat: "horas" })),
+        para(words("Grupos: "), answerSpace({ kind: "numero", value: null, required: false })),
+      ),
+    )
 
-    const outcome = applied(await snapshotOf(world), "descripcion", "descripcion#1", "Uno\nDos") as { value: { content: PhpRecord[] } }
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      [
+        "Aula: [espacio para escribir: Nombre del aula · En una sola línea]",
+        "Horas: [horas sin escribir] (de 0 a 999.99, con hasta 2 decimales)",
+        "Grupos: [número sin escribir] (de 0 a 999.99, con hasta 2 decimales) (ayuda: Opcional)",
+      ].join("\n"),
+    )
 
-    expect(outcome.value.content.slice(0, 3)).toEqual([
-      { type: "paragraph", attrs: LEFT, content: [words("Antes.")] },
-      { type: "paragraph", attrs: LEFT, content: [words("Uno"), { type: "hardBreak" }, words("Dos")] },
-      { type: "paragraph", attrs: LEFT, content: [words("Después.")] },
-    ])
+    const written = structuredClone((await snapshotOf(world)).templates[fieldByKey(world.template, "descripcion").id]) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
+    written.content[0].content[1].attrs!.value = "Laboratorio 3"
+    written.content[1].content[1].attrs!.value = 12.5
+    teacherWrites(world, "descripcion", written)
+
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      ["Aula: Laboratorio 3 (ayuda: Nombre del aula · En una sola línea)", "Horas: 12.5 (de 0 a 999.99, con hasta 2 decimales)", "Grupos: [número sin escribir] (de 0 a 999.99, con hasta 2 decimales) (ayuda: Opcional)"].join("\n"),
+    )
   })
 
-  it("refuses an empty text and a text that smuggles a table", async () => {
-    const snapshot = await snapshotOf(teacherWorld(["descripcion"]))
+  it("shows what the teacher wrote or chose in a space, with the help the form keeps under it", async () => {
+    const world = teacherWorld(["descripcion"])
+    withContent(world, "descripcion", docOf(para(words("Enfoque: "), answerSpace({ help: "Escriba el enfoque" })), para(words("Modalidad: "), choice("varias", { help: "Marque las que use" }))))
+    const written = structuredClone((await snapshotOf(world)).templates[fieldByKey(world.template, "descripcion").id]) as unknown as { content: { content: { attrs?: PhpRecord }[] }[] }
+    written.content[0].content[1].attrs!.value = "Aprendizaje basado en proyectos"
+    written.content[1].content[1].attrs!.value = ["o1", "o3"]
+    teacherWrites(world, "descripcion", written)
 
-    expect(applied(snapshot, "descripcion", "descripcion", " \n \n")).toEqual({ problem: "Escriba el texto de la propuesta." })
-    expect(applied(snapshot, "descripcion", "descripcion", '<div data-block="identificacion"></div>')).toEqual({ problem: "El texto de la propuesta no es válido." })
-  })
-})
-
-describe("a proposal for one entry of a list", () => {
-  const objectives = async () => {
-    const world = teacherWorld(["objetivos_especificos"])
-    writeBlock(world, "objetivos_especificos", { objetivos: ["Analizar datos", "", "Diseñar redes"] })
-    return snapshotOf(world)
-  }
-
-  it("has a target per entry, up to the most the list admits, with its current text and its limit", async () => {
-    const snapshot = await objectives()
-
-    const targets = readableOf(snapshot, "objetivos_especificos").targets
-    expect(targets.map((target) => `${target.name}:${target.kind}`)).toEqual(Array.from({ length: 8 }, (_, index) => `Objetivo ${index + 1}:entrada`))
-    expect(targets.slice(0, 4).map((target) => [target.text, target.maxCharacters, target.entry?.listed])).toEqual([
-      ["Analizar datos", 1000, true],
-      ["", 1000, true],
-      ["Diseñar redes", 1000, true],
-      ["", 1000, true],
-    ])
-    expect(targets[4].entry?.listed).toBe(false)
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      "Enfoque: Aprendizaje basado en proyectos (ayuda: Escriba el enfoque)\nModalidad: Presencial · Híbrida (opciones: Presencial · En línea · Híbrida) (ayuda: Marque las que use)",
+    )
   })
 
-  it("is placed only in that entry", async () => {
-    const outcome = applied(await objectives(), "objetivos_especificos", "Objetivo 2", "Comparar protocolos") as { value: { content: { attrs: PhpRecord }[] } }
+  it("reads a field whose stored setup still carries the old «Insertar opción» options like one without them", async () => {
+    const world = teacherWorld(["descripcion", "objetivo_general"])
+    const descripcion = fieldByKey(world.template, "descripcion").id
+    const snapshotWith = async (setup: PhpRecord) =>
+      assistantSnapshot({ template: world.template, templates: { ...(await templatesOf(world)), [descripcion]: setup }, values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents })
 
-    expect(outcome.value.content[0].attrs.value).toEqual({ objetivos: ["Analizar datos", "Comparar protocolos", "Diseñar redes"] })
-  })
+    const old = await snapshotWith(markTeacherChoice(docOf(line("Enfoque:")), { kind: "una", options: ["Aula invertida", "Estudio de casos"] }))
+    const plain = await snapshotWith(markTeacherChoice(docOf(line("Enfoque:")), null))
 
-  it("is refused over the limit of an entry", async () => {
-    expect(applied(await objectives(), "objetivos_especificos", "Objetivo 2", "a".repeat(1001))).toEqual({ problem: "Escriba hasta 1000 caracteres en Objetivo 2." })
+    expect(JSON.stringify(old.fields)).toBe(JSON.stringify(plain.fields))
+    expect(JSON.stringify(old.fields)).not.toContain("Aula invertida")
   })
 })

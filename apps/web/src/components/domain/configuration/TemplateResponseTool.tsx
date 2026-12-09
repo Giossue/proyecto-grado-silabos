@@ -1,8 +1,8 @@
 "use client"
 
 import type { Editor } from "@tiptap/core"
-import { ChevronDown, ListChecks, RotateCcw, type LucideIcon } from "lucide-react"
-import { useEffect, useId, useState } from "react"
+import { ChevronDown, ListChecks, type LucideIcon } from "lucide-react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 import { Controller, useWatch } from "react-hook-form"
 import type { z } from "zod"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
@@ -11,26 +11,34 @@ import { ResponseOptionsEditor } from "@/components/domain/syllabus/ResponseOpti
 import { TemplateConditionPicker } from "@/components/domain/syllabus/TemplateConditionPicker"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
+import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
+import { QUESTION_TYPES } from "@/components/domain/configuration/templateFormModel"
 import { useOpened } from "@/composables/useModelOpen"
 import { fieldMessage, useSchemaForm } from "@/lib/forms"
 import { choiceOf, conditionSourceKey, conditionSources, newResponseId, responseIds, type ConditionChoice, type ConditionSource } from "@/lib/responseConditions"
 import {
+  DATE_KIND,
   FREE_TEXT_KIND,
+  NUMBER_KIND,
   RESPONSE_DISPLAYS,
   RESPONSE_HELP_LENGTH,
   RESPONSE_NODE,
+  RESPONSE_NUMBER_FORMATS,
+  SCALE_KIND,
+  SHORT_TEXT_LABEL,
+  TIME_KIND,
   emptyResponse,
-  keptAnswer,
   responseAttrs,
+  responseFormat,
   responseHasOptions,
   responseKindOptions,
+  responseScale,
   responseSettingNames,
-  responseSettings,
-  sameResponseOptions,
   type ResponseAttrs,
   type ResponseDisplay,
   type ResponseOption,
@@ -47,17 +55,15 @@ type TemplateResponseToolProps = {
   hint?: string
   optionsHint?: string
   current?: ResponseAttrs | null
-  fixed?: boolean
   /** Only Administración: «Más opciones» and «Insertar». Without it, every change is written at once. */
   advanced?: boolean
-  fixedReason?: string
-  templateOptions?: ResponseOption[] | null
   sources?: ConditionSource[] | null
   usedIds?: string[]
   claimSource?: ((source: ConditionSource) => string | null) | null
   onInsert?: (node: DocumentNode) => void
   /** Live and without an editor: the marked type was unmarked. */
   onRemove?: () => void
+  variant?: "ribbon" | "card"
 }
 
 const NO_CONDITION: ConditionChoice = { source: "", options: [] }
@@ -70,6 +76,12 @@ const fresh = (kind: string): ResponseToolValuesInput => ({
   minChoices: "",
   maxChoices: "",
   display: "lista",
+  scaleMin: "1",
+  scaleMax: "5",
+  minLabel: "",
+  maxLabel: "",
+  singleLine: false,
+  numberFormat: "numero",
   condition: NO_CONDITION,
 })
 
@@ -81,14 +93,34 @@ const fromAttrs = (attrs: ResponseAttrs, condition: ConditionChoice): ResponseTo
   minChoices: attrs.minChoices ? String(attrs.minChoices) : "",
   maxChoices: attrs.maxChoices ? String(attrs.maxChoices) : "",
   display: attrs.display ?? "lista",
+  scaleMin: String(responseScale(attrs).min),
+  scaleMax: String(responseScale(attrs).max),
+  minLabel: responseScale(attrs).minLabel,
+  maxLabel: responseScale(attrs).maxLabel,
+  singleLine: attrs.singleLine === true,
+  numberFormat: attrs.numberFormat ?? "numero",
   condition,
 })
 
-const KINDS = responseKindOptions.map((item) => ({ value: item.kind, label: item.label }))
+const SHORT_TEXT = "corta"
+const KINDS = responseKindOptions.flatMap((item) => [{ value: item.kind, label: item.label }, ...(item.kind === FREE_TEXT_KIND ? [{ value: SHORT_TEXT, label: SHORT_TEXT_LABEL }] : [])])
 const SINGLE_CHOICE = "una"
+/** Live (the gear of a field) offers only what it offered before; a space of another type keeps its own. */
+const NOT_LIVE = [SHORT_TEXT, SINGLE_CHOICE, SCALE_KIND, DATE_KIND, TIME_KIND, NUMBER_KIND]
+const KEPT_OPEN = [SCALE_KIND, NUMBER_KIND]
+const choiceOfKind = (kind: string, singleLine: boolean | undefined): string => (kind === FREE_TEXT_KIND && singleLine ? SHORT_TEXT : kind)
+const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind)
+const CARD_CHOICES = CARD_KINDS.map((type) => ({ value: type.id, label: type.label }))
+const cardChoiceOf = (kind: string, singleLine: boolean | undefined, display: string | undefined): string =>
+  CARD_KINDS.find((type) => type.kind === kind && (!type.display || type.display === (display ?? "lista")) && Boolean(type.singleLine) === Boolean(singleLine))?.id ?? ""
+const NUMBER_FORMATS = RESPONSE_NUMBER_FORMATS.map((item) => ({ value: item.value, label: item.label }))
 const DISPLAYS = RESPONSE_DISPLAYS.map((item) => ({ value: item.value, label: item.label }))
 const NO_IDS: string[] = []
 const CELL_NEEDED = "Haga clic en una celda vacía de la tabla y vuelva a elegir el tipo de respuesta"
+const FORMAT_HINT = "Encendido: el docente escribe con negrita, cursiva y listas. Apagado: un cuadro de texto simple"
+const PLAIN_BESIDE = "Va sin formato porque está junto a otro texto"
+const PLAIN_IN_CELL = "Va sin formato porque está en una celda de tabla"
+const PLAIN_CONDITIONED = "Va sin formato porque tiene «Mostrar solo si»"
 
 const hasTable = (editor: Editor): boolean => {
   let found = false
@@ -111,6 +143,32 @@ const inEmptyCell = (editor: Editor): boolean => {
   return false
 }
 
+const withinCell = (editor: Editor): boolean => {
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if (["tableCell", "tableHeader"].includes($from.node(depth).type.name)) return true
+  }
+  return false
+}
+
+const plainPlacement = (editor: Editor | null | undefined): string | null => {
+  if (!editor || editor.isDestroyed) return null
+  if (withinCell(editor)) return PLAIN_IN_CELL
+  const { doc, selection } = editor.state
+  let alone = true
+  doc.forEach((block) => {
+    if (block.type.name !== "paragraph") alone = false
+  })
+  doc.descendants((node, position) => {
+    if (node.isInline && !(position >= selection.from && position + node.nodeSize <= selection.to)) alone = false
+    return alone
+  })
+  return alone ? null : PLAIN_BESIDE
+}
+
+function Hinted({ label, children }: { label: string | null; children: ReactNode }) {
+  return label === null ? children : <MenuTooltip label={label}>{children}</MenuTooltip>
+}
 
 export function TemplateResponseTool({
   editor,
@@ -119,17 +177,15 @@ export function TemplateResponseTool({
   label = "Tipo de respuesta",
   icon: Icon = ListChecks,
   hint = "Quien llena el campo solo responde: no cambia el tipo ni las opciones",
-  optionsHint = "Si las deja vacías, Coordinación las escribe en cada materia",
+  optionsHint = "Escriba las opciones que podrá elegir el docente",
   current = null,
-  fixed = false,
   advanced = true,
-  fixedReason = "El tipo lo fija Administración: aquí solo cambia las opciones",
-  templateOptions = null,
   sources = null,
   usedIds = NO_IDS,
   claimSource = null,
   onInsert,
   onRemove,
+  variant = "ribbon",
 }: TemplateResponseToolProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -138,13 +194,16 @@ export function TemplateResponseTool({
   const [logicId, setLogicId] = useState<string | undefined>(undefined)
   const [placedAt, setPlacedAt] = useState<number | null>(null)
   const [openedKind, setOpenedKind] = useState("")
-  const [openedAnswer, setOpenedAnswer] = useState<unknown>(null)
   const [cellNeeded, setCellNeeded] = useState(false)
+  const [format, setFormat] = useState(true)
+  const [placement, setPlacement] = useState<string | null>(null)
+  const [keptCondition, setKeptCondition] = useState(false)
   const live = !advanced
+  const card = variant === "card"
   const [allSources, setAllSources] = useState<ConditionSource[]>([])
 
-  const showsCondition = sources !== null && !fixed
-  const schema = responseToolSchema({ fixed, conditional: showsCondition, current })
+  const showsCondition = sources !== null
+  const schema = responseToolSchema({ fixed: false, conditional: showsCondition, current })
   const form = useSchemaForm(schema, {
     defaultValues: fresh(responseKindOptions[0]!.kind),
     mode: "onChange",
@@ -161,14 +220,16 @@ export function TemplateResponseTool({
 
   useEffect(() => {
     void form.trigger()
-  }, [form, values, fixed, current, showsCondition])
+  }, [form, values, current, showsCondition])
 
   const standalone = editor === undefined
   // Live, a field closed by «Texto libre» takes no typing, but its type can still be changed here.
   const ready = !disabled && allowed && (standalone || (editor !== null && editor !== undefined && !editor.isDestroyed && (live || editor.isEditable)))
   const tooltip = allowed ? label : `${label}: no va en campos de texto fijo`
   const settingNames = responseSettingNames(kind)
-  const resettable = fixed && templateOptions !== null && !sameResponseOptions(options, templateOptions)
+  const conditioned = showsCondition ? Boolean(values.condition?.source) : keptCondition
+  const plainReason = placement ?? (conditioned ? PLAIN_CONDITIONED : null)
+  const formatted = plainReason === null && format
 
   const selected = (): ResponseAttrs | null => {
     const node = (editor?.state.selection as { node?: { type: { name: string }; attrs: Record<string, unknown> } } | undefined)?.node
@@ -205,10 +266,13 @@ export function TemplateResponseTool({
     // Live: a new space starts with no type chosen, because choosing one is what places it.
     form.reset(attrs ? fromAttrs({ ...attrs, kind: attrs.kind || form.getValues("kind") }, condition) : { ...fresh(live ? "" : form.getValues("kind")), condition })
     setPlacedAt(space?.at ?? null)
-    setOpenedKind(attrs?.kind ?? "")
-    setOpenedAnswer(attrs?.value ?? null)
+    setOpenedKind(attrs ? choiceOfKind(attrs.kind, attrs.singleLine) : "")
     setLogicId(attrs?.id)
     setCellNeeded(false)
+    const where = plainPlacement(editor)
+    setPlacement(where)
+    setKeptCondition(Boolean(attrs?.showIf))
+    setFormat(attrs ? responseFormat(attrs, where === null) : true)
     setAllSources(found)
     setMore(Boolean(attrs?.showIf))
   })
@@ -232,12 +296,10 @@ export function TemplateResponseTool({
 
   const nodeFor = ({ kind: chosenKind, options: chosen, settings, condition }: z.output<typeof schema>): DocumentNode => {
     const logic: { id?: string; showIf?: { response: string; options: string[] } } = {}
-    if (fixed && current) {
-      if (current.id) logic.id = current.id
-      if (current.showIf) logic.showIf = current.showIf
-    } else if (showsCondition) {
+    if (showsCondition) {
       const used = [...usedIds, ...responseIds([editor?.getJSON() as DocumentNode])].filter((item) => item !== logicId)
       if (responseHasOptions(chosenKind)) logic.id = logicId ?? newResponseId(used)
+      else if (logicId) logic.id = logicId
       const source = allSources.find((item) => conditionSourceKey(item) === condition.source)
       const response = source ? claim(source) : null
       if (source && response) logic.showIf = { response, options: condition.options }
@@ -246,7 +308,7 @@ export function TemplateResponseTool({
       const showIf = current?.showIf ?? selected()?.showIf
       if (showIf) logic.showIf = showIf
     }
-    return emptyResponse(chosenKind, chosen, fixed && current ? responseSettings(chosenKind, current) : settings, logic)
+    return emptyResponse(chosenKind, chosen, advanced && chosenKind === FREE_TEXT_KIND && !settings.singleLine ? { ...settings, format: formatted } : settings, logic)
   }
 
   const insert = form.handleSubmit((parsed) => {
@@ -296,29 +358,30 @@ export function TemplateResponseTool({
   const apply = (chosenKind: string, chosen: ResponseOption[]): void => {
     const parsed = schema.safeParse({ ...form.getValues(), kind: chosenKind, options: chosen })
     if (!ready || !parsed.success) return
-    const node = nodeFor(parsed.data)
-    // The answer is kept from the one held on opening: an option being retyped does not lose it.
-    if (fixed) node.attrs = { ...node.attrs, value: keptAnswer(openedAnswer, chosen) as never }
-    writeInPlace(node)
+    writeInPlace(nodeFor(parsed.data))
     // Close when nothing is left to write here.
-    if (!fixed && !responseHasOptions(chosenKind)) setOpen(false)
+    if (!responseHasOptions(chosenKind) && !KEPT_OPEN.includes(chosenKind)) setOpen(false)
   }
 
-  const reset = (): void => {
-    if (!templateOptions) return
-    const restored = templateOptions.map((option) => ({ ...option }))
-    form.setValue("options", restored)
-    apply(kind, restored)
-    setOpen(false)
+  const setScale = (name: ScaleSettingName, value: string): void => {
+    form.setValue(name, value, { shouldDirty: true, shouldValidate: true })
+    if (live) apply(kind, options)
   }
 
   return (
-    <MenuTooltip label={tooltip}>
+    <Hinted label={card ? null : tooltip}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={label} disabled={!ready} onMouseDown={(event) => event.preventDefault()}>
-            <Icon aria-hidden="true" />
-          </Button>
+          {card ? (
+            <Button type="button" variant="ghost" size="sm" disabled={!ready} data-response-trigger onMouseDown={(event) => event.preventDefault()}>
+              <Icon data-icon="inline-start" aria-hidden="true" />
+              {label}
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={label} disabled={!ready} onMouseDown={(event) => event.preventDefault()}>
+              <Icon aria-hidden="true" />
+            </Button>
+          )}
         </PopoverTrigger>
         <PopoverContent align="start" className="max-h-(--overlay-max-height) w-96 overflow-y-auto">
           <form noValidate onSubmit={(event) => (live ? event.preventDefault() : void insert(event))}>
@@ -330,26 +393,62 @@ export function TemplateResponseTool({
                   name="kind"
                   render={({ field }) => (
                     <ChoiceGroup
-                      value={field.value}
+                      value={card ? cardChoiceOf(field.value, values.singleLine, values.display) : choiceOfKind(field.value, values.singleLine)}
                       label="Tipo de respuesta"
-                      options={live ? KINDS.filter((item) => item.value !== SINGLE_CHOICE || openedKind === SINGLE_CHOICE) : KINDS}
-                      disabled={fixed}
+                      options={card ? CARD_CHOICES : live ? KINDS.filter((item) => !NOT_LIVE.includes(item.value) || openedKind === item.value) : KINDS}
                       clearable={live}
                       onValueChange={(next) => {
+                        if (card) {
+                          const type = CARD_KINDS.find((item) => item.id === next)
+                          if (!type?.kind) return
+                          form.setValue("singleLine", type.singleLine === true)
+                          if (type.display) form.setValue("display", type.display)
+                          field.onChange(type.kind)
+                          return
+                        }
                         const blocked = next !== "" && misplaced()
                         setCellNeeded(blocked)
                         if (blocked) return
-                        field.onChange(next)
+                        const chosenKind = next === SHORT_TEXT ? FREE_TEXT_KIND : next
+                        form.setValue("singleLine", next === SHORT_TEXT)
+                        field.onChange(chosenKind)
                         if (!live) return
                         if (next === "") clear()
-                        else apply(next, options)
+                        else apply(chosenKind, options)
                       }}
                     />
                   )}
                 />
                 {cellNeeded ? <FieldError data-response-cell-error>{CELL_NEEDED}</FieldError> : null}
-                {fixed ? <FieldDescription data-response-fixed>{fixedReason}</FieldDescription> : hint ? <FieldDescription>{hint}</FieldDescription> : null}
+                {hint ? <FieldDescription>{hint}</FieldDescription> : null}
               </Field>
+              {advanced && kind === FREE_TEXT_KIND && !values.singleLine ? (
+                <Field orientation="horizontal">
+                  <Switch id={`${id}-format`} checked={formatted} disabled={plainReason !== null} data-response-format onCheckedChange={setFormat} />
+                  <FieldContent>
+                    <FieldLabel htmlFor={`${id}-format`}>Con formato</FieldLabel>
+                    <FieldDescription data-response-format-hint>{plainReason ?? FORMAT_HINT}</FieldDescription>
+                  </FieldContent>
+                </Field>
+              ) : null}
+              {settingNames.includes("scaleMin") ? (
+                <TemplateScaleSettings
+                  values={{ scaleMin: values.scaleMin ?? "1", scaleMax: values.scaleMax ?? "5", minLabel: values.minLabel ?? "", maxLabel: values.maxLabel ?? "" }}
+                  onValueChange={setScale}
+                />
+              ) : null}
+              {settingNames.includes("numberFormat") ? (
+                <Field>
+                  <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
+                  <NativeSelect id={`${id}-number-format`} {...form.register("numberFormat", { onChange: () => live && apply(kind, options) })} data-response-number-format>
+                    {NUMBER_FORMATS.map((format) => (
+                      <NativeSelectOption key={format.value} value={format.value}>
+                        {format.label}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              ) : null}
               {responseHasOptions(kind) ? (
                 <Field>
                   <FieldLabel>Opciones</FieldLabel>
@@ -366,8 +465,8 @@ export function TemplateResponseTool({
                       />
                     )}
                   />
-                  {live && optionsError ? <FieldError data-response-options-error>{optionsError}</FieldError> : null}
-                  {!fixed ? <FieldDescription>{optionsHint}</FieldDescription> : null}
+                  {(live || card) && optionsError ? <FieldError data-response-options-error>{optionsError}</FieldError> : null}
+                  <FieldDescription>{optionsHint}</FieldDescription>
                 </Field>
               ) : null}
               {advanced ? (
@@ -385,7 +484,7 @@ export function TemplateResponseTool({
                         <Controller
                           control={form.control}
                           name="required"
-                          render={({ field }) => <Switch id={`${id}-required`} checked={field.value} disabled={fixed} data-response-required onCheckedChange={field.onChange} />}
+                          render={({ field }) => <Switch id={`${id}-required`} checked={field.value} data-response-required onCheckedChange={field.onChange} />}
                         />
                       </Field>
                       <Field>
@@ -396,17 +495,16 @@ export function TemplateResponseTool({
                           maxLength={RESPONSE_HELP_LENGTH}
                           autoComplete="off"
                           placeholder="Se muestra debajo de la respuesta"
-                          disabled={fixed}
                           data-response-help
                         />
                       </Field>
-                      {settingNames.includes("display") ? (
+                      {settingNames.includes("display") && !card ? (
                         <Field>
                           <FieldLabel>Cómo se muestra</FieldLabel>
                           <Controller
                             control={form.control}
                             name="display"
-                            render={({ field }) => <ChoiceGroup value={field.value} label="Cómo se muestra" options={DISPLAYS} disabled={fixed} onValueChange={(value) => field.onChange(value as ResponseDisplay)} />}
+                            render={({ field }) => <ChoiceGroup value={field.value} label="Cómo se muestra" options={DISPLAYS} onValueChange={(value) => field.onChange(value as ResponseDisplay)} />}
                           />
                         </Field>
                       ) : null}
@@ -420,7 +518,6 @@ export function TemplateResponseTool({
                               inputMode="numeric"
                               autoComplete="off"
                               placeholder="1"
-                              disabled={fixed}
                               data-response-min
                             />
                           </Field>
@@ -432,7 +529,6 @@ export function TemplateResponseTool({
                               inputMode="numeric"
                               autoComplete="off"
                               placeholder="Todas"
-                              disabled={fixed}
                               data-response-max
                             />
                           </Field>
@@ -451,25 +547,17 @@ export function TemplateResponseTool({
               ) : null}
               {settingsError ? <FieldError data-response-settings-error>{settingsError}</FieldError> : null}
               {conditionError ? <FieldError data-response-condition-error>{conditionError}</FieldError> : null}
-              {live && !resettable ? null : (
+              {live ? null : (
                 <div className="flex flex-wrap gap-2">
-                  {live ? null : (
-                    <Button type="submit" size="sm" className="w-fit" disabled={Boolean(optionsError || settingsError || conditionError)} data-response-insert>
-                      {editing ? "Guardar cambios" : "Insertar"}
-                    </Button>
-                  )}
-                  {resettable ? (
-                    <Button type="button" variant="outline" size="sm" className="w-fit" data-response-reset onClick={reset}>
-                      <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                      Restablecer opciones de la plantilla
-                    </Button>
-                  ) : null}
+                  <Button type="submit" size="sm" className="w-fit" disabled={!card && Boolean(optionsError || settingsError || conditionError)} data-response-insert>
+                    {editing ? "Guardar cambios" : "Insertar"}
+                  </Button>
                 </div>
               )}
             </FieldGroup>
           </form>
         </PopoverContent>
       </Popover>
-    </MenuTooltip>
+    </Hinted>
   )
 }

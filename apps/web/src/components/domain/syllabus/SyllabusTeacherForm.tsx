@@ -18,7 +18,7 @@ import { focusCellControl } from "@/lib/cellFocus"
 import { responseDocument } from "@/lib/fieldResponses"
 import { syllabusConditions } from "@/lib/responseConditions"
 import { DatePicker } from "@/components/DatePicker"
-import { fieldTitle, isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
+import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
 import type { TeacherComment } from "@/lib/reviewComments"
@@ -201,7 +201,15 @@ export function SyllabusTeacherForm({
           className="teacher-form flex scroll-mt-6 [&_[data-slot=field-label]]:uppercase flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
         >
           <header className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold uppercase">{section.title}</h2>
+            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold uppercase">
+              {section.title}
+              {/* A required field shown without its name takes its mark here. */}
+              {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field, section)) ? (
+                <span className="text-destructive-text" aria-hidden="true" data-required-mark="">
+                  *
+                </span>
+              ) : null}
+            </h2>
             {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
           </header>
           <FieldGroup>
@@ -209,7 +217,7 @@ export function SyllabusTeacherForm({
               {shownFields(section).map((field) => {
                 const fieldErrors = errorsOf(field, section)
                 const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
-                const titled = field.label.trim() !== ""
+                const titled = labelShown(field, section)
                 const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
                 return (
                   <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
@@ -219,7 +227,7 @@ export function SyllabusTeacherForm({
                           <div className="flex flex-wrap items-center gap-3">
                             <h3 className="flex flex-wrap items-center gap-2">
                               <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
-                              {isTeacherField(field) ? (
+                              {isTeacherField(field) && field.required ? (
                                 <span className="text-destructive-text" aria-hidden="true">
                                   *
                                 </span>
@@ -243,14 +251,13 @@ export function SyllabusTeacherForm({
                       ))}
                       {isTeacherField(field) ? (
                         <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
-                          <FieldLabel htmlFor={`input-${field.id}`} required className="sr-only">
+                          <FieldLabel htmlFor={`input-${field.id}`} required={field.required} className="sr-only">
                             {fieldTitle(field, section)}
                           </FieldLabel>
                           <OptionFieldProvider fieldKey={field.key}>
                             <FieldResponseEditor
-                              required
+                              required={field.required}
                               rewrite={field.teacher_edits}
-                              options={field.teacher_options}
                               rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
                               template={field.template}
                               label={fieldTitle(field, section)}

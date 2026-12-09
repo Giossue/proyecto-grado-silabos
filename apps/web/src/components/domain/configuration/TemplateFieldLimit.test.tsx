@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplatePayload } from "@/api/template"
-import { body, mountBuilder, selectField } from "@/components/domain/configuration/templateBuilderTesting"
+import { body } from "@/components/domain/configuration/templateBuilderTesting"
+import { mountCard } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
@@ -20,8 +21,7 @@ describe("La plantilla ya no ofrece límite de caracteres", () => {
   })
 
   it("un campo con un límite antiguo no muestra «Límite de caracteres» ni lo envía al guardar", async () => {
-    const { payload } = await mountBuilder({ template })
-    await selectField("f1")
+    const { payload } = await mountCard({ template, fieldId: "f1" })
     expect(body().querySelector("[data-field-limit-tool]")).toBeNull()
     expect(body().querySelector('[data-field-limit="f1"]')).toBeNull()
     expect(body().textContent).not.toContain("Límite de caracteres")

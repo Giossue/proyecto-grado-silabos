@@ -16,6 +16,7 @@ import { profileTemplates } from "../configuration/subjectProfileFields"
 import { fieldResponseNormalize, sameStructure } from "../configuration/templateRehearsal"
 import { resolveVariables, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
 import {
+  assertAnswerLimits,
   normalizeFieldDocument,
   resolveDocument,
   TemplateValidationError,
@@ -124,6 +125,7 @@ export const NOT_TEACHER_FIELD = "Este campo pertenece a Coordinación o a la in
 export function draftDocument(field: Pick<DraftFieldRecord, "content">, profileTemplate: unknown, value: unknown, definition: TemplateDefinition): PhpRecord {
   const document = fieldResponseNormalize(profileTemplate ?? field.content, teacherEdits(profileTemplate) ? markOwnText(record(value)) : value, definition, "value", field.content)
   if (!sameStructure(normalizeFieldDocument(field.content, definition), document)) throw new TemplateValidationError({ value: [FIXED_BLOCKS] })
+  assertAnswerLimits(document)
   return document
 }
 

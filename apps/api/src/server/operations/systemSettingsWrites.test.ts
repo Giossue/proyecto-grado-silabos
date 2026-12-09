@@ -115,15 +115,41 @@ describe("PUT admin/system-settings/{section}", () => {
   })
 
   it("turns the teacher assistant on and off without a password and without touching the other settings", async () => {
+    stored.set("teacher_assistant.trusted_sites", ["scielo.org"])
     const on = await update("asistente-docente", { enabled: true })
     expect(on.status).toBe(200)
-    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" } })
+    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW }])
 
     writes = []
     const off = await update("asistente-docente", { enabled: "0" })
-    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" } })
+    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: false, actorId: golden.userId, at: NOW }])
+  })
+
+  it("saves the trusted pages with the switch, keeping only the host of each one, without duplicates and in order", async () => {
+    const saved = await update("asistente-docente", { enabled: true, trusted_sites: [" https://www.SciELO.org/revistas?q=1 ", "repositorio.ueb.edu.ec", "scielo.org"] })
+    expect(saved.status).toBe(200)
+    expect(writes).toEqual([
+      { field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW },
+      { field: "teacher_assistant.trusted_sites", value: ["scielo.org", "repositorio.ueb.edu.ec"], actorId: golden.userId, at: NOW },
+    ])
+    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" } })
+
+    writes = []
+    expect((await update("asistente-docente", { enabled: true, trusted_sites: [] })).status).toBe(200)
+    expect(writes.at(-1)).toEqual({ field: "teacher_assistant.trusted_sites", value: [], actorId: golden.userId, at: NOW })
+  })
+
+  it("rejects the trusted pages naming the position of each invalid one, and saves nothing", async () => {
+    const rejected = await update("asistente-docente", { enabled: true, trusted_sites: ["scielo.org", "localhost", "192.168.1.10"] })
+    expect(rejected.status).toBe(422)
+    expect(rejected.json.errors).toEqual({
+      trusted_sites: ["La página 2 no es una dirección válida (ejemplo: scielo.org).", "La página 3 no es una dirección válida (ejemplo: scielo.org)."],
+    })
+    const tooMany = await update("asistente-docente", { enabled: true, trusted_sites: Array.from({ length: 31 }, (_, index) => `sitio${index}.org`) })
+    expect(tooMany.json.errors).toEqual({ trusted_sites: ["Puede guardar hasta 30 páginas."] })
+    expect(writes).toEqual([])
   })
 
   it("rejects a teacher assistant switch that is not true or false, and every other role", async () => {

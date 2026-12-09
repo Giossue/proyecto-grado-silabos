@@ -2,25 +2,23 @@ import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch, jsonbValue, jsonText } from "../../prisma/sql"
-import { phpJsonDecode, type PhpRecord } from "../configuration/phpValues"
+import { phpJsonDecode, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { draftTx, syllabusFacts } from "../syllabus/draftFieldStore"
 import { allowedAiKeysOn } from "./readPermissionStore"
 import { openSessionSql } from "./sessionStore"
-import type { HistoryTurn, OfferedProposal, ProposalTarget } from "./teacherAssistant"
+import type { HistoryTurn } from "./teacherAssistant"
 import type { SyllabusReading } from "./teacherContext"
 import { curriculumOn } from "./teacherCurriculum"
 import { supportDocumentsOn } from "./teacherDocuments"
+import type { WebSource } from "./webSearch"
 
 export type TeacherMessageState = "pendiente" | "en_ejecucion" | "completado" | "fallido"
-export type TeacherProposalState = "pendiente" | "aceptada" | "descartada" | "reemplazada"
-type DecidedState = Extract<TeacherProposalState, "aceptada" | "descartada">
 
 export const OPEN_ANSWER_STATES: TeacherMessageState[] = ["pendiente", "en_ejecucion"]
 
-export type NewTeacherProposal = OfferedProposal & { id: string }
-export type TeacherOffer = NewTeacherProposal & { state?: DecidedState }
+export type OldProposal = { label: string; text: string }
 
 export type TeacherMessage = {
   id: string
@@ -31,15 +29,14 @@ export type TeacherMessage = {
   replyTo: string | null
   content: PhpRecord
   sentFields: string[]
-  proposals: TeacherOffer[]
+  oldProposals: OldProposal[]
   errorCode: string | null
   key: string | null
   createdAt: number
 }
 
 export type NewTeacherMessage = Pick<TeacherMessage, "id" | "syllabusId" | "userId" | "role" | "state" | "replyTo" | "content" | "key">
-export type AnswerChange = { state: TeacherMessageState; content: PhpRecord; sentFields: string[]; proposals: NewTeacherProposal[]; errorCode: string | null; completedAt: number | null }
-export type TeacherProposal = NewTeacherProposal & { messageId: string; syllabusId: string; userId: string; position: number; state: TeacherProposalState }
+export type AnswerChange = { state: TeacherMessageState; content: PhpRecord; sentFields: string[]; errorCode: string | null; completedAt: number | null }
 
 export interface TeacherAssistantTx {
   lockConversation(syllabusId: string, userId: string): Promise<void>
@@ -55,35 +52,33 @@ export interface TeacherAssistantStore {
   reading: SyllabusReading
   syllabus(id: string, userId: string): Promise<DraftSyllabus | null>
   message(id: string): Promise<TeacherMessage | null>
-  conversation(syllabusId: string, userId: string, limit: number): Promise<{ messages: TeacherMessage[]; proposals: TeacherProposal[] }>
+  conversation(syllabusId: string, userId: string, limit: number): Promise<TeacherMessage[]>
   earlierTurns(question: TeacherMessage, limit: number): Promise<HistoryTurn[]>
   transaction<T>(work: (tx: TeacherAssistantTx) => Promise<T>): Promise<T>
 }
 
-const sameTarget = (left: TeacherOffer, right: TeacherOffer) => left.fieldId === right.fieldId && left.target.space === right.target.space
-
-export function proposalsOf(conversation: TeacherMessage[]): TeacherProposal[] {
-  return conversation.flatMap((message, index) =>
-    message.proposals.map((offer, position) => {
-      const replaced = conversation.slice(index + 1).some((later) => later.proposals.some((next) => sameTarget(next, offer)))
-      return { ...offer, messageId: message.id, syllabusId: message.syllabusId, userId: message.userId, position, state: offer.state ?? (replaced ? "reemplazada" : "pendiente") }
-    }),
-  )
+export function answerText({ content, oldProposals }: Pick<TeacherMessage, "content" | "oldProposals">): string {
+  const offered = oldProposals.map(({ label, text }) => (label === "" ? text : `**${label}**\n\n${text}`))
+  return [phpString(content.texto ?? ""), ...offered].filter((part) => part.trim() !== "").join("\n\n")
 }
 
-type StoredOffer = { id: string; campo_id: string; destino: ProposalTarget; texto: string; fundamento: string; estado?: DecidedState }
-type MessageRow = Omit<TeacherMessage, "content" | "sentFields" | "proposals"> & { content: string }
+/** The numbered pages an answer stored in `contenido_mensaje.fuentes`; answers stored before them have none. */
+export function sourcesOf({ content }: Pick<TeacherMessage, "content">): WebSource[] {
+  if (!Array.isArray(content.fuentes)) return []
+  return content.fuentes.flatMap((stored: unknown) => {
+    const source = record(stored)
+    const url = phpString(source.url ?? "")
+    if (typeof source.n !== "number" || !Number.isInteger(source.n) || source.n < 1 || !url.startsWith("https://")) return []
+    return [{ n: source.n, titulo: phpString(source.titulo ?? ""), url, sitio: phpString(source.sitio ?? ""), resumen: phpString(source.resumen ?? "") }]
+  })
+}
 
-const offerOf = ({ id, campo_id, destino, texto, fundamento, estado }: StoredOffer): TeacherOffer => ({
-  id,
-  fieldId: campo_id,
-  target: destino,
-  text: texto,
-  basis: fundamento,
-  ...(estado === undefined ? {} : { state: estado }),
-})
+type MessageRow = Omit<TeacherMessage, "content" | "sentFields" | "oldProposals"> & { content: string }
 
-const storedOffer = (offer: NewTeacherProposal): StoredOffer => ({ id: offer.id, campo_id: offer.fieldId, destino: offer.target, texto: offer.text, fundamento: offer.basis })
+const oldProposalOf = (stored: unknown): OldProposal => {
+  const offer = record(stored)
+  return { label: phpString(record(offer.destino).fieldLabel ?? "").trim(), text: phpString(offer.texto ?? "") }
+}
 
 function messageOf(row: MessageRow): TeacherMessage {
   const { campos_enviados: sent, propuestas: offers, ...content } = JSON.parse(row.content) as PhpRecord
@@ -91,17 +86,13 @@ function messageOf(row: MessageRow): TeacherMessage {
     ...row,
     content,
     sentFields: (sent as string[] | undefined) ?? [],
-    proposals: ((offers as StoredOffer[] | undefined) ?? []).map(offerOf),
+    oldProposals: Array.isArray(offers) ? offers.map(oldProposalOf).filter((offer) => offer.text.trim() !== "") : [],
     createdAt: Number(row.createdAt),
   }
 }
 
-function answerContent({ content, sentFields, proposals }: AnswerChange): PhpRecord {
-  return {
-    ...content,
-    ...(sentFields.length === 0 ? {} : { campos_enviados: sentFields }),
-    ...(proposals.length === 0 ? {} : { propuestas: proposals.map(storedOffer) }),
-  }
+function answerContent({ content, sentFields }: AnswerChange): PhpRecord {
+  return { ...content, ...(sentFields.length === 0 ? {} : { campos_enviados: sentFields }) }
 }
 
 const COLUMNS = Prisma.sql`m.mensaje_ia_id::text as id, s.silabo_id::text as "syllabusId", s.usuario_id::text as "userId", m.rol as role, m.estado as state,
@@ -172,8 +163,7 @@ export function createTeacherAssistantStore(prisma: PrismaService): TeacherAssis
     message: (id) => messageWhere(prisma, teacherMessage(id)),
     async conversation(syllabusId, userId, limit) {
       const latest = await prisma.$queryRaw<MessageRow[]>`select ${COLUMNS} ${MESSAGES} where ${conversationOf(syllabusId, userId)} order by m.creado_en desc limit ${limit}`
-      const messages = latest.map(messageOf).reverse()
-      return { messages, proposals: proposalsOf(messages) }
+      return latest.map(messageOf).reverse()
     },
     async earlierTurns(question, limit) {
       const found = await prisma.$queryRaw<(MessageRow & { question: string })[]>`select q.contenido_mensaje ->> 'texto' as question, ${COLUMNS} ${MESSAGES}
@@ -181,14 +171,10 @@ export function createTeacherAssistantStore(prisma: PrismaService): TeacherAssis
         where ${conversationOf(question.syllabusId, question.userId)} and m.rol = 'asistente' and m.estado = 'completado'
           and m.creado_en < (select actual.creado_en from mensajes_ia actual where actual.mensaje_ia_id = ${question.id}::uuid)
         order by m.creado_en desc limit ${limit}`
-      const turns = found.reverse().map(({ question: asked, ...row }) => ({ asked, answer: messageOf(row) }))
-      const proposals = proposalsOf(turns.map((turn) => turn.answer))
-      return turns.map(({ asked, answer }) => ({
-        question: asked,
-        answer: String(answer.content.texto),
-        sentFields: answer.sentFields,
-        proposals: proposals.filter((proposal) => proposal.messageId === answer.id).map((proposal) => ({ label: proposal.target.fieldLabel, state: proposal.state, text: proposal.text })),
-      }))
+      return found.reverse().map(({ question: asked, ...row }) => {
+        const answer = messageOf(row)
+        return { question: asked, answer: answerText(answer), sentFields: answer.sentFields, sources: sourcesOf(answer) }
+      })
     },
     transaction: (work) => inTransaction(prisma, (tx) => work(teacherAssistantTx(tx))),
   }

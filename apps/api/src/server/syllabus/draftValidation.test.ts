@@ -272,6 +272,85 @@ describe("validar un campo que llena solo el docente", () => {
     values = new Map([[ETHICS.id, { ...grid(row("tableCell", "Analiza", "X")), attrs: { ownText: true } }]])
     expect(await codes()).toEqual([])
   })
+
+  function teacherOnlySpace(attrs: PhpRecord) {
+    const lone = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", ...attrs } }] }] }
+    const target = templateFields(templates.template!).find((field) => field.id === ETHICS.id)!
+    Object.assign(target, { responsible: "carrera", content: lone })
+    templates.template!.definition = { ...templates.template!.definition, teacher_fields: [target.key] }
+    fields = [{ ...ETHICS, responsible: "carrera", content: lone }]
+  }
+
+  it("deja vacío un «Texto libre» con formato y opcional", async () => {
+    teacherOnlySpace({ format: true, required: false })
+    expect(await codes()).toEqual([])
+  })
+
+  it.each([
+    ["con formato", { format: true }],
+    ["sin formato", { format: false }],
+    ["de una plantilla anterior", {}],
+  ])("pide llenar un «Texto libre» obligatorio %s", async (_name, attrs) => {
+    teacherOnlySpace(attrs)
+    expect(await codes()).toEqual(["campo_obligatorio_faltante"])
+  })
+
+  const written = (...lines: string[]): PhpRecord => ({ type: "doc", content: lines.map((text) => ({ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text }] })) })
+
+  it.each([
+    ["apagando «Con formato»", { format: false }],
+    ["apagando «Obligatoria» en una plantilla anterior", { required: false }],
+  ])("acepta en el cuadro lo que escribió con formato, %s", async (_name, attrs) => {
+    teacherOnlySpace(attrs)
+    values = new Map([[ETHICS.id, written("Uno", "Dos")]])
+    expect(await codes()).toEqual([])
+  })
+
+  function teacherOnlyAnswer(attrs: PhpRecord) {
+    const lone = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Fecha: " }, { type: "response", attrs: { options: [], ...attrs } }] }] }
+    const target = templateFields(templates.template!).find((field) => field.id === ETHICS.id)!
+    Object.assign(target, { responsible: "carrera", content: lone })
+    templates.template!.definition = { ...templates.template!.definition, teacher_fields: [target.key] }
+    fields = [{ ...ETHICS, responsible: "carrera", content: lone }]
+    return (value: unknown) => ({ ...lone, content: [{ ...lone.content[0], content: [lone.content[0].content[0], { type: "response", attrs: { options: [], ...attrs, value } }] }] })
+  }
+
+  it.each([
+    ["una fecha", { kind: "fecha", value: "" }, "2026-12-09"],
+    ["una hora", { kind: "hora", value: "" }, "08:00"],
+    ["una escala", { kind: "escala", value: null }, 3],
+  ])("pide %s obligatoria sin contestar y la acepta contestada", async (_name, attrs, answer) => {
+    const answered = teacherOnlyAnswer(attrs)
+    expect(await codes()).toEqual(["campo_obligatorio_faltante"])
+    values = new Map([[ETHICS.id, answered(answer)]])
+    expect(await codes()).toEqual([])
+  })
+
+  it("deja vacía una fecha opcional", async () => {
+    teacherOnlyAnswer({ kind: "fecha", value: "", required: false })
+    expect(await codes()).toEqual([])
+  })
+
+  it("una respuesta corta con saltos de línea y un número fuera de la regla no dejan enviar", async () => {
+    const short = teacherOnlyAnswer({ kind: "texto", value: "", singleLine: true })
+    values = new Map([[ETHICS.id, short("Uno\nDos")]])
+    expect(((await validate()).json!.validation.results as { code: string; message: string }[]).map((issue) => [issue.code, issue.message])).toEqual([
+      ["respuesta_fuera_de_limite", "«Conducta y comportamiento ético»: Escriba la respuesta en una sola línea."],
+    ])
+    const number = teacherOnlyAnswer({ kind: "numero", value: null })
+    values = new Map()
+    expect(await codes()).toEqual(["campo_obligatorio_faltante"])
+    values = new Map([[ETHICS.id, number(1200)]])
+    expect(await codes()).toContain("respuesta_fuera_de_limite")
+    values = new Map([[ETHICS.id, number(12)]])
+    expect(await codes()).toEqual([])
+  })
+
+  it("un texto llevado al cuadro que pasa de 3000 caracteres se conserva y se pide acortarlo al enviar", async () => {
+    teacherOnlySpace({ format: false })
+    values = new Map([[ETHICS.id, written("x".repeat(3500))]])
+    expect(await codes()).toEqual(["respuesta_fuera_de_limite"])
+  })
 })
 
 describe("validar que los resultados de aprendizaje sean tantos como los objetivos específicos", () => {

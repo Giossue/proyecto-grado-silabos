@@ -5,11 +5,11 @@ import { makeAssignment, makeUser } from "../auth/testing"
 import type { PhpRecord } from "../configuration/phpValues"
 import { aiConfig, type AiConfig } from "./config"
 import { AiProviderError, BUSY, type AiAgentStep } from "./gateway"
-import { userTag } from "./templateAssistant"
+import { userTag } from "./assistantShared"
 import { answerTeacherAssistant, failTeacherAssistant, teacherSessionOn, type TeacherAnswerDeps } from "./teacherAnswerJob"
 import { TEACHER_NOT_ALLOWED } from "./teacherAssistant"
 import type { TeacherMessage } from "./teacherAssistantStore"
-import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld, proposalsIn } from "./teacherStoreTesting"
+import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld } from "./teacherStoreTesting"
 import {
   COORDINATOR_NAME,
   docOf,
@@ -68,7 +68,6 @@ function deps(): TeacherAnswerDeps {
     gateway: () => gateway,
     appKey: () => "clave-de-prueba",
     now: () => world.clock,
-    newProposalId: () => nextId("e0000000"),
     optionBank: async (careerId) => bank[careerId] ?? [],
   }
 }
@@ -77,7 +76,7 @@ function asks(text: string, userId = TEACHER, syllabusId = SYLLABUS_ID): string 
   world.clock++
   const question = nextId("a0000000")
   const answer = nextId("b0000000")
-  const base = { syllabusId, userId, sentFields: [], proposals: [], errorCode: null, createdAt: world.clock }
+  const base = { syllabusId, userId, sentFields: [], oldProposals: [], errorCode: null, createdAt: world.clock }
   world.messages.push(
     { ...base, id: question, role: "usuario", state: "completado", replyTo: null, content: { texto: text }, key: question },
     { ...base, id: answer, role: "asistente", state: "pendiente", replyTo: question, content: { texto: "" }, key: null },
@@ -91,8 +90,7 @@ function script(...steps: (AiAgentStep | Error)[]): ScriptedGateway {
 }
 
 const read = (...claves: string[]) => call("leer_campos", { claves })
-const reply = (mensaje: string, ...propuestas: PhpRecord[]) => call("responder", { mensaje, propuestas })
-const proposal = (destino: string, texto: string) => ({ destino, texto, fundamento: "El objetivo general." })
+const reply = (mensaje: string) => call("responder", { mensaje })
 const answerOf = (id: string): TeacherMessage => world.messages.find((message) => message.id === id)!
 const sent = () => JSON.stringify(gateway.requests)
 const idOf = (key: string) => fieldByKey(world.template, key).id
@@ -105,14 +103,59 @@ async function ask(text: string, ...steps: (AiAgentStep | Error)[]): Promise<str
 }
 
 describe("the job that answers the teacher", () => {
-  it("stores the answer, what was sent and the proposals", async () => {
-    const id = await ask("Mejore la descripción", read("descripcion", "objetivo_general"), reply("Le propongo esto.", proposal("descripcion", "Estudia redes.")))
+  it("stores the answer and what was sent, and no proposals", async () => {
+    const id = await ask("Mejore la descripción", read("descripcion", "objetivo_general"), reply("Le sugiero:\n\n**Descripción**\n\nEstudia redes."))
 
-    expect(answerOf(id)).toMatchObject({ state: "completado", errorCode: null, content: { texto: "Le propongo esto.", pasos: 2, version_pasarela: "guion", uso: { prompt: 200, completion: 20, cached: 160 } } })
+    expect(answerOf(id)).toMatchObject({ state: "completado", errorCode: null, content: { texto: "Le sugiero:\n\n**Descripción**\n\nEstudia redes.", pasos: 2, version_pasarela: "guion", uso: { prompt: 200, completion: 20, cached: 160 } } })
     expect(answerOf(id).sentFields.toSorted()).toEqual([idOf("descripcion"), idOf("objetivo_general")].toSorted())
-    expect(proposalsIn(world)).toMatchObject([
-      { messageId: id, syllabusId: SYLLABUS_ID, userId: TEACHER, position: 0, state: "pendiente", fieldId: idOf("descripcion"), text: "Estudia redes.", basis: "El objetivo general.", target: { kind: "campo", fieldKey: "descripcion" } },
-    ])
+    expect(answerOf(id).content).not.toHaveProperty("propuestas")
+    expect(answerOf(id).oldProposals).toEqual([])
+  })
+
+  it("offers the internet search with the trusted pages it is given, built with the config of the job", async () => {
+    const built: AiConfig[] = []
+    const web = { sites: ["scielo.org"], search: async () => [], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }
+    script(reply("Listo."))
+
+    await answerTeacherAssistant(asks("Deme temas"), {
+      ...deps(),
+      web: async (given) => {
+        built.push(given)
+        return web
+      },
+    })
+
+    expect(built).toEqual([config])
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("buscar_en_internet")
+    expect(gateway.requests[0].messages.at(-1)!.content).toContain("- scielo.org")
+
+    script(reply("Listo."))
+    await answerTeacherAssistant(asks("Deme temas"), deps())
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_internet")
+  })
+
+  it("stores the pages it found or read with the answer, numbered, and no sources when it used none", async () => {
+    const found = { titulo: "Redes", url: "https://scielo.org/redes", resumen: "Capa física." }
+    const web = { sites: ["scielo.org"], search: async () => [found], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }
+    script(call("buscar_en_internet", { consulta: "redes" }), reply("- Modelo OSI [1]"))
+    const id = asks("Deme temas")
+
+    await answerTeacherAssistant(id, { ...deps(), web: async () => web })
+
+    expect(answerOf(id).content).toMatchObject({ texto: "- Modelo OSI [1]", fuentes: [{ n: 1, titulo: "Redes", url: "https://scielo.org/redes", sitio: "scielo.org", resumen: "Capa física." }] })
+    const plain = await ask("Mejore la descripción", reply("Listo."))
+    expect(answerOf(plain).content).not.toHaveProperty("fuentes")
+  })
+
+  it("sends an earlier answer again with the addresses of its numbered pages", async () => {
+    const found = { titulo: "Redes", url: "https://scielo.org/redes", resumen: "Capa física." }
+    const web = { sites: ["scielo.org"], search: async () => [found], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }
+    script(call("buscar_en_internet", { consulta: "redes" }), reply("- Modelo OSI [1]"))
+    await answerTeacherAssistant(asks("Deme temas"), { ...deps(), web: async () => web })
+
+    await ask("Más corto", reply("Listo."))
+
+    expect(gateway.requests[0].messages[1]).toEqual({ role: "assistant", content: "- Modelo OSI [1]\n\nFuentes: [1] https://scielo.org/redes" })
   })
 
   it("gives the model the options Coordination prepared for the career of the syllabus", async () => {
@@ -183,7 +226,6 @@ describe("the job that answers the teacher", () => {
 
     expect(gateway.requests).toEqual([])
     expect(answerOf(id)).toMatchObject({ state: "fallido", errorCode: "no_permitido", content: { texto: "", error: TEACHER_NOT_ALLOWED } })
-    expect(proposalsIn(world)).toEqual([])
   })
 
   it("stops between two calls when the switch is turned off while it works", async () => {
@@ -197,12 +239,11 @@ describe("the job that answers the teacher", () => {
     expect(answerOf(id)).toMatchObject({ state: "fallido", errorCode: "no_permitido" })
   })
 
-  it("stores a provider failure in Spanish, without proposals or the detail of the provider", async () => {
+  it("stores a provider failure in Spanish, without the detail of the provider", async () => {
     const id = await ask("Pedido", read("descripcion"), new AiProviderError(BUSY, "detalle del proveedor"))
 
     expect(answerOf(id)).toMatchObject({ state: "fallido", errorCode: BUSY, content: { texto: "", error: "El asistente está ocupado. Inténtelo en unos minutos." } })
     expect(JSON.stringify(answerOf(id))).not.toContain("detalle del proveedor")
-    expect(proposalsIn(world)).toEqual([])
   })
 
   it("lets an unexpected error reach the queue, which marks the job as failed", async () => {
@@ -233,18 +274,6 @@ describe("the job that answers the teacher", () => {
     await answerTeacherAssistant(id, deps())
 
     expect(world.messages).toEqual([])
-    expect(proposalsIn(world)).toEqual([])
-  })
-
-  it("replaces a pending proposal only for the same target", async () => {
-    await ask("Uno", read("descripcion", "objetivo_general"), reply("Dos propuestas.", proposal("descripcion", "Primera"), proposal("objetivo_general", "Otra")))
-    await ask("Dos", read("descripcion"), reply("Nueva.", proposal("descripcion", "Segunda")))
-
-    expect(proposalsIn(world).map((item) => [item.text, item.state])).toEqual([
-      ["Primera", "reemplazada"],
-      ["Otra", "pendiente"],
-      ["Segunda", "pendiente"],
-    ])
   })
 
   it("marks a failed job without touching a finished answer", async () => {
@@ -259,7 +288,7 @@ describe("the job that answers the teacher", () => {
 })
 
 describe("content that stops being readable never returns to the provider", () => {
-  const quoting = () => ask("Resuma el objetivo", read("objetivo_general"), reply(`El objetivo dice: ${OBJECTIVE}`, proposal("objetivo_general", `Nuevo ${OBJECTIVE}`)))
+  const quoting = () => ask("Resuma el objetivo", read("objetivo_general"), reply(`El objetivo dice: ${OBJECTIVE}\n\n**Objetivo general**\n\nNuevo ${OBJECTIVE}`))
 
   it("is sent again while the field stays readable", async () => {
     await quoting()
@@ -270,7 +299,7 @@ describe("content that stops being readable never returns to the provider", () =
     expect(sent()).toContain("OBJETIVO-RESERVADO")
   })
 
-  it("neither through earlier answers nor through earlier proposals after the permission is removed", async () => {
+  it("neither through earlier answers nor through the texts they suggested after the permission is removed", async () => {
     await quoting()
     world.allowed.delete("objetivo_general")
 
@@ -316,7 +345,7 @@ describe("content that stops being readable never returns to the provider", () =
 
 describe("conversations of two teachers", () => {
   it("never mix, also after the syllabus is reassigned", async () => {
-    await ask("PEDIDO-DEL-PRIMERO", read("objetivo_general"), reply("RESPUESTA-DEL-PRIMERO", proposal("objetivo_general", "PROPUESTA-DEL-PRIMERO")))
+    await ask("PEDIDO-DEL-PRIMERO", read("objetivo_general"), reply("RESPUESTA-DEL-PRIMERO\n\n**Objetivo general**\n\nPROPUESTA-DEL-PRIMERO"))
     world.teachers.set(SYLLABUS_ID, [OTHER_TEACHER])
     script(reply("Hola."))
     const id = asks("Pedido del segundo", OTHER_TEACHER)
@@ -326,6 +355,9 @@ describe("conversations of two teachers", () => {
     expect(gateway.requests[0].messages).toHaveLength(1)
     expect(sent()).not.toContain("DEL-PRIMERO")
     expect(gateway.requests[0].userTag).toBe(userTag(OTHER_TEACHER, "clave-de-prueba", "doc"))
-    expect(proposalsIn(world).map((item) => [item.userId, item.state])).toEqual([[TEACHER, "pendiente"]])
+    expect(world.messages.filter((message) => message.role === "asistente").map((message) => [message.userId, message.state])).toEqual([
+      [TEACHER, "completado"],
+      [OTHER_TEACHER, "completado"],
+    ])
   })
 })

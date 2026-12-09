@@ -1,0 +1,96 @@
+"use client"
+
+import { Bot, X } from "lucide-react"
+import { createContext, useContext, useEffect, useRef, type ReactNode, type Ref, type RefObject } from "react"
+import { createPortal } from "react-dom"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+
+const TITLE = "Asistente IA"
+
+/** Place next to the app content where the open window is drawn; without it the window is drawn in place. */
+export const AssistantDock = createContext<HTMLElement | null>(null)
+
+type AssistantWindowProps = {
+  id: string
+  open: boolean
+  avatar?: ReactNode
+  actions?: ReactNode
+  onClose: () => void
+  /** Runs instead of closing when Escape is pressed, e.g. to leave an inner view first. */
+  onEscape?: () => void
+  panelRef?: RefObject<HTMLElement | null>
+  children: ReactNode
+}
+
+export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, panelRef, children }: AssistantWindowProps) {
+  const dock = useContext(AssistantDock)
+  const ownPanel = useRef<HTMLElement>(null)
+  const panel = panelRef ?? ownPanel
+
+  useEffect(() => {
+    if (open) panel.current?.focus()
+  }, [open, panel])
+
+  const content = (
+    <aside
+      ref={panel}
+      id={id}
+      tabIndex={-1}
+      aria-label={TITLE}
+      data-assistant-window={open ? "" : undefined}
+      style={open ? undefined : { display: "none" }}
+      className="fixed inset-0 scroll-lock-offset z-50 flex min-h-0 min-w-0 flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-card-foreground outline-hidden xl:static xl:z-auto xl:w-(--layout-assistant-width) xl:shrink-0 xl:border-l xl:pt-0 xl:pb-0"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        if (onEscape) onEscape()
+        else onClose()
+      }}
+    >
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
+        {avatar}
+        <h2 className="flex-auto font-semibold whitespace-nowrap">{TITLE}</h2>
+        <div className="ml-auto flex items-center gap-2">
+          {actions}
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            <X data-icon="inline-start" aria-hidden="true" />
+            Cerrar
+          </Button>
+        </div>
+      </header>
+      {children}
+    </aside>
+  )
+
+  return dock ? createPortal(content, dock) : content
+}
+
+type AssistantButtonProps = {
+  open: boolean
+  busy?: boolean
+  controls: string
+  tour: string
+  size?: "default" | "sm"
+  className?: string
+  onClick: () => void
+  ref?: Ref<HTMLButtonElement>
+}
+
+export function AssistantButton({ open, busy = false, controls, tour, size = "default", className, onClick, ref }: AssistantButtonProps) {
+  return (
+    <Button
+      ref={ref}
+      type="button"
+      variant={open ? "secondary" : "outline"}
+      size={size}
+      className={className}
+      data-tour={tour}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      onClick={onClick}
+    >
+      {busy ? <Spinner data-icon="inline-start" /> : <Bot data-icon="inline-start" aria-hidden="true" />}
+      {TITLE}
+    </Button>
+  )
+}

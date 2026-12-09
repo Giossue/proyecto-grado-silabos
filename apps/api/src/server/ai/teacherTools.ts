@@ -1,35 +1,29 @@
-import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpValues"
+import { isPhpArray, list, type PhpRecord } from "../configuration/phpValues"
+import { ANSWER, toolError, toolFinish, toolOk, type ToolResult } from "./assistantShared"
 import type { AiToolCall, AiToolSpec } from "./gateway"
-import { strLimit } from "./php"
-import { applyToTarget, proposalText, sendable, type AssistantSnapshot, type AssistantTarget, type ReadableField, type TargetKind } from "./teacherContext"
+import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
 import { MAX_HITS } from "./teacherDocuments"
-import { toolError, toolFinish, toolOk, ANSWER, type ToolResult } from "./templateTools"
+import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
 
 const FIELD_CHARACTERS = 20000
 const CUT = "\n[texto recortado]"
 const MAX_KEYS = 20
-const MAX_PROPOSALS = 6
-const MESSAGE_CHARACTERS = 4000
-const BASIS_CHARACTERS = 600
+export const MESSAGE_CHARACTERS = 12000
 const OPTION_CHARACTERS = 1000
-const TARGET_KINDS: Record<TargetKind, string> = { campo: "campo completo", espacio: "espacio", entrada: "entrada de lista" }
+const MESSAGE_FORMAT =
+  "Respuesta para el docente en Markdown sencillo. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
 
-export type ProposalTarget = { kind: TargetKind; space: number | null; fieldKey: string; fieldLabel: string }
-export type OfferedProposal = { fieldId: string; target: ProposalTarget; text: string; basis: string }
+/** `sources` are the pages found or read in this turn, numbered in the order they appeared. */
+export type TeacherToolSession = { snapshot: AssistantSnapshot; read: Set<string>; web?: WebSearch | null; sources: WebSource[] }
 
-export type TeacherToolSession = { snapshot: AssistantSnapshot; read: Set<string>; delivered: ReadonlySet<string>; proposals: OfferedProposal[] }
-
-export type TeacherTool = { spec: AiToolSpec; run(args: PhpRecord, session: TeacherToolSession): ToolResult | Promise<ToolResult> }
+/** `available` hides a tool from the model (and refuses its calls) when the session lacks what it needs. */
+export type TeacherTool = { spec: AiToolSpec; available?: (session: TeacherToolSession) => boolean; run(args: PhpRecord, session: TeacherToolSession): ToolResult | Promise<ToolResult> }
 
 const object = (properties: PhpRecord) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false })
 const items = (value: unknown): unknown[] | null => (isPhpArray(value) && Object.keys(value).every((key, index) => key === String(index)) ? list(value) : null)
 const cut = (text: string, limit: number): string => [...text].slice(0, limit).join("")
 const tooLong = (readable: ReadableField): boolean => [...readable.text].length > FIELD_CHARACTERS
-
-export function offeredTargets(readable: ReadableField): AssistantTarget[] {
-  return tooLong(readable) ? readable.targets.filter((target) => target.kind !== "campo") : readable.targets
-}
 
 function fieldView(readable: ReadableField): PhpRecord {
   return {
@@ -42,21 +36,13 @@ function fieldView(readable: ReadableField): PhpRecord {
     ...(readable.options.length === 0
       ? {}
       : { opciones_coordinacion: readable.options.map((found) => ({ para: found.label, opciones: found.options.map((option) => cut(option, OPTION_CHARACTERS)) })) }),
-    destinos: offeredTargets(readable)
-      .filter((target) => target.entry?.listed !== false)
-      .map((target) => ({
-        destino: target.name,
-        tipo: TARGET_KINDS[target.kind],
-        ...(target.kind === "campo" ? {} : { texto_actual: cut(target.text, FIELD_CHARACTERS) }),
-        maximo_caracteres: target.maxCharacters,
-      })),
   }
 }
 
 const readFields: TeacherTool = {
   spec: {
     name: "leer_campos",
-    description: "Muestra el contenido actual y los destinos de propuesta de uno o varios campos del sílabo.",
+    description: "Muestra uno o varios campos del sílabo como los ve el docente: su ayuda, su contenido actual con sus espacios y opciones, y las opciones que puede pegar.",
     parameters: object({ claves: { type: "array", items: { type: "string" }, description: "Claves tal como aparecen en la lista del pedido." } }),
   },
   run(args, session) {
@@ -96,7 +82,7 @@ const searchDocuments: TeacherTool = {
   async run(args, session) {
     const documents = session.snapshot.documents
     if (documents === null) return toolError("La carrera no tiene documentos de apoyo con texto.")
-    const query = typeof args.consulta === "string" ? proposalText(args.consulta) : ""
+    const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
     if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
     const definition = session.snapshot.template.definition
     const hits = await documents.search(query)
@@ -107,64 +93,95 @@ const searchDocuments: TeacherTool = {
   },
 }
 
-function proposalOf(raw: unknown, position: number, session: TeacherToolSession, taken: OfferedProposal[]): OfferedProposal | string {
-  const given = record(raw)
-  const refuse = (reason: string) => `Propuesta ${position}: ${reason}`
-  const read = session.snapshot.fields.filter((readable) => session.delivered.has(readable.field.id))
-  const match = read.flatMap((readable) => offeredTargets(readable).map((target) => ({ readable, target }))).find(({ target }) => target.name === given.destino)
-  if (match === undefined) return refuse("ese destino no está disponible. Lea el campo con leer_campos y use uno de sus destinos.")
-  const { readable, target } = match
-  if (taken.some((other) => other.fieldId === readable.field.id && other.target.space === target.space)) return refuse("ese destino ya tiene otra propuesta.")
-  const text = typeof given.texto === "string" ? proposalText(given.texto) : ""
-  const basis = typeof given.fundamento === "string" ? proposalText(given.fundamento) : ""
-  if (text === "" || basis === "") return refuse("escriba el texto y en qué se basa.")
-  const outcome = applyToTarget(session.snapshot, readable, target, text)
-  if ("problem" in outcome) return refuse(sendable(outcome.problem, session.snapshot.template.definition))
-  return {
-    fieldId: readable.field.id,
-    target: { kind: target.kind, space: target.space, fieldKey: readable.field.key, fieldLabel: target.kind === "entrada" ? `${target.name} de ${readable.label}` : readable.label },
-    text,
-    basis: strLimit(basis, BASIS_CHARACTERS),
+const withWeb = (session: TeacherToolSession): boolean => (session.web ?? null) !== null
+const PAGE_URL_CHARACTERS = 2000
+const PAGE_SUMMARY_CHARACTERS = 300
+
+function siteOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "")
+  } catch {
+    return ""
   }
 }
+
+const pageSummary = (content: string): string => cut(content.replace(/\s+/gu, " ").trim(), PAGE_SUMMARY_CHARACTERS).trim()
+
+/** The number of a page in this turn: the one it already has, or the next one. */
+function numbered(session: TeacherToolSession, page: Pick<WebSource, "titulo" | "url" | "resumen">): number {
+  const known = session.sources.find((source) => source.url === page.url)
+  if (known !== undefined) return known.n
+  const n = session.sources.length + 1
+  session.sources.push({ n, titulo: page.titulo, url: page.url, sitio: siteOf(page.url), resumen: page.resumen })
+  return n
+}
+
+const searchWeb: TeacherTool = {
+  spec: {
+    name: "buscar_en_internet",
+    description: "Busca en internet, solo en las páginas confiables que indica el pedido, y devuelve hasta 5 resultados con su número, título, dirección y resumen. Cita una idea de un resultado con su número, por ejemplo [1].",
+    parameters: object({ consulta: { type: "string", description: "Palabras clave en español, por ejemplo «temas subtemas redes de computadoras sílabo»." } }),
+  },
+  available: withWeb,
+  async run(args, session) {
+    const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
+    if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
+    try {
+      const hits = await session.web!.search(query)
+      return toolOk({
+        resultados: hits.map((hit) => ({ n: numbered(session, hit), ...hit })),
+        ...(hits.length === 0 ? { aviso: "No se encontró nada en las páginas confiables. Pruebe con otras palabras." } : {}),
+      })
+    } catch (error) {
+      return toolError(`La búsqueda en internet no está disponible ahora: ${webProblem(error)} Responda con lo que ya tiene.`)
+    }
+  },
+}
+
+const readPage: TeacherTool = {
+  spec: {
+    name: "leer_pagina",
+    description: "Lee una página de las páginas confiables (por ejemplo un resultado de buscar_en_internet) y devuelve su número, su título y su texto. Cita una idea de la página con su número, por ejemplo [1].",
+    parameters: object({ url: { type: "string", description: "Dirección https completa de la página." } }),
+  },
+  available: withWeb,
+  async run(args, session) {
+    const url = typeof args.url === "string" ? args.url.trim() : ""
+    if (url === "" || url.length > PAGE_URL_CHARACTERS) return toolError("Escriba en «url» la dirección https completa de la página.")
+    try {
+      const page = await session.web!.read(url)
+      return toolOk({ pagina: { n: numbered(session, { titulo: page.titulo, url: page.url, resumen: pageSummary(page.contenido) }), ...page } })
+    } catch (error) {
+      if (error instanceof WebPageRefused) return toolError(error.message)
+      return toolError(`No se pudo leer la página: ${webProblem(error)} Responda con lo que ya tiene.`)
+    }
+  },
+}
+
+const webProblem = (error: unknown): string => (error instanceof WebSearchUnavailable ? error.message : "falló la conexión.")
 
 const respond: TeacherTool = {
   spec: {
     name: ANSWER,
-    description: "Termina el turno con un mensaje para el docente y, si corresponde, sus propuestas.",
-    parameters: object({
-      mensaje: { type: "string", description: "Respuesta para el docente en hasta tres frases cortas: lo principal o su pregunta; si pidió datos concretos, la lista completa." },
-      propuestas: {
-        type: "array",
-        description: `De 0 a ${MAX_PROPOSALS} propuestas.`,
-        items: object({
-          destino: { type: "string", description: "Destino tal como lo devolvió leer_campos." },
-          texto: { type: "string", description: "Contenido final tal como quedará en el sílabo, en texto plano, sin instrucciones ni consejos." },
-          fundamento: { type: "string", description: "Una frase corta con los datos y campos usados." },
-        }),
-      },
-    }),
+    description: "Termina el turno con el mensaje para el docente.",
+    parameters: object({ mensaje: { type: "string", description: MESSAGE_FORMAT } }),
   },
-  run(args, session) {
-    const message = typeof args.mensaje === "string" ? proposalText(args.mensaje) : ""
+  run(args) {
+    const message = typeof args.mensaje === "string" ? cleanText(args.mensaje) : ""
     if (message === "") return toolError("El parámetro «mensaje» no puede quedar vacío.")
-    const given = items(args.propuestas)
-    if (given === null || given.length > MAX_PROPOSALS) return toolError(`«propuestas» debe ser una lista de hasta ${MAX_PROPOSALS} propuestas.`)
-    const accepted: OfferedProposal[] = []
-    for (const [index, raw] of given.entries()) {
-      const outcome = proposalOf(raw, index + 1, session, accepted)
-      if (typeof outcome === "string") return toolError(outcome)
-      accepted.push(outcome)
-    }
-    session.proposals = accepted
     return toolFinish(ANSWER, cut(message, MESSAGE_CHARACTERS))
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, searchWeb, readPage, respond]
+
+/** The tools this session offers the model, in order. */
+export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {
+  return TEACHER_TOOLS.filter((tool) => tool.available?.(session) ?? true)
+}
 
 export async function runTeacherTool(call: AiToolCall, session: TeacherToolSession): Promise<ToolResult> {
-  const tool = TEACHER_TOOLS.find((candidate) => candidate.spec.name === call.name)
+  const tool = teacherToolsFor(session).find((candidate) => candidate.spec.name === call.name)
   if (tool === undefined) return toolError("Esa función no existe.")
   return call.arguments === null ? toolError("Los argumentos no son un objeto JSON válido.") : tool.run(call.arguments, session)
 }

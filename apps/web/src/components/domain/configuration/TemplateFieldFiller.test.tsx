@@ -1,8 +1,9 @@
-import { act, render } from "@testing-library/react"
+import { render } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplatePayload } from "@/api/template"
 import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
-import { body, chooseFiller, mountBuilder, selectField } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, chooseFiller } from "@/components/domain/configuration/templateBuilderTesting"
+import { mountCard } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
@@ -18,7 +19,7 @@ const template: Template = {
 }
 const checked = (): string => body().querySelector('[data-field-filler] [data-state="on"]')!.textContent!.trim()
 
-describe("«¿Quién lo llena?» en el editor de la plantilla", () => {
+describe("«¿Quién lo llena?» en la tarjeta", () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
@@ -32,29 +33,20 @@ describe("«¿Quién lo llena?» en el editor de la plantilla", () => {
   })
 
   it("ofrece dos opciones y un campo que no es texto fijo lo llena el docente, también el que antes llenaba Coordinación", async () => {
-    const { payload } = await mountBuilder({ template })
+    const { payload } = await mountCard({ template, fieldId: "f1" })
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
-    await selectField("f1")
     expect(checked()).toBe("Docente")
     expect([...body().querySelectorAll("[data-field-filler] button")].map((button) => button.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
     expect(payload().sections[0]!.fields[0]).toEqual({ key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain })
   })
 
   it("«Nadie (texto fijo)» saca el campo de la lista del docente y «Docente» lo devuelve", async () => {
-    const { payload } = await mountBuilder({ template })
-    await selectField("f2")
+    const { payload } = await mountCard({ template, fieldId: "f2" })
     await chooseFiller("Nadie (texto fijo)")
     expect(payload().teacher_fields).toEqual(["descripcion"])
     expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("institucional")
     await chooseFiller("Docente")
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
     expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("carrera")
-  })
-
-  it("una propuesta del asistente no cambia quién llena los campos", async () => {
-    const { payload, handle } = await mountBuilder({ template })
-    const sections = payload().sections
-    act(() => handle.current!.applyProposal({ id: "p", status: "pendiente", draft_version: "v", changes: [], changed: { sections: [], fields: [] }, sections }))
-    expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
   })
 })

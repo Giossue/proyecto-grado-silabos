@@ -6,7 +6,7 @@ import type { PhpRecord } from "../configuration/phpValues"
 import { aiConfig, type AiConfig } from "./config"
 import { answerTeacherAssistant } from "./teacherAnswerJob"
 import { sendTeacherAssistantMessage, showTeacherAssistant, startNewTeacherAssistantChat, type TeacherAssistantRouteDeps } from "./teacherAssistantRoutes"
-import { CAREER_ID, fakeTeacherStore, OTHER_SYLLABUS_ID, storeWorld, SYLLABUS_ID, type StoreWorld, proposalsIn } from "./teacherStoreTesting"
+import { CAREER_ID, fakeTeacherStore, OTHER_SYLLABUS_ID, storeWorld, SYLLABUS_ID, type StoreWorld } from "./teacherStoreTesting"
 import type { TeacherAssistantStore } from "./teacherAssistantStore"
 import { docOf, line, teacherWrites } from "./teacherTesting"
 import { call, resetCallSequence, scriptedGateway, testConfig } from "./testing"
@@ -88,24 +88,19 @@ const newChat = async (options: Options = {}) => reply(await startNewTeacherAssi
 const send = async (message: unknown = "Mejore la descripción", key: unknown = KEY(1), options: Options = {}) =>
   reply(await sendTeacherAssistantMessage(request("POST", "/messages", { ...options, body: { message, idempotency_key: key } }), options.syllabus ?? SYLLABUS_ID, deps()))
 
-async function answered(destinos: [string, string][], keys: string[] = ["descripcion", "objetivo_general"], idempotency = KEY(1)) {
+async function answered(mensaje = "Le propongo esto.", keys: string[] = ["descripcion", "objetivo_general"], idempotency = KEY(1)) {
   const sent = await send("Mejore", idempotency)
   expect(sent.status).toBe(202)
-  const gateway = scriptedGateway([
-    call("leer_campos", { claves: keys }),
-    call("responder", { mensaje: "Le propongo esto.", propuestas: destinos.map(([destino, texto]) => ({ destino, texto, fundamento: "Los datos de la asignatura." })) }),
-  ])
+  const gateway = scriptedGateway([call("leer_campos", { claves: keys }), call("responder", { mensaje })])
   await answerTeacherAssistant(String(sent.json.assistant_message_id), {
     ...deps(),
     gateway: () => gateway,
     appKey: () => "clave",
     teacherSession: async () => ({ user: makeUser(), activeRole: sessions.assignments[0], eligibleRoles: sessions.assignments, session: { id: "", token: "", userId: TEACHER, activeRoleAssignmentId: null, cookies: [] } }),
-    newProposalId: () => nextId("e0000000"),
   })
-  return proposalsIn(world).slice(-destinos.length)
 }
 
-const messagesOf = (response: { json: PhpRecord }) => response.json.messages as (PhpRecord & { proposals: PhpRecord[] })[]
+const messagesOf = (response: { json: PhpRecord }) => response.json.messages as PhpRecord[]
 
 describe("availability and conversation", () => {
   it("says it is available, without a daily limit", async () => {
@@ -120,46 +115,61 @@ describe("availability and conversation", () => {
     ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
     ["the provider is disabled", () => void (config = aiConfig({}))],
   ])("says only that it is not available when %s, even with a conversation", async (_case, change) => {
-    await answered([["descripcion", "Nueva"]])
+    await answered()
     change()
 
     expect(await show()).toMatchObject({ status: 200, json: { available: false } })
     expect(Object.keys((await show()).json)).toEqual(["available"])
   })
 
-  it("returns the messages with their proposals, as text to copy", async () => {
-    const [first, second] = await answered([["descripcion", "Estudia redes."], ["objetivo_general", "Comprender las redes."]])
+  it("returns the messages, each answer as the markdown text the model wrote", async () => {
+    await answered("Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos")
 
     const response = await show()
 
     expect(response.json).toMatchObject({ available: true, busy: false })
     expect(messagesOf(response)).toEqual([
-      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", proposals: [] },
-      {
-        id: expect.any(String),
-        role: "asistente",
-        status: "completado",
-        content: "Le propongo esto.",
-        error: null,
-        created_at: "2026-11-27T15:00:00+00:00",
-        proposals: [first, second].map((item) => ({
-          id: item.id,
-          status: "pendiente",
-          field_id: item.fieldId,
-          field_key: item.target.fieldKey,
-          field_label: item.target.fieldLabel,
-          target: "campo",
-          space: null,
-          text: item.text,
-          basis: "Los datos de la asignatura.",
-        })),
-      },
+      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [] },
+      { id: expect.any(String), role: "asistente", status: "completado", content: "Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [] },
     ])
     expect(JSON.stringify(response.json)).not.toContain("traza")
+    expect(world.messages.at(-1)!.content).not.toHaveProperty("propuestas")
   })
 
-  it("does not read the syllabus to show the conversation, so later changes leave the proposals as they were", async () => {
-    await answered([["descripcion", "Estudia redes."], ["objetivo_general", "Comprender las redes."]])
+  it("returns the pages of each answer with their number, site, title, address and summary", async () => {
+    await answered("- Modelo OSI [1]\n- Tramas [2]")
+    world.messages.at(-1)!.content.fuentes = [
+      { n: 1, titulo: "Redes", url: "https://scielo.org/redes", sitio: "scielo.org", resumen: "Capa física." },
+      { n: 2, titulo: "Enlace", url: "https://www.redalyc.org/enlace", sitio: "redalyc.org", resumen: "Tramas." },
+    ]
+
+    const [question, shown] = messagesOf(await show())
+
+    expect(shown.content).toBe("- Modelo OSI [1]\n- Tramas [2]")
+    expect(shown.sources).toEqual([
+      { n: 1, title: "Redes", url: "https://scielo.org/redes", site: "scielo.org", summary: "Capa física." },
+      { n: 2, title: "Enlace", url: "https://www.redalyc.org/enlace", site: "redalyc.org", summary: "Tramas." },
+    ])
+    expect(question.sources).toEqual([])
+    expect(JSON.stringify((await show()).json)).not.toContain("fuentes")
+  })
+
+  it("shows the proposals an earlier version stored as text after the message of their answer", async () => {
+    await answered("Le propongo esto.")
+    const stored = world.messages.at(-1)!
+    stored.oldProposals = [
+      { label: "Descripción", text: "Estudia redes." },
+      { label: "Objetivo 2 de Objetivos específicos", text: "Comparar protocolos" },
+    ]
+
+    const [, shown] = messagesOf(await show())
+
+    expect(shown.content).toBe("Le propongo esto.\n\n**Descripción**\n\nEstudia redes.\n\n**Objetivo 2 de Objetivos específicos**\n\nComparar protocolos")
+    expect(shown).not.toHaveProperty("proposals")
+  })
+
+  it("does not read the syllabus to show the conversation, so later changes leave the answers as they were", async () => {
+    await answered()
     const before = messagesOf(await show())
     teacherWrites(world, "descripcion", docOf(line("Escrito después.")))
     world.allowed.delete("objetivo_general")
@@ -175,19 +185,19 @@ describe("authorization of every route", () => {
   const routes = (options: Options) => [() => show(options), () => send("Pedido", KEY(50), options), () => newChat(options)]
 
   async function expectEverywhere(status: number, json: PhpRecord | null, options: Options = {}) {
-    const before = structuredClone({ messages: world.messages, proposals: proposalsIn(world) })
+    const before = structuredClone(world.messages)
     const queued = dispatched.length
     for (const route of routes(options)) {
       const response = await route()
       expect(response.status).toBe(status)
       if (json !== null) expect(response.json).toEqual(json)
     }
-    expect({ messages: world.messages, proposals: proposalsIn(world) }).toEqual(before)
+    expect(world.messages).toEqual(before)
     expect(dispatched).toHaveLength(queued)
   }
 
   beforeEach(async () => {
-    await answered([["descripcion", "Estudia redes."]])
+    await answered()
   })
 
   it("asks for a session", async () => {
@@ -217,18 +227,18 @@ describe("authorization of every route", () => {
     ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
   ])("refuses to send or start a new chat when %s", async (_case, change) => {
     change()
-    const before = structuredClone({ messages: world.messages, proposals: proposalsIn(world) })
+    const before = structuredClone(world.messages)
 
     expect(await send("Pedido", KEY(51))).toMatchObject({ status: 422, json: { message: OFF, errors: { assistant: [OFF] } } })
     expect(await newChat()).toMatchObject({ status: 422, json: { message: OFF, errors: { assistant: [OFF] } } })
-    expect({ messages: world.messages, proposals: proposalsIn(world) }).toEqual(before)
+    expect(world.messages).toEqual(before)
     expect(dispatched).toHaveLength(1)
     enabled = true
     config = testConfig()
     expect(messagesOf(await show())).toHaveLength(2)
   })
 
-  it("hides the conversation and the proposals of the earlier teacher after a reassignment", async () => {
+  it("hides the conversation of the earlier teacher after a reassignment", async () => {
     world.teachers.set(SYLLABUS_ID, [OTHER_TEACHER])
     sessions.users = [makeUser({ id: OTHER_TEACHER })]
     sessions.assignments = [makeAssignment({ userId: OTHER_TEACHER, role: "docente", careerId: CAREER_ID })]
@@ -345,7 +355,7 @@ describe("no daily limit", () => {
 
 describe("starting a new chat", () => {
   it("closes the conversation, so the panel shows it empty and the next request starts another one", async () => {
-    await answered([["descripcion", "Estudia redes."]])
+    await answered()
     const before = structuredClone(world.messages)
 
     expect(await newChat()).toEqual(expect.objectContaining({ status: 200, json: { message: "Nuevo chat iniciado." } }))
@@ -361,7 +371,7 @@ describe("starting a new chat", () => {
   })
 
   it("does not hand the model the turns of the closed chat", async () => {
-    await answered([["descripcion", "Estudia redes."]])
+    await answered()
     await newChat()
     await send("Empiezo de nuevo", KEY(2))
     const question = world.messages.find((message) => message.content.texto === "Empiezo de nuevo")!
@@ -373,10 +383,9 @@ describe("starting a new chat", () => {
     const first = await send()
     await answerTeacherAssistant(String(first.json.assistant_message_id), {
       ...deps(),
-      gateway: () => scriptedGateway([call("responder", { mensaje: "Listo.", propuestas: [] })]),
+      gateway: () => scriptedGateway([call("responder", { mensaje: "Listo." })]),
       appKey: () => "clave",
       teacherSession: async () => ({ user: makeUser(), activeRole: sessions.assignments[0], eligibleRoles: sessions.assignments, session: { id: "", token: "", userId: TEACHER, activeRoleAssignmentId: null, cookies: [] } }),
-      newProposalId: () => nextId("e0000000"),
     })
     await newChat()
 
@@ -404,7 +413,7 @@ describe("starting a new chat", () => {
   })
 
   it("only closes the chat of that teacher in that syllabus", async () => {
-    await answered([["descripcion", "Estudia redes."]])
+    await answered()
     await send("En otro sílabo", KEY(3), { syllabus: OTHER_SYLLABUS_ID })
 
     await newChat()

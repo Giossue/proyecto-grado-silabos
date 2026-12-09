@@ -2,15 +2,17 @@
 import { createHmac } from "node:crypto"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
+import { STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS, userTag } from "./assistantShared"
 import { aiConfig, type AiConfig } from "./config"
-import { AiContractException, AiProviderError, baselineGateway, gatewayFor, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
-import { templateSystemPrompt } from "./knowledge"
-import { userTag, STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./templateAssistant"
+import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
+import { assistantSnapshot } from "./teacherContext"
 import { runTeacherAssistant, teacherHistory, TEACHER_NOT_ALLOWED, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
-import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER, SIMULATED_TEXT } from "./teacherGateway"
+import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
 import { teacherSystemPrompt } from "./teacherPrompt"
+import { markTeacherChoice } from "../configuration/teacherText"
 import { answerSpace, docOf, fieldByKey, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
 import { call, calls, resetCallSequence, scriptedGateway, testConfig, type ScriptedGateway } from "./testing"
+import { WebPageRefused, WebSearchUnavailable, type WebSearch } from "./webSearch"
 
 let world: TeacherWorld
 let config: AiConfig
@@ -35,8 +37,7 @@ async function run(request = "Mejore la descripción", history: HistoryTurn[] = 
 }
 
 const read = (...claves: string[]) => call("leer_campos", { claves })
-const proposal = (destino: string, texto = "Estudia las redes de computadoras.", fundamento = "El objetivo general y las horas de la asignatura.") => ({ destino, texto, fundamento })
-const answer = (mensaje: string, propuestas: PhpRecord[] = []) => call("responder", { mensaje, propuestas })
+const answer = (mensaje: string) => call("responder", { mensaje })
 const resultOf = (index: number) => JSON.parse(gateway.toolResults(index).at(-1)!) as PhpRecord
 const everythingSent = () => JSON.stringify(gateway.requests)
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
@@ -49,9 +50,10 @@ describe("what the teacher assistant sends first", () => {
 
     const [request] = gateway.requests
     expect(request.system).toBe(teacherSystemPrompt())
-    expect(request.system).not.toBe(templateSystemPrompt())
     expect(request.system).toContain("asistente del docente")
     expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "responder"])
+    expect(request.tools.at(-1)!.parameters).toMatchObject({ properties: { mensaje: { type: "string" } }, required: ["mensaje"], additionalProperties: false })
+    expect(Object.keys(request.tools.at(-1)!.parameters.properties as PhpRecord)).toEqual(["mensaje"])
     expect(request.userTag).toBe("doc-seudonimo")
   })
 
@@ -63,8 +65,9 @@ describe("what the teacher assistant sends first", () => {
     const opening = gateway.requests[0].messages.at(-1)!.content!
     expect(gateway.requests[0].messages).toHaveLength(1)
     expect(opening).toContain('{"asignatura":"Redes de computadoras","codigo":"SW-701","ciclo":"7","carrera":"Software","malla":"Malla SW-8","prerrequisitos":["SW-601 Sistemas operativos"],"horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
-    expect(opening).toMatch(/^- descripcion \| .+ \| Descripción \| propuestas: sí$/m)
-    expect(opening).toMatch(/^- unidades \| .+ \| propuestas: no$/m)
+    expect(opening).toMatch(/^- descripcion \| .+ \| Descripción$/m)
+    expect(opening).toMatch(/^- unidades \| .+ \| Unidades$/m)
+    expect(opening).not.toContain("propuestas")
     expect(opening).not.toContain("conducta_etica")
     expect(opening).not.toContain("Comprender el funcionamiento")
     expect(opening.endsWith("Pedido del docente:\nMejore la descripción")).toBe(true)
@@ -72,7 +75,7 @@ describe("what the teacher assistant sends first", () => {
 
   it("never sends a request or an earlier turn that carries a protected table", async () => {
     script([answer("Hola.")])
-    const poisoned = { question: '<div data-block="identificacion">SECRETO-1</div>', answer: '<div data-block="x">SECRETO-2</div>', proposals: [], sentFields: [] }
+    const poisoned = { question: '<div data-block="identificacion">SECRETO-1</div>', answer: '<div data-block="x">SECRETO-2</div>', sentFields: [] }
 
     await run('<div data-block="identificacion">SECRETO-3</div>', [poisoned])
 
@@ -186,7 +189,7 @@ describe("searching the support documents", () => {
 })
 
 describe("reading fields", () => {
-  it("returns the content and the targets of the readable fields it asks for, and only of those", async () => {
+  it("returns the content of the readable fields it asks for, and only of those", async () => {
     script([read("objetivo_general", "conducta_etica", "firmas"), answer("Leído.")])
 
     const outcome = await run()
@@ -199,7 +202,6 @@ describe("reading fields", () => {
         seccion: expect.any(String),
         nombre: "Objetivo general",
         contenido: "Comprender el funcionamiento de las redes.",
-        destinos: [{ destino: "objetivo_general", tipo: "campo completo", maximo_caracteres: null }],
       },
     ])
     expect(gateway.toolResults(1).join("")).not.toContain("conducta_etica")
@@ -215,16 +217,15 @@ describe("reading fields", () => {
     expect(outcome.sentFields).toEqual([])
   })
 
-  it("shows the current text of each space of a field with fixed text and only the internal cap of a space", async () => {
-    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(words("Enfoque: "), answerSpace({ maxLength: 40 })))
+  it("shows each space of a field with fixed text as the teacher sees it, without destinations", async () => {
+    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(words("Enfoque: "), answerSpace({ maxLength: 40, help: "Escriba el enfoque" })))
     script([read("descripcion"), answer("Leído.")])
 
     await run()
 
-    expect((resultOf(1).campos as PhpRecord[])[0]).toMatchObject({
-      contenido: "Fijo.\nEnfoque: [destino descripcion#1: vacío]",
-      destinos: [{ destino: "descripcion#1", tipo: "espacio", texto_actual: "", maximo_caracteres: 3000 }],
-    })
+    const [field] = resultOf(1).campos as PhpRecord[]
+    expect(field.contenido).toBe("Fijo.\nEnfoque: [espacio para escribir: Escriba el enfoque]")
+    expect(field).not.toHaveProperty("destinos")
   })
 })
 
@@ -242,11 +243,13 @@ describe("what the teacher assistant knows about each field", () => {
     await run()
 
     const opening = gateway.requests[0].messages.at(-1)!.content!
-    expect(opening).toMatch(/^- correquisitos_asignatura \| .+ \| propuestas: sí\n {2}ayuda: Si la asignatura no tiene correquisitos, escriba «Ninguno»\.$/m)
-    expect(opening).toMatch(/^- nombre_campus \| .+ \| propuestas: no\n {2}falta llenarlo$/m)
-    expect(opening).toMatch(/^- descripcion \| .+ \| propuestas: sí\n {2}falta llenarlo; su sección aún está cerrada \(igual admite propuestas\)$/m)
-    expect(opening).toMatch(/^- objetivo_general \| .+ \| propuestas: sí\n {2}su sección aún está cerrada \(igual admite propuestas\)$/m)
-    expect(opening).toContain("El formulario abre una sección a la vez. Primera sección incompleta: «1. Identificación institucional».")
+    expect(opening).toMatch(/^- correquisitos_asignatura \| .+ \| Correquisitos\n {2}ayuda: Si la asignatura no tiene correquisitos, escriba «Ninguno»\.$/m)
+    expect(opening).toMatch(/^- nombre_campus \| .+ \| Campus universitario\n {2}falta llenarlo$/m)
+    expect(opening).toMatch(/^- descripcion \| .+ \| Descripción\n {2}falta llenarlo · su sección aún está cerrada$/m)
+    expect(opening).toMatch(/^- objetivo_general \| .+ \| Objetivo general\n {2}su sección aún está cerrada$/m)
+    expect(opening).not.toContain(";")
+    expect(opening).toContain("El formulario se llena en orden: están abiertas todas las secciones hasta «1. Identificación institucional», la primera incompleta. Solo las que vienen después están cerradas hasta completarla.")
+    expect(opening).not.toContain("una sección a la vez")
   })
 
   it("says so when no required field is empty", async () => {
@@ -259,22 +262,21 @@ describe("what the teacher assistant knows about each field", () => {
     expect(gateway.requests[0].messages.at(-1)!.content).toContain("Todos los campos obligatorios tienen texto.")
   })
 
-  it("reads the help of the field, the rules of its lists and one target per entry", async () => {
+  it("reads the help of the field, the rules of its lists and the example shown in each empty entry", async () => {
     for (const key of ["correquisitos_asignatura", "objetivos_especificos"]) world.allowed.add(key)
-    objectives(["Analizar datos"])
+    objectives(["Analizar datos", ""])
     script([read("correquisitos_asignatura", "objetivos_especificos"), answer("Leído.")])
 
     await run()
 
     const [prerequisites, listed] = resultOf(1).campos as PhpRecord[]
     expect(prerequisites).toMatchObject({ ayuda: "Si la asignatura no tiene correquisitos, escriba «Ninguno»." })
-    expect(listed).toMatchObject({
-      contenido: "Objetivo 1: Analizar datos",
+    expect(listed).toEqual({
+      clave: "objetivos_especificos",
+      seccion: expect.any(String),
+      nombre: "Objetivos específicos",
+      contenido: "Objetivo 1: Analizar datos\nObjetivo 2: [vacío] (ejemplo que se ve en el recuadro vacío: Escribe un objetivo específico.)",
       reglas: ["Objetivos: de 1 a 8 entradas de hasta 1000 caracteres.", "Ayuda de cada objetivo: Escribe un objetivo específico."],
-      destinos: [
-        { destino: "Objetivo 1", tipo: "entrada de lista", texto_actual: "Analizar datos", maximo_caracteres: 1000 },
-        { destino: "Objetivo 2", tipo: "entrada de lista", texto_actual: "", maximo_caracteres: 1000 },
-      ],
     })
   })
 
@@ -292,37 +294,21 @@ describe("what the teacher assistant knows about each field", () => {
     expect(description).not.toHaveProperty("opciones_coordinacion")
   })
 
-  it("accepts a proposal for one entry of a list and names the entry", async () => {
-    world.allowed.add("objetivos_especificos")
-    objectives(["Analizar datos"])
-    script([read("objetivos_especificos"), answer("Le propongo un objetivo.", [proposal("Objetivo 5", "Comparar protocolos de enrutamiento.")])])
+  it("gives the model nothing from the old «Insertar opción» options a stored setup still carries", async () => {
+    const snapshot = await snapshotOf(world)
+    const field = fieldByKey(world.template, "descripcion")
+    const templates = { ...snapshot.templates, [field.id]: markTeacherChoice(docOf(line("Enfoque:")), { kind: "varias", options: ["Aula invertida", "Estudio de casos"] }) }
+    const withOptions = assistantSnapshot({ ...snapshot, templates })
+    script([read("descripcion"), answer("Leído.")])
 
-    const outcome = await run()
+    await runTeacherAssistant({ gateway, config, now: () => clock }, withOptions, "Sugiera un enfoque", [], "doc-seudonimo")
 
-    expect(outcome.proposals).toEqual([
-      {
-        fieldId: await idOf("objetivos_especificos"),
-        target: { kind: "entrada", space: 5, fieldKey: "objetivos_especificos", fieldLabel: "Objetivo 5 de Objetivos específicos" },
-        text: "Comparar protocolos de enrutamiento.",
-        basis: "El objetivo general y las horas de la asignatura.",
-      },
-    ])
+    expect(JSON.stringify(gateway.requests.map((request) => request.messages))).not.toMatch(/Insertar opción|opciones_para_insertar|Aula invertida/)
+    const [description] = resultOf(1).campos as PhpRecord[]
+    expect(description).not.toHaveProperty("opciones_para_insertar")
   })
 
-  it.each([
-    ["an entry the list does not admit", proposal("Objetivo 9"), "Propuesta 1: ese destino no está disponible. Lea el campo con leer_campos y use uno de sus destinos."],
-    ["an entry over its limit", proposal("Objetivo 1", "a".repeat(1001)), "Propuesta 1: Escriba hasta 1000 caracteres en Objetivo 1."],
-  ])("refuses %s", async (_case, given, error) => {
-    world.allowed.add("objetivos_especificos")
-    script([read("objetivos_especificos"), answer("Propuesta.", [given]), answer("Nada.")])
-
-    const outcome = await run()
-
-    expect(resultOf(2)).toEqual({ error })
-    expect(outcome.proposals).toEqual([])
-  })
-
-  it("tells the model how lists are linked, to follow the help, to use Coordination options and to suggest choices in the message", async () => {
+  it("tells the model how lists are linked, to follow the help, to use the options the teacher sees and to suggest choices by name", async () => {
     script([answer("Hola.")])
 
     await run()
@@ -331,50 +317,37 @@ describe("what the teacher assistant knows about each field", () => {
     for (const rule of [
       "el resultado N se redacta a partir del objetivo N y se copia solo a la unidad N",
       "de 1 a 8 entradas de hasta 1000 caracteres",
-      "Si un campo trae «ayuda», síguela",
+      "Si un campo o un espacio trae «ayuda», síguela",
       "vienen de Coordinación",
+      "el ejemplo que se ve en cada recuadro vacío",
       "Primera sección incompleta",
-      "recomienda la opción en «mensaje»",
-      "«Objetivo 2»",
-      "Una sección cerrada igual admite propuestas",
-      "entrégalo como propuesta en su destino",
+      "el docente lo pegará cuando la abra",
       "con el nombre exacto de una de las opciones que muestra el campo",
     ]) expect(system, rule).toContain(rule)
-    expect(system).not.toContain("correquisitos, campus")
+    for (const gone of ["correquisitos, campus", "propuesta", "destino", "fundamento", "Insertar opción", "opciones_para_insertar"]) expect(system, gone).not.toContain(gone)
   })
 })
 
 describe("a field too long to be shown whole", () => {
-  it("is sent cut, never admits replacing all of it and says so from the start", async () => {
+  it("is sent cut", async () => {
     teacherWrites(world, "objetivo_general", docOf(line("a".repeat(15000)), line("b".repeat(15000))))
-    script([read("objetivo_general"), answer("Reemplazo.", [proposal("objetivo_general")]), answer("Sin propuestas.")])
+    script([read("objetivo_general"), answer("Leído.")])
 
-    const outcome = await run()
+    await run()
 
     const [field] = JSON.parse(gateway.toolResults(1)[0]).campos as PhpRecord[]
     expect(String(field.contenido)).toHaveLength(20000 + "\n[texto recortado]".length)
-    expect(field.destinos).toEqual([])
-    expect(gateway.requests[0].messages.at(-1)!.content).toMatch(/^- objetivo_general \| .* \| propuestas: no$/m)
-    expect(resultOf(2)).toMatchObject({ error: expect.stringContaining("ese destino no está disponible") })
-    expect(outcome.proposals).toEqual([])
   })
 })
 
-describe("proposals", () => {
-  it("name their target and what they are based on, and count every field that was sent", async () => {
-    script([read("descripcion", "objetivo_general"), answer("Le propongo una descripción.", [proposal("descripcion")])])
+describe("the answer", () => {
+  it("is the message, and every field that was sent is counted", async () => {
+    script([read("descripcion", "objetivo_general"), answer("Le sugiero esta descripción.")])
 
     const outcome = await run()
 
-    expect(outcome).toMatchObject({ status: "completado", message: "Le propongo una descripción.", errorCode: null, steps: 2, gatewayVersion: "guion" })
-    expect(outcome.proposals).toEqual([
-      {
-        fieldId: await idOf("descripcion"),
-        target: { kind: "campo", space: null, fieldKey: "descripcion", fieldLabel: "Descripción" },
-        text: "Estudia las redes de computadoras.",
-        basis: "El objetivo general y las horas de la asignatura.",
-      },
-    ])
+    expect(outcome).toMatchObject({ status: "completado", message: "Le sugiero esta descripción.", errorCode: null, steps: 2, gatewayVersion: "guion" })
+    expect(outcome).not.toHaveProperty("proposals")
     expect(outcome.sentFields.toSorted()).toEqual([await idOf("descripcion"), await idOf("objetivo_general")].toSorted())
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
     expect(outcome.trace).toEqual([
@@ -383,116 +356,78 @@ describe("proposals", () => {
     ])
   })
 
-  it.each([
-    ["a field it has not read", "descripcion"],
-    ["a field without reading permission", "conducta_etica"],
-    ["a field nobody fills", "indicadores_evaluacion"],
-    ["a table", "unidades"],
-    ["an invented space", "descripcion#9"],
-  ])("are refused for %s with an error that repeats nothing", async (_case, destino) => {
-    script([read("objetivo_general", "unidades"), answer("Propuesta.", [proposal(destino)]), answer("Sin propuestas.")])
+  it("keeps the whole message up to 12000 characters, with its lines and blank lines", async () => {
+    const grouped = "Le sugiero:\n\n**Objetivos específicos**\n\n- Analizar redes\n- Diseñar redes"
+    script([answer(`${grouped}\n\n${"a".repeat(13000)}`)])
 
     const outcome = await run()
 
-    expect(resultOf(2)).toEqual({ error: "Propuesta 1: ese destino no está disponible. Lea el campo con leer_campos y use uno de sus destinos." })
-    expect(outcome).toMatchObject({ status: "completado", message: "Sin propuestas.", proposals: [] })
+    expect([...outcome.message]).toHaveLength(12000)
+    expect(outcome.message.startsWith(grouped)).toBe(true)
   })
 
-  it("are refused when the save rules of the field refuse them, with the reason", async () => {
-    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(words("Enfoque: "), answerSpace()))
-    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion#1", "a".repeat(3001))]), answer("Corta.", [proposal("descripcion#1", "Redes")])])
+  it("refuses an empty message and lets the model write it again", async () => {
+    script([answer("  \n "), answer("Ahora sí.")])
 
     const outcome = await run()
 
-    expect(resultOf(2)).toEqual({ error: "Propuesta 1: Escriba una respuesta de hasta 3000 caracteres." })
-    expect(outcome.proposals.map((item) => item.text)).toEqual(["Redes"])
+    expect(resultOf(1)).toEqual({ error: "El parámetro «mensaje» no puede quedar vacío." })
+    expect(outcome).toMatchObject({ status: "completado", message: "Ahora sí." })
   })
 
-  it("are accepted over a character limit saved before for the field", async () => {
-    world.template.definition.field_limits = { descripcion: 10 }
-    world.template.definition.teacher_fields = [...((world.template.definition.teacher_fields as string[] | undefined) ?? []), "descripcion"]
-    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion", "Una descripción demasiado larga")])])
-
-    const outcome = await run()
-
-    expect(JSON.stringify(resultOf(1))).not.toContain("limite_de_caracteres")
-    expect(outcome.proposals.map((item) => item.text)).toEqual(["Una descripción demasiado larga"])
-  })
-
-  it.each([
-    ["Se aplicará lo que indique [dato del sistema]."],
-    ["Se aplicará lo que indique [ Datos del Sistema ]."],
-    ["Incluye [contenido omitido]."],
-  ])("refuses a proposal that would write a hidden-data marker into the syllabus and lets the model rewrite it: %s", async (texto) => {
-    script([read("descripcion"), answer("Propuesta.", [proposal("descripcion", texto)]), answer("Corregida.", [proposal("descripcion", "Estudia las redes.")])])
-
-    const outcome = await run()
-
-    expect(JSON.stringify(resultOf(2))).toContain("no puede incluir")
-    expect(outcome).toMatchObject({ status: "completado", message: "Corregida." })
-    expect(outcome.proposals.map((item) => item.text)).toEqual(["Estudia las redes."])
-  })
-
-  it("asks for proposals that are the final syllabus text, never advice, no invented facts and short answers", async () => {
+  it("is asked as markdown with a bold title per field, real lists and blank lines, never «;», and suggested texts ready to paste", async () => {
     script([answer("Hola.")])
 
     await run()
 
+    const system = gateway.requests[0]!.system
+    const description = String((gateway.requests[0]!.tools.at(-1)!.parameters.properties as Record<string, PhpRecord>).mensaje.description)
     for (const rule of [
-      "contenido final, exactamente como quedará en el sílabo",
-      "Nunca escribas ahí instrucciones, consejos ni notas para el docente",
+      "contenido final, tal como quedará en el sílabo",
+      "No pongas dentro instrucciones, consejos ni notas para el docente",
       "no lo inventes",
-      "una sola frase corta",
-      "como máximo tres frases cortas",
-    ]) expect(gateway.requests[0]!.system, rule).toContain(rule)
+      "el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**)",
+      "empezando con «- » o con «1. »",
+      "Nunca los unas con «;»",
+      "Deja una línea en blanco entre grupos y entre párrafos",
+      "como máximo, con una frase corta",
+      "trata al docente de usted",
+      "No tienes catálogo de biblioteca. No inventes libros, autores, enlaces, normas ni datos de la universidad",
+      "No uses cursivas",
+      "cada subtema en su propia línea, con dos espacios antes de «- »",
+      "No expliques los números entre corchetes",
+      "aunque la ayuda del campo los muestre en una sola línea",
+    ]) expect(system, rule).toContain(rule)
+    expect(system).not.toContain("tres frases")
+    for (const rule of ["**Objetivos específicos**", "«- »", "«;»", "línea en blanco", "No uses cursivas", "cada subtema en su propia línea, con dos espacios antes de «- »", "No expliques los números entre corchetes", "aunque la ayuda del campo los muestre en una sola línea"]) expect(description, rule).toContain(rule)
+    expect(description).not.toContain("tres frases")
+    for (const old of ["listas dentro de otra lista", "«- **Tema:** subtemas»"]) {
+      expect(system).not.toContain(old)
+      expect(description).not.toContain(old)
+    }
   })
 
-  it("tells the model never to write the hidden-data markers in a proposal", async () => {
+  it("tells the model never to write the hidden-data markers in a suggested text", async () => {
     script([answer("Hola.")])
 
     await run()
 
-    expect(gateway.requests[0]!.system).toContain("nunca los escribas en una propuesta")
+    expect(gateway.requests[0]!.system).toContain("nunca los escribas en un texto sugerido")
   })
 
-  it.each([
-    ["two proposals for one target", [proposal("descripcion"), proposal("descripcion")], "Propuesta 2: ese destino ya tiene otra propuesta."],
-    ["a proposal without its basis", [{ destino: "descripcion", texto: "Redes", fundamento: " " }], "Propuesta 1: escriba el texto y en qué se basa."],
-    ["more than six proposals", Array.from({ length: 7 }, () => proposal("descripcion")), "«propuestas» debe ser una lista de hasta 6 propuestas."],
-  ])("are refused as a whole for %s", async (_case, propuestas, error) => {
-    script([read("descripcion"), answer("Propuesta.", propuestas), answer("Nada.")])
+  it("stops after too many consecutive errors", async () => {
+    script(Array.from({ length: 5 }, () => read("clave-INVENTADA")))
 
     const outcome = await run()
 
-    expect(resultOf(2)).toEqual({ error })
-    expect(outcome.proposals).toEqual([])
-  })
-
-  it("stops after too many consecutive errors and offers nothing", async () => {
-    script(Array.from({ length: 5 }, () => answer("Propuesta.", [proposal("firmas")])))
-
-    const outcome = await run()
-
-    expect(outcome).toMatchObject({ status: "fallido", errorCode: TOO_MANY_ERRORS, proposals: [], message: "No pude completar el pedido. Intente explicarlo de otra forma." })
+    expect(outcome).toMatchObject({ status: "fallido", errorCode: TOO_MANY_ERRORS, message: "No pude completar el pedido. Intente explicarlo de otra forma." })
     expect(gateway.requests).toHaveLength(4)
   })
 
-  it("are refused for a field whose content the provider has not received yet, even when asked for in the same reply", async () => {
-    script([calls(["leer_campos", { claves: ["descripcion"] }], ["responder", { mensaje: "A ciegas.", propuestas: [proposal("descripcion")] }]), answer("Vista.", [proposal("descripcion")])])
-
-    const outcome = await run()
-
-    expect(gateway.toolResults(1).map((content) => JSON.parse(content) as PhpRecord)[1]).toEqual({
-      error: "Propuesta 1: ese destino no está disponible. Lea el campo con leer_campos y use uno de sus destinos.",
-    })
-    expect(outcome).toMatchObject({ status: "completado", message: "Vista.", steps: 2 })
-    expect(outcome.proposals).toHaveLength(1)
-  })
-
-  it("takes a plain text reply as a message without proposals", async () => {
+  it("takes a plain text reply as the message", async () => {
     script([{ gatewayVersion: "guion", content: "¿Qué enfoque quiere?", toolCalls: [], usage: { prompt: 1, completion: 1, cached: 0 } }])
 
-    expect(await run()).toMatchObject({ status: "completado", message: "¿Qué enfoque quiere?", proposals: [] })
+    expect(await run()).toMatchObject({ status: "completado", message: "¿Qué enfoque quiere?" })
   })
 
   it("reports an unknown function and goes on", async () => {
@@ -519,6 +454,17 @@ describe("failures of the loop", () => {
     expect(JSON.stringify(gateway.requests[1])).not.toContain("detalle interno")
   })
 
+  it("offers only responder in the last step, so a long search still ends with an answer", async () => {
+    config = { ...config, maxSteps: 2 }
+    script([read("descripcion"), answer("Con lo que tengo: **Descripción**")])
+
+    const outcome = await run()
+
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("leer_campos")
+    expect(gateway.requests[1].tools.map((tool) => tool.name)).toEqual(["responder"])
+    expect(outcome).toMatchObject({ status: "completado", message: "Con lo que tengo: **Descripción**" })
+  })
+
   it("has a step limit and a time limit", async () => {
     config = { ...config, maxSteps: 2 }
     script([read("descripcion"), read("descripcion")])
@@ -536,18 +482,13 @@ describe("failures of the loop", () => {
 
     const outcome = await run("Pedido", [], { permitted: async () => ++checks === 1 })
 
-    expect(outcome).toMatchObject({ status: "fallido", errorCode: "no_permitido", message: TEACHER_NOT_ALLOWED, proposals: [] })
+    expect(outcome).toMatchObject({ status: "fallido", errorCode: "no_permitido", message: TEACHER_NOT_ALLOWED })
     expect(gateway.requests).toHaveLength(1)
   })
 })
 
 describe("the conversation sent again", () => {
-  const turn = (sentFields: string[], label: string): HistoryTurn => ({
-    question: `Pregunta ${label}`,
-    answer: `Respuesta ${label}`,
-    proposals: [{ label: `Campo ${label}`, state: "aceptada", text: `Texto propuesto ${label}` }],
-    sentFields,
-  })
+  const turn = (sentFields: string[], label: string): HistoryTurn => ({ question: `Pregunta ${label}`, answer: `Respuesta ${label}`, sentFields })
 
   it("keeps only the turns whose every field is still readable", async () => {
     const kept = turn([await idOf("descripcion")], "vigente")
@@ -566,9 +507,31 @@ describe("the conversation sent again", () => {
 
     expect(gateway.requests[0].messages.slice(0, 2)).toEqual([
       { role: "user", content: "Pregunta anterior" },
-      { role: "assistant", content: "Respuesta anterior\n\nPropuestas de esa respuesta:\n- Campo anterior (aceptada): Texto propuesto anterior" },
+      { role: "assistant", content: "Respuesta anterior" },
     ])
     expect(outcome.sentFields).toEqual([await idOf("objetivo_general")])
+  })
+
+  it("sends an earlier answer as long as an answer may be, with the texts it suggested", async () => {
+    const suggested = `Le sugiero:\n\n**Descripción**\n\n${"a".repeat(11000)}`
+    script([answer("Sigo.")])
+
+    await run("Ahora más corto", [{ question: "Pregunta", answer: suggested, sentFields: [] }])
+
+    expect(gateway.requests[0].messages[1]).toEqual({ role: "assistant", content: suggested })
+  })
+
+  it("sends an earlier answer with the addresses of its numbered pages after its text, so the numbers keep their meaning", async () => {
+    const sources = [
+      { n: 1, url: "https://scielo.org/redes" },
+      { n: 2, url: "https://www.redalyc.org/enlace" },
+    ]
+    script([answer("Sigo.")])
+
+    await run("Ahora más corto", [{ question: "Pregunta", answer: "- Modelo OSI [1]\n- Tramas [2]", sentFields: [], sources }, turn([], "sin-fuentes")])
+
+    expect(gateway.requests[0].messages[1]).toEqual({ role: "assistant", content: "- Modelo OSI [1]\n- Tramas [2]\n\nFuentes: [1] https://scielo.org/redes · [2] https://www.redalyc.org/enlace" })
+    expect(gateway.requests[0].messages[3]).toEqual({ role: "assistant", content: "Respuesta sin-fuentes" })
   })
 
   it("drops a turn that is no longer allowed even if the caller passes it", async () => {
@@ -584,10 +547,9 @@ describe("the conversation sent again", () => {
 })
 
 describe("the pseudonym sent to the provider", () => {
-  it("is a keyed hash, with its own prefix for the teacher and the same one as before for Administration", () => {
+  it("is a keyed hash with the prefix of the teacher", () => {
     const hash = createHmac("sha256", "clave").update("usuario-1").digest("hex").slice(0, 32)
 
-    expect(userTag("usuario-1", "clave")).toBe(`adm-${hash}`)
     expect(userTag("usuario-1", "clave", "doc")).toBe(`doc-${hash}`)
   })
 })
@@ -595,26 +557,165 @@ describe("the pseudonym sent to the provider", () => {
 describe("the simulated driver of the teacher assistant", () => {
   const simulate = async () => runTeacherAssistant({ gateway: teacherBaselineGateway, config, now: () => clock }, await snapshotOf(world), "Mejore la descripción", [], "doc-x")
 
-  it("reads the first field that admits a proposal and proposes a fixed text, always the same", async () => {
+  it("reads the first readable field and answers a fixed message, always the same", async () => {
     const outcome = await simulate()
 
     expect(outcome).toMatchObject({ status: "completado", message: SIMULATED_ANSWER, steps: 2, gatewayVersion: "teacher-simulator-v1" })
-    expect(outcome.proposals.map((item) => [item.target.fieldKey, item.text])).toEqual([["descripcion", SIMULATED_TEXT]])
+    expect(outcome.trace.map((step) => [step.funcion, step.resultado])).toEqual([["leer_campos", "ok"], ["responder", "ok"]])
+    expect(outcome.sentFields).toEqual([await idOf("descripcion")])
     expect(await simulate()).toEqual(outcome)
   })
 
-  it("writes its whole text in a space whatever limit it once had and answers without proposals when nothing is readable", async () => {
-    fieldByKey(world.template, "descripcion").content = docOf(line("Fijo."), para(answerSpace({ maxLength: 12 })))
-    expect((await simulate()).proposals.map((item) => item.text)).toEqual([SIMULATED_TEXT])
-
+  it("answers without reading when nothing is readable", async () => {
     world = teacherWorld()
-    expect(await simulate()).toMatchObject({ status: "completado", proposals: [], steps: 1 })
+
+    expect(await simulate()).toMatchObject({ status: "completado", message: SIMULATED_ANSWER, steps: 1, sentFields: [] })
   })
 
-  it("is chosen by the baseline driver while the template assistant keeps its own simulator", () => {
+  it("is chosen by the baseline driver", () => {
     expect(teacherGatewayFor(aiConfig({ AI_DRIVER: "baseline" }))).toBe(teacherBaselineGateway)
-    expect(gatewayFor(aiConfig({ AI_DRIVER: "baseline" }))).toBe(baselineGateway)
     expect(teacherGatewayFor(aiConfig({ AI_DRIVER: "deepseek", AI_MODEL: "deepseek-flash" })).version()).toBe("deepseek:deepseek-flash")
     expect(teacherGatewayFor(aiConfig({})).version()).toBe("disabled-v1")
+  })
+})
+
+describe("searching the trusted pages on the internet", () => {
+  const hit = { titulo: "Redes de computadoras: temas", url: "https://scielo.org/redes", resumen: "Capa física, enlace de datos y red." }
+  const fakeWeb = (overrides: Partial<WebSearch> = {}): WebSearch & { queries: string[]; urls: string[] } => {
+    const queries: string[] = []
+    const urls: string[] = []
+    return {
+      sites: ["scielo.org", "redalyc.org"],
+      queries,
+      urls,
+      search: async (query) => {
+        queries.push(query)
+        return [hit]
+      },
+      read: async (url) => {
+        urls.push(url)
+        return { titulo: "Redes", url, contenido: "Unidad 1: modelo OSI." }
+      },
+      ...overrides,
+    }
+  }
+
+  it("offers buscar_en_internet and leer_pagina and names the trusted pages only when there is a list", async () => {
+    script([answer("Hola.")])
+    await run("Deme temas", [], { web: fakeWeb() })
+
+    const [request] = gateway.requests
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "buscar_en_internet", "leer_pagina", "responder"])
+    expect(request.messages.at(-1)!.content).toContain("Páginas confiables donde puede buscar con buscar_en_internet:\n- scielo.org\n- redalyc.org")
+
+    script([answer("Hola.")])
+    await run("Deme temas", [], { web: null })
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_internet")
+    expect(gateway.requests[0].messages.at(-1)!.content).not.toContain("Páginas confiables")
+  })
+
+  it("returns the results and the page read to the model, each with its number", async () => {
+    const web = fakeWeb()
+    script([call("buscar_en_internet", { consulta: "temas de redes de computadoras" }), call("leer_pagina", { url: hit.url }), answer("**Unidades**\n\n- Modelo OSI [1]")])
+
+    const outcome = await run("Deme temas para las unidades", [], { web })
+
+    expect(web.queries).toEqual(["temas de redes de computadoras"])
+    expect(web.urls).toEqual([hit.url])
+    expect(resultOf(1)).toEqual({ resultados: [{ n: 1, ...hit }] })
+    expect(resultOf(2)).toEqual({ pagina: { n: 1, titulo: "Redes", url: hit.url, contenido: "Unidad 1: modelo OSI." } })
+    expect(outcome.message).toBe("**Unidades**\n\n- Modelo OSI [1]")
+    expect(outcome.sources).toEqual([{ n: 1, titulo: hit.titulo, url: hit.url, sitio: "scielo.org", resumen: hit.resumen }])
+  })
+
+  it("numbers the pages in the order they appear, keeps the number of a page found again and gives every page with the answer", async () => {
+    const second = { titulo: "Enlace de datos", url: "https://www.redalyc.org/enlace", resumen: "Tramas y control de errores." }
+    const page = `# Capa de red\n\n${"Enrutamiento ".repeat(40)}`
+    const web = fakeWeb({
+      search: async (query) => (query === "redes" ? [hit, second] : [second, hit]),
+      read: async (url) => ({ titulo: url === second.url ? "Otro título" : "Capa de red", url, contenido: page }),
+    })
+    script([
+      call("buscar_en_internet", { consulta: "redes" }),
+      call("buscar_en_internet", { consulta: "enlace" }),
+      call("leer_pagina", { url: second.url }),
+      call("leer_pagina", { url: "https://revistas.scielo.org/red" }),
+      answer("- Modelo OSI [1]\n- Tramas [2]\n- Enrutamiento [3]"),
+    ])
+
+    const outcome = await run("Deme temas", [], { web })
+
+    expect(resultOf(1)).toEqual({ resultados: [{ n: 1, ...hit }, { n: 2, ...second }] })
+    expect(resultOf(2)).toEqual({ resultados: [{ n: 2, ...second }, { n: 1, ...hit }] })
+    expect(resultOf(3)).toEqual({ pagina: { n: 2, titulo: "Otro título", url: second.url, contenido: page } })
+    expect(resultOf(4)).toEqual({ pagina: { n: 3, titulo: "Capa de red", url: "https://revistas.scielo.org/red", contenido: page } })
+    expect(outcome.sources).toEqual([
+      { n: 1, titulo: hit.titulo, url: hit.url, sitio: "scielo.org", resumen: hit.resumen },
+      { n: 2, titulo: second.titulo, url: second.url, sitio: "redalyc.org", resumen: second.resumen },
+      { n: 3, titulo: "Capa de red", url: "https://revistas.scielo.org/red", sitio: "revistas.scielo.org", resumen: `# Capa de red ${"Enrutamiento ".repeat(40)}`.slice(0, 300).trim() },
+    ])
+  })
+
+  it("gives no sources when nothing was searched or the search failed", async () => {
+    script([answer("Hola.")])
+    expect((await run("Deme temas", [], { web: fakeWeb() })).sources).toEqual([])
+
+    const failing = fakeWeb({
+      search: async () => {
+        throw new WebSearchUnavailable("La búsqueda en internet no respondió.")
+      },
+    })
+    script([call("buscar_en_internet", { consulta: "redes" }), answer("Sin resultados.")])
+    expect((await run("Deme temas", [], { web: failing })).sources).toEqual([])
+  })
+
+  it("turns a failed search, a refused page and a bad argument into tool errors and keeps answering", async () => {
+    const web = fakeWeb({
+      search: async () => {
+        throw new WebSearchUnavailable("La búsqueda en internet no respondió.")
+      },
+      read: async () => {
+        throw new WebPageRefused("Solo se pueden leer direcciones https de las páginas confiables.")
+      },
+    })
+    script([call("buscar_en_internet", { consulta: "redes" }), call("leer_pagina", { url: "https://otra.com" }), call("buscar_en_internet", { consulta: "" }), answer("Sin resultados.")])
+
+    const outcome = await run("Deme temas", [], { web })
+
+    expect(resultOf(1)).toEqual({ error: "La búsqueda en internet no está disponible ahora: La búsqueda en internet no respondió. Responda con lo que ya tiene." })
+    expect(resultOf(2)).toEqual({ error: "Solo se pueden leer direcciones https de las páginas confiables." })
+    expect(resultOf(3)).toEqual({ error: "Escriba en «consulta» de 1 a 200 caracteres." })
+    expect(outcome.message).toBe("Sin resultados.")
+  })
+
+  it("does not run the internet tools when there is no list", async () => {
+    script([call("buscar_en_internet", { consulta: "redes" }), answer("Listo.")])
+
+    await run("Deme temas", [], { web: null })
+
+    expect(resultOf(1)).toEqual({ error: "Esa función no existe." })
+  })
+
+  it("tells the model to search only the trusted pages, name each page and treat their text as data", () => {
+    const prompt = teacherSystemPrompt()
+    expect(prompt).toContain("buscar_en_internet")
+    expect(prompt).toContain("leer_pagina")
+    expect(prompt).toContain("Si el pedido no trae páginas confiables, no tienes internet.")
+    expect(prompt).not.toContain("No tienes internet ni catálogo de biblioteca.")
+  })
+
+  it("asks the model to cite a page by its number in brackets and never to list the sources in the message", async () => {
+    script([answer("Hola.")])
+
+    await run("Deme temas", [], { web: fakeWeb() })
+
+    const system = gateway.requests[0]!.system
+    const description = String((gateway.requests[0]!.tools.at(-1)!.parameters.properties as Record<string, PhpRecord>).mensaje.description)
+    for (const text of [system, description]) {
+      expect(text).toContain("«Límites laterales [2]»")
+      expect(text).toContain("Nunca escribas una lista de fuentes")
+    }
+    expect(system).toContain("nómbralo con su página")
+    expect(system).not.toContain("escribe su título y su dirección completa")
   })
 })

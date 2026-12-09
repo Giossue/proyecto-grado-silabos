@@ -1,3 +1,4 @@
+import type { Condition } from "@silabos/shared/lib/blocks/types"
 import { branches, described, isObject, resolved, type JsonSchema } from "@/lib/templateCode"
 
 export type JsonObject = Record<string, unknown>
@@ -9,13 +10,21 @@ export type Control =
   | { kind: "choice"; values: ChoiceValue[]; labels?: string[] }
   | { kind: "options" }
   | { kind: "fields" }
+  | { kind: "field" }
+  | { kind: "condition" }
   | { kind: "rules"; catalog: string[] }
   | { kind: "code" }
 export type SchemaProperty = { name: string; label: string; description: string; control: Control; required: boolean }
 export type DataType = { value: string; label: string }
 export type PlacedErrors = { at: Record<string, string[]>; rest: string[] }
+export type SimpleCondition = Exclude<Condition, { not: Condition }>
+export type ConditionSource = "value" | "prop" | "item" | "variable"
+export type ConditionTest = "es" | "vacio" | "lleno" | "cero" | "no_cero"
+export type ConditionTarget = { key: string; source: ConditionSource; path: string; label: string; kind: "text" | "number" | "choice"; options: Array<{ value: string; label: string }> }
 
 const FIELDS_REF = "#/$defs/shortFields"
+const FIELD_REF = "#/$defs/shortField"
+const CONDITION_REF = "#/$defs/condicion"
 const DATA_REF = "#/$defs/dato"
 const BLOCK_REF = "#/$defs/shortBlock"
 const VARIABLE_REF = "#/$defs/variable"
@@ -79,6 +88,8 @@ function enumOf(root: JsonSchema, schema: unknown): string[] {
 
 export function controlOf(root: JsonSchema, schema: unknown): Control | null {
   if (isObject(schema) && schema.$ref === FIELDS_REF) return { kind: "fields" }
+  if (isObject(schema) && schema.$ref === FIELD_REF) return { kind: "field" }
+  if (isObject(schema) && schema.$ref === CONDITION_REF) return { kind: "condition" }
   const own = resolved(root, schema)
   if (!own) return { kind: "code" }
   if (own.const !== undefined) return null
@@ -161,7 +172,12 @@ export function fieldProperties(root: JsonSchema, field: unknown): SchemaPropert
 }
 
 export function shownProperties(properties: SchemaProperty[], value: JsonObject): SchemaProperty[] {
-  return properties.filter((property) => property.control.kind !== "code" || value[property.name] !== undefined)
+  const single = properties.some((property) => property.control.kind === "field" && value[property.name] !== undefined)
+  return properties.filter((property) => {
+    if (value[property.name] !== undefined) return true
+    if (property.control.kind === "code" || property.control.kind === "field") return false
+    return !(single && property.control.kind === "fields")
+  })
 }
 
 export function withProperty(object: JsonObject, name: string, value: unknown): JsonObject {
@@ -217,16 +233,18 @@ function collect(root: JsonSchema, properties: SchemaProperty[], value: JsonObje
     if (property.control.kind === "options" && isObject(current)) Object.keys(current).forEach((_, index) => out.add(`${path}.${index}`))
     if (property.control.kind === "rules" && Array.isArray(current)) current.forEach((_, index) => out.add(`${path}.${index}`))
     if (property.control.kind === "fields" && isObject(current)) {
-      for (const [key, field] of Object.entries(current)) {
-        const fieldPath = `${path}.${key}`
-        out.add(fieldPath)
-        const own = fieldProperties(root, field)
-        if (!own || !isObject(field)) continue
-        out.add(`${fieldPath}.${TYPE_KEY}`)
-        collect(root, own, field, fieldPath, out)
-      }
+      for (const [key, field] of Object.entries(current)) collectField(root, field, `${path}.${key}`, out)
     }
+    if (property.control.kind === "field") collectField(root, current, path, out)
   }
+}
+
+function collectField(root: JsonSchema, field: unknown, path: string, out: Set<string>): void {
+  out.add(path)
+  const own = fieldProperties(root, field)
+  if (!own || !isObject(field)) return
+  out.add(`${path}.${TYPE_KEY}`)
+  collect(root, own, field, path, out)
 }
 
 export function controlPaths(root: JsonSchema, code: JsonObject): Set<string> {
@@ -253,4 +271,102 @@ export function placeErrors(paths: Set<string>, errors: Record<string, string[]>
     }
   }
   return { at, rest }
+}
+
+const CONDITION_SOURCES: Array<[string, ConditionSource]> = [["campo", "value"], ["propiedad", "prop"], ["elemento", "item"], ["variable", "variable"]]
+const CONDITION_CHECKS: Array<[string, "equals" | "empty" | "zero"]> = [["es_igual_a", "equals"], ["esta_vacio", "empty"], ["es_cero", "zero"]]
+const YES_NO_CHOICES = [{ value: "si", label: "Sí" }, { value: "no", label: "No" }]
+const TEXT_TYPES = ["texto", "texto largo"]
+const NUMBER_TYPES = ["número", "horas"]
+const GROUP_TYPE = "grupo"
+const PROP_SUFFIX = " (texto fijo de la tabla)"
+export const OTHER_TARGET = "Otro dato (no está en esta tabla)"
+
+const fits = (check: string, expected: unknown): boolean =>
+  check === "equals" ? expected === null || typeof expected === "string" || typeof expected === "number" : typeof expected === "boolean"
+
+export function readCondition(raw: unknown): SimpleCondition | null {
+  if (!isObject(raw) || Object.keys(raw).length !== 2) return null
+  const source = CONDITION_SOURCES.find(([key]) => key in raw)
+  const check = CONDITION_CHECKS.find(([key]) => key in raw)
+  if (!source || !check || typeof raw[source[0]] !== "string" || !fits(check[1], raw[check[0]])) return null
+  return { [source[1]]: raw[source[0]], [check[1]]: raw[check[0]] } as SimpleCondition
+}
+
+const sourceOf = (condition: SimpleCondition): [string, ConditionSource, string] => {
+  const [key, name] = CONDITION_SOURCES.find(([, own]) => typeof condition[own] === "string") ?? CONDITION_SOURCES[0]!
+  return [key, name, condition[name] ?? ""]
+}
+
+const checkOf = (condition: SimpleCondition): [string, unknown] => {
+  const [key, name] = CONDITION_CHECKS.find(([, own]) => own in condition)!
+  return [key, (condition as Record<string, unknown>)[name]]
+}
+
+export function writtenCondition(condition: SimpleCondition): JsonObject {
+  const [source, , path] = sourceOf(condition)
+  const [check, expected] = checkOf(condition)
+  return { [source]: path, [check]: expected }
+}
+
+export function conditionTest(condition: SimpleCondition): ConditionTest {
+  if ("equals" in condition) return "es"
+  if ("empty" in condition) return condition.empty ? "vacio" : "lleno"
+  return condition.zero ? "cero" : "no_cero"
+}
+
+export const conditionKey = (condition: SimpleCondition): string => {
+  const [, source, path] = sourceOf(condition)
+  return `${source}:${path}`
+}
+
+export const otherTarget = (condition: SimpleCondition): ConditionTarget => {
+  const [, source, path] = sourceOf(condition)
+  return { key: conditionKey(condition), source, path, label: OTHER_TARGET, kind: "text", options: [] }
+}
+
+const titleOf = (key: string, field: unknown): string => (isObject(field) && typeof field.titulo === "string" && field.titulo.trim() ? field.titulo.trim() : key)
+
+function targetOf(path: string, label: string, field: unknown): ConditionTarget | null {
+  const type = isObject(field) ? field[TYPE_KEY] : field
+  const target = { key: `value:${path}`, source: "value" as const, path, label, options: [] }
+  if (typeof type !== "string") return null
+  if (TEXT_TYPES.includes(type)) return { ...target, kind: "text" }
+  if (NUMBER_TYPES.includes(type)) return { ...target, kind: "number" }
+  if (type === "sí/no") return { ...target, kind: "choice", options: YES_NO_CHOICES }
+  if (type === "opciones" && isObject(field) && isObject(field.opciones)) {
+    return { ...target, kind: "choice", options: Object.entries(field.opciones).map(([value, title]) => ({ value, label: typeof title === "string" && title.trim() ? title : value })) }
+  }
+  return null
+}
+
+function valueTargets(fields: JsonObject, prefix: string, lead: string, skip: string | null): ConditionTarget[] {
+  return Object.entries(fields).flatMap(([key, field]) => {
+    if (key === skip) return []
+    const label = `${lead}${titleOf(key, field)}`
+    if (isObject(field) && field[TYPE_KEY] === GROUP_TYPE && isObject(field.campos)) return valueTargets(field.campos, `${prefix}${key}.`, `${label} › `, null)
+    const target = targetOf(`${prefix}${key}`, label, field)
+    return target ? [target] : []
+  })
+}
+
+export function conditionTargets(siblings: JsonObject, self: string, props: JsonObject = {}): ConditionTarget[] {
+  const fixed = Object.entries(props).map(([key, field]): ConditionTarget => ({ key: `prop:${key}`, source: "prop", path: key, label: `${titleOf(key, field)}${PROP_SUFFIX}`, kind: "text", options: [] }))
+  return [...valueTargets(siblings, "", "", self), ...fixed]
+}
+
+export function conditionTests(target: ConditionTarget, current: ConditionTest | null): ConditionTest[] {
+  const zero = target.kind === "number" || current === "cero" || current === "no_cero"
+  return zero ? ["es", "vacio", "lleno", "cero", "no_cero"] : ["es", "vacio", "lleno"]
+}
+
+export function conditionFor(target: ConditionTarget, test: ConditionTest, expected?: unknown): SimpleCondition {
+  const source = { [target.source]: target.path }
+  if (test === "vacio" || test === "lleno") return { ...source, empty: test === "vacio" } as SimpleCondition
+  if (test === "cero" || test === "no_cero") return { ...source, zero: test === "cero" } as SimpleCondition
+  if (target.kind === "choice") {
+    const chosen = target.options.some((option) => option.value === expected) ? expected : (target.options[0]?.value ?? "")
+    return { ...source, equals: chosen } as SimpleCondition
+  }
+  return { ...source, equals: typeof expected === "string" || typeof expected === "number" ? expected : "" } as SimpleCondition
 }

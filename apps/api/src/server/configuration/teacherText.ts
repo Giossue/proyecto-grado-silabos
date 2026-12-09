@@ -1,8 +1,9 @@
-import { cleanTeacherOptions, OWN_TEXT, responseAttrs, responseLines, TEACHER_EDITS, TEACHER_FILLS, TEACHER_LOCKED, TEACHER_OPTIONS, teacherChoiceOf, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
+import { OWN_TEXT, responseAttrs, responseFormat, responseLines, TEACHER_EDITS, TEACHER_FILLS, TEACHER_LOCKED, TEACHER_OPTIONS, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { isPhpArray, phpEquals, type PhpRecord } from "./phpValues"
 
 const TEACHER_DEFAULT = "teacherDefault"
+const OPTIONAL = "optional"
 
 function rootAttr(value: unknown, name: string): unknown {
   const attrs = isPhpArray(value) ? (value as PhpRecord).attrs : null
@@ -24,15 +25,6 @@ export function markTeacherEdits(document: PhpRecord): PhpRecord {
 
 export function teacherLocked(value: unknown): boolean {
   return rootAttr(value, TEACHER_LOCKED) === true
-}
-
-export function teacherOptions(value: unknown): TeacherOptions | null {
-  const options = teacherChoiceOf(isPhpArray(value) ? (value as never) : null).options
-  return options === null ? null : cleanTeacherOptions(options)
-}
-
-export function markTeacherLocked(document: PhpRecord): PhpRecord {
-  return { ...document, attrs: { [TEACHER_LOCKED]: true } }
 }
 
 export function markTeacherChoice(document: PhpRecord, options: TeacherOptions | null): PhpRecord {
@@ -59,30 +51,41 @@ export function markOwnText(document: PhpRecord): PhpRecord {
   return { ...document, attrs: { [OWN_TEXT]: true } }
 }
 
-const OWN_RULES = ["showIf", "required"]
-
 function nodesIn(node: unknown): PhpRecord[] {
   const content = isPhpArray(node) ? (node as PhpRecord).content : null
   return Array.isArray(content) ? (content as PhpRecord[]) : []
 }
 
-function loneSpace(document: unknown): PhpRecord | null {
+function soleSpace(document: unknown): PhpRecord | null {
   const blocks = nodesIn(document)
   const inlines = blocks.flatMap(nodesIn)
   if (blocks.some((block) => block.type !== "paragraph") || inlines.length !== 1 || inlines[0].type !== "response") return null
   const attrs = (inlines[0].attrs ?? {}) as PhpRecord
-  const ruled = OWN_RULES.some((rule) => attrs[rule] !== undefined && attrs[rule] !== null && !(rule === "required" && attrs[rule] === true))
-  return attrs.kind === "texto" && !ruled ? attrs : null
+  return attrs.kind === "texto" ? attrs : null
+}
+
+export function onlyTextSpace(document: unknown): boolean {
+  return soleSpace(document) !== null
+}
+
+function loneSpace(document: unknown): PhpRecord | null {
+  const attrs = soleSpace(document)
+  return attrs !== null && (attrs.showIf ?? null) === null && responseFormat(attrs, true) ? attrs : null
 }
 
 function paragraph(text: string): PhpRecord {
   return { type: "paragraph", attrs: { textAlign: "left" }, ...(text === "" ? {} : { content: [{ type: "text", text }] }) }
 }
 
-/** A field that is nothing but an unanswered «Texto libre» space is written as a whole text, with format. */
+/** A field that is nothing but an unanswered «Texto libre» space with format is written as a whole text. */
 export function openShape(template: unknown): unknown {
   const space = loneSpace(template)
-  return space !== null && !space.value ? { type: "doc", content: [paragraph("")] } : template
+  if (space === null || space.value) return template
+  return { type: "doc", ...(space.required === false ? { attrs: { [OPTIONAL]: true } } : {}), content: [paragraph("")] }
+}
+
+export function optionalText(template: unknown): boolean {
+  return rootAttr(template, OPTIONAL) === true
 }
 
 export function openSpaceHelp(template: unknown): string | null {
@@ -92,12 +95,28 @@ export function openSpaceHelp(template: unknown): string | null {
 }
 
 function spaceAsText(value: unknown): unknown {
-  const space = loneSpace(value)
+  const space = soleSpace(value)
   return space === null ? value : { type: "doc", content: String(space.value ?? "").split("\n").map(paragraph) }
 }
 
+function linesOf(node: PhpRecord): string[] {
+  if (node.type !== "paragraph") return nodesIn(node).flatMap(linesOf)
+  return [nodesIn(node).map((child) => (child.type === "hardBreak" ? "\n" : child.type === "text" ? String(child.text ?? "") : "")).join("")]
+}
+
+function withAnswer(node: PhpRecord, answer: string): PhpRecord {
+  if (node.type === "response") return { ...node, attrs: { ...((node.attrs ?? {}) as PhpRecord), value: answer } }
+  return Array.isArray(node.content) ? { ...node, content: nodesIn(node).map((child) => withAnswer(child, answer)) } : node
+}
+
+function textInSpace(template: unknown, value: unknown): unknown {
+  if (soleSpace(template) === null || !isPhpArray(value) || (value as PhpRecord).type !== "doc") return value
+  if (hasNode(value, "response") || hasNode(value, "documentBlock") || written(value) === "") return value
+  return withAnswer(template as PhpRecord, linesOf(value as PhpRecord).join("\n"))
+}
+
 export function markTeacherDefault(document: PhpRecord, wholeText: boolean): PhpRecord {
-  return { ...document, attrs: { ...(wholeText ? { [TEACHER_EDITS]: true } : {}), [TEACHER_DEFAULT]: true } }
+  return { ...document, attrs: { ...(optionalText(document) ? { [OPTIONAL]: true } : {}), ...(wholeText ? { [TEACHER_EDITS]: true } : {}), [TEACHER_DEFAULT]: true } }
 }
 
 export function teacherDefault(value: unknown): boolean {
@@ -165,5 +184,5 @@ function teacherHeld(template: unknown, value: unknown): unknown {
 
 export function writtenValue(template: unknown, value: unknown): unknown {
   if (teacherDefault(template) || teacherEdits(template)) return teacherHeld(template, value)
-  return openShape(template) === template ? value : spaceAsText(value)
+  return openShape(template) === template ? textInSpace(template, value) : spaceAsText(value)
 }

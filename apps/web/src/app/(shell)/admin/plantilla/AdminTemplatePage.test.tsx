@@ -1,25 +1,15 @@
 import { act, fireEvent } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateJson, getTemplateTeacherPreview, previewTemplateDraft, setTemplateAiPermission, type TemplatePayload } from "@/api/template"
-import { applyTemplateAssistantProposal, discardTemplateAssistantProposal, getTemplateAssistant, getTemplateAssistantProposal, sendTemplateAssistantMessage } from "@/api/templateAssistant"
-import { TemplateVisualBuilder } from "@/components/domain/configuration/TemplateVisualBuilder"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateDraftImpact, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, previewTemplateDraft, uploadTemplateLogo, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
+import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
 import AdminTemplatePage from "./AdminTemplatePage"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
-vi.mock("@/api/templateAssistant", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/api/templateAssistant")>()),
-  getTemplateAssistant: vi.fn(),
-  sendTemplateAssistantMessage: vi.fn(),
-  clearTemplateAssistant: vi.fn(),
-  getTemplateAssistantProposal: vi.fn(),
-  applyTemplateAssistantProposal: vi.fn(),
-  discardTemplateAssistantProposal: vi.fn(),
-}))
-vi.mock("@/components/domain/ai/avatar/useAvatarController", () => ({ useAvatarController: () => ({ state: {} }) }))
 vi.mock("@/api/template", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/template")>()),
   getTemplate: vi.fn(),
@@ -29,12 +19,12 @@ vi.mock("@/api/template", async (importOriginal) => ({
   previewTemplateDraft: vi.fn(),
   checkTemplateDraft: vi.fn(),
   getTemplateDraftImpact: vi.fn(),
-  getTemplateAiPermissions: vi.fn(),
-  setTemplateAiPermission: vi.fn(),
+  importTemplateJson: vi.fn(),
+  uploadTemplateLogo: vi.fn(),
 }))
-vi.mock("@/components/domain/configuration/TemplateVisualBuilder", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/domain/configuration/TemplateVisualBuilder")>()
-  return { ...actual, TemplateVisualBuilder: vi.fn(actual.TemplateVisualBuilder) }
+vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/domain/configuration/TemplateFormBuilder")>()
+  return { ...actual, TemplateFormBuilder: vi.fn(actual.TemplateFormBuilder) }
 })
 
 const payload: TemplatePayload = {
@@ -57,13 +47,14 @@ const payload: TemplatePayload = {
         title: "Descripción de la asignatura",
         orientation: "portrait",
         fields: [
-          { id: "field-1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] } },
+          { id: "field-1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto de la descripción" }] }] } },
           { id: "field-2", key: "sin_nombre", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] } },
         ],
       },
     ],
   },
 }
+const locked: TemplatePayload = { ...payload, processLock: "Hay un proceso abierto", processLockDetail: { scope: "process", period: "2026-2027", delivery_on: null } }
 
 const settle = async (rounds = 6): Promise<void> => {
   for (let round = 0; round < rounds; round += 1) {
@@ -86,6 +77,17 @@ const click = async (element: Element | null | undefined): Promise<void> => {
   fireEvent.click(element as Element)
   await settle()
 }
+const topBar = (): HTMLElement => one("[data-form-topbar]")
+const card = (id: string): HTMLElement => one(`[data-field-card="${id}"]`)
+const rename = async (id: string, name: string): Promise<void> => {
+  fireEvent.change(card(id).querySelector("[data-card-name]")!, { target: { value: name } })
+  await settle()
+}
+const menuItems = (): string[] => [...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim() ?? "")
+const openMore = async (): Promise<void> => {
+  fireEvent.keyDown(buttonWithText("Más", topBar())!, { key: "Enter" })
+  await settle()
+}
 
 const mountPage = async () => {
   const view = renderWithProviders(<AdminTemplatePage />)
@@ -95,6 +97,13 @@ const mountPage = async () => {
 
 const startEditing = async (): Promise<void> => {
   await click(buttonWithText("Editar"))
+}
+
+const expectReadOnlyView = (title = "PROGRAMA DE ASIGNATURA (SÍLABO)"): void => {
+  expect(body().querySelector("[data-form-builder]")).toBeNull()
+  expect(one("[data-form-preview] [data-sheet] .template-sheet-title").textContent).toBe(title)
+  expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
+  expect(buttonWithText("Editar")).toBeDefined()
 }
 
 describe("AdminTemplatePage", () => {
@@ -107,26 +116,157 @@ describe("AdminTemplatePage", () => {
     } as never)
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate).mockResolvedValue(payload)
-    vi.mocked(getTemplateAssistant).mockReset()
-    vi.mocked(getTemplateAssistant).mockResolvedValue({ available: true, locked: false, suggestions: [], messages: [] })
-    vi.mocked(sendTemplateAssistantMessage).mockReset()
-    vi.mocked(sendTemplateAssistantMessage).mockResolvedValue({ message: "El pedido quedó registrado.", assistant_message_id: "a-1" })
-    vi.mocked(applyTemplateAssistantProposal).mockReset()
-    vi.mocked(applyTemplateAssistantProposal).mockResolvedValue({ message: "Propuesta aplicada en el editor." })
-    vi.mocked(discardTemplateAssistantProposal).mockResolvedValue({ message: "Propuesta descartada." })
     vi.mocked(checkTemplateDraft).mockResolvedValue({ problems: [] })
-    vi.mocked(getTemplateAiPermissions).mockResolvedValue({ fields: [{ id: "field-1", key: "descripcion", readable: false, blocked_reason: null }] })
-    vi.mocked(setTemplateAiPermission).mockReset()
-    vi.mocked(setTemplateAiPermission).mockResolvedValue({ message: "La IA ya puede leer este campo.", field: { id: "field-1", key: "descripcion", readable: true, blocked_reason: null } })
-    vi.mocked(TemplateVisualBuilder).mockClear()
+    vi.mocked(getTemplateDraftImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
+    vi.mocked(importTemplateJson).mockReset().mockResolvedValue({ message: "ok" })
+    vi.mocked(TemplateFormBuilder).mockClear()
   })
 
-  it("pasa al editor qué tablas repetibles se pueden abrir en el diseñador", async () => {
+  it("sin editar muestra la hoja Word de la plantilla guardada, igual que la vista previa, y no monta la hoja editable", async () => {
+    await mountPage()
+
+    const preview = one("[data-form-preview]")
+    expect(preview.querySelector("[data-sheet] .template-sheet-title")!.textContent).toBe("PROGRAMA DE ASIGNATURA (SÍLABO)")
+    expect([...preview.querySelectorAll("[data-sheet] h3")].map((title) => title.textContent)).toEqual(["Descripción de la asignatura"])
+    expect(preview.querySelector('[data-field="field-1"]')!.textContent).toContain("Texto de la descripción")
+    expect(preview.querySelector('[data-sheet] img[alt="Logo de la universidad"]')!.getAttribute("src")).toBe("/logo.png")
+    expect(body().querySelector("[data-form-builder]")).toBeNull()
+    expect(body().querySelector('[aria-label="Constructor visual de la plantilla del sílabo"]')).toBeNull()
+  })
+
+  it("«Editar» abre las tarjetas directamente, sin el selector «Hoja | Tarjetas» ni la hoja editable", async () => {
+    await mountPage()
+    await startEditing()
+
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+    expect([...body().querySelectorAll("[data-field-card]")].map((item) => item.getAttribute("data-field-card"))).toEqual(["field-1", "field-2"])
+    expect(body().querySelector("[data-view-switch]")).toBeNull()
+    expect(body().querySelector("[data-template-ribbon]")).toBeNull()
+    expect(body().querySelector("[data-form-preview]")).toBeNull()
+    expect(body().textContent).not.toMatch(/Vista:\s*Hoja/)
+  })
+
+  it("pasa a las tarjetas qué tablas repetibles se pueden abrir en el diseñador", async () => {
     const blockDesigns = { unidades: { design: null, reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." } }
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, blockDesigns })
     await mountPage()
+    await startEditing()
 
-    expect(vi.mocked(TemplateVisualBuilder).mock.lastCall![0].blockDesigns).toEqual(blockDesigns)
+    expect(vi.mocked(TemplateFormBuilder).mock.lastCall![0].blockDesigns).toEqual(blockDesigns)
+  })
+
+  it("las tarjetas listan las secciones con sus campos, incluso el que no tiene nombre", async () => {
+    await mountPage()
+    await startEditing()
+
+    expect(one<HTMLInputElement>('[data-section-card="section-1"] [data-section-title]').value).toBe("Descripción de la asignatura")
+    expect(card("field-1").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("Descripción")
+    expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
+  })
+
+  it("al editar no hay título ni barra de encabezado: la barra de las tarjetas lleva volver, «Ver como docente» y el tema en «Más»", async () => {
+    await mountPage()
+    expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
+    expect(one("h1").textContent).toBe("Plantilla de sílabo")
+    await startEditing()
+
+    expect(one('[data-tour="page-header"]').className).toContain("hidden")
+    expect(topBar().className).toContain("top-0")
+    const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
+    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Deshacer", "Rehacer", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
+    expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
+    expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()
+
+    await openMore()
+    expect(menuItems()).toEqual(["Plantilla como JSON", "Tema oscuro"])
+    fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
+    await settle()
+
+    await click(buttonWithText("Volver", topBar()))
+    expectReadOnlyView()
+  })
+
+  it("«Volver» sin cambios vuelve a la hoja sin guardar nada; la revisión solo lee la plantilla tal cual", async () => {
+    vi.mocked(checkTemplateDraft).mockClear()
+    vi.mocked(previewTemplateDraft).mockClear()
+    await mountPage()
+    await startEditing()
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    await settle()
+
+    await click(buttonWithText("Volver", topBar()))
+
+    expectReadOnlyView()
+    for (const [name, request] of Object.entries({ previewTemplateDraft, getTemplateDraftImpact, importTemplateJson })) expect(request, name).not.toHaveBeenCalled()
+    const fieldsOf = (sections: { fields: { key: string; label: string; content: unknown }[] }[]) => sections.flatMap((section) => section.fields.map(({ key, label, content }) => ({ key, label, content })))
+    for (const [, sent] of vi.mocked(checkTemplateDraft).mock.calls) expect(fieldsOf((sent as TemplateDraftPayload).sections)).toEqual(fieldsOf(payload.template!.sections))
+  })
+
+  it("«Volver» con cambios avisa «Hay cambios sin guardar» y, al descartarlos, vuelve a la hoja sin guardar", async () => {
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+    expect(one("[data-save-status]").textContent).toBe("Cambios sin guardar")
+
+    await click(buttonWithText("Volver", topBar()))
+    const dialog = one('[role="alertdialog"], [role="dialog"]')
+    expect(dialog.textContent).toContain("Hay cambios sin guardar")
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+
+    await click(buttonWithText("Volver y descartar cambios", dialog))
+    expectReadOnlyView()
+    expect(one('[data-field="field-1"]').textContent).toContain("Descripción")
+    expect(importTemplateJson).not.toHaveBeenCalled()
+  })
+
+  it("salir de la pantalla con cambios sin guardar pide confirmación", async () => {
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+    const link = document.createElement("a")
+    link.href = "/admin/usuarios"
+    link.textContent = "Usuarios"
+    body().appendChild(link)
+
+    await click(link)
+    const dialog = one('[role="alertdialog"], [role="dialog"]')
+    expect(dialog.textContent).toContain("Hay cambios sin guardar")
+    expect(navigation.push).not.toHaveBeenCalled()
+
+    await click(buttonWithText("Salir y descartar cambios", dialog))
+    expect(navigation.push).toHaveBeenCalledWith("/admin/usuarios")
+    link.remove()
+  })
+
+  it("«Guardar» guarda el borrador y vuelve a la hoja con la plantilla guardada", async () => {
+    const saved = { ...payload, template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, title: "Resumen de la asignatura" }] } }
+    vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue(saved)
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+
+    await click(buttonWithText("Guardar", topBar()))
+
+    expect(importTemplateJson).toHaveBeenCalledTimes(1)
+    expect((vi.mocked(importTemplateJson).mock.calls[0]![1] as TemplateDraftPayload).sections[0]!.fields[0]).toMatchObject({ key: "descripcion", label: "Resumen" })
+    expectReadOnlyView()
+    expect([...one("[data-form-preview]").querySelectorAll("[data-sheet] h3")].map((title) => title.textContent)).toEqual(["Resumen de la asignatura"])
+  })
+
+  it("un logo cambiado en «Diseño» se ve en la hoja al volver", async () => {
+    vi.mocked(uploadTemplateLogo).mockResolvedValue({ message: "ok", logo: "/logo.png?v=2" })
+    vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue({ ...payload, logos: { ...payload.logos!, institution: "/logo.png?v=2" } })
+    await mountPage()
+    await startEditing()
+
+    await click(buttonWithText("Diseño", topBar()))
+    fireEvent.change(one('[role="dialog"] input[type="file"][aria-label="Cambiar el logo de la universidad"]'), { target: { files: [new File(["png"], "logo.png", { type: "image/png" })] } })
+    await settle()
+    await click(buttonWithText("Listo", one('[role="dialog"]')))
+    await click(buttonWithText("Volver", topBar()))
+
+    expectReadOnlyView()
+    expect(one('[data-sheet] img[alt="Logo de la universidad"]').getAttribute("src")).toBe("/logo.png?v=2")
   })
 
   it("al editar, «Ver como docente» muestra el formulario del borrador sin guardar", async () => {
@@ -157,10 +297,12 @@ describe("AdminTemplatePage", () => {
     )
     expect(body().textContent).toContain("Vista de prueba del borrador sin guardar")
     expect(one("section.teacher-form").textContent).toContain("Descripción del borrador")
+    expect(body().querySelector("[data-field-card]")).toBeNull()
 
     await click(buttonWithText("Volver a editar"))
     expect(body().querySelector("section.teacher-form")).toBeNull()
     expect(buttonWithText("Ver como docente")).toBeDefined()
+    expect(body().querySelectorAll("[data-field-card]")).toHaveLength(2)
   })
 
   it("«Ver como docente» cambia la hoja por el formulario del docente con la plantilla guardada, y se puede volver", async () => {
@@ -184,135 +326,25 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).toContain("Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda")
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(buttonWithText("Editar")).toBeUndefined()
-    expect(one("[data-sheet]").closest('[style*="display: none"]')).not.toBeNull()
+    expect(body().querySelector("[data-sheet]")).toBeNull()
 
     await click(buttonWithText("Volver a la plantilla"))
     expect(body().querySelector("section.teacher-form")).toBeNull()
     expect(buttonWithText("Ver como docente")).toBeDefined()
-    expect(buttonWithText("Editar")).toBeDefined()
+    expectReadOnlyView()
   })
 
-  const proposal = (version: string) => ({
-    id: "p-1",
-    status: "pendiente" as const,
-    draft_version: version,
-    changes: ["Nuevo campo «Competencias» en «Descripción de la asignatura»."],
-    changed: { sections: [], fields: ["competencias"] },
-    sections: [
-      {
-        key: "descripcion",
-        title: "Descripción de la asignatura",
-        orientation: "portrait" as const,
-        fields: [
-          { key: "descripcion", label: "Descripción", quien_llena: "carrera" as const, content: { type: "doc" as const, content: [{ type: "paragraph" }] } },
-          { key: "sin_nombre", label: "", quien_llena: "carrera" as const, content: { type: "doc" as const, content: [{ type: "paragraph" }] } },
-          { key: "competencias", label: "Competencias", quien_llena: "carrera" as const, content: { type: "doc" as const, content: [{ type: "paragraph" }] } },
-        ],
-      },
-    ],
-  })
-
-  const askAssistant = async (): Promise<string> => {
-    expect(buttonWithText("Asistente")).toBeUndefined()
+  it("no ofrece el asistente de la plantilla: ni al ver ni en las tarjetas", async () => {
+    const noAssistant = (): void => {
+      expect(buttonWithText("Asistente IA")).toBeUndefined()
+      expect(body().querySelector('[data-tour="template-assistant"]')).toBeNull()
+      expect(body().querySelector('aside[aria-label="Asistente IA"]')).toBeNull()
+    }
+    await mountPage()
+    noAssistant()
     await startEditing()
-    await click(buttonWithText("Asistente"))
-    const input = one<HTMLTextAreaElement>("#template-assistant-message")
-    fireEvent.change(input, { target: { value: "Agrega Competencias" } })
-    await settle()
-    fireEvent.submit(input.closest("form")!)
-    await settle()
-    const sent = vi.mocked(sendTemplateAssistantMessage).mock.calls[0]![1]
-    expect(sent.sections.map((section) => section.key)).toEqual(["descripcion"])
-    return sent.version
-  }
-
-  it("solo al editar ofrece el asistente, que pone la propuesta en el editor sin guardarla", async () => {
-    vi.mocked(getTemplateAssistant).mockImplementation(async () => {
-      const version = vi.mocked(sendTemplateAssistantMessage).mock.calls[0]?.[1].version
-      return {
-        available: true,
-        locked: false,
-        suggestions: [],
-        messages: version
-          ? [{ id: "a-1", role: "asistente", status: "completado", result: "propuesta", content: "Propongo Competencias.", error: null, created_at: "2026-10-31T10:00:00Z", proposal: { id: "p-1", status: "pendiente", changes: proposal(version).changes, draft_version: version } }]
-          : [],
-      }
-    })
-    await mountPage()
-    const version = await askAssistant()
-    vi.mocked(getTemplateAssistantProposal).mockResolvedValue(proposal(version))
-
-    await click(buttonWithText("Aplicar", one("[data-proposal]")))
-
-    expect(applyTemplateAssistantProposal).toHaveBeenCalledWith("p-1")
-    const changed = [...body().querySelectorAll<HTMLElement>("[data-changed]")]
-    expect(changed).toHaveLength(1)
-    expect(changed[0]!.textContent).toContain("Cambió")
-    const field = changed[0]!.getAttribute("data-field")
-    expect(field).not.toBeNull()
-    expect(one<HTMLTextAreaElement>(`[data-field="${field}"] [data-field-label] textarea`).value).toBe("Competencias")
-    expect(getTemplate).toHaveBeenCalledTimes(1)
-    expect(body().querySelector('[aria-label="Cinta de edición de la plantilla"] [data-unsaved]')).not.toBeNull()
-  })
-
-  it("no aplica una propuesta si el borrador cambió después del pedido", async () => {
-    vi.mocked(getTemplateAssistant).mockImplementation(async () => {
-      const version = vi.mocked(sendTemplateAssistantMessage).mock.calls[0]?.[1].version
-      return {
-        available: true,
-        locked: false,
-        suggestions: [],
-        messages: version
-          ? [{ id: "a-1", role: "asistente", status: "completado", result: "propuesta", content: "Listo.", error: null, created_at: "2026-10-31T10:00:00Z", proposal: { id: "p-1", status: "pendiente", changes: ["Uno."], draft_version: version } }]
-          : [],
-      }
-    })
-    vi.mocked(getTemplateAssistantProposal).mockResolvedValue(proposal("otra:1"))
-    await mountPage()
-    await askAssistant()
-
-    await click(buttonWithText("Aplicar", one("[data-proposal]")))
-
-    expect(applyTemplateAssistantProposal).not.toHaveBeenCalled()
-    expect(body().querySelector("[data-changed]")).toBeNull()
-  })
-
-  it("lista las secciones con sus campos, incluso el que no tiene nombre", async () => {
-    await mountPage()
-    await startEditing()
-
-    expect(one<HTMLTextAreaElement>('[data-section="section-1"] [aria-label="Sección Descripción de la asignatura"]').value).toBe("Descripción de la asignatura")
-    expect(one<HTMLTextAreaElement>('[data-field="field-1"] [data-field-label] textarea').value).toBe("Descripción")
-    expect(body().querySelectorAll("[data-field-editor]")).toHaveLength(2)
-    expect(body().querySelector('[aria-label="Nombre del campo Campo sin nombre"]')).toBeNull()
-    expect(body().querySelector("[data-sheet], .template-sheet")).not.toBeNull()
-  })
-
-  it("al editar no hay título ni barra de encabezado: la cinta lleva volver, «Ver como docente» y el tema en «Más»", async () => {
-    await mountPage()
-    expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
-    expect(one("h1").textContent).toBe("Plantilla de sílabo")
-    await startEditing()
-
-    expect(one('[data-tour="page-header"]').className).toContain("hidden")
-    expect(body().querySelector('header[aria-label="Herramientas de la plantilla"]')).toBeNull()
-    const ribbon = one("[data-template-ribbon]")
-    expect(ribbon.className).toContain("top-0")
-    expect(ribbon.querySelector('button[aria-label="Volver a la vista"]')).not.toBeNull()
-    const actions = one('[data-template-ribbon] [role="group"][aria-label="Acciones de la plantilla"]')
-    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Más", "Vista previa", "Ver como docente", "Guardar"])
-    expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
-    expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()
-
-    fireEvent.keyDown(buttonWithText("Más", actions)!, { key: "Enter" })
-    await settle()
-    expect([...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Editar JSON", "Tema oscuro"])
-    fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
-    await settle()
-
-    await click(ribbon.querySelector('button[aria-label="Volver a la vista"]'))
-    expect(body().querySelector("[data-template-ribbon]")).toBeNull()
-    expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+    noAssistant()
   })
 
   it("no tiene pestañas ni «Personalizar plantilla» y conserva los logos fijos", async () => {
@@ -330,15 +362,13 @@ describe("AdminTemplatePage", () => {
   it("pone la hoja directo sobre el fondo de la página, sin contenedor gris", async () => {
     await mountPage()
 
-    const region = one('[aria-label="Constructor visual de la plantilla del sílabo"]')
+    const preview = one("[data-form-preview]")
     expect(body().querySelector(".template-stage")).toBeNull()
-    expect([...region.classList].some((name) => /^(bg-|rounded|p-|px-|py-)/.test(name))).toBe(false)
+    expect([...preview.classList].some((name) => /^(bg-|rounded|p-|px-|py-)/.test(name))).toBe(false)
     const scrollRegion = one('[aria-label="Hoja 1 de la plantilla con desplazamiento horizontal"]')
     expect(scrollRegion.classList.contains("overflow-x-auto")).toBe(true)
     expect(scrollRegion.getAttribute("tabindex")).toBe("0")
-    const sheetArea = scrollRegion.parentElement!
-    expect(region.contains(sheetArea)).toBe(true)
-    expect([...sheetArea.classList].some((name) => /^(bg-|rounded|p-|px-|py-)/.test(name))).toBe(false)
+    expect(scrollRegion.parentElement).toBe(preview)
     expect(one("[data-sheet]").parentElement).toBe(scrollRegion)
   })
 
@@ -349,38 +379,45 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).toContain("Al reanudar el proceso, los sílabos de este período se adaptan a la plantilla")
   })
 
-  it("sincroniza una mutación sin desmontar el constructor", async () => {
+  it("sincroniza una mutación sin desmontar la hoja", async () => {
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate)
       .mockResolvedValueOnce(payload)
       .mockResolvedValueOnce({ ...payload, template: { ...payload.template!, titleBlock: { text: "OTRO TÍTULO" } } })
     await mountPage()
 
-    const editor = one('[aria-label="Constructor visual de la plantilla del sílabo"]')
+    const preview = one("[data-form-preview]")
     act(() => {
       window.dispatchEvent(new CustomEvent("silabos:template-changed"))
     })
     await settle()
 
     expect(getTemplate).toHaveBeenCalledTimes(2)
-    expect(one('[aria-label="Constructor visual de la plantilla del sílabo"]')).toBe(editor)
-    expect(body().textContent).toContain("OTRO TÍTULO")
+    expect(one("[data-form-preview]")).toBe(preview)
+    expect(one("[data-sheet] .template-sheet-title").textContent).toBe("OTRO TÍTULO")
   })
 
-  it("bloquea los cambios con un proceso abierto y lo explica", async () => {
-    vi.mocked(getTemplate).mockResolvedValue({ ...payload, processLock: "Hay un proceso abierto" })
+  it("con un proceso de sílabos abierto, «Editar» queda desactivado y «¿Por qué?» lo explica", async () => {
+    vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
 
     expect(body().textContent).toContain("Edición bloqueada")
     expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
-    expect(buttonWithText("Nueva sección")).toBeUndefined()
     expect(buttonWithText("Editar")!.disabled).toBe(true)
+    expect(body().querySelector("[data-form-preview] [data-sheet]")).not.toBeNull()
+
+    await click(buttonWithText("¿Por qué?"))
+    expect(one('[role="dialog"]').textContent).toContain("No puede editar la plantilla mientras siga abierto")
+    expect(body().querySelector("[data-form-builder]")).toBeNull()
   })
 
-  it("con un periodo académico abierto no ofrece un botón aparte para lo que lee la IA", async () => {
-    vi.mocked(getTemplate).mockResolvedValue({ ...payload, processLock: "Hay un proceso abierto" })
-    await mountPage()
+  it("no ofrece un botón aparte para lo que lee la IA, con o sin un proceso abierto", async () => {
+    const view = await mountPage()
+    expect(buttonWithText("Lo que lee la IA")).toBeUndefined()
+    view.unmount()
 
+    vi.mocked(getTemplate).mockResolvedValue(locked)
+    await mountPage()
     expect(buttonWithText("Lo que lee la IA")).toBeUndefined()
     expect(buttonWithText("Editar")!.disabled).toBe(true)
   })
@@ -389,17 +426,6 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     expect(buttonWithText("Ver como docente")!.querySelector("svg.lucide-eye")).not.toBeNull()
-  })
-
-  it("sin periodo académico abierto no ofrece «Lo que lee la IA»: el interruptor está al editar", async () => {
-    await mountPage()
-    expect(buttonWithText("Lo que lee la IA")).toBeUndefined()
-
-    await startEditing()
-    fireEvent.pointerDown(one('[data-field-editor="field-1"]'))
-    await settle()
-
-    expect(one<HTMLButtonElement>('[role="switch"]').disabled).toBe(false)
   })
 
   it("crea sola la plantilla vacía si no existe y muestra solo el título y los logos", async () => {
@@ -422,20 +448,49 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector('button[aria-label="Editar JSON"]')).toBeNull()
   })
 
-  it("abre el JSON de la plantilla desde el menú «Más»", async () => {
+  it("abre el JSON de la plantilla desde el menú «Más» de las tarjetas", async () => {
     vi.mocked(getTemplateJson).mockReset().mockResolvedValue({ version: 2, sections: [] })
     await mountPage()
 
-    expect(body().querySelector("[data-more-menu]")).toBeNull()
+    expect(body().querySelector('[data-tour="template-more"]')).toBeNull()
     await startEditing()
 
-    const advanced = buttons(one("[data-template-ribbon]")).find((item) => item.textContent?.trim() === "Más")
-    expect(advanced).toBeTruthy()
-    fireEvent.keyDown(advanced!, { key: "Enter" })
-    await settle()
-    await click(body().querySelector('[role="menuitem"]'))
+    await openMore()
+    await click([...body().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.trim() === "Plantilla como JSON"))
 
-    expect(body().textContent).toContain("Plantilla como JSON")
+    expect(one('[role="dialog"]').textContent).toContain("Plantilla como JSON")
     expect(getTemplateJson).toHaveBeenCalledWith("template-1")
+  })
+
+  it("mientras carga muestra el título, los dos botones de la cabecera y la hoja", async () => {
+    vi.mocked(getTemplate).mockReset().mockReturnValue(new Promise(() => {}))
+    await mountPage()
+
+    expect(body().querySelector('[data-skeleton="page-title"]')).not.toBeNull()
+    expect(one('[data-skeleton="page-actions"]').children).toHaveLength(2)
+    expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
+    expect(body().querySelector("[data-form-builder]")).toBeNull()
+  })
+
+  it("la cabecera tiene los mismos dos botones que su esqueleto de carga", async () => {
+    await mountPage()
+
+    expect(buttons(one('[data-tour="page-actions"]')).map((button) => button.textContent?.trim()).filter(Boolean)).toEqual(["Ver como docente", "Editar"])
+  })
+
+  it("cada paso de la guía señala algo de la pantalla: «Editar» y la hoja sin editar, la barra y las tarjetas al editar", async () => {
+    const steps = screenTours["/admin/plantilla"] ?? []
+    const shown = (selector: string): boolean => {
+      const element = body().querySelector(selector)
+      return element !== null && element.closest("[hidden]") === null
+    }
+    await mountPage()
+    const viewing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
+    await startEditing()
+    const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
+
+    expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
+    expect(editing).toEqual(["Volver", "Tarjetas", "Tipo de pregunta", "Mostrar solo si", "Agregar", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
+    expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

@@ -1,21 +1,8 @@
-import { modelNotFoundResponse } from "../http/failures"
-import { fromController } from "../auth/controllerResponse"
-import { MODELS } from "../http/models"
 import type { Db } from "../../prisma/db"
-import { requireSession } from "../auth/requireSession"
 import { CURRICULAR_UNITS } from "../academic/structure"
-import { jsonError, apiJson, validationError } from "../http/responses"
-import { buildIdentification, dataGet } from "../syllabus/identificationCard"
 import { phpCompareStrings } from "../syllabus/syllabusDetailQueries"
 import { mallaLabelSql } from "../syllabus/syllabusSql"
-import { createLogoStore, type LogoStore } from "../shared/logoStore"
-import { presentationLogos } from "./institutionalLogos"
-import { phpShape, type PhpRecord } from "./phpValues"
-import { profileTemplates } from "./subjectProfileFields"
-import { defaultSubjectProfileDeps, mayManageSubjectProfile, profileContext, type SubjectProfileDeps } from "./subjectProfile"
-import { syllabusSectionPayload, templatePresentationOf, type TemplateField } from "./templatePresentation"
-import { TemplateValidationError } from "./templateRuntime"
-import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
+import type { PhpRecord } from "./phpValues"
 import { subjectTotalHours } from "../academic/subjectHours"
 
 export type SubjectContextRow = {
@@ -41,11 +28,6 @@ export type SubjectContextRow = {
 }
 
 export type SubjectRequirementRow = { code: string }
-
-export type SubjectPreviewDeps = SubjectProfileDeps & {
-  subjectContext: (subjectId: string) => Promise<PhpRecord | null>
-  logos: LogoStore
-}
 
 function requirementCodes(requirements: SubjectRequirementRow[]): string[] {
   return requirements.map((requirement) => requirement.code).sort(phpCompareStrings)
@@ -100,50 +82,4 @@ export async function loadSubjectContext(db: Db, subjectId: string): Promise<Php
       from requisitos_asignatura requisito inner join asignaturas previa on previa.asignatura_id = requisito.requisito_id
       where requisito.asignatura_id = ${subjectId}::uuid`
   return subjectAcademicContext({ ...subject, cycle_count: Number(subject.cycle_count) }, requirements)
-}
-
-export function defaultSubjectPreviewDeps(db: Db): SubjectPreviewDeps {
-  return {
-    ...defaultSubjectProfileDeps(db),
-    subjectContext: (subjectId) => loadSubjectContext(db, subjectId),
-    logos: createLogoStore(db),
-  }
-}
-
-export async function previewSubjectProfile(request: Request, subjectId: string, deps: SubjectPreviewDeps): Promise<Response> {
-  if (!routeAllows(request)) return unmatchedRoute(request)
-  let careerId: string | null = null
-  const session = await requireSession(
-    request,
-    {
-      verified: true,
-      activeRole: "required",
-      afterAuthentication: async () => {
-        careerId = await deps.subjectCareer(subjectId)
-        return careerId === null ? modelNotFound(MODELS.subject, subjectId) : null
-      },
-    },
-    deps.bridge,
-  )
-  if (session instanceof Response) return session
-  if (careerId === null || !(await mayManageSubjectProfile(session, careerId, deps.careerActive))) return jsonError(403, "")
-  const context = await profileContext(deps.store)
-  const academic = await deps.subjectContext(subjectId)
-  if (context === null) return fromController(modelNotFoundResponse(MODELS.template))
-  if (academic === null) return modelNotFound(MODELS.subject, subjectId)
-  const { template, definition } = context
-  try {
-    const identification = buildIdentification(academic, [], [], [])
-    const templates = await profileTemplates(context)
-    const stored = (field: TemplateField) => templates[field.id] ?? field.content
-    return apiJson(
-      phpShape({
-        presentation: templatePresentationOf(definition, await presentationLogos(request, dataGet(academic, "career.faculty_id"), deps.logos)),
-        sections: template.sections.map((section) => syllabusSectionPayload(section, stored, { identification }, definition, templates)),
-      }),
-    )
-  } catch (error) {
-    if (error instanceof TemplateValidationError) return validationError(error.errors)
-    throw error
-  }
 }

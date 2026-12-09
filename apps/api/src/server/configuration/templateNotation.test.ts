@@ -396,6 +396,16 @@ describe("JSON de la plantilla en español", () => {
     expect(textsWithin(written).filter((text) => /<\/?[a-z]+[\s>]/i.test(text))).toEqual([])
   })
 
+  it("escribe y lee «con_formato» de un «Texto libre»", () => {
+    const definition = officialDefinition()
+    const space = (format: boolean): PhpRecord => ({ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", format } }] })
+    const document = normalizeFieldDocument({ type: "doc", content: [space(true), space(false)] }, definition)
+    const written = asJson({ contenido: encodeElements(document.content as unknown[], notationNames([document])) }).contenido as PhpRecord[]
+    expect(written.map((element) => (element.contenido as PhpRecord[])[0])).toEqual([{ respuesta: "texto", con_formato: true }, { respuesta: "texto", con_formato: false }])
+    const back = normalizeFieldDocument({ type: "doc", content: decodeElements(written, "contenido") }, definition)
+    expect(canonicalJson(back)).toBe(canonicalJson(document))
+  })
+
   it("no pierde ningún tipo de dato, regla ni elemento del diseño de una tabla", () => {
     const variables = Object.keys(officialDefinition().variables)
     const table = defineAnyBlock("todo", toRuntime(everyData), variables)

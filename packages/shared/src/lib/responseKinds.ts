@@ -1,10 +1,11 @@
 import { emptyValue } from './blocks/values';
-import { isChoice, optionTitle, type ChoiceSchema, type ValueSchema } from './blocks/types';
+import { isChoice, numberDigits, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
 import type { DocumentNode } from './templateDocument';
 
 export const RESPONSE_NODE = 'response';
 export const FREE_TEXT_KIND = 'texto';
-export const FREE_TEXT_LABEL = 'Texto libre';
+export const FREE_TEXT_LABEL = 'Texto';
+export const SHORT_TEXT_LABEL = 'Respuesta corta';
 export const RESPONSE_MAX_OPTIONS = 50;
 export const RESPONSE_OPTION_LENGTH = 120;
 
@@ -12,42 +13,79 @@ export const RESPONSE_HELP_LENGTH = 200;
 
 export type ResponseOption = { const: string; title: string };
 export type ResponseDisplay = 'lista' | 'desplegable';
-export type ResponseSettings = { required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay };
+export type ResponseNumberFormat = 'numero' | 'horas';
+export type ResponseSettings = {
+    required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
+    scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; numberFormat?: ResponseNumberFormat;
+};
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
 export type ResponseAttrs = { kind: string; options: ResponseOption[]; value: unknown } & ResponseSettings & ResponseLogic;
 
 export const RESPONSE_DISPLAYS: Array<{ value: ResponseDisplay; label: string }> = [{ value: 'lista', label: 'Lista' }, { value: 'desplegable', label: 'Desplegable' }];
+export const RESPONSE_NUMBER_FORMATS: Array<{ value: ResponseNumberFormat; label: string }> = [{ value: 'numero', label: 'Número' }, { value: 'horas', label: 'Horas' }];
 
 const choice: ChoiceSchema = { type: 'string', oneOf: [] };
 
 export const RESPONSE_TEXT_LENGTH = 3000;
 
+export const SCALE_KIND = 'escala';
+export const DATE_KIND = 'fecha';
+export const TIME_KIND = 'hora';
+export const NUMBER_KIND = 'numero';
+export const RESPONSE_SCALE_STARTS = [0, 1];
+export const RESPONSE_SCALE_ENDS = { from: 2, to: 10 };
+export const RESPONSE_SCALE_LABEL_LENGTH = 40;
+export const RESPONSE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999.99, multipleOf: 0.01 };
+
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
-    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: [] },
+    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine'] },
     una: { label: 'Elegir una', schema: choice, settings: ['display'] },
     varias: { label: 'Elegir varias', schema: { type: 'array', minItems: 0, maxItems: 100, initial: 0, items: choice }, settings: ['minChoices', 'maxChoices'] },
+    [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
+    [DATE_KIND]: { label: 'Fecha', schema: { type: 'string', maxLength: 10, multiline: false }, settings: [] },
+    [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
+    [NUMBER_KIND]: { label: 'Número', schema: RESPONSE_NUMBER_SCHEMA, settings: ['numberFormat'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
-    required: true, help: '', minChoices: null, maxChoices: null, display: 'lista',
+    required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
+    singleLine: false, numberFormat: 'numero',
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
 
 export const responseSettingNames = (kind: string): ResponseSettingName[] => [...RESPONSE_COMMON_SETTINGS, ...(RESPONSE_KINDS[kind]?.settings ?? [])];
 
+const SCALE_SETTINGS: ResponseSettingName[] = ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'];
+const TEXT_SETTINGS: ResponseSettingName[] = ['help', 'minLabel', 'maxLabel'];
+
+const wholeNumber = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value);
+
+/** What is wrong with one setting of a linear scale, in the words the editor and the server show; null when it is fine. */
+export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): string | null => {
+    if (name === 'scaleMin') return wholeNumber(value) && RESPONSE_SCALE_STARTS.includes(value) ? null : 'La escala empieza en 0 o en 1.';
+    if (name === 'scaleMax') {
+        return wholeNumber(value) && value >= RESPONSE_SCALE_ENDS.from && value <= RESPONSE_SCALE_ENDS.to ? null : `La escala termina en un número del ${RESPONSE_SCALE_ENDS.from} al ${RESPONSE_SCALE_ENDS.to}.`;
+    }
+    return typeof value === 'string' && value.length <= RESPONSE_SCALE_LABEL_LENGTH ? null : `Escriba cada etiqueta de la escala con hasta ${RESPONSE_SCALE_LABEL_LENGTH} caracteres.`;
+};
+
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
-    if (name === 'required') return typeof value === 'boolean';
+    if (name === 'required' || name === 'format' || name === 'singleLine') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
     if (name === 'display') return RESPONSE_DISPLAYS.some((display) => display.value === value);
+    if (name === 'numberFormat') return RESPONSE_NUMBER_FORMATS.some((format) => format.value === value);
+    if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
     return typeof value === 'number' && Number.isInteger(value) && value >= 1;
 };
+
+export const collapsedSetting = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
 export const responseSettings = (kind: string, raw: Record<string, unknown>): ResponseSettings => {
     const settings: Record<string, unknown> = {};
     for (const name of responseSettingNames(kind)) {
-        const value = name === 'help' && typeof raw[name] === 'string' ? (raw[name] as string).replace(/\s+/g, ' ').trim() : raw[name];
+        const value = TEXT_SETTINGS.includes(name) && typeof raw[name] === 'string' ? collapsedSetting(raw[name] as string) : raw[name];
         if (value !== null && value !== undefined && validSetting(name, value) && value !== RESPONSE_SETTING_DEFAULTS[name]) settings[name] = value;
     }
     return settings as ResponseSettings;
@@ -57,6 +95,12 @@ export const responseSetting = <K extends ResponseSettingName>(attrs: ResponseSe
     attrs[name] ?? (RESPONSE_SETTING_DEFAULTS[name] as ResponseSettings[K] | null);
 
 export const responseRequired = (attrs: ResponseSettings): boolean => attrs.required !== false;
+
+export const responseFormat = (attrs: Record<string, unknown>, alone: boolean): boolean => {
+    if (attrs.singleLine === true) return false;
+    if (typeof attrs.format === 'boolean') return attrs.format;
+    return alone && (attrs.showIf ?? null) === null && (attrs.required ?? true) === true;
+};
 
 export const responseKindOptions = Object.entries(RESPONSE_KINDS).map(([kind, entry]) => ({ kind, label: entry.label }));
 
@@ -77,10 +121,13 @@ export const responseSchema = (kind: string, options: ResponseOption[], settings
     return schema;
 };
 
-const emptyOf = (kind: string): unknown => {
+/** The value of an unanswered response: a blank text, no choice, no number. */
+export const emptyAnswer = (kind: string): unknown => {
     const schema = kindSchema(kind);
-    return schema ? emptyValue(schema, {}) : null;
+    return schema && schema.type !== 'number' ? emptyValue(schema, {}) : null;
 };
+
+const emptyOf = emptyAnswer;
 
 const logicOf = (raw: Record<string, unknown>): ResponseLogic => {
     const logic: ResponseLogic = {};
@@ -121,15 +168,63 @@ export const keptAnswer = (value: unknown, options: ResponseOption[]): unknown =
     return typeof value === 'string' && keys.includes(value) ? value : null;
 };
 
+export type ResponseScale = { min: number; max: number; minLabel: string; maxLabel: string };
+
+export const responseScale = (attrs: ResponseSettings): ResponseScale => ({
+    min: responseSetting(attrs, 'scaleMin') ?? 1,
+    max: responseSetting(attrs, 'scaleMax') ?? 5,
+    minLabel: responseSetting(attrs, 'minLabel') ?? '',
+    maxLabel: responseSetting(attrs, 'maxLabel') ?? '',
+});
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/u;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const realDate = (value: string): boolean => {
+    const parts = DATE.exec(value);
+    if (!parts) return false;
+    const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+
+const numberWritten = (value: unknown): boolean =>
+    typeof value === 'number' && Number.isFinite(value) && numberText(String(value), RESPONSE_NUMBER_SCHEMA) === String(value) && value <= RESPONSE_NUMBER_SCHEMA.maximum;
+
+/** What is wrong with an answer to a short text, a number, a date, a time or a linear scale; null when it is fine or empty (only «Obligatoria» asks for it). */
+export const answerProblem = (kind: string, value: unknown, settings: ResponseSettings = {}): string | null => {
+    if (value === null || value === undefined || value === '') return null;
+    if (kind === FREE_TEXT_KIND) return settings.singleLine === true && typeof value === 'string' && LINE_BREAK.test(value) ? 'Escriba la respuesta en una sola línea.' : null;
+    if (kind === NUMBER_KIND) {
+        if (numberWritten(value)) return null;
+        const range = `de 0 a ${RESPONSE_NUMBER_SCHEMA.maximum}, con hasta ${numberDigits(RESPONSE_NUMBER_SCHEMA).decimals} decimales.`;
+        return settings.numberFormat === 'horas' ? `Escriba las horas, ${range}` : `Escriba un número ${range}`;
+    }
+    if (kind === DATE_KIND) return typeof value === 'string' && realDate(value) ? null : 'Elija una fecha válida en el calendario.';
+    if (kind === TIME_KIND) return typeof value === 'string' && TIME.test(value) ? null : 'Escriba una hora válida, de 00:00 a 23:59.';
+    if (kind === SCALE_KIND) {
+        const { min, max } = responseScale(settings);
+        return wholeNumber(value) && value >= min && value <= max ? null : `Elija un número de la escala, de ${min} a ${max}.`;
+    }
+    return null;
+};
+
+/** An answer as the document prints it: a date as dd/mm/aaaa, anything else as written. */
+export const answerText = (kind: string, value: unknown): string =>
+    kind === DATE_KIND && typeof value === 'string' && DATE.test(value) ? value.split('-').reverse().join('/') : String(value);
+
 export const responseLines = (attrs: ResponseAttrs): string[] => {
     if (!responseAnswered(attrs)) return [];
-    if (!responseHasOptions(attrs.kind)) return [String(attrs.value)];
+    if (!responseHasOptions(attrs.kind)) return [answerText(attrs.kind, attrs.value)];
     const schema: ChoiceSchema = { type: 'string', oneOf: attrs.options };
     return (Array.isArray(attrs.value) ? attrs.value : [attrs.value]).map((chosen) => optionTitle(schema, chosen)).filter(Boolean);
 };
 
 export const responseLabel = (attrs: ResponseAttrs): string => {
-    const label = `${RESPONSE_KINDS[attrs.kind]?.label ?? 'Respuesta'}${responseRequired(attrs) ? '' : ' (opcional)'}`;
+    const name = attrs.kind === FREE_TEXT_KIND && attrs.singleLine === true ? SHORT_TEXT_LABEL : RESPONSE_KINDS[attrs.kind]?.label ?? 'Respuesta';
+    const label = `${name}${responseRequired(attrs) ? '' : ' (opcional)'}`;
+    if (attrs.kind === SCALE_KIND) return `${label}: de ${responseScale(attrs).min} a ${responseScale(attrs).max}`;
     if (!responseHasOptions(attrs.kind)) return label;
     return `${label}: ${attrs.options.length ? attrs.options.map((option) => option.title).join(' · ') : 'sin opciones'}`;
 };
@@ -192,9 +287,6 @@ export type TeacherChoice = { locked: boolean; options: TeacherOptions | null };
 
 export const TEACHER_OPTION_KINDS: Array<{ kind: TeacherOptionKind; label: string }> = [{ kind: 'una', label: 'Elegir una' }, { kind: 'varias', label: 'Elegir varias' }];
 
-export const TEACHER_OPTIONS_EMPTY = 'Agregue al menos una opción o quite las opciones.';
-export const TEACHER_OPTIONS_INVALID = `Escriba hasta ${RESPONSE_MAX_OPTIONS} opciones de hasta ${RESPONSE_OPTION_LENGTH} caracteres.`;
-export const TEACHER_OPTIONS_LOCKED = `Con «${TEACHER_CAN_EDIT}» apagado, el campo no lleva opciones.`;
 export const TEACHER_LOCKED_EMPTY = `Con «${TEACHER_CAN_EDIT}» apagado, escriba el texto que verá el docente.`;
 
 const writtenText = (node: unknown): boolean => {
@@ -211,31 +303,6 @@ const rootAttrs = (document: DocumentNode | null | undefined): Record<string, un
     typeof document?.attrs === 'object' && document.attrs !== null ? (document.attrs as Record<string, unknown>) : {};
 
 const optionKind = (kind: unknown): TeacherOptionKind | null => TEACHER_OPTION_KINDS.find((entry) => entry.kind === kind)?.kind ?? null;
-
-const optionText = (option: unknown): string => (typeof option === 'string' ? option.replace(/\s+/g, ' ').trim() : '');
-
-export const cleanTeacherOptions = ({ kind, options }: TeacherOptions): TeacherOptions => {
-    const seen = new Set<string>();
-    return {
-        kind,
-        options: options.map(optionText).filter((option) => {
-            const key = option.toLowerCase();
-            if (option === '' || seen.has(key)) return false;
-            seen.add(key);
-            return true;
-        }),
-    };
-};
-
-export const teacherOptionsProblem = (raw: unknown): string | null => {
-    if (raw === undefined || raw === null) return null;
-    const record = typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-    const kind = optionKind(record.kind);
-    if (kind === null || !Array.isArray(record.options) || record.options.some((option) => typeof option !== 'string')) return TEACHER_OPTIONS_INVALID;
-    const { options } = cleanTeacherOptions({ kind, options: record.options as string[] });
-    if (options.length === 0) return TEACHER_OPTIONS_EMPTY;
-    return options.length > RESPONSE_MAX_OPTIONS || options.some((option) => option.length > RESPONSE_OPTION_LENGTH) ? TEACHER_OPTIONS_INVALID : null;
-};
 
 export const teacherLockedMarked = (document: DocumentNode | null | undefined): boolean => rootAttrs(document)[TEACHER_LOCKED] === true;
 

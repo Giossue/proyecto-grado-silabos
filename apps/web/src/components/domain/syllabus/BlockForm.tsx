@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleCheck, Eraser, Plus, Trash2, TriangleAlert } from "lucide-react"
+import { CircleCheck, Plus, Trash2, TriangleAlert } from "lucide-react"
 import { Fragment, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react"
 import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
@@ -19,7 +19,7 @@ import { addCatalogBook, canAddCatalogBook } from "@/lib/blocks/catalog"
 import { layoutTables, type LayoutColumn, type LayoutHead } from "@/lib/blocks/layoutColumns"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { valueInLayoutOrder } from "@silabos/shared/lib/blocks/order"
-import { ruleFailures, sumBudgets, sumOf, type SumBudget } from "@silabos/shared/lib/blocks/rules"
+import { requiredValuePaths, ruleFailures, sumBudgets, sumOf, valuePathPattern, type SumBudget } from "@silabos/shared/lib/blocks/rules"
 import { blockDefinition, templateRuntime } from "@/lib/blocks/runtime"
 import { formatTotal, Scope, type Path } from "@silabos/shared/lib/blocks/scope"
 import {
@@ -101,6 +101,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
   const layouts = layoutTables(definition, variables)
   const budgets = definition ? sumBudgets(definition.rules, value, variables) : []
   const summedPaths = new Set(budgets.map((budget) => budget.path))
+  const requiredPaths = required && definition ? requiredValuePaths(definition) : new Set<string>()
 
   const change = (next: Record<string, unknown>): void => {
     if (definition) onValueChange?.(withSuggestedNumbers(definition.value, settle(definition.value, next, blockProps)))
@@ -130,8 +131,9 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
           value={typeof current === "string" ? current : undefined}
           label={label}
           disabled={disabled}
+          removable={!inCell && !requiredPaths.has(valuePathPattern(path))}
           options={schema.oneOf.map((option) => ({ value: option.const, label: option.title }))}
-          onValueChange={(next) => write(path, next)}
+          onValueChange={(next) => write(path, next === "" ? null : next)}
         />
       )
     }
@@ -208,7 +210,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
 
   const control = (schema: Scalar, path: Path, label: string): ReactNode => {
     const fieldLabel = (
-      <FieldLabel htmlFor={isChoice(schema) ? undefined : fieldId(path)} required={required}>
+      <FieldLabel htmlFor={isChoice(schema) ? undefined : fieldId(path)} required={requiredPaths.has(valuePathPattern(path))}>
         {label}
       </FieldLabel>
     )
@@ -274,41 +276,33 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     return ruleFailures(definition.rules, next, variables, "save").length === 0
   }
 
-  const removeButton = (schema: ListSchema, path: Path, index: number, name: string, tip = name): ReactNode => (
-    <IconTooltip label={`Quitar ${tip}`}>
-      <span className="inline-flex">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled || listOf(path).length <= schema.minItems}
-          aria-label={`Quitar ${name}`}
-          onClick={() => write(path, listOf(path).filter((_, position) => position !== index))}
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
-      </span>
-    </IconTooltip>
-  )
-
   const isBlank = (row: unknown): boolean => isRecord(row) && Object.values(row).every((cell) => String(cell ?? "").trim() === "")
 
-  const clearButton = (schema: ListSchema, path: Path, index: number, name: string, tip = name): ReactNode => (
-    <IconTooltip label={`Limpiar ${tip}`}>
-      <span className="inline-flex">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          disabled={disabled || isBlank(listOf(path)[index])}
-          aria-label={`Limpiar ${name}`}
-          onClick={() => write([...path, index], emptyValue(schema.items, blockProps))}
-        >
-          <Eraser aria-hidden="true" />
-        </Button>
-      </span>
-    </IconTooltip>
-  )
+  // With `emptiesLast`, a row the list cannot lose is emptied instead (the catalog's book list).
+  const removeButton = (schema: ListSchema, path: Path, index: number, name: string, tip = name, emptiesLast = false): ReactNode => {
+    const atMinimum = listOf(path).length <= schema.minItems
+    const empties = emptiesLast && atMinimum
+    return (
+      <IconTooltip label={`Quitar ${tip}`}>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled || (empties ? isBlank(listOf(path)[index]) : atMinimum)}
+            aria-label={`Quitar ${name}`}
+            onClick={() =>
+              empties
+                ? write([...path, index], emptyValue(schema.items, blockProps))
+                : write(path, listOf(path).filter((_, position) => position !== index))
+            }
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+        </span>
+      </IconTooltip>
+    )
+  }
 
   const addButton = (schema: ListSchema, path: Path, name: string): ReactNode => (
     <Button type="button" variant="outline" size="sm" className="w-fit" disabled={!canAdd(path, schema)} onClick={() => write(path, [...listOf(path), emptyValue(schema.items, blockProps)])}>
@@ -462,7 +456,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
                     </TableHead>
                   ))}
                   {resizable && at === 0 ? (
-                    <TableHead rowSpan={header.length > 1 ? header.length : undefined} className={clearable ? "w-20" : "w-10"} data-sticky-end="" data-row-end="">
+                    <TableHead rowSpan={header.length > 1 ? header.length : undefined} className="w-10" data-sticky-end="" data-row-end="">
                       <span className="sr-only">Acciones</span>
                     </TableHead>
                   ) : null}
@@ -479,14 +473,7 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
                   {columns.map((column, position) => bodyCell(column, position, itemPath, index, rowName))}
                   {resizable ? (
                     <TableCell className="align-top" data-sticky-end="">
-                      {clearable ? (
-                        <div className="flex">
-                          {clearButton(schema, path, index, rowName, name)}
-                          {removeButton(schema, path, index, rowName, name)}
-                        </div>
-                      ) : (
-                        removeButton(schema, path, index, rowName, name)
-                      )}
+                      {removeButton(schema, path, index, rowName, name, clearable)}
                     </TableCell>
                   ) : null}
                 </TableRow>

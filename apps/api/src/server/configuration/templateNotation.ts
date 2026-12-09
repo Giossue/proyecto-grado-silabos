@@ -28,6 +28,13 @@ const RESPONSE_KEYS: Record<string, string> = {
   minChoices: "min_elecciones",
   maxChoices: "max_elecciones",
   display: "mostrar_como",
+  format: "con_formato",
+  scaleMin: "minimo",
+  scaleMax: "maximo",
+  minLabel: "etiqueta_minimo",
+  maxLabel: "etiqueta_maximo",
+  singleLine: "una_linea",
+  numberFormat: "formato",
   showIf: "mostrar_si",
   customOptions: "opciones_propias",
 }

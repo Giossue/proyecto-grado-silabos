@@ -1,5 +1,4 @@
 import type { ResponseCondition } from '@/lib/responseConditions';
-import type { TeacherOptions } from '@silabos/shared/lib/responseKinds';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
 export type FieldResponsible = 'carrera' | 'institucional';
@@ -14,7 +13,6 @@ export type DocumentField = {
     template?: DocumentNode;
     teacher_editable?: boolean;
     teacher_edits?: boolean;
-    teacher_options?: TeacherOptions;
     required?: boolean;
     show_if?: ResponseCondition | null;
     label_in_document?: false;

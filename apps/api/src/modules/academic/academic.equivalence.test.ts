@@ -24,10 +24,6 @@ import { curriculumBuilder, teacherAssignments } from "../../server/academic/str
 import { careerImportTemplate, curriculumImportTemplate, importCareers, importCurriculum } from "../../server/academic/structureImports"
 import { coordinationSupportDocuments } from "../../server/academic/supportDocuments"
 import { destroySupportDocument, storeSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
-import { showSubjectProfile } from "../../server/configuration/subjectProfile"
-import { previewSubjectProfile } from "../../server/configuration/subjectProfilePreview"
-import { updateSubjectProfile } from "../../server/configuration/subjectProfileWrites"
-import { applySubjectProfileBulk, showSubjectProfileBulk } from "../../server/configuration/subjectProfileBulk"
 import { destroyCareerTeacher, reactivateCareerTeacher, resendCareerTeacherActivation, storeCareerTeacher } from "../../server/identity/careerTeachers"
 import { importTeachers, teacherImportTemplate } from "../../server/identity/imports"
 import { configureApi } from "../../bootstrap"
@@ -35,8 +31,6 @@ import { WebResponseExpressAdapter } from "../../common/http/web-response.adapte
 import { PrismaService } from "../../prisma/prisma.service"
 import { AuthModule } from "../auth/auth.module"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../auth/auth.tokens"
-import { FichaDeps } from "../ficha/ficha-deps"
-import { FichaModule } from "../ficha/ficha.module"
 import { FallbackModule } from "../fallback/fallback.module"
 import { matchOracleRoute, type OracleParams, type OracleRoute } from "../../common/testing/oracle-router"
 import { AcademicDeps } from "./academic-deps"
@@ -220,17 +214,9 @@ const fakes = {
   teacherImports: () => ({ bridge, limiter, now: () => NOW }),
 }
 
-const fichaFakes = {
-  bulk: () => ({ bridge, store: templates, subjectCareer: async () => null, careerActive, careerBlock: async () => null, transaction: rejectTransaction, careerSubjects: async () => [] }),
-  profile: () => ({ bridge, store: templates, subjectCareer: async () => null, careerActive, careerBlock: async () => null }),
-  profileWrites: () => ({ bridge, store: templates, subjectCareer: async () => null, careerActive, careerBlock: async () => null, transaction: rejectTransaction }),
-  preview: () => ({ bridge, store: templates, subjectCareer: async () => null, careerActive, careerBlock: async () => null }),
-}
-
 type Oracle = (web: Request, params: OracleParams) => Promise<Response>
 const p = (params: OracleParams, name: string) => String(params[name])
 const academic = fakes as unknown as AcademicDeps
-const ficha = fichaFakes as unknown as FichaDeps
 
 const ORACLE: Record<string, Oracle> = {
   "api/v1/admin/academic:GET": (web) => academicGovernance(web, null, academic.governance()),
@@ -279,8 +265,6 @@ const ORACLE: Record<string, Oracle> = {
   "api/v1/coordination/academic/teachers/[user]:DELETE": (web, params) => destroyCareerTeacher(web, p(params, "user"), academic.careerTeachers()),
   "api/v1/coordination/academic/teachers/[user]/reactivate:POST": (web, params) => reactivateCareerTeacher(web, p(params, "user"), academic.careerTeachers()),
   "api/v1/coordination/academic/teachers/[user]/resend-activation:POST": (web, params) => resendCareerTeacherActivation(web, p(params, "user"), academic.careerTeachers()),
-  "api/v1/coordination/ficha-bulk:GET": (web) => showSubjectProfileBulk(web, ficha.bulk()),
-  "api/v1/coordination/ficha-bulk:POST": (web) => applySubjectProfileBulk(web, ficha.bulk()),
   "api/v1/coordination/support-documents:GET": (web) => coordinationSupportDocuments(web, academic.supportDocuments()),
   "api/v1/coordination/support-documents:POST": (web) => storeSupportDocument(web, academic.supportDocumentWrites()),
   "api/v1/coordination/support-documents/[document]:DELETE": (web, params) => destroySupportDocument(web, p(params, "document"), academic.supportDocumentWrites()),
@@ -320,11 +304,6 @@ const ORACLE: Record<string, Oracle> = {
   "api/v1/admin/careers/[career]/academic/teachers/[user]/reactivate:POST": (web, params) => reactivateCareerTeacher(web, p(params, "user"), academic.careerTeachers(), p(params, "career")),
   "api/v1/admin/careers/[career]/academic/teachers/[user]/resend-activation:POST": (web, params) =>
     resendCareerTeacherActivation(web, p(params, "user"), academic.careerTeachers(), p(params, "career")),
-  "api/v1/admin/careers/[career]/ficha-bulk:GET": (web, params) => showSubjectProfileBulk(web, ficha.bulk(), p(params, "career")),
-  "api/v1/admin/careers/[career]/ficha-bulk:POST": (web, params) => applySubjectProfileBulk(web, ficha.bulk(), p(params, "career")),
-  "api/v1/academic/asignaturas/[asignatura]/ficha:GET": (web, params) => showSubjectProfile(web, p(params, "asignatura"), ficha.profile()),
-  "api/v1/academic/asignaturas/[asignatura]/ficha:PUT": (web, params) => updateSubjectProfile(web, p(params, "asignatura"), ficha.profileWrites()),
-  "api/v1/academic/asignaturas/[asignatura]/ficha/vista-previa:GET": (web, params) => previewSubjectProfile(web, p(params, "asignatura"), ficha.preview()),
 }
 
 const ORACLE_ROUTES: OracleRoute[] = [...new Set(Object.keys(ORACLE).map((key) => key.split(":")[0]))].map((path) => ({
@@ -412,7 +391,7 @@ async function expectSame(...calls: Call[]): Promise<Answer[]> {
 const decoded = (answer: Answer) => Buffer.from(answer.body, "base64").toString("utf8")
 
 beforeAll(async () => {
-  const moduleRef = await Test.createTestingModule({ imports: [AuthModule, AcademicModule, FichaModule, FallbackModule] })
+  const moduleRef = await Test.createTestingModule({ imports: [AuthModule, AcademicModule, FallbackModule] })
     .overrideProvider(AUTH_BRIDGE)
     .useValue(bridge)
     .overrideProvider(RATE_LIMITER)
@@ -421,8 +400,6 @@ beforeAll(async () => {
     .useValue({})
     .overrideProvider(AcademicDeps)
     .useValue(fakes)
-    .overrideProvider(FichaDeps)
-    .useValue(fichaFakes)
     .compile()
   app = moduleRef.createNestApplication<NestExpressApplication>(new WebResponseExpressAdapter(), { bodyParser: false })
   configureApi(app)
@@ -597,18 +574,22 @@ describe("academic structure served by Nest answers exactly like the route handl
     )
   })
 
-  it("answers the subject profile of a missing subject and the bulk fields without career the same way", async () => {
+  it.each([
+    ["GET", `academic/asignaturas/${SUBJECT}/ficha`],
+    ["PUT", `academic/asignaturas/${SUBJECT}/ficha`],
+    ["GET", `academic/asignaturas/${SUBJECT}/ficha/vista-previa`],
+    ["GET", "coordination/ficha-bulk"],
+    ["POST", "coordination/ficha-bulk"],
+    ["GET", `admin/careers/${CAREER}/ficha-bulk`],
+    ["POST", `admin/careers/${CAREER}/ficha-bulk`],
+  ])("answers the removed career project of a subject %s /api/v1/%s with the JSON 404", async (method, path) => {
     activeRole = ADMIN
-    await expectSame(
-      { method: "GET", path: `/api/v1/academic/asignaturas/${MISSING}/ficha` },
-      { method: "PUT", path: `/api/v1/academic/asignaturas/${MISSING}/ficha`, body: {} },
-      { method: "GET", path: `/api/v1/academic/asignaturas/${MISSING}/ficha/vista-previa` },
-      { method: "GET", path: "/api/v1/coordination/ficha-bulk" },
-    )
+    const [answer] = await run(nest, [{ method, path: `/api/v1/${path}`, ...(method === "GET" ? {} : { body: {} }) }])
+    expect({ status: answer.status, body: decoded(answer) }).toEqual({ status: 404, body: `{"message":"The route api/v1/${path} could not be found."}` })
   })
 
   it("documents every ported route in OpenAPI", () => {
-    const document = SwaggerModule.createDocument(app, new DocumentBuilder().build(), { include: [AcademicModule, FichaModule] })
+    const document = SwaggerModule.createDocument(app, new DocumentBuilder().build(), { include: [AcademicModule] })
     const documented = Object.entries(document.paths).flatMap(([path, item]) => Object.keys(item).map((method) => `${method.toUpperCase()} ${path}`))
     for (const key of Object.keys(ORACLE)) {
       const [route, method] = key.split(":")

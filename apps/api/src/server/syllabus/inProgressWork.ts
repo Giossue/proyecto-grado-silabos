@@ -1,4 +1,4 @@
-import { hasOwnText, teacherEdits, teacherLocked, writtenValue } from "../configuration/teacherText"
+import { hasOwnText, onlyTextSpace, teacherEdits, writtenValue } from "../configuration/teacherText"
 import { MODELS } from "../http/models"
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 import { OWN_TEXT_LOSS_MODE } from "@silabos/shared/schemas/imports"
@@ -12,7 +12,7 @@ import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { profileComplete, profileFields, profileTemplates, profileValues, teacherTemplateOf, type ProfileContext } from "../configuration/subjectProfileFields"
-import { isCareerField, teacherEditable, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
+import { isCareerField, teacherEditable, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import {
   fieldCarried,
   withCorrectedHeaders,
@@ -25,6 +25,7 @@ import {
   templateFor,
   TemplateValidationError,
   withoutOwnOptions,
+  type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { recipientsOn } from "../notifications/queries"
@@ -136,6 +137,10 @@ const WORK_SYLLABUS_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.
   silabos.estado_silabo as state, silabos.datos_academicos_silabo::text as context, silabos.iniciado_en is not null as started, silabos.version_borrador as version`
 
 type WorkSyllabusRow = { id: string; convocation_id: string; parallel_id: string; state: string; context: string; started: boolean; version: number }
+
+function keepsTeacherText(field: TemplateField, definition: TemplateDefinition): boolean {
+  return teacherTemplate(field, definition) !== null || (teacherOnly(field, definition) && onlyTextSpace(field.content))
+}
 
 export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
   return {
@@ -419,7 +424,7 @@ export class InProgressWork {
   private restartedValue(field: TemplateField, previous: Map<string, HeldValue>, templates: Record<string, PhpRecord>, context: ProfileContext): unknown {
     const template = templates[field.id] ?? field.content
     const held = previous.get(field.key)
-    if (held === undefined || teacherTemplate(field, context.definition) === null) return template
+    if (held === undefined || !keepsTeacherText(field, context.definition)) return template
     const document = this.stillFits(field, held.value, template, context)
     return document === null || documentIsEmpty(document, context.definition) ? template : document
   }
@@ -429,7 +434,7 @@ export class InProgressWork {
     const fresh = await this.restartSyllabus(syllabus)
     if (previous.size === 0) return
     const context = await this.profileContext()
-    const kept = templateFields(context.template).filter((field) => previous.has(field.key) && teacherTemplate(field, context.definition) !== null)
+    const kept = templateFields(context.template).filter((field) => previous.has(field.key) && keepsTeacherText(field, context.definition))
     if (kept.length === 0) return
     const templates = await profileTemplates(context)
     for (const field of kept) {
@@ -518,7 +523,7 @@ export class InProgressWork {
         const after = profilesAfter.get(parallel.subject_id)?.get(field.id) ?? null
         if (phpEquals(before, after)) continue
         const template = teacherTemplateOf(field.content, after, context.definition)
-        if (!teacherLocked(template) && (teacherEdits(template) || openTemplate(template))) {
+        if (teacherEdits(template) || openTemplate(template)) {
           for (const [id, document] of await this.rebuilt(syllabus, field, template, context)) if (!documents.has(id)) documents.set(id, document)
         } else if (!documents.has(field.id)) {
           if (await this.holdsTeacherText(syllabus, field, teacherTemplateOf(field.content, before, context.definition))) losingText.add(syllabus.id)
@@ -537,7 +542,7 @@ export class InProgressWork {
   }
 
   private async holdsTeacherText(syllabus: WorkSyllabus, field: TemplateField, previous: unknown): Promise<boolean> {
-    if (teacherLocked(previous) || !teacherEdits(previous)) return false
+    if (!teacherEdits(previous)) return false
     const [row] = await rowsOf<{ value: string | null }>(
       this.executor,
       Prisma.sql`select valor_campo::text as value from valores_campo where silabo_id = ${syllabus.id}::uuid and definicion_campo_id = ${field.id}::uuid limit 1`,
@@ -905,18 +910,6 @@ export class InProgressWork {
   async completeSubjects(subjectIds: string[]): Promise<Set<string>> {
     const complete = await profileComplete(await this.profileContext(), subjectIds)
     return new Set([...complete].filter(([, done]) => done).map(([subjectId]) => subjectId))
-  }
-
-  async generateCompleted(careerId: string, subjectIds: string[]): Promise<number> {
-    const [open] = await rowsOf<{ id: string }>(
-      this.executor,
-      Prisma.sql`select convocatoria.convocatoria_carrera_id::text as id from convocatorias_carreras convocatoria
-        inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
-        where convocatoria.carrera_id = ${careerId}::uuid and convocatoria.estado_convocatoria_carrera = 'abierto' and proceso.estado_convocatoria_universidad = 'abierto'
-        limit 1 for share of convocatoria`,
-    )
-    if (!open) return 0
-    return this.generateConvocation(open.id, { subjectIds, completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true, notifyTeacher: true })
   }
 
   async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">): Promise<string> {

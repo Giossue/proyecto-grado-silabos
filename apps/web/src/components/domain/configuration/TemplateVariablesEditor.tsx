@@ -132,8 +132,8 @@ export function TemplateVariablesEditor({ variables, failed, disabled, usesOf, o
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 id={headingId} className="text-base font-semibold">Datos automáticos</h3>
-          <p className="text-base text-muted-foreground">Los pone el sistema en cada sílabo. Se insertan con «Dato automático»</p>
+          <h3 id={headingId} className="text-base font-semibold">Datos del sistema</h3>
+          <p className="text-base text-muted-foreground">Los pone el sistema en cada sílabo. En un texto se insertan con «Dato del sistema»</p>
         </div>
         <Button type="button" variant="outline" size="sm" data-variable-new disabled={disabled || !variables || !root} onClick={() => setEditing({ key: null })}>
           <Plus data-icon="inline-start" aria-hidden="true" />
@@ -143,7 +143,7 @@ export function TemplateVariablesEditor({ variables, failed, disabled, usesOf, o
       {failed ? <p role="alert" className="text-base text-destructive-text">No se pudieron leer los datos de la plantilla</p> : null}
       {!variables && !failed ? <Spinner aria-label="Cargando datos" /> : null}
       {variables ? (
-        <ul aria-label="Datos automáticos" className="flex flex-col divide-y rounded-md border">
+        <ul aria-label="Datos del sistema" className="flex flex-col divide-y rounded-md border">
           {Object.entries(variables).map(([key, variable]) => (
             <li key={key} data-variable={key} className="flex flex-col gap-1 px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">

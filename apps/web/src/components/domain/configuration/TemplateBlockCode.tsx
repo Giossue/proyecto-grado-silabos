@@ -13,7 +13,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { readableJson } from "@/lib/readableJson"
-import { partSchema, sameJson, syntaxProblem, type JsonSchema } from "@/lib/templateCode"
+import { isObject, partSchema, sameJson, syntaxProblem, type JsonSchema } from "@/lib/templateCode"
 import { toast } from "@/lib/toast"
 
 const TemplateCodeEditor = dynamic(() => import("@/components/domain/configuration/TemplateCodeEditor").then((module) => module.TemplateCodeEditor), {
@@ -21,7 +21,7 @@ const TemplateCodeEditor = dynamic(() => import("@/components/domain/configurati
   loading: () => <Skeleton className="h-full w-full" />,
 })
 
-export type TemplateCodeTarget = { kind: "section" | "table"; key: string; name: string }
+export type TemplateCodeTarget = { kind: "section" | "table"; key: string; name: string } | { kind: "field"; key: string; name: string; section: string }
 
 type Loaded = { id: string; version: string; text: string; catalog: TemplateCodeCatalog }
 
@@ -42,7 +42,18 @@ export const templateSchemaQuery = { queryKey: ["template", "schema"] as const, 
 
 export const codeTargetId = (target: TemplateCodeTarget): string => `${target.kind}:${target.key}`
 const idOf = codeTargetId
-const request = (target: TemplateCodeTarget): TemplateBlockTarget => (target.kind === "section" ? { section: target.key } : { table: target.key })
+const sectionOf = (target: TemplateCodeTarget): string => (target.kind === "field" ? target.section : target.key)
+const request = (target: TemplateCodeTarget): TemplateBlockTarget => (target.kind === "table" ? { table: target.key } : { section: sectionOf(target) })
+const fieldsOf = (code: unknown): unknown[] => (isObject(code) && Array.isArray(code.campos) ? code.campos : [])
+const fieldAt = (code: unknown, key: string): number => fieldsOf(code).findIndex((field) => isObject(field) && field.clave === key)
+const codeOf = (target: TemplateCodeTarget, code: unknown): unknown => {
+  if (target.kind !== "field") return code
+  const index = fieldAt(code, target.key)
+  if (index < 0) throw new Error("missing field")
+  return fieldsOf(code)[index]
+}
+const schemaOf = (full: JsonSchema, target: TemplateCodeTarget): JsonSchema =>
+  target.kind === "field" ? { ...partSchema(full, "section"), $ref: "#/$defs/field" } : partSchema(full, target.kind)
 const problemsOf = (reason: unknown): string[] =>
   reason instanceof ApiError
     ? Object.entries(reason.errors).flatMap(([path, messages]) => messages.map((message) => `${path}: ${message}`))
@@ -60,7 +71,7 @@ export function TemplateBlockCode({ templateId, targets, active, disabled, draft
   const target = targets.find((item) => idOf(item) === chosen) ?? targets[0] ?? null
   const targetId = target ? idOf(target) : null
   const schemaQuery = useQuery({ ...templateSchemaQuery, enabled: active })
-  const schema = schemaQuery.data && target ? partSchema(schemaQuery.data as JsonSchema, target.kind) : null
+  const schema = schemaQuery.data && target ? schemaOf(schemaQuery.data as JsonSchema, target) : null
   const dirty = loaded !== null && loaded.id === targetId && text !== loaded.text
   const stale = loaded === null || loaded.id !== targetId || (loaded.version !== draftVersion && !dirty)
 
@@ -71,7 +82,7 @@ export function TemplateBlockCode({ templateId, targets, active, disabled, draft
     getTemplateBlockCode(templateId, draft(), request(target))
       .then((result) => {
         if (!current) return
-        const written = readableJson(result.code)
+        const written = readableJson(codeOf(target, result.code))
         setLoaded({ id, version: draftVersion, text: written, catalog: result.catalog })
         setText(written)
         setFailure(null)
@@ -87,7 +98,7 @@ export function TemplateBlockCode({ templateId, targets, active, disabled, draft
     return () => {
       current = false
     }
-  }, [active, target?.kind, target?.key, stale, templateId, draftVersion]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, targetId, stale, templateId, draftVersion]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (value: string): void => {
     if (onChoose) onChoose(value)
@@ -101,6 +112,14 @@ export function TemplateBlockCode({ templateId, targets, active, disabled, draft
     setText(loaded.text)
     setFailure(null)
     setProblems([])
+  }
+
+  const sourceOf = async (target: TemplateCodeTarget, code: unknown, catalog: TemplateCodeCatalog): Promise<{ code: unknown; catalog: TemplateCodeCatalog }> => {
+    if (target.kind !== "field") return { code, catalog }
+    const section = await getTemplateBlockCode(templateId, draft(), request(target))
+    const index = fieldAt(section.code, target.key)
+    if (index < 0 || !isObject(section.code)) throw new Error("missing field")
+    return { code: { ...section.code, campos: fieldsOf(section.code).map((field, at) => (at === index ? code : field)) }, catalog: section.catalog }
   }
 
   const apply = async (): Promise<void> => {
@@ -119,8 +138,9 @@ export function TemplateBlockCode({ templateId, targets, active, disabled, draft
     setFailure(null)
     setApplying(true)
     try {
-      const result = await applyTemplateBlockCode(templateId, draft(), request(target), JSON.parse(text), loaded.catalog)
-      if (result.section?.changed) onSection(target.key, result.section)
+      const { code, catalog } = await sourceOf(target, JSON.parse(text), loaded.catalog)
+      const result = await applyTemplateBlockCode(templateId, draft(), request(target), code, catalog)
+      if (result.section?.changed) onSection(sectionOf(target), result.section)
       if (result.table?.changed) onTable(result.table)
       setLoaded({ ...loaded, text })
       toast.success(result.section?.changed || result.table?.changed ? "Cambio aplicado. Guarde la plantilla para conservarlo" : "No hay cambios que aplicar")

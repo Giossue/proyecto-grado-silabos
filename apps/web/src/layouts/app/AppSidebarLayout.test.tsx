@@ -2,6 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { listAvailableScreenHelp } from "@/api/screen-help"
+import { AssistantWindow } from "@/components/domain/ai/AssistantWindow"
 import { initializeTheme } from "@/composables/useAppearance"
 import { AppSidebarLayout } from "@/layouts/app/AppSidebarLayout"
 import { curriculumEditorState } from "@/state/curriculumEditor"
@@ -215,6 +216,42 @@ describe("AppSidebarLayout", () => {
     expect(accessibility).toHaveClass("max-sm:fixed", "max-sm:left-4", "max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]")
     expect(accessibility).not.toHaveClass("max-sm:hidden")
     expect(screen.getAllByRole("button", { name: /accesibilidad/i })).toHaveLength(1)
+  })
+
+  it("sin el asistente abierto el contenido ocupa todo el ancho y la ayuda y la accesibilidad siguen en su lugar", async () => {
+    vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
+    await act(() => screenHelpState.load())
+    await mountShell()
+    const body = document.querySelector<HTMLElement>("#contenido [data-app-body]")!
+    const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
+    const accessibility = document.querySelector<HTMLElement>('#contenido button.size-12[aria-label="Abrir preferencias de accesibilidad"]')!
+
+    expect(body.className.split(" ")).toEqual(expect.arrayContaining(["contents", "xl:flex"]))
+    expect(body.querySelector("[data-app-scroll]")?.textContent).toContain("Contenido")
+    expect(body.querySelector("[data-assistant-dock]")!.childElementCount).toBe(0)
+    expect(document.querySelector("[data-assistant-window], [data-floating-anchor]")).toBeNull()
+    expect(help).toHaveClass("sm:absolute", "sm:right-4", "sm:bottom-20")
+    expect(accessibility).toHaveClass("absolute", "right-4", "bottom-4")
+  })
+
+  it("el asistente abierto se ubica a la derecha del contenido, con su propio espacio", async () => {
+    renderWithProviders(
+      <AppSidebarLayout>
+        <p>Contenido</p>
+        <AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>
+      </AppSidebarLayout>,
+    )
+    await flush()
+    const body = document.querySelector<HTMLElement>("#contenido [data-app-body]")!
+    const scroll = body.querySelector<HTMLElement>(":scope > [data-app-scroll]")!
+    const assistant = document.querySelector<HTMLElement>('aside[aria-label="Asistente IA"]')!
+
+    expect(body.querySelector(":scope > [data-assistant-dock]")!.contains(assistant)).toBe(true)
+    expect(scroll.contains(assistant)).toBe(false)
+    expect(scroll.textContent).toContain("Contenido")
+    expect(scroll.textContent).not.toContain("Conversación")
+    expect(scroll).toHaveClass("flex-1", "xl:min-w-0")
+    expect(assistant).toHaveClass("xl:static", "xl:w-(--layout-assistant-width)")
   })
 
   it("en el sílabo del docente quita la ayuda y lleva la accesibilidad a la barra superior", async () => {

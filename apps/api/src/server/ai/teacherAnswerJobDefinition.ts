@@ -2,8 +2,7 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { optionBankFor } from "../academic/optionBankStore"
 import { sessionStoreOn } from "../../modules/auth/repositories/session-store.repository"
 import { appKey } from "../http/config"
-import { uuid7 } from "../http/uuid7"
-import { teacherAssistantEnabledOn } from "../operations/systemSettings"
+import { teacherAssistantEnabledOn, trustedSitesOn } from "../operations/systemSettings"
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { institutionToday, systemNow } from "../shared/clock"
@@ -11,6 +10,7 @@ import { aiConfig } from "./config"
 import { answerTeacherAssistant, failTeacherAssistant, teacherSessionOn, type TeacherAnswerDeps } from "./teacherAnswerJob"
 import { createTeacherAssistantStore } from "./teacherAssistantStore"
 import { teacherGatewayFor } from "./teacherGateway"
+import { webSearchOn } from "./webSearch"
 
 export type TeacherAnswerJobData = { messageId: string }
 
@@ -24,7 +24,7 @@ export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDe
     gateway: (config) => teacherGatewayFor(config),
     appKey,
     now: systemNow,
-    newProposalId: uuid7,
+    web: async (config) => webSearchOn(config, await trustedSitesOn(prisma)),
     optionBank: (careerId) => optionBankFor(prisma, careerId),
   }
 }

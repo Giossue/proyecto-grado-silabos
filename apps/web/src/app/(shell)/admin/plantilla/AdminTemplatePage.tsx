@@ -1,34 +1,32 @@
 "use client"
 
-import { Bot, Eye, FileText, Pencil, RotateCcw, X } from "lucide-react"
+import { Eye, FileText, Pencil, RotateCcw } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { getTemplate, getTemplateTeacherPreview, previewTemplateDraft } from "@/api/template"
-import { applyTemplateAssistantProposal, discardTemplateAssistantProposal, getTemplateAssistantProposal } from "@/api/templateAssistant"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
-import { TemplateAssistant } from "@/components/domain/ai/TemplateAssistant"
-import { TemplateVisualBuilder, type TemplateVisualBuilderHandle } from "@/components/domain/configuration/TemplateVisualBuilder"
+import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
+import { TemplateFormPreview } from "@/components/domain/configuration/TemplateFormPreview"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
+import { templateRuntime } from "@/lib/blocks/runtime"
+import { layoutOf } from "@/lib/documentLayout"
 import { paths } from "@/lib/routes"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { toast } from "@/lib/toast"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
 const SHEET_WIDTH = 794
-
-const apiFailure = (reason: unknown, fallback: string): string => (reason instanceof ApiError ? (Object.values(reason.errors).flat()[0] ?? reason.message) : fallback)
 
 export default function AdminTemplatePage() {
   const router = useRouter()
@@ -45,14 +43,9 @@ export default function AdminTemplatePage() {
   const [teacherSection, setTeacherSection] = useState("")
   const [unsaved, setUnsaved] = useState(false)
   const [editing, setEditing] = useState(false)
-  const builder = useRef<TemplateVisualBuilderHandle>(null)
+  const cards = useRef<TemplateFormBuilderHandle>(null)
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
-  const [assistantOpen, setAssistantOpen] = useState(false)
-  const [assistantLoaded, setAssistantLoaded] = useState(false)
-  const [assistantRefresh, setAssistantRefresh] = useState(0)
-  const [deciding, setDeciding] = useState<string | null>(null)
-  const [draftVersion, setDraftVersion] = useState("")
 
   useEffect(() => {
     unsavedRef.current = unsaved
@@ -70,8 +63,13 @@ export default function AdminTemplatePage() {
     queryClient.fetchQuery({ queryKey: templateKeys.current(), queryFn: getTemplate, staleTime: 0 }).catch((reason: unknown) => setActionError(errorMessage(reason, "No se pudo cargar la plantilla")))
   }, [queryClient])
 
-  const changeEditing = useCallback((value: boolean): void => {
-    setEditing(value)
+  const openCards = (): void => {
+    setEditing(true)
+    setTeacherView(false)
+  }
+  const closeCards = useCallback((): void => {
+    setEditing(false)
+    setUnsaved(false)
     setTeacherView(false)
   }, [])
 
@@ -82,7 +80,7 @@ export default function AdminTemplatePage() {
     setTeacherSections(null)
     setTeacherError(null)
     try {
-      const draft = editing ? builder.current?.payload() : undefined
+      const draft = editing ? cards.current?.payload() : undefined
       const sections = draft ? (await previewTemplateDraft(template.id, draft)).sections : (await getTemplateTeacherPreview(template.id)).sections
       setTeacherSections(sections)
     } catch (reason) {
@@ -92,45 +90,6 @@ export default function AdminTemplatePage() {
 
   const tryValue = (field: SyllabusField, value: DocumentNode): void => {
     setTeacherSections((current) => (current ?? []).map((section) => ({ ...section, fields: section.fields.map((item) => (item.id === field.id ? { ...item, value } : item)) })))
-  }
-
-  const toggleAssistant = (): void => {
-    setAssistantLoaded(true)
-    setAssistantOpen((open) => !open)
-  }
-  const draftSnapshot = useCallback(() => builder.current?.snapshot() ?? { sections: [], version: "" }, [])
-
-  const applyProposal = async (id: string): Promise<void> => {
-    if (deciding) return
-    setDeciding(id)
-    try {
-      const proposal = await getTemplateAssistantProposal(id)
-      if (proposal.draft_version !== (builder.current?.draftVersion ?? draftVersion)) {
-        toast.error("El borrador cambió. Pida la propuesta de nuevo")
-        return
-      }
-      await applyTemplateAssistantProposal(id)
-      builder.current?.applyProposal(proposal)
-      toast.success("Cambios aplicados. Guárdelos con «Guardar»")
-    } catch (reason) {
-      toast.error(apiFailure(reason, "No se pudo aplicar la propuesta"))
-    } finally {
-      setDeciding(null)
-      setAssistantRefresh((value) => value + 1)
-    }
-  }
-
-  const discardProposal = async (id: string): Promise<void> => {
-    if (deciding) return
-    setDeciding(id)
-    try {
-      await discardTemplateAssistantProposal(id)
-    } catch (reason) {
-      toast.error(apiFailure(reason, "No se pudo descartar la propuesta"))
-    } finally {
-      setDeciding(null)
-      setAssistantRefresh((value) => value + 1)
-    }
   }
 
   useLeaveGuard({
@@ -237,7 +196,7 @@ export default function AdminTemplatePage() {
               <>
                 {teacherToggle}
                 {!teacherView ? (
-                  <Button type="button" data-tour="template-edit" disabled={Boolean(payload?.processLock)} onClick={() => builder.current?.askEdit()}>
+                  <Button type="button" data-tour="template-edit" disabled={Boolean(payload?.processLock)} onClick={openCards}>
                     <Pencil data-icon="inline-start" aria-hidden="true" />
                     Editar
                   </Button>
@@ -254,43 +213,35 @@ export default function AdminTemplatePage() {
             ) : null}
           </div>
 
-          {editing ? null : teacherContent}
-          <div className="contents" style={teacherView && !editing ? { display: "none" } : undefined}>
-            <TemplateVisualBuilder
-              ref={builder}
+          {editing ? (
+            <TemplateFormBuilder
+              ref={cards}
               template={template}
               processLock={payload?.processLock}
               logos={payload?.logos}
               variables={payload?.variables}
-              presets={payload?.presets}
               blockDesigns={payload?.blockDesigns}
+              presets={payload?.presets}
               onChanged={reloadFromMutation}
               onDirty={setUnsaved}
-              onEditing={changeEditing}
-              onDraftVersionChange={setDraftVersion}
-              teacherAction={editing ? teacherToggle : undefined}
-              notice={editing ? banner : undefined}
-              replacement={editing ? teacherContent : undefined}
+              onLeave={closeCards}
+              teacherAction={teacherToggle}
+              notice={banner}
+              replacement={teacherContent ?? undefined}
             />
-          </div>
-          {editing ? (
-            <>
-              {assistantLoaded ? (
-                <aside
-                  className="fixed right-6 bottom-24 scroll-lock-offset z-40 h-[min(var(--layout-assistant-height),calc(100dvh-7rem))] w-(--layout-syllabus-aside-width) max-w-[calc(100vw-2rem)] max-sm:inset-x-4 max-sm:top-20 max-sm:right-4 max-sm:h-auto max-sm:w-auto"
-                  style={assistantOpen ? undefined : { display: "none" }}
-                  aria-label="Asistente de plantilla"
-                  data-assistant-panel={assistantOpen ? "" : undefined}
-                >
-                  <TemplateAssistant refresh={assistantRefresh} draftVersion={draftVersion} snapshot={draftSnapshot} busy={deciding} onApply={(id) => void applyProposal(id)} onDiscard={(id) => void discardProposal(id)} />
-                </aside>
-              ) : null}
-              <Button type="button" data-tour="template-assistant" data-floating-anchor="" className="fixed right-6 bottom-6 scroll-lock-offset z-40 h-12 rounded-full px-5 shadow-menu transition-[color,background-color,box-shadow]" aria-expanded={assistantOpen} onClick={toggleAssistant}>
-                {assistantOpen ? <X data-icon="inline-start" aria-hidden="true" /> : <Bot data-icon="inline-start" aria-hidden="true" />}
-                {assistantOpen ? "Cerrar asistente" : "Asistente"}
-              </Button>
-            </>
-          ) : null}
+          ) : teacherView ? (
+            teacherContent
+          ) : (
+            <TemplateFormPreview
+              sections={template.sections}
+              title={template.titleBlock.text}
+              style={templateRuntime().definition?.document ?? null}
+              layout={layoutOf(template.layout)}
+              logos={payload?.logos}
+              variables={payload?.variables}
+              of="la plantilla"
+            />
+          )}
           <UnsavedChangesDialog
             open={discardOpen}
             title="Hay cambios sin guardar"

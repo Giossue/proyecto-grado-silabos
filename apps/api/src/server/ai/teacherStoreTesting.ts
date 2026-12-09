@@ -1,6 +1,6 @@
 import { fakeTemplateStore } from "../configuration/testing"
 import type { DraftSyllabus } from "../syllabus/draftField"
-import { OPEN_ANSWER_STATES, proposalsOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage, type TeacherProposal } from "./teacherAssistantStore"
+import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 import type { SyllabusReading } from "./teacherContext"
 import { SUBJECT_ID, teacherWorld, type TeacherWorld } from "./teacherTesting"
 
@@ -48,15 +48,6 @@ const copy = <T>(value: T): T => structuredClone(value)
 const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const open = (message: TeacherMessage) => message.role === "asistente" && OPEN_ANSWER_STATES.includes(message.state)
 
-export function proposalsIn(world: StoreWorld): TeacherProposal[] {
-  const conversations = new Map<string, TeacherMessage[]>()
-  for (const message of world.messages) {
-    const key = `${message.syllabusId}:${message.userId}:${world.closed.get(message.id) ?? "open"}`
-    conversations.set(key, [...(conversations.get(key) ?? []), message])
-  }
-  return [...conversations.values()].flatMap((messages) => structuredClone(proposalsOf(messages)))
-}
-
 export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
   const reading: SyllabusReading = {
     templates: {
@@ -98,7 +89,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         return result
       },
       insertMessage: async (message) => {
-        const row: TeacherMessage = { ...stored(message), sentFields: [], proposals: [], errorCode: null, createdAt: world.clock }
+        const row: TeacherMessage = { ...stored(message), sentFields: [], oldProposals: [], errorCode: null, createdAt: world.clock }
         if (open(row) && mine(row.syllabusId, row.userId).some(open)) throw new Error("mensajes_ia_pedido_abierto_unica")
         write(() => {
           world.messages.push(row)
@@ -118,7 +109,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         write(() => {
           const before = copy(world.messages.find((message) => message.id === id)!)
           world.messages = world.messages.map((message) =>
-            message.id === id ? { ...message, state: change.state, content: stored(change.content), sentFields: [...change.sentFields], proposals: stored(change.proposals), errorCode: change.errorCode } : message,
+            message.id === id ? { ...message, state: change.state, content: stored(change.content), sentFields: [...change.sentFields], errorCode: change.errorCode } : message,
           )
           return () => void (world.messages = world.messages.map((message) => (message.id === id ? before : message)))
         })
@@ -131,10 +122,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
     syllabus: async (id, userId) =>
       world.teachers.has(id) && !world.deleted.has(id) ? { ...world.facts, id, currentTeacher: world.teachers.get(id)!.includes(userId) } : null,
     message: async (id) => found(world.messages, id),
-    conversation: async (syllabusId, userId, limit) => {
-      const messages = copy(mine(syllabusId, userId).slice(-limit))
-      return { messages, proposals: copy(proposalsOf(messages)) }
-    },
+    conversation: async (syllabusId, userId, limit) => copy(mine(syllabusId, userId).slice(-limit)),
     earlierTurns: async (question, limit) => {
       const own = mine(question.syllabusId, question.userId)
       const position = own.findIndex((message) => message.id === question.id)
@@ -142,12 +130,11 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         .slice(0, position)
         .filter((message) => message.role === "asistente" && message.state === "completado")
         .slice(-limit)
-      const proposals = proposalsOf(answers)
       return answers.map((answer) => ({
         question: String(own.find((message) => message.id === answer.replyTo)!.content.texto),
-        answer: String(answer.content.texto),
-        proposals: proposals.filter((proposal) => proposal.messageId === answer.id).map((proposal) => ({ label: proposal.target.fieldLabel, state: proposal.state, text: proposal.text })),
+        answer: answerText(answer),
         sentFields: [...answer.sentFields],
+        sources: sourcesOf(answer),
       }))
     },
     async transaction(work) {

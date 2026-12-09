@@ -50,7 +50,7 @@ describe("system settings", () => {
     expect(response.text).toBe(
       '{"notifications":{"emails":{"value":true,"source":"entorno"},"digest_time":{"value":"08:00","source":"entorno"}},' +
         '"library":{"driver":{"value":"koha","source":"entorno"},"base_url":{"value":"https://biblioteca.ueb.edu.ec","source":"entorno"}},' +
-        '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"}}}',
+        '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"},"trusted_sites":{"value":[],"source":"entorno"}}}',
     )
     expect(response.text).not.toContain("4c2e")
   })
@@ -65,16 +65,24 @@ describe("system settings", () => {
     expect(JSON.parse((await show()).text)).toEqual({
       notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
       library: { driver: { value: "disabled", source: "entorno" }, base_url: { value: null, source: "entorno" } },
-      teacher_assistant: { enabled: { value: false, source: "entorno" } },
+      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" } },
     })
   })
 
   it("keeps the teacher assistant off whatever the environment says and shows what Administration saved", async () => {
     environment = { ...ENVIRONMENT, TEACHER_ASSISTANT_ENABLED: "true" }
-    expect(JSON.parse((await show()).text).teacher_assistant).toEqual({ enabled: { value: false, source: "entorno" } })
+    expect(JSON.parse((await show()).text).teacher_assistant.enabled).toEqual({ value: false, source: "entorno" })
 
     stored = new Map<string, unknown>([["teacher_assistant.enabled", true]])
-    expect(JSON.parse((await show()).text).teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" } })
+    expect(JSON.parse((await show()).text).teacher_assistant.enabled).toEqual({ value: true, source: "pantalla" })
+  })
+
+  it("shows the trusted pages Administration saved, as the assistant will use them", async () => {
+    stored = new Map<string, unknown>([["teacher_assistant.trusted_sites", ["scielo.org", "localhost", "redalyc.org"]]])
+    expect(JSON.parse((await show()).text).teacher_assistant.trusted_sites).toEqual({ value: ["scielo.org", "redalyc.org"], source: "pantalla" })
+
+    stored = new Map<string, unknown>([["teacher_assistant.trusted_sites", "dañado"]])
+    expect(JSON.parse((await show()).text).teacher_assistant.trusted_sites).toEqual({ value: [], source: "pantalla" })
   })
 
   it("prefers what Administration saved and ignores the AI settings an older screen left stored", async () => {

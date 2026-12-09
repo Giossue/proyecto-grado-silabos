@@ -8,6 +8,7 @@ import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import type { RenderOptions } from "@/components/domain/syllabus/freeTextRender"
 import type { PreviewSection } from "@/components/domain/syllabus/previewSection"
 import { documentLayout, layoutStyle, sheetPixels } from "@/lib/documentLayout"
+import { labelShown } from "@/lib/syllabusForm"
 import { cn } from "@/lib/utils"
 
 export type { PreviewSection }
@@ -144,7 +145,7 @@ export function SyllabusDocumentPreview({ presentation, sections, changed, origi
                             </span>
                           ) : null}
                           <div className="flex min-w-0 flex-col gap-1">
-                            {label && field.label_in_document !== false && label.toLowerCase() !== section.title.trim().toLowerCase() ? (
+                            {labelShown(field, section) ? (
                               <div data-field-label>
                                 <h4 className="min-w-0 font-bold [overflow-wrap:anywhere]">{field.label}</h4>
                               </div>

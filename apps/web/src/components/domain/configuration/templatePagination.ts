@@ -9,7 +9,9 @@ const pageOf = (landscape: boolean, document: DocumentStyle | null | undefined):
   const paper = paperOf(document)
   return landscape ? { width: paper.height * PX_PER_MM, height: paper.width * PX_PER_MM } : { width: paper.width * PX_PER_MM, height: paper.height * PX_PER_MM }
 }
-const BLOCKS = ":scope > header, :scope > section > h3, :scope > section > [data-section-heading], :scope > section > p"
+const BLOCKS = ":scope > header, :scope > section > h3, :scope > section > [data-section-heading], :scope > section > p, :scope > section > [data-card-fields] > [data-card-fields-note]"
+const KEEP_NEXT = "h3, [data-section-heading], [data-card-fields-note]"
+const FIELDS = ":scope > section > ol > li[data-field], :scope > section > [data-card-fields] > ol > li[data-field]"
 
 type SheetPaginator = { landscape: boolean; document: DocumentStyle | null | undefined; paginate: () => number }
 const paginators = new WeakMap<HTMLElement, SheetPaginator>()
@@ -45,8 +47,8 @@ const setUnit = (element: Element, unit: boolean, keepNext = false): void => {
 }
 
 const markBlocks = (content: HTMLElement): void => {
-  for (const block of content.querySelectorAll<HTMLElement>(BLOCKS)) setUnit(block, true, block.matches("h3, [data-section-heading]"))
-  for (const field of content.querySelectorAll<HTMLElement>(":scope > section > ol > li[data-field]")) {
+  for (const block of content.querySelectorAll<HTMLElement>(BLOCKS)) setUnit(block, true, block.matches(KEEP_NEXT))
+  for (const field of content.querySelectorAll<HTMLElement>(FIELDS)) {
     const label = field.querySelector("[data-field-label]")
     const body = field.querySelector("[data-field-body]")
     if (!body) {

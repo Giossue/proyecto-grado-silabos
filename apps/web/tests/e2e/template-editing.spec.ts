@@ -1,5 +1,5 @@
 import fs from "node:fs"
-import type { Locator, Page, Route } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { storageStateOf } from "./support/accounts"
 import { query, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
 import { expect, test } from "./support/fixtures"
@@ -43,40 +43,40 @@ async function enterEditMode(page: Page): Promise<void> {
   await page.goto("/admin/plantilla")
   await page.getByRole("button", { name: "Editar", exact: true }).click()
   await expect(page.getByRole("dialog", { name: "Editar la plantilla" })).toHaveCount(0)
-  await expect(page.getByRole("region", { name: "Cinta de edición de la plantilla" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Constructor de la plantilla en tarjetas" })).toBeVisible()
 }
 
 async function openJsonDialog(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Más", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Editar JSON" }).click()
+  await page.getByRole("group", { name: "Acciones de la plantilla" }).getByRole("button", { name: "Más", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Plantilla como JSON" }).click()
   const dialog = page.getByRole("dialog", { name: "Plantilla como JSON" })
   await expect(dialog.getByRole("textbox", { name: "JSON de la plantilla" })).not.toBeEmpty()
   return dialog
 }
 
+const actions = (page: Page): Locator => page.getByRole("group", { name: "Acciones de la plantilla" })
+
 const sectionNamed = (page: Page, title: string): Locator =>
-  page.locator("section[data-section]").filter({ has: page.getByRole("textbox", { name: `Sección ${title}`, exact: true }) })
+  page.locator("[data-form-section]").filter({ has: page.getByRole("region", { name: `Sección ${title}`, exact: true }) })
+
+const sectionCard = (section: Locator, title: string): Locator => section.getByRole("region", { name: `Sección ${title}`, exact: true })
+
+const cardNamed = (section: Locator, name: string): Locator => section.locator("[data-field-card]").filter({ has: section.page().getByRole("article", { name, exact: true }) })
 
 const fieldNamesIn = (section: Locator): Promise<string[]> =>
-  section.locator("li[data-field]").evaluateAll((items) => items.map((item) => (item.querySelector("[data-field-label] textarea") as HTMLTextAreaElement | null)?.value ?? ""))
+  section.locator("[data-field-card] input[data-card-name]").evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value))
 
-async function nameSelectedField(page: Page, name: string): Promise<void> {
-  const ribbon = page.getByRole("region", { name: "Cinta de edición de la plantilla" })
-  await expect(ribbon.getByRole("tab", { name: "Campo", exact: true })).toHaveAttribute("aria-selected", "true")
-  const input = ribbon.getByRole("textbox", { name: "Nombre del campo", exact: true })
-  await expect(input).toHaveValue("")
-  await input.fill(name)
-  await input.press("Enter")
+async function addToTemplate(page: Page, action: string): Promise<void> {
+  await page.getByRole("toolbar", { name: "Agregar a la plantilla" }).getByRole("button", { name: action, exact: true }).click()
 }
 
-async function ribbonTab(page: Page, name: string): Promise<void> {
-  const tab = page.getByRole("region", { name: "Cinta de edición de la plantilla" }).getByRole("tab", { name, exact: true })
-  await tab.click()
-  await expect(tab).toHaveAttribute("aria-selected", "true")
+async function chooseInMore(scope: Locator, item: string): Promise<void> {
+  await scope.getByRole("button", { name: "Más", exact: true }).click()
+  await scope.page().getByRole("menuitem", { name: item, exact: true }).click()
 }
 
 async function sectionOrder(page: Page): Promise<string[]> {
-  return page.locator("[data-section-title] textarea").evaluateAll((items) => items.map((item) => (item as HTMLTextAreaElement).value))
+  return page.locator("input[data-section-title]").evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value))
 }
 
 async function pickDate(page: Page, trigger: string, date: Date): Promise<void> {
@@ -86,55 +86,6 @@ async function pickDate(page: Page, trigger: string, date: Date): Promise<void> 
   for (let step = 0; step < 14 && !(await target.isVisible()); step += 1) await page.getByRole("button", { name: "Mes siguiente" }).click()
   await target.click()
   await expect(page.getByRole("grid")).toHaveCount(0)
-}
-
-type AssistantMock = { requests: string[]; applied: boolean; sent: { message: string; draft: { key: string; title: string }[]; draft_version: string } | null }
-
-async function mockAssistant(page: Page): Promise<AssistantMock> {
-  const mock: AssistantMock = { requests: [], applied: false, sent: null }
-  const now = new Date().toISOString()
-  const chat = () => ({
-    available: true,
-    locked: false,
-    suggestions: [],
-    messages: mock.sent
-      ? [
-          { id: "e2e-user", role: "usuario", status: "completado", result: null, content: mock.sent.message, error: null, created_at: now, proposal: null },
-          {
-            id: "e2e-assistant",
-            role: "asistente",
-            status: "completado",
-            result: "propuesta",
-            content: "Propongo cambiar el título de la sección",
-            error: null,
-            created_at: now,
-            proposal: { id: "e2e-proposal", status: mock.applied ? "aplicada" : "pendiente", changes: ["Sección «Prueba E2E»: nuevo título"], draft_version: mock.sent.draft_version },
-          },
-        ]
-      : [],
-  })
-  const proposal = () => {
-    const sections = mock.sent!.draft.map((section) => (section.title === "Prueba E2E" ? { ...section, title: "Prueba E2E asistente" } : section))
-    const changed = sections.filter((section) => section.title === "Prueba E2E asistente").map((section) => section.key)
-    return { id: "e2e-proposal", status: "pendiente", draft_version: mock.sent!.draft_version, changes: ["Sección «Prueba E2E»: nuevo título"], changed: { sections: changed, fields: [] }, sections }
-  }
-  await page.route("**/api/v1/admin/template/assistant**", async (route: Route) => {
-    const request = route.request()
-    const url = new URL(request.url())
-    mock.requests.push(`${request.method()} ${url.pathname}`)
-    if (request.method() === "POST" && url.pathname.endsWith("/assistant/messages")) {
-      mock.sent = request.postDataJSON() as AssistantMock["sent"]
-      return route.fulfill({ status: 202, json: { message: "Pedido recibido", assistant_message_id: "e2e-assistant" } })
-    }
-    if (request.method() === "GET" && url.pathname.endsWith("/proposals/e2e-proposal")) return route.fulfill({ json: proposal() })
-    if (request.method() === "POST" && url.pathname.endsWith("/proposals/e2e-proposal/apply")) {
-      mock.applied = true
-      return route.fulfill({ json: { message: "Propuesta aplicada" } })
-    }
-    if (request.method() === "GET" && url.pathname.endsWith("/assistant")) return route.fulfill({ json: chat() })
-    return route.fulfill({ status: 500, json: { message: `Unexpected ${request.method()} ${url.pathname}` } })
-  })
-  return mock
 }
 
 test.describe.serial("template editing during a paused convocation", () => {
@@ -175,8 +126,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     issues.expectClean()
   })
 
-  test("admin edits sections and fields, formats, designs a table, previews, uses the assistant and saves", async ({ page, issues }, testInfo) => {
-    const assistant = await mockAssistant(page)
+  test("admin builds sections and cards, formats text, designs a table, previews and saves", async ({ page, issues }, testInfo) => {
     await enterEditMode(page)
 
     const json = await openJsonDialog(page)
@@ -192,98 +142,84 @@ test.describe.serial("template editing during a paused convocation", () => {
     await json.getByRole("button", { name: "Cancelar" }).click()
     await expect(json).toBeHidden()
 
-    const bibliography = sectionNamed(page, "11. Bibliografía")
-    await bibliography.getByRole("button", { name: "Nueva sección" }).last().click()
-    const created = page.getByRole("textbox", { name: "Sección Nueva sección", exact: true })
-    await expect(created).toBeFocused()
+    await sectionCard(sectionNamed(page, "11. Bibliografía"), "11. Bibliografía").getByRole("textbox", { name: "Título de la sección" }).click()
+    await addToTemplate(page, "Agregar sección")
+    const created = page.locator("input[data-section-title]:focus")
+    await expect(created).toHaveCount(1)
     await created.fill("Prueba E2E")
     const section = sectionNamed(page, "Prueba E2E")
-    await expect(section).toContainText("Sección sin campos.")
+    await expect(section.locator("[data-field-card]")).toHaveCount(0)
     const order = await sectionOrder(page)
     expect(order[order.indexOf("11. Bibliografía") + 1]).toBe("Prueba E2E")
 
-    await section.getByRole("button", { name: "Agregar campo" }).click()
+    await addToTemplate(page, "Agregar texto fijo")
     await page.keyboard.type("Contenido del campo A")
-    await nameSelectedField(page, "Campo A")
-    await expect(section.getByRole("textbox", { name: "Nombre del campo Campo A" })).toHaveValue("Campo A")
-
-    const contentA = section.getByRole("textbox", { name: "Contenido de Campo A" })
-    await ribbonTab(page, "Inicio")
+    await section.locator("[data-field-card]").first().getByRole("textbox", { name: "Nombre", exact: true }).fill("Campo A")
+    const fieldA = cardNamed(section, "Campo A")
+    const contentA = fieldA.getByRole("textbox", { name: "Texto fijo de Campo A" })
     await contentA.click()
     await page.keyboard.press("ControlOrMeta+a")
-    await page.getByRole("button", { name: "Negrita" }).click()
-    await page.getByRole("button", { name: "Centrar" }).click()
+    const format = fieldA.getByRole("toolbar", { name: "Formato del texto fijo" })
+    await format.getByRole("button", { name: "Negrita" }).click()
+    await format.getByRole("button", { name: "Centrar" }).click()
     await expect(contentA.locator("strong")).toHaveText("Contenido del campo A")
     await expect(contentA.locator("p").first()).toHaveCSS("text-align", "center")
 
-    await section.locator("li[data-field]").last().getByRole("button", { name: "Agregar campo" }).last().click()
-    await page.keyboard.type("Contenido del campo B")
-    await nameSelectedField(page, "Campo B")
+    await addToTemplate(page, "Agregar pregunta")
+    await expect(section.locator("[data-field-card]").last().getByRole("textbox", { name: "Nombre", exact: true })).toBeFocused()
+    await page.keyboard.type("Campo B")
     expect(await fieldNamesIn(section)).toEqual(["Campo A", "Campo B"])
 
-    await section.getByRole("button", { name: "Arrastrar el campo Campo B" }).click()
-    await page.getByRole("button", { name: "Subir el campo Campo B" }).click()
+    const fieldB = cardNamed(section, "Campo B")
+    await chooseInMore(fieldB, "Subir")
     expect(await fieldNamesIn(section)).toEqual(["Campo B", "Campo A"])
-    await page.getByRole("button", { name: "Bajar el campo Campo B" }).click()
+    await chooseInMore(fieldB, "Bajar")
     expect(await fieldNamesIn(section)).toEqual(["Campo A", "Campo B"])
 
-    await section.getByRole("textbox", { name: "Sección Prueba E2E", exact: true }).click()
-    await page.getByRole("button", { name: "Subir la sección Prueba E2E" }).click()
+    const sectionE2E = sectionCard(section, "Prueba E2E")
+    await chooseInMore(sectionE2E, "Subir la sección")
     let sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") - 1)
-    await page.getByRole("button", { name: "Bajar la sección Prueba E2E" }).click()
+    await chooseInMore(sectionE2E, "Bajar la sección")
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
-    await ribbonTab(page, "Inicio")
-    await page.getByRole("button", { name: "Deshacer" }).click()
+    await actions(page).getByRole("button", { name: "Deshacer", exact: true }).click()
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") - 1)
-    await page.getByRole("button", { name: "Rehacer" }).click()
+    await actions(page).getByRole("button", { name: "Rehacer", exact: true }).click()
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
-    await section.getByRole("button", { name: "Arrastrar el campo Campo A" }).click()
-    await ribbonTab(page, "Insertar")
-    await page.getByRole("button", { name: "Tabla repetible" }).click()
-    await page.getByRole("menuitem", { name: "Nueva tabla repetible" }).click()
-    const designer = page.getByRole("dialog", { name: "Nueva tabla repetible" })
-    await designer.getByLabel("Título de la tabla").fill("Prácticas E2E")
-    await designer.getByLabel("Cada fila se llama").fill("práctica")
-    await designer.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first().fill("Actividad")
+    await fieldB.locator("button[data-card-type]").click()
+    await page.getByRole("menuitemradio", { name: "Tabla (el docente agrega filas)" }).click()
+    await fieldB.getByLabel("Título de la tabla").fill("Prácticas E2E")
+    await fieldB.getByLabel("Cada fila se llama").fill("práctica")
+    await fieldB.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first().fill("Actividad")
     const designed = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/blocks\/design$/.test(response.url()))
-    await designer.getByRole("button", { name: "Insertar tabla" }).click()
+    await fieldB.getByRole("button", { name: "Insertar tabla" }).click()
     expect((await designed).ok()).toBe(true)
-    await expect(designer).toBeHidden()
-    await expect(section.locator("li[data-field]").first().getByRole("table")).toContainText("Actividad")
-    await page.getByRole("button", { name: "Tabla repetible" }).click()
-    await expect(page.getByRole("menuitem", { name: "Editar «Prácticas E2E»" })).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(page.getByRole("menu")).toBeHidden()
+    await expect(fieldB.getByRole("button", { name: "Tipo de pregunta: Tabla (el docente agrega filas)" })).toBeDisabled()
+    await expect(fieldB.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first()).toHaveValue("Actividad")
 
-    await ribbonTab(page, "Diseño")
-    await page.getByRole("button", { name: "Página", exact: true }).click()
-    const layout = page.getByRole("dialog", { name: "Página" })
-    await layout.getByRole("combobox", { name: "Márgenes" }).click()
+    await actions(page).getByRole("button", { name: "Diseño", exact: true }).click()
+    const design = page.getByRole("dialog", { name: "Diseño del documento" })
+    await design.getByRole("combobox", { name: "Márgenes" }).click()
     await page.getByRole("option", { name: "2,0 cm" }).click()
-    await expect(layout.getByRole("combobox", { name: "Márgenes" })).toHaveText("2,0 cm")
-    await page.keyboard.press("Escape")
-    await expect(layout).toBeHidden()
+    await expect(design.getByRole("combobox", { name: "Márgenes" })).toHaveText("2,0 cm")
+    await design.getByRole("button", { name: "Listo" }).click()
+    await expect(design).toBeHidden()
 
-    await section.getByRole("button", { name: "Arrastrar el campo Campo B" }).click()
-    await page.getByRole("button", { name: "Eliminar el campo Campo B" }).click()
-    const removal = page.getByRole("dialog", { name: "Eliminar campo" })
-    await expect(removal).toContainText("Se quitará «Campo B» de la plantilla")
-    await removal.getByRole("button", { name: "Eliminar" }).click()
-    await expect(removal).toBeHidden()
-    expect(await fieldNamesIn(section)).toEqual(["Campo A"])
+    await fieldA.getByRole("button", { name: "Eliminar", exact: true }).click()
+    await expect(toast(page, "Campo eliminado")).toBeVisible()
+    expect(await fieldNamesIn(section)).toEqual(["Campo B"])
 
-    await page.getByRole("button", { name: "Vista previa" }).click()
+    await actions(page).getByRole("button", { name: "Vista previa" }).click()
     await expect(page.locator("article[data-preview='true']").first()).toBeVisible()
-    await expect(page.locator("[data-section-title]").filter({ hasText: "Prueba E2E" })).toBeVisible()
-    await expect(page.getByRole("textbox", { name: "Sección Prueba E2E" })).toHaveCount(0)
-    await page.getByRole("button", { name: "Volver a editar" }).click()
-    await expect(page.getByRole("textbox", { name: "Sección Prueba E2E" })).toBeVisible()
+    await expect(page.locator("[data-form-preview] h3").filter({ hasText: "Prueba E2E" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Sección Prueba E2E", exact: true })).toHaveCount(0)
+    await actions(page).getByRole("button", { name: "Volver a editar" }).click()
+    await expect(sectionE2E).toBeVisible()
 
     const teacherView = page.getByRole("button", { name: "Ver como docente" })
     const backToEditing = page.getByRole("button", { name: "Volver a editar" })
@@ -293,27 +229,12 @@ test.describe.serial("template editing during a paused convocation", () => {
     await expect(page.getByRole("tab", { name: "Prueba E2E" })).toBeVisible()
     await backToEditing.click()
     await expect(teacherView).toBeVisible()
-    await expect(page.getByRole("textbox", { name: "Sección Prueba E2E" })).toBeVisible()
+    await expect(sectionE2E).toBeVisible()
 
-    await page.getByRole("button", { name: "Asistente", exact: true }).click()
-    const panel = page.getByRole("complementary", { name: "Asistente de plantilla" })
-    await expect(panel.getByText("Pida un cambio a la plantilla")).toBeVisible()
-    await panel.getByRole("textbox", { name: "Pedido al asistente" }).fill("Cambie el título de la sección Prueba E2E")
-    await panel.getByRole("button", { name: "Enviar" }).click()
-    await expect(panel.getByText("Cambie el título de la sección Prueba E2E")).toBeVisible()
-    expect(assistant.sent?.draft.some((item) => item.title === "Prueba E2E")).toBe(true)
-    await expect(panel.getByText("Cambios propuestos")).toBeVisible()
-    await panel.getByRole("button", { name: "Aplicar" }).click()
-    await expect(toast(page, "Cambios aplicados. Guárdelos con «Guardar»")).toBeVisible()
-    await expect(page.getByRole("textbox", { name: "Sección Prueba E2E asistente", exact: true })).toBeVisible()
-    await expect(sectionNamed(page, "Prueba E2E asistente").locator("[data-change-mark]")).toHaveText("Cambió")
-    await expect(panel.getByText("Aplicada")).toBeVisible()
-    await page.getByRole("button", { name: "Cerrar asistente" }).click()
-    await expect(panel).toBeHidden()
-    expect(assistant.requests).toEqual(expect.arrayContaining(["POST /api/v1/admin/template/assistant/messages", "POST /api/v1/admin/template/assistant/proposals/e2e-proposal/apply"]))
+    await expect(page.getByRole("button", { name: "Asistente IA", exact: true })).toHaveCount(0)
 
     const saved = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/json$/.test(response.url()) && response.request().method() === "PUT")
-    await page.getByRole("button", { name: "Guardar", exact: true }).click()
+    await actions(page).getByRole("button", { name: "Guardar", exact: true }).click()
     const impact = page.getByRole("dialog", { name: "Sílabos afectados" })
     await expect(impact).toContainText("Al reanudar el proceso de sílabos en pausa:")
     await expect(impact.locator("[data-impact-lines]")).toContainText("conserva")
@@ -327,7 +248,7 @@ test.describe.serial("template editing during a paused convocation", () => {
          join definiciones_campo d on d.campo_plantilla_id = c.campo_plantilla_id and d.vigente_en_plantilla
         where s.vigente_en_plantilla and s.titulo_seccion_plantilla like 'Prueba E2E%'`,
     )
-    expect(stored.map((row) => [row.title, row.label])).toEqual([["Prueba E2E asistente", "Campo A"]])
+    expect(stored.map((row) => [row.title, row.label])).toEqual([["Prueba E2E", "Campo B"]])
     expect(stored[0]!.content).toContain("documentBlock")
     const [definition] = await query<{ margin: string; blocks: string }>("select definicion_plantilla->'document'->>'margin_cm' as margin, (definicion_plantilla->'blocks')::text as blocks from plantilla_silabo")
     expect(definition!.margin).toMatch(/^2(\.0)?$/)
@@ -355,7 +276,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     expect((await imported).ok()).toBe(true)
     await expect(json).toBeHidden()
     await expect(toast(page, "Plantilla actualizada desde el JSON")).toBeVisible()
-    await expect(page.getByRole("region", { name: "Cinta de edición de la plantilla" })).toBeHidden()
+    await expect(page.getByRole("region", { name: "Constructor de la plantilla en tarjetas" })).toBeHidden()
     await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeEnabled()
     await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
     await expect(page.getByRole("heading", { name: /^Prueba E2E/ })).toHaveCount(0)
@@ -415,7 +336,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     }
   })
 
-  test("the template assistant never reached the server", async () => {
+  test("the stored conversations of the removed template assistant stay as they were", async () => {
     const [count] = await query<{ total: string }>("select count(*) as total from mensajes_ia m join sesiones_ia s on s.sesion_ia_id = m.sesion_ia_id where s.plantilla_id is not null")
     expect(Number(count!.total)).toBe(aiMessagesBefore)
   })

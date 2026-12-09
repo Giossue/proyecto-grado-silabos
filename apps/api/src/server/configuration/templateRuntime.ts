@@ -1,6 +1,6 @@
-import { TEACHER_LOCKED, TEACHER_LOCKED_EMPTY, TEACHER_OPTIONS, TEACHER_OPTIONS_LOCKED, teacherFillsAllowed, teacherLockedEmpty, teacherOptionsProblem } from "@silabos/shared/lib/responseKinds"
+import { answerProblem, answerText, scaleSettingProblem, teacherFillsAllowed, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, teacherLocked, teacherOptions, writtenValue } from "./teacherText"
+import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { Scope } from "@silabos/shared/lib/blocks/scope"
@@ -45,12 +45,32 @@ const OPTION_LENGTH = 120
 const TEXT_LENGTH = 3000
 const HELP_LENGTH = 200
 const DISPLAYS = ["lista", "desplegable"]
-const SETTINGS: Record<string, unknown> = { required: true, help: "", maxLength: TEXT_LENGTH, minChoices: null, maxChoices: null, display: "lista" }
+const SETTINGS: Record<string, unknown> = {
+  required: true,
+  help: "",
+  maxLength: TEXT_LENGTH,
+  minChoices: null,
+  maxChoices: null,
+  display: "lista",
+  format: null,
+  scaleMin: 1,
+  scaleMax: 5,
+  minLabel: "",
+  maxLabel: "",
+  singleLine: false,
+  numberFormat: "numero",
+}
+const NUMBER_FORMATS = ["numero", "horas"]
 const COMMON_SETTINGS = ["required", "help"]
-const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array"; options: boolean; error: string }> = {
-  texto: { label: "Texto libre", settings: ["maxLength"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
+const SCALE_SETTINGS = ["scaleMin", "scaleMax", "minLabel", "maxLabel"]
+const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number"; options: boolean; checked?: boolean; error: string }> = {
+  texto: { label: "Texto", settings: ["maxLength", "format", "singleLine"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
   una: { label: "Elegir una", settings: ["display"], type: "string", options: true, error: "Elija solo entre las opciones de la respuesta." },
   varias: { label: "Elegir varias", settings: ["minChoices", "maxChoices"], type: "array", options: true, error: "Elija solo entre las opciones de la respuesta." },
+  escala: { label: "Escala lineal", settings: SCALE_SETTINGS, type: "number", options: false, checked: true, error: "" },
+  fecha: { label: "Fecha", settings: [], type: "string", options: false, checked: true, error: "" },
+  hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
+  numero: { label: "Número", settings: ["numberFormat"], type: "number", options: false, checked: true, error: "" },
 }
 const FONTS = ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]
 const CELL_ALIGNMENTS = ["left", "center", "right", "justify"]
@@ -197,6 +217,12 @@ function choiceLimit(raw: unknown, options: unknown[]): number {
   return raw
 }
 
+function scaleSetting(name: keyof ResponseSettings, raw: unknown): unknown {
+  const value = typeof raw === "string" ? collapse(raw) : raw
+  const problem = scaleSettingProblem(name, value)
+  return problem === null ? value : fail(problem)
+}
+
 function responseSettings(kind: string, options: unknown[], attrs: unknown): PhpRecord {
   const allowed = [...COMMON_SETTINGS, ...KINDS[kind].settings]
   const settings: PhpRecord = {}
@@ -206,10 +232,14 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     if (!allowed.includes(name)) fail(`Una respuesta de ${KINDS[kind].label.toLowerCase()} no lleva esa opción.`)
     let value: unknown
     if (name === "required") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta es obligatoria.")
+    else if (name === "format") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta lleva formato.")
+    else if (name === "singleLine") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta va en una sola línea.")
+    else if (name === "numberFormat") value = typeof raw === "string" && NUMBER_FORMATS.includes(raw) ? raw : fail("Elija el formato del número: Número u Horas.")
     else if (name === "help") value = help(raw)
     else if (name === "maxLength")
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
     else if (name === "minChoices" || name === "maxChoices") value = choiceLimit(raw, options)
+    else if (SCALE_SETTINGS.includes(name)) value = scaleSetting(name as keyof ResponseSettings, raw)
     else value = typeof raw === "string" && DISPLAYS.includes(raw) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
     if (value !== SETTINGS[name]) settings[name] = value
   }
@@ -266,7 +296,7 @@ function optionTitle(options: unknown, chosen: unknown): string {
   return ""
 }
 
-export function responseAttrs(attrs: unknown): PhpRecord {
+export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
   const kind = given(attrs, "kind")
   if (typeof kind !== "string" || !(kind in KINDS)) fail(`Elija un tipo de respuesta: ${kindLabels()}.`)
   const options = responseOptions(kind, given(attrs, "options") ?? [])
@@ -295,13 +325,28 @@ export function responseAttrs(attrs: unknown): PhpRecord {
     if (raw === null || raw === "") value = null
     else if (typeof raw !== "string" || optionTitle(options, raw) === "") fail(error)
     else value = raw
+  } else if (entry.checked) {
+    const problem = answerProblem(kind, raw, settings as ResponseSettings)
+    if (problem !== null) fail(problem)
+    value = raw === null || raw === "" ? emptyResponseValue(kind) : raw
   } else {
     if (raw === null) value = ""
-    else if (typeof raw !== "string" || mbStrlen(raw) > TEXT_LENGTH) fail(error)
+    else if (typeof raw !== "string" || (limited && mbStrlen(raw) > TEXT_LENGTH)) fail(error)
     else value = phpTrim(raw)
+    const problem = limited ? answerProblem(kind, value, settings as ResponseSettings) : null
+    if (problem !== null) fail(problem)
   }
   if (Array.isArray(value) && value.length > 0) assertChoices(value.length, setting(settings, "minChoices"), setting(settings, "maxChoices"))
   return { kind, options, value, ...settings, ...(entry.options ? own : {}), ...logic }
+}
+
+export function assertAnswerLimits(document: unknown, attribute = "value"): void {
+  try {
+    for (const attrs of foundResponses(document)) responseAttrs(attrs)
+  } catch (error) {
+    if (error instanceof TemplateValidationError) throw new TemplateValidationError({ [attribute]: Object.values(error.errors).flat() })
+    throw error
+  }
 }
 
 export function responseAnswered(attrs: unknown): boolean {
@@ -328,7 +373,7 @@ export function responseLines(attrs: unknown): string[] {
   const options = isPhpArray(at(attrs, "options")) ? at(attrs, "options") : []
   const value = given(attrs, "value")
   if (!responseAnswered(attrs) || !(kind in KINDS)) return []
-  if (!hasOptions(kind)) return isScalar(value) ? splitLines(phpString(value)) : []
+  if (!hasOptions(kind)) return isScalar(value) ? splitLines(typeof value === "string" ? answerText(kind, value) : phpString(value)) : []
   return (isPhpArray(value) ? list(value) : [value]).map((chosen) => optionTitle(options, chosen)).filter((title) => title !== "")
 }
 
@@ -367,7 +412,7 @@ function carryResponse(template: PhpRecord, value: unknown): PhpRecord {
     answer = isPhpArray(answer) ? list(answer).filter((chosen) => keys.includes(chosen)) : keys.includes(answer) ? answer : null
   }
   try {
-    return responseAttrs({ ...template, value: answer })
+    return responseAttrs({ ...template, value: answer }, false)
   } catch (error) {
     if (error instanceof TemplateValidationError) return template
     throw error
@@ -636,7 +681,7 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
       node.text = text
     }
     if (type === "documentBlock") node.attrs = normalizeDocumentBlock(attrs, definition)
-    if (type === RESPONSE_NODE) node.attrs = responseAttrs(attrs)
+    if (type === RESPONSE_NODE) node.attrs = responseAttrs(attrs, false)
     if (type === "slot") node.attrs = layout === null ? [] : layout.slot(attrs)
     if (type === "variable") {
       const key = given(attrs, "id")
@@ -654,9 +699,9 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
       if (!["left", "center", "right", "justify"].includes(align as string)) fail("Alineación no permitida.")
       node.attrs = { textAlign: align }
     }
-    if (type === "table" && given(attrs, "repeatKey") !== null) fail("La tabla usa filas que agrega el docente; use Texto libre para eso.")
+    if (type === "table" && given(attrs, "repeatKey") !== null) fail("La tabla usa filas que agrega el docente; use una respuesta «Texto» para eso.")
     if (type === "tableRow" && !["fixed"].includes((given(attrs, "rowRole") ?? "fixed") as string)) {
-      fail("La tabla usa filas que agrega el docente; use Texto libre para eso.")
+      fail("La tabla usa filas que agrega el docente; use una respuesta «Texto» para eso.")
     }
     const inTable = insideTable || type === "table"
     if (type === "tableCell" || type === "tableHeader") {
@@ -754,6 +799,17 @@ function hasSlots(node: unknown): boolean {
 function spaces(node: unknown): boolean {
   if (nodeType(node) === "tableHeader") return false
   return blank(node) || nodeType(node) === RESPONSE_NODE || content(node).some(spaces)
+}
+
+/** Whether a field's template still asks the teacher for something: a blank space, a table block or a required, unanswered response. */
+export function asksForAnswer(template: PhpRecord): boolean {
+  const type = template.type ?? ""
+  if (type === "tableHeader") return false
+  if (type === RESPONSE_NODE) {
+    const attrs = template.attrs ?? []
+    return responseRequired(attrs) && !responseAnswered(attrs)
+  }
+  return blank(template) || type === "documentBlock" || list(template.content ?? []).some((child) => asksForAnswer(record(child)))
 }
 
 export function responseTemplate(template: PhpRecord): PhpRecord {
@@ -1136,27 +1192,10 @@ export function keepTeacherFills(definitionContent: unknown, document: PhpRecord
 }
 
 export function careerResponse(definitionContent: unknown, value: unknown, definition: TemplateDefinition, attribute = "value", saving = true): PhpRecord {
-  if (saving) assertTeacherChoice(value, attribute)
   const written = careerShape(definitionContent, value, definition, attribute, saving)
   const shaped = saving ? withoutBlankRows(responseTemplate(normalizeFieldDocument(definitionContent, definition)), written) : written
-  if (teacherEdits(value)) return withTeacherChoice(foundResponses(shaped).length === 0 ? markTeacherEdits(shaped) : shaped, value)
-  return withTeacherChoice(keepTeacherFills(definitionContent, shaped, value, definition), value)
-}
-
-function assertTeacherChoice(value: unknown, attribute: string): void {
-  if (teacherLockedEmpty(value as DocumentNode)) fail(TEACHER_LOCKED_EMPTY, attribute)
-  const raw = at(at(value, "attrs"), TEACHER_OPTIONS)
-  if (raw === undefined || raw === null) return
-  if (teacherLocked(value)) fail(TEACHER_OPTIONS_LOCKED, attribute)
-  const problem = teacherOptionsProblem(raw)
-  if (problem !== null) fail(problem, attribute)
-}
-
-function withTeacherChoice(document: PhpRecord, value: unknown): PhpRecord {
-  const options = teacherLocked(value) ? null : teacherOptions(value)
-  if (!teacherLocked(value) && (options === null || options.options.length === 0)) return document
-  const attrs = isPhpArray(document.attrs) ? record(document.attrs) : {}
-  return { ...document, attrs: { ...attrs, ...(teacherLocked(value) ? { [TEACHER_LOCKED]: true } : { [TEACHER_OPTIONS]: options }) } }
+  if (teacherEdits(value)) return foundResponses(shaped).length === 0 ? markTeacherEdits(shaped) : shaped
+  return keepTeacherFills(definitionContent, shaped, value, definition)
 }
 
 export function assertNoNewSpaces(definitionContent: unknown, document: unknown, definition: TemplateDefinition, attribute: string): void {
@@ -1295,8 +1334,8 @@ export function templateFor(definitionContent: unknown, stored: unknown, definit
 export function followTemplate(definitionContent: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {
   const followed = followShape(definitionContent, stored, definition)
   if (followed === null) return null
-  if (teacherEdits(stored)) return withTeacherChoice(foundResponses(followed).length === 0 ? markTeacherEdits(followed) : followed, stored)
-  return withTeacherChoice(keepTeacherFills(definitionContent, followed, stored, definition), stored)
+  if (teacherEdits(stored)) return foundResponses(followed).length === 0 ? markTeacherEdits(followed) : followed
+  return keepTeacherFills(definitionContent, followed, stored, definition)
 }
 
 function followShape(definitionContent: unknown, stored: unknown, definition: TemplateDefinition): PhpRecord | null {

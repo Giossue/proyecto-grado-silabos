@@ -1,7 +1,8 @@
 "use client"
 
-import { Braces, Plus, Trash2 } from "lucide-react"
+import { Braces, ListRestart, Plus, Trash2 } from "lucide-react"
 import { useId, type ReactNode } from "react"
+import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -11,17 +12,28 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { isObject, type JsonSchema } from "@/lib/templateCode"
 import {
+  conditionFor,
+  conditionKey,
+  conditionTargets,
+  conditionTest,
+  conditionTests,
   dataTypes,
   fieldProperties,
   newField,
   newOption,
+  otherTarget,
+  readCondition,
   retyped,
   ruleLabel,
   shownProperties,
   withProperty,
+  writtenCondition,
   type ChoiceValue,
+  type ConditionTest,
+  type DataType,
   type JsonObject,
   type SchemaProperty,
+  type SimpleCondition,
 } from "@/lib/templateSchema"
 
 export type SchemaControlsContext = {
@@ -29,13 +41,59 @@ export type SchemaControlsContext = {
   disabled: boolean
   errors: Record<string, string[]>
   onCode: () => void
+  props?: JsonObject
 }
 
 type Change = (value: unknown) => void
 type ControlProps = { context: SchemaControlsContext; property: SchemaProperty; value: unknown; path: string; onChange: Change }
+type Siblings = { fields: JsonObject; self: string }
 
 const NESTED = "flex flex-col gap-3 border-l-2 border-border pl-3"
 const DEFAULT_CHOICE = ""
+const TYPE = "tipo"
+const TEXT = "texto"
+const LONG_TEXT = "texto largo"
+const OPTIONS = "opciones"
+const YES_NO = "sí/no"
+const NUMBER = "número"
+const HOURS = "horas"
+const YES_NO_OPTIONS: JsonObject = { si: "Sí", no: "No" }
+const NUMBER_FORMATS: DataType[] = [{ value: NUMBER, label: "Número" }, { value: HOURS, label: "Horas" }]
+const CHOICES: SchemaProperty = { name: OPTIONS, label: "Opciones", description: "", control: { kind: "options" }, required: true }
+const LIST = "lista"
+const ALWAYS = ""
+const NO_SIBLINGS: Siblings = { fields: {}, self: "" }
+const TEST_LABELS: Record<ConditionTest, string> = { es: "es", vacio: "está vacío", lleno: "no está vacío", cero: "es cero", no_cero: "no es cero" }
+
+type UnifiedType = { label: string; stored: string[]; description?: string }
+
+const UNIFIED_TYPES: UnifiedType[] = [
+  { label: "Texto", stored: [TEXT, LONG_TEXT] },
+  { label: "Elegir una", stored: [OPTIONS, YES_NO] },
+  { label: "Número", stored: [NUMBER, HOURS] },
+  { label: "Grupo", stored: ["grupo"], description: "Reúne varios datos que van juntos" },
+  { label: "Lista", stored: ["lista"], description: "Repite los mismos datos en varias filas" },
+]
+
+const unifiedOf = (stored: string): UnifiedType | null => UNIFIED_TYPES.find((type) => type.stored.includes(stored)) ?? null
+
+const shownTypes = (stored: DataType[]): DataType[] => {
+  const known = UNIFIED_TYPES.flatMap((type) => {
+    const first = type.stored.find((value) => stored.some((item) => item.value === value))
+    return first ? [{ value: first, label: type.label }] : []
+  })
+  return [...known, ...stored.filter((item) => !unifiedOf(item.value))]
+}
+
+const shownType = (types: DataType[], stored: string): string => {
+  const unified = unifiedOf(stored)
+  return types.find((type) => unified?.stored.includes(type.value))?.value ?? stored
+}
+
+const withChoices = (field: JsonObject, options: JsonObject): JsonObject =>
+  JSON.stringify(options) === JSON.stringify(YES_NO_OPTIONS)
+    ? withProperty(withProperty(field, TYPE, YES_NO), OPTIONS, undefined)
+    : withProperty(withProperty(field, TYPE, OPTIONS), OPTIONS, options)
 
 function Aria({ describedBy, children }: { describedBy?: string; children: (aria: { "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode }) {
   const control = useFieldControl(describedBy)
@@ -138,7 +196,7 @@ function CodeControl({ context, property, path }: Omit<ControlProps, "value" | "
   )
 }
 
-function OptionsControl({ context, property, value, path, onChange }: ControlProps) {
+function OptionsControl({ context, property, value, path, onChange, actions = null }: ControlProps & { actions?: ReactNode }) {
   const options = isObject(value) ? Object.entries(value) : []
   const errors = context.errors[path] ?? []
   const rename = (key: string, label: string): void => onChange(withProperty(isObject(value) ? value : {}, key, label))
@@ -155,10 +213,13 @@ function OptionsControl({ context, property, value, path, onChange }: ControlPro
         {options.map(([key, label], index) => (
           <OptionRow key={key} context={context} name={key} label={typeof label === "string" ? label : ""} path={`${path}.${index}`} onRename={(text) => rename(key, text)} onRemove={() => remove(key)} />
         ))}
-        <Button type="button" variant="outline" size="sm" className="self-start" disabled={context.disabled} data-option-add onClick={add}>
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          Agregar opción
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={context.disabled} data-option-add onClick={add}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Agregar opción
+          </Button>
+          {actions}
+        </div>
       </div>
       {errors.length ? <FieldError errors={errors} /> : null}
     </FieldSet>
@@ -238,6 +299,74 @@ function RuleRow({ context, name, path, checked, errors, onToggle }: { context: 
   )
 }
 
+function ConditionControl({ context, property, value, path, onChange, siblings }: ControlProps & { siblings: Siblings }) {
+  const targetId = useId()
+  const testId = useId()
+  const valueId = useId()
+  const errors = context.errors[path] ?? []
+  const condition = readCondition(value)
+  const offered = conditionTargets(siblings.fields, siblings.self, context.props)
+  if (value !== undefined && !condition) return <CodeControl context={context} property={{ ...property, description: "" }} path={path} />
+  if (!condition && !offered.length) return null
+  const current = condition ? (offered.find((target) => target.key === conditionKey(condition)) ?? otherTarget(condition)) : null
+  const targets = current && !offered.includes(current) ? [...offered, current] : offered
+  const test = condition ? conditionTest(condition) : null
+  const expected = condition && "equals" in condition ? condition.equals : undefined
+  const write = (next: SimpleCondition | null): void => onChange(next ? writtenCondition(next) : undefined)
+  const retarget = (key: string): void => {
+    const target = targets.find((item) => item.key === key)
+    if (!target) return write(null)
+    const kept = test && conditionTests(target, null).includes(test) ? test : target.kind === "choice" ? "es" : "lleno"
+    write(conditionFor(target, kept, expected))
+  }
+  return (
+    <FieldSet data-path={path} data-invalid={errors.length > 0} className="gap-3">
+      <FieldLegend variant="label" className="mb-0">{property.label}</FieldLegend>
+      <div className={NESTED}>
+        <Field>
+          <FieldLabel htmlFor={targetId}>Dato</FieldLabel>
+          <Aria>
+            {(aria) => (
+              <NativeSelect id={targetId} value={current?.key ?? ALWAYS} disabled={context.disabled} data-condition-target onChange={(event) => retarget(event.target.value)} {...aria}>
+                <NativeSelectOption value={ALWAYS}>Siempre</NativeSelectOption>
+                {targets.map((target) => <NativeSelectOption key={target.key} value={target.key}>{target.label}</NativeSelectOption>)}
+              </NativeSelect>
+            )}
+          </Aria>
+        </Field>
+        {current && test ? (
+          <Field>
+            <FieldLabel htmlFor={testId}>Condición</FieldLabel>
+            <NativeSelect id={testId} value={test} disabled={context.disabled} data-condition-test onChange={(event) => write(conditionFor(current, event.target.value as ConditionTest, expected))}>
+              {conditionTests(current, test).map((item) => <NativeSelectOption key={item} value={item}>{TEST_LABELS[item]}</NativeSelectOption>)}
+            </NativeSelect>
+          </Field>
+        ) : null}
+        {current && test === "es" ? (
+          <Field>
+            {current.kind === "choice" ? (
+              <>
+                <FieldLabel>Valor</FieldLabel>
+                <ChoiceGroup label="Valor" value={typeof expected === "string" ? expected : ""} options={current.options} disabled={context.disabled} onValueChange={(next) => write(conditionFor(current, "es", next))} />
+              </>
+            ) : (
+              <>
+                <FieldLabel htmlFor={valueId}>Valor</FieldLabel>
+                <Input id={valueId} value={typeof expected === "string" || typeof expected === "number" ? String(expected) : ""} disabled={context.disabled} data-condition-value onChange={(event) => write(conditionFor(current, "es", event.target.value))} />
+              </>
+            )}
+          </Field>
+        ) : null}
+      </div>
+      <FieldError errors={errors} />
+    </FieldSet>
+  )
+}
+
+function ElementControl({ context, property, value, path, onChange }: ControlProps) {
+  return <DataField context={context} name={property.label} field={value} path={path} onChange={onChange} lone help={property.description} />
+}
+
 function FieldsControl({ context, property, value, path, onChange }: ControlProps) {
   const fields = isObject(value) ? Object.entries(value) : []
   const errors = context.errors[path] ?? []
@@ -252,7 +381,7 @@ function FieldsControl({ context, property, value, path, onChange }: ControlProp
       {property.description ? <FieldDescription>{property.description}</FieldDescription> : null}
       <div className={NESTED}>
         {fields.map(([key, field]) => (
-          <DataField key={key} context={context} name={key} field={field} path={`${path}.${key}`} onChange={(next) => onChange(withProperty(current, key, next))} />
+          <DataField key={key} context={context} name={key} field={field} path={`${path}.${key}`} siblings={current} onChange={(next) => onChange(withProperty(current, key, next))} />
         ))}
         <Button type="button" variant="outline" size="sm" className="self-start" disabled={context.disabled} data-field-add onClick={add}>
           <Plus data-icon="inline-start" aria-hidden="true" />
@@ -264,39 +393,83 @@ function FieldsControl({ context, property, value, path, onChange }: ControlProp
   )
 }
 
-function DataField({ context, name, field, path, onChange }: { context: SchemaControlsContext; name: string; field: unknown; path: string; onChange: (value: unknown) => void }) {
+type DataFieldProps = { context: SchemaControlsContext; name: string; field: unknown; path: string; siblings?: JsonObject; lone?: boolean; help?: string; onChange: (value: unknown) => void }
+
+function DataField({ context, name, field, path, siblings = {}, lone = false, help = "", onChange }: DataFieldProps) {
   const typeId = useId()
+  const linesId = useId()
+  const formatId = useId()
   const properties = fieldProperties(context.root, field)
   const errors = context.errors[path] ?? []
-  const typeErrors = context.errors[`${path}.tipo`] ?? []
+  const typeErrors = context.errors[`${path}.${TYPE}`] ?? []
   const value: JsonObject = isObject(field) ? field : {}
   const title = typeof value.titulo === "string" && value.titulo.trim() ? value.titulo : name
-  const types = dataTypes(context.root)
+  const stored = String(value[TYPE])
+  const types = shownTypes(dataTypes(context.root)).filter((type) => !lone || stored === LIST || type.value !== LIST)
+  const description = unifiedOf(stored)?.description
+  const choice = stored === OPTIONS || stored === YES_NO
+  const retype = (type: string): void => onChange(withProperty(value, TYPE, type))
+  const choose = (options: unknown): void => onChange(withChoices(value, isObject(options) ? options : {}))
+  const rest = choice ? (properties ?? []).filter((property) => property.name !== OPTIONS) : properties
   return (
     <FieldSet data-path={path} className="gap-3 rounded-lg border p-3">
       <FieldLegend variant="label" className="mb-0 px-1">{title}</FieldLegend>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-base text-muted-foreground">Clave: <code className="font-mono">{name}</code></span>
-        <Button type="button" variant="ghost" size="sm" disabled={context.disabled} data-field-remove onClick={() => onChange(undefined)}>
-          <Trash2 data-icon="inline-start" aria-hidden="true" />
-          Quitar dato
-        </Button>
-      </div>
+      {lone ? (
+        help ? <FieldDescription>{help}</FieldDescription> : null
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-base text-muted-foreground">Clave: <code className="font-mono">{name}</code></span>
+          <Button type="button" variant="ghost" size="sm" disabled={context.disabled} data-field-remove onClick={() => onChange(undefined)}>
+            <Trash2 data-icon="inline-start" aria-hidden="true" />
+            Quitar dato
+          </Button>
+        </div>
+      )}
       {errors.length ? <FieldError errors={errors} /> : null}
       {properties ? (
         <>
-          <Field data-path={`${path}.tipo`} data-invalid={typeErrors.length > 0}>
+          <Field data-path={`${path}.${TYPE}`} data-invalid={typeErrors.length > 0}>
             <FieldLabel htmlFor={typeId}>Tipo</FieldLabel>
             <Aria>
               {(aria) => (
-                <NativeSelect id={typeId} value={String(value.tipo)} disabled={context.disabled} onChange={(event) => onChange(retyped(context.root, field, event.target.value))} {...aria}>
+                <NativeSelect id={typeId} value={shownType(types, stored)} disabled={context.disabled} onChange={(event) => onChange(retyped(context.root, field, event.target.value))} {...aria}>
                   {types.map((type) => <NativeSelectOption key={type.value} value={type.value}>{type.label}</NativeSelectOption>)}
                 </NativeSelect>
               )}
             </Aria>
+            {description ? <FieldDescription data-type-description>{description}</FieldDescription> : null}
             <FieldError errors={typeErrors} />
           </Field>
-          <SchemaProperties context={context} properties={properties} value={value} path={path} onChange={onChange} />
+          {stored === TEXT || stored === LONG_TEXT ? (
+            <Field orientation="horizontal">
+              <Switch id={linesId} checked={stored === LONG_TEXT} disabled={context.disabled} data-text-lines onCheckedChange={(checked) => retype(checked ? LONG_TEXT : TEXT)} />
+              <FieldLabel htmlFor={linesId}>Varias líneas</FieldLabel>
+            </Field>
+          ) : null}
+          {stored === NUMBER || stored === HOURS ? (
+            <Field>
+              <FieldLabel htmlFor={formatId}>Formato</FieldLabel>
+              <NativeSelect id={formatId} value={stored} disabled={context.disabled} data-number-format onChange={(event) => retype(event.target.value)}>
+                {NUMBER_FORMATS.map((format) => <NativeSelectOption key={format.value} value={format.value}>{format.label}</NativeSelectOption>)}
+              </NativeSelect>
+            </Field>
+          ) : null}
+          {choice ? (
+            <OptionsControl
+              context={context}
+              property={properties?.find((property) => property.name === OPTIONS) ?? CHOICES}
+              value={stored === YES_NO ? YES_NO_OPTIONS : value[OPTIONS]}
+              path={`${path}.${OPTIONS}`}
+              onChange={choose}
+              actions={
+                <Button type="button" variant="outline" size="sm" disabled={context.disabled} data-yes-no onClick={() => choose(YES_NO_OPTIONS)}>
+                  <ListRestart data-icon="inline-start" aria-hidden="true" />
+                  Sí / No
+                </Button>
+              }
+            />
+          ) : null}
+          <SchemaProperties context={context} properties={rest ?? []} value={value} path={path} siblings={{ fields: siblings, self: name }} onChange={onChange} />
         </>
       ) : (
         <CodeControl context={context} property={{ name, label: "Forma propia", description: "Este dato tiene una forma que se edita en «Código»", control: { kind: "code" }, required: false }} path={`${path}.forma`} />
@@ -305,13 +478,19 @@ function DataField({ context, name, field, path, onChange }: { context: SchemaCo
   )
 }
 
-export function SchemaProperties({ context, properties, value, path, onChange }: { context: SchemaControlsContext; properties: SchemaProperty[]; value: JsonObject; path: string; onChange: (value: JsonObject) => void }) {
+type SchemaPropertiesProps = { context: SchemaControlsContext; properties: SchemaProperty[]; value: JsonObject; path: string; siblings?: Siblings; onChange: (value: JsonObject) => void }
+
+export function SchemaProperties({ context, properties, value, path, siblings = NO_SIBLINGS, onChange }: SchemaPropertiesProps) {
   const at = (name: string): string => (path ? `${path}.${name}` : name)
   return shownProperties(properties, value).map((property) => {
     const props: ControlProps = { context, property, value: value[property.name], path: at(property.name), onChange: (next) => onChange(withProperty(value, property.name, next)) }
     switch (property.control.kind) {
       case "fields":
         return <FieldsControl key={property.name} {...props} />
+      case "field":
+        return <ElementControl key={property.name} {...props} />
+      case "condition":
+        return <ConditionControl key={property.name} {...props} siblings={siblings} />
       case "options":
         return <OptionsControl key={property.name} {...props} />
       case "rules":

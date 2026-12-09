@@ -103,6 +103,24 @@ describe("FieldResponseEditor", () => {
 
     await vi.waitFor(() => expect(container.querySelector('[aria-label="Lista con viñetas"]')).not.toBeNull())
     expect(container.querySelector('[aria-label="Insertar tabla"]')).toBeNull()
+    expect(container.querySelector("textarea")).toBeNull()
+  })
+
+  it("un «Texto libre» sin formato, aunque esté solo en su campo, se escribe en un cuadro simple", async () => {
+    const lone: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", format: false } }] }] }
+    const { container } = mountEditor(lone, null)
+    await flush()
+
+    expect(container.querySelector('textarea[aria-label="Campo"]')!.getAttribute("maxlength")).toBe("3000")
+    expect(container.querySelector('[aria-label="Lista con viñetas"]')).toBeNull()
+  })
+
+  it("el cuadro simple muestra lo que el servidor trajo del texto con formato, línea por línea", async () => {
+    const box = (value: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value, format: false } }] }] })
+    const { container } = mountEditor(box(""), box("Uno\nDos"))
+    await flush()
+
+    expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Campo"]')!.value).toBe("Uno\nDos")
   })
 
   it("las unidades van en un acordeón y sus semanas en una tabla del sistema, numeradas en orden", async () => {
@@ -389,39 +407,51 @@ describe("FieldResponseEditor", () => {
       expect(attrs.value.libros).toEqual([{ autor: "Sapag Chain, Nassir", titulo: "Proyectos de inversión", anio: "2011", ciudad: "Santiago de Chile", editorial: "Pearson Educación", isbn: "9789563431063", codigo: "Libro físico" }])
     })
 
-    it("«Limpiar» vacía la fila sin quitarla, y con una sola fila el botón de borrar no se puede usar", async () => {
-      const filled = { autor: "Sapag Chain, Nassir", titulo: "Proyectos de inversión", anio: "2011", ciudad: "Santiago de Chile", editorial: "Pearson Educación", isbn: "9789563431063", codigo: "658.404 S2411p" }
+    const filled = { autor: "Sapag Chain, Nassir", titulo: "Proyectos de inversión", anio: "2011", ciudad: "Santiago de Chile", editorial: "Pearson Educación", isbn: "9789563431063", codigo: "658.404 S2411p" }
+    const booksOf = (emitted: () => { content?: Array<{ attrs?: unknown }> }): Array<Record<string, string>> =>
+      (emitted().content![0]!.attrs as unknown as { value: { libros: Array<Record<string, string>> } }).value.libros
+
+    it("no hay botón «Limpiar»: con una sola fila, «Quitar» la vacía en vez de quitarla", async () => {
       const { emitted } = mountWith({ id: "campo", label: "Campo", template: block("bibliografia"), value: block("bibliografia", { libros: [filled] }) })
       await flush()
 
+      expect(document.body.querySelector('[aria-label^="Limpiar"]')).toBeNull()
+      const remove = document.body.querySelector<HTMLButtonElement>('[aria-label="Quitar libro 1"]')!
+      expect(remove.disabled).toBe(false)
+      fireEvent.click(remove)
+      await flush()
+
+      expect(booksOf(emitted)).toEqual([{ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "", codigo: "" }])
+    })
+
+    it("con más de una fila, «Quitar» quita la fila", async () => {
+      const other = { ...filled, autor: "Baca Urbina, Gabriel", titulo: "Evaluación de proyectos" }
+      const { emitted } = mountWith({ id: "campo", label: "Campo", template: block("bibliografia"), value: block("bibliografia", { libros: [filled, other] }) })
+      await flush()
+
+      fireEvent.click(document.body.querySelector<HTMLButtonElement>('[aria-label="Quitar libro 1"]')!)
+      await flush()
+
+      expect(booksOf(emitted)).toEqual([other])
+    })
+
+    it("el tooltip de «Quitar» dice solo «libro», sin número de fila", async () => {
+      mountBibliography()
+      await flush()
+      const trigger = document.body.querySelector('[aria-label="Quitar libro 1"]')!.parentElement!
+      fireEvent.pointerMove(trigger, { pointerType: "mouse" })
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+      await flush()
+      const tips = Array.from(document.body.querySelectorAll('[role="tooltip"]')).map((tip) => tip.textContent)
+      expect(tips).toContain("Quitar libro")
+    })
+
+    it("«Quitar» no se puede usar en la única fila si está vacía", async () => {
+      mountBibliography()
+      await flush()
       expect(document.body.querySelector<HTMLButtonElement>('[aria-label="Quitar libro 1"]')!.disabled).toBe(true)
-      fireEvent.click(document.body.querySelector<HTMLButtonElement>('[aria-label="Limpiar libro 1"]')!)
-      await flush()
-
-      const attrs = emitted().content![0]!.attrs as unknown as { value: { libros: Array<Record<string, string>> } }
-      expect(attrs.value.libros).toEqual([{ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "", codigo: "" }])
-    })
-
-    it("los tooltips de «Limpiar» y «Quitar» dicen solo «libro», sin número de fila", async () => {
-      mountBibliography()
-      await flush()
-      for (const [label, text] of [["Limpiar libro 1", "Limpiar libro"], ["Quitar libro 1", "Quitar libro"]] as const) {
-        const trigger = document.body.querySelector(`[aria-label="${label}"]`)!.parentElement!
-        fireEvent.pointerMove(trigger, { pointerType: "mouse" })
-        await act(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 50))
-        })
-        await flush()
-        const tips = Array.from(document.body.querySelectorAll('[role="tooltip"]')).map((tip) => tip.textContent)
-        expect(tips).toContain(text)
-        fireEvent.pointerLeave(trigger, { pointerType: "mouse" })
-      }
-    })
-
-    it("«Limpiar» no se puede usar en una fila vacía", async () => {
-      mountBibliography()
-      await flush()
-      expect(document.body.querySelector<HTMLButtonElement>('[aria-label="Limpiar libro 1"]')!.disabled).toBe(true)
     })
 
     it("con el sílabo bloqueado no se puede buscar", async () => {
