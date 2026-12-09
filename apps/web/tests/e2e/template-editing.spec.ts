@@ -66,8 +66,9 @@ const cardNamed = (section: Locator, name: string): Locator => section.locator("
 const fieldNamesIn = (section: Locator): Promise<string[]> =>
   section.locator("[data-field-card] input[data-card-name]").evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value))
 
-async function addToTemplate(page: Page, action: string): Promise<void> {
-  await page.getByRole("toolbar", { name: "Agregar a la plantilla" }).getByRole("button", { name: action, exact: true }).click()
+async function addToSection(section: Locator, action: string): Promise<void> {
+  await section.locator("[data-section-add]").click()
+  await section.page().getByRole("menuitem", { name: action, exact: true }).click()
 }
 
 async function chooseInMore(scope: Locator, item: string): Promise<void> {
@@ -142,8 +143,9 @@ test.describe.serial("template editing during a paused convocation", () => {
     await json.getByRole("button", { name: "Cancelar" }).click()
     await expect(json).toBeHidden()
 
-    await sectionCard(sectionNamed(page, "11. Bibliografía"), "11. Bibliografía").getByRole("textbox", { name: "Título de la sección" }).click()
-    await addToTemplate(page, "Agregar sección")
+    const bibliography = sectionNamed(page, "11. Bibliografía")
+    await sectionCard(bibliography, "11. Bibliografía").getByRole("button", { name: "Desplegar", exact: true }).click()
+    await addToSection(bibliography, "Agregar sección")
     const created = page.locator("input[data-section-title]:focus")
     await expect(created).toHaveCount(1)
     await created.fill("Prueba E2E")
@@ -152,7 +154,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     const order = await sectionOrder(page)
     expect(order[order.indexOf("11. Bibliografía") + 1]).toBe("Prueba E2E")
 
-    await addToTemplate(page, "Agregar texto fijo")
+    await addToSection(section, "Agregar texto fijo")
     await page.keyboard.type("Contenido del campo A")
     await section.locator("[data-field-card]").first().getByRole("textbox", { name: "Nombre", exact: true }).fill("Campo A")
     const fieldA = cardNamed(section, "Campo A")
@@ -165,7 +167,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     await expect(contentA.locator("strong")).toHaveText("Contenido del campo A")
     await expect(contentA.locator("p").first()).toHaveCSS("text-align", "center")
 
-    await addToTemplate(page, "Agregar pregunta")
+    await addToSection(section, "Agregar pregunta")
     await expect(section.locator("[data-field-card]").last().getByRole("textbox", { name: "Nombre", exact: true })).toBeFocused()
     await page.keyboard.type("Campo B")
     expect(await fieldNamesIn(section)).toEqual(["Campo A", "Campo B"])

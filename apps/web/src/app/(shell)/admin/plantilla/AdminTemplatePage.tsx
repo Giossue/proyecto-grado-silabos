@@ -1,13 +1,14 @@
 "use client"
 
 import { Eye, FileText, Pencil, RotateCcw } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { getTemplate, getTemplateTeacherPreview, previewTemplateDraft } from "@/api/template"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/TemplateBuilderLoadingSkeleton"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
@@ -28,8 +29,12 @@ import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
 const SHEET_WIDTH = 794
 
+const EDIT_PARAM = "editar"
+
 export default function AdminTemplatePage() {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const queryClient = useQueryClient()
   const query = useQuery(adminTemplateQuery())
   const payload = query.data ?? null
@@ -42,7 +47,8 @@ export default function AdminTemplatePage() {
   const [teacherError, setTeacherError] = useState<string | null>(null)
   const [teacherSection, setTeacherSection] = useState("")
   const [unsaved, setUnsaved] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const editRequested = searchParams.get(EDIT_PARAM) === "1"
+  const editing = editRequested && Boolean(template) && (!payload?.processLock || unsaved)
   const cards = useRef<TemplateFormBuilderHandle>(null)
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
@@ -63,15 +69,19 @@ export default function AdminTemplatePage() {
     queryClient.fetchQuery({ queryKey: templateKeys.current(), queryFn: getTemplate, staleTime: 0 }).catch((reason: unknown) => setActionError(errorMessage(reason, "No se pudo cargar la plantilla")))
   }, [queryClient])
 
+  useEffect(() => {
+    if (editRequested && payload?.processLock && !unsaved) router.replace(pathname, { scroll: false })
+  }, [editRequested, payload?.processLock, unsaved, pathname, router])
+
   const openCards = (): void => {
-    setEditing(true)
+    router.replace(`${pathname}?${EDIT_PARAM}=1`, { scroll: false })
     setTeacherView(false)
   }
   const closeCards = useCallback((): void => {
-    setEditing(false)
+    router.replace(pathname, { scroll: false })
     setUnsaved(false)
     setTeacherView(false)
-  }, [])
+  }, [pathname, router])
 
   const toggleTeacherView = async (): Promise<void> => {
     const next = !teacherView
@@ -175,7 +185,11 @@ export default function AdminTemplatePage() {
 
   return (
     <>
-      {loading ? (
+      {loading && editRequested ? (
+        <PageFrame title="Plantilla de sílabo" size="wide" headerClass="hidden" className="max-w-none">
+          <TemplateBuilderLoadingSkeleton />
+        </PageFrame>
+      ) : loading ? (
         <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={SHEET_WIDTH} loading actionsSkeleton={["w-44", "w-22"]}>
           <LoadingSkeleton variant="template" />
         </PageFrame>

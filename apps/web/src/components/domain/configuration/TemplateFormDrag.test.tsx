@@ -2,7 +2,7 @@ import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -12,7 +12,6 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-const toolbar = (): HTMLElement => body().querySelector<HTMLElement>('[role="toolbar"][aria-label="Agregar a la plantilla"]')!
 const formSection = (id: string): HTMLElement => body().querySelector<HTMLElement>(`[data-form-section="${id}"]`)!
 const handleOf = (root: Element): HTMLElement => root.querySelector<HTMLElement>("[data-drag-handle]")!
 const menuItem = (text: string): HTMLElement | undefined => [...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === text)
@@ -33,7 +32,7 @@ const drag = async (from: Element, target: Element, half: "upper" | "lower"): Pr
   await settle()
 }
 const unfold = async (id: string): Promise<void> => {
-  const toggle = buttonIn(sectionCard(id), "Desplegar")
+  const toggle = sectionCard(id).querySelector<HTMLButtonElement>('[data-section-toggle][aria-label="Desplegar"]')
   if (toggle) await pick(toggle)
 }
 const undo = async (): Promise<void> => pick(buttonIn(topBar(), "Deshacer")!)
@@ -85,11 +84,11 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     const before = JSON.stringify(payload())
     await unfold("s-metodologia")
-    expect(buttonIn(sectionCard("s-descripcion"), "Desplegar")).toBeTruthy()
+    expect(sectionCard("s-descripcion").querySelector("[data-section-toggle]")!.getAttribute("aria-label")).toBe("Desplegar")
 
     await drag(card("f-tecnicas_ensenanza"), sectionCard("s-descripcion"), "upper")
     expect(keysOf(payload(), "descripcion")).toEqual(["descripcion", "tecnicas_ensenanza"])
-    expect(buttonIn(sectionCard("s-descripcion"), "Plegar")).toBeTruthy()
+    expect(sectionCard("s-descripcion").querySelector("[data-section-toggle]")!.getAttribute("aria-label")).toBe("Plegar")
     const dragged = JSON.stringify(payload())
 
     await undo()
@@ -144,19 +143,19 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
   })
 
-  it("la barra lateral inserta justo después de la tarjeta elegida, también en una sección de más abajo", async () => {
+  it("«Agregar» de una sección de más abajo deja la tarjeta al final de esa sección, sin importar la tarjeta elegida", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     await unfold("s-metodologia")
 
     await pick(card("f-recursos_medios"))
-    await pick(buttonIn(toolbar(), "Agregar pregunta")!)
+    await addInSection("s-metodologia", "Agregar pregunta")
     const keys = keysOf(payload(), "metodologia")
-    expect(keys.slice(0, 3)).toEqual(["metodologia", "tecnicas_ensenanza", "recursos_medios"])
-    expect(keys.slice(4)).toEqual(["herramientas_tic", "ambientes_aprendizaje"])
+    expect(keys.slice(0, 5)).toEqual(["metodologia", "tecnicas_ensenanza", "recursos_medios", "herramientas_tic", "ambientes_aprendizaje"])
+    expect(keys).toHaveLength(6)
 
-    await pick(sectionCard("s-evaluacion"))
-    await pick(buttonIn(toolbar(), "Agregar texto fijo")!)
+    await unfold("s-evaluacion")
+    await addInSection("s-evaluacion", "Agregar texto fijo")
     expect(keysOf(payload(), "evaluacion")).toHaveLength(3)
-    expect(keysOf(payload(), "evaluacion").slice(1)).toEqual(["indicadores_evaluacion", "componentes_evaluacion"])
+    expect(keysOf(payload(), "evaluacion").slice(0, 2)).toEqual(["indicadores_evaluacion", "componentes_evaluacion"])
   })
 })

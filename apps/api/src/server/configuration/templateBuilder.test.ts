@@ -152,6 +152,26 @@ describe("GET admin/template and admin/template/{template}", () => {
 })
 
 describe("POST admin/template/{template}/blocks/design", () => {
+  it("designs a list the teacher fills with entries, without columns", async () => {
+    const list = { kind: "metas", new: true, label: "Metas", list: "metas", item: "meta", min: 1, max: 6, initial: 2, band: null, shape: "entries", entry: { max_length: 500, multiline: true, help: "Escriba una meta." }, same_count_as: "objetivos_especificos/objetivos" }
+    const { status, body } = await json(await design(list))
+    expect(status).toBe(200)
+    const definition = body.definition as PhpRecord
+    expect(definition.value).toEqual({ metas: { type: "array", title: "meta", minItems: 1, maxItems: 6, initial: 2, items: { type: "string", maxLength: 500, multiline: true, help: "Escriba una meta." }, sameCountAs: "objetivos_especificos/objetivos" } })
+    expect(body.initial).toEqual({ metas: ["", ""] })
+    expect(body.design).toMatchObject({ shape: "entries", entry: { max_length: 500, multiline: true, help: "Escriba una meta." }, same_count_as: "objetivos_especificos/objetivos", columns: [] })
+  })
+
+  it("asks for a valid list to keep the same count", async () => {
+    const list = { kind: "metas", new: true, label: "Metas", list: "metas", item: "meta", min: 1, max: 6, initial: 1, band: null, shape: "entries", entry: { max_length: 0, multiline: false, help: null }, same_count_as: "Objetivos" }
+    const { status, body } = await json(await design(list))
+    expect(status).toBe(422)
+    expect(body.errors).toEqual({
+      "entry.max_length": ["El campo máximo de caracteres debe ser al menos 1."],
+      same_count_as: ["Elija una lista anterior para «Misma cantidad que otra lista»."],
+    })
+  })
+
   it("designs a new table", async () => {
     const { status, body } = await json(await design(practices()))
     expect(status).toBe(200)

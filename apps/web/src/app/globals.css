@@ -2113,3 +2113,47 @@ html[data-motion='none'] [class*='animate-spin'] {
 [data-app-header] .text-muted-foreground:not([data-slot='avatar-fallback']) {
     color: color-mix(in srgb, var(--sidebar-foreground) 75%, transparent);
 }
+
+/* Template card builder: soft motion when sections fold and cards appear. Off with reduced motion or the app's motion setting. */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='none']) [data-form-builder] {
+        interpolate-size: allow-keywords;
+    }
+
+    html:not([data-motion='none']) [data-form-builder] [data-section-body] {
+        transition-property: height, opacity, display;
+        transition-duration: var(--motion-duration-normal);
+        transition-timing-function: var(--motion-ease-standard);
+        transition-behavior: allow-discrete;
+    }
+
+    html:not([data-motion='none']) [data-form-builder] [data-section-body]:is([hidden], .hidden) {
+        height: 0;
+        opacity: 0;
+        overflow: clip;
+    }
+
+    html:not([data-motion='none']) [data-form-builder] [data-section-card] {
+        transition-property: opacity, translate;
+        transition-duration: var(--motion-duration-normal);
+        transition-timing-function: var(--motion-ease-emphasized);
+    }
+
+    html:not([data-motion='none']) [data-form-builder] :is([data-field-card], [data-section-card] > section, [data-section-tab]) {
+        transition-property: opacity, translate, border-color, background-color, color, box-shadow;
+        transition-duration: var(--motion-duration-normal);
+        transition-timing-function: var(--motion-ease-standard);
+    }
+
+    @starting-style {
+        html:not([data-motion='none']) [data-form-builder] [data-section-body]:not([hidden], .hidden) {
+            height: 0;
+            opacity: 0;
+        }
+
+        html:not([data-motion='none']) [data-form-builder] :is([data-field-card], [data-section-card]) {
+            opacity: 0;
+            translate: 0 6px;
+        }
+    }
+}

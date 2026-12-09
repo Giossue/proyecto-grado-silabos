@@ -160,9 +160,14 @@ function bounded(operator: "gt" | "lt", limit: number): Check {
 const BETWEEN_LIMITS = "«Al empezar» debe estar entre el mínimo y el máximo."
 const ADD_COLUMN = "Agregue al menos una columna."
 const ADD_OPTION = "Agregue al menos una opción."
+export const TABLE_SHAPES = ["rows", "entries"]
+const LIST_LINK = /^[a-z][a-z0-9_]{0,99}\/[a-z][a-z0-9_]{0,40}(\.[a-z][a-z0-9_]{0,40})*$/
+export const SAME_COUNT_INVALID = "Elija una lista anterior para «Misma cantidad que otra lista»."
 
 export function tableDesignSchema(input: unknown) {
   const tableKey = is.matches(TABLE_KEY)
+  const entries = valueAt(input, "shape") === "entries"
+  const columns = [is.array(), is.min(1, ADD_COLUMN), is.max(TABLE_COLUMNS_MAX, "La tabla admite hasta 24 columnas.")]
   return z
     .object({
       kind: requiredField("nombre interno de la tabla", [is.string(), tableKey]),
@@ -174,10 +179,19 @@ export function tableDesignSchema(input: unknown) {
       max: requiredField("máximo de filas", [is.integer(), is.min(1), is.max(TABLE_ROWS_MAX), comparedTo("gte", input, "min", "El máximo de filas no puede ser menor que el mínimo.")]),
       initial: requiredField("filas al empezar", [is.integer(), comparedTo("gte", input, "min", BETWEEN_LIMITS), comparedTo("lte", input, "max", BETWEEN_LIMITS)]),
       band: nullableField("color de filas alternas", [is.string(), is.matches(/^#[0-9a-fA-F]{6}\n?$/)]),
-      columns: requiredField("columnas", [is.array(), is.min(1, ADD_COLUMN), is.max(TABLE_COLUMNS_MAX, "La tabla admite hasta 24 columnas.")], { requiredMessage: ADD_COLUMN }),
+      shape: sometimesField("forma de la tabla", [is.oneOf(TABLE_SHAPES)]),
+      columns: entries ? sometimesField("columnas", [is.array(), is.max(TABLE_COLUMNS_MAX, "La tabla admite hasta 24 columnas.")]) : requiredField("columnas", columns, { requiredMessage: ADD_COLUMN }),
+      entry: entries ? requiredField("cada entrada", [is.array()]) : sometimesField("cada entrada", [is.array()]),
+      same_count_as: nullableField("misma cantidad que otra lista", [is.refined((value) => (typeof value === "string" && LIST_LINK.test(value) ? [] : [SAME_COUNT_INVALID]))]),
       extras: sometimesField("datos guardados de la tabla", [is.array()]),
     })
     .superRefine(async (values, context) => {
+      if (entries) {
+        const entry = [[["entry"], values.entry]] as [ItemPath, unknown][]
+        await checkItems(context, nestedItems(entry, "max_length"), "máximo de caracteres", [is.integer(), is.min(1), is.max(20000)], { required: true })
+        await checkItems(context, nestedItems(entry, "multiline"), "varias líneas", [is.boolean()], { sometimes: true })
+        await checkItems(context, nestedItems(entry, "help"), "ayuda de ejemplo", [is.string(), is.max(200)], { nullable: true })
+      }
       const columns = itemsAt(values.columns, ["columns"])
       const kept = (items: [ItemPath, unknown][]) => items.filter(([path]) => !excludedColumnPath(input, path.map(String).join(".")))
       const check = async (key: string, label: string, checks: Check[], options: Parameters<typeof checkItems>[4] = {}) =>
@@ -403,7 +417,13 @@ export const tableDesignerSchema = z
     initial: z.string(),
     band: z.string().nullable(),
     columns: z.array(designerColumnSchema),
+    shape: z.enum(["rows", "entries"]).optional(),
+    entry: z.object({ max_length: z.string(), multiline: z.boolean(), help: z.string() }).optional(),
+    same_count_as: z.string().nullable().optional(),
     extras: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((draft, issues) => {
+    if (draft.shape === "entries" && draft.same_count_as === "") issues.addIssue({ code: "custom", path: ["same_count_as"], message: SAME_COUNT_INVALID })
   })
   .transform((draft) => ({
     kind: draft.kind,
@@ -414,7 +434,14 @@ export const tableDesignerSchema = z
     max: wholeOrText(draft.max),
     initial: wholeOrText(draft.initial),
     band: draft.band,
-    columns: draft.columns.map(designerColumn),
+    ...(draft.shape === "entries"
+      ? {
+          shape: "entries" as const,
+          entry: { max_length: wholeOrText(draft.entry?.max_length ?? ""), multiline: draft.entry?.multiline ?? false, help: draft.entry?.help.trim() || null },
+          same_count_as: draft.same_count_as ?? null,
+        }
+      : {}),
+    columns: draft.shape === "entries" ? [] : draft.columns.map(designerColumn),
     ...(draft.extras ? { extras: draft.extras } : {}),
   }))
 

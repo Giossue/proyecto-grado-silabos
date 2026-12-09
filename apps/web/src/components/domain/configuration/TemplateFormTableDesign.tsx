@@ -3,7 +3,7 @@
 import { Check, Undo2, X } from "lucide-react"
 import { useId, useState } from "react"
 import type { DesignedTable, RepeatableTableDesign, TemplateField } from "@/api/template"
-import { TableDesignFields, useTableDesign } from "@/components/domain/configuration/TemplateTableDesigner"
+import { TableDesignFields, useTableDesign, type EarlierList, type TableShape } from "@/components/domain/configuration/TemplateTableDesigner"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
@@ -15,11 +15,13 @@ type TemplateFormTableDesignProps = {
   draft: TemplateDraft
   field: TemplateField
   design: RepeatableTableDesign | null
+  shape?: TableShape
+  lists?: EarlierList[]
   onCancel?: () => void
   onCreated?: () => void
 }
 
-export function TemplateFormTableDesign({ draft, field, design, onCancel, onCreated }: TemplateFormTableDesignProps) {
+export function TemplateFormTableDesign({ draft, field, design, shape, lists, onCancel, onCreated }: TemplateFormTableDesignProps) {
   const id = useId()
   const designText = JSON.stringify(design)
   const [shown, setShown] = useState(designText)
@@ -30,6 +32,8 @@ export function TemplateFormTableDesign({ draft, field, design, onCancel, onCrea
   const table = useTableDesign({
     templateId: draft.templateId,
     design,
+    shape,
+    lists,
     takenKinds: Object.keys(templateRuntime().definition?.blocks ?? {}),
     onApplied: applied,
     onUnchanged: () => toast.info("No hay cambios que aplicar"),
@@ -58,7 +62,7 @@ export function TemplateFormTableDesign({ draft, field, design, onCancel, onCrea
         )}
         <Button type="submit" size="sm" disabled={table.busy || disabled} data-table-apply>
           {table.busy ? <Spinner data-icon="inline-start" /> : <Check data-icon="inline-start" aria-hidden="true" />}
-          {table.creating ? "Insertar tabla" : "Aplicar cambios"}
+          {table.creating ? (table.entries ? "Insertar lista" : "Insertar tabla") : "Aplicar cambios"}
         </Button>
       </div>
     </form>

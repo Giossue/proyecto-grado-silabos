@@ -4,7 +4,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, mountForm, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, mountForm, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
 import { templateEditorState } from "@/state/templateEditor"
@@ -42,11 +42,6 @@ const shortcut = async (key: string, shiftKey = false): Promise<void> => {
   await settle()
 }
 const fieldKeys = (payload: TemplateDraftPayload, index: number): string[] => payload.sections[index]!.fields.map((item) => item.key)
-const switchLabelled = (root: ParentNode, text: string): HTMLElement => {
-  const label = [...root.querySelectorAll<HTMLLabelElement>("label")].find((item) => item.textContent?.trim() === text)
-  expect(label, text).toBeTruthy()
-  return body().querySelector<HTMLElement>(`#${CSS.escape(label!.htmlFor)}`)!
-}
 const labelItem = (): HTMLElement => {
   const item = [...body().querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((entry) => entry.textContent?.trim() === "Mostrar el nombre en el documento")
   expect(item).toBeTruthy()
@@ -101,7 +96,17 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toMatchObject({ title: "SÍLABO UEB" })
   })
 
-  it("una sección se renombra en un paso, pasa a «Hoja horizontal», se duplica y se elimina con «Deshacer»", async () => {
+  it("el título del documento va debajo de la barra, centrado encima de las secciones, y no en la barra", async () => {
+    await mountForm({ template })
+    const input = body().querySelector<HTMLInputElement>('[aria-label="Título del documento"]')!
+    expect(topBar().contains(input)).toBe(false)
+    const cards = body().querySelector<HTMLElement>('[data-tour="template-cards"]')!
+    expect(cards.firstElementChild!.contains(input)).toBe(true)
+    expect(input.className).toContain("text-center")
+    expect(input.compareDocumentPosition(body().querySelector("[data-section-card]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("una sección se renombra en un paso, pasa a «Hoja horizontal» y se elimina desde «Más», sin «Duplicar», con «Deshacer»", async () => {
     const { payload } = await mountForm({ template })
     const base = payload()
     const title = (): HTMLInputElement => sectionCard("s1").querySelector<HTMLInputElement>("[data-section-title]")!
@@ -116,24 +121,42 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(title().value).toBe("Uno")
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
 
-    await pick(switchLabelled(sectionCard("s1"), "Hoja horizontal"))
+    expect(sectionCard("s1").querySelector('[role="switch"]')).toBeNull()
+    await openMenu(sectionCard("s1").querySelector('button[aria-label="Más opciones de la sección"]'))
+    const landscape = [...body().querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((item) => item.textContent?.trim() === "Hoja horizontal")!
+    expect(landscape.getAttribute("aria-checked")).toBe("false")
+    await pick(landscape)
     expect(payload().sections[0]!.orientation).toBe("landscape")
+    await openMenu(sectionCard("s1").querySelector('button[aria-label="Más opciones de la sección"]'))
+    expect([...body().querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((item) => item.textContent?.trim() === "Hoja horizontal")!.getAttribute("aria-checked")).toBe("true")
+    fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })
+    await settle()
     expect(JSON.stringify(payload().sections[0]!.fields)).toBe(JSON.stringify(base.sections[0]!.fields))
 
-    await pick(buttonIn(sectionCard("s1"), "Duplicar")!)
-    const duplicated = payload()
-    expect(duplicated.sections).toHaveLength(3)
-    expect(duplicated.sections[1]!.key).not.toBe("uno")
-    expect(duplicated.sections[1]!.fields.map((item) => item.label)).toEqual(["Primero", "Segundo"])
-    expect(fieldKeys(duplicated, 1).some((key) => fieldKeys(duplicated, 0).includes(key))).toBe(false)
-
-    await pick(buttonIn(sectionCard("s2"), "Eliminar")!)
+    expect(sectionCard("s1").querySelector('button[aria-label="Duplicar la sección"]')).toBeNull()
+    expect(sectionCard("s1").querySelector('button[aria-label="Eliminar la sección"]')).toBeNull()
+    const before = payload()
+    await openMenu(sectionCard("s2").querySelector('button[aria-label="Más opciones de la sección"]'))
+    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Subir la sección", "Bajar la sección", "Eliminar la sección"])
+    await pick([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === "Eliminar la sección")!)
     expect(payload().sections.map((item) => item.key)).not.toContain("dos")
     const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!
     expect(message).toBe("Sección eliminada")
     act(() => (options as { action: { label: string; onClick: () => void } }).action.onClick())
     await settle()
-    expect(JSON.stringify(payload())).toBe(JSON.stringify(duplicated))
+    expect(JSON.stringify(payload())).toBe(JSON.stringify(before))
+  })
+
+  it("las acciones de la tarjeta son solo iconos con su nombre, y «Obligatoria» tiene el mismo tamaño de letra que los botones", async () => {
+    await mountForm({ template })
+    const footer = card("f1").querySelector<HTMLElement>("[data-card-actions]")!
+    for (const label of ["Duplicar", "Eliminar", "Más"]) {
+      const button = cardButton(footer, label)
+      expect(button, label).toBeTruthy()
+      expect(button!.textContent!.trim(), label).toBe("")
+    }
+    const required = [...footer.querySelectorAll("label")].find((item) => item.textContent?.trim() === "Obligatoria")!
+    expect(required.className).toContain("text-sm")
   })
 
   it("«Mostrar el nombre en el documento» de «Más» lo deja fuera del documento y lo vuelve a poner", async () => {
@@ -156,7 +179,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
   it("Ctrl+Z, Ctrl+Mayús+Z y Ctrl+Y deshacen y rehacen, y al volver a lo guardado no quedan cambios", async () => {
     const { payload } = await mountForm({ template })
     const base = payload()
-    await pick(buttonIn(card("f1"), "Duplicar")!)
+    await pick(cardButton(card("f1"), "Duplicar")!)
     expect(fieldKeys(payload(), 0)).toHaveLength(3)
     expect(status()).toBe("Cambios sin guardar")
 

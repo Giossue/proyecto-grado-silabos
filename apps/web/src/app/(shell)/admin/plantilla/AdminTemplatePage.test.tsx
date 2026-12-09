@@ -146,6 +146,28 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).not.toMatch(/Vista:\s*Hoja/)
   })
 
+  it("la edición queda en la dirección: al recargar sigue en las tarjetas, y «Volver» la quita", async () => {
+    const first = await mountPage()
+    await startEditing()
+    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+    first.unmount()
+
+    await mountPage()
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+    await click(buttonWithText("Volver", topBar()))
+    expectReadOnlyView()
+    expect(navigation.fullPath).toBe("/admin/plantilla")
+  })
+
+  it("con un proceso de sílabos abierto, «?editar=1» no abre las tarjetas y se quita de la dirección", async () => {
+    navigation.reset("/admin/plantilla?editar=1")
+    vi.mocked(getTemplate).mockResolvedValue(locked)
+    await mountPage()
+
+    expect(body().querySelector("[data-form-builder]")).toBeNull()
+    expect(navigation.fullPath).toBe("/admin/plantilla")
+  })
+
   it("pasa a las tarjetas qué tablas repetibles se pueden abrir en el diseñador", async () => {
     const blockDesigns = { unidades: { design: null, reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." } }
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, blockDesigns })
@@ -490,7 +512,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Tarjetas", "Tipo de pregunta", "Mostrar solo si", "Agregar", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
+    expect(editing).toEqual(["Volver", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

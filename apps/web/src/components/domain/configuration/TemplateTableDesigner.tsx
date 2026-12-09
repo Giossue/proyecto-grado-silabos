@@ -39,9 +39,19 @@ const toColumn = (column: RepeatableTableColumn): ColumnDraft => ({
   width: text(column.width),
 })
 const blankColumn = (position: number): ColumnDraft => toColumn({ title: `Columna ${position}`, type: "text", max_length: 1000, multiline: false, width: null, required: false })
-const fromDesign = (design: RepeatableTableDesign | null): TableDesignerValues => design
-  ? { ...design, min: String(design.min), max: String(design.max), initial: String(design.initial), columns: design.columns.map(toColumn) }
-  : { kind: "", label: "", list: "", item: "fila", min: "1", max: "20", initial: "1", band: null, columns: [blankColumn(1)] }
+export type TableShape = "rows" | "entries"
+export type EarlierList = { value: string; label: string }
+const NEW_ENTRIES = { shape: "entries" as const, entry: { max_length: "1000", multiline: true, help: "" }, same_count_as: null }
+const fromDesign = (design: RepeatableTableDesign | null, shape: TableShape = "rows"): TableDesignerValues => {
+  if (!design) {
+    const base = { kind: "", label: "", list: "", min: "1", max: "20", initial: "1", band: null }
+    return shape === "entries" ? { ...base, item: "entrada", columns: [], ...NEW_ENTRIES } : { ...base, item: "fila", columns: [blankColumn(1)] }
+  }
+  const { entry, ...rest } = design
+  const values = { ...rest, min: String(design.min), max: String(design.max), initial: String(design.initial), columns: design.columns.map(toColumn) }
+  if (design.shape !== "entries") return values
+  return { ...values, entry: { max_length: text(entry?.max_length, "1000"), multiline: entry?.multiline ?? false, help: entry?.help ?? "" }, same_count_as: design.same_count_as ?? null }
+}
 
 const whole = (value: string): number | string => (/^\d+$/.test(value.trim()) ? Number(value.trim()) : value.trim())
 const optionsOf = (column: ColumnDraft): ResponseOption[] => (column.options ?? []).map((option, index) => ({ const: option.value ?? `o${index + 1}`, title: option.label }))
@@ -62,17 +72,20 @@ const SERVER_FIELDS = { columns: "columns.root" }
 type TableDesignOptions = {
   templateId: string
   design: RepeatableTableDesign | null
+  shape?: TableShape
+  lists?: EarlierList[]
   takenKinds: string[]
   onApplied: (table: DesignedTable, created: boolean) => void
   onUnchanged: () => void
 }
 
-export function useTableDesign({ templateId, design, takenKinds, onApplied, onUnchanged }: TableDesignOptions) {
-  const form = useSchemaForm(tableDesignerSchema, { defaultValues: fromDesign(design), keepPeriods: true })
+export function useTableDesign({ templateId, design, shape = "rows", lists = [], takenKinds, onApplied, onUnchanged }: TableDesignOptions) {
+  const form = useSchemaForm(tableDesignerSchema, { defaultValues: fromDesign(design, shape), keepPeriods: true })
   const columns = useFieldArray({ control: form.control, name: "columns" })
   const draft = useWatch({ control: form.control }) as TableDesignerValues
   const busy = form.formState.isSubmitting
   const creating = design === null
+  const entries = (design?.shape ?? shape) === "entries"
 
   const friendly = (message: string): string => {
     const match = /\.catalog\.map\.([a-z_]+): /.exec(message)
@@ -91,7 +104,7 @@ export function useTableDesign({ templateId, design, takenKinds, onApplied, onUn
       onUnchanged()
       return
     }
-    if (creating) body.kind = uniqueKey(`tabla ${body.label}`, "tabla", takenKinds).slice(0, 40)
+    if (creating) body.kind = entries ? uniqueKey(`lista ${body.label}`, "lista", takenKinds).slice(0, 40) : uniqueKey(`tabla ${body.label}`, "tabla", takenKinds).slice(0, 40)
     try {
       const table = await designRepeatableTable(templateId, { ...body, ...(creating ? { new: true } : {}) })
       onApplied(table, creating)
@@ -103,7 +116,7 @@ export function useTableDesign({ templateId, design, takenKinds, onApplied, onUn
         if (message) form.setError("root.server", { type: "server", message })
         else form.clearErrors("root.server")
       } else {
-        form.setError("root.server", { type: "server", message: "No se pudo preparar la tabla" })
+        form.setError("root.server", { type: "server", message: entries ? "No se pudo preparar la lista" : "No se pudo preparar la tabla" })
       }
     }
   })
@@ -114,14 +127,15 @@ export function useTableDesign({ templateId, design, takenKinds, onApplied, onUn
     }
     void apply(event)
   }
-  const reset = (): void => form.reset(fromDesign(design))
+  const reset = (): void => form.reset(fromDesign(design, shape))
 
-  return { form, columns, draft, busy, creating, submit, reset }
+  return { form, columns, draft, busy, creating, entries, lists, submit, reset }
 }
 
 export type TableDesign = ReturnType<typeof useTableDesign>
 
 export function TableDesignFields({ id, table }: { id: string; table: TableDesign }) {
+  if (table.entries) return <ListDesignFields id={id} table={table} />
   const { form, columns, draft } = table
   const watchedColumns = draft.columns ?? []
   const errors = errorMap(form.formState.errors)
@@ -325,6 +339,121 @@ export function TableDesignFields({ id, table }: { id: string; table: TableDesig
             ))}
           </TableBody>
         </Table>
+        <p className="text-sm text-muted-foreground" data-table-limits>{limitsLabel}</p>
+      </section>
+    </>
+  )
+}
+
+const LIST_MISSING = "Lista que ya no está antes de esta"
+
+function ListDesignFields({ id, table }: { id: string; table: TableDesign }) {
+  const { form, draft, lists } = table
+  const errors = errorMap(form.formState.errors)
+  const general = serverMessage(form.formState.errors) ?? null
+  const errorOf = (path: string): string[] | undefined => errors[path]
+  const linked = draft.same_count_as ?? null
+  const choices = linked && !lists.some((list) => list.value === linked) ? [...lists, { value: linked, label: LIST_MISSING }] : lists
+  const item = (draft.item ?? "").trim() || "entrada"
+  const previewRows = Math.max(1, Math.min(5, Number(whole(draft.initial ?? "")) || 1))
+  const limitsLabel = `Entre ${draft.min || 0} y ${draft.max || 0} entradas; el docente usa «Agregar ${item}».`
+  const setLinked = (on: boolean): void => form.setValue("same_count_as", on ? (lists.length === 1 ? lists[0]!.value : "") : null, { shouldDirty: true })
+
+  return (
+    <>
+      {general ? (
+        <Alert variant="destructive" role="alert" data-table-designer-error>
+          <AlertDescription>{general}</AlertDescription>
+        </Alert>
+      ) : null}
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <Field data-invalid={invalid(errorOf("label"))}>
+          <FieldLabel htmlFor={`${id}-label`}>Título de la lista</FieldLabel>
+          <Input id={`${id}-label`} {...form.register("label")} maxLength={120} data-table-label />
+          <FieldError errors={errorOf("label")} />
+        </Field>
+        <Field data-invalid={invalid(errorOf("item"))}>
+          <FieldLabel htmlFor={`${id}-item`}>Nombre de cada entrada</FieldLabel>
+          <Input id={`${id}-item`} {...form.register("item")} maxLength={60} data-table-item />
+          <FieldDescription>En singular, por ejemplo «objetivo»</FieldDescription>
+          <FieldError errors={errorOf("item")} />
+        </Field>
+      </FieldGroup>
+
+      <section className="flex flex-col gap-3" aria-label="Entradas">
+        <h3 className="text-sm font-medium">Entradas</h3>
+        <FieldGroup className="grid gap-4 sm:grid-cols-3">
+          <Field data-invalid={invalid(errorOf("min"))}>
+            <FieldLabel htmlFor={`${id}-min`}>Mínimo</FieldLabel>
+            <Input id={`${id}-min`} {...form.register("min")} inputMode="numeric" data-table-min />
+            <FieldError errors={errorOf("min")} />
+          </Field>
+          <Field data-invalid={invalid(errorOf("max"))}>
+            <FieldLabel htmlFor={`${id}-max`}>Máximo</FieldLabel>
+            <Input id={`${id}-max`} {...form.register("max")} inputMode="numeric" data-table-max />
+            <FieldError errors={errorOf("max")} />
+          </Field>
+          <Field data-invalid={invalid(errorOf("initial"))}>
+            <FieldLabel htmlFor={`${id}-initial`}>Al empezar</FieldLabel>
+            <Input id={`${id}-initial`} {...form.register("initial")} inputMode="numeric" data-table-initial />
+            <FieldError errors={errorOf("initial")} />
+          </Field>
+        </FieldGroup>
+      </section>
+
+      <section className="flex flex-col gap-3" aria-label="Cada entrada">
+        <h3 className="text-sm font-medium">Cada entrada</h3>
+        <div className="flex flex-wrap items-start gap-4">
+          <Field className="w-40" data-invalid={invalid(errorOf("entry.max_length"))}>
+            <FieldLabel htmlFor={`${id}-entry-length`}>Máximo de caracteres</FieldLabel>
+            <Input id={`${id}-entry-length`} {...form.register("entry.max_length")} inputMode="numeric" data-entry-length />
+            <FieldError errors={errorOf("entry.max_length")} />
+          </Field>
+          <Field orientation="horizontal" className="w-fit self-end pb-2">
+            <Controller
+              control={form.control}
+              name="entry.multiline"
+              render={({ field }) => <Switch id={`${id}-entry-multiline`} checked={field.value ?? false} data-entry-multiline onCheckedChange={field.onChange} />}
+            />
+            <FieldLabel htmlFor={`${id}-entry-multiline`}>Varias líneas</FieldLabel>
+          </Field>
+        </div>
+        <Field data-invalid={invalid(errorOf("entry.help"))}>
+          <FieldLabel htmlFor={`${id}-entry-help`}>Ayuda de ejemplo</FieldLabel>
+          <Input id={`${id}-entry-help`} {...form.register("entry.help")} maxLength={200} data-entry-help />
+          <FieldError errors={errorOf("entry.help")} />
+        </Field>
+      </section>
+
+      <section className="flex flex-col gap-3" aria-label="Misma cantidad que otra lista">
+        <Field orientation="horizontal" className="w-fit">
+          <Switch id={`${id}-same-count`} checked={linked !== null} data-same-count onCheckedChange={setLinked} />
+          <FieldLabel htmlFor={`${id}-same-count`}>Misma cantidad que otra lista</FieldLabel>
+        </Field>
+        {linked !== null ? (
+          <Field className="sm:max-w-96" data-invalid={invalid(errorOf("same_count_as"))}>
+            <FieldLabel htmlFor={`${id}-same-count-list`}>Lista</FieldLabel>
+            <Select value={linked || undefined} onValueChange={(value) => form.setValue("same_count_as", value, { shouldDirty: true })}>
+              <SelectTrigger id={`${id}-same-count-list`} data-same-count-list>
+                <SelectValue placeholder="Elija una lista anterior" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {choices.map((list) => <SelectItem key={list.value} value={list.value}>{list.label}</SelectItem>)}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldDescription>{lists.length ? "El docente escribe tantas entradas como tenga esa lista" : "No hay listas antes de esta tarjeta"}</FieldDescription>
+            <FieldError errors={errorOf("same_count_as")} />
+          </Field>
+        ) : null}
+      </section>
+
+      <section className="flex flex-col gap-2" aria-label="Vista previa de la lista">
+        <h3 className="text-sm font-medium">Vista previa</h3>
+        <ul className="list-disc pl-6 text-sm text-muted-foreground" data-list-preview>
+          {Array.from({ length: previewRows }, (_, row) => <li key={row}>{`${item} ${row + 1}`}</li>)}
+        </ul>
         <p className="text-sm text-muted-foreground" data-table-limits>{limitsLabel}</p>
       </section>
     </>

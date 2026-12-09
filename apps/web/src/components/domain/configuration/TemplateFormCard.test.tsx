@@ -6,7 +6,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountCard, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -104,7 +104,7 @@ describe("TemplateFormCard", () => {
     await openMenu(card("f-nombre_campus").querySelector("[data-card-type]"))
     const menu = body().querySelector('[role="menu"]')!
     expect([...menu.querySelectorAll('[role="menuitemradio"], [role="separator"]')].map((child) => (child.getAttribute("role") === "separator" ? "|" : child.textContent?.trim()))).toEqual([
-      "Respuesta corta", "Párrafo", "|", "Varias opciones", "Casillas", "Desplegable", "|", "Número", "|", "Escala lineal", "Tabla (el docente agrega filas)", "|", "Fecha", "Hora",
+      "Respuesta corta", "Párrafo", "|", "Varias opciones", "Casillas", "Desplegable", "|", "Número", "|", "Escala lineal", "Tabla (el docente agrega filas)", "Lista (el docente agrega entradas)", "|", "Fecha", "Hora",
     ])
     fireEvent.keyDown(menu, { key: "Escape" })
     await settle()
@@ -145,7 +145,9 @@ describe("TemplateFormCard", () => {
     expect(alert()).toBeNull()
     expect(typeOf("f-descripcion")).toBe(TABLE)
     expect(columnTitles(tableEditor("f-descripcion"))).toEqual(["Columna 1"])
-    expect(card("f-descripcion").querySelector("[data-card-format], [data-card-required]")).toBeNull()
+    expect(card("f-descripcion").querySelector("[data-card-required]")).toBeNull()
+    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).toBeNull()
+    await closeSettings()
     await pick(buttonIn(tableEditor("f-descripcion"), "Cancelar")!)
 
     expect(card("f-descripcion").querySelector("[data-card-table]")).toBeNull()
@@ -452,11 +454,13 @@ describe("TemplateFormCard", () => {
     await chooseType("f-descripcion", "Respuesta corta")
     expect(typeOf("f-descripcion")).toBe("Respuesta corta")
     expect(card("f-descripcion").querySelector("[data-card-short]")!.textContent).toBe("Texto de respuesta cortaUna sola línea, de hasta 3000 caracteres.")
-    expect(card("f-descripcion").querySelector("[data-card-format]")).toBeNull()
+    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).toBeNull()
+    await closeSettings()
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "texto", options: [], value: "", singleLine: true })
 
     await chooseType("f-descripcion", "Párrafo")
-    expect(card("f-descripcion").querySelector("[data-card-format]")).not.toBeNull()
+    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).not.toBeNull()
+    await closeSettings()
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "texto", options: [], value: "", format: false })
     expect(changedFields(base, payload())).toEqual(["descripcion"])
   })
@@ -493,7 +497,9 @@ describe("TemplateFormCard", () => {
 
     await chooseType("f-descripcion", "Fecha")
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "fecha", options: [], value: "" })
-    expect(card("f-descripcion").querySelector("[data-card-number-format], [data-response-scale-min], [data-card-options], [data-card-format]")).toBeNull()
+    expect(card("f-descripcion").querySelector("[data-card-number-format], [data-response-scale-min], [data-card-options]")).toBeNull()
+    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).toBeNull()
+    await closeSettings()
     await chooseType("f-descripcion", "Hora")
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "hora", options: [], value: "" })
 

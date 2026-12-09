@@ -95,4 +95,32 @@ describe("table designer schema", () => {
   it("leaves out the extras the design does not have", () => {
     expect(tableDesignerSchema.parse({ ...draft, extras: undefined })).not.toHaveProperty("extras")
   })
+
+  it("turns a list draft into entries without columns", async () => {
+    const list = { kind: "metas", label: " Metas ", list: "metas", item: " meta ", min: "1", max: "6", initial: "1", band: null, columns: [], shape: "entries" as const, entry: { max_length: " 500 ", multiline: true, help: "  " }, same_count_as: "objetivos_especificos/objetivos" }
+    const design = tableDesignerSchema.parse(list)
+    expect(design).toEqual({
+      kind: "metas", label: "Metas", list: "metas", item: "meta", min: 1, max: 6, initial: 1, band: null,
+      shape: "entries", entry: { max_length: 500, multiline: true, help: null }, same_count_as: "objetivos_especificos/objetivos", columns: [],
+    })
+    expect(await schemaErrors(tableDesignSchema(design), design)).toEqual({})
+    const { columns: _columns, ...withoutColumns } = design
+    void _columns
+    expect(await schemaErrors(tableDesignSchema(withoutColumns), withoutColumns)).toEqual({})
+    expect(tableDesignerSchema.safeParse({ ...list, same_count_as: "" }).error?.issues.map((issue) => [issue.path.join("."), issue.message])).toEqual([["same_count_as", "Elija una lista anterior para «Misma cantidad que otra lista»."]])
+  })
+
+  it("explains in Spanish what is wrong with a list", async () => {
+    const list = { kind: "metas", label: "Metas", list: "metas", item: "meta", min: 1, max: 6, initial: 1, band: null, shape: "entries", entry: { max_length: 30000, multiline: "si", help: "x".repeat(201) }, same_count_as: "otra lista" }
+    expect(await schemaErrors(tableDesignSchema(list), list)).toEqual({
+      "entry.max_length": ["El campo máximo de caracteres no debe ser mayor que 20000."],
+      "entry.multiline": ["El campo varias líneas debe ser verdadero o falso."],
+      "entry.help": ["El campo ayuda de ejemplo no debe tener más de 200 caracteres."],
+      same_count_as: ["Elija una lista anterior para «Misma cantidad que otra lista»."],
+    })
+    const table = { ...list, shape: "rows", entry: undefined, same_count_as: undefined }
+    expect(await schemaErrors(tableDesignSchema(table), table)).toEqual({ columns: ["Agregue al menos una columna."] })
+    const odd = { ...list, shape: "otra", entry: { max_length: 10 }, same_count_as: null }
+    expect(Object.keys(await schemaErrors(tableDesignSchema(odd), odd))).toEqual(["shape", "columns"])
+  })
 })

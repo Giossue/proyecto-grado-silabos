@@ -5,7 +5,7 @@ import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, changedFields, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -19,7 +19,6 @@ const VARIABLES = [{ key: "firma_bibliotecario", label: "Firma de biblioteca", s
 const untouched = (template: Template): TemplateDraftPayload =>
   draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), tables: NO_TABLES, variables: null, presets: null }, template.titleBlock.text)
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-const toolbar = (): HTMLElement => body().querySelector<HTMLElement>('[role="toolbar"][aria-label="Agregar a la plantilla"]')!
 const textbox = (id: string): HTMLElement => card(id).querySelector<HTMLElement>('[role="textbox"]')!
 const editorOf = (id: string): Editor => (textbox(id) as HTMLElement & { editor: Editor }).editor
 const wait = async (ms: number): Promise<void> => { await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
@@ -88,9 +87,9 @@ describe("Tarjeta de texto fijo en el constructor", () => {
     const template = officialTemplate()
     const { payload } = await mountForm({ template, variables: VARIABLES })
     await pick(card("f-objetivo_general"))
-    await pick(buttonIn(toolbar(), "Agregar texto fijo")!)
+    await addInSection("s-objetivos", "Agregar texto fijo")
     await wait(50)
-    const created = body().querySelectorAll<HTMLElement>("[data-field-card]")[6]!.getAttribute("data-field-card")!
+    const created = [...body().querySelectorAll<HTMLElement>('[data-form-section="s-objetivos"] [data-field-card]')].at(-1)!.getAttribute("data-field-card")!
     expect(card(created).getAttribute("data-card-kind")).toBe("texto-fijo")
     expect(document.activeElement).toBe(textbox(created))
     await pick(buttonIn(topBar(), "Deshacer")!)

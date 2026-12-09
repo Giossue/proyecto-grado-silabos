@@ -95,6 +95,7 @@ export const sectionCard = (id: string): HTMLElement => {
   expect(element, id).toBeTruthy()
   return element!
 }
+export const cardButton = (root: ParentNode, label: string): HTMLButtonElement | null => root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 export const buttonIn = (root: ParentNode, text: string): HTMLButtonElement | undefined =>
   [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === text)
 export const pick = async (target: HTMLElement): Promise<void> => {
@@ -105,6 +106,32 @@ export const pick = async (target: HTMLElement): Promise<void> => {
 export const openMenu = async (trigger: Element | null | undefined): Promise<void> => {
   expect(trigger).toBeTruthy()
   fireEvent.keyDown(trigger!, { key: "Enter" })
+  await settle()
+}
+export const settingsOf = (): HTMLElement | null => document.body.querySelector<HTMLElement>("[data-card-settings]")
+export const openSettings = async (cardId: string): Promise<HTMLElement> => {
+  const open = card(cardId).querySelector<HTMLButtonElement>("[data-card-settings-open]")
+  expect(open, cardId).toBeTruthy()
+  fireEvent.pointerDown(open!)
+  fireEvent.click(open!)
+  await settle()
+  const panel = settingsOf()
+  expect(panel, cardId).toBeTruthy()
+  return panel!
+}
+export const closeSettings = async (): Promise<void> => {
+  const close = [...(settingsOf()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((button) => button.textContent?.trim() === "Cerrar")
+  expect(close).toBeTruthy()
+  fireEvent.click(close!)
+  await settle()
+  expect(settingsOf()).toBeNull()
+}
+export const sectionAdd = (sectionId: string): HTMLButtonElement | null => document.body.querySelector<HTMLButtonElement>(`[data-form-section="${sectionId}"] [data-section-add]`)
+export const addInSection = async (sectionId: string, item: "Agregar pregunta" | "Agregar texto fijo" | "Agregar sección"): Promise<void> => {
+  await openMenu(sectionAdd(sectionId))
+  const entry = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) => element.textContent?.trim() === item)
+  expect(entry, item).toBeTruthy()
+  fireEvent.click(entry!)
   await settle()
 }
 export const typeIn = async (element: Element | null | undefined, value: string): Promise<void> => {

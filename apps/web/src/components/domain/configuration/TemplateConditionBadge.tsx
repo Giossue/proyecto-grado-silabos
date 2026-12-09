@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { conditionOf, conditionSourceKey, type ConditionChoice } from "@/lib/responseConditions"
 
-type TemplateConditionBadgeProps = { fieldId: string; sectionId: string; draft: TemplateDraft }
+type TemplateConditionBadgeProps = { fieldId: string; sectionId: string; draft: TemplateDraft; emptyText?: string }
+type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft; onOpen: () => void }
 
 const LABEL = "Mostrar solo si…"
 const STALE_HELP = `${STALE_CONDITION}. Elija otra pregunta o quite la condición`
@@ -21,20 +22,42 @@ const MISSING_QUESTION = "Elija una pregunta"
 const MISSING_OPTION = "Elija al menos una opción"
 const BADGE = "max-w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
 
-export function TemplateConditionBadge({ fieldId, sectionId, draft }: TemplateConditionBadgeProps) {
-  const id = useId()
-  const [open, setOpen] = useState(false)
-  const [choice, setChoice] = useState<ConditionChoice>({ source: "", options: [] })
-  const [tried, setTried] = useState(false)
+const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string) => {
   const field = draft.sections.find((section) => section.id === sectionId)?.fields.find((item) => item.id === fieldId)
   if (!field) return null
-
   const condition = conditionOf(field.show_if)
   const sources = conditionSourcesBefore(draft.sections, fieldId)
   const source = conditionSourceOf(condition, sources)
   const problem = draft.problems.find((item) => item.target === "field" && item.id === fieldId && item.path.endsWith(".show_if"))
   const warning = !condition ? "" : !source ? STALE_CONDITION : problem?.message ?? ""
-  const text = warning || (condition && source ? conditionText(source, condition.options) : LABEL)
+  const shown = warning || (condition && source ? conditionText(source, condition.options) : "")
+  return { condition, sources, warning, shown }
+}
+
+export function TemplateConditionTag({ fieldId, sectionId, draft, onOpen }: TemplateConditionTagProps) {
+  const state = conditionState(draft, sectionId, fieldId)
+  if (!state?.condition) return null
+
+  return (
+    <Badge asChild variant={state.warning ? "warning" : "secondary"}>
+      <button type="button" className={BADGE} data-condition-tag={fieldId} data-condition-stale={state.warning ? true : undefined} onClick={onOpen}>
+        {state.warning ? <TriangleAlert aria-hidden="true" /> : <ListFilter aria-hidden="true" />}
+        <span className="truncate">{state.shown}</span>
+      </button>
+    </Badge>
+  )
+}
+
+export function TemplateConditionBadge({ fieldId, sectionId, draft, emptyText = LABEL }: TemplateConditionBadgeProps) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [choice, setChoice] = useState<ConditionChoice>({ source: "", options: [] })
+  const [tried, setTried] = useState(false)
+  const state = conditionState(draft, sectionId, fieldId)
+  if (!state) return null
+
+  const { condition, sources, warning } = state
+  const text = state.shown || emptyText
   const selected = appliedCondition(sources, choice).source
   const complete = conditionComplete(sources, choice)
   const blocked = !condition && sources.length === 0

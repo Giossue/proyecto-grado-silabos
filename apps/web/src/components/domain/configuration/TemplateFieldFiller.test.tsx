@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplatePayload } from "@/api/template"
 import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
 import { body, chooseFiller } from "@/components/domain/configuration/templateBuilderTesting"
-import { mountCard } from "@/components/domain/configuration/templateFormTesting"
+import { mountCard, openSettings } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
@@ -34,6 +34,7 @@ describe("«¿Quién lo llena?» en la tarjeta", () => {
 
   it("ofrece dos opciones y un campo que no es texto fijo lo llena el docente, también el que antes llenaba Coordinación", async () => {
     const { payload } = await mountCard({ template, fieldId: "f1" })
+    await openSettings("f1")
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
     expect(checked()).toBe("Docente")
     expect([...body().querySelectorAll("[data-field-filler] button")].map((button) => button.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
@@ -42,6 +43,7 @@ describe("«¿Quién lo llena?» en la tarjeta", () => {
 
   it("«Nadie (texto fijo)» saca el campo de la lista del docente y «Docente» lo devuelve", async () => {
     const { payload } = await mountCard({ template, fieldId: "f2" })
+    await openSettings("f2")
     await chooseFiller("Nadie (texto fijo)")
     expect(payload().teacher_fields).toEqual(["descripcion"])
     expect(payload().sections[0]!.fields[1]!.quien_llena).toBe("institucional")

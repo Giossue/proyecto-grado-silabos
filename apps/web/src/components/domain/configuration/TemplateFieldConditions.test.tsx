@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplatePayload } from "@/api/template"
-import { buttonIn, card, mountForm, pick } from "@/components/domain/configuration/templateFormTesting"
+import { card, cardButton, mountForm, pick } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
@@ -25,7 +25,7 @@ describe("Respuestas de una tarjeta duplicada", () => {
   it("un campo duplicado recibe identificadores nuevos en sus respuestas", async () => {
     const { payload } = await mountForm({ template: template(question({ id: "usa_lab" })) })
     await pick(card("f1"))
-    await pick(buttonIn(card("f1"), "Duplicar")!)
+    await pick(cardButton(card("f1"), "Duplicar")!)
 
     const ids = payload().sections[0]!.fields.map((field) => (field.content.content?.[0]?.content?.[1]?.attrs as { id?: string } | undefined)?.id)
     expect(ids[0]).toBe("usa_lab")

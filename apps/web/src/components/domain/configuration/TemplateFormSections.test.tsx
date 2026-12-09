@@ -4,7 +4,7 @@ import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -19,11 +19,9 @@ const untouched = (template: Template): TemplateDraftPayload =>
   draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), tables: NO_TABLES, variables: null, presets: null }, template.titleBlock.text)
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-const toolbar = (): HTMLElement => body().querySelector<HTMLElement>('[role="toolbar"][aria-label="Agregar a la plantilla"]')!
 const toggleOf = (id: string): HTMLButtonElement => sectionCard(id).querySelector<HTMLButtonElement>("[data-section-toggle]")!
 const isOpen = (id: string): boolean => toggleOf(id).getAttribute("aria-expanded") === "true"
 const openSections = (): string[] => [...body().querySelectorAll<HTMLElement>("[data-section-card]")].map((element) => element.getAttribute("data-section-card")!).filter(isOpen)
-const summary = (id: string): string => sectionCard(id).querySelector("[data-section-summary]")?.textContent?.trim() ?? ""
 const menuItem = (text: string): HTMLElement | undefined => [...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === text)
 
 describe("TemplateFormBuilder: secciones plegables", () => {
@@ -43,12 +41,17 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     const content = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
     expect(content("s-descripcion").hidden).toBe(true)
     expect(content("s-descripcion").contains(card("f-descripcion"))).toBe(true)
-    expect(toggleOf("s-descripcion").textContent?.trim()).toBe("Desplegar")
+    expect(toggleOf("s-descripcion").textContent?.trim()).toBe("")
+    expect(toggleOf("s-descripcion").getAttribute("aria-label")).toBe("Desplegar")
+    expect(toggleOf("s-descripcion").querySelector("svg")!.getAttribute("class")).not.toContain("rotate-180")
+    expect(toggleOf("s-descripcion").nextElementSibling?.hasAttribute("data-section-more")).toBe(true)
 
     await pick(toggleOf("s-descripcion"))
     expect(isOpen("s-descripcion")).toBe(true)
     expect(content("s-descripcion").hidden).toBe(false)
-    expect(toggleOf("s-descripcion").textContent?.trim()).toBe("Plegar")
+    expect(toggleOf("s-descripcion").textContent?.trim()).toBe("")
+    expect(toggleOf("s-descripcion").getAttribute("aria-label")).toBe("Plegar")
+    expect(toggleOf("s-descripcion").querySelector("svg")!.getAttribute("class")).toContain("rotate-180")
     expect(openSections()).toEqual(["s-identificacion", "s-descripcion"])
 
     await pick(toggleOf("s-identificacion"))
@@ -56,21 +59,84 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(content("s-identificacion").hidden).toBe(true)
   })
 
-  it("plegada muestra cuántas preguntas, textos fijos y problemas tiene", async () => {
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.1.fields.0.content", message: "Falta el texto.", blocking: true }, { path: "sections.1.fields.0.label", message: "Falta el nombre.", blocking: true }] })
+  it("las tarjetas de una sección abierta cuelgan de ella: con sangría y una raya a la izquierda, en color solo en la sección actual", async () => {
     await mountForm({ template: officialTemplate() })
+    await pick(toggleOf("s-descripcion"))
+    await pick(sectionCard("s-identificacion"))
+    const bodyOf = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
+    const classes = (element: Element): string[] => element.getAttribute("class")!.split(/\s+/)
 
-    expect(summary("s-metodologia")).toBe("5 preguntas")
-    expect(summary("s-bibliografia")).toBe("2 preguntas · 1 texto fijo")
-    expect(summary("s-descripcion")).toBe("1 pregunta")
-    expect(summary("s-identificacion")).toBe("")
+    for (const id of ["s-identificacion", "s-descripcion"]) {
+      expect(bodyOf(id).hasAttribute("data-section-body")).toBe(true)
+      expect(classes(bodyOf(id))).toEqual(expect.arrayContaining(["ml-4", "border-l-2", "pl-4"]))
+      expect(bodyOf(id).contains(body().querySelector(`[data-form-section="${id}"] [data-section-add]`))).toBe(true)
+    }
+    expect(classes(bodyOf("s-identificacion"))).toContain("border-primary/40")
+    expect(classes(bodyOf("s-descripcion"))).not.toContain("border-primary/40")
+    expect(classes(bodyOf("s-descripcion"))).toContain("border-border")
 
+    await pick(sectionCard("s-descripcion"))
+    expect(classes(bodyOf("s-descripcion"))).toContain("border-primary/40")
+    expect(classes(bodyOf("s-identificacion"))).not.toContain("border-primary/40")
+
+    const wrapper = body().querySelector<HTMLElement>('[data-form-section="s-descripcion"]')!
+    const gap = (element: Element): number => Number(classes(element).find((name) => /^gap-\d+$/.test(name))!.slice(4))
+    expect(gap(wrapper)).toBeLessThan(gap(bodyOf("s-descripcion")))
+    expect(gap(bodyOf("s-descripcion"))).toBeLessThan(gap(wrapper.parentElement!))
+  })
+
+  it("solo la sección donde está el usuario lleva el color: su número y su borde de arriba", async () => {
+    await mountForm({ template: officialTemplate() })
+    const marked = (): string[] => [...body().querySelectorAll<HTMLElement>("[data-section-card][data-current]")].map((element) => element.getAttribute("data-section-card")!)
+    const tab = (id: string): HTMLElement => sectionCard(id).querySelector<HTMLElement>("[data-section-tab]")!
+    const frame = (id: string): HTMLElement => sectionCard(id).querySelector<HTMLElement>("section")!
+
+    expect(marked()).toEqual(["s-identificacion"])
+    expect(tab("s-identificacion").className).toContain("bg-primary")
+    expect(tab("s-descripcion").className).not.toContain("bg-primary")
+    expect(frame("s-descripcion").className).not.toMatch(/border-(t|l)-primary/)
+
+    await pick(toggleOf("s-descripcion"))
+    await pick(card("f-descripcion"))
+    expect(marked()).toEqual(["s-descripcion"])
+    expect(tab("s-descripcion").className).toContain("bg-primary")
+    expect(frame("s-descripcion").className).not.toContain("border-t-primary")
+    expect(frame("s-descripcion").className).not.toContain("border-l-primary")
+    expect(tab("s-identificacion").className).not.toContain("bg-primary")
+    expect(frame("s-identificacion").className).not.toMatch(/border-(t|l)-primary/)
+  })
+
+  it("plegada no muestra cuentas debajo del título; si tiene problemas dentro, se marca en rojo", async () => {
+    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.1.fields.0.content", message: "Falta el texto.", blocking: true }] })
+    await mountForm({ template: officialTemplate() })
     await typeIn(card("f-objetivo_general").querySelector("[data-card-name]"), "Objetivo")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)
     })
     await settle()
-    expect(summary("s-descripcion")).toBe("1 pregunta · 2 problemas")
+
+    expect(body().querySelector("[data-section-summary]")).toBeNull()
+    expect(sectionCard("s-descripcion").textContent).not.toMatch(/pregunta|texto fijo|problema/)
+    expect(sectionCard("s-descripcion").querySelector("section")!.className).toContain("ring-destructive")
+    expect(sectionCard("s-metodologia").querySelector("section")!.className).not.toContain("ring-destructive")
+  })
+
+  it("la sección solo tiene «Más opciones de la sección» (icono) junto a su título, sin «Duplicar», y el asa de mover va a la izquierda de «Sección N de M»", async () => {
+    await mountForm({ template: officialTemplate() })
+    const section = sectionCard("s-descripcion")
+    const named = (label: string): HTMLButtonElement | null => section.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+
+    expect(named("Más opciones de la sección")!.textContent!.trim()).toBe("")
+    expect(named("Duplicar la sección")).toBeNull()
+    expect(named("Eliminar la sección")).toBeNull()
+    expect(buttonIn(section, "Duplicar")).toBeUndefined()
+    expect(section.querySelector("[data-section-title]")!.parentElement!.contains(named("Más opciones de la sección"))).toBe(true)
+
+    const tab = section.querySelector<HTMLElement>("[data-section-number]")!
+    const handle = section.querySelector<HTMLElement>("[data-drag-handle]")!
+    expect(handle.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(section.querySelector("section")!.contains(handle)).toBe(false)
+    expect(tab.textContent!.trim()).toBe("Sección 2 de 12")
   })
 
   it("«Plegar» y «Desplegar» no cambian lo guardado ni dejan pasos de deshacer", async () => {
@@ -88,16 +154,15 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(onDirty).not.toHaveBeenCalledWith(true)
   })
 
-  it("una sección se abre sola al agregar una tarjeta dentro", async () => {
+  it("al agregar con «Agregar» la sección sigue abierta y la sección nueva se abre sola", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
 
-    await pick(sectionCard("s-evaluacion"))
-    expect(isOpen("s-evaluacion")).toBe(false)
-    await pick(buttonIn(toolbar(), "Agregar pregunta")!)
+    await pick(toggleOf("s-evaluacion"))
+    await addInSection("s-evaluacion", "Agregar pregunta")
     expect(keysOf(payload(), "evaluacion")).toHaveLength(3)
     expect(isOpen("s-evaluacion")).toBe(true)
 
-    await pick(buttonIn(toolbar(), "Agregar sección")!)
+    await addInSection("s-evaluacion", "Agregar sección")
     const ids = [...body().querySelectorAll<HTMLElement>("[data-section-card]")].map((element) => element.getAttribute("data-section-card")!)
     const created = ids[ids.indexOf("s-evaluacion") + 1]!
     expect(created.startsWith("s-")).toBe(false)

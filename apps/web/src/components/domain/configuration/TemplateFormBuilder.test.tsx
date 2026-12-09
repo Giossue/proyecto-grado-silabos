@@ -5,7 +5,7 @@ import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, buttonIn, card, cardButton, changedFields, closeSettings, mountForm, officialTemplate, openMenu, openSettings, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import { createWrapper } from "@/test/render"
@@ -23,7 +23,6 @@ const untouched = (template: Template): TemplateDraftPayload =>
 const fieldOf = (payload: TemplateDraftPayload, key: string) => payload.sections.flatMap((section) => section.fields).find((field) => field.key === key)
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
 const typeOf = (id: string): string => card(id).querySelector("[data-card-type]")!.textContent!.trim()
-const toolbar = (): HTMLElement => body().querySelector<HTMLElement>('[role="toolbar"][aria-label="Agregar a la plantilla"]')!
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 const status = (): string => body().querySelector("[data-save-status]")!.textContent!.trim()
 const menuItem = (text: string): HTMLElement | undefined =>
@@ -93,8 +92,9 @@ describe("TemplateFormBuilder", () => {
     const found = Object.fromEntries(template.sections.flatMap((section) => section.fields.map((field) => [field.key, typeOf(field.id)])))
     expect(found).toEqual(OFFICIAL_KINDS)
     expect(card("f-nombre_campus").querySelector("[data-card-options]")).not.toBeNull()
-    expect(card("f-descripcion").querySelector("[data-card-format]")).not.toBeNull()
     expect(card("f-firmas").querySelector("[data-card-required]")).toBeNull()
+    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).not.toBeNull()
+    await closeSettings()
   })
 
   it("nombre, ayuda, «Obligatoria», duplicar, borrar y deshacer cambian solo esa tarjeta", async () => {
@@ -120,13 +120,13 @@ describe("TemplateFormBuilder", () => {
     await pick(card("f-objetivo_general").querySelector<HTMLElement>("[data-card-required]")!)
     expect(changedFields(base, payload())).toEqual(["descripcion"])
 
-    await pick(buttonIn(card("f-metodologia"), "Duplicar")!)
+    await pick(cardButton(card("f-metodologia"), "Duplicar")!)
     const after = payload()
     expect(keysOf(after, "metodologia").length).toBe(keysOf(base, "metodologia").length + 1)
     expect(keysOf(after, "metodologia")[1]).not.toBe("metodologia")
     expect(changedFields(base, after).sort()).toEqual(["descripcion", keysOf(after, "metodologia")[1]].sort())
 
-    await pick(buttonIn(card("f-recursos_medios"), "Eliminar")!)
+    await pick(cardButton(card("f-recursos_medios"), "Eliminar")!)
     expect(fieldOf(payload(), "recursos_medios")).toBeUndefined()
     expect(changedFields(after, payload())).toEqual(["recursos_medios"])
     const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!
@@ -155,33 +155,33 @@ describe("TemplateFormBuilder", () => {
     expect(fieldOf(payload(), "tecnicas_ensenanza")).toEqual(fieldOf(base, "tecnicas_ensenanza"))
   })
 
-  it("la barra flotante agrega una pregunta, un texto fijo o una sección después de la tarjeta elegida", async () => {
+  it("«Agregar» de una sección deja la pregunta y el texto fijo al final de esa sección y la sección nueva justo después", async () => {
     const template = officialTemplate()
     const { payload } = await mountForm({ template })
 
     await pick(card("f-objetivo_general"))
     expect(card("f-objetivo_general").getAttribute("data-selected")).toBe("true")
-    expect(card("f-objetivo_general").contains(toolbar())).toBe(true)
 
-    await pick(buttonIn(toolbar(), "Agregar pregunta")!)
-    const question = keysOf(payload(), "objetivos")[1]!
-    expect(keysOf(payload(), "objetivos")).toEqual(["objetivo_general", question, "objetivos_especificos"])
+    await addInSection("s-objetivos", "Agregar pregunta")
+    const question = keysOf(payload(), "objetivos")[2]!
+    expect(keysOf(payload(), "objetivos")).toEqual(["objetivo_general", "objetivos_especificos", question])
     expect(fieldOf(payload(), question)!.quien_llena).toBe("carrera")
-    const created = body().querySelectorAll<HTMLElement>("[data-field-card]")[6]!
+    const created = body().querySelectorAll<HTMLElement>("[data-field-card]")[7]!
     expect(created.getAttribute("data-selected")).toBe("true")
     expect(created.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Párrafo")
 
-    await pick(buttonIn(toolbar(), "Agregar texto fijo")!)
-    const fixed = keysOf(payload(), "objetivos")[2]!
+    await addInSection("s-objetivos", "Agregar texto fijo")
+    const fixed = keysOf(payload(), "objetivos")[3]!
     expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
-    expect(body().querySelectorAll<HTMLElement>("[data-field-card]")[7]!.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Texto fijo")
+    expect(body().querySelectorAll<HTMLElement>("[data-field-card]")[8]!.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Texto fijo")
 
-    await pick(buttonIn(toolbar(), "Agregar sección")!)
+    await addInSection("s-objetivos", "Agregar sección")
     expect(payload().sections.map((section) => section.key).indexOf("objetivos") + 1).toBe(payload().sections.findIndex((section) => section.title === "Nueva sección"))
 
-    await pick(sectionCard("s-descripcion"))
-    await pick(buttonIn(toolbar(), "Agregar pregunta")!)
-    expect(keysOf(payload(), "descripcion")[1]).toBe("descripcion")
+    await pick(sectionCard("s-descripcion").querySelector<HTMLElement>("[data-section-toggle]")!)
+    await addInSection("s-descripcion", "Agregar pregunta")
+    expect(keysOf(payload(), "descripcion")[0]).toBe("descripcion")
+    expect(keysOf(payload(), "descripcion")).toHaveLength(2)
   })
 
   it("«Agregar texto fijo» se deshace de una vez", async () => {
@@ -190,8 +190,8 @@ describe("TemplateFormBuilder", () => {
     const before = JSON.stringify(payload())
 
     await pick(card("f-objetivo_general"))
-    await pick(buttonIn(toolbar(), "Agregar texto fijo")!)
-    const fixed = keysOf(payload(), "objetivos")[1]!
+    await addInSection("s-objetivos", "Agregar texto fijo")
+    const fixed = keysOf(payload(), "objetivos")[2]!
     expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
 
     await pick(buttonIn(topBar(), "Deshacer")!)

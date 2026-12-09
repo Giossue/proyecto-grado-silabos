@@ -4,7 +4,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload } from "@/api/template"
 import { body, byText, chooseFiller, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, mountCard, mountForm, pick } from "@/components/domain/configuration/templateFormTesting"
+import { addInSection, card, cardButton, mountCard, mountForm, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldResponsible } from "@/types/configuration"
 
@@ -39,7 +39,6 @@ const aiSwitch = (): HTMLButtonElement => switches().find((control) => labelOf(c
 const checked = (): string | null => aiSwitch().getAttribute("aria-checked")
 const description = (): string => (aiSwitch().getAttribute("aria-describedby") ?? "").split(" ").map((id) => (id ? (document.getElementById(id)?.textContent ?? "") : "")).join(" ").trim()
 const state = () => ({ checked: checked(), disabled: aiSwitch().disabled, description: description() })
-const toolbar = (): HTMLElement => body().querySelector<HTMLElement>('[role="toolbar"][aria-label="Agregar a la plantilla"]')!
 
 describe("«La IA puede leerlo» en la tarjeta", () => {
   beforeEach(() => {
@@ -55,11 +54,14 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
 
   it("muestra lo que guarda el servidor para cada campo", async () => {
     const first = await mountCard({ template, fieldId: "f1" })
+    await openSettings("f1")
     expect(state()).toEqual({ checked: "true", disabled: false, description: "" })
     expect(templateApi.getTemplateAiPermissions).toHaveBeenCalledWith("t1")
     first.unmount()
 
     await mountCard({ template, fieldId: "f4" })
+
+    await openSettings("f4")
     expect(state()).toEqual({ checked: "false", disabled: false, description: "" })
   })
 
@@ -69,6 +71,7 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
       fail = reject
     }))
     await mountCard({ template, fieldId: "f4" })
+    await openSettings("f4")
 
     await click(aiSwitch())
     expect(aiSwitch().disabled).toBe(true)
@@ -85,6 +88,7 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
   ])("deja apagado y sin uso el campo bloqueado %s, con el motivo", async (id, reason) => {
     allowed = new Set(["f2", "f3"])
     await mountCard({ template, fieldId: id })
+    await openSettings(id)
 
     expect(state()).toEqual({ checked: "false", disabled: true, description: reason })
     fireEvent.click(aiSwitch())
@@ -94,6 +98,7 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
 
   it("pide guardar cuando el borrador dice «Docente» y la plantilla guardada todavía dice «Nadie»", async () => {
     await mountCard({ template, fieldId: "f3" })
+    await openSettings("f3")
     await chooseFiller("Docente")
     expect(state()).toEqual({ checked: "false", disabled: true, description: UNSAVED })
   })
@@ -102,9 +107,9 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
     const { payload } = await mountForm({ template })
     expect(payload()).not.toHaveProperty("new_fields")
 
-    await pick(buttonIn(card("f4"), "Eliminar")!)
+    await pick(cardButton(card("f4"), "Eliminar")!)
     await pick(card("f3"))
-    await pick(buttonIn(toolbar(), "Agregar pregunta")!)
+    await addInSection("s1", "Agregar pregunta")
 
     expect(payload().sections[0]!.fields.map((item) => item.key)).toEqual(["descripcion", "asignatura", "evaluacion", "campo"])
     expect(payload().new_fields).toEqual(["campo"])
@@ -113,6 +118,7 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
   it("no deja cambiar nada hasta conocer el permiso y, si no carga, ofrece reintentar", async () => {
     vi.mocked(templateApi.getTemplateAiPermissions).mockRejectedValueOnce(new ApiError("Error", 500))
     await mountCard({ template, fieldId: "f1" })
+    await openSettings("f1")
 
     expect(state()).toEqual({ checked: "false", disabled: true, description: "No se pudo cargar el permiso" })
     await click(byText("button", "Reintentar"))

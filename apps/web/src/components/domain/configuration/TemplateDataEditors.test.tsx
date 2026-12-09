@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
 import { body, byText, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { card, mountForm, pick } from "@/components/domain/configuration/templateFormTesting"
+import { card, mountForm, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -66,7 +66,8 @@ const closeData = async (): Promise<void> => {
 }
 const applyPresetTo = async (fieldId: string, name: string): Promise<void> => {
   await pick(card(fieldId))
-  await press(card(fieldId).querySelector("[data-card-settings] [data-preset-tool]"))
+  const settings = await openSettings(fieldId)
+  await press(settings.querySelector("[data-preset-tool]"))
   await chooseMenuItem(name)
 }
 const contentOf = (payload: templateApi.TemplateDraftPayload, index: number): string => JSON.stringify(payload.sections[0]!.fields[index]!.content)

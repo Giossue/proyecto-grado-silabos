@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import * as templateApi from "@/api/template"
 import type { AppliedTableCode, TemplatePreset } from "@/api/template"
 import { body, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, mountCard, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, mountCard, mountForm, officialTemplate, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
@@ -56,7 +56,7 @@ const appliedTable = (kind: string, label: string): AppliedTableCode => ({ kind,
 
 const serialized = (value: unknown): string => JSON.stringify(value)
 const sentBodies = (mock: unknown): string[] => (mock as Mock).mock.calls.map((call) => serialized(call[1]))
-const settings = (id: string): HTMLElement | null => card(id).querySelector<HTMLElement>("[data-card-settings]")
+const settings = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-card-settings="${id}"]`)
 const fillerChoice = (root: ParentNode, label: string): HTMLElement | undefined =>
   [...root.querySelectorAll<HTMLElement>("[data-field-filler] [data-filler]")].find((item) => item.textContent?.trim() === label)
 const fillerOn = (root: ParentNode): string | undefined => root.querySelector('[data-field-filler] [data-state="on"]')?.textContent?.trim()
@@ -126,11 +126,13 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     vi.useRealTimers()
   })
 
-  it("la tarjeta elegida muestra a la vista «¿Quién lo llena?», «La IA puede leerlo» y «Contenido predefinido»; las demás no", async () => {
+  it("«Ajustes» de la tarjeta muestra a la vista «¿Quién lo llena?», «La IA puede leerlo» y «Contenido predefinido»; las demás no", async () => {
     await mountForm({ template: official })
     expect(settings("f-descripcion")).toBeNull()
 
     await pick(card("f-descripcion"))
+    expect(settings("f-descripcion")).toBeNull()
+    await openSettings("f-descripcion")
     const shown = settings("f-descripcion")!
     expect(shown).toBeTruthy()
     expect(shown.closest('[role="menu"]')).toBeNull()
@@ -152,6 +154,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
 
       const cards = await mountCard({ template: official, fieldId: id })
       const untouched = serialized(cards.payload())
+      await openSettings(id)
       expect(fillerOn(settings(id)!), id).toBe(before)
       await click(fillerChoice(settings(id)!, after))
 
@@ -167,6 +170,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
   it("«La IA puede leerlo» guarda al instante por su propia ruta, sin cambiar la plantilla", async () => {
     const cards = await mountCard({ template: official, fieldId: "f-descripcion" })
     const untouched = serialized(cards.payload())
+    await openSettings("f-descripcion")
     const control = aiSwitch(settings("f-descripcion")!)!
     expect([control.getAttribute("aria-checked"), control.disabled]).toEqual(["false", false])
     await click(control)
@@ -183,6 +187,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     cards.unmount()
 
     const fixed = await mountCard({ template: official, fieldId: "f-verificacion_bibliografia" })
+    await openSettings("f-verificacion_bibliografia")
     const nobody = aiSwitch(settings("f-verificacion_bibliografia")!)!
     expect([nobody.disabled, described(nobody)]).toEqual([true, "Nadie lo llena: la IA no lo lee"])
     fixed.unmount()
@@ -191,10 +196,11 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
   it("una tarjeta nueva pide guardar la plantilla antes de activar «La IA puede leerlo»", async () => {
     await mountForm({ template: official })
     await pick(card("f-descripcion"))
-    await pick(buttonIn(card("f-descripcion"), "Duplicar")!)
+    await pick(cardButton(card("f-descripcion"), "Duplicar")!)
     const created = [...body().querySelectorAll<HTMLElement>("[data-field-card]")].map((item) => item.dataset.fieldCard!).find((id) => !id.startsWith("f-"))
     expect(created).toBeTruthy()
     await pick(card(created!))
+    await openSettings(created!)
 
     const control = aiSwitch(settings(created!)!)!
     expect([control.disabled, described(control)]).toEqual([true, "Guarde la plantilla para activarlo"])
@@ -203,6 +209,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
   it("en el constructor, la tarjeta elegida recibe los contenidos predefinidos de la página", async () => {
     await mountForm({ template: official, presets })
     await pick(card("f-descripcion"))
+    await openSettings("f-descripcion")
     const tool = settings("f-descripcion")!.querySelector<HTMLButtonElement>("[data-preset-tool]")
     expect(tool?.textContent?.trim()).toBe("Contenido predefinido")
   })
@@ -212,6 +219,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
 
     const cards = await mountCard({ template: official, fieldId: "f-descripcion", presets })
     const untouched = serialized(cards.payload())
+    await openSettings("f-descripcion")
     const tool = settings("f-descripcion")!.querySelector<HTMLButtonElement>("[data-preset-tool]")!
     expect(tool.textContent!.trim()).toBe("Contenido predefinido")
     await press(tool)
@@ -226,6 +234,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     cards.unmount()
 
     const plain = await mountCard({ template: official, fieldId: "f-descripcion" })
+    await openSettings("f-descripcion")
     expect(settings("f-descripcion")!.querySelector("[data-preset-tool]")).toBeNull()
     plain.unmount()
   })
@@ -296,11 +305,14 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     cards.unmount()
   })
 
-  it("sin tocar nada, abrir los ajustes y «Más ajustes» deja las peticiones con la plantilla sin cambios", async () => {
+  it("sin tocar nada, abrir y cerrar «Ajustes» y «Más ajustes» deja las peticiones con la plantilla sin cambios", async () => {
     const expected = serialized(draftPayload({ sections: official.sections, title: official.titleBlock.text, layout: layoutOf(official.layout), style: styleDraftOf(templateRuntime().definition?.document), tables: NO_TABLES, variables: null, presets: null }, official.titleBlock.text))
 
     const cards = await mountCard({ template: official, fieldId: "f-bibliografia", presets })
+    await openSettings("f-bibliografia")
     expect(settings("f-bibliografia")).toBeTruthy()
+    await click(buttonIn(settings("f-bibliografia")!, "Cerrar"))
+    expect(settings("f-bibliografia")).toBeNull()
     await openMore("f-bibliografia")
     expect(part("codigo").querySelector("[data-block-code] textarea")).toBeTruthy()
     await click(buttonIn(dialog(), "Cerrar"))

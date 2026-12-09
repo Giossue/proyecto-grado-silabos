@@ -141,6 +141,36 @@ function tableLayout(design: PhpRecord, legacyHeaders = false): string[] {
   return ["<table>", `<tr>${headers}</tr>`, `<tr data-repeat='{"value":"${phpString(design.list)}"}'${band}>${cells}</tr>`, "</table>"]
 }
 
+const ENTRIES = "entries"
+
+function hasEntries(design: PhpRecord): boolean {
+  return given(design, "shape") === ENTRIES
+}
+
+function sameCount(design: PhpRecord): PhpRecord {
+  const target = given(design, "same_count_as")
+  return typeof target === "string" && target !== "" ? { sameCountAs: target } : {}
+}
+
+function entrySchema(design: PhpRecord, extras: PhpRecord): PhpRecord {
+  const entry = isPhpArray(design.entry) ? record(design.entry) : {}
+  const maxLength = given(entry, "max_length") ?? 1000
+  const help = given(entry, "help")
+  const schema: PhpRecord = { type: "string", maxLength, multiline: phpToBool(given(entry, "multiline") ?? false), ...(typeof help === "string" && help !== "" ? { help } : {}) }
+  const saved = isPhpArray(extras.entry_error) ? extras.entry_error : null
+  const message = given(saved, "message")
+  if (saved !== null && phpIdentical(savedSignature(saved), canonical([maxLength])) && typeof message === "string") schema.errorMessage = message
+  return schema
+}
+
+function listLayout(design: PhpRecord): PhpRecord[] {
+  const listKey = phpString(design.list)
+  const alias = tableKey(phpString(design.item ?? ""), "entrada", [listKey])
+  const paragraph = { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "slot", attrs: { item: alias } }] }
+  const bullets = { type: "bulletList", attrs: { when: { item: alias, empty: false } }, content: [{ type: "listItem", content: [paragraph] }] }
+  return [{ type: "group", attrs: { repeat: { value: listKey, as: alias } }, content: [bullets] }]
+}
+
 export function drawnLayout(listKey: string, columns: { key: string; title: string }[]): string[] {
   return tableLayout({ list: listKey, columns, band: null })
 }
@@ -150,8 +180,9 @@ export function buildTable(raw: PhpRecord, legacyHeaders = false): PhpRecord {
   const listKey = phpString(design.list)
   const extras = isPhpArray(design.extras) ? record(design.extras) : {}
   const columnErrors = isPhpArray(extras.column_errors) ? extras.column_errors : []
+  const entries = hasEntries(design)
   const properties: PhpRecord = {}
-  list(design.columns).forEach((raw, index) => {
+  if (!entries) list(design.columns).forEach((raw, index) => {
     const column = record(raw)
     const schema = columnSchema(column, index)
     const saved = given(columnErrors, phpString(column.key))
@@ -163,13 +194,14 @@ export function buildTable(raw: PhpRecord, legacyHeaders = false): PhpRecord {
   const listError = isPhpArray(extras.list_error) ? extras.list_error : null
   const listMessage = given(listError, "message")
   if (listError !== null && phpIdentical(savedSignature(listError), canonical([design.min, design.max, design.item])) && typeof listMessage === "string") array.errorMessage = listMessage
-  array.items = { type: "object", properties }
+  array.items = entries ? entrySchema(design, extras) : { type: "object", properties }
+  Object.assign(array, sameCount(design))
   return {
     label: design.label,
     value: { [listKey]: array },
     rules: tableRules(design, extras),
     ...(isPhpArray(extras.catalog) ? { catalog: extras.catalog } : {}),
-    layout: tableLayout(design, legacyHeaders),
+    layout: entries ? listLayout(design) : tableLayout(design, legacyHeaders),
   }
 }
 
@@ -202,7 +234,7 @@ export function designWithKeys(raw: PhpRecord, taken: string[] = []): PhpRecord 
     columns[index] = current
   })
   design.columns = columns
-  if (typeof design.list !== "string" || design.list === "") design.list = "filas"
+  if (typeof design.list !== "string" || design.list === "") design.list = hasEntries(design) ? "entradas" : "filas"
   if (typeof design.kind !== "string" || design.kind === "") design.kind = tableKey(`tabla ${phpString(design.label ?? "")}`, "tabla", taken)
   return design
 }
@@ -213,8 +245,15 @@ function unsupported(definition: PhpRecord): string | null {
   const value = given(definition, "value") ?? []
   if (isPhpArray(value) && phpCount(value) === 0) return "No tiene datos que llene el docente: es una tabla fija."
   const only = phpCount(value) === 1 ? list(value)[0] : null
-  if (!isPhpArray(only) || given(only, "type") !== "array" || given(given(only, "items"), "type") !== "object") return "No es una sola lista de filas."
+  const items = given(only, "items")
+  const entries = given(items, "type") === "string" && given(items, "oneOf") === null
+  if (!isPhpArray(only) || given(only, "type") !== "array" || (given(items, "type") !== "object" && !entries)) return "No es una sola lista de filas."
   if (given(only, "keep_if") !== null) return "La lista usa condiciones."
+  if (entries) {
+    if (given(items, "keep_if") !== null) return "Una entrada usa condiciones."
+    if (given(items, "minLength") !== null) return "Una entrada usa un mínimo de caracteres."
+    return null
+  }
   for (const schema of list(given(given(only, "items"), "properties") ?? [])) {
     const type = given(schema, "type")
     if (type !== "string" && type !== "number") return "Tiene listas o grupos dentro de cada fila."
@@ -247,10 +286,47 @@ function band(layout: unknown): string | null {
   return null
 }
 
+function listError(listSchema: PhpRecord): PhpRecord {
+  return given(listSchema, "errorMessage") !== null
+    ? { list_error: { message: listSchema.errorMessage, signature: [listSchema.minItems, listSchema.maxItems, given(listSchema, "title") ?? ""] } }
+    : {}
+}
+
+function linkedCount(listSchema: PhpRecord): PhpRecord {
+  const target = given(listSchema, "sameCountAs")
+  return target !== null ? { same_count_as: target } : {}
+}
+
+function extractEntries(kind: string, definition: PhpRecord, listKey: string, listSchema: PhpRecord): PhpRecord {
+  const items = record(listSchema.items)
+  const extras: PhpRecord = {
+    rules: isPhpArray(definition.rules) ? definition.rules : [],
+    ...(given(items, "errorMessage") !== null ? { entry_error: { message: items.errorMessage, signature: [items.maxLength] } } : {}),
+    ...listError(listSchema),
+    ...(given(definition, "catalog") !== null ? { catalog: definition.catalog } : {}),
+  }
+  return {
+    kind,
+    label: definition.label,
+    list: listKey,
+    item: given(listSchema, "title") ?? "",
+    min: listSchema.minItems,
+    max: listSchema.maxItems,
+    initial: listSchema.initial,
+    band: null,
+    shape: ENTRIES,
+    entry: { max_length: items.maxLength, multiline: given(items, "multiline") ?? false, help: given(items, "help") },
+    same_count_as: given(listSchema, "sameCountAs"),
+    columns: [],
+    extras,
+  }
+}
+
 function extract(kind: string, definition: PhpRecord): PhpRecord {
   const value = record(definition.value)
   const listKey = Object.keys(value)[0] ?? ""
   const listSchema = record(value[listKey])
+  if (given(listSchema.items, "type") === "string") return extractEntries(kind, definition, listKey, listSchema)
   const columnWidths = widths(given(definition, "layout") ?? [], listKey)
   const rules = isPhpArray(definition.rules) ? definition.rules : []
   const required = new Set<string>()
@@ -277,9 +353,7 @@ function extract(kind: string, definition: PhpRecord): PhpRecord {
   const extras: PhpRecord = {
     rules,
     ...(Object.keys(columnErrors).length === 0 ? {} : { column_errors: columnErrors }),
-    ...(given(listSchema, "errorMessage") !== null
-      ? { list_error: { message: listSchema.errorMessage, signature: [listSchema.minItems, listSchema.maxItems, given(listSchema, "title") ?? ""] } }
-      : {}),
+    ...listError(listSchema),
     ...(given(definition, "catalog") !== null ? { catalog: definition.catalog } : {}),
   }
   return {
@@ -291,6 +365,7 @@ function extract(kind: string, definition: PhpRecord): PhpRecord {
     max: listSchema.maxItems,
     initial: listSchema.initial,
     band: band(given(definition, "layout") ?? []),
+    ...linkedCount(listSchema),
     columns,
     extras,
   }

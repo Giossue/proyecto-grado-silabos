@@ -26,7 +26,7 @@ const PROCESS_LOCK = "Proceso activo"
 const INSTITUTIONAL_NAME = "Plantilla institucional de sílabo"
 const INSTITUTION_SIZE = { width: 1012, height: 190 }
 const FACULTY_SIZE = { width: 600, height: 180 }
-const DESIGN_KEYS = ["kind", "label", "list", "item", "min", "max", "initial", "band", "columns", "extras"]
+const DESIGN_KEYS = ["kind", "label", "list", "item", "min", "max", "initial", "band", "shape", "entry", "same_count_as", "columns", "extras"]
 const COLUMN_KEYS = ["key", "title", "type", "max_length", "multiline", "options", "maximum", "decimals", "width", "required"]
 const OPTION_KEYS = ["label", "value"]
 
