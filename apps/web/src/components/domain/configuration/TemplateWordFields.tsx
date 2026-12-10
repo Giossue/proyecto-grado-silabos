@@ -1,9 +1,7 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
-import type { FieldDefinition, FieldListProps, FieldMenuProps } from "@superdoc-dev/template-builder"
-import { FORM_ORIGIN, fieldOrigin, SYSTEM_ORIGIN, tagClave } from "@/components/domain/configuration/templateWordFields"
-import { Button } from "@/components/ui/button"
+import type { FieldDefinition, FieldMenuProps } from "@superdoc-dev/template-builder"
+import { FORM_ORIGIN, fieldOrigin, SYSTEM_ORIGIN } from "@/components/domain/configuration/templateWordFields"
 
 const GROUPS = [
   { origin: FORM_ORIGIN, label: "Respuestas del formulario" },
@@ -41,31 +39,5 @@ export function WordFieldMenu({ isVisible, position, availableFields, filteredFi
         ) : null
       })}
     </div>
-  )
-}
-
-export function WordFieldList({ fields, onSelect, onDelete, selectedFieldId }: FieldListProps) {
-  return (
-    <aside aria-label="Campos en el documento" data-word-field-list className="flex h-full w-full min-w-0 flex-col gap-2 overflow-y-auto border-l bg-card p-3 text-sm">
-      <p className="font-medium">Campos en el documento</p>
-      {fields.length === 0 ? <p className="text-muted-foreground">Todavía no hay campos. Escriba «{"{{"}» en la hoja para agregar uno.</p> : null}
-      <ul className="flex flex-col gap-1">
-        {fields.map((field, index) => {
-          const origin = fieldOrigin(tagClave(field.tag))
-          return (
-            <li key={`${field.id}-${index}`} className={`flex flex-col items-start gap-1 rounded-md px-2 py-1.5 ${selectedFieldId === field.id ? "bg-accent" : ""}`}>
-              <button type="button" className="w-full min-w-0 text-left" onClick={() => onSelect(field)}>
-                <span className="block break-words">{field.alias}</span>
-                <span className="block text-xs text-muted-foreground">{origin === SYSTEM_ORIGIN ? "Dato del sistema" : origin === FORM_ORIGIN ? "Respuesta del formulario" : "Campo"}</span>
-              </button>
-              <Button type="button" variant="ghost" size="sm" className="-ml-2" aria-label={`Quitar «${field.alias}»`} onClick={() => onDelete(field.id)}>
-                <Trash2 data-icon="inline-start" aria-hidden="true" />
-                Quitar
-              </Button>
-            </li>
-          )
-        })}
-      </ul>
-    </aside>
   )
 }

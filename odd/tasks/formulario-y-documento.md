@@ -36,6 +36,9 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
 - S9 (2026-12-09) — El Documento se arma con un editor tipo Word ya hecho: «Oye pero aca'debe de usarse alguna herramienta tipo word, algo ya preconstruido, no esto». Se eligió «SuperDoc (Recomendado)»: un editor de .docx en el navegador, con licencia AGPL aceptada por el usuario.
   - El Documento pasa a ser un archivo .docx con campos `{{clave}}`, que el sistema rellena con las respuestas y convierte a PDF con Gotenberg.
   - Esto reemplaza el JSON de documento de S3 y S7 y el editor de T8a.
+- S10 (2026-12-09) — «A ver lo que yo haga en formulario no es que deba salir … asi que borra esto de acá».
+  - El Documento empieza en blanco: nada del formulario se pone solo en la hoja; el administrador coloca cada campo con `{{`.
+  - No hay panel «Campos en el documento».
 
 ## Tasks
 
@@ -131,3 +134,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Avisos pendientes:
     - `templateDocx` no limita el tamaño descomprimido (ruta solo de Admin);
     - no lee campos en notas al pie ni en comentarios.
+- L17 (2026-12-09) — S10 aplicado:
+  - se quitaron la hoja inicial armada desde las secciones (`initialDocumentHtml`) y el panel de campos (sin la prop `list`, el template-builder no lo dibuja);
+  - en el editor se borró el contenido que ya estaba guardado (seleccionar todo, borrar y guardar) y se comprobó que recarga en blanco;
+  - la hoja queda centrada (`.superdoc` con `justify-content: center`).
+  
+  Web sin fallas nuevas; tsc y eslint en verde.

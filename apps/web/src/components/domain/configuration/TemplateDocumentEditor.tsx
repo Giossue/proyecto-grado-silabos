@@ -5,7 +5,7 @@ import { useMemo, type RefObject } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { getTemplateDocument, getTemplateForm } from "@/api/template"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
-import { initialDocumentHtml, wordFields } from "@/components/domain/configuration/templateWordFields"
+import { wordFields } from "@/components/domain/configuration/templateWordFields"
 import type { DraftSections } from "@/components/domain/configuration/templateDraftState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -41,7 +41,6 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
   const hasDocument = form.data?.tiene_documento === true
   const saved = useQuery({ queryKey: templateDocumentKey(templateId), queryFn: () => getTemplateDocument(templateId), enabled: hasDocument, staleTime: Infinity })
   const fields = useMemo(() => wordFields(sections, variables), [sections, variables])
-  const initialHtml = useMemo(() => (hasDocument ? null : initialDocumentHtml(sections)), [hasDocument, sections])
   const loading = form.isPending || (hasDocument && saved.isPending)
   const failed = form.isError || saved.isError
 
@@ -55,8 +54,8 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
       ) : loading ? (
         <Skeleton className="h-[70dvh] w-full" />
       ) : (
-        <div className="min-h-[70dvh] overflow-hidden rounded-md border bg-muted" data-word-editor>
-          <TemplateWordEditor handleRef={editorRef} fields={fields} source={saved.data ?? null} initialHtml={initialHtml} disabled={disabled} onChange={onChange} />
+        <div className="min-h-[70dvh] overflow-hidden rounded-md border bg-muted [&_.superdoc]:justify-center" data-word-editor>
+          <TemplateWordEditor handleRef={editorRef} fields={fields} source={saved.data ?? null} disabled={disabled} onChange={onChange} />
         </div>
       )}
     </div>

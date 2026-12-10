@@ -24,36 +24,6 @@ export const fieldOrigin = (clave: unknown): string | null => {
   return text.startsWith(`${FORM_ORIGIN}:`) ? FORM_ORIGIN : text.startsWith(`${SYSTEM_ORIGIN}:`) ? SYSTEM_ORIGIN : null
 }
 
-export const tagClave = (tag: string | undefined): string | null => {
-  if (!tag) return null
-  try {
-    const parsed: unknown = JSON.parse(tag)
-    return parsed && typeof parsed === "object" && typeof (parsed as { clave?: unknown }).clave === "string" ? (parsed as { clave: string }).clave : null
-  } catch {
-    return null
-  }
-}
-
-const escapeHtml = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-
-const fieldHtml = (item: WordField): string =>
-  `<span data-structured-content="" data-alias="${escapeHtml(item.label)}" data-tag="${escapeHtml(JSON.stringify(item.metadata))}" data-lock-mode="contentLocked">${escapeHtml(item.label)}</span>`
-
-export const initialDocumentHtml = (sections: DraftSections): string => {
-  const questions = new Map(formQuestions(formFromSections(sections, () => false)).map(({ question }) => [question.clave, question]))
-  return sections
-    .map((section) => {
-      const parts = section.fields.flatMap((item) => {
-        const question = questions.get(item.key)
-        if (!question) return []
-        const label = item.label_in_document !== false && question.nombre.trim() ? `<p><strong>${escapeHtml(question.nombre)}</strong></p>` : ""
-        return [`${label}<p>${fieldHtml(field(FORM_ORIGIN, question.clave, question.nombre))}</p>`]
-      })
-      return `${section.title.trim() ? `<p><strong>${escapeHtml(section.title)}</strong></p>` : ""}${parts.join("")}`
-    })
-    .join("")
-}
-
 export const WORD_TOOLBAR_TEXTS: Record<string, string> = {
   bold: "Negrita",
   fontFamily: "Tipo de letra",

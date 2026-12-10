@@ -15,10 +15,10 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; initialHtml: string | null; onChange: () => void } }))
+const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; onChange: () => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", async () => {
   return {
-    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; initialHtml: string | null; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
+    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
       wordEditor.props = props
       if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
       return <div data-word-double>{props.fields.map((field) => field.label).join("|")}</div>
@@ -311,7 +311,7 @@ describe("TemplateFormBuilder", () => {
     }
   })
 
-  it("la pestaña «Documento» abre el editor de Word con los campos y la hoja inicial; un cambio marca cambios y «Guardar» sube el .docx", async () => {
+  it("la pestaña «Documento» abre el editor de Word en blanco, con las preguntas y los datos del sistema para insertar; un cambio marca cambios y «Guardar» sube el .docx", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
@@ -327,8 +327,8 @@ describe("TemplateFormBuilder", () => {
       expect.objectContaining({ id: "formulario:descripcion", label: "Descripción", metadata: { clave: "formulario:descripcion" } }),
       expect.objectContaining({ id: "sistema:nombre_docente", label: "Nombre del docente" }),
     ]))
-    expect(wordEditor.props!.initialHtml).toContain('data-alias="Descripción"')
-    expect(wordEditor.props!.initialHtml).toContain("2. Descripción de la asignatura")
+    expect(wordEditor.props).not.toHaveProperty("initialHtml")
+    expect(body().querySelector("[data-word-field-list]")).toBeNull()
     expect(status()).toBe("Guardado")
 
     act(() => wordEditor.props!.onChange())
