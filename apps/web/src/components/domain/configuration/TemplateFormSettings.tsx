@@ -8,7 +8,7 @@ import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSelectionTools"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -80,6 +80,7 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
       <DialogContent className="max-h-(--overlay-max-height) overflow-y-auto sm:max-w-lg" data-card-settings={field.id}>
         <DialogHeader>
           <DialogTitle>{name ? `Ajustes de «${name}»` : "Ajustes de esta tarjeta"}</DialogTitle>
+          <DialogDescription>Elija cuándo se muestra y qué puede responder el docente</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
