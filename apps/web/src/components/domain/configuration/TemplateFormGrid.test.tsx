@@ -181,25 +181,18 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(answerAt(1)!.id).not.toBe(key)
   })
 
-  it("una fila puede repetirse: pide cómo se llama y cuántas, y guarda su propia clave", () => {
+  it("una fila puede repetirse: un solo interruptor, que guarda su propia clave", () => {
     const { choose, last, container } = mount(grid(["Autor", "Año"], ["", ""]))
     choose(2)
-    const panel = within(container.querySelector<HTMLElement>("[data-grid-cell]")!)
-    expect(panel.queryByLabelText("Cada fila se llama")).toBeNull()
-    pick(panel.getByLabelText("El docente puede agregar más filas como esta"))
+    const row = within(container.querySelector<HTMLElement>("[data-grid-row]")!)
+    pick(row.getByLabelText("El docente puede agregar más filas como esta"))
     const repeat = () => last().content![1]!.attrs!.repeat as { id: string }
-    expect(repeat().id).toMatch(/^fila_[a-z0-9]{8}$/)
+    expect(repeat()).toEqual({ id: expect.stringMatching(/^fila_[a-z0-9]{8}$/) })
     expect(last().content![0]!.attrs?.repeat ?? null).toBeNull()
-    expect(panel.getByText("El botón dirá «Agregar fila»")).toBeTruthy()
-
-    act(() => void fireEvent.change(panel.getByLabelText("Cada fila se llama"), { target: { value: "libro" } }))
-    act(() => void fireEvent.change(panel.getByLabelText("Mínimo"), { target: { value: "2" } }))
-    act(() => void fireEvent.change(panel.getByLabelText("Máximo"), { target: { value: "1" } }))
-    expect(repeat()).toEqual({ id: repeat().id, name: "libro", min: 2, max: 1 })
-    expect(panel.getByRole("status").textContent).toBe("El mínimo no puede superar el máximo")
     expect(container.querySelectorAll("tr[data-repeat]")).toHaveLength(1)
+    expect(container.querySelector("[data-grid-row] input")).toBeNull()
 
-    pick(panel.getByLabelText("El docente puede agregar más filas como esta"))
+    pick(row.getByLabelText("El docente puede agregar más filas como esta"))
     expect(last().content![1]!.attrs?.repeat ?? null).toBeNull()
   })
 

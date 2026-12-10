@@ -85,15 +85,15 @@ describe("una fila que se repite", () => {
     type: "table",
     content: [
       row(text("Básica", { rowspan: 3 }), text("Autor"), text("Año")),
-      { ...row(answer("autor"), answer("anio", "numero", { required: false })), attrs: { repeat: { id: "fila_libros", name: "libro", min: 2, max: 4 } } },
+      { ...row(answer("autor"), answer("anio", "numero", { required: false })), attrs: { repeat: { id: "fila_libros" } } },
       row(text("Total"), answer("total", "numero")),
     ],
   }
   const asked = (value: unknown) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: books as never } })
   const spans = (table: DocumentNode) => table.content!.map((line) => line.content!.map((cell) => cell.attrs?.rowspan ?? 1))
 
-  it("se llena cuantas veces haga falta, desde el mínimo, y la celda combinada que la cubre crece con ella", () => {
-    expect(teacherLines(books, {}).map(({ repeat, index }) => [repeat?.id ?? null, index])).toEqual([[null, 0], ["fila_libros", 0], ["fila_libros", 1], [null, 0]])
+  it("se llena cuantas veces haga falta, y la celda combinada que la cubre crece con ella", () => {
+    expect(teacherLines(books, {}).map(({ repeat, index }) => [repeat?.id ?? null, index])).toEqual([[null, 0], ["fila_libros", 0], [null, 0]])
     const three = teacherLines(books, { fila_libros: [{ autor: "Uno" }, {}, { autor: "Tres" }] })
     expect(three.map(({ answers }) => answers.autor ?? null)).toEqual([null, "Uno", null, "Tres", null])
     expect(three[0]!.row.content![0]!.attrs!.rowspan).toBe(5)
@@ -107,9 +107,9 @@ describe("una fila que se repite", () => {
     expect(filledTable(books, {}).content).toHaveLength(3)
   })
 
-  it("pide lo obligatorio de las filas mínimas y de las que tengan algo escrito", () => {
+  it("pide lo obligatorio de la primera fila y de las que tengan algo escrito", () => {
     const missing = (value: unknown) => pendingCells(asked(value)).map((cell) => cell.id)
-    expect(missing({})).toEqual(["autor", "autor", "total"])
+    expect(missing({})).toEqual(["autor", "total"])
     expect(missing({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }, {}, { anio: 1994 }], total: 2 })).toEqual(["autor"])
     expect(missing({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }], total: 0 })).toEqual([])
   })

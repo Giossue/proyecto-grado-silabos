@@ -1,5 +1,5 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { cellName, filledTable, MAX_ROWS, repeatedRows, ROW_NAME, rowAnswered, rowRepeat, tableAnswered, tableAnswers, tableLines, type RowRepeat } from "@silabos/shared/lib/responseTable"
+import { cellName, filledTable, MAX_ROWS, repeatedRows, rowAnswered, rowRepeat, tableAnswered, tableAnswers, tableLines, type RowRepeat } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -312,22 +312,13 @@ function optionTitle(options: unknown, chosen: unknown): string {
   return ""
 }
 
-function rowCount(raw: unknown): number {
-  return typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= MAX_ROWS ? raw : fail(`Cuántas filas agregar va de 1 a ${MAX_ROWS}.`)
-}
-
 function rowRepeats(row: unknown, raw: unknown): PhpRecord | null {
   const repeat = given(given(raw, "attrs"), "repeat")
   if (repeat === null) return null
   const id = given(repeat, "id")
-  const name = given(repeat, "name") ?? ""
   if (typeof id !== "string" || !KEY.test(id)) fail("Cada fila que se repite lleva su propia clave.")
-  if (typeof name !== "string" || mbStrlen(collapse(name)) > 40) fail("Escriba el nombre de la fila con hasta 40 caracteres.")
   if (content(row).some((cell) => Number(at(at(cell, "attrs"), "rowspan")) > 1)) fail("Una fila que se repite no puede tener celdas combinadas con las de abajo.")
-  const kept: PhpRecord = { id, ...(collapse(name) === "" ? {} : { name: collapse(name) }) }
-  for (const limit of ["min", "max"]) if (given(repeat, limit) !== null) kept[limit] = rowCount(given(repeat, limit))
-  if (typeof kept.min === "number" && typeof kept.max === "number" && kept.min > kept.max) fail("El mínimo de filas no puede superar el máximo.")
-  return kept
+  return { id }
 }
 
 function tableDesign(raw: unknown): PhpRecord {
@@ -384,9 +375,7 @@ function tableValue(table: unknown, raw: unknown, limited: boolean): PhpRecord {
   if (raw !== null && raw !== "" && (!isPhpArray(raw) || (isList(raw) && raw.length > 0))) fail(KINDS[TABLE_KIND].error)
   return tableCells(table, raw, (cell, answer) => cellAnswer(table, cell, answer, limited), (repeat) => {
     const rows = repeatedRows(raw, repeat.id)
-    const most = repeat.max ?? MAX_ROWS
-    if (rows.length > most) fail(`Deje como máximo ${most} filas de «${repeat.name ?? ROW_NAME}».`)
-    return rows
+    return rows.length > MAX_ROWS ? fail(`Deje como máximo ${MAX_ROWS} filas.`) : rows
   })
 }
 
@@ -400,7 +389,7 @@ function carriedCells(table: unknown, raw: unknown): PhpRecord {
   }
   return tableCells(table, loose, carried, (repeat) => {
     const rows = repeatedRows(raw, repeat.id)
-    return (rows.length > 0 ? rows : [loose]).slice(0, repeat.max ?? MAX_ROWS)
+    return rows.length > 0 ? rows : [loose]
   })
 }
 

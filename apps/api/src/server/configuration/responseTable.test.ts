@@ -109,23 +109,19 @@ describe("a table answer in the document", () => {
 })
 
 describe("a row of the table that repeats", () => {
-  const books = (repeat: unknown = { id: "fila_libros", name: "  libro  nuevo ", min: 1, max: 3 }, extra: PhpRecord = {}) =>
+  const books = (repeat: unknown = { id: "fila_libros" }, extra: PhpRecord = {}) =>
     unit(row(text("Autor"), text("Año")), { ...row({ ...cell("autor"), ...extra }, cell("anio", "numero", { required: false })), attrs: { repeat } })
   const rowOf = (attrs: PhpRecord) => ((attrs.table as PhpRecord).content as PhpRecord[])[1]
 
-  it("keeps the key, the name and how many, and nothing else on the other rows", () => {
-    const kept = normalized({ table: books() })
-    expect(rowOf(kept).attrs).toEqual({ repeat: { id: "fila_libros", name: "libro nuevo", min: 1, max: 3 } })
+  it("keeps the key of the row, and nothing else on it or on the others", () => {
+    const kept = normalized({ table: books({ id: "fila_libros", otro: 1 }) })
+    expect(rowOf(kept).attrs).toEqual({ repeat: { id: "fila_libros" } })
     expect(((kept.table as PhpRecord).content as PhpRecord[])[0]).not.toHaveProperty("attrs")
-    expect(rowOf(normalized({ table: books({ id: "fila_libros", name: " ", otro: 1 }) })).attrs).toEqual({ repeat: { id: "fila_libros" } })
   })
 
-  it("refuses a row without a key or with another one's, wrong limits and cells merged with the row below", () => {
+  it("refuses a row without a key or with another one's, and cells merged with the row below", () => {
     expect(refusal(() => normalized({ table: books({ id: "" }) }))).toEqual(["Cada fila que se repite lleva su propia clave."])
     expect(refusal(() => normalized({ table: books({ id: "autor" }) }))).toEqual(["Cada celda que llena el docente lleva su propia clave."])
-    expect(refusal(() => normalized({ table: books({ id: "fila", min: 0 }) }))).toEqual(["Cuántas filas agregar va de 1 a 100."])
-    expect(refusal(() => normalized({ table: books({ id: "fila", min: 4, max: 2 }) }))).toEqual(["El mínimo de filas no puede superar el máximo."])
-    expect(refusal(() => normalized({ table: books({ id: "fila", name: "x".repeat(41) }) }))).toEqual(["Escriba el nombre de la fila con hasta 40 caracteres."])
     const merged = unit({ ...row(text("Uno", { rowspan: 2 }), cell("a")), attrs: { repeat: { id: "fila" } } }, row(cell("b")))
     expect(refusal(() => normalized({ table: merged }))).toEqual(["Una fila que se repite no puede tener celdas combinadas con las de abajo."])
   })
@@ -134,15 +130,15 @@ describe("a row of the table that repeats", () => {
     const value = { fila_libros: [{ autor: "Uno", anio: 1994, otra: "x" }, {}, { autor: "Tres" }], autor: "suelto" }
     expect(normalized({ table: books(), value }).value).toEqual({ fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }] })
     expect(normalized({ table: books(), value: { fila_libros: [{}, { autor: "" }] } }).value).toEqual({})
-    expect(refusal(() => normalized({ table: books(), value: { fila_libros: [{}, {}, {}, { autor: "Cuatro" }] } }))).toEqual(["Deje como máximo 3 filas de «libro nuevo»."])
+    expect(refusal(() => normalized({ table: books(), value: { fila_libros: Array.from({ length: 101 }, () => ({ autor: "Uno" })) } }))).toEqual(["Deje como máximo 100 filas."])
     expect(refusal(() => normalized({ table: books(), value: { fila_libros: [{ anio: 2.5 }] } }))).toEqual(["«Año»: Escriba un número entero desde 0."])
   })
 
-  it("asks for each required cell of the rows it needs", () => {
-    const pending = (value: unknown) => pendingResponses(normalizeFieldDocument(space({ table: books({ id: "fila", min: 2 }), value }), definition)).unanswered
+  it("asks for each required cell of the first row and of the ones with something written", () => {
+    const pending = (value: unknown) => pendingResponses(normalizeFieldDocument(space({ table: books({ id: "fila" }), value }), definition)).unanswered
     expect(pending({})).toBe(1)
-    expect(pending({ fila: [{ anio: 1994 }] })).toBe(2)
-    expect(pending({ fila: [{ autor: "Uno" }, { autor: "Dos" }, {}] })).toBe(0)
+    expect(pending({ fila: [{}, { anio: 1994 }] })).toBe(2)
+    expect(pending({ fila: [{ autor: "Uno" }, {}] })).toBe(0)
   })
 
   it("prints one row per book", () => {
@@ -155,6 +151,5 @@ describe("a row of the table that repeats", () => {
     const once = unit(row(text("Autor"), text("Año")), row(cell("autor"), cell("anio", "numero")))
     expect(valueOf(fieldCarried(space({ table: books() }), space({ table: once, value: { autor: "Uno", anio: 1994 } }), definition))).toEqual({ fila_libros: [{ autor: "Uno", anio: 1994 }] })
     expect(valueOf(fieldCarried(space({ table: once }), space({ table: books(), value: { fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] } }), definition))).toEqual({ autor: "Uno" })
-    expect(valueOf(fieldCarried(space({ table: books({ id: "fila_libros", max: 5 }) }), space({ table: books(), value: { fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] } }), definition))).toEqual({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] })
   })
 })

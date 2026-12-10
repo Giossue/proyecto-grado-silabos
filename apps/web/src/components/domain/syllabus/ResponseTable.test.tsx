@@ -88,45 +88,40 @@ describe("Filas que el docente agrega", () => {
     type: "table",
     content: [
       row(text("Básica", { rowspan: 3 }), text("Autor"), text("Año")),
-      { ...row(cell("autor", "texto", { singleLine: true }), cell("anio", "numero")), attrs: { repeat: { id: "fila_libros", name: "libro", max: 3 } } },
+      { ...row(cell("autor", "texto", { singleLine: true }), cell("anio", "numero")), attrs: { repeat: { id: "fila_libros" } } },
       row(text("Total"), cell("total", "numero")),
     ],
   }
   const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name })
 
-  it("«Agregar libro» suma una fila y «Quitar libro» la saca, sin pasar del máximo ni bajar del mínimo", () => {
+  it("«Agregar fila» suma una y «Quitar fila» la saca, sin dejar la tabla sin ninguna", () => {
     const { written, container } = mount({}, {}, books)
     expect(container.querySelectorAll("tr")).toHaveLength(3)
-    expect(button("Quitar libro 1").disabled).toBe(true)
+    expect(button("Quitar fila 1").disabled).toBe(true)
 
-    fireEvent.change(screen.getByLabelText("Autor, libro 1"), { target: { value: "Uno" } })
+    fireEvent.change(screen.getByLabelText("Autor, fila 1"), { target: { value: "Uno" } })
     expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }] })
-    fireEvent.click(button("Agregar libro"))
+    fireEvent.click(button("Agregar fila"))
     expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, {}] })
-    fireEvent.change(screen.getByLabelText("Año, libro 2"), { target: { value: "1994" } })
+    fireEvent.change(screen.getByLabelText("Año, fila 2"), { target: { value: "1994" } })
     fireEvent.change(screen.getByLabelText("Total"), { target: { value: "2" } })
     expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, { anio: 1994 }], total: 2 })
 
-    fireEvent.click(button("Agregar libro"))
-    expect(button("Agregar libro").disabled).toBe(true)
+    fireEvent.click(button("Agregar fila"))
     expect(container.querySelector("td")!.rowSpan).toBe(5)
-    fireEvent.click(button("Quitar libro 1"))
+    fireEvent.click(button("Quitar fila 1"))
     expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ anio: 1994 }, {}], total: 2 })
-    expect(screen.getByLabelText<HTMLInputElement>("Año, libro 1").value).toBe("1994")
+    expect(screen.getByLabelText<HTMLInputElement>("Año, fila 1").value).toBe("1994")
   })
 
-  it("empieza con las filas mínimas", () => {
-    const least = structuredClone(books)
-    least.content![1]!.attrs = { repeat: { id: "fila_libros", min: 2 } }
-    mount({}, {}, least)
-    expect(screen.getByLabelText("Autor, fila 2")).toBeTruthy()
-    expect(button("Agregar fila").disabled).toBe(false)
-    expect(button("Quitar fila 2").disabled).toBe(true)
+  it("llega hasta cien filas", () => {
+    mount({ fila_libros: Array.from({ length: 100 }, () => ({})) }, {}, books)
+    expect(button("Agregar fila").disabled).toBe(true)
   })
 
   it("no se tocan si está apagada", () => {
     mount({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] }, { disabled: true }, books)
-    expect([button("Agregar libro").disabled, button("Quitar libro 1").disabled]).toEqual([true, true])
+    expect([button("Agregar fila").disabled, button("Quitar fila 1").disabled]).toEqual([true, true])
   })
 })
 

@@ -17,8 +17,7 @@ export const tableResponses = (table: DocumentNode): DocumentNode[] => nodesOfTy
 
 export const responseId = (response: DocumentNode): string => (typeof response.attrs?.id === "string" ? response.attrs.id : "")
 
-export type RowRepeat = { id: string; name?: string; min?: number; max?: number }
-export const ROW_NAME = "fila"
+export type RowRepeat = { id: string }
 export const MAX_ROWS = 100
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
@@ -38,8 +37,6 @@ export const repeatedRows = (value: unknown, id: string): TableAnswers[] => {
 export const rowAnswered = (row: TableAnswers): boolean => Object.keys(row).length > 0
 
 export const tableAnswered = (value: unknown): boolean => Object.values(tableAnswers(value)).some((answer) => !isRows(answer) || answer.map(tableAnswers).some(rowAnswered))
-
-export const leastRows = (repeat: RowRepeat): number => Math.max(1, repeat.min ?? 1)
 
 type RowLine = { row: DocumentNode; repeat: RowRepeat | null; index: number; answers: TableAnswers }
 
@@ -63,7 +60,7 @@ const linesOf = (table: DocumentNode, value: unknown, rowsOf: (repeat: RowRepeat
 export const teacherLines = (table: DocumentNode, value: unknown): RowLine[] =>
   linesOf(table, value, (repeat) => {
     const rows = repeatedRows(value, repeat.id)
-    return Array.from({ length: Math.max(rows.length, leastRows(repeat)) }, (_, index) => rows[index] ?? {})
+    return rows.length > 0 ? rows : [{}]
   })
 
 const writtenLines = (table: DocumentNode, value: unknown): RowLine[] =>
@@ -72,7 +69,7 @@ const writtenLines = (table: DocumentNode, value: unknown): RowLine[] =>
     return rows.length > 0 ? rows : [{}]
   })
 
-const requiredLines = (table: DocumentNode, value: unknown): RowLine[] => teacherLines(table, value).filter(({ repeat, index, answers }) => !repeat || index < leastRows(repeat) || rowAnswered(answers))
+const requiredLines = (table: DocumentNode, value: unknown): RowLine[] => teacherLines(table, value).filter(({ repeat, index, answers }) => !repeat || index === 0 || rowAnswered(answers))
 
 export const answeredCells = (table: DocumentNode, value: unknown): Array<{ response: DocumentNode; answer: unknown }> =>
   linesOf(table, value, (repeat) => repeatedRows(value, repeat.id)).flatMap(({ row, answers }) => tableResponses(row).map((response) => ({ response, answer: answers[responseId(response)] ?? null })))

@@ -302,3 +302,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El docente ve las columnas con los mismos anchos del constructor (iguales si no se arrastran).
   - Comprobado en una pestaña aparte sin guardar: la bibliografía del punto 11, con «Agregar libro» y quitar.
   - Para el punto 9, «Elegir una» va en una sola columna; las tres columnas ALTA, MEDIA y BAJA con marca del formato quedan por ver con el usuario.
+- L55 (2026-12-10) — «Pero borremos esto» (captura de «Cada fila se llama», «Mínimo» y «Máximo»). Queda solo el interruptor: la fila guarda `repeat = { id }`, el botón dice siempre «Agregar fila», hay al menos una fila y hasta 100.
