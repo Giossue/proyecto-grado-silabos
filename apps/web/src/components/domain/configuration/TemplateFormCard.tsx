@@ -37,6 +37,7 @@ import {
 } from "@/components/domain/configuration/templateFormModel"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { InfoTooltip } from "@/components/domain/InfoTooltip"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -48,7 +49,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { templateRuntime } from "@/lib/blocks/runtime"
@@ -296,7 +297,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           ) : question?.type.singleLine ? (
 null
           ) : question?.type.kind === NUMBER_KIND ? (
-            <Field orientation="horizontal" className="w-fit">
+            <Field orientation="horizontal" className="w-fit gap-2">
               <Switch
                 id={`${id}-decimals`}
                 checked={question.attrs?.decimals === true}
@@ -304,10 +305,8 @@ null
                 data-card-decimals
                 onCheckedChange={(decimals) => writeQuestion(question, { settings: { decimals } })}
               />
-              <FieldContent>
-                <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
-                <FieldDescription>Se escriben con coma, como 12,50</FieldDescription>
-              </FieldContent>
+              <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
+              <InfoTooltip text="Se escriben con coma, como 12,50" />
             </Field>
           ) : question?.type.kind === TABLE_KIND && question.attrs?.table ? (
             <TemplateFormGrid
