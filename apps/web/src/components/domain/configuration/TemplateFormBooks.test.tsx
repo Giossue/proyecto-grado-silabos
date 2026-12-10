@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { BlockDesignState, DesignedTable, RepeatableTableDesign } from "@/api/template"
 import { body, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, changedFields, mountForm, officialTemplate, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -71,7 +71,7 @@ describe("Bibliografía como tabla normal", () => {
       expect(table.textContent).not.toMatch(/author|publisher|call_number/)
     }
 
-    await pick(buttonIn(editor("f-bibliografia"), "Aplicar cambios")!)
+    await waitAutoApply()
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
     expect(JSON.stringify(payload())).toBe(untouched)
   })
@@ -84,7 +84,7 @@ describe("Bibliografía como tabla normal", () => {
 
     await typeIn(table.querySelector("[data-header-size]"), "10")
     await choose(table.querySelectorAll("[data-column-catalog]")[6]!, "Signatura")
-    await pick(buttonIn(table, "Aplicar cambios")!)
+    await waitAutoApply()
 
     const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
     expect(sent.header).toEqual({ background: "#4F81BD", color: "#FFFFFF", size: 10, bold: false })
@@ -103,9 +103,8 @@ describe("Bibliografía como tabla normal", () => {
     expect(catalogOf(table)).toEqual([])
     await pick(table.querySelector("[data-catalog]")!)
     for (let index = 0; index < 7; index++) await choose(table.querySelectorAll("[data-column-catalog]")[index]!, "Ninguno")
-    const apply = buttonIn(table, "Aplicar cambios")!
-    expect(apply.disabled).toBe(false)
-    await pick(apply)
+    expect(buttonIn(table, "Aplicar cambios")).toBeUndefined()
+    await waitAutoApply()
 
     expect(table.textContent).toContain("Elija qué dato del libro va en al menos una columna.")
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()

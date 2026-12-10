@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { BlockDesignState, DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import type { FixedTable } from "@silabos/shared/schemas/template"
@@ -73,18 +73,26 @@ describe("Tabla fija (la escribe el admin)", () => {
     expect(typeOf(ID)).toBe(FIXED)
     expect(card(ID).textContent).not.toContain("Diseño fijo")
     expect(card(ID).textContent).not.toContain("Esta tabla conserva")
-    expect(card(ID).querySelector("[data-card-description]")!.textContent).toBe(DESCRIPTION)
-    expect(editor(ID).querySelector("input, select, textarea, button, table")!.getAttribute("role")).toBe("grid")
+    expect(card(ID).querySelector("[data-card-description]")).toBeNull()
+    expect(card(ID).textContent).not.toContain(DESCRIPTION)
+    expect(editor(ID).querySelector("input, select, textarea, table")!.getAttribute("role")).toBe("grid")
     const tables = [...editor(ID).querySelectorAll<HTMLElement>("[data-fixed-table]")]
     expect(tables).toHaveLength(2)
-    expect(tables.map((table) => table.querySelector("input, select, textarea, button, table")!.getAttribute("role"))).toEqual(["grid", "grid"])
-    expect(tables.map((table) => (table.querySelector("[data-fixed-condition]") as HTMLSelectElement).value)).toEqual(["horas_practicas", "horas_practicas"])
-    expect(tables.map((table) => (table.querySelector("[data-fixed-test]") as HTMLSelectElement).selectedOptions[0]!.textContent)).toEqual(["no es cero", "es cero"])
+    expect(tables.map((table) => table.querySelector("input, select, textarea, table")!.getAttribute("role"))).toEqual(["grid", "grid"])
+    expect(editor(ID).querySelector("[data-cell-panel], [data-table-options]")).toBeNull()
+    const conditions: Array<[string, string]> = []
+    for (const table of tables) {
+      await pick(cellAt(table, "0.0"))
+      const options = table.querySelector<HTMLElement>("[data-cell-panel] [data-table-options]")!
+      expect(options.querySelector("p")!.textContent).toBe("Tabla")
+      conditions.push([(options.querySelector("[data-fixed-condition]") as HTMLSelectElement).value, (options.querySelector("[data-fixed-test]") as HTMLSelectElement).selectedOptions[0]!.textContent!])
+    }
+    expect(conditions).toEqual([["horas_practicas", "no es cero"], ["horas_practicas", "es cero"]])
     expect(cellAt(tables[0]!, "0.0").tagName).toBe("TH")
     expect(cellAt(tables[0]!, "0.0").textContent).toBe("INDICADORES")
     expect(cellAt(tables[1]!, "1.1").textContent).toBe("3.5 PUNTOS")
 
-    await pick(buttonIn(editor(ID), "Aplicar cambios")!)
+    await waitAutoApply()
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
     expect(JSON.stringify(payload())).toBe(untouched)
   })
@@ -99,7 +107,7 @@ describe("Tabla fija (la escribe el admin)", () => {
     await typeIn(control(first, "Texto de la celda"), "3.0 PUNTOS")
     await pick(first.querySelector<HTMLElement>("[data-cell-header]")!)
     await typeIn(first.querySelector("[data-cell-size]"), "10")
-    await pick(buttonIn(editor(ID), "Aplicar cambios")!)
+    await waitAutoApply()
 
     const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
     expect(sent).toEqual({ ...evaluation, tables: [{ ...official(false, "2.5 PUNTOS"), rows: [official(false, "").rows[0]!, { cells: [official(false, "").rows[1]!.cells[0]!, { text: "3.0 PUNTOS", header: true, background: "#E1E9F4", align: "center", size: 10 }] }] }, official(true, "3.5 PUNTOS")] })
@@ -116,9 +124,10 @@ describe("Tabla fija (la escribe el admin)", () => {
     await settle()
     expect(typeOf("f-habilidades_blandas")).toBe(FIXED)
     const table = editor("f-habilidades_blandas")
-    await typeIn(table.querySelector("[data-table-label]"), "Horas")
+    expect(table.querySelector("[data-table-label]")).toBeNull()
 
     await pick(cellAt(table, "0.0"))
+    await typeIn(table.querySelector("[data-cell-panel] [data-table-options] [data-table-label]"), "Horas")
     await typeIn(control(table, "Texto de la celda"), "HORAS")
     await pick(buttonIn(table, "Combinar a la derecha")!)
     await pick(cellAt(table, "1.1"))
@@ -145,7 +154,7 @@ describe("Tabla fija (la escribe el admin)", () => {
     const first = editor(ID).querySelector<HTMLElement>('[data-fixed-table="0"]')!
     await pick(cellAt(first, "1.0"))
     await typeIn(control(first, "Texto de la celda"), "Otro")
-    await pick(buttonIn(editor(ID), "Aplicar cambios")!)
+    await waitAutoApply()
 
     expect(cellAt(first, "1.0").getAttribute("aria-invalid")).toBe("true")
     expect(first.textContent).toContain("Elija un color válido para el fondo de la celda")

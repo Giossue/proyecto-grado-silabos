@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
-import { body, byText, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, chooseMenuItem, click, openTemplateSettings, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { card, mountForm, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
@@ -58,7 +58,7 @@ const submit = async (): Promise<void> => {
 }
 const mount = () => mountForm({ template, variables, presets })
 const openData = async (): Promise<void> => {
-  await click(byText("[data-form-topbar] button", "Datos"))
+  await openTemplateSettings("Datos")
 }
 const closeData = async (): Promise<void> => {
   fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })

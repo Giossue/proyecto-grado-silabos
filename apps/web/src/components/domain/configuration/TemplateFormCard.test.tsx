@@ -6,7 +6,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, cardButton, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -177,7 +177,8 @@ describe("TemplateFormCard", () => {
     expect(after.block_changes).toEqual({ tabla_sedes: expect.objectContaining({ label: "Sedes" }) })
     expect(typeOf("f-nombre_campus")).toBe(TABLE)
     expect(columnTitles(tableEditor("f-nombre_campus"))).toEqual(["Sede"])
-    expect(buttonIn(tableEditor("f-nombre_campus"), "Aplicar cambios")).toBeTruthy()
+    expect(buttonIn(tableEditor("f-nombre_campus"), "Insertar tabla")).toBeUndefined()
+    expect(buttonIn(tableEditor("f-nombre_campus"), "Aplicar cambios")).toBeUndefined()
 
     await pick(cardButton(topBar(), "Deshacer")!)
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
@@ -186,7 +187,7 @@ describe("TemplateFormCard", () => {
     expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
   })
 
-  it("las columnas de la tabla se editan en la tarjeta, de arriba abajo, y «Aplicar cambios» cambia solo esa tabla en un paso", async () => {
+  it("las columnas de la tabla se editan en la tarjeta, de arriba abajo, y se aplican solas, cambiando solo esa tabla en un paso", async () => {
     vi.mocked(templateApi.designRepeatableTable).mockImplementation(async (_id, sent) => designed(sent))
     const { payload } = await mountForm({ template: officialTemplate() })
     await chooseType("f-descripcion", TABLE)
@@ -201,7 +202,7 @@ describe("TemplateFormCard", () => {
     await pick(editor.querySelectorAll<HTMLElement>("[data-column-required]")[1]!)
     expect(columnTitles(editor)).toEqual(["Tema", "Horas"])
     expect(JSON.stringify(payload())).toBe(JSON.stringify(created))
-    await pick(buttonIn(editor, "Aplicar cambios")!)
+    await waitAutoApply()
 
     const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls.at(-1)!
     expect(sent[0]).toBe("oficial")
@@ -222,7 +223,8 @@ describe("TemplateFormCard", () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     const base = JSON.stringify(payload())
 
-    expect(card("f-unidades").querySelector("[data-card-description]")!.textContent).toBe("Conserva el diseño de la UEB en el documento. Pulse la tarjeta para cambiar sus datos.")
+    expect(card("f-unidades").querySelector("[data-card-description]")).toBeNull()
+    expect(card("f-unidades").textContent).not.toContain("Pulse la tarjeta")
     expect(card("f-unidades").querySelector("[data-card-simple]")).toBeNull()
     expect(templateApi.getTemplateBlockCode).not.toHaveBeenCalled()
 
@@ -427,7 +429,7 @@ describe("TemplateFormCard", () => {
     expect(card("f-bibliografia").querySelector("[data-card-simple]")).toBeNull()
     expect(columnTitles(tableEditor("f-bibliografia"))).toEqual(["Autor", "Título"])
     await typeIn(tableEditor("f-bibliografia").querySelectorAll("[data-column-title]")[0], "Autores")
-    await pick(buttonIn(tableEditor("f-bibliografia"), "Aplicar cambios")!)
+    await waitAutoApply()
 
     expect(vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]).toMatchObject({ kind: "bibliografia", columns: [{ key: "autor", title: "Autores" }, { key: "titulo", title: "Título" }] })
     expect(changedFields(base, payload())).toEqual([])
@@ -447,13 +449,15 @@ describe("TemplateFormCard", () => {
     expect(JSON.stringify(payload())).toBe(base)
   })
 
-  it("«Respuesta corta» muestra la línea de respuesta y su límite, sin «Con formato», y se guarda en una sola línea", async () => {
+  it("«Respuesta corta» no muestra líneas de ayuda en la tarjeta, no tiene «Con formato» y se guarda en una sola línea", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     const base = payload()
 
     await chooseType("f-descripcion", "Respuesta corta")
     expect(typeOf("f-descripcion")).toBe("Respuesta corta")
-    expect(card("f-descripcion").querySelector("[data-card-short]")!.textContent).toBe("Texto de respuesta cortaUna sola línea, de hasta 3000 caracteres.")
+    expect(card("f-descripcion").querySelector("[data-card-short], [data-card-description]")).toBeNull()
+    expect(card("f-descripcion").textContent).not.toContain("Texto de respuesta corta")
+    expect(card("f-descripcion").textContent).not.toContain("Una sola línea")
     expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).toBeNull()
     await closeSettings()
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "texto", options: [], value: "", singleLine: true })

@@ -135,7 +135,7 @@ describe("TemplateFormTextCard", () => {
       expect(button(toolbar, label), label).toBeTruthy()
     }
     expect(button(toolbar, "Dato del sistema")!.textContent!.trim()).toBe("Dato del sistema")
-    expect(cardOfId(VERIFICATION).textContent).toContain("Se imprime igual en todos los sílabos. El docente no lo cambia.")
+    expect(cardOfId(VERIFICATION).textContent).not.toContain("Se imprime igual en todos los sílabos")
   })
 
   it("abrir el editor, mover el cursor y abrir el menú sin escribir no cambia nada: la plantilla se envía byte a byte", async () => {

@@ -41,7 +41,7 @@ const conditional: Template = {
   ] }],
 }
 
-const HIDDEN_FROM_CARD = ["¿Quién lo llena?", "La IA puede leerlo", "Contenido predefinido", "Con formato", "Mostrar solo si…"]
+const HIDDEN_FROM_CARD = ["El docente puede modificarlo", "La IA puede leerlo", "Contenido predefinido", "Con formato", "Mostrar solo si…"]
 const settingsPanel = (): HTMLElement | null => body().querySelector<HTMLElement>("[data-card-settings]")
 const items = (): HTMLElement[] => [...settingsPanel()!.querySelectorAll<HTMLElement>("[data-setting]")]
 const titles = (): string[] => items().map((item) => item.querySelector("[data-setting-title]")!.textContent!.trim())
@@ -60,7 +60,7 @@ describe("«Ajustes» de la tarjeta", () => {
     vi.useRealTimers()
   })
 
-  it("la tarjeta elegida ya no muestra en su cuerpo «¿Quién lo llena?», «La IA puede leerlo», «Contenido predefinido», «Con formato» ni «Mostrar solo si…»; su pie empieza con «Ajustes»", async () => {
+  it("la tarjeta elegida ya no muestra en su cuerpo «El docente puede modificarlo», «La IA puede leerlo», «Contenido predefinido», «Con formato» ni «Mostrar solo si…»; su pie lleva «Ajustes» como icono justo antes de «Más»", async () => {
     await mountForm({ template: official, presets })
     await pick(card("f-descripcion"))
 
@@ -69,9 +69,11 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(shown.querySelector("[data-card-settings], [data-field-filler], [data-card-ai], [data-preset-tool], [data-card-format], [data-condition-badge]")).toBeNull()
     const footer = shown.querySelector<HTMLElement>("[data-card-actions]")!
     const open = footer.querySelector<HTMLButtonElement>("[data-card-settings-open]")!
-    expect(open.textContent!.trim()).toBe("Ajustes")
+    expect(open.textContent!.trim()).toBe("")
+    expect(open.getAttribute("aria-label")).toBe("Ajustes")
     expect(open.querySelector("svg")).toBeTruthy()
-    expect(footer.querySelector("button")).toBe(open)
+    const order = [...footer.querySelectorAll<HTMLElement>('button[aria-label], [data-card-required]')].map((item) => item.getAttribute("aria-label") ?? "Obligatoria")
+    expect(order).toEqual(["Duplicar", "Eliminar", "Obligatoria", "Ajustes", "Más"])
     expect(settingsPanel()).toBeNull()
   })
 
@@ -82,9 +84,9 @@ describe("«Ajustes» de la tarjeta", () => {
     const panel = settingsPanel()!
     expect(panel.getAttribute("role")).toBe("dialog")
     expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Descripción»")
-    expect(titles()).toEqual(["¿Quién lo llena?", "La IA puede leerlo", "Mostrar solo si…", "Con formato", "Contenido predefinido"])
+    expect(titles()).toEqual(["El docente puede modificarlo", "La IA puede leerlo", "Mostrar solo si…", "Con formato", "Contenido predefinido"])
     expect(hints()).toEqual([
-      "Nadie: el texto sale igual en todos los sílabos. Docente: cada docente lo completa",
+      "Apagado, el texto sale igual en todos los sílabos",
       "El asistente del docente puede leer este campo",
       "Muestra este campo solo cuando otra respuesta cumple una condición",
       "Permite negrita, cursiva y listas",
@@ -104,7 +106,7 @@ describe("«Ajustes» de la tarjeta", () => {
     await click(buttonIn(settingsPanel()!, "Cerrar"))
 
     await openSettings("f-objetivos_especificos")
-    expect(titles()).toEqual(["¿Quién lo llena?", "La IA puede leerlo", "Mostrar solo si…"])
+    expect(titles()).toEqual(["El docente puede modificarlo", "La IA puede leerlo", "Mostrar solo si…"])
   })
 
   it("con una condición, la tarjeta muestra una marca pequeña que abre «Ajustes»; sin condición no muestra nada", async () => {

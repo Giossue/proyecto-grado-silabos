@@ -19,6 +19,8 @@ export type TemplateFormPreviewProps = {
   logos?: TemplatePayload["logos"]
   variables?: TemplatePayload["variables"]
   of?: string
+  selectedId?: string | null
+  onPickField?: (fieldId: string) => void
 }
 
 const PARAGRAPH_SPACING = "[&_.free-text-content>p]:mb-(--document-paragraph-spacing)!"
@@ -34,7 +36,7 @@ const sheetsOf = (sections: TemplateSectionPayload[]): Sheet[] => {
   return sheets.length ? sheets : [{ landscape: false, sections: [] }]
 }
 
-export function TemplateFormPreview({ sections, title, style, layout, logos, variables, of = "la vista previa" }: TemplateFormPreviewProps) {
+export function TemplateFormPreview({ sections, title, style, layout, logos, variables, of = "la vista previa", selectedId = null, onPickField }: TemplateFormPreviewProps) {
   const area = useRef<HTMLDivElement | null>(null)
   const [available, setAvailable] = useState(0)
   const sheets = sheetsOf(sections)
@@ -98,7 +100,13 @@ export function TemplateFormPreview({ sections, title, style, layout, logos, var
                   <h3 className="font-bold" style={text.section}>{section.title}</h3>
                   <ol className="flex flex-col gap-3">
                     {section.fields.filter(drawnInDocument).map((field) => (
-                      <li key={field.id} data-field={field.id} className="min-w-0 px-2 py-1">
+                      <li
+                        key={field.id}
+                        data-field={field.id}
+                        data-picked={selectedId === field.id || undefined}
+                        className={cn("min-w-0 px-2 py-1", onPickField && "cursor-pointer rounded-sm outline-offset-2 hover:outline hover:outline-2 hover:outline-ring/50", selectedId === field.id && "outline outline-2 outline-ring")}
+                        onClick={onPickField ? () => onPickField(field.id) : undefined}
+                      >
                         <TemplateFieldContent field={field} variables={variables} preview />
                       </li>
                     ))}

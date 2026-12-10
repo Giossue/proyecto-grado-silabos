@@ -510,7 +510,7 @@ export function structureProblems(definition: TemplateDefinition, sections: unkn
     const fields = given(section, "fields")
     if (fields === null || (isPhpArray(fields) && phpCount(fields) === 0)) {
       const title = given(section, "title")
-      problems.push({ path: `sections.${index}`, message: `La sección «${typeof title === "string" ? title : ""}» no tiene campos; agregue al menos uno o quítela.` })
+      problems.push({ path: `sections.${index}`, message: "Agregue al menos una pregunta." })
     }
   })
   return problems

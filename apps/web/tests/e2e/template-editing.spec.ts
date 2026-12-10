@@ -46,15 +46,20 @@ async function enterEditMode(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Constructor de la plantilla en tarjetas" })).toBeVisible()
 }
 
-async function openJsonDialog(page: Page): Promise<Locator> {
-  await page.getByRole("group", { name: "Acciones de la plantilla" }).getByRole("button", { name: "Más", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Plantilla como JSON" }).click()
-  const dialog = page.getByRole("dialog", { name: "Plantilla como JSON" })
-  await expect(dialog.getByRole("textbox", { name: "JSON de la plantilla" })).not.toBeEmpty()
-  return dialog
+// The builder no longer offers «Plantilla como JSON»: the spec exports and restores the template through the same API route.
+async function templateJsonUrl(): Promise<string> {
+  const [template] = await query<{ id: string }>("select plantilla_id as id from plantilla_silabo")
+  return `/api/v1/admin/template/${template!.id}/json`
+}
+
+async function exportTemplateJson(page: Page): Promise<string> {
+  const response = await page.request.get(await templateJsonUrl(), { headers: { Accept: "application/json", Referer: page.url() } })
+  expect(response.ok()).toBe(true)
+  return response.text()
 }
 
 const actions = (page: Page): Locator => page.getByRole("group", { name: "Acciones de la plantilla" })
+const topBar = (page: Page): Locator => page.locator("[data-form-topbar]")
 
 const sectionNamed = (page: Page, title: string): Locator =>
   page.locator("[data-form-section]").filter({ has: page.getByRole("region", { name: `Sección ${title}`, exact: true }) })
@@ -130,18 +135,12 @@ test.describe.serial("template editing during a paused convocation", () => {
   test("admin builds sections and cards, formats text, designs a table, previews and saves", async ({ page, issues }, testInfo) => {
     await enterEditMode(page)
 
-    const json = await openJsonDialog(page)
-    const downloading = page.waitForEvent("download")
-    await json.getByRole("button", { name: "Descargar" }).click()
-    const download = await downloading
-    expect(download.suggestedFilename()).toBe("plantilla-silabo.json")
-    const exported = testInfo.outputPath("plantilla-silabo.json")
-    await download.saveAs(exported)
-    originalJson = fs.readFileSync(exported, "utf8")
+    await expect(topBar(page).getByRole("button", { name: "Más", exact: true })).toHaveCount(0)
+    originalJson = await exportTemplateJson(page)
     expect((JSON.parse(originalJson) as { secciones: unknown[] }).secciones.length).toBeGreaterThan(0)
-    await expect(json.getByRole("textbox", { name: "JSON de la plantilla" })).toContainText('"$schema"')
-    await json.getByRole("button", { name: "Cancelar" }).click()
-    await expect(json).toBeHidden()
+    expect(originalJson).toContain('"$schema"')
+    fs.mkdirSync(testInfo.outputDir, { recursive: true })
+    fs.writeFileSync(testInfo.outputPath("plantilla-silabo.json"), originalJson)
 
     const bibliography = sectionNamed(page, "11. Bibliografía")
     await sectionCard(bibliography, "11. Bibliografía").getByRole("button", { name: "Desplegar", exact: true }).click()
@@ -186,10 +185,10 @@ test.describe.serial("template editing during a paused convocation", () => {
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
-    await actions(page).getByRole("button", { name: "Deshacer", exact: true }).click()
+    await topBar(page).getByRole("button", { name: "Deshacer", exact: true }).click()
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") - 1)
-    await actions(page).getByRole("button", { name: "Rehacer", exact: true }).click()
+    await topBar(page).getByRole("button", { name: "Rehacer", exact: true }).click()
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
@@ -204,8 +203,9 @@ test.describe.serial("template editing during a paused convocation", () => {
     await expect(fieldB.getByRole("button", { name: "Tipo de pregunta: Tabla (el docente agrega filas)" })).toBeDisabled()
     await expect(fieldB.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first()).toHaveValue("Actividad")
 
-    await actions(page).getByRole("button", { name: "Diseño", exact: true }).click()
-    const design = page.getByRole("dialog", { name: "Diseño del documento" })
+    await actions(page).getByRole("button", { name: "Ajustes", exact: true }).click()
+    const design = page.getByRole("dialog", { name: "Ajustes de la plantilla" })
+    await design.getByRole("tab", { name: "Diseño", exact: true }).click()
     await design.getByRole("combobox", { name: "Márgenes" }).click()
     await page.getByRole("option", { name: "2,0 cm" }).click()
     await expect(design.getByRole("combobox", { name: "Márgenes" })).toHaveText("2,0 cm")
@@ -261,24 +261,12 @@ test.describe.serial("template editing during a paused convocation", () => {
     issues.expectClean()
   })
 
-  test("admin restores the original template by importing the exported JSON", async ({ page, issues }, testInfo) => {
-    fs.mkdirSync(testInfo.outputDir, { recursive: true })
-    const file = testInfo.outputPath("plantilla-original.json")
-    fs.writeFileSync(file, originalJson)
+  test("admin restores the original template from the exported JSON", async ({ page, issues }) => {
+    await page.goto("/admin/plantilla")
+    const imported = await page.request.put(await templateJsonUrl(), { data: JSON.parse(originalJson) as unknown, headers: { Accept: "application/json", Referer: page.url() } })
+    expect(imported.ok()).toBe(true)
 
-    await enterEditMode(page)
-    const json = await openJsonDialog(page)
-    await json.getByLabel("Archivo JSON de la plantilla").setInputFiles(file)
-    await expect(json.getByRole("textbox", { name: "JSON de la plantilla" })).toContainText('"$schema"')
-    const imported = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/json$/.test(response.url()) && response.request().method() === "PUT")
-    await json.getByRole("button", { name: "Aplicar y reemplazar" }).click()
-    const impact = page.getByRole("dialog", { name: "Sílabos afectados" })
-    await expect(impact).toContainText("Al reanudar el proceso de sílabos en pausa:")
-    await impact.getByRole("button", { name: "Guardar", exact: true }).click()
-    expect((await imported).ok()).toBe(true)
-    await expect(json).toBeHidden()
-    await expect(toast(page, "Plantilla actualizada desde el JSON")).toBeVisible()
-    await expect(page.getByRole("region", { name: "Constructor de la plantilla en tarjetas" })).toBeHidden()
+    await page.reload()
     await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeEnabled()
     await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
     await expect(page.getByRole("heading", { name: /^Prueba E2E/ })).toHaveCount(0)

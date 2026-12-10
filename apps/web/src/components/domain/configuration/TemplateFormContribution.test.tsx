@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { BlockDesignState, DesignedTable, RepeatableTableDesign } from "@/api/template"
 import { body, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountForm, officialTemplate, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { card, changedFields, mountForm, officialTemplate, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -69,7 +69,7 @@ describe("Relación con el perfil de egreso como tabla normal", () => {
       ["ALTA (A)", "MEDIA (M)", "BAJA (B)"],
     ])
 
-    await pick(buttonIn(table, "Aplicar cambios")!)
+    await waitAutoApply()
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
     expect(JSON.stringify(payload())).toBe(untouched)
   })
@@ -86,7 +86,7 @@ describe("Relación con el perfil de egreso como tabla normal", () => {
     await settle()
     await typeIn(table.querySelector("[data-column-heading]"), "Nivel")
     await typeIn(table.querySelector("[data-header-sub-size]"), "8")
-    await pick(buttonIn(table, "Aplicar cambios")!)
+    await waitAutoApply()
 
     const sent = vi.mocked(templateApi.designRepeatableTable).mock.calls[0]![1]
     expect(sent.header).toEqual({ background: null, color: null, size: 9, bold: null, sub_size: 8 })

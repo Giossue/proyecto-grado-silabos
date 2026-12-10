@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { BlockDesignState, DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
 import { body, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, cardButton, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, changedFields, mountForm, officialTemplate, openMenu, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -71,7 +71,8 @@ describe("Lista (el docente agrega entradas)", () => {
       expect(typeOf(id)).toBe(LIST)
       expect(card(id).textContent).not.toContain("Esta tabla conserva")
       expect(card(id).textContent).not.toContain("Diseño fijo")
-      expect(card(id).querySelector("[data-card-description]")!.textContent).toBe(DESCRIPTION)
+      expect(card(id).querySelector("[data-card-description]")).toBeNull()
+      expect(card(id).textContent).not.toContain(DESCRIPTION)
       expect(editor(id).querySelector("[data-table-preview]")).toBeNull()
       expect(editor(id).querySelector("[data-list-preview] li")!.textContent).toMatch(/^(objetivo|resultado) 1$/)
     }
@@ -86,21 +87,20 @@ describe("Lista (el docente agrega entradas)", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
     await settle()
 
-    await pick(buttonIn(editor("f-resultados_aprendizaje"), "Aplicar cambios")!)
+    await waitAutoApply()
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
     expect(JSON.stringify(payload())).toBe(untouched)
   })
 
-  it("la primera lista no tiene listas anteriores: «Misma cantidad» marca el problema al aplicar", async () => {
+  it("la primera lista no tiene listas anteriores: «Misma cantidad» marca el problema al aplicarse sola", async () => {
     const { payload } = await mountForm({ template: officialTemplate(), blockDesigns: designs })
     const base = JSON.stringify(payload())
     const list = editor("f-objetivos_especificos")
 
     await pick(list.querySelector("[data-same-count]")!)
     expect(list.textContent).toContain("No hay listas antes de esta tarjeta")
-    const apply = buttonIn(list, "Aplicar cambios")!
-    expect(apply.disabled).toBe(false)
-    await pick(apply)
+    expect(buttonIn(list, "Aplicar cambios")).toBeUndefined()
+    await waitAutoApply()
 
     expect(list.textContent).toContain(SAME_COUNT)
     expect(templateApi.designRepeatableTable).not.toHaveBeenCalled()
@@ -138,7 +138,7 @@ describe("Lista (el docente agrega entradas)", () => {
     expect(typeOf("f-habilidades_blandas")).toBe(LIST)
 
     await typeIn(editor("f-habilidades_blandas").querySelector("[data-entry-length]"), "800")
-    await pick(buttonIn(editor("f-habilidades_blandas"), "Aplicar cambios")!)
+    await waitAutoApply()
     expect(vi.mocked(templateApi.designRepeatableTable).mock.calls.at(-1)![1]).toMatchObject({ kind: "lista_habilidades", list: "entradas", entry: { max_length: 800 } })
     expect(vi.mocked(templateApi.designRepeatableTable).mock.calls.at(-1)![1]).not.toHaveProperty("new")
 

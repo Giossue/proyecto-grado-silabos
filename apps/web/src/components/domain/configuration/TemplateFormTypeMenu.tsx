@@ -12,8 +12,14 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
+/** One «Tabla» in the menu: lists and fixed tables are tables too. */
+/** Starting over (2026-12-09): only «Párrafo» for now; the other types come back one by one. */
+const MENU_TYPES = QUESTION_TYPES.filter((type) => type.id === "corta" || type.id === "parrafo")
+const shownId = (id: string): string => (id === "tabla-fija" ? "tabla" : id === "desplegable" ? "opciones" : id)
+
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const choose = (id: string): void => {
+    if (shownId(value.id) === id) return
     const type = QUESTION_TYPES.find((item) => item.id === id)
     if (type && type.id !== value.id && choosable(type)) onChoose(type)
   }
@@ -27,11 +33,11 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuRadioGroup value={value.id} onValueChange={choose}>
-          {QUESTION_TYPES.map((type, index) => (
+        <DropdownMenuRadioGroup value={shownId(value.id)} onValueChange={choose}>
+          {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>
-              {index > 0 && QUESTION_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuRadioItem value={type.id} disabled={!choosable(type)}>
+              {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuRadioItem value={shownId(type.id)} disabled={!choosable(type)}>
                 {type.label}
               </DropdownMenuRadioItem>
             </Fragment>

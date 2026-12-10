@@ -191,17 +191,17 @@ describe("TemplateFormMixedCard", () => {
     }
     expect(buttonIn(toolbarOf(PREREQUISITES), "Insertar respuesta")!.textContent!.trim()).toBe("Insertar respuesta")
     expect(buttonIn(toolbarOf(PREREQUISITES), "Quitar respuesta")!.disabled).toBe(true)
-    expect(cardOfId(PREREQUISITES).textContent).toContain("El docente recibe este texto y lo puede cambiar.")
+    expect(cardOfId(PREREQUISITES).textContent).not.toContain("El docente recibe este texto y lo puede cambiar.")
   })
 
-  it("una respuesta dentro de una frase se ve en su sitio, se explica cómo cambiarla y elegirla sin cambiar nada no toca la plantilla", async () => {
+  it("una respuesta dentro de una frase se ve en su sitio, sin texto de ayuda, y elegirla sin cambiar nada no toca la plantilla", async () => {
     const template = withSentence(officialTemplate())
     const cards = await mountCards(template)
 
     const shown = textbox(cardOfId(CAMPUS))
     expect(shown.textContent).toMatch(/^Sede: /)
     expect(shown.querySelector(".document-response")!.textContent).toContain("Laguacoto")
-    expect(cardOfId(CAMPUS).textContent).toContain("Haga clic en una respuesta para cambiarla o quitarla.")
+    expect(cardOfId(CAMPUS).textContent).not.toContain("Haga clic en una respuesta para cambiarla o quitarla.")
 
     const editor = cardEditor(CAMPUS)
     await focusAt(editor, "end")

@@ -9,10 +9,7 @@ import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSe
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
-import { fieldFiller, type FieldFiller } from "@/types/configuration"
+import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu"
 
 type FormatSetting = { checked: boolean; onChange: (format: boolean) => void }
 
@@ -27,10 +24,7 @@ type TemplateFormSettingsProps = {
   presets?: TemplatePayload["presets"]
 }
 
-const FILLER_HINT = "Apagado, el texto sale igual en todos los sílabos"
-const AI_HINT = "El asistente del docente puede leer este campo"
 const CONDITION_HINT = "Muestra este campo solo cuando otra respuesta cumple una condición"
-const FORMAT_HINT = "Permite negrita, cursiva y listas"
 const PRESET_HINT = "Reemplaza el texto por uno guardado en «Datos»"
 
 type SettingProps = { name: string; title: string; hint: string; children: ReactNode }
@@ -49,57 +43,7 @@ function Setting({ name, title, hint, children }: SettingProps) {
   )
 }
 
-function TeacherEditsField({ field, disabled, onChange }: { field: TemplateField; disabled: boolean; onChange: (filler: FieldFiller) => void }) {
-  const id = useId()
-  return (
-    <Field orientation="horizontal" className="w-fit" data-setting="quien" data-field-filler>
-      <Switch id={id} checked={fieldFiller(field) === "docente"} disabled={disabled} data-teacher-edits onCheckedChange={(on) => onChange(on ? "docente" : "institucional")} />
-      <FieldContent>
-        <FieldLabel htmlFor={id} data-setting-title>El docente puede modificarlo</FieldLabel>
-        <FieldDescription data-setting-hint>{FILLER_HINT}</FieldDescription>
-      </FieldContent>
-    </Field>
-  )
-}
-
-function AiReadField({ draft, field }: { draft: TemplateDraft; field: TemplateField }) {
-  const id = useId()
-  const { reason, loadFailed, checked, waiting, retry, toggle } = useAiReadPermission({ templateId: draft.templateId, field, saved: draft.savedField(field.id) })
-
-  return (
-    <Field orientation="horizontal" data-disabled={Boolean(reason) || waiting || undefined} className="w-fit" data-setting="ia" data-card-ai>
-      <Switch id={id} checked={checked} disabled={reason !== null || waiting} aria-describedby={reason ? `${id}-reason` : undefined} onCheckedChange={toggle} />
-      <FieldContent>
-        <FieldLabel htmlFor={id} data-setting-title>La IA puede leerlo</FieldLabel>
-        <FieldDescription className="flex flex-wrap items-center gap-x-2" data-setting-hint>
-          {reason ? <span id={`${id}-reason`}>{reason}</span> : AI_HINT}
-          {loadFailed ? (
-            <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={retry}>
-              Reintentar
-            </Button>
-          ) : null}
-        </FieldDescription>
-      </FieldContent>
-      {waiting ? <Spinner /> : null}
-    </Field>
-  )
-}
-
-function FormatField({ format, disabled }: { format: FormatSetting; disabled: boolean }) {
-  const id = useId()
-
-  return (
-    <Field orientation="horizontal" className="w-fit" data-setting="formato">
-      <Switch id={id} checked={format.checked} disabled={disabled} data-card-format onCheckedChange={format.onChange} />
-      <FieldContent>
-        <FieldLabel htmlFor={id} data-setting-title>Con formato</FieldLabel>
-        <FieldDescription data-setting-hint>{FORMAT_HINT}</FieldDescription>
-      </FieldContent>
-    </Field>
-  )
-}
-
-export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, field, name, format, presets }: TemplateFormSettingsProps) {
+export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, field, name, presets }: TemplateFormSettingsProps) {
   const disabled = !draft.editable
   const shownPresets = formPresets(draft, presets)
 
@@ -111,12 +55,9 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <TeacherEditsField field={field} disabled={disabled} onChange={(filler) => draft.setFieldFiller(field.id, filler)} />
-          <AiReadField draft={draft} field={field} />
           <Setting name="condicion" title="Mostrar solo si…" hint={CONDITION_HINT}>
             <TemplateConditionBadge fieldId={field.id} sectionId={sectionId} draft={draft} emptyText="Elegir condición" />
           </Setting>
-          {format ? <FormatField format={format} disabled={disabled} /> : null}
           {shownPresets?.length ? (
             <Setting name="predefinido" title="Contenido predefinido" hint={PRESET_HINT}>
               <TemplatePresetTool presets={shownPresets} allowed disabled={disabled} onPreset={(preset) => draft.applyPreset(field.id, preset)} />
@@ -131,5 +72,15 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** «La IA puede leerlo» as a checkbox in the card's settings menu; it saves at once through its own API. */
+export function AiReadMenuItem({ draft, field }: { draft: TemplateDraft; field: TemplateField }) {
+  const { reason, checked, waiting, toggle } = useAiReadPermission({ templateId: draft.templateId, field, saved: draft.savedField(field.id) })
+  return (
+    <DropdownMenuCheckboxItem checked={checked} disabled={reason !== null || waiting} title={reason ?? undefined} data-card-ai onCheckedChange={toggle} onSelect={(event) => event.preventDefault()}>
+      La IA puede leerlo
+    </DropdownMenuCheckboxItem>
   )
 }

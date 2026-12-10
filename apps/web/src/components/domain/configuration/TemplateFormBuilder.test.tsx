@@ -295,3 +295,77 @@ describe("TemplateFormBuilder", () => {
     }
   })
 })
+
+describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers()
+    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
+    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.getTemplateBlockCode).mockReturnValue(new Promise(() => {}))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
+    await mountForm({ template: officialTemplate() })
+    const actions = topBar().querySelector<HTMLElement>('[role="group"][aria-label="Acciones de la plantilla"]')!
+
+    expect(buttonIn(topBar(), "Más")).toBeUndefined()
+    expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
+    const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
+    for (const label of ["Deshacer", "Rehacer"]) {
+      const button = cardButton(topBar(), label)!
+      expect(button.textContent!.trim(), label).toBe("")
+      expect(button.querySelector("svg"), label).toBeTruthy()
+    }
+    const saveStatus = topBar().querySelector<HTMLElement>("[data-save-status]")!
+    expect(saveStatus.className.split(" ")).toContain("sr-only")
+    expect(saveStatus.getAttribute("aria-live")).toBe("polite")
+  })
+
+  it("«Ajustes» abre una sola ventana «Ajustes de la plantilla» con las pestañas «Datos» y «Diseño», y «Listo» la cierra", async () => {
+    const { payload } = await mountForm({ template: officialTemplate() })
+    const base = JSON.stringify(payload())
+    const open = topBar().querySelector<HTMLButtonElement>('[data-form-settings-button][data-tour="template-settings"]')!
+    expect(open.textContent!.trim()).toBe("Ajustes")
+    for (const gone of ["Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
+
+    fireEvent.click(open)
+    await settle()
+    expect(body().querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    const dialog = body().querySelector<HTMLElement>('[role="dialog"][data-form-settings]')!
+    expect(dialog.querySelector("h2")!.textContent).toBe("Ajustes de la plantilla")
+    const tabs = [...dialog.querySelectorAll<HTMLElement>('[role="tab"]')]
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["Datos", "Diseño"])
+    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true")
+    expect(dialog.querySelector("[data-form-data]")).toBeTruthy()
+    expect(dialog.querySelector("[data-form-design-panel]")).toBeNull()
+
+    fireEvent.mouseDown(tabs[1]!, { button: 0 })
+    await settle()
+    expect(dialog.querySelector("[data-form-design-panel]")).toBeTruthy()
+    expect(dialog.querySelector("[data-form-data]")).toBeNull()
+
+    fireEvent.click(buttonIn(dialog, "Listo")!)
+    await settle()
+    expect(body().querySelector('[role="dialog"]')).toBeNull()
+    expect(JSON.stringify(payload())).toBe(base)
+  })
+
+  it("ninguna tarjeta muestra líneas de ayuda, ni al elegirla", async () => {
+    await mountForm({ template: officialTemplate() })
+    const HELP = ["Texto de respuesta larga", "Texto de respuesta corta", "Se imprime igual", "Pulse la tarjeta", "Pulse una celda", "El docente recibe este texto", "Haga clic en una respuesta", "El docente agrega las entradas"]
+    const cards = [...body().querySelectorAll<HTMLElement>("[data-field-card]")]
+    expect(cards.length).toBeGreaterThan(10)
+    for (const shown of cards) {
+      await pick(shown)
+      const id = shown.getAttribute("data-field-card")!
+      expect(card(id).querySelector("[data-card-description], [data-card-short], [data-card-long]"), id).toBeNull()
+      for (const text of HELP) expect(card(id).textContent, `${id}: ${text}`).not.toContain(text)
+    }
+  })
+})

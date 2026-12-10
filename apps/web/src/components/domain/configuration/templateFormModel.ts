@@ -26,23 +26,23 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export type QuestionType = { id: string; label: string; group: number; kind?: string; display?: ResponseDisplay; singleLine?: boolean }
 
-export const TABLE_TYPE: QuestionType = { id: "tabla", label: "Tabla (el docente agrega filas)", group: 3 }
-export const LIST_TYPE: QuestionType = { id: "lista", label: "Lista (el docente agrega entradas)", group: 3 }
+export const TABLE_TYPE: QuestionType = { id: "tabla", label: "Tabla", group: 3 }
+export const LIST_TYPE: QuestionType = { id: "lista", label: "Varias respuestas", group: 0 }
 export const LIST_DESCRIPTION = "El docente agrega las entradas que necesite; en el documento salen con viñetas."
-export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla fija (la escribe el admin)", group: 3 }
+export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla", group: 3 }
 export const FIXED_TABLE_DESCRIPTION = "Se imprime igual en todos los sílabos. El docente no la llena."
 export const FIXED_QUESTIONS_DESCRIPTION = "Se imprime igual en todos los sílabos, con las respuestas del docente a sus preguntas."
 
 export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
   { id: "parrafo", label: "Párrafo", group: 0, kind: FREE_TEXT_KIND },
-  { id: "opciones", label: "Varias opciones", group: 1, kind: "una", display: "lista" },
-  { id: "casillas", label: "Casillas", group: 1, kind: "varias" },
-  { id: "desplegable", label: "Desplegable", group: 1, kind: "una", display: "desplegable" },
+  LIST_TYPE,
+  { id: "opciones", label: "Elegir una", group: 1, kind: "una", display: "lista" },
+  { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
+  { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },
   { id: "escala", label: "Escala lineal", group: 3, kind: SCALE_KIND },
   TABLE_TYPE,
-  LIST_TYPE,
   FIXED_TABLE_TYPE,
   { id: "fecha", label: "Fecha", group: 4, kind: DATE_KIND },
   { id: "hora", label: "Hora", group: 4, kind: TIME_KIND },

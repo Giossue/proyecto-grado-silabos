@@ -1,7 +1,7 @@
 "use client"
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
-import type { CSSProperties, FormEvent } from "react"
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react"
+import { useState, type CSSProperties, type FormEvent } from "react"
 import { Controller, useFieldArray, useWatch } from "react-hook-form"
 import { ApiError } from "@/api/client"
 import { designRepeatableTable, type DesignedTable, type RepeatableTableCellType, type RepeatableTableColumn, type RepeatableTableDesign } from "@/api/template"
@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -19,6 +20,7 @@ import { applyApiErrors, errorMap, serverMessage, useSchemaForm } from "@/lib/fo
 import type { ResponseOption } from "@silabos/shared/lib/responseKinds"
 import { FixedTableFields, newFixedTable } from "@/components/domain/configuration/TemplateFixedTable"
 import type { Choice } from "@/lib/templateLayout"
+import { cn } from "@/lib/utils"
 import { tableDesignerSchema, type FixedTable, type TableDesignerValues } from "@silabos/shared/schemas/template"
 
 type ColumnDraft = TableDesignerValues["columns"][number]
@@ -117,6 +119,12 @@ const canonical = (value: unknown): unknown => {
   return value
 }
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+const ANSWERS = [
+  { value: "corta", label: "Respuesta corta" },
+  { value: "parrafo", label: "Párrafo" },
+  { value: "opciones", label: "Elegir una" },
+  { value: "numero", label: "Número" },
+]
 const invalid = (messages: string[] | undefined): true | undefined => (messages ? true : undefined)
 const SERVER_FIELDS = { columns: "columns.root" }
 
@@ -181,7 +189,11 @@ export function useTableDesign({ templateId, design, shape = "rows", lists = [],
   }
   const reset = (): void => form.reset(fromDesign(design, shape))
 
-  return { form, columns, draft, busy, creating, entries, fixed, lists, submit, reset }
+  const applyNow = (): void => {
+    if (!busy) void apply()
+  }
+
+  return { form, columns, draft, busy, creating, entries, fixed, lists, submit, reset, applyNow }
 }
 
 export type TableDesign = ReturnType<typeof useTableDesign>
@@ -189,12 +201,20 @@ export type TableDesign = ReturnType<typeof useTableDesign>
 export function TableDesignFields({ id, table, variables = [] }: { id: string; table: TableDesign; variables?: Choice[] }) {
   if (table.fixed) return <FixedTableFields id={id} table={table} variables={variables} />
   if (table.entries) return <ListDesignFields id={id} table={table} />
+  return <RowsDesignFields id={id} table={table} />
+}
+
+function RowsDesignFields({ id, table }: { id: string; table: TableDesign }) {
   const { form, columns, draft } = table
+  const [selected, setSelected] = useState<number | null>(null)
   const watchedColumns = draft.columns ?? []
   const errors = errorMap(form.formState.errors)
   const general = serverMessage(form.formState.errors) ?? null
 
-  const addColumn = (): void => columns.append(blankColumn(columns.fields.length + 1))
+  const addColumn = (): void => {
+    columns.append(blankColumn(columns.fields.length + 1))
+    setSelected(columns.fields.length)
+  }
   const setOptions = (index: number, options: ResponseOption[]): void =>
     form.setValue(`columns.${index}.options`, options.map((option) => ({ value: option.const, label: option.title })))
   const errorOf = (path: string): string[] | undefined => errors[path]
@@ -205,7 +225,8 @@ export function TableDesignFields({ id, table, variables = [] }: { id: string; t
   const optionStyle = headerPreview(draft.header, draft.header?.sub_size?.trim() ? draft.header.sub_size : draft.header?.size)
   const shown = columns.fields.map((row, index) => ({ row, column: watchedColumns[index] ?? row }))
   const grouped = shown.some(({ column }) => optionColumns(column))
-  const limitsLabel = `Entre ${draft.min || 0} y ${draft.max || 0} filas; el docente usa «Agregar ${(draft.item ?? "").trim() || "fila"}».`
+  const selectedColumn = typeof selected === "number" && selected < columns.fields.length ? selected : null
+  const headClass = (index: number): string => cn("cursor-pointer whitespace-normal bg-muted transition-interactive hover:bg-accent", selectedColumn === index && "bg-accent shadow-[inset_0_0_0_2px_var(--ring)]")
 
   return (
     <>
@@ -214,7 +235,130 @@ export function TableDesignFields({ id, table, variables = [] }: { id: string; t
           <AlertDescription>{general}</AlertDescription>
         </Alert>
       ) : null}
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+      <section className="flex flex-col gap-2" aria-label="Vista previa de la tabla">
+        <Table data-table-preview>
+          <TableHeader>
+            <TableRow>
+              {shown.map(({ row, column }, index) =>
+                optionColumns(column) ? (
+                  <TableHead key={row.id} colSpan={(column.options ?? []).length} className={headClass(index)} onClick={() => setSelected(index)} data-column-head={index}>
+                    {column.heading?.trim() || column.title || "Sin nombre"}
+                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
+                  </TableHead>
+                ) : (
+                  <TableHead key={row.id} rowSpan={grouped ? 2 : undefined} className={headClass(index)} onClick={() => setSelected(index)} data-column-head={index}>
+                    {column.title || "Sin nombre"}
+                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
+                  </TableHead>
+                ),
+              )}
+              <TableHead rowSpan={grouped ? 2 : undefined} className="w-12 bg-muted">
+                <IconTooltip label="Agregar columna">
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Agregar columna" disabled={columns.fields.length >= 24} data-table-add-column onClick={addColumn}>
+                    <Plus aria-hidden="true" />
+                  </Button>
+                </IconTooltip>
+              </TableHead>
+            </TableRow>
+            {grouped ? (
+              <TableRow>
+                {shown.filter(({ column }) => optionColumns(column)).flatMap(({ row, column }) =>
+                  (column.options ?? []).map((option, position) => (
+                    <TableHead key={`${row.id}-${position}`} className="bg-muted text-center font-normal">{option.label || "Sin texto"}</TableHead>
+                  )),
+                )}
+              </TableRow>
+            ) : null}
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: previewRows }, (_, row) => (
+              <TableRow key={row} style={draft.band && row % 2 === 1 ? { backgroundColor: draft.band } : undefined}>
+                {shown.flatMap(({ row, column }) =>
+                  optionColumns(column)
+                    ? (column.options ?? []).map((_option, position) => <TableCell key={`${row.id}-${position}`} className="text-center text-muted-foreground">{position === 0 ? markHint(column) : ""}</TableCell>)
+                    : [<TableCell key={row.id} className="text-muted-foreground">{cellHint(column)}</TableCell>],
+                )}
+                <TableCell />
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </section>
+      {selectedColumn !== null && columns.fields[selectedColumn] ? (
+        <div data-cell-panel className="min-[1500px]:fixed min-[1500px]:top-16 min-[1500px]:right-4 min-[1500px]:z-20 min-[1500px]:w-80">
+          <div className="flex flex-col gap-4 rounded-lg border bg-card p-3 shadow-sm min-[1500px]:max-h-[calc(100dvh-5rem)] min-[1500px]:overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium">{`Columna ${selectedColumn + 1}`}</p>
+              <IconTooltip label="Cerrar">
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar" onClick={() => setSelected(null)}>
+                  <X aria-hidden="true" />
+                </Button>
+              </IconTooltip>
+            </div>
+            <FieldError errors={errorOf("columns.root")} />
+            {columns.fields.map((row, index) => {
+              if (index !== selectedColumn) return null
+              const column = watchedColumns[index] ?? row
+              const answer = column.type === "number" ? "numero" : column.type === "choice" ? "opciones" : column.multiline ? "parrafo" : "corta"
+              const setAnswer = (next: string): void => {
+                const path = `columns.${index}` as const
+                if (next === "corta" || next === "parrafo") {
+                  form.setValue(`${path}.type`, "text", { shouldDirty: true })
+                  form.setValue(`${path}.multiline`, next === "parrafo", { shouldDirty: true })
+                } else if (next === "numero") {
+                  form.setValue(`${path}.type`, "number", { shouldDirty: true })
+                } else {
+                  form.setValue(`${path}.type`, "choice", { shouldDirty: true })
+                  if (!(column.options ?? []).length) form.setValue(`${path}.options`, [{ value: "opcion_1", label: "Opción 1" }], { shouldDirty: true })
+                }
+              }
+              return (
+                <div key={row.id} className="flex flex-col gap-3" data-table-column>
+                  <Field data-invalid={invalid(columnErrors(index, "title"))}>
+                    <FieldLabel htmlFor={`${id}-title-${row.id}`}>Pregunta</FieldLabel>
+                    <Input id={`${id}-title-${row.id}`} {...form.register(`columns.${index}.title`)} maxLength={300} data-column-title />
+                    <FieldError errors={columnErrors(index, "title")} />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${id}-type-${row.id}`}>Tipo</FieldLabel>
+                    <NativeSelect id={`${id}-type-${row.id}`} value={answer} data-column-type onChange={(event) => setAnswer(event.target.value)}>
+                      {ANSWERS.map((item) => <NativeSelectOption key={item.value} value={item.value}>{item.label}</NativeSelectOption>)}
+                    </NativeSelect>
+                  </Field>
+                  {column.type === "choice" ? (
+                    <Field data-invalid={invalid(columnErrors(index, "options"))}>
+                      <FieldLabel>Opciones</FieldLabel>
+                      <ResponseOptionsEditor value={optionsOf(column)} onValueChange={(options) => setOptions(index, options)} />
+                      <FieldError errors={columnErrors(index, "options")} />
+                    </Field>
+                  ) : null}
+                  <Field orientation="horizontal" className="w-fit">
+                    <Controller control={form.control} name={`columns.${index}.required`} render={({ field }) => <Switch id={`${id}-required-${row.id}`} checked={field.value} data-column-required onCheckedChange={field.onChange} />} />
+                    <FieldLabel htmlFor={`${id}-required-${row.id}`}>Obligatoria</FieldLabel>
+                  </Field>
+                  <div className="flex items-center gap-0.5">
+                    <IconTooltip label="Mover a la izquierda">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Mover a la izquierda" disabled={index === 0} onClick={() => { columns.move(index, index - 1); setSelected(index - 1) }}>
+                        <ArrowUp className="-rotate-90" aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
+                    <IconTooltip label="Mover a la derecha">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Mover a la derecha" disabled={index === columns.fields.length - 1} onClick={() => { columns.move(index, index + 1); setSelected(index + 1) }}>
+                        <ArrowDown className="-rotate-90" aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
+                    <IconTooltip label="Quitar columna">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar columna" disabled={columns.fields.length === 1} data-column-remove onClick={() => { columns.remove(index); setSelected(null) }}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
+                  </div>
+                </div>
+              )
+            })}
+            <div className="flex flex-col gap-4 border-t pt-4" data-table-options>
+              <p className="text-sm font-medium">Tabla</p>
+      <FieldGroup className="flex flex-col gap-4">
         <Field data-invalid={invalid(errorOf("label"))}>
           <FieldLabel htmlFor={`${id}-label`}>Título de la tabla</FieldLabel>
           <Input id={`${id}-label`} {...form.register("label")} maxLength={120} data-table-label />
@@ -227,7 +371,7 @@ export function TableDesignFields({ id, table, variables = [] }: { id: string; t
           <FieldError errors={errorOf("item")} />
         </Field>
       </FieldGroup>
-      <FieldGroup className="grid gap-4 sm:grid-cols-3">
+      <FieldGroup className="grid grid-cols-3 gap-2">
         <Field data-invalid={invalid(errorOf("min"))}>
           <FieldLabel htmlFor={`${id}-min`}>Mínimo de filas</FieldLabel>
           <Input id={`${id}-min`} {...form.register("min")} inputMode="numeric" data-table-min />
@@ -245,251 +389,11 @@ export function TableDesignFields({ id, table, variables = [] }: { id: string; t
         </Field>
       </FieldGroup>
 
-      <TableStyleFields id={id} table={table} />
 
-      <section className="flex flex-col gap-3" aria-label="Biblioteca">
-        <Field orientation="horizontal" className="w-fit" data-invalid={invalid(errorOf("catalog"))}>
-          <Controller control={form.control} name="catalog" render={({ field }) => <Switch id={`${id}-catalog`} checked={field.value ?? false} data-catalog onCheckedChange={field.onChange} />} />
-          <FieldLabel htmlFor={`${id}-catalog`}>Buscar en el catálogo de Biblioteca</FieldLabel>
-        </Field>
-        {draft.catalog ? <FieldDescription>El docente busca un libro y cada dato llena la columna que elija abajo</FieldDescription> : null}
-        <FieldError errors={errorOf("catalog")} />
-      </section>
-
-      <section className="flex flex-col gap-3" aria-label="Columnas">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Columnas</h3>
-          <Button type="button" variant="outline" size="sm" disabled={columns.fields.length >= 24} data-table-add-column onClick={addColumn}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Agregar columna
-          </Button>
+            </div>
+          </div>
         </div>
-        <FieldError errors={errorOf("columns.root")} />
-        <ol className="flex flex-col gap-3">
-          {columns.fields.map((row, index) => {
-            const column = watchedColumns[index] ?? row
-            return (
-            <li key={row.id} className="rounded-md p-3 ring-1 ring-border" data-table-column>
-              <div className="flex flex-wrap items-start gap-3">
-                <Field className="min-w-40 flex-1" data-invalid={invalid(columnErrors(index, "title"))}>
-                  <FieldLabel htmlFor={`${id}-title-${row.id}`}>Nombre</FieldLabel>
-                  <Input id={`${id}-title-${row.id}`} {...form.register(`columns.${index}.title`)} maxLength={300} data-column-title />
-                  <FieldError errors={columnErrors(index, "title")} />
-                </Field>
-                <Field className="w-40">
-                  <FieldLabel htmlFor={`${id}-type-${row.id}`}>Tipo de celda</FieldLabel>
-                  <Controller
-                    control={form.control}
-                    name={`columns.${index}.type`}
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={(value) => field.onChange(value as RepeatableTableCellType)}>
-                        <SelectTrigger id={`${id}-type-${row.id}`} data-column-type>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {CELL_TYPES.map((type) => <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>)}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </Field>
-                <Field className="w-28" data-invalid={invalid(columnErrors(index, "width"))}>
-                  <FieldLabel htmlFor={`${id}-width-${row.id}`}>Ancho (px)</FieldLabel>
-                  <Input id={`${id}-width-${row.id}`} {...form.register(`columns.${index}.width`)} inputMode="numeric" placeholder="Auto" data-column-width />
-                  <FieldError errors={columnErrors(index, "width")} />
-                </Field>
-                <div className="flex items-center gap-0.5 self-end pb-1">
-                  <IconTooltip label="Subir columna">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Subir columna" disabled={index === 0} onClick={() => columns.move(index, index - 1)}>
-                      <ArrowUp aria-hidden="true" />
-                    </Button>
-                  </IconTooltip>
-                  <IconTooltip label="Bajar columna">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Bajar columna" disabled={index === columns.fields.length - 1} onClick={() => columns.move(index, index + 1)}>
-                      <ArrowDown aria-hidden="true" />
-                    </Button>
-                  </IconTooltip>
-                  <IconTooltip label="Quitar columna">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar columna" disabled={columns.fields.length === 1} data-column-remove onClick={() => columns.remove(index)}>
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </IconTooltip>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-start gap-4">
-                {column.type === "text" ? (
-                  <>
-                    <Field className="w-36" data-invalid={invalid(columnErrors(index, "max_length"))}>
-                      <FieldLabel htmlFor={`${id}-length-${row.id}`}>Máx. caracteres</FieldLabel>
-                      <Input id={`${id}-length-${row.id}`} {...form.register(`columns.${index}.max_length`)} inputMode="numeric" data-column-length />
-                      <FieldError errors={columnErrors(index, "max_length")} />
-                    </Field>
-                    <Field orientation="horizontal" className="w-fit self-end pb-2">
-                      <Controller
-                        control={form.control}
-                        name={`columns.${index}.multiline`}
-                        render={({ field }) => <Switch id={`${id}-multiline-${row.id}`} checked={field.value ?? false} onCheckedChange={field.onChange} />}
-                      />
-                      <FieldLabel htmlFor={`${id}-multiline-${row.id}`}>Varias líneas</FieldLabel>
-                    </Field>
-                    {draft.catalog ? (
-                      <Field className="w-40" data-invalid={invalid(columnErrors(index, "catalog"))}>
-                        <FieldLabel htmlFor={`${id}-catalog-${row.id}`}>Dato del libro</FieldLabel>
-                        <Controller
-                          control={form.control}
-                          name={`columns.${index}.catalog`}
-                          render={({ field }) => (
-                            <Select value={field.value || NO_BOOK_FIELD} onValueChange={(value) => field.onChange(value === NO_BOOK_FIELD ? "" : value)}>
-                              <SelectTrigger id={`${id}-catalog-${row.id}`} data-column-catalog>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  <SelectItem value={NO_BOOK_FIELD}>Ninguno</SelectItem>
-                                  {BOOK_FIELDS.map((book) => <SelectItem key={book.value} value={book.value}>{book.label}</SelectItem>)}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                        <FieldError errors={columnErrors(index, "catalog")} />
-                      </Field>
-                    ) : null}
-                  </>
-                ) : column.type === "choice" ? (
-                  <div className="flex min-w-56 flex-1 flex-col gap-3">
-                    <Field data-invalid={invalid(columnErrors(index, "options"))}>
-                      <FieldLabel>Opciones</FieldLabel>
-                      <ResponseOptionsEditor value={optionsOf(column)} onValueChange={(options) => setOptions(index, options)} />
-                      <FieldError errors={columnErrors(index, "options")} />
-                    </Field>
-                    <Field orientation="horizontal" className="w-fit">
-                      <Controller
-                        control={form.control}
-                        name={`columns.${index}.option_columns`}
-                        render={({ field }) => <Switch id={`${id}-option-columns-${row.id}`} checked={field.value ?? false} data-column-option-columns onCheckedChange={field.onChange} />}
-                      />
-                      <FieldLabel htmlFor={`${id}-option-columns-${row.id}`}>Mostrar las opciones como columnas</FieldLabel>
-                    </Field>
-                    {column.option_columns ? (
-                      <div className="flex flex-wrap items-start gap-4">
-                        <Field className="min-w-56 flex-1" data-invalid={invalid(columnErrors(index, "heading"))}>
-                          <FieldLabel htmlFor={`${id}-heading-${row.id}`}>Encabezado agrupado</FieldLabel>
-                          <Input id={`${id}-heading-${row.id}`} {...form.register(`columns.${index}.heading`)} maxLength={300} placeholder={column.title} data-column-heading />
-                          <FieldDescription>Va sobre las columnas de las opciones; si lo deja vacío, usa el nombre</FieldDescription>
-                          <FieldError errors={columnErrors(index, "heading")} />
-                        </Field>
-                        <Field className="w-44" data-invalid={invalid(columnErrors(index, "display"))}>
-                          <FieldLabel htmlFor={`${id}-mark-${row.id}`}>El docente marca</FieldLabel>
-                          <Controller
-                            control={form.control}
-                            name={`columns.${index}.display`}
-                            render={({ field }) => (
-                              <Select value={field.value ?? "marca"} onValueChange={field.onChange}>
-                                <SelectTrigger id={`${id}-mark-${row.id}`} data-column-mark>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    {MARKS.map((mark) => <SelectItem key={mark.value} value={mark.value}>{mark.label}</SelectItem>)}
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
-                          <FieldError errors={columnErrors(index, "display")} />
-                        </Field>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <>
-                    <Field className="w-32" data-invalid={invalid(columnErrors(index, "maximum"))}>
-                      <FieldLabel htmlFor={`${id}-maximum-${row.id}`}>Número máximo</FieldLabel>
-                      <Input id={`${id}-maximum-${row.id}`} {...form.register(`columns.${index}.maximum`)} inputMode="decimal" data-column-maximum />
-                      <FieldError errors={columnErrors(index, "maximum")} />
-                    </Field>
-                    <Field className="w-28">
-                      <FieldLabel htmlFor={`${id}-decimals-${row.id}`}>Decimales</FieldLabel>
-                      <Controller
-                        control={form.control}
-                        name={`columns.${index}.decimals`}
-                        render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger id={`${id}-decimals-${row.id}`}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                {DECIMALS.map((digits) => <SelectItem key={digits} value={digits}>{digits}</SelectItem>)}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                    </Field>
-                  </>
-                )}
-                <Field orientation="horizontal" className="ml-auto w-fit self-end pb-2">
-                  <Controller
-                    control={form.control}
-                    name={`columns.${index}.required`}
-                    render={({ field }) => <Switch id={`${id}-required-${row.id}`} checked={field.value} data-column-required onCheckedChange={field.onChange} />}
-                  />
-                  <FieldLabel htmlFor={`${id}-required-${row.id}`}>Obligatoria</FieldLabel>
-                </Field>
-              </div>
-            </li>
-            )
-          })}
-        </ol>
-      </section>
-
-      <section className="flex flex-col gap-2" aria-label="Vista previa de la tabla">
-        <h3 className="text-sm font-medium">Vista previa</h3>
-        <Table className="table-fixed" data-table-preview>
-          <TableHeader>
-            <TableRow>
-              {shown.map(({ row, column }) =>
-                optionColumns(column) ? (
-                  <TableHead key={row.id} colSpan={(column.options ?? []).length} className="bg-muted" style={headStyle}>
-                    {column.heading?.trim() || column.title || "Sin nombre"}
-                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
-                  </TableHead>
-                ) : (
-                  <TableHead key={row.id} rowSpan={grouped ? 2 : undefined} className="bg-muted" style={{ ...headStyle, ...widthOf(column) }}>
-                    {column.title || "Sin nombre"}
-                    {column.required ? <span className="text-destructive-text" aria-label="obligatoria"> *</span> : null}
-                  </TableHead>
-                ),
-              )}
-            </TableRow>
-            {grouped ? (
-              <TableRow>
-                {shown.filter(({ column }) => optionColumns(column)).flatMap(({ row, column }) =>
-                  (column.options ?? []).map((option, position) => (
-                    <TableHead key={`${row.id}-${position}`} className="bg-muted" style={{ ...optionStyle, ...widthOf(column) }}>{option.label || "Sin texto"}</TableHead>
-                  )),
-                )}
-              </TableRow>
-            ) : null}
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: previewRows }, (_, row) => (
-              <TableRow key={row} style={draft.band && row % 2 === 1 ? { backgroundColor: draft.band } : undefined}>
-                {shown.flatMap(({ row, column }) =>
-                  optionColumns(column)
-                    ? (column.options ?? []).map((_option, position) => <TableCell key={`${row.id}-${position}`} className="text-center text-muted-foreground">{position === 0 ? markHint(column) : ""}</TableCell>)
-                    : [<TableCell key={row.id} className="truncate text-muted-foreground">{cellHint(column)}</TableCell>],
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <p className="text-sm text-muted-foreground" data-table-limits>{limitsLabel}</p>
-      </section>
+      ) : null}
     </>
   )
 }
@@ -586,7 +490,6 @@ function ListDesignFields({ id, table }: { id: string; table: TableDesign }) {
   const choices = linked && !lists.some((list) => list.value === linked) ? [...lists, { value: linked, label: LIST_MISSING }] : lists
   const item = (draft.item ?? "").trim() || "entrada"
   const previewRows = Math.max(1, Math.min(5, Number(whole(draft.initial ?? "")) || 1))
-  const limitsLabel = `Entre ${draft.min || 0} y ${draft.max || 0} entradas; el docente usa «Agregar ${item}».`
   const setLinked = (on: boolean): void => form.setValue("same_count_as", on ? (lists.length === 1 ? lists[0]!.value : "") : null, { shouldDirty: true })
 
   return (
@@ -596,96 +499,37 @@ function ListDesignFields({ id, table }: { id: string; table: TableDesign }) {
           <AlertDescription>{general}</AlertDescription>
         </Alert>
       ) : null}
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={invalid(errorOf("label"))}>
-          <FieldLabel htmlFor={`${id}-label`}>Título de la lista</FieldLabel>
-          <Input id={`${id}-label`} {...form.register("label")} maxLength={120} data-table-label />
-          <FieldError errors={errorOf("label")} />
-        </Field>
-        <Field data-invalid={invalid(errorOf("item"))}>
-          <FieldLabel htmlFor={`${id}-item`}>Nombre de cada entrada</FieldLabel>
-          <Input id={`${id}-item`} {...form.register("item")} maxLength={60} data-table-item />
-          <FieldDescription>En singular, por ejemplo «objetivo»</FieldDescription>
-          <FieldError errors={errorOf("item")} />
-        </Field>
-      </FieldGroup>
-
-      <section className="flex flex-col gap-3" aria-label="Entradas">
-        <h3 className="text-sm font-medium">Entradas</h3>
-        <FieldGroup className="grid gap-4 sm:grid-cols-3">
-          <Field data-invalid={invalid(errorOf("min"))}>
-            <FieldLabel htmlFor={`${id}-min`}>Mínimo</FieldLabel>
-            <Input id={`${id}-min`} {...form.register("min")} inputMode="numeric" data-table-min />
-            <FieldError errors={errorOf("min")} />
-          </Field>
-          <Field data-invalid={invalid(errorOf("max"))}>
-            <FieldLabel htmlFor={`${id}-max`}>Máximo</FieldLabel>
-            <Input id={`${id}-max`} {...form.register("max")} inputMode="numeric" data-table-max />
-            <FieldError errors={errorOf("max")} />
-          </Field>
-          <Field data-invalid={invalid(errorOf("initial"))}>
-            <FieldLabel htmlFor={`${id}-initial`}>Al empezar</FieldLabel>
-            <Input id={`${id}-initial`} {...form.register("initial")} inputMode="numeric" data-table-initial />
-            <FieldError errors={errorOf("initial")} />
-          </Field>
-        </FieldGroup>
-      </section>
-
-      <section className="flex flex-col gap-3" aria-label="Cada entrada">
-        <h3 className="text-sm font-medium">Cada entrada</h3>
-        <div className="flex flex-wrap items-start gap-4">
-          <Field className="w-40" data-invalid={invalid(errorOf("entry.max_length"))}>
-            <FieldLabel htmlFor={`${id}-entry-length`}>Máximo de caracteres</FieldLabel>
-            <Input id={`${id}-entry-length`} {...form.register("entry.max_length")} inputMode="numeric" data-entry-length />
-            <FieldError errors={errorOf("entry.max_length")} />
-          </Field>
-          <Field orientation="horizontal" className="w-fit self-end pb-2">
-            <Controller
-              control={form.control}
-              name="entry.multiline"
-              render={({ field }) => <Switch id={`${id}-entry-multiline`} checked={field.value ?? false} data-entry-multiline onCheckedChange={field.onChange} />}
-            />
-            <FieldLabel htmlFor={`${id}-entry-multiline`}>Varias líneas</FieldLabel>
-          </Field>
-        </div>
-        <Field data-invalid={invalid(errorOf("entry.help"))}>
-          <FieldLabel htmlFor={`${id}-entry-help`}>Ayuda de ejemplo</FieldLabel>
-          <Input id={`${id}-entry-help`} {...form.register("entry.help")} maxLength={200} data-entry-help />
-          <FieldError errors={errorOf("entry.help")} />
-        </Field>
-      </section>
-
-      <section className="flex flex-col gap-3" aria-label="Misma cantidad que otra lista">
+      <div className="flex flex-col gap-1.5 p-2" data-list-preview>
+        {Array.from({ length: previewRows }, (_, row) => (
+          <span key={row} className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span aria-hidden="true">•</span>
+            <span className="flex-1 border-b border-dashed pb-1">{(draft.entry?.help ?? "").trim() || `Respuesta ${row + 1}`}</span>
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <span className="flex items-center gap-2">
+          <span>Entre</span>
+          <Input aria-label="Mínimo de respuestas" {...form.register("min")} inputMode="numeric" className="h-8 w-16" data-table-min />
+          <span>y</span>
+          <Input aria-label="Máximo de respuestas" {...form.register("max")} inputMode="numeric" className="h-8 w-16" data-table-max />
+          <span>respuestas</span>
+        </span>
         <Field orientation="horizontal" className="w-fit">
-          <Switch id={`${id}-same-count`} checked={linked !== null} data-same-count onCheckedChange={setLinked} />
-          <FieldLabel htmlFor={`${id}-same-count`}>Misma cantidad que otra lista</FieldLabel>
+          <Controller control={form.control} name="entry.multiline" render={({ field }) => <Switch id={`${id}-entry-multiline`} checked={field.value ?? false} data-entry-multiline onCheckedChange={field.onChange} />} />
+          <FieldLabel htmlFor={`${id}-entry-multiline`}>Respuestas largas</FieldLabel>
         </Field>
-        {linked !== null ? (
-          <Field className="sm:max-w-96" data-invalid={invalid(errorOf("same_count_as"))}>
-            <FieldLabel htmlFor={`${id}-same-count-list`}>Lista</FieldLabel>
-            <Select value={linked || undefined} onValueChange={(value) => form.setValue("same_count_as", value, { shouldDirty: true })}>
-              <SelectTrigger id={`${id}-same-count-list`} data-same-count-list>
-                <SelectValue placeholder="Elija una lista anterior" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {choices.map((list) => <SelectItem key={list.value} value={list.value}>{list.label}</SelectItem>)}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <FieldDescription>{lists.length ? "El docente escribe tantas entradas como tenga esa lista" : "No hay listas antes de esta tarjeta"}</FieldDescription>
-            <FieldError errors={errorOf("same_count_as")} />
-          </Field>
+        {lists.length || linked ? (
+          <span className="flex items-center gap-2">
+            <span>Tantas como</span>
+            <NativeSelect aria-label="Misma cantidad que otra lista" value={linked ?? ""} className="h-8" data-same-count-list onChange={(event) => form.setValue("same_count_as", event.target.value || null, { shouldDirty: true })}>
+              <NativeSelectOption value="">(libre)</NativeSelectOption>
+              {choices.map((list) => <NativeSelectOption key={list.value} value={list.value}>{list.label}</NativeSelectOption>)}
+            </NativeSelect>
+          </span>
         ) : null}
-      </section>
-
-      <section className="flex flex-col gap-2" aria-label="Vista previa de la lista">
-        <h3 className="text-sm font-medium">Vista previa</h3>
-        <ul className="list-disc pl-6 text-sm text-muted-foreground" data-list-preview>
-          {Array.from({ length: previewRows }, (_, row) => <li key={row}>{`${item} ${row + 1}`}</li>)}
-        </ul>
-        <p className="text-sm text-muted-foreground" data-table-limits>{limitsLabel}</p>
-      </section>
+      </div>
+      <FieldError errors={[...(errorOf("min") ?? []), ...(errorOf("max") ?? []), ...(errorOf("same_count_as") ?? []), ...(errorOf("entry.max_length") ?? []), ...(errorOf("label") ?? []), ...(errorOf("item") ?? [])]} />
     </>
   )
 }

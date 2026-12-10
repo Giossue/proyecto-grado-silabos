@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, CirclePlus, Ellipsis, Eye, EyeOff, Plus, Redo2, Rows2, Save, Trash2, Type, Undo2 } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Redo2, Rows2, Save, Trash2, Undo2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type DragEvent, type ReactNode, type Ref } from "react"
 import type { TemplateDraftPayload, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
@@ -12,7 +12,6 @@ import { TemplateImpactDialog } from "@/components/domain/configuration/Template
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
-import { useAfterMenuClose } from "@/components/domain/configuration/useAfterMenuClose"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import { useTemplateDraft, type TemplateDraft, type TemplateSaveStatus } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -115,25 +114,28 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
           onDragStart={(event) => onDragStart(event, { kind: "section", id: section.id })}
           onDragEnd={onDragEnd}
         />
-        <span data-section-number>Sección {index + 1} de {count}</span>
+        <span data-section-number>Sección {index + 1}</span>
       </div>
       <section
         aria-label={`Sección ${section.title.trim() || index + 1}`}
-        className={cn("flex min-w-0 flex-col gap-4 rounded-lg border border-l-4 bg-card p-4 shadow-xs sm:p-6", selected ? "border-l-primary" : "border-l-transparent", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
+        className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4 shadow-xs sm:p-6", selected && "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-1">
             <Input
               value={section.title}
               aria-label="Título de la sección"
-              placeholder="Sección sin título"
+              placeholder="Escriba el nombre de la sección"
               maxLength={180}
               autoFocus={autoFocus}
               disabled={!editable}
+              required
+              aria-invalid={section.title.trim() === "" || undefined}
               className="min-w-0 flex-1 text-base font-medium"
               data-section-title
               onChange={(event) => draft.renameSection(section.id, event.target.value)}
             />
+            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
             <IconTooltip label={open ? "Plegar" : "Desplegar"}>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={open ? "Plegar" : "Desplegar"} aria-expanded={open} aria-controls={contentId} data-section-toggle onClick={() => onToggle(section.id)}>
                 <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />
@@ -175,7 +177,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
       </section>
       {dropBelow ? <DropLine at="bottom" /> : null}
       {selected ? (
-        <div data-section-aside className="absolute top-8 left-full ml-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
+        <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
             <Rows2 data-icon="inline-start" aria-hidden="true" />
             Agregar sección
@@ -194,35 +196,14 @@ type SectionAddMenuProps = {
   onAddSection: (afterId: string) => void
 }
 
-const SectionAddMenu = memo(function SectionAddMenu({ sectionId, title, disabled, onAddField, onAddSection }: SectionAddMenuProps) {
-  const menu = useAfterMenuClose()
+const SectionAddMenu = memo(function SectionAddMenu({ sectionId, title, disabled, onAddField }: SectionAddMenuProps) {
   const onAddQuestion = (): void => onAddField(sectionId, false)
-  const onAddText = (): void => onAddField(sectionId, true)
-  const addSection = (): void => onAddSection(sectionId)
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar a la sección «${title}»`} disabled={disabled} data-section-add>
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          Agregar
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" onCloseAutoFocus={menu.onCloseAutoFocus}>
-        <DropdownMenuItem onSelect={menu.afterClose(onAddQuestion)}>
-          <CirclePlus aria-hidden="true" />
-          Agregar pregunta
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={menu.afterClose(onAddText)}>
-          <Type aria-hidden="true" />
-          Agregar texto fijo
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={menu.afterClose(addSection)}>
-          <Rows2 aria-hidden="true" />
-          Agregar sección
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={onAddQuestion}>
+      <Plus data-icon="inline-start" aria-hidden="true" />
+      Agregar
+    </Button>
   )
 })
 
@@ -241,7 +222,7 @@ const FieldCard = memo(function FieldCard({ draft, field, onSelect, onCreated, o
       {...props}
       draft={draft}
       field={field}
-      handle={<TemplateFormDragHandle label={label ? `Arrastrar para mover «${label}»` : "Arrastrar para mover esta tarjeta"} disabled={!draft.editable} onDragStart={(event) => onDragStart(event, { kind: "field", id: field.id })} onDragEnd={onDragEnd} />}
+      handle={<TemplateFormDragHandle label={label ? `Arrastrar para mover «${label}»` : "Arrastrar para mover esta tarjeta"} disabled={!draft.editable} className={cn("size-6", props.selected && "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground")} onDragStart={(event) => onDragStart(event, { kind: "field", id: field.id })} onDragEnd={onDragEnd} />}
       onSelect={() => onSelect({ kind: "field", id: field.id })}
       onCreated={(id) => onCreated({ kind: "field", id })}
     />
@@ -265,8 +246,15 @@ function useSteadyDraft(draft: TemplateDraft, template: Template, locked: boolea
   return draft
 }
 
+type BuilderView = "formulario" | "documento"
+const VIEWS: Array<{ value: BuilderView; label: string }> = [
+  { value: "formulario", label: "Formulario" },
+  { value: "documento", label: "Documento" },
+]
+
 export function TemplateFormBuilder({ template, processLock = null, logos, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
+  const [view, setView] = useState<BuilderView>("formulario")
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [institutionLogo, setInstitutionLogo] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
@@ -357,6 +345,26 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
     draft.cancel()
     onLeave?.()
   }
+  /** Names of sections and questions, and a help text once added, are required: saving stops at the first empty one. */
+  const saveChecked = (): void => {
+    for (const section of draft.shownSections) {
+      if (section.title.trim() === "") {
+        toast.error("Escriba el nombre de la sección")
+        select({ kind: "section", id: section.id })
+        reveal(section.id)
+        setTimeout(() => document.querySelector<HTMLElement>(`[data-section-card="${section.id}"] [data-section-title]`)?.focus(), 0)
+        return
+      }
+      const empty = section.fields.find((field) => field.label.trim() === "" || (typeof field.help === "string" && field.help !== "" && field.help.trim() === ""))
+      if (empty) {
+        toast.error(empty.label.trim() === "" ? "Escriba el nombre de la pregunta" : "Escriba la ayuda para el docente")
+        select({ kind: "field", id: empty.id })
+        setTimeout(() => document.querySelector<HTMLElement>(`[data-field-card="${empty.id}"] ${empty.label.trim() === "" ? "[data-card-name]" : "[data-card-help]"}`)?.focus(), 0)
+        return
+      }
+    }
+    void draft.save()
+  }
   const showFirstProblem = (): void => {
     const first = problems.find((problem) => problem.target !== "general") ?? problems[0]
     if (!first) return
@@ -442,7 +450,7 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
     const key = event.key.toLowerCase()
     if (key === "s") {
       event.preventDefault()
-      if (dirty) void draft.save()
+      if (dirty) saveChecked()
       return
     }
     if (key !== "z" && key !== "y") return
@@ -458,6 +466,47 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
     document.addEventListener("keydown", keydown)
     return () => document.removeEventListener("keydown", keydown)
   }, [])
+
+  const picked = selection?.kind === "field" ? fieldPlace(selection.id) : null
+  const pickedField = picked ? picked.section.fields[picked.index] : undefined
+  const documentView = (
+    <>
+      <TemplateFormPreview
+        sections={draft.shownSections}
+        title={draft.title}
+        style={style}
+        layout={draft.layout}
+        logos={logos && institutionLogo ? { ...logos, institution: institutionLogo } : logos}
+        variables={formVariables(draft, variables)}
+        selectedId={pickedField?.id ?? null}
+        onPickField={(id) => select({ kind: "field", id })}
+      />
+      {picked && pickedField ? (
+        <div data-cell-panel className="min-[1500px]:fixed min-[1500px]:top-16 min-[1500px]:right-4 min-[1500px]:z-20 min-[1500px]:w-[30rem]">
+          <div className="min-[1500px]:max-h-[calc(100dvh-5rem)] min-[1500px]:overflow-y-auto">
+            <FieldCard
+              draft={steady}
+              section={picked.section}
+              field={pickedField}
+              index={picked.index}
+              sections={sections}
+              problems={grouped.fields[pickedField.id] ?? NO_PROBLEMS}
+              selected
+              autoFocus={false}
+              designs={blockDesigns}
+              variables={variables}
+              presets={presets}
+              onSelect={select}
+              onCreated={focusOn}
+              onRemoved={removedCard}
+              onDragStart={startDrag}
+              onDragEnd={endDrag}
+            />
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
@@ -492,7 +541,7 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
             {previewing ? "Volver a editar" : "Vista previa"}
           </Button>
           {teacherAction}
-          <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={() => void draft.save()}>
+          <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
             {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
             Guardar
           </Button>
@@ -514,6 +563,23 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
           <div className="flex justify-center pb-1">
             <Input value={draft.title} aria-label="Título del documento" maxLength={180} disabled={!editable} className="h-10 w-full max-w-xl text-center text-lg font-semibold" onChange={(event) => draft.setDocumentTitle(event.target.value)} />
           </div>
+          <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
+            <div className="inline-flex rounded-lg bg-muted p-1">
+              {VIEWS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === item.value}
+                  data-builder-view={item.value}
+                  className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-interactive", view === item.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                  onClick={() => setView(item.value)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <ProblemList problems={grouped.general} target="general" />
           {draft.shownSections.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
@@ -524,7 +590,7 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
               </Button>
             </div>
           ) : null}
-          {draft.shownSections.map((section, sectionIndex) => {
+          {view === "documento" ? documentView : draft.shownSections.map((section, sectionIndex) => {
             const selected = selection?.kind === "section" && selection.id === section.id
             const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
             const open = isOpen(section.id)
@@ -559,7 +625,7 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
                   onDragEnd={endDrag}
                 />
                 <div id={contentId} hidden={!open || last === 0} className={cn("flex min-w-0 flex-col gap-3", rail, (!open || last === 0) && "hidden")} data-section-body>
-                  {section.fields.map((field, index) => (
+                  {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
                     <div key={field.id} className="relative min-w-0">
                       {fieldMarked(section.id, index) ? <DropLine at="top" /> : null}
                       {index === last - 1 && fieldMarked(section.id, last) ? <DropLine at="bottom" /> : null}

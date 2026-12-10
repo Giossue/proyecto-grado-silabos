@@ -3,7 +3,7 @@ import { createRef, useEffect, useEffectEvent, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, click, openTemplateSettings, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
 import { buttonIn, mountForm, officialTemplate, pick } from "@/components/domain/configuration/templateFormTesting"
 import { TemplateFormDesignButton } from "@/components/domain/configuration/TemplateFormDesign"
@@ -104,7 +104,7 @@ const designButton = (): HTMLButtonElement => {
   expect(button, "Diseño").toBeTruthy()
   return button!
 }
-const dialog = (): HTMLElement => body().querySelector<HTMLElement>('[role="dialog"][data-form-design]')!
+const dialog = (): HTMLElement => body().querySelector<HTMLElement>('[role="dialog"][data-form-design], [role="dialog"][data-form-settings]')!
 const inDialog = (selector: string): HTMLElement => {
   const element = dialog().querySelector<HTMLElement>(selector)
   expect(element, selector).toBeTruthy()
@@ -278,7 +278,7 @@ describe("TemplateFormDesignButton: «Diseño del documento» en el constructor 
   })
 })
 
-describe("TemplateFormBuilder: «Diseño» en la barra de las tarjetas", () => {
+describe("TemplateFormBuilder: «Diseño» en «Ajustes» de la barra de las tarjetas", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -290,14 +290,15 @@ describe("TemplateFormBuilder: «Diseño» en la barra de las tarjetas", () => {
 
   const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 
-  it("«Diseño» de la barra cambia el diseño del borrador y el logo nuevo sale en «Vista previa»", async () => {
+  it("«Diseño» de «Ajustes» cambia el diseño del borrador y el logo nuevo sale en «Vista previa»", async () => {
     vi.mocked(templateApi.uploadTemplateLogo).mockResolvedValue({ message: "ok", logo: "/nuevo-logo.png" })
     const template = official()
     vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: template.sections, sections: [] } as unknown as Awaited<ReturnType<typeof templateApi.previewTemplateDraft>>)
     const { payload } = await mountForm({ template, logos })
     const base = payload()
 
-    await click(buttonIn(topBar(), "Diseño")!)
+    expect(buttonIn(topBar(), "Diseño")).toBeUndefined()
+    await openTemplateSettings("Diseño")
     await applyEdit(EDITS[1]!, inDialog)
     expect(payload().document).not.toEqual(base.document)
     expect(withoutDocument(payload())).toBe(withoutDocument(base))

@@ -7,7 +7,7 @@ import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
 import { formVariables, TemplateFormDataButton } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormMoreMenu } from "@/components/domain/configuration/TemplateFormMoreMenu"
-import { body, byText, click, menuItems, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, byText, click, menuItems, openTemplateSettings, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { mountForm, officialTemplate } from "@/components/domain/configuration/templateFormTesting"
 import { useTemplateDraft, type TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { updateAppearance } from "@/composables/useAppearance"
@@ -269,8 +269,7 @@ describe("Constructor en tarjetas: «Datos» y «Más»", () => {
     await mountForm({ template: split, variables, presets })
     const sectionBody = (): HTMLElement => body().querySelector<HTMLElement>('[data-field-card="f2"]')!.closest<HTMLElement>("[data-section-body]")!
     expect(sectionBody().hidden).toBe(true)
-    const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-    await click([...topBar().querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === "Datos")!)
+    await openTemplateSettings("Datos")
     await click(rowButton(cardsPanel, "preset", "firmas", "Ir al campo"))
 
     expect(sectionBody().hidden).toBe(false)
@@ -298,18 +297,15 @@ describe("Constructor en tarjetas: «Datos» y «Más»", () => {
     expect(sentBodies(templateApi.importTemplateJson)).toEqual([untouched])
   })
 
-  it("en el constructor, «Datos» y «Más» están en la barra y «Datos» recibe los contenidos predefinidos de la página", async () => {
+  it("en el constructor, «Datos» está en «Ajustes» de la barra, sin «Más», y recibe los contenidos predefinidos de la página", async () => {
     await mountForm({ template, variables, presets })
     const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-    const inBar = (label: string): HTMLButtonElement => [...topBar().querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === label)!
+    const inBar = (label: string): HTMLButtonElement | undefined => [...topBar().querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === label)
 
-    await click(inBar("Datos"))
+    expect(inBar("Datos")).toBeUndefined()
+    expect(inBar("Más")).toBeUndefined()
+    await openTemplateSettings("Datos")
     expect(cardsPanel().querySelector('[data-preset="firmas"]')?.textContent).toContain("Segundo")
-    fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })
-    await settle()
-
-    await press(inBar("Más"))
-    expect(menuItems().map((item) => item.textContent?.trim())).toContain("Plantilla como JSON")
   })
 
   it("«Más» lleva «Plantilla como JSON» y el tema, y el JSON no es un botón a la vista", async () => {

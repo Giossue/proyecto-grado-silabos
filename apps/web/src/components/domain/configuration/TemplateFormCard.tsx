@@ -1,12 +1,12 @@
 "use client"
 
-import { ArrowDown, ArrowUp, CircleAlert, Copy, Ellipsis, FolderInput, Settings2, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronDown, CircleAlert, Copy, FolderInput, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
 import { tableName, TemplateFormFixedProperties } from "@/components/domain/configuration/TemplateFormFixedProperties"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
-import { TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
+import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
 import type { EarlierList, TableShape } from "@/components/domain/configuration/TemplateTableDesigner"
 import { TemplateFormMixedCard } from "@/components/domain/configuration/TemplateFormMixedCard"
@@ -22,6 +22,7 @@ import {
   entriesTable,
   fieldBlocks,
   FIXED_TABLE_TYPE,
+  QUESTION_TYPES,
   LIST_TYPE,
   losesOptions,
   TABLE_TYPE,
@@ -51,9 +52,9 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Switch } from "@/components/ui/switch"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { cn } from "@/lib/utils"
+import { fieldFiller } from "@/types/configuration"
 import {
   FREE_TEXT_KIND,
   NUMBER_KIND,
@@ -140,6 +141,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
     if (designedType(type)) setNewShape(shapeOf(type))
     else writeQuestion(current, changeType(current, type))
   }
+  const [folded, setFolded] = useState(false)
   const chooseType = (type: QuestionType): void => {
     if (!question) return
     if (creatingTable) {
@@ -168,6 +170,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
 
   return (
     <div
+      data-folded={folded || undefined}
       data-field-card={field.id}
       data-card-kind={card.kind === "pregunta" ? card.question.type.id : card.kind}
       data-selected={selected || undefined}
@@ -175,28 +178,34 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
       onPointerDown={onSelect}
       onFocusCapture={onSelect}
     >
+      <div className={cn("inline-flex items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-card-tab>
+        {handle}
+        <span data-card-number>{`Pregunta ${index + 1}`}</span>
+      </div>
       <article
         aria-label={field.label.trim() || blockName || (card.kind === "tabla" ? tableType.label : cardLabel(card))}
         className={cn(
-          "flex min-w-0 flex-col gap-4 rounded-lg border border-l-4 bg-card p-4 shadow-xs sm:p-6",
-          selected ? "border-l-primary" : "border-l-transparent",
+          "relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4 shadow-xs sm:p-6",
+          selected && "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
           problems.length > 0 && "ring-1 ring-destructive/60",
         )}
       >
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start">
           <div className="flex min-w-0 flex-1 items-center gap-1">
-            {handle}
             <Input
               value={field.label}
               aria-label="Nombre"
-              placeholder={question ? "Pregunta sin título" : (blockName ?? "Sin título")}
+              placeholder={question ? "Escriba la pregunta" : (blockName ?? "Escriba el nombre")}
               maxLength={180}
               autoFocus={autoFocus && card.kind !== "texto-fijo" && card.kind !== "texto-respuestas"}
               disabled={!editable}
+              required
+              aria-invalid={field.label.trim() === "" || undefined}
               className="min-w-0 flex-1"
               data-card-name
               onChange={(event) => draft.renameField(field.id, event.target.value)}
             />
+            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
           </div>
           {question ? (
             <TemplateFormTypeMenu value={creatingTable ? SHAPE_TYPES[newShape ?? "rows"] : question.type} disabled={!editable} onChoose={chooseType} />
@@ -205,18 +214,98 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           ) : (
             <span className="flex h-9 items-center rounded-md bg-muted px-3 text-sm text-muted-foreground sm:w-60" data-card-type>{cardLabel(card)}</span>
           )}
+          <IconTooltip label={folded ? "Desplegar" : "Plegar"}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Plegar"} aria-expanded={!folded} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
+              <ChevronDown aria-hidden="true" className={cn("transition-transform", !folded && "rotate-180")} />
+            </Button>
+          </IconTooltip>
+          <DropdownMenu>
+            <IconTooltip label="Ajustes">
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0 self-center" disabled={!editable} data-card-more data-card-settings-open>
+                  <Settings2 aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+            </IconTooltip>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuGroup>
+                {question?.type.kind && !creatingTable ? (
+                  <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion(question, { required })}>
+                    Obligatoria
+                  </DropdownMenuCheckboxItem>
+                ) : null}
+                <DropdownMenuCheckboxItem checked={fieldFiller(field) === "docente"} data-teacher-edits onCheckedChange={(on) => draft.setFieldFiller(field.id, on ? "docente" : "institucional")}>
+                  El docente puede modificarlo
+                </DropdownMenuCheckboxItem>
+                <AiReadMenuItem draft={draft} field={field} />
+                <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
+                {question && (question.type.id === "opciones" || question.type.id === "desplegable") ? (
+                  <DropdownMenuCheckboxItem checked={question.type.id === "desplegable"} data-card-dropdown onCheckedChange={(on) => chooseType(QUESTION_TYPES.find((item) => item.id === (on ? "desplegable" : "opciones"))!)}>
+                    Mostrar como lista desplegable
+                  </DropdownMenuCheckboxItem>
+                ) : null}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem disabled={index === 0} onSelect={() => draft.moveField(section.id, index, -1)}>
+                  <ArrowUp aria-hidden="true" />
+                  Subir
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={index === section.fields.length - 1} onSelect={() => draft.moveField(section.id, index, 1)}>
+                  <ArrowDown aria-hidden="true" />
+                  Bajar
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger disabled={others.length === 0}>
+                    <FolderInput aria-hidden="true" />
+                    Mover a otra sección
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-w-80">
+                    {others.map((target) => (
+                      <DropdownMenuItem key={target.id} onSelect={() => draft.moveFieldTo(field.id, target.id, target.fields.length)}>
+                        <span className="truncate">{target.title.trim() || "Sección sin título"}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                  <Settings2 aria-hidden="true" />
+                  Más ajustes…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={duplicate}>
+                  <Copy aria-hidden="true" />
+                  Duplicar
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={remove}>
+                  <Trash2 aria-hidden="true" />
+                  Eliminar
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
+        {folded ? null : (
+          <>
         {helpShown ? (
-          <Input
-            value={field.help ?? ""}
-            aria-label="Ayuda"
-            placeholder="Ayuda para el docente"
-            maxLength={RESPONSE_HELP_LENGTH}
-            disabled={!editable}
-            data-card-help
-            onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
-          />
+          <div className="flex items-start gap-1">
+            <Input
+              value={field.help ?? ""}
+              aria-label="Ayuda para el docente"
+              placeholder="Escriba la ayuda para el docente"
+              maxLength={RESPONSE_HELP_LENGTH}
+              disabled={!editable}
+              required
+              aria-invalid={(field.help ?? "").trim() === "" || undefined}
+              className="min-w-0 flex-1"
+              data-card-help
+              onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+            />
+            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
+          </div>
         ) : null}
 
         <div data-card-condition className="empty:hidden">
@@ -286,72 +375,8 @@ null
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-1 border-t pt-3" data-card-actions>
-          <div className="ml-auto flex flex-wrap items-center gap-1">
-            <IconTooltip label="Duplicar">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Duplicar" disabled={!editable} onClick={duplicate}>
-                <Copy aria-hidden="true" />
-              </Button>
-            </IconTooltip>
-            <IconTooltip label="Eliminar">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Eliminar" disabled={!editable} onClick={remove}>
-                <Trash2 aria-hidden="true" />
-              </Button>
-            </IconTooltip>
-            {question?.type.kind && !creatingTable ? (
-              <Field orientation="horizontal" className="w-fit gap-2 border-l pl-3">
-                <FieldLabel htmlFor={`${id}-required`} className="text-sm">Obligatoria</FieldLabel>
-                <Switch id={`${id}-required`} checked={question.required} disabled={!editable} data-card-required onCheckedChange={(required) => writeQuestion(question, { required })} />
-              </Field>
-            ) : null}
-            <IconTooltip label="Ajustes">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" data-card-settings-open onClick={() => setSettingsOpen(true)}>
-                <Settings2 aria-hidden="true" />
-              </Button>
-            </IconTooltip>
-            <DropdownMenu>
-              <IconTooltip label="Más">
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Más" disabled={!editable} data-card-more>
-                    <Ellipsis aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </IconTooltip>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuGroup>
-                  <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda</DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={field.label_in_document !== false} onCheckedChange={(shown) => draft.setFieldLabelVisible(field.id, shown)}>
-                    Mostrar el nombre en el documento
-                  </DropdownMenuCheckboxItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem disabled={index === 0} onSelect={() => draft.moveField(section.id, index, -1)}>
-                    <ArrowUp aria-hidden="true" />
-                    Subir
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={index === section.fields.length - 1} onSelect={() => draft.moveField(section.id, index, 1)}>
-                    <ArrowDown aria-hidden="true" />
-                    Bajar
-                  </DropdownMenuItem>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger disabled={others.length === 0}>
-                      <FolderInput aria-hidden="true" />
-                      Mover a otra sección
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="max-w-80">
-                      {others.map((target) => (
-                        <DropdownMenuItem key={target.id} onSelect={() => draft.moveFieldTo(field.id, target.id, target.fields.length)}>
-                          <span className="truncate">{target.title.trim() || "Sección sin título"}</span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+          </>
+        )}
       </article>
 
       <TemplateFormSettings

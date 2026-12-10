@@ -2,7 +2,7 @@ import { render } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplatePayload } from "@/api/template"
 import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
-import { body, chooseFiller } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, chooseFiller, fillerOn, teacherSwitch } from "@/components/domain/configuration/templateBuilderTesting"
 import { mountCard, openSettings } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -17,9 +17,8 @@ const template: Template = {
     { id: "f2", key: "conducta", label: "Conducta", quien_llena: "carrera", teacher_only: true, content: plain },
   ] }],
 }
-const checked = (): string => body().querySelector('[data-field-filler] [data-state="on"]')!.textContent!.trim()
 
-describe("«¿Quién lo llena?» en la tarjeta", () => {
+describe("«El docente puede modificarlo» en la tarjeta", () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
@@ -32,16 +31,17 @@ describe("«¿Quién lo llena?» en la tarjeta", () => {
     }
   })
 
-  it("ofrece dos opciones y un campo que no es texto fijo lo llena el docente, también el que antes llenaba Coordinación", async () => {
+  it("es un interruptor, encendido en un campo que no es texto fijo, también el que antes llenaba Coordinación", async () => {
     const { payload } = await mountCard({ template, fieldId: "f1" })
     await openSettings("f1")
     expect(payload().teacher_fields).toEqual(["descripcion", "conducta"])
-    expect(checked()).toBe("Docente")
-    expect([...body().querySelectorAll("[data-field-filler] button")].map((button) => button.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
+    expect(fillerOn()).toBe("Docente")
+    expect(teacherSwitch()!.getAttribute("role")).toBe("switch")
+    expect(body().querySelector("[data-field-filler]")!.textContent).toContain("El docente puede modificarlo")
     expect(payload().sections[0]!.fields[0]).toEqual({ key: "descripcion", label: "Descripción", quien_llena: "carrera", content: plain })
   })
 
-  it("«Nadie (texto fijo)» saca el campo de la lista del docente y «Docente» lo devuelve", async () => {
+  it("apagarlo saca el campo de la lista del docente y encenderlo lo devuelve", async () => {
     const { payload } = await mountCard({ template, fieldId: "f2" })
     await openSettings("f2")
     await chooseFiller("Nadie (texto fijo)")

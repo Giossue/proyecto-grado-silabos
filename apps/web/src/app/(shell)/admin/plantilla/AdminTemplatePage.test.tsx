@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
 import { checkTemplateDraft, createTemplate, getTemplate, getTemplateDraftImpact, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, previewTemplateDraft, uploadTemplateLogo, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
+import { openTemplateSettings } from "@/components/domain/configuration/templateBuilderTesting"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
@@ -84,10 +85,6 @@ const rename = async (id: string, name: string): Promise<void> => {
   await settle()
 }
 const menuItems = (): string[] => [...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim() ?? "")
-const openMore = async (): Promise<void> => {
-  fireEvent.keyDown(buttonWithText("Más", topBar())!, { key: "Enter" })
-  await settle()
-}
 
 const mountPage = async () => {
   const view = renderWithProviders(<AdminTemplatePage />)
@@ -186,7 +183,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra de las tarjetas lleva volver, «Ver como docente» y el tema en «Más»", async () => {
+  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda volver, «Deshacer» y «Rehacer» como iconos, y a la derecha «Ajustes», sin «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -195,14 +192,14 @@ describe("AdminTemplatePage", () => {
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
     expect(topBar().className).toContain("top-0")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
-    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Deshacer", "Rehacer", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
+    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ajustes", "Vista previa", "Ver como docente", "Guardar"])
+    const left = buttons(topBar()).filter((button) => !actions.contains(button))
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
+    expect(left.slice(1).map((button) => button.textContent?.trim())).toEqual(["", ""])
+    expect(buttonWithText("Más", topBar())).toBeUndefined()
     expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
     expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()
-
-    await openMore()
-    expect(menuItems()).toEqual(["Plantilla como JSON", "Tema oscuro"])
-    fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
-    await settle()
+    expect(one("[data-save-status]").className).toContain("sr-only")
 
     await click(buttonWithText("Volver", topBar()))
     expectReadOnlyView()
@@ -275,13 +272,13 @@ describe("AdminTemplatePage", () => {
     expect([...one("[data-form-preview]").querySelectorAll("[data-sheet] h3")].map((title) => title.textContent)).toEqual(["Resumen de la asignatura"])
   })
 
-  it("un logo cambiado en «Diseño» se ve en la hoja al volver", async () => {
+  it("un logo cambiado en «Diseño» de «Ajustes» se ve en la hoja al volver", async () => {
     vi.mocked(uploadTemplateLogo).mockResolvedValue({ message: "ok", logo: "/logo.png?v=2" })
     vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue({ ...payload, logos: { ...payload.logos!, institution: "/logo.png?v=2" } })
     await mountPage()
     await startEditing()
 
-    await click(buttonWithText("Diseño", topBar()))
+    await openTemplateSettings("Diseño")
     fireEvent.change(one('[role="dialog"] input[type="file"][aria-label="Cambiar el logo de la universidad"]'), { target: { files: [new File(["png"], "logo.png", { type: "image/png" })] } })
     await settle()
     await click(buttonWithText("Listo", one('[role="dialog"]')))
@@ -470,18 +467,23 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector('button[aria-label="Editar JSON"]')).toBeNull()
   })
 
-  it("abre el JSON de la plantilla desde el menú «Más» de las tarjetas", async () => {
-    vi.mocked(getTemplateJson).mockReset().mockResolvedValue({ version: 2, sections: [] })
+  it("al editar no queda ninguna entrada a «Plantilla como JSON» ni al tema: ni en la barra ni en el «Más» de tarjetas y secciones", async () => {
     await mountPage()
-
     expect(body().querySelector('[data-tour="template-more"]')).toBeNull()
     await startEditing()
 
-    await openMore()
-    await click([...body().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.trim() === "Plantilla como JSON"))
-
-    expect(one('[role="dialog"]').textContent).toContain("Plantilla como JSON")
-    expect(getTemplateJson).toHaveBeenCalledWith("template-1")
+    expect(body().querySelector('[data-tour="template-more"]')).toBeNull()
+    for (const trigger of [card("field-1").querySelector("[data-card-more]"), body().querySelector("[data-section-more]")]) {
+      expect(trigger).toBeTruthy()
+      fireEvent.keyDown(trigger!, { key: "Enter" })
+      await settle()
+      expect(menuItems().length).toBeGreaterThan(0)
+      expect(menuItems()).not.toContain("Plantilla como JSON")
+      expect(menuItems()).not.toContain("Tema oscuro")
+      fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
+      await settle()
+    }
+    expect(getTemplateJson).not.toHaveBeenCalled()
   })
 
   it("mientras carga muestra el título, los dos botones de la cabecera y la hoja", async () => {
@@ -512,7 +514,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Datos", "Diseño", "Más", "Vista previa", "Ver como docente", "Guardar"])
+    expect(editing).toEqual(["Volver", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Ajustes de la plantilla", "Vista previa", "Ver como docente", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

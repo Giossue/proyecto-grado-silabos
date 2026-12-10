@@ -134,6 +134,13 @@ export const addInSection = async (sectionId: string, item: "Agregar pregunta" |
   fireEvent.click(entry!)
   await settle()
 }
+/** An existing table or list card applies its design by itself 700 ms after the last edit. */
+export const waitAutoApply = async (): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(700)
+  })
+  await settle()
+}
 export const typeIn = async (element: Element | null | undefined, value: string): Promise<void> => {
   expect(element).toBeTruthy()
   fireEvent.change(element!, { target: { value } })

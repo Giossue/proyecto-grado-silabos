@@ -4,7 +4,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import * as templateApi from "@/api/template"
 import type { AppliedTableCode, TemplatePreset } from "@/api/template"
-import { body, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, chooseFiller, chooseMenuItem, click, fillerOn, press, settle, teacherSwitch, type FillerChoice } from "@/components/domain/configuration/templateBuilderTesting"
 import { buttonIn, card, cardButton, mountCard, mountForm, officialTemplate, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -57,9 +57,6 @@ const appliedTable = (kind: string, label: string): AppliedTableCode => ({ kind,
 const serialized = (value: unknown): string => JSON.stringify(value)
 const sentBodies = (mock: unknown): string[] => (mock as Mock).mock.calls.map((call) => serialized(call[1]))
 const settings = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-card-settings="${id}"]`)
-const fillerChoice = (root: ParentNode, label: string): HTMLElement | undefined =>
-  [...root.querySelectorAll<HTMLElement>("[data-field-filler] [data-filler]")].find((item) => item.textContent?.trim() === label)
-const fillerOn = (root: ParentNode): string | undefined => root.querySelector('[data-field-filler] [data-state="on"]')?.textContent?.trim()
 const switches = (root: ParentNode): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('[role="switch"]')]
 const aiSwitch = (root: ParentNode): HTMLButtonElement | undefined => switches(root).find((control) => document.querySelector(`label[for="${control.id}"]`)?.textContent?.trim() === "La IA puede leerlo")
 const described = (control: HTMLElement): string => (control.getAttribute("aria-describedby") ?? "").split(" ").map((id) => (id ? (document.getElementById(id)?.textContent ?? "") : "")).join(" ").trim()
@@ -126,7 +123,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     vi.useRealTimers()
   })
 
-  it("«Ajustes» de la tarjeta muestra a la vista «¿Quién lo llena?», «La IA puede leerlo» y «Contenido predefinido»; las demás no", async () => {
+  it("«Ajustes» de la tarjeta muestra a la vista «El docente puede modificarlo», «La IA puede leerlo» y «Contenido predefinido»; las demás no", async () => {
     await mountForm({ template: official })
     expect(settings("f-descripcion")).toBeNull()
 
@@ -136,14 +133,17 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     const shown = settings("f-descripcion")!
     expect(shown).toBeTruthy()
     expect(shown.closest('[role="menu"]')).toBeNull()
-    expect(shown.textContent).toContain("¿Quién lo llena?")
-    expect([...shown.querySelectorAll("[data-field-filler] [data-filler]")].map((item) => item.textContent!.trim())).toEqual(["Nadie (texto fijo)", "Docente"])
+    expect(shown.textContent).toContain("El docente puede modificarlo")
+    expect(shown.textContent).not.toContain("¿Quién lo llena?")
+    expect(shown.textContent).not.toContain("Los cambios se aplican al momento.")
+    expect(teacherSwitch(shown)?.getAttribute("role")).toBe("switch")
+    expect(shown.querySelector("[data-field-filler] [data-filler]")).toBeNull()
     expect(aiSwitch(shown)).toBeTruthy()
     expect(settings("f-objetivo_general")).toBeNull()
   })
 
-  it("«¿Quién lo llena?» se cambia en tarjetas de todo tipo y manda lo mismo que cambiarlo en el borrador, en un paso de deshacer", async () => {
-    const cases: Array<[string, string, string]> = [
+  it("«El docente puede modificarlo» se cambia en tarjetas de todo tipo y manda lo mismo que cambiarlo en el borrador, en un paso de deshacer", async () => {
+    const cases: Array<[string, FillerChoice, FillerChoice]> = [
       ["f-descripcion", "Docente", "Nadie (texto fijo)"],
       ["f-bibliografia", "Docente", "Nadie (texto fijo)"],
       ["f-asignatura", "Docente", "Nadie (texto fijo)"],
@@ -156,7 +156,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
       const untouched = serialized(cards.payload())
       await openSettings(id)
       expect(fillerOn(settings(id)!), id).toBe(before)
-      await click(fillerChoice(settings(id)!, after))
+      await chooseFiller(after, settings(id)!)
 
       expect(serialized(cards.payload()), id).toBe(expected)
       expect(fillerOn(settings(id)!), id).toBe(after)
@@ -181,7 +181,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     expect(serialized(cards.payload())).toBe(untouched)
     expect(cards.draft().dirty).toBe(false)
 
-    await click(fillerChoice(settings("f-descripcion")!, "Nadie (texto fijo)"))
+    await chooseFiller("Nadie (texto fijo)", settings("f-descripcion")!)
     const blocked = aiSwitch(settings("f-descripcion")!)!
     expect([blocked.disabled, described(blocked)]).toEqual([true, "Nadie lo llena: la IA no lo lee"])
     cards.unmount()
