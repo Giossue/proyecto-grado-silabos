@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleAlert, Copy, Settings2, Trash2 } from "lucide-react"
+import { CircleAlert, Copy, Ellipsis, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
@@ -215,7 +215,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
             <IconTooltip label="Ajustes">
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0 self-center" disabled={!editable} data-card-more data-card-settings-open>
-                  <Settings2 aria-hidden="true" />
+                  <Ellipsis aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
             </IconTooltip>
