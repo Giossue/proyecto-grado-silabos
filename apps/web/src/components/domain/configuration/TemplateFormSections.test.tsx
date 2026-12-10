@@ -77,23 +77,14 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(adder("s-identificacion")!.closest("[hidden]")).toBeNull()
   })
 
-  it("una pregunta se pliega y se despliega sin perder lo que tiene dentro", async () => {
+  it("una pregunta no se contrae: no lleva flecha y lo suyo está siempre a la vista", async () => {
     await mountForm({ template: officialTemplate() })
     await pick(toggleOf("s-descripcion"))
-    const toggle = (): HTMLButtonElement => card("f-descripcion").querySelector<HTMLButtonElement>("[data-card-toggle]")!
-    const content = (): HTMLElement => document.getElementById(toggle().getAttribute("aria-controls")!)!
+    const question = card("f-descripcion")
 
-    expect(toggle().getAttribute("aria-expanded")).toBe("true")
-    expect(content().hidden).toBe(false)
-    expect(content().getAttribute("data-fold")).toBe("still")
-
-    await pick(toggle())
-    expect(toggle().getAttribute("aria-expanded")).toBe("false")
-    expect(content().hidden).toBe(true)
-    expect(content().getAttribute("data-fold")).toBe("sliding")
-
-    await pick(toggle())
-    expect(content().hidden).toBe(false)
+    expect(question.querySelector('[aria-expanded][aria-controls], [aria-label="Contraer"], [aria-label="Desplegar"]')).toBeNull()
+    expect(question.querySelector<HTMLElement>("[data-card-body]")!.hidden).toBe(false)
+    expect(question.querySelector("[data-fold]")).toBeNull()
   })
 
   it("las tarjetas de una sección abierta cuelgan de ella: con sangría y una raya a la izquierda, en color solo en la sección actual", async () => {

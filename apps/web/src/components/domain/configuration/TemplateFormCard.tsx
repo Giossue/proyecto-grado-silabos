@@ -1,11 +1,10 @@
 "use client"
 
-import { ArrowDown, ArrowUp, ChevronDown, CircleAlert, Copy, FolderInput, Settings2, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, CircleAlert, Copy, FolderInput, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
 import { tableName, TemplateFormFixedProperties } from "@/components/domain/configuration/TemplateFormFixedProperties"
-import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
@@ -139,7 +138,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
     if (designedType(type)) setNewShape(shapeOf(type))
     else writeQuestion(current, changeType(current, type))
   }
-  const [folded, setFolded] = useState(false)
   const chooseType = (type: QuestionType): void => {
     if (!question) return
     if (creatingTable) {
@@ -168,7 +166,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
 
   return (
     <div
-      data-folded={folded || undefined}
       data-field-card={field.id}
       data-card-kind={card.kind === "pregunta" ? card.question.type.id : card.kind}
       data-selected={selected || undefined}
@@ -212,11 +209,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           ) : (
             <span className="flex h-9 items-center rounded-md bg-muted px-3 text-sm text-muted-foreground sm:w-60" data-card-type>{cardLabel(card)}</span>
           )}
-          <IconTooltip label={folded ? "Desplegar" : "Contraer"}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Contraer"} aria-expanded={!folded} aria-controls={`${id}-content`} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
-              <ChevronDown aria-hidden="true" className={cn("transition-transform", !folded && "rotate-180")} />
-            </Button>
-          </IconTooltip>
           <DropdownMenu>
             <IconTooltip label="Ajustes">
               <DropdownMenuTrigger asChild>
@@ -281,7 +273,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           </DropdownMenu>
         </div>
 
-        <TemplateFormFold id={`${id}-content`} open={!folded} className="gap-4 [--fold-gap:--spacing(4)] not-has-[>:not(:empty)]:hidden" data-card-body>
+        <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
           {helpShown ? (
             <div className="flex items-start gap-1">
               <Input
@@ -363,7 +355,7 @@ null
               </ul>
             </div>
           ) : null}
-        </TemplateFormFold>
+        </div>
       </article>
 
       <TemplateFormSettings

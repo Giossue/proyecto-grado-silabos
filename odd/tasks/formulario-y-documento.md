@@ -271,3 +271,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Los decimales salen siempre con coma: al escribir (un punto se cambia por coma), en las vistas, el Word, el PDF y lo que lee la IA. El valor guardado sigue siendo un número.
   - Los números de las tablas con diseño de la UEB no cambian.
   - Pruebas RED → GREEN; shared 296/296, API completa y web sin fallas nuevas; probado en una pestaña aparte sin guardar.
+- L48 (2026-12-10) — «Quitemos lo de desplegable o no en las preguntas, si dejemos en las secciones». Las preguntas ya no llevan la flecha de contraer y se ven siempre completas; las secciones la conservan. Prueba RED → GREEN en `TemplateFormSections.test.tsx`; web sin fallas nuevas.
