@@ -9,7 +9,7 @@ import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
 import { templateEditorState } from "@/state/templateEditor"
 import { emptyDocument } from "@/types/configuration"
-import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
+import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
@@ -25,14 +25,6 @@ const template: Template = {
     { id: "s2", key: "dos", title: "Dos", orientation: "portrait", fields: [] },
   ],
 }
-
-const listBlock = (label: string, list: string, item: string): BlockDefinition => ({
-  label,
-  props: {},
-  value: { [list]: { type: "array", title: item, minItems: 1, maxItems: 8, initial: 1, items: { type: "string", maxLength: 1000, multiline: true } } },
-  rules: [],
-  layout: [{ type: "group", attrs: { repeat: { value: list, as: item } }, content: [{ type: "bulletList", attrs: { when: { item, empty: false } }, content: [{ type: "listItem", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "slot", attrs: { item } }] }] }] }] }],
-})
 
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 const status = (): string => body().querySelector("[data-save-status]")!.textContent!.trim()
@@ -186,21 +178,5 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(templateEditorState.open.value).toBe(true)
     unmount()
     expect(templateEditorState.open.value).toBe(false)
-  })
-
-  it("«Vista previa» muestra las listas sin filas de ejemplo", async () => {
-    const base = definition as unknown as TemplateDefinitionPayload
-    setTemplateRuntime({ ...base, blocks: { ...base.blocks, objetivos_especificos: listBlock("Objetivos específicos", "objetivos", "objetivo") } }, {})
-    const lists: Template = {
-      ...template,
-      sections: [{ id: "s1", key: "objetivos", title: "3. Objetivos", orientation: "portrait", fields: [{ ...field("f-obj", "Objetivos específicos"), key: "objetivos_especificos", content: { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "objetivos_especificos", props: {}, value: { objetivos: [""] } } }] } }] }],
-    }
-    vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: lists.sections, sections: [] } as unknown as Awaited<ReturnType<typeof templateApi.previewTemplateDraft>>)
-    await mountForm({ template: lists })
-
-    await pick(buttonIn(topBar(), "Vista previa")!)
-    const sheet = body().querySelector("[data-sheet]")!
-    expect(sheet.textContent).toContain("Objetivos específicos")
-    expect(sheet.textContent).not.toContain("Objetivo 1")
   })
 })

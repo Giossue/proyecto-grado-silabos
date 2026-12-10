@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, previewTemplateDraft, saveTemplateDocument, saveTemplateForm } from "@/api/template"
+import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, saveTemplateDocument, saveTemplateForm } from "@/api/template"
 import type { AppliedSectionCode, AppliedTableCode, DesignedTable, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { locateDraftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, draftPayload, inserted, isBlank, moved, NO_TABLES, temporaryId, withTableValues, type DraftSections, type DraftState, type DraftTables } from "@/components/domain/configuration/templateDraftState"
@@ -41,8 +41,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [revision, setRevision] = useState(0)
   const [awaitingReload, setAwaitingReload] = useState(false)
   const [previewing, setPreviewing] = useState(false)
-  const [previewLoading, setPreviewLoading] = useState(false)
-  const [previewSections, setPreviewSections] = useState<DraftSections>([])
   const [session, setSession] = useState("")
   const [dirty, setDirty] = useState(false)
   const [title, setTitle] = useState("")
@@ -71,7 +69,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     }
   }
 
-  const shownSections = previewing ? previewSections : !editing && !awaitingReload ? template.sections : sections
+  const shownSections = !editing && !awaitingReload ? template.sections : sections
   const unsaved = editing && (dirty || documentChanged)
   const editable = editing && !previewing && !locked && !busy
   const version = `${session}:${revision}`
@@ -259,23 +257,9 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const dismissImpact = (): void => setImpact(null)
 
-  const togglePreview = async (): Promise<void> => {
-    if (previewing) {
-      setPreviewing(false)
-      return
-    }
-    if (previewLoading) return
-    setPreviewLoading(true)
-    setError(null)
-    try {
-      setPreviewSections((await previewTemplateDraft(template.id, payload())).sheets)
-      onDeselect?.()
-      setPreviewing(true)
-    } catch (reason) {
-      setError(apiMessage(reason, "No se pudo armar la vista previa"))
-    } finally {
-      setPreviewLoading(false)
-    }
+  const togglePreview = (): void => {
+    if (!previewing) onDeselect?.()
+    setPreviewing(!previewing)
   }
   const closePreview = (): void => setPreviewing(false)
 
@@ -506,7 +490,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   return {
     templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets, documentChanged,
     version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
-    previewing, previewLoading, awaitingReload, editable, responseIds: usedResponseIds,
+    previewing, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,

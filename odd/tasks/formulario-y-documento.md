@@ -191,3 +191,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Traducción: el menú del clic derecho, el cuadro de vínculo, los menús que SuperDoc abre en `body` y los marcadores de posición pasan al español con `translateWordTree`, que salta `.ProseMirror` y `.superdoc-page` para no tocar el texto de la hoja.
   - Para T5: cambiar cada imagen con `descr="logo_facultad"` (cuerpo, encabezados y pies) por el logo de la facultad del sílabo, con el mismo tamaño.
   - Web completo sin fallas nuevas (sigue `ModalDescription.test.tsx`, de antes); tsc y eslint limpios.
+- L30 (2026-12-10) — «Porque en vista previa me sale esto?» y «Es que debería salir tal cual lo que pongo en el Documento pues, lo que es Ver como docente en para formulario».
+  - «Vista previa» muestra el mismo editor de Word en modo lectura (SuperDoc `setDocumentMode`, sin recrearlo): sin cinta, sin pestañas ni tarjetas, con los cambios sin guardar. Ya no llama a `draft/preview` (la ruta queda en la API; borrarla en T10).
+  - Arreglo de paso: «Vista previa» y «Ver como docente» desmontaban el editor de Word y se perdía lo escrito sin guardar en «Documento». Ahora el editor queda montado (fuera de la vista) mientras tanto.
+  - Probado en una pestaña aparte, sin guardar: texto escrito → «Vista previa» (solo lectura, con el texto) → «Volver a editar» (editable, el texto sigue) → «Ver como docente» → volver (el texto sigue).
+  - Web completo sin fallas nuevas (sigue `ModalDescription.test.tsx`, de antes); tsc y eslint limpios.

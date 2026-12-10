@@ -15,10 +15,10 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; source: Blob | null; onChange: () => void } }))
+const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; source: Blob | null; disabled?: boolean; onChange: () => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", async () => {
   return {
-    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; source: Blob | null; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
+    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; source: Blob | null; disabled?: boolean; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
       wordEditor.props = props
       if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
       return <div data-word-double>{props.fields.map((field) => field.label).join("|")}</div>
@@ -250,22 +250,33 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
-  it("«Vista previa» muestra la hoja Word del borrador y «Volver a editar» vuelve a las tarjetas", async () => {
-    const template = officialTemplate()
-    vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: template.sections, sections: [] } as unknown as Awaited<ReturnType<typeof templateApi.previewTemplateDraft>>)
-    const { payload } = await mountForm({ template })
+  it("«Vista previa» muestra el documento de Word tal cual, solo para leer, y «Volver a editar» vuelve a las tarjetas sin perderlo", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} />, { wrapper: createWrapper() })
+    await settle()
 
     await pick(buttonIn(topBar(), "Vista previa")!)
+    await settle()
 
-    expect(vi.mocked(templateApi.previewTemplateDraft).mock.calls[0]![1]).toEqual(payload())
-    expect(body().querySelectorAll("[data-sheet]").length).toBeGreaterThan(0)
-    expect(body().querySelector("[data-sheet] .template-sheet-title")!.textContent).toBe(template.titleBlock.text)
-    expect([...body().querySelectorAll("[data-sheet] h3")].map((title) => title.textContent)).toEqual(template.sections.map((section) => section.title))
+    expect(templateApi.previewTemplateDraft).not.toHaveBeenCalled()
+    const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
+    expect(documentView.hasAttribute("inert")).toBe(false)
+    expect(wordEditor.props!.disabled).toBe(true)
     expect(body().querySelector("[data-field-card]")).toBeNull()
+    expect(body().querySelector('[role="tablist"]')).toBeNull()
+    expect(topBar().querySelector<HTMLElement>("#plantilla-cinta-word")!.classList.contains("hidden")).toBe(true)
+    const double = body().querySelector("[data-word-double]")
 
     await pick(buttonIn(topBar(), "Volver a editar")!)
-    expect(body().querySelector("[data-sheet]")).toBeNull()
     expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
+    expect(body().querySelector("[data-document-view]")).toBe(documentView)
+    expect(documentView.hasAttribute("inert")).toBe(true)
+    expect(wordEditor.props!.disabled).toBe(false)
+    expect(body().querySelector("[data-word-double]")).toBe(double)
+    view.unmount()
+    vi.unstubAllGlobals()
   })
 
   it("sin tocar nada envía la plantilla oficial byte a byte; editar una tarjeta cambia solo ese campo", async () => {

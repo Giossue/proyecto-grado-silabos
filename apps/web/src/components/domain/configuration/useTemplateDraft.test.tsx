@@ -240,8 +240,7 @@ describe("useTemplateDraft", () => {
     expect(result.current.impact).toBeNull()
   })
 
-  it("la vista previa y la revisión envían el cuerpo del borrador", async () => {
-    vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: template.sections.slice(0, 1) } as never)
+  it("la revisión envía el cuerpo del borrador y la vista previa no pide nada al servidor", async () => {
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.1.fields.0.label", message: "Falta el nombre", blocking: true }] })
     const { result } = await mount()
 
@@ -249,10 +248,12 @@ describe("useTemplateDraft", () => {
     expect(templateApi.checkTemplateDraft).toHaveBeenCalledWith("oficial", result.current.payload())
     expect(result.current.problems).toEqual([{ path: "sections.1.fields.0.label", message: "Falta el nombre", blocking: true, target: "field", id: "f-descripcion" }])
 
-    await act(() => result.current.togglePreview())
-    expect(templateApi.previewTemplateDraft).toHaveBeenCalledWith("oficial", result.current.payload())
+    act(() => result.current.togglePreview())
+    expect(templateApi.previewTemplateDraft).not.toHaveBeenCalled()
     expect(result.current.previewing).toBe(true)
-    expect(result.current.shownSections).toEqual(template.sections.slice(0, 1))
+    expect(result.current.editable).toBe(false)
+    act(() => result.current.togglePreview())
+    expect(result.current.previewing).toBe(false)
   })
 
   it("agrega, duplica, mueve, cambia y quita campos y secciones", async () => {
