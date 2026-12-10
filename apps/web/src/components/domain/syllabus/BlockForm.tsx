@@ -1,10 +1,11 @@
 "use client"
 
-import { CircleCheck, Plus, Trash2, TriangleAlert } from "lucide-react"
+import { Plus, Trash2, TriangleAlert } from "lucide-react"
 import { Fragment, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react"
 import type { CatalogBook } from "@/api/libraryCatalog"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
 import { LibraryCatalogSearch } from "@/components/domain/syllabus/LibraryCatalogSearch"
 import { useLinkedList, type LinkedList } from "@/components/domain/syllabus/LinkedListsContext"
 import { useOptionsFor } from "@/components/domain/syllabus/OptionBankContext"
@@ -19,7 +20,7 @@ import { addCatalogBook, canAddCatalogBook } from "@/lib/blocks/catalog"
 import { layoutTables, type LayoutColumn, type LayoutHead } from "@/lib/blocks/layoutColumns"
 import { holds } from "@silabos/shared/lib/blocks/condition"
 import { valueInLayoutOrder } from "@silabos/shared/lib/blocks/order"
-import { requiredValuePaths, ruleFailures, sumBudgets, sumOf, valuePathPattern, type SumBudget } from "@silabos/shared/lib/blocks/rules"
+import { requiredValuePaths, ruleFailures, sumBudgets, sumOf, valuePathPattern } from "@silabos/shared/lib/blocks/rules"
 import { blockDefinition, templateRuntime } from "@/lib/blocks/runtime"
 import { formatTotal, Scope, type Path } from "@silabos/shared/lib/blocks/scope"
 import {
@@ -57,26 +58,6 @@ type BlockFormProps = {
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
-
-function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
-  if (limit === null) {
-    const total = formatTotal(used)
-    return <li>{`${label} ${total} ${total === "1" ? "usada" : "usadas"}`}</li>
-  }
-  const left = limit - used
-  const done = Math.abs(left) <= 0.001
-  const over = !done && left < 0
-  const amount = formatTotal(Math.abs(left))
-  const verb = over ? "sobra" : "falta"
-  const state = done ? "completo" : `${amount === "1" ? verb : `${verb}n`} ${amount}`
-  return (
-    <li className={cn("flex items-center gap-1.5", over && "font-medium text-destructive-text", done && "font-medium")} style={done ? { color: "var(--hours-complete)" } : undefined}>
-      {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
-      {over ? <TriangleAlert className="size-4" aria-hidden="true" /> : null}
-      {`${label} ${formatTotal(used)} de ${formatTotal(limit)} · ${state}`}
-    </li>
-  )
-}
 
 export function GuardedNumberInput({ schema, ...props }: Omit<ComponentProps<typeof Input>, "ref"> & { schema: NumberSchema }) {
   const ref = useRef<HTMLInputElement | null>(null)
@@ -599,20 +580,11 @@ export function BlockForm({ id, kind, blockProps, value: stored, disabled = fals
     />
   ) : null
 
-  const shownBudgets = budgets.filter((budget) => budget.used !== 0 || (budget.limit !== null && budget.limit !== 0))
+  const shownBudgets = budgets.filter(budgetShown)
 
   return (
-    <div id={id} className={cn("flex flex-col gap-4", shownBudgets.length > 0 && "[&_:is(input,textarea,button)]:scroll-mt-24 max-sm:[&_:is(input,textarea,button)]:scroll-mt-48")}>
-      {shownBudgets.length > 0 ? (
-        <div data-hours-budget="" className="sticky top-0 z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-card px-4 py-3 text-sm shadow-surface ring-1 ring-surface-ring max-sm:top-(--app-banner-height,0px)">
-          <span className="font-semibold">Horas de la asignatura</span>
-          <ul className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums" aria-live="polite">
-            {shownBudgets.map((budget) => (
-              <BudgetLine key={budget.path} budget={budget} />
-            ))}
-          </ul>
-        </div>
-      ) : null}
+    <div id={id} className={cn("flex flex-col gap-4", shownBudgets.length > 0 && BELOW_HOURS)}>
+      <HoursBudget budgets={shownBudgets} />
       {search}
       {fields(Object.entries(valueInLayoutOrder(definition)), [], 0)}
     </div>

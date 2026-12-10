@@ -73,3 +73,19 @@
 .template-grid tr[data-repeat] > :is(td, th) {
   border-block: 2px dashed var(--primary);
 }
+
+.template-grid .document-auto {
+  display: inline-block;
+  max-width: 100%;
+  border: 1px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
+  border-radius: 0.25rem;
+  background: var(--muted);
+  color: var(--foreground);
+  padding: 0.05rem 0.4rem;
+  cursor: pointer;
+}
+
+.template-grid[data-repeat] table {
+  outline: 2px dashed var(--primary);
+  outline-offset: 2px;
+}

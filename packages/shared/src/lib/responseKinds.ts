@@ -1,5 +1,6 @@
 import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
+import { decimalComma } from './decimalComma';
 import { isTable, requiredCells, tableAnswered, tableLines } from './responseTable';
 import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
 
@@ -205,7 +206,7 @@ const realDate = (value: string): boolean => {
 
 export const responseNumberSchema = (settings: ResponseSettings): NumberSchema => (settings.decimals ? DECIMAL_NUMBER_SCHEMA : WHOLE_NUMBER_SCHEMA);
 
-export const decimalComma = (value: number): string => String(value).replace('.', ',');
+export { decimalComma };
 
 const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
     typeof value === 'number' && Number.isFinite(value) && numberText(String(value), schema) === String(value) && value <= schema.maximum;

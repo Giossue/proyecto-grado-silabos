@@ -222,6 +222,40 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(new Set(keys).size).toBe(3)
   })
 
+  it("una celda puede llenarse sola: suma, con las horas a las que debe llegar, número de fila o de tabla", () => {
+    const { choose, cells, dom } = mount()
+    const select = (name: string, value: string): void => act(() => void fireEvent.change(screen.getByLabelText(name), { target: { value } }))
+    const auto = () => cells()[3]!.content![0]!.content![0]!
+    choose(3)
+    pick(radio("Se llena solo"))
+    expect(auto()).toEqual({ type: "auto", attrs: { kind: "suma", goal: null } })
+    expect(dom.textContent).toContain("Suma")
+    select("Debe llegar a", "horas_docencia")
+    expect(auto().attrs).toEqual({ kind: "suma", goal: "horas_docencia" })
+    select("Qué pone", "fila")
+    expect(auto().attrs).toEqual({ kind: "fila", goal: null })
+    expect(dom.textContent).toContain("1, 2, 3…")
+    expect(screen.queryByLabelText("Debe llegar a")).toBeNull()
+    expect(radio("Se llena solo").getAttribute("aria-checked")).toBe("true")
+
+    pick(radio("Lo llena el docente"))
+    expect(cells()[3]!.content![0]!.content![0]!.type).toBe("response")
+    pick(radio("Se llena solo"))
+    pick(radio("Texto fijo"))
+    expect(cells()[3]!.content).toEqual([{ type: "paragraph" }])
+  })
+
+  it("la tabla entera puede repetirse, con un solo interruptor", () => {
+    const { last, container } = mount()
+    const toggle = (): void => pick(screen.getByLabelText("El docente puede agregar más tablas como esta"))
+    toggle()
+    expect(last().attrs!.repeat).toEqual({ id: expect.stringMatching(/^tabla_[a-z0-9]{8}$/) })
+    expect(container.querySelector(".template-grid")!.hasAttribute("data-repeat")).toBe(true)
+    expect(container.querySelector("[data-grid-cell]")).toBeNull()
+    toggle()
+    expect(last().attrs?.repeat ?? null).toBeNull()
+  })
+
   it("Ctrl+Z y Ctrl+Y deshacen y rehacen en el formulario", () => {
     const { dom, undo, redo } = mount()
     fireEvent.keyDown(dom, { key: "z", ctrlKey: true })

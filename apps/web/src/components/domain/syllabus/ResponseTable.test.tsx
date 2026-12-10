@@ -3,6 +3,8 @@ import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { setTemplateRuntime } from "@/lib/blocks/runtime"
+import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { responseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -133,5 +135,68 @@ describe("La vista de lectura de una tabla", () => {
 
     expect(container.querySelector("p table")).toBeNull()
     expect(rows).toEqual([["Unidad No.", "Nombre", "Fundamentos"], ["Modalidad", "Presencial"], ["Contenidos", "Horas", "Inicio"], ["Texto", "2,5", "01/03/2027"]])
+  })
+})
+
+describe("Una tabla que se repite, con celdas que se llenan solas", () => {
+  const auto = (kind: string, goal?: string): DocumentNode => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind, ...(goal ? { goal } : {}) } }] }] })
+  const units: DocumentNode = {
+    type: "table",
+    attrs: { repeat: { id: "tabla" } },
+    content: [
+      row(text("Unidad No."), auto("tabla"), cell("nombre", "texto", { singleLine: true })),
+      row(text("Semana"), text("ACD"), text("APE")),
+      { ...row(auto("fila"), cell("acd", "numero", { decimals: true }), cell("ape", "numero")), attrs: { repeat: { id: "fila" } } },
+      row(text("Total"), auto("suma", "horas_docencia"), auto("suma", "horas_practicas")),
+    ],
+  }
+  const two = { tabla: [{ nombre: "Uno", fila: [{ acd: 1.5 }, { acd: 2 }] }, { nombre: "Dos", fila: [{ acd: 4 }] }] }
+  const tables = (container: HTMLElement) => [...container.querySelectorAll("table")].map((node) => [...node.querySelectorAll("tr")].map((line) => [...line.querySelectorAll("td")].map((part) => part.querySelector<HTMLInputElement>("input,textarea")?.value ?? part.textContent)))
+  const hours = (variables: Record<string, string>) => setTemplateRuntime({ document: {}, variables: {}, blocks: {} } as unknown as TemplateDefinitionPayload, variables)
+
+  it("numera, suma y sigue la cuenta de una tabla a la otra", () => {
+    const { container } = mount(two, {}, units)
+    expect(tables(container)).toEqual([
+      [["Unidad No.", "1", "Uno", ""], ["Semana", "ACD", "APE", ""], ["1", "1,5", "", ""], ["2", "2", "", ""], ["Total", "3,5", "", ""]],
+      [["Unidad No.", "2", "Dos", ""], ["Semana", "ACD", "APE", ""], ["3", "4", "", ""], ["Total", "4", "", ""]],
+    ])
+  })
+
+  it("agrega tablas y escribe en cada una", () => {
+    const { written } = mount({}, {}, units)
+    expect(screen.queryByRole("button", { name: /Quitar tabla/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tabla" }))
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{}, {}] })
+    fireEvent.change(screen.getByLabelText("ACD, tabla 2, fila 1"), { target: { value: "4" } })
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{}, { fila: [{ acd: 4 }] }] })
+    fireEvent.click(screen.getAllByRole("button", { name: "Agregar fila" })[1]!)
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{}, { fila: [{ acd: 4 }, {}] }] })
+  })
+
+  it("quita una tabla, y pregunta antes si tiene algo escrito", () => {
+    const { written } = mount({ tabla: [{ nombre: "Uno" }, {}] }, {}, units)
+    fireEvent.click(screen.getByRole("button", { name: "Quitar tabla 2" }))
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{ nombre: "Uno" }] })
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tabla" }))
+    fireEvent.click(screen.getByRole("button", { name: "Quitar tabla 1" }))
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{ nombre: "Uno" }, {}] })
+    fireEvent.click(screen.getByRole("button", { name: "Quitar tabla" }))
+    expect(written).toHaveBeenLastCalledWith({ tabla: [{}] })
+  })
+
+  it("muestra cuánto va de las horas de la asignatura", () => {
+    hours({ horas_docencia: "7.5", horas_practicas: "0" })
+    const { container } = mount({ tabla: [{ fila: [{ acd: 4 }] }] }, {}, units)
+    const bar = () => container.querySelector("[data-hours-budget]")?.textContent
+    expect(bar()).toBe("Horas de la asignaturaACD 4 de 7,5 · faltan 3,5")
+    fireEvent.change(screen.getByLabelText("ACD, tabla 1, fila 1"), { target: { value: "7,5" } })
+    expect(bar()).toBe("Horas de la asignaturaACD 7,5 de 7,5 · completo")
+    hours({})
+  })
+
+  it("la vista de lectura imprime una tabla por cada una escrita", () => {
+    const { container } = render(<>{renderFreeText({ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value: two, table: units } as never }] })}</>)
+    expect(container.querySelectorAll("table")).toHaveLength(2)
+    expect(container.textContent).toContain("Total3,5")
   })
 })

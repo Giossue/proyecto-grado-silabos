@@ -1,7 +1,8 @@
 import { addsNothing, openShape, optionalText, teacherDefault, teacherEdits, writtenValue } from "../configuration/teacherText"
 import { HttpFailure, Missing } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { entriesProblem, LIST_KIND, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { decimalComma, entriesProblem, LIST_KIND, TABLE_KIND, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { isTable, sumGoals } from "@silabos/shared/lib/responseTable"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import type { BlockRule } from "@silabos/shared/lib/blocks/types"
 import { defaultBridgeDeps } from "../auth/requireSession"
@@ -104,6 +105,17 @@ function violations(document: unknown): string[] {
   return [...new Set(messages.filter((message): message is string => message !== undefined))]
 }
 
+function missedHours(document: unknown, variables: Record<string, string>): string[] {
+  return foundResponses(document).flatMap((attrs) => {
+    const { kind, table, value } = record(attrs)
+    if (kind !== TABLE_KIND || !isTable(table) || !responseAnswered(attrs)) return []
+    return sumGoals(table, value).flatMap(({ label, goal, used }) => {
+      const wanted = Number((variables[goal] ?? "").trim().replace(",", ".") || Number.NaN)
+      return Number.isNaN(wanted) || Math.abs(wanted - used) <= 0.001 ? [] : [`${label} ${decimalComma(used)} de ${decimalComma(wanted)}`]
+    })
+  })
+}
+
 function blockIssues(field: ValidationField, value: unknown, variables: Record<string, string>, definition: TemplateDefinition): ValidationIssue[] {
   if (!isDocument(value)) return []
   const content = record(value).content
@@ -166,6 +178,8 @@ function fieldIssues(
   if (pending.without_options > 0) issue("respuesta_sin_opciones", `«${name}» tiene una respuesta sin opciones para elegir: pídalas al coordinador.`)
   if (!empty && pending.unanswered > 0) issue("respuesta_faltante", `«${name}» tiene una respuesta sin contestar. Elija una opción o escriba la respuesta antes de enviar.`)
   for (const violation of violations(shownAnswers)) issue("respuesta_fuera_de_limite", `«${name}»: ${violation}`)
+  const missed = missedHours(shownAnswers, variables)
+  if (missed.length > 0) issue("horas_no_coinciden", `«${name}»: las horas no son las de la asignatura: ${missed.join(", ")}.`)
   if (responsesEnabled(definition) && isPhpArray(stored)) {
     try {
       fieldResponseNormalize(original, stored, definition, "value", field.content)

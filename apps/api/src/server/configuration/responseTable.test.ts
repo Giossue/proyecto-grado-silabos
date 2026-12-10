@@ -153,3 +153,74 @@ describe("a row of the table that repeats", () => {
     expect(valueOf(fieldCarried(space({ table: once }), space({ table: books(), value: { fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] } }), definition))).toEqual({ autor: "Uno" })
   })
 })
+
+const auto = (attrs: PhpRecord): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs }] }] })
+const units = (repeat: unknown = { id: "tabla_unidades" }, goal: unknown = "horas_docencia"): PhpRecord => ({
+  ...unit(
+    row(text("Unidad No."), auto({ kind: "tabla" }), cell("nombre")),
+    row(text("Semana"), text("ACD"), text("Nota")),
+    { ...row(auto({ kind: "fila" }), cell("horas", "numero", { decimals: true }), cell("nota", "texto", { required: false })), attrs: { repeat: { id: "fila_semanas" } } },
+    row(text("Total"), auto({ kind: "suma", goal }), text("horas")),
+  ),
+  ...(repeat === null ? {} : { attrs: { repeat } }),
+})
+const twoUnits = { tabla_unidades: [{ nombre: "Uno", fila_semanas: [{ horas: 1.5 }, { horas: 2 }] }, { nombre: "Dos", fila_semanas: [{ horas: 4 }] }] }
+const printed = (document: PhpRecord) =>
+  (document.content as PhpRecord[]).map((node) => (node.type === "table" ? (node.content as PhpRecord[]).map((line) => (line.content as PhpRecord[]).map((part) => plainText(part, definition))) : node.type))
+
+describe("a cell of the table that fills itself", () => {
+  it("keeps what it shows and, in a sum, what it must reach", () => {
+    const kept = normalized({ table: units() }).table as PhpRecord
+    const autos = JSON.stringify(kept).match(/\{"type":"auto","attrs":\{[^}]*\}\}/g)
+    expect(autos).toEqual(['{"type":"auto","attrs":{"kind":"tabla"}}', '{"type":"auto","attrs":{"kind":"fila"}}', '{"type":"auto","attrs":{"kind":"suma","goal":"horas_docencia"}}'])
+    expect(JSON.stringify(normalized({ table: units(null, null) }).table)).toContain('{"type":"auto","attrs":{"kind":"suma"}}')
+  })
+
+  it("refuses one that is not known, a goal that is not hours, and one outside a table the teacher fills", () => {
+    expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija qué pone la celda que se llena sola."])
+    expect(refusal(() => normalized({ table: units(null, "nombre_docente") }))).toEqual(["Elija a cuántas horas debe llegar la suma."])
+    expect(refusal(() => normalizeFieldDocument({ type: "doc", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "fila" } }] }] }, definition))).toEqual(["El diseño contiene un elemento no permitido."])
+  })
+})
+
+describe("a table that repeats", () => {
+  it("keeps its key, and refuses a table without one or with the key of a cell", () => {
+    expect((normalized({ table: units() }).table as PhpRecord).attrs).toEqual({ repeat: { id: "tabla_unidades" } })
+    expect(normalized({ table: units(null) }).table).not.toHaveProperty("attrs")
+    expect(refusal(() => normalized({ table: units({ id: "" }) }))).toEqual(["La tabla que se repite lleva su propia clave."])
+    expect(refusal(() => normalized({ table: units({ id: "nombre" }) }))).toEqual(["Cada celda que llena el docente lleva su propia clave."])
+  })
+
+  it("keeps the tables the teacher adds with their rows, up to 30", () => {
+    expect(normalized({ table: units(), value: { ...twoUnits, nombre: "suelto" } }).value).toEqual(twoUnits)
+    expect(normalized({ table: units(), value: { tabla_unidades: [{}, { fila_semanas: [{}] }] } }).value).toEqual({})
+    expect(normalized({ table: units(), value: { tabla_unidades: [{}, { nombre: "Dos", otra: 1 }] } }).value).toEqual({ tabla_unidades: [{}, { nombre: "Dos" }] })
+    expect(refusal(() => normalized({ table: units(), value: { tabla_unidades: Array.from({ length: 31 }, () => ({ nombre: "Uno" })) } }))).toEqual(["Deje como máximo 30 tablas."])
+    expect(refusal(() => normalized({ table: units(), value: { tabla_unidades: [{ fila_semanas: [{ horas: "x" }] }] } }))).toEqual(["«ACD»: Escriba un número desde 0, con hasta 2 decimales."])
+  })
+
+  it("prints one table per unit, with its numbers and its sum", () => {
+    const resolved = resolveDocument(normalizeFieldDocument(space({ table: units(), value: twoUnits }), definition), {}, definition)
+    expect(printed(resolved)).toEqual([
+      [["Unidad No.", "1", "Uno"], ["Semana", "ACD", "Nota"], ["1", "1,5", ""], ["2", "2", ""], ["Total", "3,5", "horas"]],
+      "paragraph",
+      [["Unidad No.", "2", "Dos"], ["Semana", "ACD", "Nota"], ["3", "4", ""], ["Total", "4", "horas"]],
+    ])
+  })
+
+  it("keeps what was written when the table starts or stops repeating", () => {
+    const one = { nombre: "Uno", fila_semanas: [{ horas: 1.5 }, { horas: 2 }] }
+    expect(valueOf(fieldCarried(space({ table: units() }), space({ table: units(null), value: one }), definition))).toEqual({ tabla_unidades: [one] })
+    expect(valueOf(fieldCarried(space({ table: units(null) }), space({ table: units(), value: twoUnits }), definition))).toEqual(one)
+    expect(valueOf(fieldCarried(space({ table: units() }), space({ table: units(), value: twoUnits }), definition))).toEqual(twoUnits)
+    const single = (attrs?: PhpRecord) => ({ ...unit(row(text("Semana"), cell("horas", "numero", { decimals: true }))), ...(attrs ? { attrs } : {}) })
+    expect(valueOf(fieldCarried(space({ table: single() }), space({ table: units(), value: twoUnits }), definition))).toEqual({ horas: 1.5 })
+    expect(valueOf(fieldCarried(space({ table: single({ repeat: { id: "tabla_unidades" } }) }), space({ table: units(), value: twoUnits }), definition))).toEqual({ tabla_unidades: [{ horas: 1.5 }, { horas: 4 }] })
+  })
+
+  it("goes to the Spanish JSON and comes back the same", () => {
+    const document = normalizeFieldDocument(space({ table: units() }), definition)
+    const written = JSON.parse(JSON.stringify(encodeElements(document.content as unknown[], notationNames([document])))) as unknown[]
+    expect(normalizeFieldDocument({ type: "doc", content: decodeContent(written, "contenido") }, definition)).toEqual(document)
+  })
+})

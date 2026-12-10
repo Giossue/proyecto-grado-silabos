@@ -23,6 +23,7 @@ import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { paths } from "@/lib/routes"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
+import { cn } from "@/lib/utils"
 import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
 const SHEET_WIDTH = 794
@@ -159,7 +160,7 @@ export default function AdminTemplatePage() {
     ) : undefined
 
   const teacherContent = teacherView ? (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-6", editing && "[--hours-top:3rem]")}>
       {teacherError ? (
         <Alert variant="destructive">
           <AlertDescription>{teacherError}</AlertDescription>

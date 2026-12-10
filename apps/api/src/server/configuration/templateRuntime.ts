@@ -1,5 +1,5 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { cellName, filledTable, MAX_ROWS, repeatedRows, rowAnswered, rowRepeat, tableAnswered, tableAnswers, tableLines, type RowRepeat } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, cellName, filledTables, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, SUM_GOALS, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -312,28 +312,41 @@ function optionTitle(options: unknown, chosen: unknown): string {
   return ""
 }
 
-function rowRepeats(row: unknown, raw: unknown): PhpRecord | null {
+function repeatKey(raw: unknown, problem: string): PhpRecord | null {
   const repeat = given(given(raw, "attrs"), "repeat")
   if (repeat === null) return null
   const id = given(repeat, "id")
-  if (typeof id !== "string" || !KEY.test(id)) fail("Cada fila que se repite lleva su propia clave.")
+  return typeof id === "string" && KEY.test(id) ? { id } : fail(problem)
+}
+
+function rowDesign(row: unknown, raw: unknown): PhpRecord {
+  const repeat = repeatKey(raw, "Cada fila que se repite lleva su propia clave.")
+  if (repeat === null) return record(row)
   if (content(row).some((cell) => Number(at(at(cell, "attrs"), "rowspan")) > 1)) fail("Una fila que se repite no puede tener celdas combinadas con las de abajo.")
-  return { id }
+  return { ...record(row), attrs: { repeat } }
 }
 
 function tableDesign(raw: unknown): PhpRecord {
   if (!isPhpArray(raw) || nodeType(raw) !== "table") fail("Dibuje la tabla antes de guardarla.")
-  const table = record(content(normalizeTemplateDocument({ type: "doc", content: [raw] }, [], NO_DEFINITION))[0])
+  const table = record(content(normalizeTemplateDocument({ type: "doc", content: [raw] }, [], NO_DEFINITION, null, true))[0])
   if (content(table).flatMap(content).flatMap(content).some((block) => nodeType(block) !== "paragraph")) fail("Cada celda de la tabla lleva solo texto o una respuesta.")
   const cells = foundResponses(table)
   if (cells.some((cell) => given(cell, "kind") === TABLE_KIND)) fail("Una celda no puede llevar otra tabla.")
-  const rows = content(table).map((row, index) => {
-    const repeat = rowRepeats(row, content(raw)[index])
-    return repeat === null ? row : { ...record(row), attrs: { repeat } }
-  })
-  const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...rows.map((row) => given(given(given(row, "attrs"), "repeat"), "id")).filter((key) => key !== null)]
+  const rows = content(table).map((row, index) => rowDesign(row, content(raw)[index]))
+  const repeat = repeatKey(raw, "La tabla que se repite lleva su propia clave.")
+  const design = { ...table, ...(repeat === null ? {} : { attrs: { repeat } }), content: rows }
+  const repeats = [design, ...rows].map((node) => repeatOf(node as DocumentNode)?.id).filter((key) => key !== undefined)
+  const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...repeats]
   if (keys.includes(null) || new Set(keys).size < keys.length) fail("Cada celda que llena el docente lleva su propia clave.")
-  return unanswered({ ...table, content: rows })
+  return unanswered(design)
+}
+
+function autoCell(attrs: unknown): PhpRecord {
+  const kind = given(attrs, "kind")
+  const goal = given(attrs, "goal")
+  if (typeof kind !== "string" || !Object.hasOwn(AUTO_KINDS, kind)) fail("Elija qué pone la celda que se llena sola.")
+  if (kind !== "suma" || goal === null) return { kind }
+  return typeof goal === "string" && Object.hasOwn(SUM_GOALS, goal) ? { kind, goal } : fail("Elija a cuántas horas debe llegar la suma.")
 }
 
 function cellAnswer(table: unknown, cell: unknown, raw: unknown, limited: boolean): unknown {
@@ -357,40 +370,55 @@ function rowCells(row: unknown, answers: PhpRecord, read: (cell: unknown, raw: u
   return value
 }
 
-function tableCells(table: unknown, raw: unknown, read: (cell: unknown, raw: unknown) => unknown, rowsOf: (repeat: RowRepeat) => PhpRecord[]): PhpRecord {
+type ReadCell = (cell: unknown, raw: unknown) => unknown
+type ReadRows = (answers: PhpRecord, id: string) => PhpRecord[]
+
+function copyCells(table: unknown, answers: PhpRecord, read: ReadCell, rowsOf: ReadRows): PhpRecord {
   const value: PhpRecord = {}
   for (const row of content(table)) {
-    const repeat = rowRepeat(row as DocumentNode)
+    const repeat = repeatOf(row as DocumentNode)
     if (repeat === null) {
-      Object.assign(value, rowCells(row, tableAnswers(raw), read))
+      Object.assign(value, rowCells(row, answers, read))
       continue
     }
-    const rows = rowsOf(repeat).map((answers) => rowCells(row, answers, read))
-    if (rows.some(rowAnswered)) value[repeat.id] = rows
+    const rows = rowsOf(answers, repeat.id).map((held) => rowCells(row, held, read))
+    if (rows.some(tableAnswered)) value[repeat.id] = rows
   }
   return value
 }
 
+function tableCells(table: unknown, answers: PhpRecord, read: ReadCell, tablesOf: ReadRows, rowsOf: ReadRows): PhpRecord {
+  const repeat = repeatOf(table as DocumentNode)
+  if (repeat === null) return copyCells(table, answers, read, rowsOf)
+  const copies = tablesOf(answers, repeat.id).map((held) => copyCells(table, held, read, rowsOf))
+  return copies.some(tableAnswered) ? { [repeat.id]: copies } : {}
+}
+
 function tableValue(table: unknown, raw: unknown, limited: boolean): PhpRecord {
   if (raw !== null && raw !== "" && (!isPhpArray(raw) || (isList(raw) && raw.length > 0))) fail(KINDS[TABLE_KIND].error)
-  return tableCells(table, raw, (cell, answer) => cellAnswer(table, cell, answer, limited), (repeat) => {
-    const rows = repeatedRows(raw, repeat.id)
-    return rows.length > MAX_ROWS ? fail(`Deje como máximo ${MAX_ROWS} filas.`) : rows
-  })
+  if (!isRecord(table)) return {}
+  const upTo = (max: number, name: string): ReadRows => (answers, id) => {
+    const rows = repeatedRows(answers, id)
+    return rows.length > max ? fail(`Deje como máximo ${max} ${name}.`) : rows
+  }
+  return tableCells(table, tableAnswers(raw), (cell, answer) => cellAnswer(table, cell, answer, limited), upTo(MAX_TABLES, "tablas"), upTo(MAX_ROWS, "filas"))
+}
+
+function withFirstRows(answers: PhpRecord): PhpRecord {
+  const firsts = Object.keys(answers).map((key) => withFirstRows(repeatedRows(answers, key)[0] ?? {}))
+  return Object.assign({}, ...firsts, answers) as PhpRecord
 }
 
 function carriedCells(table: unknown, raw: unknown): PhpRecord {
-  const answers = tableAnswers(raw)
-  const firstRows = Object.values(answers).filter((rows) => isList(rows) && rows.some(isRecord)).map((rows) => record((rows as unknown[])[0]))
-  const loose = Object.assign({}, ...firstRows, answers) as PhpRecord
-  const carried = (cell: unknown, answer: unknown): unknown => {
+  const carried: ReadCell = (cell, answer) => {
     const kept = carryResponse(record(cell), { kind: given(cell, "kind"), value: answer })
     return responseAnswered(kept) ? kept.value : null
   }
-  return tableCells(table, loose, carried, (repeat) => {
-    const rows = repeatedRows(raw, repeat.id)
-    return rows.length > 0 ? rows : [loose]
-  })
+  const kept: ReadRows = (answers, id) => {
+    const rows = repeatedRows(answers, id)
+    return rows.length > 0 ? rows.map(withFirstRows) : [answers]
+  }
+  return tableCells(table, withFirstRows(tableAnswers(raw)), carried, kept, kept)
 }
 
 export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
@@ -777,14 +805,15 @@ function repeatsCells(table: PhpRecord): boolean {
   return list(table.content).some((row) => list(given(row, "content") ?? []).some((cell) => given(given(cell, "attrs"), "repeat") !== null))
 }
 
-export function normalizeTemplateDocument(document: unknown, variables: string[], definition: TemplateDefinition, layout: LayoutRules | null = null): PhpRecord {
+export function normalizeTemplateDocument(document: unknown, variables: string[], definition: TemplateDefinition, layout: LayoutRules | null = null, grid = false): PhpRecord {
   if (Buffer.byteLength(JSON.stringify(document)) > 2000000) fail("El diseño pasa el límite de 2 MB. Divida el contenido en varias secciones.")
   let count = 0
   const visit = (raw: unknown, parent: string, depth: number, insideTable: boolean): PhpRecord => {
     if (++count > 6000 || depth > 12 || !isPhpArray(raw)) fail("El diseño es demasiado grande o está mal formado.")
     const type = given(raw, "type") ?? ""
     const allowed = layout !== null && LAYOUT_CHILDREN[parent] !== undefined ? LAYOUT_CHILDREN[parent] : (CHILDREN[parent] ?? [])
-    if (typeof type !== "string" || !allowed.includes(type)) fail("El diseño contiene un elemento no permitido.")
+    const isAuto = grid && parent === "paragraph" && type === AUTO_NODE
+    if (typeof type !== "string" || (!isAuto && !allowed.includes(type))) fail("El diseño contiene un elemento no permitido.")
     const node: PhpRecord = { type }
     const attrs = isPhpArray(at(raw, "attrs")) ? (at(raw, "attrs") as unknown[] | PhpRecord) : []
     if (type === "text") {
@@ -794,6 +823,7 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
     }
     if (type === "documentBlock") node.attrs = normalizeDocumentBlock(attrs, definition)
     if (type === RESPONSE_NODE) node.attrs = responseAttrs(attrs, false)
+    if (type === AUTO_NODE) node.attrs = autoCell(attrs)
     if (type === "slot") node.attrs = layout === null ? [] : layout.slot(attrs)
     if (type === "variable") {
       const key = given(attrs, "id")
@@ -843,7 +873,7 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
     if (layout !== null && LAYOUT_DIRECTIVES.some((key) => hasKey(attrs, key))) node.attrs = { ...record(node.attrs), ...layout.directives(attrs, type) }
     const rawMarks = given(raw, "marks")
     if (rawMarks !== null) {
-      if (!["text", "variable", "slot", RESPONSE_NODE].includes(type) || !isPhpArray(rawMarks) || phpCount(rawMarks) > 4) fail("Formato de texto no válido.")
+      if (!["text", "variable", "slot", RESPONSE_NODE, AUTO_NODE].includes(type) || !isPhpArray(rawMarks) || phpCount(rawMarks) > 4) fail("Formato de texto no válido.")
       const marks: PhpRecord[] = []
       for (const mark of list(rawMarks)) {
         const markType = isPhpArray(mark) ? (given(mark, "type") ?? "") : ""
@@ -1512,7 +1542,7 @@ export function resolveDocument(document: PhpRecord, variables: Record<string, s
     }
     if (type === RESPONSE_NODE && at(attrs, "kind") === TABLE_KIND) {
       const table = given(attrs, "table")
-      return isRecord(table) ? visit(record(filledTable(table as DocumentNode, given(attrs, "value")))) : []
+      return isRecord(table) ? filledTables(table as DocumentNode, given(attrs, "value")).flatMap((part) => visit(record(part))) : []
     }
     if (type === RESPONSE_NODE) {
       const lines: PhpRecord[] = []

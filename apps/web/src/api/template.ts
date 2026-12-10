@@ -9,6 +9,7 @@ import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templat
 import type { FieldResponsible } from '@/types/configuration';
 import type { FixedQuestion, FixedTable } from '@silabos/shared/schemas/template';
 import type { TemplateForm } from '@silabos/shared/schemas/templateForm';
+import { SUM_GOALS } from '@silabos/shared/lib/responseTable';
 
 export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
@@ -28,7 +29,7 @@ export const getTemplateTeacherPreview = (templateId: string) =>
     api<{ sections: SyllabusDetail['sections'] }>(`/admin/template/${templateId}/teacher-preview`);
 
 export const getTemplate = () => api<TemplatePayload>('/admin/template').then((payload) => {
-    setTemplateRuntime(payload.definition, Object.fromEntries((payload.variables ?? []).map((variable) => [variable.key, ''])));
+    setTemplateRuntime(payload.definition, Object.fromEntries((payload.variables ?? []).map((variable) => [variable.key, Object.hasOwn(SUM_GOALS, variable.key) ? variable.sample : ''])));
 
     return payload;
 });

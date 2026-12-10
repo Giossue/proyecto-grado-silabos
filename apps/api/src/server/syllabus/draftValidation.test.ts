@@ -37,6 +37,8 @@ const TECHNIQUES = pick("tecnicas_ensenanza")
 const ETHICS = pick("conducta_etica")
 const doc = (text: string): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 
+let subject: PhpRecord
+
 function deps(): DraftValidationDeps {
   return {
     bridge: fakeDeps(world),
@@ -51,7 +53,7 @@ function deps(): DraftValidationDeps {
           values: async () => values,
           deliveryDate: async () => deliveryDate,
           archived: async () => archived,
-          identification: async () => ({ context: { subject: { name: "Redes" } }, parallelCode: "A", parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
+          identification: async () => ({ context: { subject }, parallelCode: "A", parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
         })
         committed = true
         return result
@@ -68,6 +70,7 @@ async function validate(id = SYLLABUS) {
 }
 
 beforeEach(() => {
+  subject = { name: "Redes" }
   world = {
     sessions: new Map([[golden.sessionId, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW }]]),
     users: [makeUser()],
@@ -355,6 +358,32 @@ describe("validar un campo que llena solo el docente", () => {
     ])
     values = new Map([[ETHICS.id, entries(["Uno", "Dos"])]])
     expect(await codes()).toEqual([])
+  })
+
+  it("una «Tabla» cuyas sumas no llegan a las horas de la asignatura no deja enviar", async () => {
+    const cell = (node: PhpRecord): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [node] }] })
+    const hours = (id: string): PhpRecord => cell({ type: "response", attrs: { kind: "numero", options: [], value: null, id, decimals: true, required: false } })
+    const sum = (goal: string): PhpRecord => cell({ type: "auto", attrs: { kind: "suma", goal } })
+    const table: PhpRecord = {
+      type: "table",
+      attrs: { repeat: { id: "tabla" } },
+      content: [
+        { type: "tableRow", content: [cell({ type: "text", text: "ACD" }), cell({ type: "text", text: "APE" })] },
+        { type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [hours("acd"), hours("ape")] },
+        { type: "tableRow", content: [sum("horas_docencia"), sum("horas_practicas")] },
+      ],
+    }
+    const answered = teacherOnlyAnswer({ kind: "tabla", value: {}, table })
+    const issues = async () => ((await validate()).json!.validation.results as { code: string; message: string }[]).map((issue) => [issue.code, issue.message])
+    subject = { name: "Redes", hours_ac: "48.00", hours_pae: "0.00" }
+    expect(await issues()).toEqual([["campo_obligatorio_faltante", "«Conducta y comportamiento ético» está vacío. Complétalo antes de enviar."]])
+    values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 10 }] }, { fila: [{ acd: 10 }] }] })]])
+    expect(await issues()).toEqual([["horas_no_coinciden", "«Conducta y comportamiento ético»: las horas no son las de la asignatura: ACD 40,5 de 48."]])
+    values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 17.5 }] }, { fila: [{ acd: 10 }] }] })]])
+    expect(await issues()).toEqual([])
+    subject = { name: "Redes" }
+    values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 1 }] }] })]])
+    expect(await issues()).toEqual([])
   })
 
   it("un texto llevado al cuadro que pasa de 3000 caracteres se conserva y se pide acortarlo al enviar", async () => {

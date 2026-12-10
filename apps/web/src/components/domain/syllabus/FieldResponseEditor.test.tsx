@@ -252,13 +252,13 @@ describe("FieldResponseEditor", () => {
     const { container, update } = mountEditor(block("unidades"), block("unidades", { units: withHours([[0, 0, "acd_h", "10"], [1, 0, "acd_h", "2,5"], [0, 1, "ape_h", "16"], [2, 0, "aa_h", "52"]]) }))
 
     expect(container.querySelector("[data-hours-budget]")!.textContent).toContain("Horas de la asignatura")
-    expect(hourLines(container)).toEqual(["ACD 12.5 de 32 · faltan 19.5", "APE 16 de 16 · completo", "AA 52 de 48 · sobran 4"])
+    expect(hourLines(container)).toEqual(["ACD 12,5 de 32 · faltan 19,5", "APE 16 de 16 · completo", "AA 52 de 48 · sobran 4"])
     const lines = [...container.querySelectorAll<HTMLElement>("[data-hours-budget] li")]
     expect(lines.map((line) => line.style.color === "var(--hours-complete)")).toEqual([false, true, false])
     expect(container.querySelector("[data-hours-budget]")!.textContent).not.toMatch(/Nombres|Resultados|Semanas/)
 
     update({ value: block("unidades", { units: withHours([[0, 0, "acd_h", "31"], [0, 1, "ape_h", "17"], [2, 0, "aa_h", "0.1"], [2, 1, "aa_h", "0.2"]]) }) })
-    expect(hourLines(container)).toEqual(["ACD 31 de 32 · falta 1", "APE 17 de 16 · sobra 1", "AA 0.3 de 48 · faltan 47.7"])
+    expect(hourLines(container)).toEqual(["ACD 31 de 32 · falta 1", "APE 17 de 16 · sobra 1", "AA 0,3 de 48 · faltan 47,7"])
   })
 
   it("pasarse de las horas solo avisa: se sigue pudiendo escribir y agregar semanas", () => {

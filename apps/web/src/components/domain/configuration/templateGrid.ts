@@ -8,30 +8,42 @@ import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import type { RowRepeat } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export const GRID_COLUMNS = 24
 export const GRID_ROWS = 100
 
 export type ChosenCell = { pos: number; node: ProseNode }
+export type CellAuto = { kind: AutoKind; goal: string | null }
 
 const newKey = (start: string): string => `${start}_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
 export const newCellKey = (): string => newKey("celda")
 export const newRowKey = (): string => newKey("fila")
+export const newTableKey = (): string => newKey("tabla")
 
-const responseOf = (cell: ProseNode): ProseNode | null => {
+const nodeIn = (cell: ProseNode, type: string): ProseNode | null => {
   let found: ProseNode | null = null
   cell.descendants((node) => {
-    if (found === null && node.type.name === RESPONSE_NODE) found = node
+    if (found === null && node.type.name === type) found = node
     return found === null
   })
   return found
 }
 
 export const cellAnswer = (cell: ProseNode): ResponseAttrs | null => {
-  const response = responseOf(cell)
+  const response = nodeIn(cell, RESPONSE_NODE)
   return response ? responseAttrs({ type: RESPONSE_NODE, attrs: response.attrs }) : null
+}
+
+const autoAttrs = (attrs: Record<string, unknown>): CellAuto => ({
+  kind: Object.hasOwn(AUTO_KINDS, String(attrs.kind)) ? (attrs.kind as AutoKind) : "suma",
+  goal: typeof attrs.goal === "string" && attrs.goal !== "" ? attrs.goal : null,
+})
+
+export const cellAuto = (cell: ProseNode): CellAuto | null => {
+  const auto = nodeIn(cell, AUTO_NODE)
+  return auto ? autoAttrs(auto.attrs) : null
 }
 
 export const chosenCells = (state: EditorState): ChosenCell[] => {
@@ -40,9 +52,9 @@ export const chosenCells = (state: EditorState): ChosenCell[] => {
   return rect.map.cellsInRect(rect).map((offset) => ({ pos: rect.tableStart + offset, node: state.doc.nodeAt(rect.tableStart + offset)! }))
 }
 
-export type ChosenRow = { pos: number; repeat: RowRepeat | null; merged: boolean }
+export type ChosenRow = { pos: number; repeat: Repeat | null; merged: boolean }
 
-const isRow = (value: unknown): value is RowRepeat => typeof value === "object" && value !== null && typeof (value as RowRepeat).id === "string"
+const isRepeat = (value: unknown): value is Repeat => typeof value === "object" && value !== null && typeof (value as Repeat).id === "string"
 
 export const chosenRow = (state: EditorState): ChosenRow | null => {
   if (!isInTable(state)) return null
@@ -55,13 +67,21 @@ export const chosenRow = (state: EditorState): ChosenRow | null => {
   row.forEach((cell) => {
     if (Number(cell.attrs.rowspan ?? 1) > 1) merged = true
   })
-  return { pos, repeat: isRow(row.attrs.repeat) ? row.attrs.repeat : null, merged }
+  return { pos, repeat: isRepeat(row.attrs.repeat) ? row.attrs.repeat : null, merged }
 }
 
-export const setRowRepeat = (editor: Editor, repeat: RowRepeat | null): void => {
+export const setRowRepeat = (editor: Editor, repeat: Repeat | null): void => {
   const row = chosenRow(editor.state)
   if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
 }
+
+export const tableRepeat = (state: EditorState): Repeat | null => {
+  const repeat: unknown = state.doc.firstChild?.attrs.repeat
+  return isRepeat(repeat) ? repeat : null
+}
+
+export const setTableRepeat = (editor: Editor, repeat: Repeat | null): void =>
+  editor.view.dispatch(editor.state.tr.setNodeMarkup(0, undefined, { ...editor.state.doc.firstChild!.attrs, repeat }))
 
 const answerParagraph = (schema: Schema, attrs: ResponseAttrs): ProseNode => {
   const { id, showIf: _showIf, value: _value, kind, options, ...settings } = attrs
@@ -88,6 +108,9 @@ export const setCellAnswer = (editor: Editor, attrsOf: (current: ResponseAttrs |
     return answerParagraph(editor.schema, { ...attrsOf(current), id: current?.id })
   })
 
+export const setCellAuto = (editor: Editor, auto: CellAuto): void =>
+  fillCells(editor, () => editor.schema.nodes.paragraph!.create(null, editor.schema.nodes[AUTO_NODE]!.create(auto)))
+
 export const gridSize = (state: EditorState): { rows: number; columns: number } => {
   if (!isInTable(state)) return { rows: 0, columns: 0 }
   const { map } = selectedRect(state)
@@ -106,7 +129,7 @@ const tidyCells = (state: EditorState): Transaction | null => {
   let tidied = false
   doc.descendants((node, pos) => {
     if (node.type.name === "tableRow" && node.attrs.repeat) {
-      const repeat = isRow(node.attrs.repeat) ? node.attrs.repeat : null
+      const repeat = isRepeat(node.attrs.repeat) ? node.attrs.repeat : null
       if (!repeat || used.has(repeat.id)) {
         tidied = true
         tr.setNodeMarkup(pos, undefined, { ...node.attrs, repeat: repeat ? { ...repeat, id: newRowKey() } : null })
@@ -170,7 +193,11 @@ const pastedLook = (parent: Record<string, unknown>) => ({
 })
 
 const GridDocument = Node.create({ name: "doc", topNode: true, content: "table" })
+const repeatAttribute = { default: null, parseHTML: () => null, renderHTML: ({ repeat }: { repeat?: Repeat | null }) => (repeat ? { "data-repeat": "" } : {}) }
 const GridTable = Table.extend({
+  addAttributes() {
+    return { ...this.parent?.(), repeat: repeatAttribute }
+  },
   addKeyboardShortcuts() {
     return {
       Tab: () => this.editor.commands.goToNextCell() || (this.editor.can().addRowAfter() && this.editor.chain().addRowAfter().goToNextCell().run()),
@@ -188,9 +215,24 @@ const GridResponse = DocumentResponse.extend({
   },
 })
 
+const AUTO_LABELS: Record<AutoKind, string> = { suma: "Suma", fila: "1, 2, 3…", tabla: "N.º de tabla" }
+
+const GridAuto = Node.create({
+  name: AUTO_NODE,
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes: () => ({ kind: { default: "suma", rendered: false }, goal: { default: null, rendered: false } }),
+  parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => autoAttrs({ kind: element.dataset.auto, goal: element.dataset.goal }) }],
+  renderHTML: ({ node }) => {
+    const { kind, goal } = autoAttrs(node.attrs)
+    return ["span", { "data-auto": kind, ...(goal ? { "data-goal": goal } : {}), class: "document-auto", contenteditable: "false" }, AUTO_LABELS[kind]]
+  },
+})
+
 const GridRow = TableRow.extend({
   addAttributes() {
-    return { ...this.parent?.(), repeat: { default: null, parseHTML: () => null, renderHTML: ({ repeat }: { repeat?: RowRepeat | null }) => (repeat ? { "data-repeat": "" } : {}) } }
+    return { ...this.parent?.(), repeat: repeatAttribute }
   },
 })
 
@@ -202,5 +244,6 @@ export const gridExtensions = () => [
   GridHeader,
   GridCell,
   GridResponse,
+  GridAuto,
   GridRules,
 ]

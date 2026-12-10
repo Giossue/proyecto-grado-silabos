@@ -2,7 +2,7 @@ import { createElement, Fragment, type CSSProperties, type ReactNode } from "rea
 import { blockAttrs, blockDefinition, blockFilledText, expandBlock, templateRuntime } from "@/lib/blocks/runtime"
 import { resolveBlock, toDocument } from "@silabos/shared/lib/blocks/walk"
 import { RESPONSE_NODE, responseAttrs, responseLabel, responseLines, TABLE_KIND } from "@silabos/shared/lib/responseKinds"
-import { filledTable, isTable } from "@silabos/shared/lib/responseTable"
+import { filledTables, isTable } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 const TAGS: Record<string, string> = {
@@ -141,7 +141,7 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
     return element("span", { className: "document-variable" }, [String(node.attrs?.label || "Dato del sistema")])
   }
   if (node.type === "hardBreak") return element("br", null)
-  if (isTableAnswer(node)) return renderFreeText(filledTable(node.attrs!.table as unknown as DocumentNode, node.attrs!.value), options)
+  if (isTableAnswer(node)) return fragment(filledTables(node.attrs!.table as unknown as DocumentNode, node.attrs!.value).map((part) => renderFreeText(part, options)))
   if (node.type === RESPONSE_NODE) {
     const lines = responseLines(responseAttrs(node))
     if (lines.length === 0) return element("span", { className: "document-variable" }, [responseLabel(responseAttrs(node))])

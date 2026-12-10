@@ -1,15 +1,20 @@
 "use client"
 
 import { Plus, Trash2 } from "lucide-react"
+import { useState } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
 import { cellProps, renderFreeText, tableColumnWidths } from "@/components/domain/syllabus/freeTextRender"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
-import { responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { cellName, MAX_ROWS, placedCells, responseId, rowRepeat, tableAnswers, tableResponses, teacherLines, type RowRepeat, type TableAnswers } from "@silabos/shared/lib/responseTable"
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateRuntime } from "@/lib/blocks/runtime"
+import { cn } from "@/lib/utils"
+import { parseNumber } from "@silabos/shared/lib/blocks/scope"
+import { responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { autoText, cellName, filledAutos, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 type ResponseTableProps = {
   table: DocumentNode
@@ -20,7 +25,13 @@ type ResponseTableProps = {
   onValueChange: (value: Record<string, unknown>) => void
 }
 
-const COLUMN_REM = 6
+type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
+  copy: TableCopy
+  onAnswersChange: (answers: TableAnswers) => void
+  onRemove?: () => void
+}
+
+const COLUMN_REM = 5.5
 const WRITTEN = new Set(["texto", "numero"])
 
 const cellLook = (cell: DocumentNode) => {
@@ -30,39 +41,46 @@ const cellLook = (cell: DocumentNode) => {
 
 const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 
-export function ResponseTable({ table, value, label, disabled = false, askFor, onValueChange }: ResponseTableProps) {
-  const answers = tableAnswers(value)
-  const lines = teacherLines(table, value)
-  const repeats = (table.content ?? []).map(rowRepeat).filter((repeat) => repeat !== null)
+const rowsIn = (copy: TableCopy, repeat: Repeat): TableAnswers[] => copy.lines.filter((line) => line.repeat?.id === repeat.id).map((line) => line.answers)
+
+const withAnswer = (answers: TableAnswers, cell: ResponseAttrs, id: string, next: unknown): TableAnswers => {
+  const { [id]: _previous, ...others } = answers
+  void _previous
+  return responseAnswered({ ...cell, value: next }) ? { ...others, [id]: next } : others
+}
+
+function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChange, onRemove }: CopyProps) {
+  const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
   const columns = Math.max(1, ...placedCells(table).map(({ column, colspan }) => column + colspan))
   const widths = tableColumnWidths(table) ?? Array.from({ length: columns }, () => 1)
   const total = widths.reduce((sum, width) => sum + width, 0)
+  const copyName = repeatOf(table) ? `tabla ${copy.index + 1}` : ""
 
-  const rowsOf = (repeat: RowRepeat): TableAnswers[] => lines.filter((line) => line.repeat?.id === repeat.id).map((line) => line.answers)
-  const writeRows = (repeat: RowRepeat, rows: TableAnswers[]): void => onValueChange({ ...answers, [repeat.id]: rows })
-  const changed = (row: TableAnswers, cell: ResponseAttrs, id: string, next: unknown): TableAnswers => {
-    const { [id]: _previous, ...others } = row
-    void _previous
-    return responseAnswered({ ...cell, value: next }) ? { ...others, [id]: next } : others
-  }
+  const writeRows = (repeat: Repeat, rows: TableAnswers[]): void => onAnswersChange({ ...copy.answers, [repeat.id]: rows })
 
-  const answer = (response: DocumentNode, { answers: row, repeat, index }: (typeof lines)[number]) => {
+  const answer = (response: DocumentNode, { answers, repeat, index }: TableLine) => {
     const id = responseId(response)
-    const cell: ResponseAttrs = { ...responseAttrs(response), value: row[id] ?? null }
-    const name = cellName(table, id) || label
+    const cell: ResponseAttrs = { ...responseAttrs(response), value: answers[id] ?? null }
+    const name = [cellName(table, id) || label, copyName, repeat ? `fila ${index + 1}` : ""].filter(Boolean).join(", ")
     const write = (next: unknown): void => {
-      if (repeat) writeRows(repeat, rowsOf(repeat).map((other, position) => (position === index ? changed(other, cell, id, next) : other)))
-      else onValueChange(changed(answers, cell, id, next))
+      if (repeat) writeRows(repeat, rowsIn(copy, repeat).map((row, position) => (position === index ? withAnswer(row, cell, id, next) : row)))
+      else onAnswersChange(withAnswer(copy.answers, cell, id, next))
     }
-    return <ResponseAnswer key={id} attrs={cell} label={repeat ? `${name}, fila ${index + 1}` : name} inCell disabled={disabled} askFor={askFor} onValueChange={write} />
+    return <ResponseAnswer key={id} attrs={cell} label={name} inCell disabled={disabled} askFor={askFor} onValueChange={write} />
   }
 
-  const removeCell = ({ repeat, index }: (typeof lines)[number]) => {
+  const fixed = (cell: DocumentNode, line: TableLine) =>
+    (cell.content ?? [])
+      .flatMap((block) => filledAutos(block, (auto) => autoText(table, auto, copy, line)))
+      .map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)
+
+  const removeCell = ({ repeat, index }: TableLine) => {
     if (!repeat) return <TableCell className="w-12 border" data-sticky-end="" />
+    const rows = rowsIn(copy, repeat)
     return (
       <TableCell className="w-12 border px-1 text-center align-middle" data-sticky-end="">
         <IconTooltip label="Quitar fila">
-          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rowsOf(repeat).length <= 1} aria-label={`Quitar fila ${index + 1}`} onClick={() => writeRows(repeat, rowsOf(repeat).filter((_, position) => position !== index))}>
+          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, rows.filter((_, position) => position !== index))}>
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>
@@ -71,8 +89,8 @@ export function ResponseTable({ table, value, label, disabled = false, askFor, o
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <Table label={label} cards={false} className="table-fixed" style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
+    <div className="flex min-w-0 flex-col gap-3" data-table-copy>
+      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} className="table-fixed" style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
         <colgroup>
           {widths.map((width, index) => (
             <col key={index} style={{ width: `${(width / total) * 100}%` }} />
@@ -80,14 +98,14 @@ export function ResponseTable({ table, value, label, disabled = false, askFor, o
           {repeats.length > 0 ? <col className="w-12" /> : null}
         </colgroup>
         <TableBody>
-          {lines.map((line, lineIndex) => (
+          {copy.lines.map((line, lineIndex) => (
             <TableRow key={lineIndex} className="hover:bg-transparent">
               {(line.row.content ?? []).map((cell, cellIndex) => {
                 const responses = tableResponses(cell)
                 const written = responses.length > 0 && responses.every((response) => WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} className="border px-3 py-2 align-middle" data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
-                    {responses.length > 0 ? responses.map((response) => answer(response, line)) : (cell.content ?? []).map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)}
+                  <TableCell key={cellIndex} {...cellLook(cell)} className="border px-2 py-2 align-middle" data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                    {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
                   </TableCell>
                 )
               })}
@@ -96,16 +114,78 @@ export function ResponseTable({ table, value, label, disabled = false, askFor, o
           ))}
         </TableBody>
       </Table>
-      {repeats.length > 0 ? (
+      {repeats.length > 0 || onRemove ? (
         <div className="flex flex-wrap gap-2">
-          {repeats.map((repeat) => (
-            <Button key={repeat.id} type="button" variant="outline" size="sm" className="w-fit" disabled={disabled || rowsOf(repeat).length >= MAX_ROWS} onClick={() => writeRows(repeat, [...rowsOf(repeat), {}])}>
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              Agregar fila
+          {repeats.map((repeat) => {
+            const rows = rowsIn(copy, repeat)
+            return (
+              <Button key={repeat.id} type="button" variant="outline" size="sm" className="w-fit" disabled={disabled || rows.length >= MAX_ROWS} onClick={() => writeRows(repeat, [...rows, {}])}>
+                <Plus data-icon="inline-start" aria-hidden="true" />
+                Agregar fila
+              </Button>
+            )
+          })}
+          {onRemove ? (
+            <Button type="button" variant="ghost" size="sm" className="ml-auto w-fit" disabled={disabled} aria-label={`Quitar ${copyName}`} onClick={onRemove}>
+              <Trash2 data-icon="inline-start" aria-hidden="true" />
+              Quitar tabla
             </Button>
-          ))}
+          ) : null}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+export function ResponseTable({ table, value, onValueChange, ...shared }: ResponseTableProps) {
+  const [removing, setRemoving] = useState<number | null>(null)
+  const repeat = repeatOf(table)
+  const copies = tableCopies(table, value)
+  const answers = copies.map((copy) => copy.answers)
+  const budgets = sumGoals(table, value)
+    .map(({ label, goal, used }, index) => ({ path: `${goal}-${index}`, label, used, limit: variable(goal).trim() === "" ? null : parseNumber(variable(goal)) }))
+    .filter(budgetShown)
+
+  const writeCopies = (next: TableAnswers[]): void => {
+    if (repeat) onValueChange({ [repeat.id]: next })
+    else onValueChange(next[0] ?? {})
+  }
+  const remove = (index: number): void => {
+    writeCopies(answers.filter((_, position) => position !== index))
+    setRemoving(null)
+  }
+
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-6", budgets.length > 0 && BELOW_HOURS)}>
+      <HoursBudget budgets={budgets} />
+      {copies.map((copy) => (
+        <CopyTable
+          key={copy.index}
+          {...shared}
+          table={table}
+          copy={copy}
+          onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))}
+          onRemove={repeat && copies.length > 1 ? () => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index)) : undefined}
+        />
+      ))}
+      {repeat ? (
+        <Button type="button" variant="outline" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={() => writeCopies([...answers, {}])}>
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Agregar tabla
+        </Button>
+      ) : null}
+      <AlertDialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Quitar la tabla {(removing ?? 0) + 1}?</AlertDialogTitle>
+            <AlertDialogDescription>Se borra lo que escribió en ella.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => remove(removing!)}>Quitar tabla</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

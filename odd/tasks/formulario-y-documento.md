@@ -77,7 +77,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - [ ] T8d (S12) — «Tabla» armada como en Word, dentro del constructor. En línea.
   - [x] Paso 1: armar la cuadrícula (combinar, dividir, filas, columnas, negrita, color) y elegir qué lleva cada celda: «Texto fijo» o «Lo llena el docente» (tipo, ayuda, obligatoria). «Se llena solo» va en el paso 3. Commits: «feat(plantilla): reglas de la respuesta «Tabla»», «feat(silabo): el docente llena una «Tabla» en su propia cuadrícula» y «feat(plantilla): «Tabla» se arma como en Word en el constructor».
   - [x] Paso 2: filas que se repiten (puntos 11 y 9). Commits: «feat(plantilla): reglas de las filas que se repiten en una «Tabla»» y «feat(plantilla): el docente agrega filas en una «Tabla»».
-  - [ ] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6).
+  - [x] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6). Commit: «feat(plantilla): sumas, numeración y tablas que se repiten en una «Tabla»».
   - [ ] Paso 4: búsqueda en la Biblioteca.
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
@@ -303,3 +303,11 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Comprobado en una pestaña aparte sin guardar: la bibliografía del punto 11, con «Agregar libro» y quitar.
   - Para el punto 9, «Elegir una» va en una sola columna; las tres columnas ALTA, MEDIA y BAJA con marca del formato quedan por ver con el usuario.
 - L55 (2026-12-10) — «Pero borremos esto» (captura de «Cada fila se llama», «Mínimo» y «Máximo»). Queda solo el interruptor: la fila guarda `repeat = { id }`, el botón dice siempre «Agregar fila», hay al menos una fila y hasta 100.
+- L56 (2026-12-10) — «ok, sigue con lo demás». T8d, paso 3 hecho.
+  - Celda «Se llena solo»: nodo `auto` (`{ kind: "suma" | "fila" | "tabla", goal? }`), solo dentro de la cuadrícula. La suma toma los números de arriba en su columna, por tabla; el número de fila sigue la cuenta de una tabla a la otra (semanas).
+  - «Debe llegar a» ofrece las horas ACD, APE, AA y el total. La barra junta todas las tablas. Al enviar, una diferencia da `horas_no_coinciden`; sin el dato de la asignatura no se exige.
+  - La tabla entera se repite con un solo interruptor: `repeat = { id }` en el nodo `table` y `{ clave_tabla: [{…}, …] }` en lo contestado. Se imprimen solo las tablas escritas, con un renglón en blanco entre ellas. Si empieza o deja de repetirse, se conserva lo escrito.
+  - No entran (el diseño aprobado no los traía): copiar el resultado N del punto 4 en la unidad N y poner un dato del sistema en una celda.
+  - Para T9: `validateAnswers` (formulario nuevo) todavía no compara las sumas, porque no recibe los datos del sistema.
+  - «Ver como docente» usa los datos de muestra para las horas. La barra pone los decimales con coma, también en las tablas anteriores.
+  - Comprobado en una pestaña aparte sin guardar: el punto 6 completo, con dos unidades. Pruebas: shared 315/315, API 3176/3176, web sin fallas nuevas (86 que ya había).

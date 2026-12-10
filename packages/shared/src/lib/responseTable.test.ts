@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, filledTable, placedCells, tableResponses, teacherLines } from "./responseTable"
+import { cellName, filledTables, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -75,7 +75,7 @@ describe("la cuadrícula de una tabla", () => {
 
   it("pone cada respuesta en su celda sin tocar el diseño", () => {
     const before = JSON.stringify(unit)
-    expect(tableResponses(filledTable(unit, { acd: 3 })).map((response) => [response.attrs!.id, response.attrs!.value])).toEqual([["nombre", null], ["resultado", null], ["contenidos", null], ["acd", 3], ["ape", null], ["evaluacion", null]])
+    expect(tableResponses(filledTables(unit, { acd: 3 })[0]!).map((response) => [response.attrs!.id, response.attrs!.value])).toEqual([["nombre", null], ["resultado", null], ["contenidos", null], ["acd", 3], ["ape", null], ["evaluacion", null]])
     expect(JSON.stringify(unit)).toBe(before)
   })
 })
@@ -90,21 +90,22 @@ describe("una fila que se repite", () => {
     ],
   }
   const asked = (value: unknown) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: books as never } })
+  const linesOf = (table: DocumentNode, value: unknown) => tableCopies(table, value)[0]!.lines
   const spans = (table: DocumentNode) => table.content!.map((line) => line.content!.map((cell) => cell.attrs?.rowspan ?? 1))
 
   it("se llena cuantas veces haga falta, y la celda combinada que la cubre crece con ella", () => {
-    expect(teacherLines(books, {}).map(({ repeat, index }) => [repeat?.id ?? null, index])).toEqual([[null, 0], ["fila_libros", 0], [null, 0]])
-    const three = teacherLines(books, { fila_libros: [{ autor: "Uno" }, {}, { autor: "Tres" }] })
+    expect(linesOf(books, {}).map(({ repeat, index }) => [repeat?.id ?? null, index])).toEqual([[null, 0], ["fila_libros", 0], [null, 0]])
+    const three = linesOf(books, { fila_libros: [{ autor: "Uno" }, {}, { autor: "Tres" }] })
     expect(three.map(({ answers }) => answers.autor ?? null)).toEqual([null, "Uno", null, "Tres", null])
     expect(three[0]!.row.content![0]!.attrs!.rowspan).toBe(5)
   })
 
   it("imprime solo las filas escritas, o una en blanco si no hay ninguna", () => {
-    const printed = filledTable(books, { fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }], total: 2 })
+    const printed = filledTables(books, { fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }], total: 2 })[0]!
     expect(responseLines(asked({ fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }], total: 2 }))).toEqual(["Básica | Autor | Año", "Uno | 1994", "Tres", "Total | 2"])
     expect(spans(printed)).toEqual([[4, 1, 1], [1, 1], [1, 1], [1, 1]])
     expect(printed.content!.some((line) => line.attrs?.repeat)).toBe(false)
-    expect(filledTable(books, {}).content).toHaveLength(3)
+    expect(filledTables(books, {})[0]!.content).toHaveLength(3)
   })
 
   it("pide lo obligatorio de la primera fila y de las que tengan algo escrito", () => {
@@ -119,5 +120,76 @@ describe("una fila que se repite", () => {
     expect(responseAnswered(asked({ fila_libros: [[], []] }))).toBe(false)
     expect(responseAnswered(asked({ fila_libros: [{}, { autor: "Uno" }] }))).toBe(true)
     expect(responseAnswered(asked({ varias: ["o1"] }))).toBe(true)
+  })
+})
+
+const auto = (kind: string, extra: Record<string, unknown> = {}, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind, ...extra } as never }] }] })
+const weeks: DocumentNode = {
+  type: "table",
+  attrs: { repeat: { id: "tabla_unidades" } },
+  content: [
+    row(text("Unidad No."), auto("tabla"), answer("nombre")),
+    row(text("Semana"), text("ACD"), text("APE")),
+    { ...row(auto("fila"), answer("acd", "numero", { decimals: true }), answer("ape", "numero", { required: false })), attrs: { repeat: { id: "fila_semanas" } } },
+    row(text("Total"), auto("suma", { goal: "horas_docencia" }), auto("suma", { goal: "horas_practicas" })),
+  ],
+}
+const twoUnits = {
+  tabla_unidades: [
+    { nombre: "Uno", fila_semanas: [{ acd: 1.1, ape: 2 }, {}, { acd: 2.2 }] },
+    { nombre: "Dos", fila_semanas: [{ acd: 4 }] },
+  ],
+}
+const asUnits = (value: unknown) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: weeks as never } })
+
+describe("una celda que se llena sola", () => {
+  it("numera las tablas, numera las filas de corrido y suma los números de arriba", () => {
+    expect(responseLines(asUnits(twoUnits))).toEqual([
+      "Unidad No. | 1 | Uno", "Semana | ACD | APE", "1 | 1,1 | 2", "2 | 2,2", "Total | 3,3 | 2",
+      "Unidad No. | 2 | Dos", "Semana | ACD | APE", "3 | 4", "Total | 4",
+    ])
+  })
+
+  it("suma solo lo que está arriba en su columna, y no pone nada si no hay números", () => {
+    const table: DocumentNode = { type: "table", content: [row(answer("a", "numero"), answer("b", "numero")), row(auto("suma"), text("")), row(answer("c", "numero"), text("")), row(auto("suma", {}, { colspan: 2 }))] }
+    const lines = (value: unknown) => responseLines(responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: table as never } }))
+    expect(lines({ a: 1, b: 10, c: 100 })).toEqual(["1 | 10", "1", "100", "111"])
+    expect(lines({ c: 5 })).toEqual(["5", "5"])
+  })
+
+  it("no cuenta como una celda del docente", () => {
+    expect(pendingCells(asUnits({ tabla_unidades: [{ nombre: "Uno" }] })).map((cell) => cell.id)).toEqual(["acd"])
+    expect(responseAnswered(asUnits({}))).toBe(false)
+  })
+
+  it("compara cada suma con lo que debe llegar, juntando todas las tablas", () => {
+    expect(sumGoals(weeks, twoUnits)).toEqual([{ label: "ACD", goal: "horas_docencia", used: 7.3 }, { label: "APE", goal: "horas_practicas", used: 2 }])
+    expect(sumGoals(weeks, {}).map(({ used }) => used)).toEqual([0, 0])
+    expect(sumGoals(unit, {})).toEqual([])
+  })
+})
+
+describe("una tabla que se repite", () => {
+  it("se llena cuantas veces haga falta", () => {
+    expect(tableCopies(weeks, {}).map(({ answers, lines }) => [answers, lines.length])).toEqual([[{}, 4]])
+    expect(tableCopies(weeks, twoUnits).map(({ index, lines }) => [index, lines.map(({ number }) => number)])).toEqual([[0, [null, null, 1, 2, 3, null]], [1, [null, null, 4, null]]])
+  })
+
+  it("imprime solo las tablas escritas, separadas, o una en blanco si no hay ninguna", () => {
+    const printed = filledTables(weeks, { tabla_unidades: [{ nombre: "Uno" }, {}, { fila_semanas: [{}] }, { nombre: "Cuatro" }] })
+    expect(printed.map(({ type }) => type)).toEqual(["table", "paragraph", "table"])
+    expect(printed.some((node) => node.attrs?.repeat)).toBe(false)
+    expect(filledTables(weeks, {}).map(({ type }) => type)).toEqual(["table"])
+  })
+
+  it("pide lo obligatorio de la primera tabla y de las que tengan algo escrito", () => {
+    const missing = (value: unknown) => pendingCells(asUnits(value)).map((cell) => cell.id)
+    expect(missing({})).toEqual(["nombre", "acd"])
+    expect(missing({ tabla_unidades: [{ nombre: "Uno", fila_semanas: [{ acd: 1 }] }, {}, { fila_semanas: [{ ape: 2 }] }] })).toEqual(["nombre", "acd"])
+  })
+
+  it("tablas en blanco no cuentan como contestada", () => {
+    expect(responseAnswered(asUnits({ tabla_unidades: [{}, { fila_semanas: [{}, {}] }] }))).toBe(false)
+    expect(responseAnswered(asUnits({ tabla_unidades: [{}, { fila_semanas: [{}, { acd: 0 }] }] }))).toBe(true)
   })
 })
