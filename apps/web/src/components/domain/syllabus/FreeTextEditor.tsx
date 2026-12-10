@@ -369,6 +369,7 @@ export function FreeTextEditor({
     <div
       className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-border bg-background", offered && "relative")}
       data-disabled={disabled || undefined}
+      data-editor-ui-surface=""
       {...(offered ? focusProps : {})}
     >
       {editor && toolbar ? (

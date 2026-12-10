@@ -249,3 +249,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Los siete tipos anteriores responden igual que antes: unas 305.000 salidas comparadas con la versión previa, sin diferencias.
   - Un bloqueo: con un máximo, pegar varias líneas en medio de «Varias respuestas» cortaba la lista por el final y borraba respuestas ya escritas. Corregido en `ResponseEntries.tsx`: solo entra lo que cabe y se avisa («No cupo todo: se admiten 3 respuestas»). RED → GREEN, y las comprobaciones del verificador pasan con el arreglo.
   - Avisos sin corregir: los mensajes para datos mal formados de `lista` se leen raro (solo llegan por JSON o API), y la herramienta vieja de «Texto con respuestas» no muestra el mínimo ni el máximo.
+- L43 (2026-12-10) — «Veo que no me permite escribir para ver como se vería … como admin digo … en los tiptap me refiero» («Ver como docente»).
+  - Causa: SuperDoc, una vez abierto «Documento», escucha el teclado de toda la ventana y se queda con lo que se escribe en cualquier otro editor `.ProseMirror`. Desde que el Word queda montado fuera de la vista (L30 y siguientes), el texto del docente iba a parar a la hoja.
+  - `FreeTextEditor.tsx` lleva ahora `data-editor-ui-surface`, la marca con la que SuperDoc reconoce un área que no es suya. Cubre todos los editores TipTap de la app, también los de ventanas.
+  - Reproducido y comprobado en un navegador aparte: antes el texto salía en la hoja; ahora sale en la pregunta y la hoja no cambia. Prueba RED → GREEN en `FreeTextEditor.test.tsx`; web sin fallas nuevas.
