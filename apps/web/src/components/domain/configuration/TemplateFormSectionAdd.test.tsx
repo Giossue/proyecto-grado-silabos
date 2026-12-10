@@ -62,17 +62,17 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     expect(sectionAdd("s-vacia")!.textContent?.trim()).toBe("Agregar")
     expect(sectionAdd("s-vacia")!.getAttribute("aria-label")).toBe("Agregar a la sección «Vacía»")
     expect(sectionAdd("s-vacia")!.disabled).toBe(false)
-    expect(sectionAdd("s-identificacion")).toBeNull()
+    expect(sectionAdd("s-identificacion")!.closest("[hidden]")).not.toBeNull()
 
     await pick(toggleOf("s-identificacion"))
     const button = sectionAdd("s-identificacion")!
     expect(button.closest("[hidden]")).toBeNull()
     const cards = [...body().querySelectorAll<HTMLElement>('[data-form-section="s-identificacion"] [data-field-card]')]
     expect(cards.at(-1)!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(body().querySelectorAll("[data-section-add]")).toHaveLength(2)
+    expect([...body().querySelectorAll("[data-section-add]")].filter((element) => !element.closest("[hidden]"))).toHaveLength(2)
 
     await pick(toggleOf("s-vacia"))
-    expect(sectionAdd("s-vacia")).toBeNull()
+    expect(sectionAdd("s-vacia")!.closest("[hidden]")).not.toBeNull()
   })
 
   it("el menú tiene «Agregar pregunta», «Agregar texto fijo» y «Agregar sección»", async () => {

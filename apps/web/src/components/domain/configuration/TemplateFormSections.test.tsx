@@ -59,6 +59,43 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(content("s-identificacion").hidden).toBe(true)
   })
 
+  it("al plegar y desplegar, la sección se desliza con todo su contenido; al entrar aparece ya abierta, sin deslizarse", async () => {
+    await mountForm({ template: officialTemplate() })
+    const content = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
+    const adder = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-form-section="${id}"] [data-section-add]`)
+
+    expect(content("s-identificacion").getAttribute("data-fold")).toBe("still")
+    expect(content("s-descripcion").getAttribute("data-fold")).toBe("sliding")
+    expect(adder("s-descripcion")!.closest("[hidden]")).toBe(content("s-descripcion"))
+
+    await pick(toggleOf("s-identificacion"))
+    expect(content("s-identificacion").getAttribute("data-fold")).toBe("sliding")
+    expect(adder("s-identificacion")!.closest("[hidden]")).toBe(content("s-identificacion"))
+
+    await pick(toggleOf("s-identificacion"))
+    expect(content("s-identificacion").getAttribute("data-fold")).toBe("sliding")
+    expect(adder("s-identificacion")!.closest("[hidden]")).toBeNull()
+  })
+
+  it("una pregunta se pliega y se despliega sin perder lo que tiene dentro", async () => {
+    await mountForm({ template: officialTemplate() })
+    await pick(toggleOf("s-descripcion"))
+    const toggle = (): HTMLButtonElement => card("f-descripcion").querySelector<HTMLButtonElement>("[data-card-toggle]")!
+    const content = (): HTMLElement => document.getElementById(toggle().getAttribute("aria-controls")!)!
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("true")
+    expect(content().hidden).toBe(false)
+    expect(content().getAttribute("data-fold")).toBe("still")
+
+    await pick(toggle())
+    expect(toggle().getAttribute("aria-expanded")).toBe("false")
+    expect(content().hidden).toBe(true)
+    expect(content().getAttribute("data-fold")).toBe("sliding")
+
+    await pick(toggle())
+    expect(content().hidden).toBe(false)
+  })
+
   it("las tarjetas de una sección abierta cuelgan de ella: con sangría y una raya a la izquierda, en color solo en la sección actual", async () => {
     await mountForm({ template: officialTemplate() })
     await pick(toggleOf("s-descripcion"))

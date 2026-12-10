@@ -204,3 +204,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Ctrl+Z / Ctrl+Y siguen deshaciendo las tarjetas solo en «Formulario»; en «Documento», fuera del editor, ya no tocan el formulario.
   - Las pruebas que pulsaban el botón usan `undoShortcut` y `nothingToUndo` (`templateBuilderTesting.tsx`).
   - Probado en una pestaña aparte; web completo sin fallas nuevas; tsc y eslint limpios.
+- L33 (2026-12-10) — «al momento de contraer como que no se nota la animación» y «Porque por unos ms se ve así y solo se pone arriba de una, o sea es tosco» (al plegar una sección).
+  - Causa: el alto sí se animaba, pero `min-height: auto` no dejaba encoger el bloque; el contenido se borraba, quedaba el hueco y al final saltaba la sección de abajo. Además, el servidor de desarrollo servía una hoja vieja de `globals.css` (la que tenía la animación de alto).
+  - Ahora secciones y preguntas se pliegan y despliegan deslizándose 300 ms (`TemplateFormFold.tsx`, `data-fold`, reglas en `globals.css` con `min-height: 0`); lo de abajo sube pegado al borde. Lo que ya estaba abierto al entrar no se desliza. El botón «Agregar» se queda dentro de la sección hasta que termina de cerrarse. Sin animación con «reducir movimiento».
+  - Medido en un navegador aparte: 17 ms por cuadro con 3 y con 23 tarjetas. Prueba RED → GREEN en `TemplateFormSections.test.tsx`; web completo sin fallas nuevas (87 de antes); tsc limpio y eslint sin errores.

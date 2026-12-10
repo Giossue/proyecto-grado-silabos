@@ -2115,12 +2115,20 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 /* Template card builder: soft motion when sections fold and cards appear. Off with reduced motion or the app's motion setting.
-   Sections open and close at once (animating height relays out the whole page every frame); only the opened content fades in. */
+   Folding parts slide: what is below follows their edge. min-height: 0 lets a flex item shrink below its content. */
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion='none']) [data-form-builder] [data-section-body] {
-        transition-property: opacity;
-        transition-duration: 120ms;
-        transition-timing-function: var(--motion-ease-standard);
+    html:not([data-motion='none']) [data-form-builder] [data-fold] {
+        --fold-motion: var(--motion-duration-slow) var(--motion-ease-layout);
+        interpolate-size: allow-keywords;
+        min-height: 0;
+        transition: height var(--fold-motion), margin-top var(--fold-motion), display var(--fold-motion) allow-discrete, overflow var(--motion-duration-slow) step-end allow-discrete;
+    }
+
+    html:not([data-motion='none']) [data-form-builder] [data-fold]:is([hidden], .hidden) {
+        height: 0;
+        margin-top: calc(-1 * var(--fold-gap, 0px));
+        overflow: clip;
+        transition: height var(--fold-motion), margin-top var(--fold-motion), display var(--fold-motion) allow-discrete;
     }
 
     html:not([data-motion='none']) [data-form-builder] [data-section-card] {
@@ -2136,8 +2144,10 @@ html[data-motion='none'] [class*='animate-spin'] {
     }
 
     @starting-style {
-        html:not([data-motion='none']) [data-form-builder] [data-section-body]:not([hidden], .hidden) {
-            opacity: 0;
+        html:not([data-motion='none']) [data-form-builder] [data-fold='sliding']:not([hidden], .hidden) {
+            height: 0;
+            margin-top: calc(-1 * var(--fold-gap, 0px));
+            overflow: clip;
         }
 
         html:not([data-motion='none']) [data-form-builder] :is([data-field-card], [data-section-card]) {

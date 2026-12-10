@@ -7,6 +7,7 @@ import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, Template
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormDragHandle } from "@/components/domain/configuration/TemplateFormDragHandle"
+import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
@@ -558,7 +559,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
             const contentId = `${contentPrefix}-${sectionIndex}`
             const hiddenProblems = section.fields.reduce((total, field) => total + (grouped.fields[field.id]?.length ?? 0), grouped.sections[section.id]?.length ?? 0)
             const rail = cn("ml-4 border-l-2 pl-4 sm:pl-6", current ? "border-primary/40" : "border-border")
-            const adder = open ? <SectionAddMenu sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} onAddSection={addSection} /> : null
             return (
               <div key={section.id} className="relative flex min-w-0 flex-col gap-2" data-form-section={section.id}>
                 {sectionMarked(sectionIndex) ? <DropLine at="top" /> : null}
@@ -583,7 +583,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                   onDragStart={startDrag}
                   onDragEnd={endDrag}
                 />
-                <div id={contentId} hidden={!open || last === 0} className={cn("flex min-w-0 flex-col gap-3", rail, (!open || last === 0) && "hidden")} data-section-body>
+                <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                   {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
                     <div key={field.id} className="relative min-w-0">
                       {fieldMarked(section.id, index) ? <DropLine at="top" /> : null}
@@ -608,9 +608,8 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                       />
                     </div>
                   ))}
-                  {last > 0 ? adder : null}
-                </div>
-                {last === 0 && adder ? <div className={cn("flex min-w-0", rail)}>{adder}</div> : null}
+                  <SectionAddMenu sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} onAddSection={addSection} />
+                </TemplateFormFold>
               </div>
             )
           })}

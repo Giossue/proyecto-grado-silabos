@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
 import { tableName, TemplateFormFixedProperties } from "@/components/domain/configuration/TemplateFormFixedProperties"
+import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
@@ -215,7 +216,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
             <span className="flex h-9 items-center rounded-md bg-muted px-3 text-sm text-muted-foreground sm:w-60" data-card-type>{cardLabel(card)}</span>
           )}
           <IconTooltip label={folded ? "Desplegar" : "Plegar"}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Plegar"} aria-expanded={!folded} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Plegar"} aria-expanded={!folded} aria-controls={`${id}-content`} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
               <ChevronDown aria-hidden="true" className={cn("transition-transform", !folded && "rotate-180")} />
             </Button>
           </IconTooltip>
@@ -288,95 +289,92 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           </DropdownMenu>
         </div>
 
-        {folded ? null : (
-          <>
-        {helpShown ? (
-          <div className="flex items-start gap-1">
-            <Input
-              value={field.help ?? ""}
-              aria-label="Ayuda para el docente"
-              placeholder="Escriba la ayuda para el docente"
-              maxLength={RESPONSE_HELP_LENGTH}
-              disabled={!editable}
-              required
-              aria-invalid={(field.help ?? "").trim() === "" || undefined}
-              className="min-w-0 flex-1"
-              data-card-help
-              onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+        <TemplateFormFold id={`${id}-content`} open={!folded} className="gap-4 [--fold-gap:--spacing(4)] not-has-[>:not(:empty)]:hidden" data-card-body>
+          {helpShown ? (
+            <div className="flex items-start gap-1">
+              <Input
+                value={field.help ?? ""}
+                aria-label="Ayuda para el docente"
+                placeholder="Escriba la ayuda para el docente"
+                maxLength={RESPONSE_HELP_LENGTH}
+                disabled={!editable}
+                required
+                aria-invalid={(field.help ?? "").trim() === "" || undefined}
+                className="min-w-0 flex-1"
+                data-card-help
+                onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+              />
+              <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
+            </div>
+          ) : null}
+
+          <div data-card-condition className="empty:hidden">
+            <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} onOpen={() => setSettingsOpen(true)} />
+          </div>
+
+          {creatingTable ? (
+            <TemplateFormTableDesign
+              key={newShape}
+              draft={draft}
+              field={field}
+              design={null}
+              shape={newShape ?? "rows"}
+              lists={listShown ? earlierLists(draft, sections, field, designs) : []}
+              variables={systemData}
+              onCancel={() => setNewShape(null)}
+              onCreated={() => setNewShape(null)}
             />
-            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
-          </div>
-        ) : null}
-
-        <div data-card-condition className="empty:hidden">
-          <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} onOpen={() => setSettingsOpen(true)} />
-        </div>
-
-        {creatingTable ? (
-          <TemplateFormTableDesign
-            key={newShape}
-            draft={draft}
-            field={field}
-            design={null}
-            shape={newShape ?? "rows"}
-            lists={listShown ? earlierLists(draft, sections, field, designs) : []}
-            variables={systemData}
-            onCancel={() => setNewShape(null)}
-            onCreated={() => setNewShape(null)}
-          />
-        ) : question && MARKERS[question.type.id] ? (
-          <TemplateFormOptions value={question.options} marker={MARKERS[question.type.id]!} disabled={!editable} onValueChange={(options) => writeQuestion(question, { options })} />
-        ) : question?.type.singleLine ? (
+          ) : question && MARKERS[question.type.id] ? (
+            <TemplateFormOptions value={question.options} marker={MARKERS[question.type.id]!} disabled={!editable} onValueChange={(options) => writeQuestion(question, { options })} />
+          ) : question?.type.singleLine ? (
 null
-        ) : question?.type.kind === NUMBER_KIND ? (
-          <Field className="sm:max-w-60">
-            <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
-            <NativeSelect
-              id={`${id}-number-format`}
-              value={question.attrs ? (responseSetting(question.attrs, "numberFormat") ?? "numero") : "numero"}
-              disabled={!editable}
-              data-card-number-format
-              onChange={(event) => writeQuestion(question, { settings: { numberFormat: event.target.value as ResponseNumberFormat } })}
-            >
-              {RESPONSE_NUMBER_FORMATS.map((format) => (
-                <NativeSelectOption key={format.value} value={format.value}>
-                  {format.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        ) : question?.type.kind === SCALE_KIND ? (
-          <div className="flex flex-col gap-3" data-card-scale>
-            <TemplateScaleSettings values={scaleValues(question)} disabled={!editable} onValueChange={(name, value) => setScale(question, name, value)} />
-          </div>
-        ) : question?.type.kind === FREE_TEXT_KIND ? (
+          ) : question?.type.kind === NUMBER_KIND ? (
+            <Field className="sm:max-w-60">
+              <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
+              <NativeSelect
+                id={`${id}-number-format`}
+                value={question.attrs ? (responseSetting(question.attrs, "numberFormat") ?? "numero") : "numero"}
+                disabled={!editable}
+                data-card-number-format
+                onChange={(event) => writeQuestion(question, { settings: { numberFormat: event.target.value as ResponseNumberFormat } })}
+              >
+                {RESPONSE_NUMBER_FORMATS.map((format) => (
+                  <NativeSelectOption key={format.value} value={format.value}>
+                    {format.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          ) : question?.type.kind === SCALE_KIND ? (
+            <div className="flex flex-col gap-3" data-card-scale>
+              <TemplateScaleSettings values={scaleValues(question)} disabled={!editable} onValueChange={(name, value) => setScale(question, name, value)} />
+            </div>
+          ) : question?.type.kind === FREE_TEXT_KIND ? (
 null
-        ) : card.kind === "tabla" && tableDesign ? (
-          <div className="flex min-w-0 flex-col gap-3">
-            <TemplateFormTableDesign draft={draft} field={field} design={tableDesign} lists={listShown ? earlierLists(draft, sections, field, designs) : []} variables={systemData} />
-          </div>
-        ) : (card.kind === "tabla" || card.kind === "diseno-fijo") && blocks.length ? (
-          <TemplateFormFixedProperties draft={draft} kinds={blocks} name={field.label.trim()} selected={selected} variables={variables} />
-        ) : card.kind === "texto-fijo" ? (
-          <TemplateFormTextCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
-        ) : card.kind === "texto-respuestas" ? (
-          <TemplateFormMixedCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
-        ) : null}
+          ) : card.kind === "tabla" && tableDesign ? (
+            <div className="flex min-w-0 flex-col gap-3">
+              <TemplateFormTableDesign draft={draft} field={field} design={tableDesign} lists={listShown ? earlierLists(draft, sections, field, designs) : []} variables={systemData} />
+            </div>
+          ) : (card.kind === "tabla" || card.kind === "diseno-fijo") && blocks.length ? (
+            <TemplateFormFixedProperties draft={draft} kinds={blocks} name={field.label.trim()} selected={selected} variables={variables} />
+          ) : card.kind === "texto-fijo" ? (
+            <TemplateFormTextCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
+          ) : card.kind === "texto-respuestas" ? (
+            <TemplateFormMixedCard draft={draft} field={field} editable={editable} variables={variables} autoFocus={autoFocus} />
+          ) : null}
 
-        {problems.length ? (
-          <div className="flex flex-col gap-1 text-sm text-destructive-text" data-card-problems>
-            <p className="flex items-center gap-1 font-medium">
-              <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
-              {problemCount(problems.length)}
-            </p>
-            <ul className="flex flex-col gap-1 pl-5">
-              {problems.map((problem, position) => <li key={position} data-problem>{problem.message}</li>)}
-            </ul>
-          </div>
-        ) : null}
-
-          </>
-        )}
+          {problems.length ? (
+            <div className="flex flex-col gap-1 text-sm text-destructive-text" data-card-problems>
+              <p className="flex items-center gap-1 font-medium">
+                <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+                {problemCount(problems.length)}
+              </p>
+              <ul className="flex flex-col gap-1 pl-5">
+                {problems.map((problem, position) => <li key={position} data-problem>{problem.message}</li>)}
+              </ul>
+            </div>
+          ) : null}
+        </TemplateFormFold>
       </article>
 
       <TemplateFormSettings
