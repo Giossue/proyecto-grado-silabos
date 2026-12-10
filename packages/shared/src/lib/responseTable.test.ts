@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, filledTable, placedCells, tableResponses } from "./responseTable"
+import { cellName, filledTable, placedCells, tableResponses, teacherLines } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -71,5 +71,47 @@ describe("la cuadrícula de una tabla", () => {
     const before = JSON.stringify(unit)
     expect(tableResponses(filledTable(unit, { acd: 3 })).map((response) => [response.attrs!.id, response.attrs!.value])).toEqual([["nombre", null], ["resultado", null], ["contenidos", null], ["acd", 3], ["ape", null], ["evaluacion", null]])
     expect(JSON.stringify(unit)).toBe(before)
+  })
+})
+
+describe("una fila que se repite", () => {
+  const books: DocumentNode = {
+    type: "table",
+    content: [
+      row(text("Básica", { rowspan: 3 }), text("Autor"), text("Año")),
+      { ...row(answer("autor"), answer("anio", "numero", { required: false })), attrs: { repeat: { id: "fila_libros", name: "libro", min: 2, max: 4 } } },
+      row(text("Total"), answer("total", "numero")),
+    ],
+  }
+  const asked = (value: unknown) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: books as never } })
+  const spans = (table: DocumentNode) => table.content!.map((line) => line.content!.map((cell) => cell.attrs?.rowspan ?? 1))
+
+  it("se llena cuantas veces haga falta, desde el mínimo, y la celda combinada que la cubre crece con ella", () => {
+    expect(teacherLines(books, {}).map(({ repeat, index }) => [repeat?.id ?? null, index])).toEqual([[null, 0], ["fila_libros", 0], ["fila_libros", 1], [null, 0]])
+    const three = teacherLines(books, { fila_libros: [{ autor: "Uno" }, {}, { autor: "Tres" }] })
+    expect(three.map(({ answers }) => answers.autor ?? null)).toEqual([null, "Uno", null, "Tres", null])
+    expect(three[0]!.row.content![0]!.attrs!.rowspan).toBe(5)
+  })
+
+  it("imprime solo las filas escritas, o una en blanco si no hay ninguna", () => {
+    const printed = filledTable(books, { fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }], total: 2 })
+    expect(responseLines(asked({ fila_libros: [{ autor: "Uno", anio: 1994 }, {}, { autor: "Tres" }], total: 2 }))).toEqual(["Básica | Autor | Año", "Uno | 1994", "Tres", "Total | 2"])
+    expect(spans(printed)).toEqual([[4, 1, 1], [1, 1], [1, 1], [1, 1]])
+    expect(printed.content!.some((line) => line.attrs?.repeat)).toBe(false)
+    expect(filledTable(books, {}).content).toHaveLength(3)
+  })
+
+  it("pide lo obligatorio de las filas mínimas y de las que tengan algo escrito", () => {
+    const missing = (value: unknown) => pendingCells(asked(value)).map((cell) => cell.id)
+    expect(missing({})).toEqual(["autor", "autor", "total"])
+    expect(missing({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }, {}, { anio: 1994 }], total: 2 })).toEqual(["autor"])
+    expect(missing({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }], total: 0 })).toEqual([])
+  })
+
+  it("filas en blanco no cuentan como contestada", () => {
+    expect(responseAnswered(asked({ fila_libros: [{}, {}] }))).toBe(false)
+    expect(responseAnswered(asked({ fila_libros: [[], []] }))).toBe(false)
+    expect(responseAnswered(asked({ fila_libros: [{}, { autor: "Uno" }] }))).toBe(true)
+    expect(responseAnswered(asked({ varias: ["o1"] }))).toBe(true)
   })
 })

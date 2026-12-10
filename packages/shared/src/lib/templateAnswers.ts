@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
 import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
-import { cellName, tableResponses } from "./responseTable"
+import { answeredCells, cellName, tableAnswered } from "./responseTable"
 import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export type TemplateAnswers = Record<string, unknown>
@@ -40,12 +40,11 @@ const cellLabel = (item: FormQuestion & { tipo: "tabla" }, cell: ResponseAttrs):
   return name ? `«${nameOf(item)} › ${name}»` : labelOf(item)
 }
 
-const cellsOf = (item: FormQuestion & { tipo: "tabla" }): ResponseAttrs[] => tableResponses(item.ajustes.cuadricula).map(responseAttrs)
-
 const cellsSchema = (item: FormQuestion & { tipo: "tabla" }, invalid: string) =>
   z.record(z.string(), z.unknown(), invalid).superRefine((answers, context) => {
-    for (const cell of cellsOf(item)) {
-      if (!cellFits(cell, ownValue(answers, cell.id ?? ""))) context.addIssue({ code: "custom", path: [cell.id ?? ""], message: `La respuesta de ${cellLabel(item, cell)} no es válida` })
+    for (const { response, answer } of answeredCells(item.ajustes.cuadricula, answers)) {
+      const cell = responseAttrs(response)
+      if (!cellFits(cell, answer)) context.addIssue({ code: "custom", path: [cell.id ?? ""], message: `La respuesta de ${cellLabel(item, cell)} no es válida` })
     }
   })
 
@@ -99,7 +98,7 @@ export const isEmptyAnswer = (question: FormQuestion, value: unknown): boolean =
   if (value === undefined || value === null) return true
   if (typeof value === "string") return value.trim() === ""
   if (Array.isArray(value)) return value.length === 0
-  if (question.tipo === "tabla") return Object.keys(value).length === 0
+  if (question.tipo === "tabla") return !tableAnswered(value)
   if (question.tipo !== "parrafo" || typeof value !== "object") return false
   const doc = value as DocumentNode
   return doc.type === "doc" && (doc.content ?? []).every(blankParagraph)

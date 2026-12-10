@@ -174,6 +174,16 @@ describe("validar las respuestas del sílabo", () => {
     expect(validateAnswers(form, { ...complete, libros: {} }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Libros»" }] })
   })
 
+  it("checks every row of a table that repeats", () => {
+    const libros = structuredClone(questionOf("libros")) as FormQuestion & { tipo: "tabla" }
+    libros.ajustes.cuadricula.content![0]!.attrs = { repeat: { id: "fila_libros", min: 2 } }
+    const rows = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [libros] }] } as TemplateForm
+
+    expect(validateAnswers(rows, { libros: { fila_libros: [{ titulo: "Uno" }, { titulo: 3 }] } }, { complete: false })).toEqual({ problems: [{ clave: "libros", mensaje: "La respuesta de «Libros › Título» no es válida" }] })
+    expect(validateAnswers(rows, { libros: { fila_libros: [{ titulo: "Uno" }] } }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Libros › Título»" }] })
+    expect(validateAnswers(rows, { libros: { fila_libros: [{ titulo: "Uno" }, { titulo: "Dos" }] } }, { complete: true })).toEqual({ problems: [] })
+  })
+
   it("bounds the items of a list only when the whole syllabus is checked", () => {
     expect(validateAnswers(form, { ...complete, temas: ["Uno"] }, { complete: false })).toEqual({ problems: [] })
     expect(validateAnswers(form, { ...complete, temas: ["Uno"] }, { complete: true })).toEqual({ problems: [{ clave: "temas", mensaje: "Agregue al menos 2 elementos en «Temas»" }] })

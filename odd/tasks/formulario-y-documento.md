@@ -295,3 +295,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Pegar una tabla copiada de Word funciona: trae celdas combinadas, color y alineación.
   - Comprobado en una pestaña aparte sin guardar: la tabla del punto 6, con once celdas del docente, en el constructor y en «Ver como docente». Pruebas: `responseTable.test.ts` (shared y API), `ResponseTable.test.tsx`, `TemplateFormGrid.test.tsx` y `TemplateFormTableQuestion.test.tsx`.
   - Pendiente para el paso 2: una fila que se repite.
+- L53 (2026-12-10) — «lo de color creo que no es necesario no? o sí?, solo pregunto, porque sería bueno que solo se importara esa tabla en documento, sí no?» y, después de explicarlo, «ahh ok ok, sigue entonces». El color se queda (opcional) y en «Documento» la tabla se importa entera con `{{`, tal como se armó. Sigue el paso 2.

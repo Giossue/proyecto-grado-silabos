@@ -1,5 +1,5 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { cellName, filledTable, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
+import { cellName, filledTable, MAX_ROWS, repeatedRows, ROW_NAME, rowAnswered, rowRepeat, tableAnswered, tableAnswers, tableLines, type RowRepeat } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -312,15 +312,37 @@ function optionTitle(options: unknown, chosen: unknown): string {
   return ""
 }
 
+function rowCount(raw: unknown): number {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= MAX_ROWS ? raw : fail(`Cuántas filas agregar va de 1 a ${MAX_ROWS}.`)
+}
+
+function rowRepeats(row: unknown, raw: unknown): PhpRecord | null {
+  const repeat = given(given(raw, "attrs"), "repeat")
+  if (repeat === null) return null
+  const id = given(repeat, "id")
+  const name = given(repeat, "name") ?? ""
+  if (typeof id !== "string" || !KEY.test(id)) fail("Cada fila que se repite lleva su propia clave.")
+  if (typeof name !== "string" || mbStrlen(collapse(name)) > 40) fail("Escriba el nombre de la fila con hasta 40 caracteres.")
+  if (content(row).some((cell) => Number(at(at(cell, "attrs"), "rowspan")) > 1)) fail("Una fila que se repite no puede tener celdas combinadas con las de abajo.")
+  const kept: PhpRecord = { id, ...(collapse(name) === "" ? {} : { name: collapse(name) }) }
+  for (const limit of ["min", "max"]) if (given(repeat, limit) !== null) kept[limit] = rowCount(given(repeat, limit))
+  if (typeof kept.min === "number" && typeof kept.max === "number" && kept.min > kept.max) fail("El mínimo de filas no puede superar el máximo.")
+  return kept
+}
+
 function tableDesign(raw: unknown): PhpRecord {
   if (!isPhpArray(raw) || nodeType(raw) !== "table") fail("Dibuje la tabla antes de guardarla.")
   const table = record(content(normalizeTemplateDocument({ type: "doc", content: [raw] }, [], NO_DEFINITION))[0])
   if (content(table).flatMap(content).flatMap(content).some((block) => nodeType(block) !== "paragraph")) fail("Cada celda de la tabla lleva solo texto o una respuesta.")
   const cells = foundResponses(table)
   if (cells.some((cell) => given(cell, "kind") === TABLE_KIND)) fail("Una celda no puede llevar otra tabla.")
-  const keys = cells.map((cell) => given(cell, CONDITION_ID))
+  const rows = content(table).map((row, index) => {
+    const repeat = rowRepeats(row, content(raw)[index])
+    return repeat === null ? row : { ...record(row), attrs: { repeat } }
+  })
+  const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...rows.map((row) => given(given(given(row, "attrs"), "repeat"), "id")).filter((key) => key !== null)]
   if (keys.includes(null) || new Set(keys).size < keys.length) fail("Cada celda que llena el docente lleva su propia clave.")
-  return unanswered(table)
+  return unanswered({ ...table, content: rows })
 }
 
 function cellAnswer(table: unknown, cell: unknown, raw: unknown, limited: boolean): unknown {
@@ -334,27 +356,52 @@ function cellAnswer(table: unknown, cell: unknown, raw: unknown, limited: boolea
   }
 }
 
-function tableValue(table: unknown, raw: unknown, limited: boolean): PhpRecord {
-  if (raw !== null && raw !== "" && (!isPhpArray(raw) || (isList(raw) && raw.length > 0))) fail(KINDS[TABLE_KIND].error)
-  const answers = tableAnswers(raw)
+function rowCells(row: unknown, answers: PhpRecord, read: (cell: unknown, raw: unknown) => unknown): PhpRecord {
   const value: PhpRecord = {}
-  for (const cell of foundResponses(table)) {
+  for (const cell of foundResponses(row)) {
     const key = phpString(given(cell, CONDITION_ID))
-    const answer = cellAnswer(table, cell, answers[key], limited)
+    const answer = read(cell, answers[key] ?? null)
     if (answer !== null) value[key] = answer
   }
   return value
 }
 
-function carriedCells(table: unknown, raw: unknown): PhpRecord {
-  const answers = tableAnswers(raw)
+function tableCells(table: unknown, raw: unknown, read: (cell: unknown, raw: unknown) => unknown, rowsOf: (repeat: RowRepeat) => PhpRecord[]): PhpRecord {
   const value: PhpRecord = {}
-  for (const cell of foundResponses(table)) {
-    const key = phpString(given(cell, CONDITION_ID))
-    const carried = carryResponse(record(cell), { kind: given(cell, "kind"), value: answers[key] ?? null })
-    if (responseAnswered(carried)) value[key] = carried.value
+  for (const row of content(table)) {
+    const repeat = rowRepeat(row as DocumentNode)
+    if (repeat === null) {
+      Object.assign(value, rowCells(row, tableAnswers(raw), read))
+      continue
+    }
+    const rows = rowsOf(repeat).map((answers) => rowCells(row, answers, read))
+    if (rows.some(rowAnswered)) value[repeat.id] = rows
   }
   return value
+}
+
+function tableValue(table: unknown, raw: unknown, limited: boolean): PhpRecord {
+  if (raw !== null && raw !== "" && (!isPhpArray(raw) || (isList(raw) && raw.length > 0))) fail(KINDS[TABLE_KIND].error)
+  return tableCells(table, raw, (cell, answer) => cellAnswer(table, cell, answer, limited), (repeat) => {
+    const rows = repeatedRows(raw, repeat.id)
+    const most = repeat.max ?? MAX_ROWS
+    if (rows.length > most) fail(`Deje como máximo ${most} filas de «${repeat.name ?? ROW_NAME}».`)
+    return rows
+  })
+}
+
+function carriedCells(table: unknown, raw: unknown): PhpRecord {
+  const answers = tableAnswers(raw)
+  const firstRows = Object.values(answers).filter((rows) => isList(rows) && rows.some(isRecord)).map((rows) => record((rows as unknown[])[0]))
+  const loose = Object.assign({}, ...firstRows, answers) as PhpRecord
+  const carried = (cell: unknown, answer: unknown): unknown => {
+    const kept = carryResponse(record(cell), { kind: given(cell, "kind"), value: answer })
+    return responseAnswered(kept) ? kept.value : null
+  }
+  return tableCells(table, loose, carried, (repeat) => {
+    const rows = repeatedRows(raw, repeat.id)
+    return (rows.length > 0 ? rows : [loose]).slice(0, repeat.max ?? MAX_ROWS)
+  })
 }
 
 export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
@@ -419,6 +466,7 @@ export function assertAnswerLimits(document: unknown, attribute = "value"): void
 
 export function responseAnswered(attrs: unknown): boolean {
   const value = given(attrs, "value")
+  if (at(attrs, "kind") === TABLE_KIND) return tableAnswered(value)
   return value !== null && value !== "" && !(isPhpArray(value) && phpCount(value) === 0)
 }
 

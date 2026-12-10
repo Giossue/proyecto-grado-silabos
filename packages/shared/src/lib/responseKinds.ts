@@ -1,6 +1,6 @@
 import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
-import { isTable, tableAnswers, tableLines, tableResponses } from './responseTable';
+import { isTable, requiredCells, tableAnswered, tableLines } from './responseTable';
 import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
 
 export { RESPONSE_NODE };
@@ -160,12 +160,13 @@ export const responseAttrs = (node: DocumentNode | null | undefined): ResponseAt
 };
 
 export const responseAnswered = (attrs: ResponseAttrs): boolean =>
-    attrs.kind === TABLE_KIND ? Object.keys(tableAnswers(attrs.value)).length > 0 : Array.isArray(attrs.value) ? attrs.value.length > 0 : attrs.value !== null && attrs.value !== undefined && attrs.value !== '';
+    attrs.kind === TABLE_KIND ? tableAnswered(attrs.value) : Array.isArray(attrs.value) ? attrs.value.length > 0 : attrs.value !== null && attrs.value !== undefined && attrs.value !== '';
 
 export const pendingCells = (attrs: ResponseAttrs): ResponseAttrs[] => {
     if (attrs.kind !== TABLE_KIND || !attrs.table || !responseRequired(attrs)) return [];
-    const answers = tableAnswers(attrs.value);
-    return tableResponses(attrs.table).map(responseAttrs).filter((cell) => responseRequired(cell) && !responseAnswered({ ...cell, value: answers[cell.id ?? ''] ?? null }));
+    return requiredCells(attrs.table, attrs.value)
+        .map(({ response, answer }) => ({ ...responseAttrs(response), value: answer }))
+        .filter((cell) => responseRequired(cell) && !responseAnswered(cell));
 };
 
 export const responseNeedsOptions = (attrs: ResponseAttrs): boolean => responseHasOptions(attrs.kind) && attrs.options.length === 0;
