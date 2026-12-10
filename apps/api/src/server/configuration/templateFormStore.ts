@@ -12,7 +12,7 @@ export interface TemplateFormTx {
   saveForm(templateId: string, form: unknown): Promise<unknown>
   insertObject(row: StoredObjectInput): Promise<void>
   saveDocument(templateId: string, objectId: string): Promise<void>
-  deleteObject(objectId: string): Promise<void>
+  deleteUnusedObject(objectId: string): Promise<boolean>
 }
 
 export interface TemplateFormStore {
@@ -57,8 +57,12 @@ export function templateFormTxOn(db: Db): TemplateFormTx {
     async saveDocument(templateId, objectId) {
       await db.$executeRaw`update plantilla_silabo set documento_archivo_id = ${objectId}::uuid where plantilla_id = ${templateId}::uuid`
     },
-    async deleteObject(objectId) {
-      await db.$executeRaw`delete from archivos where archivo_id = ${objectId}::uuid`
+    async deleteUnusedObject(objectId) {
+      const deleted = await db.$executeRaw`
+        delete from archivos where archivo_id = ${objectId}::uuid
+          and not exists (select 1 from revisiones_silabo where contenido_enviado -> 'word_document' ->> 'id' = ${objectId})
+          and not exists (select 1 from silabos where datos_academicos_silabo -> 'closed_document' -> 'word_document' ->> 'id' = ${objectId})`
+      return deleted > 0
     },
   }
 }

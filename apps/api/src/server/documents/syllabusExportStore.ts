@@ -15,7 +15,7 @@ import { rowsOf } from "../syllabus/teacherSyllabusQueries"
 import { convertDocx, gotenbergEnabled, gotenbergSettings } from "./gotenbergConverter"
 import { storedLogoSource } from "./rendererLogos"
 import { type ExportJobDeps, type ExportJobStore, type ExportJobTx, type ExportRequestTx, type ExportSubject, type StoredObjectRow } from "./syllabusExport"
-import { renderSyllabusDocuments } from "./syllabusRenderer"
+import { renderSyllabusDocuments, type WordTemplateSource } from "./syllabusRenderer"
 
 const epoch = (column: string) => Prisma.raw(`extract(epoch from ${column})::bigint`)
 
@@ -184,11 +184,20 @@ export function dbTransaction(prisma: PrismaService): TransactionRunner {
   return (work) => inTransaction(prisma, work)
 }
 
+function storedWordTemplates(executor: Db): WordTemplateSource {
+  return async ({ id }) => {
+    const [row] = await rowsOf<{ disk: string; path: string }>(executor, Prisma.sql`select disco as disk, ruta_archivo as path from archivos where archivo_id = ${id}::uuid`)
+    if (row === undefined) throw new Error("No se encontró el documento de la plantilla.")
+    return storageWriter().get(row.disk, row.path)
+  }
+}
+
 export type ExportJobOptions = { now?: () => number; mail?: Mail; writeObject?: ExportJobDeps["writeObject"]; render?: ExportJobDeps["render"] }
 
 export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, options: ExportJobOptions = {}): ExportJobDeps {
   const now = options.now ?? systemNow
   const logos = storedLogoSource(createLogoStore(executor))
+  const templates = storedWordTemplates(executor)
   return {
     store: exportJobStoreOn(executor),
     transaction: (work) => withAfterCommit((afterCommit) => transaction((inner) => work(exportJobTxOn(inner, afterCommit, now(), options.mail)))),
@@ -196,7 +205,7 @@ export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, op
       options.render ??
       ((input) => {
         const settings = gotenbergSettings()
-        return renderSyllabusDocuments(input, logos, gotenbergEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null)
+        return renderSyllabusDocuments(input, logos, gotenbergEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null, templates)
       }),
     writeObject: options.writeObject ?? writePrivateObject,
     now,

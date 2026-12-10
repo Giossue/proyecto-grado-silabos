@@ -133,8 +133,8 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
         storedAt: deps.now(),
       })
       await tx.saveDocument(template.id, objectId)
-      if (current.documento !== null) await tx.deleteObject(current.documento.id)
-      return { response: apiJson({ message: DOCUMENT_SAVED, campos }), replaced: current.documento }
+      const removed = current.documento !== null && (await tx.deleteUnusedObject(current.documento.id))
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos }), replaced: removed ? current.documento : null }
     })
   } catch (error) {
     if (written) await deps.storage.delete(DOCUMENT_DISK, path)

@@ -22,6 +22,15 @@ export function snapshotSourceOn(executor: Db): SnapshotSource {
       )
       return row?.date ?? null
     },
+    async wordDocument(templateId) {
+      const [row] = await rowsOf<{ id: string; sha256: string }>(
+        executor,
+        Prisma.sql`select archivos.archivo_id::text as id, archivos.hash_archivo as sha256
+          from plantilla_silabo join archivos on archivos.archivo_id = plantilla_silabo.documento_archivo_id
+          where plantilla_silabo.plantilla_id = ${templateId}::uuid`,
+      )
+      return row ?? null
+    },
     logos: createLogoStore(executor),
   }
 }

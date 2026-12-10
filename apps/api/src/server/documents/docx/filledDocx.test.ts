@@ -1,0 +1,140 @@
+// @vitest-environment node
+import JSZip from "jszip"
+import { describe, expect, it } from "vitest"
+import type { PhpRecord } from "../../configuration/phpValues"
+import { fillDocx, type DocxValues } from "./filledDocx"
+
+const SPACES = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
+const SECTION = `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:left="1000" w:right="906"/></w:sectPr>`
+const RELATIONS = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="x" Target="media/muestra.png"/></Relationships>`
+const TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/></Types>`
+
+const run = (text: string, properties = "") => `<w:r>${properties}<w:t>${text}</w:t></w:r>`
+const field = (clave: string, properties = "") => `<w:sdt><w:sdtPr><w:id w:val="1"/><w:alias w:val="Campo"/><w:tag w:val='{"clave":"${clave}"}'/><w:lock w:val="contentLocked"/></w:sdtPr><w:sdtContent>${run("Campo", properties)}</w:sdtContent></w:sdt>`
+const p = (content: string, properties = "") => `<w:p>${properties ? `<w:pPr>${properties}</w:pPr>` : ""}${content}</w:p>`
+const text = (value: string, ...marks: PhpRecord[]): PhpRecord => ({ type: "text", text: value, marks })
+const paragraph = (...content: PhpRecord[]): PhpRecord => ({ type: "paragraph", content })
+const said = (...lines: string[]): PhpRecord[] => lines.map((line) => paragraph(text(line)))
+const cell = (value: string, attrs: PhpRecord = {}): PhpRecord => ({ type: "tableCell", attrs, content: said(value) })
+const table = (...rows: PhpRecord[][]): PhpRecord => ({ type: "table", content: rows.map((content) => ({ type: "tableRow", content })) })
+
+async function zipOf(body: string, header?: string): Promise<Buffer> {
+  const zip = new JSZip()
+  zip.file("[Content_Types].xml", TYPES)
+  zip.file("word/document.xml", `<?xml version="1.0"?><w:document ${SPACES}><w:body>${body}${SECTION}</w:body></w:document>`)
+  if (header !== undefined) {
+    zip.file("word/header1.xml", `<?xml version="1.0"?><w:hdr ${SPACES}>${header}</w:hdr>`)
+    zip.file("word/_rels/header1.xml.rels", RELATIONS)
+  }
+  return zip.generateAsync({ type: "nodebuffer" })
+}
+
+async function filled(body: string, answers: Record<string, PhpRecord[]> = {}, values: Partial<DocxValues> = {}, header?: string): Promise<JSZip> {
+  return JSZip.loadAsync(await fillDocx(await zipOf(body, header), { answers: new Map(Object.entries(answers)), variables: {}, logo: null, ...values }))
+}
+
+async function bodyOf(body: string, answers: Record<string, PhpRecord[]> = {}, variables: Record<string, string> = {}): Promise<string> {
+  const xml = await (await filled(body, answers, { variables })).file("word/document.xml")!.async("string")
+  return /<w:body>(.*)<w:sectPr>/s.exec(xml)![1]!.replaceAll(' xml:space="preserve"', "").replaceAll("<w:rPr/>", "").replaceAll("<w:pPr/>", "").replaceAll("<w:p></w:p>", "<w:p/>")
+}
+
+describe("the fields of the Word document", () => {
+  it("become their value, with the look given to the field, and nothing when there is none", async () => {
+    const look = `<w:rPr><w:b/><w:sz w:val="28"/></w:rPr>`
+    expect(await bodyOf(p(run("Carrera: ") + field("sistema:nombre_carrera", look) + run(".")), {}, { nombre_carrera: "Software" })).toBe(p(run("Carrera: ") + run("Software", look) + run(".")))
+    expect(await bodyOf(p(run("Tema: ") + field("formulario:tema", look)), { tema: said("Redes") })).toBe(p(run("Tema: ") + run("Redes", look)))
+    expect(await bodyOf(p(field("formulario:otra") + field("sistema:otra") + run("fin")))).toBe(p(run("fin")))
+  })
+
+  it("keep the marks of the answer and its line breaks", async () => {
+    const answer = [paragraph(text("Uno ", { type: "bold" }), text("dos", { type: "textStyle", attrs: { color: "#C00000" } }), { type: "hardBreak" }, text("tres", { type: "underline" }))]
+    expect(await bodyOf(p(field("formulario:a")), { a: answer })).toBe(
+      p(`<w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t>Uno </w:t></w:r><w:r><w:rPr><w:color w:val="C00000"/></w:rPr><w:t>dos</w:t></w:r><w:r><w:br/></w:r><w:r><w:rPr><w:u w:val="single"/></w:rPr><w:t>tres</w:t></w:r>`),
+    )
+    expect(await bodyOf(p(field("sistema:firma")), {}, { firma: "\n\nFirmado" })).toBe(p(`<w:r><w:br/></w:r><w:r><w:br/><w:t>Firmado</w:t></w:r>`))
+  })
+
+  it("open as many paragraphs as the answer has, around the text of theirs", async () => {
+    const jc = `<w:jc w:val="both"/>`
+    expect(await bodyOf(p(run("Antes ") + field("formulario:a") + run(" después"), jc), { a: said("Uno", "Dos", "Tres") })).toBe(p(run("Antes ") + run("Uno"), jc) + p(run("Dos"), jc) + p(run("Tres") + run(" después"), jc))
+    expect(await bodyOf(p(field("formulario:a") + field("formulario:b")), { a: said("Uno", "Dos"), b: said("Tres", "Cuatro") })).toBe(p(run("Uno")) + p(run("Dos") + run("Tres")) + p(run("Cuatro")))
+  })
+
+  it("write lists with their marks", async () => {
+    const item = (value: string, ...more: PhpRecord[]): PhpRecord => ({ type: "listItem", content: [...said(value), ...more] })
+    const list: PhpRecord = { type: "orderedList", content: [item("Uno", { type: "bulletList", content: [item("Dentro")] }), item("Dos")] }
+    const xml = await bodyOf(p(field("formulario:a")), { a: [list] })
+    expect([...xml.matchAll(/<w:t>([^<]*)<\/w:t>/g)].map(([, found]) => found)).toEqual(["1.", "Uno", "•", "Dentro", "2.", "Dos"])
+    expect(xml).toContain(`<w:ind w:left="720" w:hanging="360"/>`)
+  })
+
+  it("stay out of the other content controls", async () => {
+    const other = `<w:sdt><w:sdtPr><w:tag w:val="otro"/></w:sdtPr><w:sdtContent>${run("Igual")}</w:sdtContent></w:sdt>`
+    expect(await bodyOf(p(other))).toBe(p(other))
+  })
+
+  it("work also in a content control that wraps whole paragraphs, and inside another field", async () => {
+    const block = `<w:sdt><w:sdtPr><w:tag w:val='{"clave":"formulario:a"}'/></w:sdtPr><w:sdtContent>${p(run("Campo"), `<w:jc w:val="center"/>`)}</w:sdtContent></w:sdt>`
+    expect(await bodyOf(block, { a: said("Uno", "Dos") })).toBe(p(run("Uno"), `<w:jc w:val="center"/>`) + p(run("Dos"), `<w:jc w:val="center"/>`))
+    const nested = `<w:sdt><w:sdtPr><w:tag w:val='{"clave":"formulario:a"}'/></w:sdtPr><w:sdtContent>${field("formulario:b")}</w:sdtContent></w:sdt>`
+    expect(await bodyOf(p(nested), { a: said("Uno"), b: said("Dos") })).toBe(p(run("Uno")))
+  })
+})
+
+describe("a table in the Word document", () => {
+  const grid = table([cell("Unidad", { rowspan: 2, backgroundColor: "#C3D4EA", bold: true }), cell("Horas", { colspan: 2, textAlign: "center" })], [cell("ACD"), cell("APE")], [cell("Uno"), cell("2"), cell("3")])
+
+  it("is drawn as the form has it: merged cells, colors, bold and alignment", async () => {
+    const xml = await bodyOf(p(field("formulario:a", `<w:rPr><w:b/><w:sz w:val="16"/></w:rPr>`)), { a: [grid] })
+    expect(xml.startsWith("<w:tbl>")).toBe(true)
+    expect(xml.endsWith("</w:tbl><w:p/>")).toBe(true)
+    expect([...xml.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map(([, width]) => Number(width))).toEqual([3333, 3333, 3333])
+    expect(xml.match(/<w:tr>/g)).toHaveLength(3)
+    expect(xml.match(/<w:vMerge w:val="restart"\/>/g)).toHaveLength(1)
+    expect(xml.match(/<w:vMerge w:val="continue"\/>/g)).toHaveLength(1)
+    expect(xml).toContain(`<w:gridSpan w:val="2"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t>Horas</w:t>`)
+    expect(xml).toContain(`<w:shd w:val="clear" w:color="auto" w:fill="C3D4EA"/>`)
+    expect(xml).toContain(`<w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="16"/></w:rPr><w:t>Unidad</w:t></w:r>`)
+  })
+
+  it("leaves the text around it in its own paragraphs, and never two tables together", async () => {
+    const around = await bodyOf(p(run("Antes") + field("formulario:a") + run("Después")), { a: [table([cell("Uno")])] })
+    expect(around.replace(/<w:tbl>.*?<\/w:tbl>/gs, "[tabla]")).toBe(`${p(run("Antes"))}[tabla]${p(run("Después"))}`)
+    const two = await bodyOf(p(field("formulario:a")) + p(field("formulario:b")), { a: [table([cell("Uno")]), { type: "paragraph" }, table([cell("Dos")])], b: [table([cell("Tres")])] })
+    expect(two.replace(/<w:tbl>.*?<\/w:tbl>/gs, "[tabla]")).toBe("[tabla]<w:p/>[tabla]<w:p/>[tabla]<w:p/>")
+  })
+
+  it("fits a cell of the document, which still ends in a paragraph", async () => {
+    const host = `<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="4000" w:type="dxa"/></w:tcPr>${p(field("formulario:a"))}</w:tc></w:tr></w:tbl>`
+    const xml = await bodyOf(host, { a: [table([cell("Uno"), cell("Dos", { colwidth: [300] })])] })
+    expect(xml).toContain("</w:tbl><w:p/></w:tc>")
+    expect([...xml.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map(([, width]) => Number(width))).toEqual([2000, 2000])
+  })
+
+  it("uses the width of its own sheet, and keeps the section break", async () => {
+    const wide = `<w:sectPr><w:pgSz w:w="16838" w:h="11906"/><w:pgMar w:left="838" w:right="1000"/></w:sectPr>`
+    const xml = await bodyOf(p(field("formulario:a"), wide) + p(run("Otra hoja")), { a: [table([cell("Uno")])] })
+    expect(xml).toContain(`<w:gridCol w:w="15000"/>`)
+    expect(xml.replace(/<w:tbl>.*?<\/w:tbl>/gs, "[tabla]")).toBe(`[tabla]${p("", wide)}${p(run("Otra hoja"))}`)
+  })
+})
+
+describe("the logo of the faculty", () => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR4nGP4z8DwHwQBEvwD/QzSyDEAAAAASUVORK5CYII=", "base64")
+  const drawing = (name: string) => p(`<w:r><w:drawing><wp:inline><wp:extent cx="1000" cy="1000"/><wp:docPr id="1" name="x" descr="${name}"/><a:graphic><a:blip r:embed="rId1"/><a:xfrm><a:ext cx="1000" cy="1000"/></a:xfrm></a:graphic></wp:inline></w:drawing></w:r>`)
+
+  it("takes the place of the sample, without changing its shape", async () => {
+    const zip = await filled(p(run("Cuerpo")), {}, { logo: PNG }, drawing("logo_facultad") + drawing("otra"))
+    const header = await zip.file("word/header1.xml")!.async("string")
+    expect(header.match(/r:embed="[^"]*"/g)).toEqual(['r:embed="rIdLogoFacultad"', 'r:embed="rId1"'])
+    expect(header).toContain(`<wp:extent cx="1000" cy="500"/>`)
+    expect(header).toContain(`<a:ext cx="1000" cy="500"/>`)
+    expect(await zip.file("word/_rels/header1.xml.rels")!.async("string")).toContain(`Target="media/logo_facultad.png"`)
+    expect(await zip.file("word/media/logo_facultad.png")!.async("nodebuffer")).toEqual(PNG)
+  })
+
+  it("leaves the sample when there is no logo", async () => {
+    const zip = await filled(p(run("Cuerpo")), {}, {}, drawing("logo_facultad"))
+    expect(await zip.file("word/header1.xml")!.async("string")).toContain('r:embed="rId1"')
+  })
+})

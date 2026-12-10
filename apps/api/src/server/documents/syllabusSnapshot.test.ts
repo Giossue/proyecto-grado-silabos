@@ -101,6 +101,16 @@ describe("SyllabusSnapshot::build", () => {
     expect((without.template_variables as Record<string, string>).fecha_entrega).toBe("")
   })
 
+  it("freezes which Word document it prints with, except for a syllabus of a previous template", async () => {
+    const document = { id: "d0000000-0000-4000-8000-000000000001", sha256: "a".repeat(64) }
+    const wordDocument = async (templateId: string) => (templateId === goldenTemplate().id ? document : null)
+    expect((await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument })).word_document).toEqual(document)
+    expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument: async () => null }))).toBe(false)
+    expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, source()))).toBe(false)
+    archived = []
+    expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument }))).toBe(false)
+  })
+
   it("marks the fields whose name the template leaves out of the document, and the shown snapshot keeps the mark", async () => {
     const template = goldenTemplate()
     const fields = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))

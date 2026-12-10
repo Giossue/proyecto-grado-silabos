@@ -8,13 +8,13 @@ export type DocxField = { clave: string; origen: string; alias: string }
 
 export const NOT_A_DOCX = "El documento debe ser un archivo de Word (.docx)."
 
-const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-const BODY = "word/document.xml"
+export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+export const BODY = "word/document.xml"
 const MARGIN = /^word\/(header|footer)(\d*)\.xml$/
 
 const notADocx = (): HttpFailure => new HttpFailure(validationError({ documento: [NOT_A_DOCX] }))
 
-function xmlOf(text: string): Document | null {
+export function xmlOf(text: string): Document | null {
   try {
     const parsed = new DOMParser({
       onError: (level, message) => {
@@ -34,7 +34,7 @@ function marginOrder(left: string, right: string): number {
   return Number(leftNumber || 0) - Number(rightNumber || 0)
 }
 
-function wordChild(element: Element, name: string): Element | null {
+export function wordChild(element: Element, name: string): Element | null {
   for (let node = element.firstChild; node !== null; node = node.nextSibling) {
     const child = node as Element
     if (child.nodeType === 1 && child.namespaceURI === WORD && child.localName === name) return child
@@ -42,7 +42,7 @@ function wordChild(element: Element, name: string): Element | null {
   return null
 }
 
-function wordValue(element: Element | null): string {
+export function wordValue(element: Element | null): string {
   return element?.getAttributeNS(WORD, "val") ?? ""
 }
 
@@ -58,7 +58,7 @@ function tagKey(tag: string): string | null {
   return key === "" ? null : key
 }
 
-function fieldOf(control: Element): DocxField | null {
+export function fieldOf(control: Element): DocxField | null {
   const properties = wordChild(control, "sdtPr")
   if (properties === null) return null
   const key = tagKey(wordValue(wordChild(properties, "tag")))
@@ -66,6 +66,18 @@ function fieldOf(control: Element): DocxField | null {
   const separator = key.indexOf(":")
   const alias = wordValue(wordChild(properties, "alias")).trim()
   return { clave: separator < 0 ? key : key.slice(separator + 1), origen: separator < 0 ? "" : key.slice(0, separator), alias: alias === "" ? key : alias }
+}
+
+export function marginParts(zip: JSZip): string[] {
+  return Object.values(zip.files)
+    .filter((entry) => !entry.dir && MARGIN.test(entry.name))
+    .map((entry) => entry.name)
+    .sort(marginOrder)
+}
+
+export function controlsOf(node: Document | Element): Element[] {
+  const controls = node.getElementsByTagNameNS(WORD, "sdt")
+  return Array.from({ length: controls.length }, (_, index) => controls.item(index)).filter((control): control is Element => control !== null)
 }
 
 async function partFields(zip: JSZip, part: string): Promise<DocxField[]> {
@@ -79,9 +91,7 @@ async function partFields(zip: JSZip, part: string): Promise<DocxField[]> {
   }
   const xml = xmlOf(text)
   if (xml === null) throw notADocx()
-  const controls = xml.getElementsByTagNameNS(WORD, "sdt")
-  return Array.from({ length: controls.length }, (_, index) => controls.item(index))
-    .filter((control): control is Element => control !== null)
+  return controlsOf(xml)
     .map(fieldOf)
     .filter((field): field is DocxField => field !== null)
 }
@@ -94,12 +104,8 @@ export async function docxFields(bytes: Uint8Array): Promise<DocxField[]> {
     throw notADocx()
   }
   if (zip.file(BODY) === null) throw notADocx()
-  const margins = Object.values(zip.files)
-    .filter((entry) => !entry.dir && MARGIN.test(entry.name))
-    .map((entry) => entry.name)
-    .sort(marginOrder)
   const fields = new Map<string, DocxField>()
-  for (const part of [BODY, ...margins]) {
+  for (const part of [BODY, ...marginParts(zip)]) {
     for (const field of await partFields(zip, part)) {
       const key = `${field.origen}:${field.clave}`
       if (!fields.has(key)) fields.set(key, field)

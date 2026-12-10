@@ -21,6 +21,7 @@ export interface SnapshotSource {
   archivedFields(syllabusId: string): Promise<ArchivedField[] | null>
   /** Fecha de entrega que eligió el docente (AAAA-MM-DD), o null. */
   deliveryDate?(syllabusId: string): Promise<string | null>
+  wordDocument?(templateId: string): Promise<{ id: string; sha256: string } | null>
   logos: LogoStore
 }
 
@@ -126,6 +127,7 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
   const deliveryDate = (await source.deliveryDate?.(syllabusId)) ?? null
   const submittedOn = chosenDate(deliveryDate)
   const variables = resolveVariables(definition, { identification, academic_context: card.context, ...(submittedOn === null ? {} : { approval: { submitted_on: submittedOn } }) })
+  const wordDocument = (await source.wordDocument?.(template.id)) ?? null
   const facultyId = dataGet(card.context, "career.faculty_id")
   const structure = withoutCardFields(archived === null ? templateSections(template, values, definition) : archivedSections(archived, definition))
   const sections = visibleSections(structure, fieldConditions(definition)).map((section) => ({
@@ -143,5 +145,6 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
     template_variables: variables,
     sections,
     ...(deliveryDate === null ? {} : { delivery_date: deliveryDate }),
+    ...(wordDocument === null || archived !== null ? {} : { word_document: wordDocument }),
   }
 }

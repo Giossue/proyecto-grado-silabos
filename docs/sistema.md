@@ -326,7 +326,7 @@ Rutas fuera de la API: las públicas `/logos/institucion`, `/logos/facultad/:id`
 ## 7. Documentos del sílabo
 
 1. **Instantánea:** al enviar, se congela el contenido en JSON canónico con su SHA-256.
-2. **Word:** un generador en TypeScript arma el `.docx`. Produce el mismo resultado que la versión anterior hecha con PHPWord, comprobado con pruebas.
+2. **Word:** es el documento de la pestaña «Documento» con cada campo `{{` cambiado por su valor (`docx/filledDocx.ts`): los datos del sistema y las respuestas, con su formato, sus listas y sus tablas; una «Tabla» sale entera, tal como se armó en «Formulario». Un campo sin respuesta no imprime nada y la imagen «Logo de la facultad» cambia por el logo de esa facultad. La instantánea guarda qué documento usó y su huella (`word_document`); cambiar la plantilla después no lo borra ni lo altera. Sin documento, o si no tiene ningún campo, lo arma el generador en TypeScript (`syllabusWordDocument.ts`), que produce el mismo resultado que la versión anterior hecha con PHPWord.
 3. **PDF:** Gotenberg (LibreOffice) convierte el Word.
 4. **Almacenamiento:** en disco (`STORAGE_PATH`), con registro en la tabla `archivos`.
 5. Todo corre en el **worker**, así que la pantalla no espera.

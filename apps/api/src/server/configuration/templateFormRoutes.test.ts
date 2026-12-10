@@ -60,6 +60,7 @@ type State = {
   locked: boolean
   formulario: unknown
   documento: StoredTemplateDocument | null
+  sent: string | null
   objects: Map<string, StoredObjectInput>
   files: Map<string, Buffer>
   writes: string[]
@@ -90,7 +91,7 @@ const forms: TemplateFormStore = {
         const row = state.objects.get(objectId) as StoredObjectInput
         state.documento = { id: row.id, disk: row.disk, path: row.path }
       },
-      deleteObject: async (id) => (state.writes.push(`delete:${id}`), void state.objects.delete(id)),
+      deleteUnusedObject: async (id) => (state.writes.push(`delete:${id}`), state.sent !== id && state.objects.delete(id)),
     }),
 }
 
@@ -124,7 +125,7 @@ beforeEach(() => {
     locked: false,
     formulario: { secciones: [] },
     documento: null,
-    objects: new Map(),
+    sent: null, objects: new Map(),
     files: new Map(),
     writes: [],
   }
@@ -291,6 +292,16 @@ describe("PUT admin/template/{template}/document", () => {
     expect(Buffer.compare(state.files.get(`private:${saved.path}`) as Buffer, bytes)).toBe(0)
     expect(state.formulario).toEqual(SAVED_FORM)
     expect(Buffer.compare((await download()).body as Buffer, bytes)).toBe(0)
+  })
+
+  it("keeps the previous file when a sent syllabus still prints with it", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    state.sent = OLD_ID
+
+    expect((await upload(await docx([sdt("Descripción", "formulario:descripcion")]))).status).toBe(200)
+    expect([...state.files.keys()]).toHaveLength(2)
+    expect(state.documento?.id).not.toBe(OLD_ID)
   })
 
   it("rejects fields that are neither in the form nor in the system data and stores nothing", async () => {
