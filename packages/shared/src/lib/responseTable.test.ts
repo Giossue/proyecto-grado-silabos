@@ -67,6 +67,12 @@ describe("la cuadrícula de una tabla", () => {
     expect(["nombre", "resultado", "contenidos", "acd", "evaluacion", "otra"].map((id) => cellName(unit, id))).toEqual(["Nombre de la unidad", "Resultados", "Contenidos", "ACD", "Evaluación", ""])
   })
 
+  it("una celda combinada que abarca varias filas da su nombre solo si no hay otro arriba", () => {
+    const table: DocumentNode = { type: "table", content: [row(text("Básica", { rowspan: 2 }), text("Autor")), row(answer("autor"))] }
+    expect(cellName(table, "autor")).toBe("Autor")
+    expect(cellName({ ...table, content: [row(text("Básica", { rowspan: 2 }), answer("uno")), row(answer("dos"))] }, "dos")).toBe("Básica")
+  })
+
   it("pone cada respuesta en su celda sin tocar el diseño", () => {
     const before = JSON.stringify(unit)
     expect(tableResponses(filledTable(unit, { acd: 3 })).map((response) => [response.attrs!.id, response.attrs!.value])).toEqual([["nombre", null], ["resultado", null], ["contenidos", null], ["acd", 3], ["ape", null], ["evaluacion", null]])

@@ -181,6 +181,54 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(answerAt(1)!.id).not.toBe(key)
   })
 
+  it("una fila puede repetirse: pide cómo se llama y cuántas, y guarda su propia clave", () => {
+    const { choose, last, container } = mount(grid(["Autor", "Año"], ["", ""]))
+    choose(2)
+    const panel = within(container.querySelector<HTMLElement>("[data-grid-cell]")!)
+    expect(panel.queryByLabelText("Cada fila se llama")).toBeNull()
+    pick(panel.getByLabelText("El docente puede agregar más filas como esta"))
+    const repeat = () => last().content![1]!.attrs!.repeat as { id: string }
+    expect(repeat().id).toMatch(/^fila_[a-z0-9]{8}$/)
+    expect(last().content![0]!.attrs?.repeat ?? null).toBeNull()
+    expect(panel.getByText("El botón dirá «Agregar fila»")).toBeTruthy()
+
+    act(() => void fireEvent.change(panel.getByLabelText("Cada fila se llama"), { target: { value: "libro" } }))
+    act(() => void fireEvent.change(panel.getByLabelText("Mínimo"), { target: { value: "2" } }))
+    act(() => void fireEvent.change(panel.getByLabelText("Máximo"), { target: { value: "1" } }))
+    expect(repeat()).toEqual({ id: repeat().id, name: "libro", min: 2, max: 1 })
+    expect(panel.getByRole("status").textContent).toBe("El mínimo no puede superar el máximo")
+    expect(container.querySelectorAll("tr[data-repeat]")).toHaveLength(1)
+
+    pick(panel.getByLabelText("El docente puede agregar más filas como esta"))
+    expect(last().content![1]!.attrs?.repeat ?? null).toBeNull()
+  })
+
+  it("una fila combinada con la de abajo no puede repetirse, y con varias filas elegidas no se ofrece", () => {
+    const { choose, container, editor } = mount(grid(["A", "B"], ["C", "D"], ["E", "F"]))
+    choose(0, 2)
+    expect(container.querySelector("[data-grid-row]")).toBeNull()
+    pick(button("Combinar"))
+    act(() => void editor.commands.setTextSelection(editor.state.doc.content.size - 4))
+    expect(within(container.querySelector<HTMLElement>("[data-grid-row]")!).getByRole<HTMLButtonElement>("switch").disabled).toBe(false)
+    choose(1)
+    const row = within(container.querySelector<HTMLElement>("[data-grid-row]")!)
+    expect(row.getByRole<HTMLButtonElement>("switch").disabled).toBe(true)
+    expect(row.getByText("Separe primero las celdas que se combinan con la fila de abajo")).toBeTruthy()
+  })
+
+  it("una fila copiada toma otra clave", () => {
+    const { choose, last, editor, container } = mount(grid(["A"], ["B"]))
+    choose(1)
+    pick(within(container.querySelector<HTMLElement>("[data-grid-cell]")!).getByLabelText("El docente puede agregar más filas como esta"))
+    act(() => {
+      const table = editor.state.doc.firstChild!
+      editor.view.dispatch(editor.state.tr.insert(table.nodeSize - 1, table.child(1)))
+    })
+    const keys = last().content!.map((row) => (row.attrs?.repeat as { id: string } | null | undefined)?.id ?? null)
+    expect(keys[0]).toBeNull()
+    expect(new Set(keys).size).toBe(3)
+  })
+
   it("Ctrl+Z y Ctrl+Y deshacen y rehacen en el formulario", () => {
     const { dom, undo, redo } = mount()
     fireEvent.keyDown(dom, { key: "z", ctrlKey: true })

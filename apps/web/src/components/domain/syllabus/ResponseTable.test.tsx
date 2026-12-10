@@ -19,7 +19,7 @@ const table: DocumentNode = {
   ],
 }
 
-const mount = (value: unknown = {}, props: { disabled?: boolean } = {}) => {
+const mount = (value: unknown = {}, props: { disabled?: boolean } = {}, design: DocumentNode = table) => {
   const written = vi.fn()
   const Harness = () => {
     const [current, setCurrent] = useState(value)
@@ -27,7 +27,7 @@ const mount = (value: unknown = {}, props: { disabled?: boolean } = {}) => {
       written(next)
       setCurrent(next)
     }
-    return <ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: current as never, table: table as never } })} label="Unidades" onValueChange={change} {...props} />
+    return <ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: current as never, table: design as never } })} label="Unidades" onValueChange={change} {...props} />
   }
   return { written, ...render(<Harness />) }
 }
@@ -80,6 +80,53 @@ describe("Responder una tabla", () => {
     mount({}, { disabled: true })
     expect(screen.getByLabelText<HTMLTextAreaElement>("Nombre").disabled).toBe(true)
     expect(screen.getByLabelText<HTMLInputElement>("Horas").disabled).toBe(true)
+  })
+})
+
+describe("Filas que el docente agrega", () => {
+  const books: DocumentNode = {
+    type: "table",
+    content: [
+      row(text("Básica", { rowspan: 3 }), text("Autor"), text("Año")),
+      { ...row(cell("autor", "texto", { singleLine: true }), cell("anio", "numero")), attrs: { repeat: { id: "fila_libros", name: "libro", max: 3 } } },
+      row(text("Total"), cell("total", "numero")),
+    ],
+  }
+  const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name })
+
+  it("«Agregar libro» suma una fila y «Quitar libro» la saca, sin pasar del máximo ni bajar del mínimo", () => {
+    const { written, container } = mount({}, {}, books)
+    expect(container.querySelectorAll("tr")).toHaveLength(3)
+    expect(button("Quitar libro 1").disabled).toBe(true)
+
+    fireEvent.change(screen.getByLabelText("Autor, libro 1"), { target: { value: "Uno" } })
+    expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }] })
+    fireEvent.click(button("Agregar libro"))
+    expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, {}] })
+    fireEvent.change(screen.getByLabelText("Año, libro 2"), { target: { value: "1994" } })
+    fireEvent.change(screen.getByLabelText("Total"), { target: { value: "2" } })
+    expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, { anio: 1994 }], total: 2 })
+
+    fireEvent.click(button("Agregar libro"))
+    expect(button("Agregar libro").disabled).toBe(true)
+    expect(container.querySelector("td")!.rowSpan).toBe(5)
+    fireEvent.click(button("Quitar libro 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ anio: 1994 }, {}], total: 2 })
+    expect(screen.getByLabelText<HTMLInputElement>("Año, libro 1").value).toBe("1994")
+  })
+
+  it("empieza con las filas mínimas", () => {
+    const least = structuredClone(books)
+    least.content![1]!.attrs = { repeat: { id: "fila_libros", min: 2 } }
+    mount({}, {}, least)
+    expect(screen.getByLabelText("Autor, fila 2")).toBeTruthy()
+    expect(button("Agregar fila").disabled).toBe(false)
+    expect(button("Quitar fila 2").disabled).toBe(true)
+  })
+
+  it("no se tocan si está apagada", () => {
+    mount({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] }, { disabled: true }, books)
+    expect([button("Agregar libro").disabled, button("Quitar libro 1").disabled]).toEqual([true, true])
   })
 })
 

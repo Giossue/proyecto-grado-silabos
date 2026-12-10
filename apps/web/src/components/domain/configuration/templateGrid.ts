@@ -8,6 +8,7 @@ import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import type { RowRepeat } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export const GRID_COLUMNS = 24
@@ -15,7 +16,9 @@ export const GRID_ROWS = 100
 
 export type ChosenCell = { pos: number; node: ProseNode }
 
-export const newCellKey = (): string => `celda_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
+const newKey = (start: string): string => `${start}_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
+export const newCellKey = (): string => newKey("celda")
+export const newRowKey = (): string => newKey("fila")
 
 const responseOf = (cell: ProseNode): ProseNode | null => {
   let found: ProseNode | null = null
@@ -35,6 +38,29 @@ export const chosenCells = (state: EditorState): ChosenCell[] => {
   if (!isInTable(state)) return []
   const rect = selectedRect(state)
   return rect.map.cellsInRect(rect).map((offset) => ({ pos: rect.tableStart + offset, node: state.doc.nodeAt(rect.tableStart + offset)! }))
+}
+
+export type ChosenRow = { pos: number; repeat: RowRepeat | null; merged: boolean }
+
+const isRow = (value: unknown): value is RowRepeat => typeof value === "object" && value !== null && typeof (value as RowRepeat).id === "string"
+
+export const chosenRow = (state: EditorState): ChosenRow | null => {
+  if (!isInTable(state)) return null
+  const rect = selectedRect(state)
+  if (rect.bottom - rect.top !== 1) return null
+  let pos = rect.tableStart
+  for (let index = 0; index < rect.top; index++) pos += rect.table.child(index).nodeSize
+  const row = rect.table.child(rect.top)
+  let merged = row.childCount === 0
+  row.forEach((cell) => {
+    if (Number(cell.attrs.rowspan ?? 1) > 1) merged = true
+  })
+  return { pos, repeat: isRow(row.attrs.repeat) ? row.attrs.repeat : null, merged }
+}
+
+export const setRowRepeat = (editor: Editor, repeat: RowRepeat | null): void => {
+  const row = chosenRow(editor.state)
+  if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
 }
 
 const answerParagraph = (schema: Schema, attrs: ResponseAttrs): ProseNode => {
@@ -77,7 +103,16 @@ const tidyCells = (state: EditorState): Transaction | null => {
   const { tr, schema, doc } = state
   const used = new Set<string>()
   const changes: Array<{ from: number; to: number; attrs: ResponseAttrs }> = []
+  let tidied = false
   doc.descendants((node, pos) => {
+    if (node.type.name === "tableRow" && node.attrs.repeat) {
+      const repeat = isRow(node.attrs.repeat) ? node.attrs.repeat : null
+      if (!repeat || used.has(repeat.id)) {
+        tidied = true
+        tr.setNodeMarkup(pos, undefined, { ...node.attrs, repeat: repeat ? { ...repeat, id: newRowKey() } : null })
+      } else used.add(repeat.id)
+      return true
+    }
     if (node.type.name !== "tableCell" && node.type.name !== "tableHeader") return true
     const attrs = cellAnswer(node)
     if (!attrs) return false
@@ -88,7 +123,7 @@ const tidyCells = (state: EditorState): Transaction | null => {
     if (fresh || !alone) changes.push({ from: pos + 1, to: pos + node.nodeSize - 1, attrs: { ...attrs, id } })
     return false
   })
-  if (changes.length === 0) return null
+  if (changes.length === 0) return tidied ? tr : null
   for (const { from, to, attrs } of changes.reverse()) tr.replaceWith(from, to, answerParagraph(schema, attrs))
   return tr
 }
@@ -153,11 +188,17 @@ const GridResponse = DocumentResponse.extend({
   },
 })
 
+const GridRow = TableRow.extend({
+  addAttributes() {
+    return { ...this.parent?.(), repeat: { default: null, parseHTML: () => null, renderHTML: ({ repeat }: { repeat?: RowRepeat | null }) => (repeat ? { "data-repeat": "" } : {}) } }
+  },
+})
+
 export const gridExtensions = () => [
   StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, trailingNode: false, undoRedo: false, dropcursor: false, gapcursor: false }),
   GridDocument,
   GridTable.configure({ resizable: true, cellMinWidth: 40 }),
-  TableRow,
+  GridRow,
   GridHeader,
   GridCell,
   GridResponse,

@@ -69,3 +69,7 @@
   padding: 0.05rem 0.4rem;
   cursor: pointer;
 }
+
+.template-grid tr[data-repeat] > :is(td, th) {
+  border-block: 2px dashed var(--primary);
+}

@@ -117,13 +117,14 @@ export const cellName = (table: DocumentNode, id: string): string => {
   if (!own) return ""
   const at = (row: number, column: number): PlacedCell | undefined =>
     cells.find((cell) => row >= cell.row && row < cell.row + cell.rowspan && column >= cell.column && column < cell.column + cell.colspan)
-  const left = fixedText(at(own.row, own.column - 1))
-  if (left) return left
+  const beside = at(own.row, own.column - 1)
+  const left = fixedText(beside)
+  if (left && beside!.rowspan <= own.rowspan) return left
   for (let row = own.row - 1; row >= 0; row--) {
     const above = fixedText(at(row, own.column))
     if (above) return above
   }
-  return ""
+  return left
 }
 
 export const tableLines = (table: DocumentNode, value: unknown, answerOf: (response: DocumentNode) => string): string[] => {

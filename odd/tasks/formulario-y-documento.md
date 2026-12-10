@@ -76,7 +76,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - [ ] Tabla: ver T8d.
 - [ ] T8d (S12) — «Tabla» armada como en Word, dentro del constructor. En línea.
   - [x] Paso 1: armar la cuadrícula (combinar, dividir, filas, columnas, negrita, color) y elegir qué lleva cada celda: «Texto fijo» o «Lo llena el docente» (tipo, ayuda, obligatoria). «Se llena solo» va en el paso 3. Commits: «feat(plantilla): reglas de la respuesta «Tabla»», «feat(silabo): el docente llena una «Tabla» en su propia cuadrícula» y «feat(plantilla): «Tabla» se arma como en Word en el constructor».
-  - [ ] Paso 2: filas que se repiten (puntos 11 y 9).
+  - [x] Paso 2: filas que se repiten (puntos 11 y 9). Commits: «feat(plantilla): reglas de las filas que se repiten en una «Tabla»» y «feat(plantilla): el docente agrega filas en una «Tabla»».
   - [ ] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6).
   - [ ] Paso 4: búsqueda en la Biblioteca.
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
@@ -296,3 +296,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Comprobado en una pestaña aparte sin guardar: la tabla del punto 6, con once celdas del docente, en el constructor y en «Ver como docente». Pruebas: `responseTable.test.ts` (shared y API), `ResponseTable.test.tsx`, `TemplateFormGrid.test.tsx` y `TemplateFormTableQuestion.test.tsx`.
   - Pendiente para el paso 2: una fila que se repite.
 - L53 (2026-12-10) — «lo de color creo que no es necesario no? o sí?, solo pregunto, porque sería bueno que solo se importara esa tabla en documento, sí no?» y, después de explicarlo, «ahh ok ok, sigue entonces». El color se queda (opcional) y en «Documento» la tabla se importa entera con `{{`, tal como se armó. Sigue el paso 2.
+- L54 (2026-12-10) — T8d, paso 2 hecho.
+  - En el panel de la celda, «El docente puede agregar más filas como esta» marca la fila (`attrs.repeat = { id, name?, min?, max? }`). No se ofrece si la fila tiene celdas combinadas con la de abajo; una celda combinada desde arriba crece con las filas.
+  - Lo contestado: `{ clave_fila: [{ clave_celda: valor }, …] }`. Lo obligatorio se pide en las filas mínimas y en las que tengan algo escrito; se imprimen solo las filas escritas. Si una fila empieza o deja de repetirse, se conserva lo escrito.
+  - El docente ve las columnas con los mismos anchos del constructor (iguales si no se arrastran).
+  - Comprobado en una pestaña aparte sin guardar: la bibliografía del punto 11, con «Agregar libro» y quitar.
+  - Para el punto 9, «Elegir una» va en una sola columna; las tres columnas ALTA, MEDIA y BAJA con marca del formato quedan por ver con el usuario.

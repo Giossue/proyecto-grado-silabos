@@ -5,7 +5,7 @@ import { EditorContent, useEditor } from "@tiptap/react"
 import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Columns3, Italic, PaintBucket, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
 import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
-import { cellAnswer, chosenCells, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, setCellAnswer, setCellText } from "@/components/domain/configuration/templateGrid"
+import { cellAnswer, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, setCellAnswer, setCellText, setRowRepeat } from "@/components/domain/configuration/templateGrid"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -160,12 +160,14 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         <TemplateGridCell
           answer={cellAnswer(cells[0]!.node)}
           count={cells.length}
+          row={chosenRow(editor!.state)}
           disabled={!ready}
           onText={() => {
             setCellText(editor!)
             editor!.commands.focus()
           }}
           onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
+          onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
         />
       ) : (
         <p className="text-sm text-muted-foreground" data-grid-hint>Pulse una celda para escribir en ella o elegir qué lleva</p>
