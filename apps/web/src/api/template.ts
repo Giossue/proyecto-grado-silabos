@@ -45,11 +45,6 @@ export const saveTemplateDocument = (id: string, file: Blob) => {
   body.append('documento', file, 'documento.docx');
   return api<{ message: string; campos: Array<{ clave: string; origen: string; alias: string }> }>(`/admin/template/${id}/document`, { method: 'PUT', body });
 };
-export const uploadTemplateLogo = (id: string, file: File) => {
-  const body = new FormData();
-  body.append('logo', file);
-  return api<{ message: string; logo: string }>(`/admin/template/${id}/logo`, { method: 'POST', body });
-};
 export type TemplateAiPermission = { id: string; key: string; readable: boolean; blocked_reason: string | null };
 export const getTemplateAiPermissions = (id: string) => api<{ fields: TemplateAiPermission[] }>(`/admin/template/${id}/ai-permissions`);
 export const setTemplateAiPermission = (id: string, fieldId: string, readable: boolean) =>

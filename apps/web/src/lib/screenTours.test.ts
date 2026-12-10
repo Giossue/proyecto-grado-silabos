@@ -112,13 +112,12 @@ describe('screenTours', () => {
     expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
   });
 
-  it('la guía de la plantilla señala «Ajustes de la plantilla» de la barra, sin «Datos», «Diseño», «Más» ni el JSON', () => {
+  it('la guía de la plantilla no señala «Ajustes», «Datos», «Diseño», «Más» ni el JSON', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     const selectors = steps.map((item) => item.selector);
     expect(selectors).not.toContain('[aria-label="Opciones avanzadas"]');
-    for (const gone of ['[data-tour="template-data"]', '[data-tour="template-design"]', '[data-tour="template-more"]']) expect(selectors).not.toContain(gone);
+    for (const gone of ['[data-tour="template-settings"]', '[data-tour="template-data"]', '[data-tour="template-design"]', '[data-tour="template-more"]']) expect(selectors).not.toContain(gone);
     expect(JSON.stringify(steps)).not.toContain('Plantilla como JSON');
-    expect(steps.find((item) => item.selector === '[data-tour="template-settings"]')).toMatchObject({ title: 'Ajustes de la plantilla', description: 'El logo de la universidad' });
   });
 
   it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {
@@ -136,7 +135,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Plegar', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Ajustes de la plantilla', 'Vista previa', 'Ver como docente', 'Guardar',
+      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Plegar', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Vista previa', 'Ver como docente', 'Guardar',
     ]);
   });
 

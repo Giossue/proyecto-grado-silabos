@@ -173,3 +173,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L25 (2026-12-09) — «y esto qué es? [Respuesta en blanco] Quitemosle nomás».
   - «Ajustes» queda solo con el logo; la ventana dice «El logo se guarda al elegirlo, sin pasar por «Guardar»». `documento.texto_vacio` conserva su valor.
   - Web sin fallas nuevas; tsc y eslint limpios.
+- L26 (2026-12-09) — «lo del logo toca quitar creo, porque entiendo que toca poner como configurar incluso donde saldrá el logo de la U y de cada facultad».
+  - Se quitó el botón «Ajustes» con su ventana (`TemplateFormDocumentSettings`, `TemplateFormDesign`), su paso de la guía y `uploadTemplateLogo` del cliente. La ruta `POST /admin/template/{id}/logo` queda en la API sin uso: borrarla en T10.
+  - Dónde salen los logos de la U y de cada facultad pasa a T8b (en el documento de Word).
+  - La prueba de capas fijas (`scroll-lock.test.tsx`) fallaba desde T8 por dos capas `fixed` nuevas (el editor oculto y el menú de campos); llevan `scroll-lock-offset`. Queda fallando `ModalDescription.test.tsx` por `TemplateFormSettings.tsx`, que viene de antes de esta tarea.
+  - Web completo: sin fallas nuevas frente a la base; tsc y eslint limpios.

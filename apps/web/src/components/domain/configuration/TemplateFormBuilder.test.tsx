@@ -394,11 +394,12 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     vi.useRealTimers()
   })
 
-  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
+  it("la barra no tiene «Más» ni «Ajustes»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
     await mountForm({ template: officialTemplate() })
     const actions = topBar().querySelector<HTMLElement>('[role="group"][aria-label="Acciones de la plantilla"]')!
 
     expect(buttonIn(topBar(), "Más")).toBeUndefined()
+    for (const gone of ["Ajustes", "Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
     const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
     expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
@@ -410,28 +411,6 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     const saveStatus = topBar().querySelector<HTMLElement>("[data-save-status]")!
     expect(saveStatus.className.split(" ")).toContain("sr-only")
     expect(saveStatus.getAttribute("aria-live")).toBe("polite")
-  })
-
-  it("«Ajustes» abre una sola ventana «Ajustes de la plantilla», sin pestañas ni «Datos», y «Listo» la cierra", async () => {
-    const { payload } = await mountForm({ template: officialTemplate() })
-    const base = JSON.stringify(payload())
-    const open = topBar().querySelector<HTMLButtonElement>('[data-form-settings-button][data-tour="template-settings"]')!
-    expect(open.textContent!.trim()).toBe("Ajustes")
-    for (const gone of ["Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
-
-    fireEvent.click(open)
-    await settle()
-    expect(body().querySelectorAll('[role="dialog"]')).toHaveLength(1)
-    const dialog = body().querySelector<HTMLElement>('[role="dialog"][data-form-settings]')!
-    expect(dialog.querySelector("h2")!.textContent).toBe("Ajustes de la plantilla")
-    expect(dialog.querySelector('[role="tab"]')).toBeNull()
-    expect(dialog.querySelector("[data-form-data]")).toBeNull()
-    expect(dialog.querySelector("[data-form-design-panel]")).toBeTruthy()
-
-    fireEvent.click(buttonIn(dialog, "Listo")!)
-    await settle()
-    expect(body().querySelector('[role="dialog"]')).toBeNull()
-    expect(JSON.stringify(payload())).toBe(base)
   })
 
   it("ninguna tarjeta muestra líneas de ayuda, ni al elegirla", async () => {

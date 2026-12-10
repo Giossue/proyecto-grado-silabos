@@ -18,7 +18,7 @@ export function WordFieldMenu({ isVisible, position, availableFields, filteredFi
       role="menu"
       aria-label="Insertar un campo"
       data-word-field-menu
-      className="fixed z-50 flex max-h-80 w-80 flex-col overflow-y-auto rounded-md bg-popover p-1 text-sm text-popover-foreground shadow-menu ring-1 ring-surface-ring"
+      className="fixed z-50 flex max-h-80 w-80 flex-col overflow-y-auto rounded-md bg-popover p-1 text-sm text-popover-foreground shadow-menu ring-1 ring-surface-ring scroll-lock-offset"
       style={{ top: (position?.bottom ?? 0) + 4, left: position?.left ?? 0 }}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose()

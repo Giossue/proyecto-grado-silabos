@@ -7,7 +7,6 @@ import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, Template
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { formVariables } from "@/components/domain/configuration/TemplateFormData"
-import { TemplateFormDocumentSettings } from "@/components/domain/configuration/TemplateFormDocumentSettings"
 import { TemplateFormDragHandle } from "@/components/domain/configuration/TemplateFormDragHandle"
 import { TemplateFormPreview } from "@/components/domain/configuration/TemplateFormPreview"
 import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
@@ -260,7 +259,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
   const wordEditor = useRef<WordEditorHandle>(null)
   const exported = useRef<Blob | null>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
-  const [institutionLogo, setInstitutionLogo] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(template.sections.slice(0, 1).map((section) => section.id)))
@@ -425,11 +423,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
   const fieldMarked = (sectionId: string, index: number): boolean => dropMark?.kind === "field" && dropMark.sectionId === sectionId && dropMark.index === index
   const sectionMarked = (index: number): boolean => dropMark?.kind === "section" && dropMark.index === index
 
-  const logoChanged = (logo: string): void => {
-    setInstitutionLogo(logo)
-    onChanged?.()
-  }
-
   useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload }))
 
   const begin = useEffectEvent((): void => {
@@ -483,7 +476,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
 
   const ribbonShown = documentOpened && view === "documento" && !previewing && !replacement
   const documentView = documentOpened ? (
-    <div className={view === "documento" ? undefined : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px]"} aria-hidden={view === "documento" ? undefined : true} inert={view !== "documento"}>
+    <div className={view === "documento" ? undefined : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={view === "documento" ? undefined : true} inert={view !== "documento"}>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={!draft.editable} onChange={draft.markDocumentChanged} editorRef={wordEditor} />
     </div>
   ) : null
@@ -516,7 +509,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
               {problemCount(problems.length)}
             </Button>
           ) : null}
-          <TemplateFormDocumentSettings draft={draft} logos={logos} onLogoChange={logoChanged} />
           <Button type="button" variant={previewing ? "secondary" : "outline"} size="sm" aria-pressed={previewing} disabled={!editing || busy || previewLoading} data-tour="template-preview" onClick={() => void draft.togglePreview()}>
             {previewLoading ? <Spinner data-icon="inline-start" /> : previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
             {previewing ? "Volver a editar" : "Vista previa"}
@@ -538,7 +530,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
       {replacement ? (
         replacement
       ) : previewing ? (
-        <TemplateFormPreview sections={draft.shownSections} title={draft.title} style={style} layout={draft.layout} logos={logos && institutionLogo ? { ...logos, institution: institutionLogo } : logos} variables={formVariables(draft, variables)} />
+        <TemplateFormPreview sections={draft.shownSections} title={draft.title} style={style} layout={draft.layout} logos={logos} variables={formVariables(draft, variables)} />
       ) : (
         <div className={cn("mx-auto flex w-full flex-col gap-6", view === "documento" ? "max-w-none" : "max-w-5xl")} data-tour="template-cards" onDragOver={dragOver} onDrop={dropDragged}>
           <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>

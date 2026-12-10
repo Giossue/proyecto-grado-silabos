@@ -1,9 +1,8 @@
 import { act, fireEvent } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, uploadTemplateLogo, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
-import { openTemplateSettings } from "@/components/domain/configuration/templateBuilderTesting"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
@@ -24,7 +23,6 @@ vi.mock("@/api/template", async (importOriginal) => ({
   getTemplateForm: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   saveTemplateForm: vi.fn(),
-  uploadTemplateLogo: vi.fn(),
 }))
 vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/domain/configuration/TemplateFormBuilder")>()
@@ -189,7 +187,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda volver, «Deshacer» y «Rehacer» como iconos, y a la derecha «Ajustes», sin «Más» ni tema", async () => {
+  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda volver, «Deshacer» y «Rehacer» como iconos, y a la derecha «Vista previa», sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -198,7 +196,7 @@ describe("AdminTemplatePage", () => {
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
     expect(topBar().className).toContain("top-0")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
-    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ajustes", "Vista previa", "Ver como docente", "Guardar"])
+    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Vista previa", "Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
     expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
     expect(left.slice(1).map((button) => button.textContent?.trim())).toEqual(["", ""])
@@ -311,22 +309,6 @@ describe("AdminTemplatePage", () => {
     expect(name.value).toBe("Resumen")
     expect(name.disabled).toBe(false)
     expect(body().textContent).not.toContain("No se pudo cargar la plantilla")
-  })
-
-  it("un logo cambiado en «Ajustes» se ve en la hoja al volver", async () => {
-    vi.mocked(uploadTemplateLogo).mockResolvedValue({ message: "ok", logo: "/logo.png?v=2" })
-    vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue({ ...payload, logos: { ...payload.logos!, institution: "/logo.png?v=2" } })
-    await mountPage()
-    await startEditing()
-
-    await openTemplateSettings()
-    fireEvent.change(one('[role="dialog"] input[type="file"][aria-label="Cambiar el logo de la universidad"]'), { target: { files: [new File(["png"], "logo.png", { type: "image/png" })] } })
-    await settle()
-    await click(buttonWithText("Listo", one('[role="dialog"]')))
-    await click(buttonWithText("Volver", topBar()))
-
-    expectReadOnlyView()
-    expect(one('[data-sheet] img[alt="Logo de la universidad"]').getAttribute("src")).toBe("/logo.png?v=2")
   })
 
   it("al editar, «Ver como docente» muestra el formulario del borrador sin guardar", async () => {
@@ -560,7 +542,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Formulario y Documento", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Ajustes de la plantilla", "Vista previa", "Ver como docente", "Guardar"])
+    expect(editing).toEqual(["Volver", "Formulario y Documento", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Vista previa", "Ver como docente", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })
