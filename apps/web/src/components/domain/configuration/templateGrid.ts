@@ -1,8 +1,8 @@
 import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core"
 import { Table, TableRow } from "@tiptap/extension-table"
-import type { Node as ProseNode, Schema } from "@tiptap/pm/model"
+import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { cellAround, CellSelection, isInTable, selectedRect } from "@tiptap/pm/tables"
+import { cellAround, CellSelection, isInTable, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
@@ -245,11 +245,33 @@ const hasCells = (doc: ProseNode): boolean => {
 const OPEN_FORMULA = /^=\s*(?:suma\s*\([^)]*|.*[+;,(:]\s*)$/i
 const LAST_ADDRESS = /[a-z]{1,2}\d{1,3}(?::[a-z]{1,2}\d{1,3})?$/i
 
-const cellIndexAt = (view: EditorView, target: EventTarget | null): number => {
+const cellPosAt = (view: EditorView, target: EventTarget | null): number | null => {
   const cell = target instanceof Element ? target.closest("td, th") : null
-  if (!cell || !view.dom.contains(cell)) return -1
-  const $cell = cellAround(view.state.doc.resolve(view.posAtDOM(cell, 0)))
-  return $cell ? cellPositions(view.state.doc).indexOf($cell.pos) : -1
+  if (!cell || !view.dom.contains(cell)) return null
+  return cellAround(view.state.doc.resolve(view.posAtDOM(cell, 0)))?.pos ?? null
+}
+
+const cellIndexAt = (view: EditorView, target: EventTarget | null): number => {
+  const pos = cellPosAt(view, target)
+  return pos === null ? -1 : cellPositions(view.state.doc).indexOf(pos)
+}
+
+const cellEnd = (doc: ProseNode, pos: number): TextSelection => TextSelection.near(doc.resolve(pos + doc.nodeAt(pos)!.nodeSize - 1), -1) as TextSelection
+
+const clickBesideText = (view: EditorView, pos: number, event: MouseEvent): boolean => {
+  const { doc, tr } = view.state
+  const cell = doc.resolve(pos).parent.inlineContent ? null : cellPosAt(view, event.target)
+  if (cell === null) return false
+  view.dispatch(tr.setSelection(cellEnd(doc, cell)).setMeta("pointer", true))
+  return true
+}
+
+const selectBesideText = ({ state }: EditorView, $anchor: ResolvedPos, $head: ResolvedPos): TextSelection | null => {
+  const { doc } = state
+  const $cell = $head.parent.inlineContent || typeof tableEditingKey.getState(state) === "number" ? null : cellAround($head)
+  if (!$cell) return null
+  const end = cellEnd(doc, $cell.pos)
+  return $anchor.parent.inlineContent && cellAround($anchor)?.pos === $cell.pos ? TextSelection.create(doc, $anchor.pos, end.head) : end
 }
 
 const writeAddress = (view: EditorView, from: number, to: number): void => {
@@ -336,6 +358,8 @@ const GridRules = Extension.create({
       appendTransaction: (transactions, _before, state) => (transactions.some((transaction) => transaction.docChanged || transaction.selectionSet) ? tidyCells(state) : null),
       props: {
         decorations,
+        handleClick: clickBesideText,
+        createSelectionBetween: selectBesideText,
         handleDoubleClickOn: (view, _pos, node, nodePos) => editFormula(view, node, nodePos),
         handleDOMEvents: {
           mousedown: pointCells,

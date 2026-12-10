@@ -81,6 +81,17 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(cells()[0]!.content).toEqual([{ type: "paragraph", content: [{ type: "text", text: "Unidad" }] }])
   })
 
+  it("pulsar el borde de una celda vacía se queda en esa celda, sin pasar a la siguiente", () => {
+    const { editor, dom, positions } = mount(grid(["A", "B"], ["", ""]))
+    const cellOf = (): number => positions().findLastIndex((pos) => pos < editor.state.selection.head)
+    const [first] = [positions()[2]!]
+    const edge = first + editor.state.doc.nodeAt(first)!.nodeSize - 1
+    act(() => void editor.view.someProp("handleClick", (handle) => handle(editor.view, edge, { target: dom.querySelectorAll("td")[2]! } as unknown as MouseEvent)))
+    expect(cellOf()).toBe(2)
+    const between = editor.view.someProp("createSelectionBetween", (create) => create(editor.view, editor.state.doc.resolve(edge), editor.state.doc.resolve(edge)))
+    expect(between!.head).toBe(first + 2)
+  })
+
   it("«Combinar» une las celdas elegidas y «Dividir» las separa", () => {
     const { choose, last, editor } = mount(grid(["Unidad", "Nombre"], ["", ""]))
     expect(button("Combinar").disabled).toBe(true)
