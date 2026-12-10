@@ -490,7 +490,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
-      <div data-form-topbar className={cn("sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6", ribbonShown ? "py-1.5" : "py-2")}>
+      <div data-form-topbar className={cn("sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-background px-4 sm:-mx-6 sm:-mt-6 sm:px-6", ribbonShown ? "py-1.5" : "py-2")}>
         <div className="flex items-center gap-1">
           <Button type="button" variant="ghost" size="sm" data-tour="template-back" onClick={leave}>
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />

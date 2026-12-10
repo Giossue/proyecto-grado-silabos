@@ -158,3 +158,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - La cinta de SuperDoc se dibuja en la barra del editor (`toolbar.selector` = `#plantilla-cinta-word`), entre «Rehacer» y «Ajustes», sin fondo propio; la barra mide 45 px en las dos pestañas. Fuera de «Documento» (o en la vista previa) el espacio queda oculto, sin desmontarse, para que la cinta no se pierda.
   - Las pestañas vuelven debajo de la barra, centradas, en las dos vistas.
   - Probado en una pestaña aparte del Chrome de Admin: la cinta responde, lo que no cabe queda en «⋮» y su menú se abre. Web sin fallas nuevas; tsc y eslint limpios.
+- L22 (2026-12-09) — «Pero es como si se superpusiera encima, porque se nota como una franja de otro color».
+  - La barra pasa de `bg-card` a `bg-background`, el mismo color de la pantalla; queda solo la línea de abajo. Sigue tapando lo que pasa por debajo al desplazarse.
+  - Web sin fallas nuevas; eslint limpio.
