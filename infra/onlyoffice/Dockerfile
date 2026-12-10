@@ -1,16 +1,25 @@
-FROM docker.io/onlyoffice/documentserver:10.0.0.1
+FROM docker.io/onlyoffice/documentserver:10.0.0.1 AS recorte
 
 COPY cabeceras.conf /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf
+COPY recortar.sh /tmp/recortar.sh
+RUN sh /tmp/recortar.sh && rm /tmp/recortar.sh
 
-RUN cd /etc/onlyoffice/documentserver/nginx/includes \
-  && sed -i 's#^\( *\)default \$http_x_forwarded_prefix;#\1default $http_x_forwarded_prefix;\n\1"" /onlyoffice;#' http-common.conf \
-  && echo 'proxy_set_header X-Forwarded-Prefix $the_prefix;' >> http-common.conf \
-  && echo 'include /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf;' >> http-common.conf \
-  && sed -i 's#^\( *\)add_header Cache-Control .*#&\n\1include /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf;#' ds-docservice.conf \
-  && grep -q '"" /onlyoffice;' http-common.conf \
-  && grep -q 'silabos-cabeceras.conf' ds-docservice.conf \
-  && cd /var/www/onlyoffice/documentserver/sdkjs-plugins \
-  && find . -mindepth 1 -maxdepth 1 -name '{*}' -exec rm -rf {} + \
-  && rm -rf marketplace
+FROM scratch
 
-ENV WELCOME_PAGE_ENABLED=false ADMINPANEL_ENABLED=false PLUGINS_ENABLED=false
+COPY --from=recorte / /
+
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  LC_ALL=en_US.UTF-8 \
+  LANGUAGE=en_US:en \
+  DEBIAN_FRONTEND=noninteractive \
+  COMPANY_NAME=onlyoffice \
+  PRODUCT_NAME=documentserver \
+  PRODUCT_EDITION= \
+  DS_PLUGIN_INSTALLATION=false \
+  DS_DOCKER_INSTALLATION=true \
+  WELCOME_PAGE_ENABLED=false \
+  ADMINPANEL_ENABLED=false \
+  PLUGINS_ENABLED=false
+VOLUME /var/lib/onlyoffice /var/log/onlyoffice
+EXPOSE 80
+ENTRYPOINT ["/app/ds/run-document-server.sh"]

@@ -1,0 +1,29 @@
+set -eu
+
+cd /etc/onlyoffice/documentserver/nginx/includes
+sed -i 's#^\( *\)default \$http_x_forwarded_prefix;#\1default $http_x_forwarded_prefix;\n\1"" /onlyoffice;#' http-common.conf
+echo 'proxy_set_header X-Forwarded-Prefix $the_prefix;' >> http-common.conf
+echo 'include /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf;' >> http-common.conf
+sed -i 's#^\( *\)add_header Cache-Control .*#&\n\1include /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf;#' ds-docservice.conf
+grep -q '"" /onlyoffice;' http-common.conf
+grep -q 'silabos-cabeceras.conf' ds-docservice.conf
+
+cd /var/www/onlyoffice/documentserver
+find sdkjs-plugins -mindepth 1 -maxdepth 1 -name '{*}' -exec rm -rf {} +
+rm -rf sdkjs-plugins/marketplace
+
+rm -rf web-apps/apps/*/main/resources/help
+find web-apps/apps -type d -name locale -prune -exec find {} -maxdepth 1 -type f ! -name 'en.json*' ! -name 'es.json*' -delete \;
+find web-apps/apps/spreadsheeteditor/main/resources/formula-lang -type f ! -name 'en.*' ! -name 'en_*' ! -name 'es.*' ! -name 'es_*' -delete
+find dictionaries -mindepth 1 -maxdepth 1 -type d ! -name en_US ! -name es_ES -exec rm -rf {} +
+find document-templates/new -mindepth 1 -maxdepth 1 -type d ! -name default ! -name en-US ! -name es-ES -exec rm -rf {} +
+
+cd core-fonts
+rm -rf abyssinica ancient-scripts arphic-ukai fonts-beng-extra fonts-gujr-extra fonts-telu-extra kacst kacst-one lohit-* nanum padauk samyak samyak-fonts takao-gothic tibetan-machine ttf-khmeros-core wqy-zenhei
+cd ..
+
+LANGUAGES=web-apps/apps/common/main/lib/util/LanguageInfo.js
+sed -i 's#^\( *\)return localLanguageName;$#\1return { 0x0409: localLanguageName[0x0409], 0x300A: localLanguageName[0x300A] };#' "$LANGUAGES"
+grep -q 'return { 0x0409' "$LANGUAGES"
+gzip -9kf "$LANGUAGES"
+chown -R ds:ds "$LANGUAGES" "$LANGUAGES.gz"
