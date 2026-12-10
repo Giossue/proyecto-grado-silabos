@@ -1,13 +1,13 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, FolderInput, Plus, Rows2, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Rows2, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
-import { TemplateFormMoveMenu } from "@/components/domain/configuration/TemplateFormMoveMenu"
+import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
@@ -19,7 +19,7 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
@@ -100,7 +100,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
   return (
     <div data-section-card={section.id} data-selected={selected || undefined} data-current={current || undefined} className="relative" onPointerDown={choose} onFocusCapture={choose}>
       <div className={cn("inline-flex items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-section-tab>
-        <TemplateFormMoveMenu label={`Mover la sección «${section.title.trim() || index + 1}»`} disabled={!editable} inverted={current} first={index === 0} last={index === count - 1} onMove={(direction) => draft.moveSection(index, direction)} />
+        <TemplateFormMoveButtons name={`la sección «${section.title.trim() || index + 1}»`} disabled={!editable} inverted={current} first={index === 0} last={index === count - 1} onMove={(direction) => draft.moveSection(index, direction)} />
         <span data-section-number>Sección {index + 1}</span>
       </div>
       <section
@@ -186,7 +186,6 @@ type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "
 // Memoized with id-based callbacks and a steady draft: a card renders again only when something it shows changes.
 const FieldCard = memo(function FieldCard({ draft, section, field, index, sections, onSelect, onCreated, ...props }: FieldCardProps) {
   const label = field.label.trim()
-  const others = sections.filter((item) => item.id !== section.id)
   return (
     <TemplateFormCard
       {...props}
@@ -196,21 +195,16 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
       index={index}
       sections={sections}
       handle={
-        <TemplateFormMoveMenu label={label ? `Mover «${label}»` : "Mover esta tarjeta"} disabled={!draft.editable} inverted={props.selected} first={index === 0} last={index === section.fields.length - 1} onMove={(direction) => draft.moveField(section.id, index, direction)}>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger disabled={others.length === 0}>
-              <FolderInput aria-hidden="true" />
-              Mover a otra sección
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-w-80">
-              {others.map((target) => (
-                <DropdownMenuItem key={target.id} onSelect={() => draft.moveFieldTo(field.id, target.id, target.fields.length)}>
-                  <span className="truncate">{target.title.trim() || "Sección sin título"}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        </TemplateFormMoveMenu>
+        <TemplateFormMoveButtons
+          name={label ? `«${label}»` : "esta pregunta"}
+          disabled={!draft.editable}
+          inverted={props.selected}
+          first={index === 0}
+          last={index === section.fields.length - 1}
+          onMove={(direction) => draft.moveField(section.id, index, direction)}
+          sections={sections.filter((item) => item.id !== section.id)}
+          onMoveTo={(target) => draft.moveFieldTo(field.id, target.id, target.fields.length)}
+        />
       }
       onSelect={() => onSelect({ kind: "field", id: field.id })}
       onCreated={(id) => onCreated({ kind: "field", id })}
