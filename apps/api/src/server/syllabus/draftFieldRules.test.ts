@@ -90,9 +90,10 @@ describe("a draft save of a short answer or a number", () => {
 
   it("stores a number, whole or with decimals, and refuses another with a Spanish message", () => {
     expect(attempt(space({ kind: "numero", value: null }), 40)).toEqual({ value: 40 })
+    expect(attempt(space({ kind: "numero", value: null }), 1500)).toEqual({ value: 1500 })
     expect(attempt(space({ kind: "numero", value: null, decimals: true }), 2.75)).toEqual({ value: 2.75 })
-    expect(attempt(space({ kind: "numero", value: null }), 2.75)).toEqual({ errors: { value: ["Escriba un número entero de 0 a 999."] } })
-    expect(attempt(space({ kind: "numero", value: null, decimals: true }), 1500)).toEqual({ errors: { value: ["Escriba un número de 0 a 999,99, con hasta 2 decimales."] } })
+    expect(attempt(space({ kind: "numero", value: null }), 2.75)).toEqual({ errors: { value: ["Escriba un número entero desde 0."] } })
+    expect(attempt(space({ kind: "numero", value: null, decimals: true }), 1500.755)).toEqual({ errors: { value: ["Escriba un número desde 0, con hasta 2 decimales."] } })
     expect(attempt(space({ kind: "numero", value: null, required: false }), null)).toEqual({ value: null })
   })
 })

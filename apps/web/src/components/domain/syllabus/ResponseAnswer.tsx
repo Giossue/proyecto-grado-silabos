@@ -68,7 +68,7 @@ function NumberAnswer({ attrs, label, disabled, optional, onValueChange }: { att
       <GuardedNumberInput
         schema={schema}
         inputMode={decimals > 0 ? "decimal" : "numeric"}
-        className="w-32"
+        className="w-48"
         aria-label={label}
         aria-required={!optional}
         maxLength={digits + (decimals > 0 ? decimals + 1 : 0)}

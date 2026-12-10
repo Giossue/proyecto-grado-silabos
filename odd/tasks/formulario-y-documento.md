@@ -272,3 +272,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Los números de las tablas con diseño de la UEB no cambian.
   - Pruebas RED → GREEN; shared 296/296, API completa y web sin fallas nuevas; probado en una pestaña aparte sin guardar.
 - L48 (2026-12-10) — «Quitemos lo de desplegable o no en las preguntas, si dejemos en las secciones». Las preguntas ya no llevan la flecha de contraer y se ven siempre completas; las secciones la conservan. Prueba RED → GREEN en `TemplateFormSections.test.tsx`; web sin fallas nuevas.
+- L49 (2026-12-10) — «Sí, quitalo» (el límite de 999 en «Número»), «y aún no con la tabla» (T8c queda en espera).
+  - «Número» ya no tiene un máximo a la vista: admite desde 0 y hasta 12 cifras enteras, para no perder precisión. Los números de las tablas con diseño de la UEB conservan su límite de 999,99.
+  - Pruebas RED → GREEN; shared, API y web sin fallas nuevas.

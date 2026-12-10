@@ -107,16 +107,18 @@ describe("Responder un número", () => {
   it("sin decimales solo admite enteros", () => {
     const { last } = answer({ kind: "numero", value: null })
     const input = screen.getByLabelText<HTMLInputElement>("Inicio")
-    expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["numeric", "3", "true"])
+    expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["numeric", "12", "true"])
     fireEvent.change(input, { target: { value: "12,5" } })
     expect(last()).toBe(12)
+    fireEvent.change(input, { target: { value: "2026" } })
+    expect(last()).toBe(2026)
     for (const key of [",", "."]) expect(fireEvent(input, new InputEvent("beforeinput", { data: key, bubbles: true, cancelable: true })), key).toBe(false)
   })
 
   it("con decimales se escribe y se muestra con coma, también si se teclea un punto, y se guarda como número", () => {
     const { last, rerender } = answer({ kind: "numero", value: null, decimals: true })
     const input = screen.getByLabelText<HTMLInputElement>("Inicio")
-    expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["decimal", "6", "true"])
+    expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["decimal", "15", "true"])
     fireEvent.change(input, { target: { value: "12," } })
     expect(last()).toBe(12)
     const written = vi.fn()

@@ -340,9 +340,9 @@ describe("validar un campo que llena solo el docente", () => {
     const number = teacherOnlyAnswer({ kind: "numero", value: null })
     values = new Map()
     expect(await codes()).toEqual(["campo_obligatorio_faltante"])
-    values = new Map([[ETHICS.id, number(1200)]])
+    values = new Map([[ETHICS.id, number(12.5)]])
     expect(await codes()).toContain("respuesta_fuera_de_limite")
-    values = new Map([[ETHICS.id, number(12)]])
+    values = new Map([[ETHICS.id, number(1200)]])
     expect(await codes()).toEqual([])
   })
 

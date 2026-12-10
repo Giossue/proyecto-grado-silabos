@@ -1,5 +1,5 @@
 import { emptyValue } from './blocks/values';
-import { isChoice, numberDigits, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
+import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
 import type { DocumentNode } from './templateDocument';
 
 export const RESPONSE_NODE = 'response';
@@ -38,8 +38,8 @@ export const LIST_MAX_ENTRIES = 100;
 export const RESPONSE_SCALE_STARTS = [0, 1];
 export const RESPONSE_SCALE_ENDS = { from: 2, to: 10 };
 export const RESPONSE_SCALE_LABEL_LENGTH = 40;
-export const RESPONSE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999.99, multipleOf: 0.01 };
-const WHOLE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999, multipleOf: 1 };
+const DECIMAL_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_999_999.99, multipleOf: 0.01 };
+const WHOLE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_999_999, multipleOf: 1 };
 
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
     texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine'] },
@@ -48,7 +48,7 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
     [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
     [DATE_KIND]: { label: 'Fecha', schema: { type: 'string', maxLength: 10, multiline: false }, settings: [] },
     [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
-    [NUMBER_KIND]: { label: 'Número', schema: RESPONSE_NUMBER_SCHEMA, settings: ['decimals'] },
+    [NUMBER_KIND]: { label: 'Número', schema: DECIMAL_NUMBER_SCHEMA, settings: ['decimals'] },
     [LIST_KIND]: { label: LIST_LABEL, schema: { type: 'array', minItems: 0, maxItems: LIST_MAX_ENTRIES, initial: 0, items: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true } }, settings: ['minEntries', 'maxEntries'] },
 };
 
@@ -192,15 +192,9 @@ const realDate = (value: string): boolean => {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
-export const responseNumberSchema = (settings: ResponseSettings): NumberSchema => (settings.decimals ? RESPONSE_NUMBER_SCHEMA : WHOLE_NUMBER_SCHEMA);
+export const responseNumberSchema = (settings: ResponseSettings): NumberSchema => (settings.decimals ? DECIMAL_NUMBER_SCHEMA : WHOLE_NUMBER_SCHEMA);
 
 export const decimalComma = (value: number): string => String(value).replace('.', ',');
-
-export const numberRange = (settings: ResponseSettings): string => {
-    const schema = responseNumberSchema(settings);
-    const range = `de 0 a ${decimalComma(schema.maximum)}`;
-    return settings.decimals ? `${range}, con hasta ${numberDigits(schema).decimals} decimales` : `entero ${range}`;
-};
 
 const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
     typeof value === 'number' && Number.isFinite(value) && numberText(String(value), schema) === String(value) && value <= schema.maximum;
@@ -209,7 +203,10 @@ const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
 export const answerProblem = (kind: string, value: unknown, settings: ResponseSettings = {}): string | null => {
     if (value === null || value === undefined || value === '') return null;
     if (kind === FREE_TEXT_KIND) return settings.singleLine === true && typeof value === 'string' && LINE_BREAK.test(value) ? 'Escriba la respuesta en una sola línea.' : null;
-    if (kind === NUMBER_KIND) return numberWritten(value, responseNumberSchema(settings)) ? null : `Escriba un número ${numberRange(settings)}.`;
+    if (kind === NUMBER_KIND) {
+        if (numberWritten(value, responseNumberSchema(settings))) return null;
+        return settings.decimals ? 'Escriba un número desde 0, con hasta 2 decimales.' : 'Escriba un número entero desde 0.';
+    }
     if (kind === DATE_KIND) return typeof value === 'string' && realDate(value) ? null : 'Elija una fecha válida en el calendario.';
     if (kind === TIME_KIND) return typeof value === 'string' && TIME.test(value) ? null : 'Escriba una hora válida, de 00:00 a 23:59.';
     if (kind === SCALE_KIND) {

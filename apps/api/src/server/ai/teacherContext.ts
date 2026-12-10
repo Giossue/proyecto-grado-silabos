@@ -1,5 +1,5 @@
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, numberRange, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateOptionTargets } from "../academic/optionBank"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
@@ -240,7 +240,7 @@ function responseText(attrs: ResponseAttrs): string {
   }
   const options = attrs.options.map((option) => option.title).filter((title) => title !== "")
   const below = joined([help, choiceLimits(attrs), optional])
-  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? `(número ${numberRange(attrs)})` : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
+  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? attrs.decimals ? "(número con hasta 2 decimales)" : "(número entero)" : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
   return [responseLines(attrs).join(SAME_LINE) || (UNANSWERED[attrs.kind] ?? UNCHOSEN), detail, below === "" ? "" : `(ayuda: ${below})`]
     .filter((part) => part !== "")
     .join(" ")

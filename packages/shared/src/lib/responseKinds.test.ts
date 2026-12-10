@@ -206,7 +206,7 @@ describe('Respuesta corta y número', () => {
     });
 
     it('un número empieza sin contestar, y guarda «Con decimales» solo si los lleva', () => {
-        expect(RESPONSE_KINDS.numero).toMatchObject({ label: 'Número', schema: { type: 'number', maximum: 999.99, multipleOf: 0.01 } });
+        expect(RESPONSE_KINDS.numero).toMatchObject({ label: 'Número', schema: { type: 'number', multipleOf: 0.01 } });
         expect(responseSettingNames('numero')).toEqual(['required', 'help', 'decimals']);
         expect(emptyResponse('numero').attrs).toEqual({ kind: 'numero', options: [], value: null });
         expect(emptyResponse('numero', [], { decimals: false }).attrs).toEqual({ kind: 'numero', options: [], value: null });
@@ -217,14 +217,14 @@ describe('Respuesta corta y número', () => {
         expect(responseAnswered(answered('numero', 0))).toBe(true);
     });
 
-    it('un número es entero, de 0 a 999', () => {
-        for (const fine of [0, 12, 999, null]) expect(answerProblem('numero', fine), String(fine)).toBeNull();
-        for (const wrong of [12.5, 1000, -1, '12']) expect(answerProblem('numero', wrong), String(wrong)).toBe('Escriba un número entero de 0 a 999.');
+    it('un número es entero, sin un máximo a la vista', () => {
+        for (const fine of [0, 12, 2026, 150000000, null]) expect(answerProblem('numero', fine), String(fine)).toBeNull();
+        for (const wrong of [12.5, -1, '12']) expect(answerProblem('numero', wrong), String(wrong)).toBe('Escriba un número entero desde 0.');
     });
 
-    it('un número con decimales llega a 999,99, con hasta 2 decimales', () => {
-        for (const fine of [0, 12.5, 999.99, null]) expect(answerProblem('numero', fine, { decimals: true }), String(fine)).toBeNull();
-        for (const wrong of [1.234, 1000, -1, '12']) expect(answerProblem('numero', wrong, { decimals: true }), String(wrong)).toBe('Escriba un número de 0 a 999,99, con hasta 2 decimales.');
+    it('un número con decimales lleva hasta 2, sin un máximo a la vista', () => {
+        for (const fine of [0, 12.5, 1500.75, 999999999999.99, null]) expect(answerProblem('numero', fine, { decimals: true }), String(fine)).toBeNull();
+        for (const wrong of [1.234, -1, '12']) expect(answerProblem('numero', wrong, { decimals: true }), String(wrong)).toBe('Escriba un número desde 0, con hasta 2 decimales.');
     });
 
     it('lo contestado se imprime: el número con coma decimal', () => {
