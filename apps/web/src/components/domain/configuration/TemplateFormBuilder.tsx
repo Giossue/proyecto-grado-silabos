@@ -508,7 +508,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
           </IconTooltip>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
-        {documentOpened ? <div id={WORD_TOOLBAR_ID} data-word-toolbar className={ribbonShown ? "min-w-0 flex-1 [&_.superdoc-toolbar]:bg-transparent! [&_.superdoc-toolbar]:py-0!" : "hidden"} /> : null}
+        {documentOpened ? <div id={WORD_TOOLBAR_ID} data-word-toolbar className={ribbonShown ? "min-w-0 flex-1 [&_.superdoc-toolbar]:bg-transparent! [&_.superdoc-toolbar]:py-0! [&_.sd-toolbar-item-ctn:has(>.toolbar-separator):has(+.sd-toolbar-item-ctn:empty)]:hidden" : "hidden"} /> : null}
         <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Acciones de la plantilla">
           {problems.length ? (
             <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>

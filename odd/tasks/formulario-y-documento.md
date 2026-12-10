@@ -161,3 +161,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L22 (2026-12-09) — «Pero es como si se superpusiera encima, porque se nota como una franja de otro color».
   - La barra pasa de `bg-card` a `bg-background`, el mismo color de la pantalla; queda solo la línea de abajo. Sigue tapando lo que pasa por debajo al desplazarse.
   - Web sin fallas nuevas; eslint limpio.
+- L23 (2026-12-09) — «Borremos estas opciones» (estilo de texto, regla, copiar formato y borrar formato del menú «⋮»), «O sea aun los veo acá» y «quitemos lo de color resaltado».
+  - SuperDoc no aplica `excludeItems` a los botones del menú «⋮»; se usa `toolbar.groups` como lista de botones permitidos (`WORD_TOOLBAR_ITEMS`), que sí filtra los dos lados. Sin botones de más, el «⋮» desaparece solo; en pantallas angostas vuelve con lo que no quepa.
+  - El separador final, que quedaba suelto antes del «⋮» vacío, se oculta con CSS.
+  - Las etiquetas de la cinta se traducían solo dentro del editor; ahora también en la barra (y se agregaron las de las opciones de las listas).
+  - Probado en una pestaña aparte; web sin fallas nuevas; tsc y eslint limpios.

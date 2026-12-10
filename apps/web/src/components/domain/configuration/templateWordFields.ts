@@ -76,6 +76,8 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
   "Font family options": "Opciones del tipo de letra",
   "Font size": "Tamaño de letra",
   "Font size options": "Opciones del tamaño de letra",
+  "Bullet list options": "Opciones de la lista con viñetas",
+  "Numbered list options": "Opciones de la lista numerada",
   Bold: "Negrita",
   Italic: "Cursiva",
   Underline: "Subrayado",
@@ -109,4 +111,6 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
 
 export const WORD_TOOLBAR_ID = "plantilla-cinta-word"
 
-export const WORD_TOOLBAR_EXCLUDED = ["ai", "trackChanges", "trackChangesAccept", "trackChangesReject", "trackChangesOriginal", "trackChangesFinal", "documentMode"]
+export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "separator", "overflow"]
+
+export const WORD_TOOLBAR_GROUPS = { left: [], center: WORD_TOOLBAR_ITEMS, right: [] }

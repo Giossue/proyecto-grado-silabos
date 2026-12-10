@@ -327,10 +327,10 @@ describe("TemplateFormBuilder", () => {
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
     const ribbon = topBar().querySelector<HTMLElement>("#plantilla-cinta-word")!
-    expect(ribbon.className).not.toContain("hidden")
+    expect(ribbon.classList.contains("hidden")).toBe(false)
     expect(topBar().querySelector('[role="tablist"]')).toBeNull()
     await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
-    expect(ribbon.isConnected && ribbon.className.includes("hidden")).toBe(true)
+    expect(ribbon.isConnected && ribbon.classList.contains("hidden")).toBe(true)
     await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "formulario:descripcion", label: "Descripción", metadata: { clave: "formulario:descripcion" } }),

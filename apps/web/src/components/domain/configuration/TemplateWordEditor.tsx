@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
-import { WORD_ARIA_LABELS, WORD_TOOLBAR_EXCLUDED, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { WORD_ARIA_LABELS, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -33,10 +33,9 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
   }, [onChange])
 
   useEffect(() => {
-    const root = frame.current
-    if (!root) return
+    const roots = [frame.current, document.getElementById(WORD_TOOLBAR_ID)].filter((root): root is HTMLElement => root !== null)
     const translate = (): void => {
-      for (const element of root.querySelectorAll<HTMLElement>("[aria-label]")) {
+      for (const element of roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>("[aria-label]")])) {
         const current = element.getAttribute("aria-label") ?? ""
         const spanish = WORD_ARIA_LABELS[current]
         if (spanish && spanish !== current) element.setAttribute("aria-label", spanish)
@@ -44,7 +43,7 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
     }
     translate()
     const observer = new MutationObserver(translate)
-    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] })
+    for (const root of roots) observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] })
     return () => observer.disconnect()
   }, [])
 
@@ -77,7 +76,7 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
         document={{ source: start.source ?? undefined, mode: disabled ? "viewing" : "editing" }}
         fields={{ available: fields }}
         menu={{ component: WordFieldMenu }}
-        toolbar={{ selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, excludeItems: WORD_TOOLBAR_EXCLUDED }}
+        toolbar={{ selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, groups: WORD_TOOLBAR_GROUPS }}
         defaultLockMode="contentLocked"
         telemetry={{ enabled: false }}
         onReady={ready}
