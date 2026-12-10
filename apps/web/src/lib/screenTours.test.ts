@@ -123,7 +123,7 @@ describe('screenTours', () => {
   it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-add]', description: 'Agrega una pregunta o un texto fijo al final de la sección, o una sección nueva debajo' });
-    expect(steps.find((item) => item.title === 'Plegar')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
+    expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });
 
@@ -135,7 +135,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Plegar', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
+      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
     ]);
   });
 

@@ -215,8 +215,8 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           ) : (
             <span className="flex h-9 items-center rounded-md bg-muted px-3 text-sm text-muted-foreground sm:w-60" data-card-type>{cardLabel(card)}</span>
           )}
-          <IconTooltip label={folded ? "Desplegar" : "Plegar"}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Plegar"} aria-expanded={!folded} aria-controls={`${id}-content`} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
+          <IconTooltip label={folded ? "Desplegar" : "Contraer"}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={folded ? "Desplegar" : "Contraer"} aria-expanded={!folded} aria-controls={`${id}-content`} className="shrink-0 self-center" data-card-toggle onClick={() => setFolded(!folded)}>
               <ChevronDown aria-hidden="true" className={cn("transition-transform", !folded && "rotate-180")} />
             </Button>
           </IconTooltip>

@@ -541,7 +541,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Formulario y Documento", "Tarjetas", "Plegar", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Ver como docente", "Guardar"])
+    expect(editing).toEqual(["Volver", "Formulario y Documento", "Tarjetas", "Contraer", "Mover", "Tipo de pregunta", "Ajustes", "Agregar", "Ver como docente", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

@@ -51,7 +51,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
     step('[data-builder-views]', 'Formulario y Documento', 'En «Formulario» arma lo que responde el docente. En «Documento» arma la hoja como en Word, coloca esas respuestas escribiendo «{{» y la revisa con «Vista previa»', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una para cambiar su nombre, su ayuda o si es obligatoria', 'top'),
-    step('[data-section-toggle]', 'Plegar', 'Abre o cierra una sección', 'bottom'),
+    step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
     step('[data-drag-handle]', 'Mover', 'Arrastre desde aquí para mover una sección o una tarjeta', 'right'),
     step('button[data-card-type]', 'Tipo de pregunta', 'Elija cómo responde el docente: respuesta corta, párrafo, opciones, número, escala, tabla, fecha u hora', 'bottom'),
     step('[data-card-settings-open]', 'Ajustes', 'Si el docente puede modificarlo, si la IA lo lee, cuándo se muestra y el formato', 'top'),

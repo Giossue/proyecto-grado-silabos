@@ -137,8 +137,8 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
               onChange={(event) => draft.renameSection(section.id, event.target.value)}
             />
             <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
-            <IconTooltip label={open ? "Plegar" : "Desplegar"}>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={open ? "Plegar" : "Desplegar"} aria-expanded={open} aria-controls={contentId} data-section-toggle onClick={() => onToggle(section.id)}>
+            <IconTooltip label={open ? "Contraer" : "Desplegar"}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={open ? "Contraer" : "Desplegar"} aria-expanded={open} aria-controls={contentId} data-section-toggle onClick={() => onToggle(section.id)}>
                 <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />
               </Button>
             </IconTooltip>

@@ -87,7 +87,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await drag(card("f-tecnicas_ensenanza"), sectionCard("s-descripcion"), "upper")
     expect(keysOf(payload(), "descripcion")).toEqual(["descripcion", "tecnicas_ensenanza"])
-    expect(sectionCard("s-descripcion").querySelector("[data-section-toggle]")!.getAttribute("aria-label")).toBe("Plegar")
+    expect(sectionCard("s-descripcion").querySelector("[data-section-toggle]")!.getAttribute("aria-label")).toBe("Contraer")
     const dragged = JSON.stringify(payload())
 
     await undo()

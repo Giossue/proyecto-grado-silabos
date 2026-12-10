@@ -34,7 +34,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     vi.useRealTimers()
   })
 
-  it("al entrar solo la primera sección está abierta; «Plegar» y «Desplegar» la cierran y la abren", async () => {
+  it("al entrar solo la primera sección está abierta; «Contraer» y «Desplegar» la cierran y la abren", async () => {
     await mountForm({ template: officialTemplate() })
 
     expect(openSections()).toEqual(["s-identificacion"])
@@ -50,7 +50,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(isOpen("s-descripcion")).toBe(true)
     expect(content("s-descripcion").hidden).toBe(false)
     expect(toggleOf("s-descripcion").textContent?.trim()).toBe("")
-    expect(toggleOf("s-descripcion").getAttribute("aria-label")).toBe("Plegar")
+    expect(toggleOf("s-descripcion").getAttribute("aria-label")).toBe("Contraer")
     expect(toggleOf("s-descripcion").querySelector("svg")!.getAttribute("class")).toContain("rotate-180")
     expect(openSections()).toEqual(["s-identificacion", "s-descripcion"])
 
@@ -176,7 +176,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(tab.textContent!.trim()).toBe("Sección 2 de 12")
   })
 
-  it("«Plegar» y «Desplegar» no cambian lo guardado ni dejan pasos de deshacer", async () => {
+  it("«Contraer» y «Desplegar» no cambian lo guardado ni dejan pasos de deshacer", async () => {
     const template = officialTemplate()
     const { payload, onDirty } = await mountForm({ template })
 
