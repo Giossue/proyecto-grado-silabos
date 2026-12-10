@@ -1,14 +1,14 @@
 "use client"
 
 import type { Editor } from "@tiptap/core"
-import { isInTable, selectedRect } from "@tiptap/pm/tables"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState, type RefObject } from "react"
 import { gridTable } from "@/components/domain/configuration/templateGrid"
 import { cn } from "@/lib/utils"
 import { placedCells } from "@silabos/shared/lib/responseTable"
 import { columnLetter } from "@silabos/shared/lib/tableFormula"
 
-type Edges = { columns: number[]; rows: number[] }
+export type GridEdges = { columns: number[]; rows: number[] }
+export type ChosenRect = { left: number; right: number; top: number; bottom: number }
 
 const spread = (known: Map<number, number>, count: number): number[] => {
   const edges = Array.from({ length: count + 1 }, (_, index) => known.get(index))
@@ -21,7 +21,7 @@ const spread = (known: Map<number, number>, count: number): number[] => {
   })
 }
 
-const measured = (editor: Editor, base: HTMLElement): Edges => {
+const measured = (editor: Editor, base: HTMLElement): GridEdges => {
   const origin = base.getBoundingClientRect()
   const table = editor.view.dom.querySelector("table")
   const boxes = [...(table?.querySelectorAll("td, th") ?? [])].map((cell) => cell.getBoundingClientRect())
@@ -36,7 +36,7 @@ const measured = (editor: Editor, base: HTMLElement): Edges => {
   return { columns: spread(columns, Math.max(0, ...columns.keys())), rows: spread(rows, Math.max(0, ...rows.keys())) }
 }
 
-const sameEdges = (left: Edges, right: Edges): boolean => JSON.stringify(left) === JSON.stringify(right)
+const sameEdges = (left: GridEdges, right: GridEdges): boolean => JSON.stringify(left) === JSON.stringify(right)
 
 function Ruler({ axis, edges, label, marked }: { axis: "column" | "row"; edges: number[]; label: (index: number) => string; marked: [number, number] }) {
   return edges.slice(0, -1).map((edge, index) => {
@@ -49,14 +49,14 @@ function Ruler({ axis, edges, label, marked }: { axis: "column" | "row"; edges: 
   })
 }
 
-export function TemplateGridRulers({ editor, marked }: { editor: Editor; marked: boolean }) {
-  const base = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState<Edges>({ columns: [], rows: [] })
+export function useGridEdges(editor: Editor | null, sheet: RefObject<HTMLElement | null>): GridEdges {
+  const [edges, setEdges] = useState<GridEdges>({ columns: [], rows: [] })
 
   useEffect(() => {
+    if (!editor) return
     const measure = (): void => {
-      if (!base.current || editor.isDestroyed) return
-      const next = measured(editor, base.current)
+      if (!sheet.current || editor.isDestroyed) return
+      const next = measured(editor, sheet.current)
       setEdges((current) => (sameEdges(current, next) ? current : next))
     }
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
@@ -67,14 +67,18 @@ export function TemplateGridRulers({ editor, marked }: { editor: Editor; marked:
       observer?.disconnect()
       editor.off("transaction", measure)
     }
-  }, [editor])
+  }, [editor, sheet])
 
-  const rect = marked && isInTable(editor.state) ? selectedRect(editor.state) : { left: 0, right: 0, top: 0, bottom: 0 }
+  return edges
+}
+
+export function TemplateGridRulers({ edges, chosen }: { edges: GridEdges; chosen: ChosenRect | null }) {
+  const { left, right, top, bottom } = chosen ?? { left: 0, right: 0, top: 0, bottom: 0 }
 
   return (
-    <div ref={base} className="template-grid__rulers" aria-hidden="true">
-      <Ruler axis="column" edges={edges.columns} label={columnLetter} marked={[rect.left, rect.right]} />
-      <Ruler axis="row" edges={edges.rows} label={(row) => String(row + 1)} marked={[rect.top, rect.bottom]} />
+    <div className="template-grid__rulers" aria-hidden="true">
+      <Ruler axis="column" edges={edges.columns} label={columnLetter} marked={[left, right]} />
+      <Ruler axis="row" edges={edges.rows} label={(row) => String(row + 1)} marked={[top, bottom]} />
     </div>
   )
 }

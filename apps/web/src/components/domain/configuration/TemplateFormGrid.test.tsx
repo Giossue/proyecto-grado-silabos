@@ -57,7 +57,13 @@ const mount = (start: DocumentNode = grid(["Unidad", ""], ["Horas", ""])) => {
   return { ...view, changed, undo, redo, editor, dom, choose, last, cells, answerAt, positions }
 }
 const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name })
-const radio = (name: string): HTMLElement => screen.getByRole("radio", { name })
+const inPanel = (selector: string): HTMLElement | null => {
+  if (!document.querySelector("[data-grid-cell]")) act(() => void fireEvent.click(document.querySelector("[data-grid-options]")!))
+  return document.querySelector<HTMLElement>(selector)
+}
+const panelOf = () => within(inPanel("[data-grid-cell]")!)
+const rowOf = () => within(inPanel("[data-grid-row]")!)
+const radio = (name: string): HTMLElement => panelOf().getByRole("radio", { name })
 const pick = (element: HTMLElement): void => act(() => void fireEvent.click(element))
 const menu = async (trigger: string, item: string): Promise<void> => {
   await act(async () => void fireEvent.keyDown(button(trigger), { key: "Enter" }))
@@ -126,13 +132,17 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(cells().map((item) => [item.attrs!.backgroundColor, item.attrs!.bold, item.attrs!.textAlign])).toEqual([["#C3D4EA", null, "center"], ["#C3D4EA", null, "center"], [null, null, null], [null, null, null]])
   })
 
-  it("no ofrece qué lleva la celda hasta elegir una", () => {
-    const { container, choose } = mount()
-    expect(container.querySelector("[data-grid-cell]")).toBeNull()
-    expect(container.querySelector("[data-grid-hint]")!.textContent).toBe("Pulse una celda para escribir en ella o elegir qué lleva")
+  it("al elegir una celda sale el botón «Opciones», que abre qué lleva, y se va al salir de la tabla", () => {
+    const { dom, choose } = mount()
+    expect(screen.queryByRole("button", { name: "Opciones" })).toBeNull()
     choose(1)
-    expect(container.querySelector("[data-grid-cell]")!.textContent).toContain("Celda elegida")
+    expect(document.querySelector("[data-grid-cell]")).toBeNull()
+    pick(button("Opciones"))
     expect(radio("Texto fijo").getAttribute("aria-checked")).toBe("true")
+    pick(button("Opciones"))
+    expect(document.querySelector("[data-grid-cell]")).toBeNull()
+    act(() => void fireEvent.blur(dom, { relatedTarget: document.body }))
+    expect(screen.queryByRole("button", { name: "Opciones" })).toBeNull()
   })
 
   it("«Lo llena el docente» pone una respuesta con su propia clave, con tipo, ayuda y si es obligatoria", () => {
@@ -144,7 +154,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(key).toMatch(/^celda_[a-z0-9]{8}$/)
     expect(container.querySelector(".document-response")!.textContent).toBe("Respuesta corta")
 
-    const panel = within(container.querySelector<HTMLElement>("[data-grid-cell]")!)
+    const panel = panelOf()
     act(() => void fireEvent.change(panel.getByLabelText("Tipo de respuesta"), { target: { value: "parrafo" } }))
     act(() => void fireEvent.change(panel.getByLabelText("Ayuda para el docente"), { target: { value: "Tema(s): Subtemas" } }))
     pick(panel.getByLabelText("Obligatoria"))
@@ -156,10 +166,10 @@ describe("La cuadrícula de una «Tabla»", () => {
   })
 
   it("un número pregunta si lleva decimales y las opciones se escriben en la celda", () => {
-    const { choose, answerAt, container } = mount()
+    const { choose, answerAt } = mount()
     choose(1)
     pick(radio("Lo llena el docente"))
-    const panel = within(container.querySelector<HTMLElement>("[data-grid-cell]")!)
+    const panel = panelOf()
     act(() => void fireEvent.change(panel.getByLabelText("Tipo de respuesta"), { target: { value: "numero" } }))
     pick(panel.getByLabelText("Con decimales"))
     expect(answerAt(1)).toMatchObject({ kind: "numero", decimals: true })
@@ -169,9 +179,9 @@ describe("La cuadrícula de una «Tabla»", () => {
   })
 
   it("varias celdas elegidas cambian a la vez, cada una con su clave", () => {
-    const { choose, answerAt, container } = mount(grid(["", "", ""]))
+    const { choose, answerAt } = mount(grid(["", "", ""]))
     choose(0, 2)
-    expect(container.querySelector("[data-grid-cell]")!.textContent).toContain("3 celdas elegidas")
+    expect(inPanel("[data-grid-cell]")!.textContent).toContain("3 celdas elegidas")
     pick(radio("Lo llena el docente"))
     const keys = [0, 1, 2].map((index) => answerAt(index)!.id)
     expect(new Set(keys).size).toBe(3)
@@ -195,35 +205,35 @@ describe("La cuadrícula de una «Tabla»", () => {
   it("una fila puede repetirse: un solo interruptor, que guarda su propia clave", () => {
     const { choose, last, container } = mount(grid(["Autor", "Año"], ["", ""]))
     choose(2)
-    const row = within(container.querySelector<HTMLElement>("[data-grid-row]")!)
+    const row = rowOf()
     pick(row.getByLabelText("El docente puede agregar más filas como esta"))
     const repeat = () => last().content![1]!.attrs!.repeat as { id: string }
     expect(repeat()).toEqual({ id: expect.stringMatching(/^fila_[a-z0-9]{8}$/) })
     expect(last().content![0]!.attrs?.repeat ?? null).toBeNull()
     expect(container.querySelectorAll("tr[data-repeat]")).toHaveLength(1)
-    expect(container.querySelector("[data-grid-row] input")).toBeNull()
+    expect(inPanel("[data-grid-row] input")).toBeNull()
 
     pick(row.getByLabelText("El docente puede agregar más filas como esta"))
     expect(last().content![1]!.attrs?.repeat ?? null).toBeNull()
   })
 
   it("una fila combinada con la de abajo no puede repetirse, y con varias filas elegidas no se ofrece", () => {
-    const { choose, container, editor } = mount(grid(["A", "B"], ["C", "D"], ["E", "F"]))
+    const { choose, editor } = mount(grid(["A", "B"], ["C", "D"], ["E", "F"]))
     choose(0, 2)
-    expect(container.querySelector("[data-grid-row]")).toBeNull()
+    expect(inPanel("[data-grid-row]")).toBeNull()
     pick(button("Combinar"))
     act(() => void editor.commands.setTextSelection(editor.state.doc.content.size - 4))
-    expect(within(container.querySelector<HTMLElement>("[data-grid-row]")!).getByRole<HTMLButtonElement>("switch").disabled).toBe(false)
+    expect(rowOf().getByRole<HTMLButtonElement>("switch").disabled).toBe(false)
     choose(1)
-    const row = within(container.querySelector<HTMLElement>("[data-grid-row]")!)
+    const row = rowOf()
     expect(row.getByRole<HTMLButtonElement>("switch").disabled).toBe(true)
     expect(row.getByText("Separe primero las celdas que se combinan con la fila de abajo")).toBeTruthy()
   })
 
   it("una fila copiada toma otra clave", () => {
-    const { choose, last, editor, container } = mount(grid(["A"], ["B"]))
+    const { choose, last, editor } = mount(grid(["A"], ["B"]))
     choose(1)
-    pick(within(container.querySelector<HTMLElement>("[data-grid-cell]")!).getByLabelText("El docente puede agregar más filas como esta"))
+    pick(panelOf().getByLabelText("El docente puede agregar más filas como esta"))
     act(() => {
       const table = editor.state.doc.firstChild!
       editor.view.dispatch(editor.state.tr.insert(table.nodeSize - 1, table.child(1)))
@@ -255,7 +265,7 @@ describe("La cuadrícula de una «Tabla»", () => {
       const view = mount(hours())
       view.choose(7)
       expect(options()).toEqual([])
-      expect(screen.getByText("Escriba = en la celda para sumar o numerar")).toBeTruthy()
+      expect(panelOf().getByText("Escriba = en la celda para sumar o numerar")).toBeTruthy()
       type(view, "=")
       expect(options()).toEqual(["SUMA", "1, 2, 3…"])
       press(view, "Enter")
@@ -335,7 +345,8 @@ describe("La cuadrícula de una «Tabla»", () => {
       view.choose(6)
       type(view, "=")
       press(view, "Enter")
-      act(() => void fireEvent.change(screen.getByLabelText("Debe llegar a"), { target: { value: "horas_docencia" } }))
+      const goal = panelOf().getByLabelText("Debe llegar a")
+      act(() => void fireEvent.change(goal, { target: { value: "horas_docencia" } }))
       const before = auto(view, 6)!
       expect(before.goal).toBe("horas_docencia")
       act(() => {
@@ -366,7 +377,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     const library = () => screen.queryByLabelText<HTMLButtonElement>("Se puede buscar en la biblioteca")
     choose(2)
     expect(library()).toBeNull()
-    pick(screen.getByLabelText("El docente puede agregar más filas como esta"))
+    pick(panelOf().getByLabelText("El docente puede agregar más filas como esta"))
     expect(library()!.disabled).toBe(true)
     expect(screen.getByText("Para libros: ponga columnas como Autor, Título, Año o ISBN")).toBeTruthy()
     pick(radio("Lo llena el docente"))
@@ -376,17 +387,6 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(last().content![1]!.attrs!.repeat).toEqual({ id: key, library: true })
     pick(library()!)
     expect(last().content![1]!.attrs!.repeat).toEqual({ id: key })
-  })
-
-  it("la tabla entera puede repetirse, con un solo interruptor", () => {
-    const { last, container } = mount()
-    const toggle = (): void => pick(screen.getByLabelText("El docente puede agregar más tablas como esta"))
-    toggle()
-    expect(last().attrs!.repeat).toEqual({ id: expect.stringMatching(/^tabla_[a-z0-9]{8}$/) })
-    expect(container.querySelector(".template-grid")!.hasAttribute("data-repeat")).toBe(true)
-    expect(container.querySelector("[data-grid-cell]")).toBeNull()
-    toggle()
-    expect(last().attrs?.repeat ?? null).toBeNull()
   })
 
   it("Ctrl+Z y Ctrl+Y deshacen y rehacen en el formulario", () => {

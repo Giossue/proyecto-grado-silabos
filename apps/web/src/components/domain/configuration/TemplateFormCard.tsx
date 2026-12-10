@@ -6,6 +6,7 @@ import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPa
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
 import { tableName, TemplateFormFixedProperties } from "@/components/domain/configuration/TemplateFormFixedProperties"
 import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
+import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
@@ -65,6 +66,7 @@ import {
   TABLE_KIND,
   responseScale,
 } from "@silabos/shared/lib/responseKinds"
+import { repeatOf } from "@silabos/shared/lib/responseTable"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
 type TemplateFormCardProps = {
@@ -121,6 +123,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
   const card = withFixedTable(cardOf(field), field, (kind) => designOf(kind)?.shape === "fixed")
   const question = card.kind === "pregunta" ? card.question : null
   const creatingTable = newShape !== null && question !== null
+  const gridTable = question?.type.kind === TABLE_KIND && !creatingTable ? (question.attrs?.table ?? null) : null
   const blocks = fieldBlocks(field)
   const blockName = blocks.map(tableName).find(Boolean) ?? null
   const shownTable = card.kind === "tabla" ? draft.tables[card.block] : undefined
@@ -232,6 +235,11 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
                 </DropdownMenuCheckboxItem>
                 <AiReadMenuItem draft={draft} field={field} />
                 <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
+                {gridTable ? (
+                  <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion(question!, { settings: { table: withTableRepeat(gridTable, on) } })}>
+                    El docente puede agregar más tablas como esta
+                  </DropdownMenuCheckboxItem>
+                ) : null}
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>

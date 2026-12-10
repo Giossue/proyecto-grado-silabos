@@ -32,7 +32,8 @@ const fillFirstCell = async (): Promise<void> => {
     fireEvent.focus(card(ID).querySelector("[data-grid] .ProseMirror")!)
     editorOf().commands.setTextSelection(3)
   })
-  await pick(card(ID).querySelector('[data-grid-content="docente"]')!)
+  await pick(card(ID).querySelector("[data-grid-options]")!)
+  await pick(body().querySelector('[data-grid-content="docente"]')!)
 }
 
 describe("«Tabla» en el constructor", () => {
@@ -58,6 +59,31 @@ describe("«Tabla» en el constructor", () => {
     expect(card(ID).querySelectorAll("[data-grid] td")).toHaveLength(9)
     expect(answerOf(payload()).attrs).toMatchObject({ kind: "tabla", options: [], value: {} })
     expect((answerOf(payload()).attrs!.table as unknown as DocumentNode).content).toHaveLength(3)
+  })
+
+  it("en los ajustes de la pregunta se dice si el docente puede agregar más tablas", async () => {
+    const { payload } = await mountForm({ template: officialTemplate() })
+    const repeats = async (): Promise<HTMLElement | null> => {
+      await openMenu(card(ID).querySelector('[aria-label="Ajustes"]'))
+      return body().querySelector<HTMLElement>("[data-table-repeat]")
+    }
+    expect(await repeats()).toBeNull()
+    fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
+    await settle()
+    await chooseType("Tabla")
+    const table = () => answerOf(payload()).attrs!.table as unknown as DocumentNode
+
+    fireEvent.click((await repeats())!)
+    await settle()
+    expect(table().attrs!.repeat).toEqual({ id: expect.stringMatching(/^tabla_[a-z0-9]{8}$/) })
+    expect(card(ID).querySelector("[data-grid]")!.hasAttribute("data-repeat")).toBe(true)
+    expect(card(ID).querySelectorAll("[data-grid] td")).toHaveLength(9)
+
+    const item = (await repeats())!
+    expect(item.getAttribute("aria-checked")).toBe("true")
+    fireEvent.click(item)
+    await settle()
+    expect(table().attrs!.repeat).toBeNull()
   })
 
   it("se guarda con lo que lleva cada celda, y sin ninguna celda del docente lo dice", async () => {

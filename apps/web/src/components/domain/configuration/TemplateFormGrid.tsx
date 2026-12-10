@@ -1,22 +1,23 @@
 "use client"
 
 import type { ChainedCommands } from "@tiptap/core"
+import { isInTable, selectedRect } from "@tiptap/pm/tables"
 import { EditorContent, useEditor } from "@tiptap/react"
 import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Columns3, Italic, PaintBucket, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
-import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
-import { TemplateGridRulers } from "@/components/domain/configuration/TemplateGridRulers"
-import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, newTableKey, setCellAnswer, setCellAuto, setCellText, setRowRepeat, setTableRepeat, tableRepeat } from "@/components/domain/configuration/templateGrid"
+import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
+import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat } from "@/components/domain/configuration/templateGrid"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Field, FieldLabel } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
 import { DOCUMENT_COLORS, paintCell, type DocumentCellColor } from "@/lib/documentPalette"
 import { bookCells } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
+import { repeatOf } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import "./TemplateFormGrid.css"
 
@@ -71,7 +72,8 @@ function Divider() {
 }
 
 export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo, onRedo }: TemplateFormGridProps) {
-  const id = useId()
+  const sheet = useRef<HTMLDivElement>(null)
+  const { focused, focusProps } = useFocusWithin()
   const [touched, setTouched] = useState(false)
   const [setup] = useState(() => ({
     content: documentOf(table),
@@ -96,6 +98,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   }, [editor, table])
 
   const ready = editable && editor !== null && !editor.isDestroyed
+  const edges = useGridEdges(editor, sheet)
   const formula = useGridFormula(ready ? editor : null)
   const run = (command: Command): void => {
     if (ready) command(editor.chain().focus()).run()
@@ -117,7 +120,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
 
   const cells = ready ? chosenCells(editor.state) : []
   const row = ready ? chosenRow(editor.state) : null
-  const repeated = editor !== null && !editor.isDestroyed && tableRepeat(editor.state) !== null
+  const chosen = ready && touched && isInTable(editor.state) ? selectedRect(editor.state) : null
   const size = ready ? gridSize(editor.state) : { rows: 0, columns: 0 }
   const rows: MenuItem[] = [
     { label: "Agregar arriba", apply: (chain) => chain.addRowBefore(), disabled: size.rows >= GRID_ROWS },
@@ -145,7 +148,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   ]
 
   return (
-    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeated || undefined} data-editor-ui-surface="" onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
+    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeatOf(table) !== null || undefined} data-editor-ui-surface="" {...focusProps} onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Herramientas de la tabla">
         <Button type="button" variant="ghost" size="sm" disabled={!can((chain) => chain.mergeCells())} onMouseDown={keepFocus} onClick={() => run((chain) => chain.mergeCells())}>
           <TableCellsMerge data-icon="inline-start" aria-hidden="true" />
@@ -168,36 +171,30 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         ))}
         <GridMenu label="Alinear" icon={AlignLeft} items={alignments} disabled={!ready} onChoose={run} />
         <GridMenu label="Color" icon={PaintBucket} items={colors} disabled={!ready} onChoose={run} />
+        {formula.typing ? <p className="ml-auto text-sm text-muted-foreground" data-grid-formula-typing>Pulse las celdas que quiere sumar y luego Enter</p> : null}
       </div>
-      <div className="template-grid__sheet">
-        {editor && !editor.isDestroyed ? <TemplateGridRulers editor={editor} marked={touched} /> : null}
+      <div ref={sheet} className="template-grid__sheet">
+        <TemplateGridRulers edges={edges} chosen={chosen} />
         <EditorContent editor={editor} />
+        {chosen && cells.length > 0 ? (
+          <TemplateGridCell
+            answer={cellAnswer(cells[0]!.node)}
+            auto={cellAuto(cells[0]!.node)}
+            count={cells.length}
+            row={row}
+            hasBooks={row?.repeat ? bookCells(gridTable(editor!), row.repeat).length > 0 : false}
+            disabled={!ready}
+            place={{ top: edges.rows[chosen.top] ?? 0, right: edges.columns[chosen.right] ?? 0 }}
+            focused={focused}
+            onReturn={() => editor!.commands.focus()}
+            onText={() => setCellText(editor!)}
+            onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
+            onAuto={(auto) => setCellAuto(editor!, auto)}
+            onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
+          />
+        ) : null}
       </div>
       {formula.menu}
-      {touched && cells.length > 0 ? (
-        <TemplateGridCell
-          answer={cellAnswer(cells[0]!.node)}
-          auto={cellAuto(cells[0]!.node)}
-          typing={formula.typing}
-          count={cells.length}
-          row={row}
-          hasBooks={row?.repeat ? bookCells(gridTable(editor!), row.repeat).length > 0 : false}
-          disabled={!ready}
-          onText={() => {
-            setCellText(editor!)
-            editor!.commands.focus()
-          }}
-          onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
-          onAuto={(auto) => setCellAuto(editor!, auto)}
-          onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground" data-grid-hint>Pulse una celda para escribir en ella o elegir qué lleva</p>
-      )}
-      <Field orientation="horizontal" className="w-fit">
-        <Switch id={id} checked={repeated} disabled={!ready} data-grid-table-repeat onCheckedChange={(on) => setTableRepeat(editor!, on ? { id: newTableKey() } : null)} />
-        <FieldLabel htmlFor={id}>El docente puede agregar más tablas como esta</FieldLabel>
-      </Field>
     </div>
   )
 }

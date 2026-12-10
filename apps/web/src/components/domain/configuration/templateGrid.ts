@@ -24,7 +24,7 @@ const newKey = (start: string): string => `${start}_${Math.random().toString(36)
 export const newCellKey = (): string => newKey("celda")
 export const newRowKey = (): string => newKey("fila")
 const newSumKey = (): string => newKey("suma")
-export const newTableKey = (): string => newKey("tabla")
+const newTableKey = (): string => newKey("tabla")
 
 const nodeIn = (cell: ProseNode, type: string): ProseNode | null => {
   let found: ProseNode | null = null
@@ -141,13 +141,7 @@ export const placeSum = (editor: Editor, { pos }: TypedFormula, refs: Reference[
 export const writeCell = (editor: Editor, pos: number, text: string): void =>
   editor.view.dispatch(replaceCell(editor.state, pos, editor.schema.nodes.paragraph!.create(null, editor.schema.text(text))))
 
-export const tableRepeat = (state: EditorState): Repeat | null => {
-  const repeat: unknown = state.doc.firstChild?.attrs.repeat
-  return isRepeat(repeat) ? repeat : null
-}
-
-export const setTableRepeat = (editor: Editor, repeat: Repeat | null): void =>
-  editor.view.dispatch(editor.state.tr.setNodeMarkup(0, undefined, { ...editor.state.doc.firstChild!.attrs, repeat }))
+export const withTableRepeat = (table: DocumentNode, on: boolean): DocumentNode => ({ ...table, attrs: { ...table.attrs, repeat: on ? { id: newTableKey() } : null } })
 
 const answerParagraph = (schema: Schema, attrs: ResponseAttrs): ProseNode => {
   const { id, showIf: _showIf, value: _value, kind, options, ...settings } = attrs
