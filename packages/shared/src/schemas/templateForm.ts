@@ -24,6 +24,7 @@ const textSchema = (missing: string, tooLong: string) => z.string({ error: missi
 const settingsError = { error: "Los ajustes de la pregunta no son válidos" }
 const limit = z.number(settingsError)
 const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optional() }, settingsError).optional()
+const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), formato: z.enum(["numero", "horas"], settingsError).optional() }, settingsError).optional()
 const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]) }, settingsError).default({ opciones: [] })
 const scaleLabel = z.string(settingsError).trim().optional()
 const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: scaleLabel, etiqueta_hasta: scaleLabel }, settingsError)
@@ -48,7 +49,7 @@ export const formColumnSchema = z.discriminatedUnion(
   [
     z.object({ ...columnBase, tipo: z.enum(PLAIN_TYPES), ajustes: noSettings }),
     z.object({ ...columnBase, tipo: z.enum(CHOICE_TYPES), ajustes: choiceSettings }),
-    z.object({ ...columnBase, tipo: z.literal("numero"), ajustes: rangeSettings }),
+    z.object({ ...columnBase, tipo: z.literal("numero"), ajustes: numberSettings }),
     z.object({ ...columnBase, tipo: z.literal("escala"), ajustes: scaleSettings }),
   ],
   { error: "Elija un tipo válido para la columna" },
@@ -124,7 +125,7 @@ export const formQuestionSchema = z
       z.object({ ...questionBase, tipo: z.enum(PLAIN_TYPES), ajustes: noSettings }),
       z.object({ ...questionBase, tipo: z.literal("lista"), ajustes: rangeSettings }),
       z.object({ ...questionBase, tipo: z.enum(CHOICE_TYPES), ajustes: choiceSettings }),
-      z.object({ ...questionBase, tipo: z.literal("numero"), ajustes: rangeSettings }),
+      z.object({ ...questionBase, tipo: z.literal("numero"), ajustes: numberSettings }),
       z.object({ ...questionBase, tipo: z.literal("escala"), ajustes: scaleSettings }),
       z.object({ ...questionBase, tipo: z.literal("tabla"), ajustes: tableSettings }),
     ],

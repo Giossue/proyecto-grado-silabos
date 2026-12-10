@@ -39,7 +39,7 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
 - S10 (2026-12-09) — «A ver lo que yo haga en formulario no es que deba salir … asi que borra esto de acá».
   - El Documento empieza en blanco: nada del formulario se pone solo en la hoja; el administrador coloca cada campo con `{{`.
   - No hay panel «Campos en el documento».
-- S11 (2026-12-10) — «ok, ahora acá toca seguir creando otro tipo de respuesta, tocaría crear ahora cual?» y «Hagamoslo empieza con elegir una». Los tipos de respuesta del menú vuelven uno por uno, en este orden: Elegir una; Elegir varias; Lista; Número, Fecha y Hora; Tabla (sus columnas usan los tipos anteriores). Escala lineal queda fuera, porque el sílabo actual no la usa.
+- S11 (2026-12-10) — «ok, ahora acá toca seguir creando otro tipo de respuesta, tocaría crear ahora cual?» y «Hagamoslo empieza con elegir una». Los tipos de respuesta del menú vuelven uno por uno, en este orden: Elegir una; Elegir varias; Lista; Número y Fecha; Tabla (sus columnas usan los tipos anteriores). Escala lineal queda fuera, porque el sílabo actual no la usa, y Hora también: «ok hagamoslo, menos el de hora».
 
 ## Tasks
 
@@ -71,7 +71,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
   - [x] Lista, con el nombre «Varias respuestas». Commit: «feat(plantilla): tipo de respuesta «Varias respuestas»».
-  - [ ] Número, Fecha y Hora.
+  - [x] Número y Fecha, sin Hora. Commit: «feat(plantilla): tipos de respuesta «Número» y «Fecha»».
   - [ ] Tabla.
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
@@ -257,3 +257,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Era lo de L43; la pestaña del usuario seguía con el código anterior hasta recargarla.
   - Segundo seguro en `TemplateFormBuilder.tsx`: mientras la hoja no se ve, `body` lleva `data-editor-ui-surface` (`OUTSIDE_WORD`), y SuperDoc no recibe ninguna tecla de la página. Se quita al volver a «Documento» o al salir.
   - Comprobado en un navegador aparte: nombres, títulos, opciones, varias respuestas, párrafos, Ctrl+Z y teclas sin foco no cambian la hoja; al volver, la hoja escribe y deshace normal sin tocar el formulario. Prueba RED → GREEN en `TemplateFormBuilder.test.tsx`; web sin fallas nuevas.
+- L45 (2026-12-10) — «ok hagamoslo, menos el de hora» (T8c, «Número» y «Fecha»).
+  - El menú los ofrece juntos, al final. Una pregunta que ya fuera «Hora» sigue igual; solo no se ofrece.
+  - «Número» con formato «Horas» no llegaba al formulario nuevo: ahora se guarda como `ajustes.formato: "horas"` (campo opcional; el formato normal no se escribe).
+  - Probado en una pestaña aparte sin guardar: el menú, el formato, el número del docente (rechaza letras, signo y más de dos decimales) y el calendario. Pruebas RED → GREEN en `TemplateFormNumberDate.test.tsx` y `templateForm.test.ts`; web sin fallas nuevas (86, una menos); shared 294/294.

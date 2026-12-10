@@ -130,6 +130,11 @@ describe("formulario de la plantilla", () => {
     expect(templateFormSchema.safeParse(formOf(question({ tipo: "numero" }))).success).toBe(true)
   })
 
+  it("keeps a number shown as hours and rejects any other format", async () => {
+    expect(templateFormSchema.parse(formOf(question({ tipo: "numero", ajustes: { formato: "horas" } }))).secciones[0]!.preguntas[0]).toMatchObject({ ajustes: { formato: "horas" } })
+    expect(await errorsOf(question({ tipo: "numero", ajustes: { formato: "dias" } }))).toEqual({ "secciones.0.preguntas.0.ajustes.formato": ["Los ajustes de la pregunta no son válidos"] })
+  })
+
   it("starts a scale at 0 or 1 and ends it from 2 to 10", async () => {
     expect(await errorsOf(question({ tipo: "escala", ajustes: { desde: 2, hasta: 11 } }))).toEqual({
       "secciones.0.preguntas.0.ajustes.desde": ["La escala de «Tema» empieza en 0 o en 1"],

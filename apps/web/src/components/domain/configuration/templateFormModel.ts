@@ -46,8 +46,8 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "escala", label: "Escala lineal", group: 3, kind: SCALE_KIND },
   TABLE_TYPE,
   FIXED_TABLE_TYPE,
-  { id: "fecha", label: "Fecha", group: 4, kind: DATE_KIND },
-  { id: "hora", label: "Hora", group: 4, kind: TIME_KIND },
+  { id: "fecha", label: "Fecha", group: 2, kind: DATE_KIND },
+  { id: "hora", label: "Hora", group: 2, kind: TIME_KIND },
 ]
 
 const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
