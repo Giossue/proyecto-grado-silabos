@@ -68,7 +68,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El verificador independiente pasó la migración, el contrato, `templateDocx`, la privacidad y las pruebas, y encontró 1 bloqueo: SuperDoc se reconstruía en cada dibujado. Se corrigió y se volvió a comprobar (L16).
   - Commit: «feat(plantilla): documento de Word con SuperDoc y campos del formulario y del sistema».
 - [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales (SuperDoc ya los trae; falta probarlos), y «Mostrar solo si».
-- [ ] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
+- [x] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
   - [x] Lista, con el nombre «Varias respuestas». Commit: «feat(plantilla): tipo de respuesta «Varias respuestas»».
