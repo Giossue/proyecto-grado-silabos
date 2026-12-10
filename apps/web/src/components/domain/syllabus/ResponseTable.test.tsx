@@ -162,9 +162,9 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     type: "table",
     attrs: { repeat: { id: "tabla" } },
     content: [
-      row(text("Unidad No."), auto("tabla"), cell("nombre", "texto", { singleLine: true })),
+      row(text("Unidad No."), auto("numero"), cell("nombre", "texto", { singleLine: true })),
       row(text("Semana"), text("ACD"), text("APE")),
-      { ...row(auto("fila"), cell("acd", "numero", { decimals: true }), cell("ape", "numero")), attrs: { repeat: { id: "fila" } } },
+      { ...row(auto("numero"), cell("acd", "numero", { decimals: true }), cell("ape", "numero")), attrs: { repeat: { id: "fila" } } },
       row(text("Total"), auto("suma", "horas_docencia"), auto("suma", "horas_practicas")),
     ],
   }

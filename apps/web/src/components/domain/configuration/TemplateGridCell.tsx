@@ -1,7 +1,7 @@
 "use client"
 
 import { useId } from "react"
-import { newRowKey, type CellAuto, type ChosenRow } from "@/components/domain/configuration/templateGrid"
+import { newRowKey, type ChosenRow } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { hasOptions, NEW_OPTION, questionTypeOf, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -10,18 +10,16 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { FREE_TEXT_KIND, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, SUM_GOALS, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
+import type { Repeat } from "@silabos/shared/lib/responseTable"
 
 type TemplateGridCellProps = {
   answer: ResponseAttrs | null
-  auto: CellAuto | null
   count: number
   row: ChosenRow | null
   hasBooks: boolean
   disabled: boolean
   onText: () => void
   onAnswer: (attrsOf: (current: ResponseAttrs | null) => ResponseAttrs) => void
-  onAuto: (auto: CellAuto) => void
   onRepeat: (repeat: Repeat | null) => void
 }
 
@@ -46,7 +44,6 @@ const asType = (type: QuestionType, current: ResponseAttrs | null): ResponseAttr
 const CONTENTS = [
   { value: "texto", label: "Texto fijo" },
   { value: "docente", label: "Lo llena el docente" },
-  { value: "solo", label: "Se llena solo" },
 ] as const
 
 function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { row: ChosenRow; hasBooks: boolean; disabled: boolean; onRepeat: (repeat: Repeat | null) => void }) {
@@ -75,42 +72,13 @@ function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { ro
   )
 }
 
-function GridAuto({ auto: { kind, goal }, disabled, onAuto }: { auto: CellAuto; disabled: boolean; onAuto: (auto: CellAuto) => void }) {
-  const id = useId()
-
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row">
-      <Field className="sm:max-w-60">
-        <FieldLabel htmlFor={`${id}-kind`}>Qué pone</FieldLabel>
-        <NativeSelect id={`${id}-kind`} value={kind} disabled={disabled} data-grid-auto onChange={(event) => onAuto({ kind: event.target.value as AutoKind, goal: null })}>
-          {Object.entries(AUTO_KINDS).map(([value, label]) => (
-            <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
-      {kind === "suma" ? (
-        <Field className="sm:max-w-80">
-          <FieldLabel htmlFor={`${id}-goal`}>Debe llegar a</FieldLabel>
-          <NativeSelect id={`${id}-goal`} value={goal ?? ""} disabled={disabled} data-grid-goal onChange={(event) => onAuto({ kind, goal: event.target.value || null })}>
-            <NativeSelectOption value="">Sin meta</NativeSelectOption>
-            {Object.entries(SUM_GOALS).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-      ) : null}
-    </div>
-  )
-}
-
-export function TemplateGridCell({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat }: TemplateGridCellProps) {
+export function TemplateGridCell({ answer, count, row, hasBooks, disabled, onText, onAnswer, onRepeat }: TemplateGridCellProps) {
   const id = useId()
   const type = answer ? typeOf(answer) : null
-  const shown = answer ? "docente" : auto ? "solo" : "texto"
+  const shown = answer ? "docente" : "texto"
   const choose = (value: string): void => {
     if (value === shown) return
     if (value === "texto") onText()
-    else if (value === "solo") onAuto({ kind: "suma", goal: null })
     else onAnswer((current) => current ?? asType(TYPES[0]!, null))
   }
   const change = (settings: Partial<ResponseAttrs>): void => onAnswer((current) => ({ ...(current ?? asType(TYPES[0]!, null)), ...settings }))
@@ -172,7 +140,7 @@ export function TemplateGridCell({ answer, auto, count, row, hasBooks, disabled,
         </>
       ) : null}
 
-      {!answer && auto ? <GridAuto auto={auto} disabled={disabled} onAuto={onAuto} /> : null}
+      {answer ? null : <p className="text-sm text-muted-foreground" data-grid-formula-hint>Escriba = en la celda para sumar o numerar</p>}
 
       {row ? <GridRow row={row} hasBooks={hasBooks} disabled={disabled} onRepeat={onRepeat} /> : null}
     </div>

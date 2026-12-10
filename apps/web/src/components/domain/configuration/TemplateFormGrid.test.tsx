@@ -222,27 +222,69 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(new Set(keys).size).toBe(3)
   })
 
-  it("una celda puede llenarse sola: suma, con las horas a las que debe llegar, número de fila o de tabla", () => {
-    const { choose, cells, dom } = mount()
-    const select = (name: string, value: string): void => act(() => void fireEvent.change(screen.getByLabelText(name), { target: { value } }))
-    const auto = () => cells()[3]!.content![0]!.content![0]!
-    choose(3)
-    pick(radio("Se llena solo"))
-    expect(auto()).toEqual({ type: "auto", attrs: { kind: "suma", goal: null } })
-    expect(dom.textContent).toContain("Suma")
-    select("Debe llegar a", "horas_docencia")
-    expect(auto().attrs).toEqual({ kind: "suma", goal: "horas_docencia" })
-    select("Qué pone", "fila")
-    expect(auto().attrs).toEqual({ kind: "fila", goal: null })
-    expect(dom.textContent).toContain("1, 2, 3…")
-    expect(screen.queryByLabelText("Debe llegar a")).toBeNull()
-    expect(radio("Se llena solo").getAttribute("aria-checked")).toBe("true")
+  describe("con «=»", () => {
+    const options = () => screen.queryAllByRole("option").map((option) => option.textContent)
+    const type = ({ editor }: ReturnType<typeof mount>, text: string): void => act(() => void editor.commands.insertContent(text))
+    const press = ({ dom }: ReturnType<typeof mount>, key: string): void => act(() => void fireEvent.keyDown(dom, { key }))
+    const inside = ({ cells }: ReturnType<typeof mount>, index: number) => cells()[index]!.content
 
-    pick(radio("Lo llena el docente"))
-    expect(cells()[3]!.content![0]!.content![0]!.type).toBe("response")
-    pick(radio("Se llena solo"))
-    pick(radio("Texto fijo"))
-    expect(cells()[3]!.content).toEqual([{ type: "paragraph" }])
+    it("ofrece las sumas y la numeración, y Enter pone la elegida", () => {
+      const view = mount()
+      view.choose(3)
+      expect(options()).toEqual([])
+      expect(screen.getByText("Escriba = en la celda para sumar o numerar")).toBeTruthy()
+      type(view, "=")
+      expect(options()).toEqual(["Suma", "Suma ACD", "Suma APE", "Suma AA", "1, 2, 3…"])
+      press(view, "ArrowDown")
+      expect(screen.getByRole("option", { name: "Suma ACD" }).getAttribute("aria-selected")).toBe("true")
+      press(view, "Enter")
+      expect(inside(view, 3)).toEqual([{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "suma", goal: "horas_docencia" } }] }])
+      expect(view.dom.textContent).toContain("= Suma ACD")
+      expect(options()).toEqual([])
+      expect(radio("Texto fijo").getAttribute("aria-checked")).toBe("true")
+      expect(screen.queryByRole("radio", { name: "Se llena solo" })).toBeNull()
+    })
+
+    it("se filtra al escribir, con o sin mayúsculas, y se elige con el ratón", () => {
+      const view = mount()
+      view.choose(3)
+      type(view, "=SUMA a")
+      expect(options()).toEqual(["Suma ACD", "Suma APE", "Suma AA"])
+      act(() => view.editor.commands.setTextSelection(view.positions()[3]! + 2) as never)
+      pick(screen.getByRole("option", { name: "Suma AA" }))
+      expect(inside(view, 3)![0]!.content).toEqual([{ type: "auto", attrs: { kind: "suma", goal: "horas_autonomas" } }])
+    })
+
+    it("«número» también encuentra la numeración", () => {
+      const view = mount()
+      view.choose(3)
+      type(view, "=núm")
+      expect(options()).toEqual(["1, 2, 3…"])
+    })
+
+    it("Escape cierra la lista y deja el texto; un texto cualquiera no la abre", () => {
+      const view = mount()
+      view.choose(3)
+      type(view, "=")
+      press(view, "Escape")
+      expect(options()).toEqual([])
+      expect(inside(view, 3)).toEqual([{ type: "paragraph", content: [{ type: "text", text: "=" }] }])
+      view.choose(1)
+      type(view, "a = b")
+      expect(options()).toEqual([])
+    })
+
+    it("al pulsar la que ya está se puede cambiar", () => {
+      const view = mount()
+      view.choose(3)
+      type(view, "=")
+      press(view, "Enter")
+      pick(view.dom.querySelector<HTMLElement>("[data-auto]")!)
+      expect(options()).toHaveLength(5)
+      pick(screen.getByRole("option", { name: "1, 2, 3…" }))
+      expect(inside(view, 3)![0]!.content).toEqual([{ type: "auto", attrs: { kind: "numero", goal: null } }])
+      expect(options()).toEqual([])
+    })
   })
 
   it("una fila de libros puede buscarse en la biblioteca, si sus columnas son de libros", () => {

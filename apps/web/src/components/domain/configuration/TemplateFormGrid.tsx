@@ -5,7 +5,8 @@ import { EditorContent, useEditor } from "@tiptap/react"
 import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Columns3, Italic, PaintBucket, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
 import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
-import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, newTableKey, setCellAnswer, setCellAuto, setCellText, setRowRepeat, setTableRepeat, tableRepeat } from "@/components/domain/configuration/templateGrid"
+import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
+import { cellAnswer, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, newTableKey, setCellAnswer, setCellText, setRowRepeat, setTableRepeat, tableRepeat } from "@/components/domain/configuration/templateGrid"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -94,6 +95,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   }, [editor, table])
 
   const ready = editable && editor !== null && !editor.isDestroyed
+  const formula = useGridFormula(ready ? editor : null)
   const run = (command: Command): void => {
     if (ready) command(editor.chain().focus()).run()
   }
@@ -105,6 +107,11 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
     event.stopPropagation()
     if (key === "y" || event.shiftKey) onRedo()
     else onUndo()
+  }
+
+  const pressKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.target instanceof Element && event.target.closest(".ProseMirror")) formula.onKey(event)
+    routeHistory(event)
   }
 
   const cells = ready ? chosenCells(editor.state) : []
@@ -137,7 +144,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   ]
 
   return (
-    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeated || undefined} data-editor-ui-surface="" onFocusCapture={() => setTouched(true)} onKeyDownCapture={routeHistory}>
+    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeated || undefined} data-editor-ui-surface="" onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey} onClick={(event) => formula.onPress(event.target)}>
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Herramientas de la tabla">
         <Button type="button" variant="ghost" size="sm" disabled={!can((chain) => chain.mergeCells())} onMouseDown={keepFocus} onClick={() => run((chain) => chain.mergeCells())}>
           <TableCellsMerge data-icon="inline-start" aria-hidden="true" />
@@ -162,10 +169,10 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         <GridMenu label="Color" icon={PaintBucket} items={colors} disabled={!ready} onChoose={run} />
       </div>
       <EditorContent editor={editor} />
+      {formula.menu}
       {touched && cells.length > 0 ? (
         <TemplateGridCell
           answer={cellAnswer(cells[0]!.node)}
-          auto={cellAuto(cells[0]!.node)}
           count={cells.length}
           row={row}
           hasBooks={row?.repeat ? bookCells(gridTable(editor!), row.repeat).length > 0 : false}
@@ -175,7 +182,6 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
             editor!.commands.focus()
           }}
           onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
-          onAuto={(auto) => setCellAuto(editor!, auto)}
           onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
         />
       ) : (

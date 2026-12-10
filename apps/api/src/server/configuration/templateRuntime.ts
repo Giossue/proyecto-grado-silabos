@@ -345,7 +345,7 @@ function tableDesign(raw: unknown): PhpRecord {
 function autoCell(attrs: unknown): PhpRecord {
   const kind = given(attrs, "kind")
   const goal = given(attrs, "goal")
-  if (typeof kind !== "string" || !Object.hasOwn(AUTO_KINDS, kind)) fail("Elija qué pone la celda que se llena sola.")
+  if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija qué pone la celda que se llena sola.")
   if (kind !== "suma" || goal === null) return { kind }
   return typeof goal === "string" && Object.hasOwn(SUM_GOALS, goal) ? { kind, goal } : fail("Elija a cuántas horas debe llegar la suma.")
 }

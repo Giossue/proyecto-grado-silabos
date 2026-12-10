@@ -2,14 +2,9 @@ import { decimalComma } from "./decimalComma"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export const AUTO_NODE = "auto"
-export const AUTO_KINDS = { suma: "Suma de la columna", fila: "Número de fila", tabla: "Número de tabla" } as const
-export type AutoKind = keyof typeof AUTO_KINDS
-export const SUM_GOALS: Record<string, string> = {
-  horas_docencia: "Horas de docencia (ACD)",
-  horas_practicas: "Horas de prácticas (APE)",
-  horas_autonomas: "Horas de aprendizaje autónomo (AA)",
-  horas_totales: "Total de horas",
-}
+export const AUTO_KINDS = ["suma", "numero"] as const
+export type AutoKind = (typeof AUTO_KINDS)[number]
+export const SUM_GOALS: Record<string, string> = { horas_docencia: "ACD", horas_practicas: "APE", horas_autonomas: "AA" }
 export const MAX_ROWS = 100
 export const MAX_TABLES = 30
 
@@ -72,7 +67,7 @@ const linesOf = (table: DocumentNode, answers: TableAnswers, read: ReadRows): Ar
   })
 }
 
-const isNumbered = (row: DocumentNode): boolean => nodesOfType(row, AUTO_NODE).some((auto) => auto.attrs?.kind === "fila")
+const isNumbered = (row: DocumentNode): boolean => nodesOfType(row, AUTO_NODE).some((auto) => auto.attrs?.kind === "numero")
 
 const copiesOf = (table: DocumentNode, value: unknown, read: ReadRows): TableCopy[] => {
   const repeat = repeatOf(table)
@@ -80,7 +75,7 @@ const copiesOf = (table: DocumentNode, value: unknown, read: ReadRows): TableCop
   return (repeat ? read(value, repeat.id) : [tableAnswers(value)]).map((answers, index) => ({
     index,
     answers,
-    lines: linesOf(table, answers, read).map((line) => ({ ...line, number: isNumbered(line.row) ? ++last : null })),
+    lines: linesOf(table, answers, read).map((line) => ({ ...line, number: line.repeat && isNumbered(line.row) ? ++last : null })),
   }))
 }
 
@@ -155,8 +150,7 @@ const sumOf = (ids: Set<string>, copies: TableCopy[]): number | null => {
 }
 
 export const autoText = (table: DocumentNode, auto: DocumentNode, copy: TableCopy, line: TableLine): string => {
-  if (auto.attrs?.kind === "tabla") return String(copy.index + 1)
-  if (auto.attrs?.kind === "fila") return String(line.number ?? "")
+  if (auto.attrs?.kind === "numero") return String(line.number ?? copy.index + 1)
   const cells = placedCells(table)
   const own = cells.find(({ cell }) => nodesOfType(cell, AUTO_NODE).includes(auto))
   const sum = own ? sumOf(numbersAbove(cells, own), [copy]) : null

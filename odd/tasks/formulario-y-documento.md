@@ -316,3 +316,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Lo que el catálogo no tiene va como «N/A» en las columnas de texto y vacío en las de número.
   - La verificación que hace la Biblioteca todavía no lee estas tablas: sigue en T6, con su decisión pendiente.
   - Comprobado en una pestaña aparte sin guardar, con libros de ejemplo. Pruebas: shared 316/316, API 3176/3176, web sin fallas nuevas (86 que ya había).
+- L58 (2026-12-10) — «la verdad lo veo raro, no podemos hacerlo más simple o algo? como tipo formulas o algo» y, sobre la propuesta de usar `=` para todo, «o sea si... pero no todo, algunas cosas si». De cuatro cambios ofrecidos eligió solo uno: «Sumas y números con «=»».
+  - Al escribir `=` en una celda se elige «Suma», «Suma ACD», «Suma APE», «Suma AA» o «1, 2, 3…» (flechas, Enter, Escape o ratón; al pulsar una ya puesta se cambia). Se quitó «Se llena solo» del panel, con «Qué pone» y «Debe llegar a».
+  - El nodo `auto` queda con `kind: "suma" | "numero"`; «numero» cuenta las filas en una fila que se repite y las tablas en las demás. Se quitó la meta «Total de horas». Ninguna plantilla guardada usaba el formato anterior.
+  - Se quedan igual: «Texto fijo» y «Lo llena el docente», los interruptores de repetir y el de la biblioteca.
+  - Comprobado en una pestaña aparte sin guardar. Pruebas: shared 316/316, API 3176/3176, web sin fallas nuevas (86 que ya había).

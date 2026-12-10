@@ -8,7 +8,7 @@ import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, SUM_GOALS, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export const GRID_COLUMNS = 24
@@ -37,7 +37,7 @@ export const cellAnswer = (cell: ProseNode): ResponseAttrs | null => {
 }
 
 const autoAttrs = (attrs: Record<string, unknown>): CellAuto => ({
-  kind: Object.hasOwn(AUTO_KINDS, String(attrs.kind)) ? (attrs.kind as AutoKind) : "suma",
+  kind: AUTO_KINDS.find((kind) => kind === attrs.kind) ?? "suma",
   goal: typeof attrs.goal === "string" && attrs.goal !== "" ? attrs.goal : null,
 })
 
@@ -73,6 +73,20 @@ export const chosenRow = (state: EditorState): ChosenRow | null => {
 export const setRowRepeat = (editor: Editor, repeat: Repeat | null): void => {
   const row = chosenRow(editor.state)
   if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
+}
+
+export const formulaLabel = ({ kind, goal }: CellAuto): string => (kind === "numero" ? "1, 2, 3…" : goal ? `Suma ${SUM_GOALS[goal] ?? ""}`.trim() : "Suma")
+
+export const FORMULAS: CellAuto[] = [...[null, ...Object.keys(SUM_GOALS)].map((goal): CellAuto => ({ kind: "suma", goal })), { kind: "numero", goal: null }]
+
+export const typedFormula = (state: EditorState): { pos: number; query: string } | null => {
+  const { selection } = state
+  if (!(selection instanceof TextSelection) || !selection.empty || !isInTable(state)) return null
+  const $cell = cellAround(selection.$head)
+  const cell = $cell?.nodeAfter
+  if (!$cell || !cell || cellAnswer(cell) || cellAuto(cell)) return null
+  const text = cell.textContent.trim()
+  return text.startsWith("=") ? { pos: $cell.pos, query: text.slice(1).trim() } : null
 }
 
 export const tableRepeat = (state: EditorState): Repeat | null => {
@@ -215,8 +229,6 @@ const GridResponse = DocumentResponse.extend({
   },
 })
 
-const AUTO_LABELS: Record<AutoKind, string> = { suma: "Suma", fila: "1, 2, 3…", tabla: "N.º de tabla" }
-
 const GridAuto = Node.create({
   name: AUTO_NODE,
   group: "inline",
@@ -226,7 +238,7 @@ const GridAuto = Node.create({
   parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => autoAttrs({ kind: element.dataset.auto, goal: element.dataset.goal }) }],
   renderHTML: ({ node }) => {
     const { kind, goal } = autoAttrs(node.attrs)
-    return ["span", { "data-auto": kind, ...(goal ? { "data-goal": goal } : {}), class: "document-auto", contenteditable: "false" }, AUTO_LABELS[kind]]
+    return ["span", { "data-auto": kind, ...(goal ? { "data-goal": goal } : {}), class: "document-auto", contenteditable: "false" }, `= ${formulaLabel({ kind, goal })}`]
   },
 })
 

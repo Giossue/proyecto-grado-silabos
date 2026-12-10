@@ -133,9 +133,9 @@ const weeks: DocumentNode = {
   type: "table",
   attrs: { repeat: { id: "tabla_unidades" } },
   content: [
-    row(text("Unidad No."), auto("tabla"), answer("nombre")),
+    row(text("Unidad No."), auto("numero"), answer("nombre")),
     row(text("Semana"), text("ACD"), text("APE")),
-    { ...row(auto("fila"), answer("acd", "numero", { decimals: true }), answer("ape", "numero", { required: false })), attrs: { repeat: { id: "fila_semanas" } } },
+    { ...row(auto("numero"), answer("acd", "numero", { decimals: true }), answer("ape", "numero", { required: false })), attrs: { repeat: { id: "fila_semanas" } } },
     row(text("Total"), auto("suma", { goal: "horas_docencia" }), auto("suma", { goal: "horas_practicas" })),
   ],
 }
