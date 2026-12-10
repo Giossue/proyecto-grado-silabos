@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { checkTemplateDraft, getTemplateDraftImpact, importTemplateJson, previewTemplateDraft } from "@/api/template"
+import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, previewTemplateDraft, saveTemplateForm } from "@/api/template"
 import type { AppliedSectionCode, AppliedTableCode, DesignedTable, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { locateDraftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, draftPayload, inserted, isBlank, moved, NO_TABLES, temporaryId, withTableValues, type DraftSections, type DraftState, type DraftTables } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
@@ -14,6 +15,7 @@ import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+import { formQuestions } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type FieldPlace = { section: TemplateSectionPayload; field: TemplateField; index: number }
@@ -185,8 +187,16 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     touched()
   }
 
+  const readableKeys = async (): Promise<(key: string) => boolean> => {
+    const [current, permissions] = await Promise.all([getTemplateForm(template.id), getTemplateAiPermissions(template.id)])
+    const inForm = new Map(formQuestions(current?.formulario ?? { secciones: [] }).map(({ question }) => [question.clave, question.ia_puede_leer]))
+    const allowed = new Set((permissions?.fields ?? []).filter((field) => field.readable).map((field) => field.key))
+    return (key) => inForm.get(key) ?? allowed.has(key)
+  }
+
   const persist = async (body: TemplateDraftPayload): Promise<void> => {
     try {
+      await saveTemplateForm(template.id, formFromSections(body.sections, await readableKeys()))
       await importTemplateJson(template.id, body)
       toast.success("Plantilla guardada")
       setAwaitingReload(true)

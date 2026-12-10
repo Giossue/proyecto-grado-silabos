@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest"
+import type { TemplateField, TemplateSectionPayload } from "@/api/template"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
+import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+
+const answer = (attrs: Record<string, unknown>): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "r1", required: true, options: [], value: null, ...attrs } as never }] }] })
+const option = (key: string, title: string) => ({ const: key, title })
+const field = (key: string, label: string, content: DocumentNode, extra: Partial<TemplateField> = {}): TemplateField => ({ id: `f-${key}`, key, label, quien_llena: "carrera", content, ...extra })
+const section = (key: string, title: string, fields: TemplateField[]): TemplateSectionPayload => ({ id: `s-${key}`, key, title, orientation: "portrait", fields })
+
+describe("formFromSections", () => {
+  it("pasa cada pregunta con su clave, nombre, tipo, obligatoria, ayuda y permiso de la IA", () => {
+    const sections = [
+      section("datos", "Datos generales", [
+        field("descripcion", "Descripción", answer({ kind: "texto" }), { help: "Escriba un resumen" }),
+        field("codigo", "Código", answer({ kind: "texto", singleLine: true, required: false })),
+      ]),
+    ]
+
+    const form = formFromSections(sections, (key) => key === "descripcion")
+
+    expect(form).toEqual({
+      secciones: [
+        {
+          clave: "datos",
+          titulo: "Datos generales",
+          preguntas: [
+            { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ayuda: "Escriba un resumen", ia_puede_leer: true },
+            { clave: "codigo", nombre: "Código", tipo: "corta", obligatoria: false, ia_puede_leer: false },
+          ],
+        },
+      ],
+    })
+    expect(templateFormSchema.safeParse(form).success).toBe(true)
+  })
+
+  it("las elecciones llevan sus opciones y la escala su rango y etiquetas", () => {
+    const sections = [
+      section("s", "S", [
+        field("modalidad", "Modalidad", answer({ kind: "una", display: "desplegable", options: [option("a", "Presencial"), option("b", "En línea")] })),
+        field("nivel", "Nivel", answer({ kind: "escala", scaleMin: 1, scaleMax: 4, minLabel: "Bajo", maxLabel: "Alto" })),
+        field("inicio", "Inicio", answer({ kind: "fecha" })),
+      ]),
+    ]
+
+    const [modalidad, nivel, inicio] = formFromSections(sections, () => false).secciones[0]!.preguntas
+
+    expect(modalidad).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } })
+    expect(nivel).toMatchObject({ tipo: "escala", ajustes: { desde: 1, hasta: 4, etiqueta_desde: "Bajo", etiqueta_hasta: "Alto" } })
+    expect(inicio).toMatchObject({ tipo: "fecha" })
+    expect(inicio).not.toHaveProperty("ajustes")
+  })
+
+  it("deja fuera el texto fijo, que va al documento, y conserva la sección aunque quede sin preguntas", () => {
+    const fixed: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto institucional" }] }] }
+    const sections = [section("intro", "Introducción", [field("aviso", "Aviso", fixed, { quien_llena: "institucional" })])]
+
+    expect(formFromSections(sections, () => false)).toEqual({ secciones: [{ clave: "intro", titulo: "Introducción", preguntas: [] }] })
+  })
+
+  it("una ayuda con solo espacios no se pasa", () => {
+    const sections = [section("s", "S", [field("p", "P", answer({ kind: "texto" }), { help: "   " })])]
+
+    expect(formFromSections(sections, () => false).secciones[0]!.preguntas[0]).not.toHaveProperty("ayuda")
+  })
+})

@@ -25,6 +25,8 @@ vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
   getTemplateJson: vi.fn(),
   getTemplateSchema: vi.fn(),
+  getTemplateForm: vi.fn(),
+  saveTemplateForm: vi.fn(),
   importTemplateJson: vi.fn(),
   checkTemplateDraft: vi.fn(),
   previewTemplateDraft: vi.fn(),
@@ -167,6 +169,8 @@ describe("Constructor en tarjetas: «Datos» y «Más»", () => {
     vi.mocked(templateApi.getTemplateSchema).mockResolvedValue(schema)
     vi.mocked(templateApi.getTemplateJson).mockImplementation(async () => structuredClone(official))
     vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
+    vi.mocked(templateApi.getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: [], sections: [] } as unknown as Awaited<ReturnType<typeof templateApi.previewTemplateDraft>>)
     vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })

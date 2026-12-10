@@ -8,6 +8,7 @@ import { api } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
 import type { FixedQuestion, FixedTable } from '@silabos/shared/schemas/template';
+import type { TemplateForm } from '@silabos/shared/schemas/templateForm';
 
 export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
@@ -34,6 +35,10 @@ export const getTemplate = () => api<TemplatePayload>('/admin/template').then((p
 export const createTemplate = () => api<{ message: string; template_id: string }>('/admin/template', { method: 'POST', body: JSON.stringify({}) });
 export const getTemplateJson = (id: string) => api<unknown>(`/admin/template/${id}/json`);
 export const importTemplateJson = (id: string, body: unknown) => api<{ message: string }>(`/admin/template/${id}/json`, { method: 'PUT', body: JSON.stringify(body) });
+export type TemplateFormParts = { formulario: TemplateForm; documento: DocumentNode; variables_sistema: Array<{ clave: string; nombre: string }> };
+export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
+export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
+  api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
 export const uploadTemplateLogo = (id: string, file: File) => {
   const body = new FormData();
   body.append('logo', file);

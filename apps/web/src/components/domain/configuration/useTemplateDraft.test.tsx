@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { DesignedTable, TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { settle } from "@/components/domain/configuration/templateBuilderTesting"
@@ -139,6 +140,37 @@ describe("useTemplateDraft", () => {
     expect(onSaved).toHaveBeenCalledTimes(1)
     expect(result.current.editing).toBe(false)
     expect(result.current.status).toBe("saved")
+  })
+
+  it("al guardar escribe también el formulario nuevo antes de la plantilla y conserva el permiso de la IA de cada clave", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [{ clave: "x", titulo: "X", preguntas: [{ clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: true }] }] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "Formulario guardado.", formulario: { secciones: [] } })
+    const { result } = await mount()
+    act(() => result.current.renameField("f-descripcion", "Resumen"))
+
+    await act(() => result.current.save())
+
+    const [id, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
+    expect(id).toBe("oficial")
+    const questions = form.secciones.flatMap((section) => section.preguntas)
+    expect(questions.find((question) => question.clave === "descripcion")).toMatchObject({ nombre: "Resumen", tipo: "parrafo", ia_puede_leer: true })
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.importTemplateJson).mock.invocationCallOrder[0]!)
+    expect(result.current.status).toBe("saved")
+  })
+
+  it("si el formulario nuevo no se puede guardar, no guarda la plantilla y muestra el motivo", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("El formulario no es válido.", 422, { "formulario.secciones.0.preguntas.0.nombre": ["Escriba el nombre de la pregunta"] }))
+    const { result } = await mount()
+    act(() => result.current.renameField("f-descripcion", "Resumen"))
+
+    await act(() => result.current.save())
+
+    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(result.current.editing).toBe(true)
+    expect(result.current.error).toBe("Escriba el nombre de la pregunta")
   })
 
   it("con sílabos afectados espera la confirmación antes de guardar", async () => {

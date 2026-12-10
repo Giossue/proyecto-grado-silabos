@@ -1,7 +1,7 @@
 import { act, fireEvent } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateDraftImpact, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, previewTemplateDraft, uploadTemplateLogo, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, uploadTemplateLogo, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { openTemplateSettings } from "@/components/domain/configuration/templateBuilderTesting"
 import { screenTours } from "@/lib/screenTours"
@@ -21,6 +21,9 @@ vi.mock("@/api/template", async (importOriginal) => ({
   checkTemplateDraft: vi.fn(),
   getTemplateDraftImpact: vi.fn(),
   importTemplateJson: vi.fn(),
+  getTemplateForm: vi.fn(),
+  getTemplateAiPermissions: vi.fn(),
+  saveTemplateForm: vi.fn(),
   uploadTemplateLogo: vi.fn(),
 }))
 vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOriginal) => {
@@ -116,6 +119,9 @@ describe("AdminTemplatePage", () => {
     vi.mocked(checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(getTemplateDraftImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(importTemplateJson).mockReset().mockResolvedValue({ message: "ok" })
+    vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(getTemplateAiPermissions).mockReset().mockResolvedValue({ fields: [] })
+    vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()
   })
 
