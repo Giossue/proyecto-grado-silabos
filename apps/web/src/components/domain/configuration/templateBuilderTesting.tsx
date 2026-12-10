@@ -42,16 +42,10 @@ export const chooseFiller = async (choice: FillerChoice, root: ParentNode = body
   if (fillerOn(root) !== choice) await click(control)
 }
 /** Opens the top-bar «Ajustes de la plantilla» window on its «Datos» or «Diseño» tab. */
-export const openTemplateSettings = async (tab: "Datos" | "Diseño"): Promise<HTMLElement> => {
+export const openTemplateSettings = async (): Promise<HTMLElement> => {
   await click(body().querySelector("[data-form-topbar] [data-form-settings-button]"))
   const window = body().querySelector<HTMLElement>("[data-form-settings]")
-  expect(window, tab).toBeTruthy()
-  const trigger = [...window!.querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent?.trim() === tab)
-  expect(trigger, tab).toBeTruthy()
-  fireEvent.mouseDown(trigger!, { button: 0 })
-  fireEvent.focus(trigger!)
-  await settle()
-  expect(trigger!.getAttribute("aria-selected"), tab).toBe("true")
+  expect(window, "Ajustes").toBeTruthy()
   return window!
 }
 export const menuItems = (): HTMLElement[] => [...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')]

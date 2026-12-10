@@ -516,7 +516,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
               {problemCount(problems.length)}
             </Button>
           ) : null}
-          <TemplateFormDocumentSettings draft={draft} presets={presets} options={template.layoutOptions} logos={logos} onLogoChange={logoChanged} onGoTo={(id) => select({ kind: "field", id })} />
+          <TemplateFormDocumentSettings draft={draft} logos={logos} onLogoChange={logoChanged} />
           <Button type="button" variant={previewing ? "secondary" : "outline"} size="sm" aria-pressed={previewing} disabled={!editing || busy || previewLoading} data-tour="template-preview" onClick={() => void draft.togglePreview()}>
             {previewLoading ? <Spinner data-icon="inline-start" /> : previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
             {previewing ? "Volver a editar" : "Vista previa"}

@@ -56,7 +56,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('button[data-card-type]', 'Tipo de pregunta', 'Elija cómo responde el docente: respuesta corta, párrafo, opciones, número, escala, tabla, fecha u hora', 'bottom'),
     step('[data-card-settings-open]', 'Ajustes', 'Si el docente puede modificarlo, si la IA lo lee, cuándo se muestra y el formato', 'top'),
     step('[data-section-add]', 'Agregar', 'Agrega una pregunta o un texto fijo al final de la sección, o una sección nueva debajo', 'right'),
-    step('[data-tour="template-settings"]', 'Ajustes de la plantilla', '«Datos»: datos del sistema y contenidos predefinidos. «Diseño»: logo, página, letra y colores', 'bottom'),
+    step('[data-tour="template-settings"]', 'Ajustes de la plantilla', 'El logo y lo que sale cuando el docente deja una respuesta en blanco', 'bottom'),
     step('[data-tour="template-preview"]', 'Vista previa', 'Muestra la hoja Word con los cambios que todavía no ha guardado', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),

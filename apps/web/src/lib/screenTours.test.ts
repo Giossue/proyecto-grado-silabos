@@ -118,7 +118,7 @@ describe('screenTours', () => {
     expect(selectors).not.toContain('[aria-label="Opciones avanzadas"]');
     for (const gone of ['[data-tour="template-data"]', '[data-tour="template-design"]', '[data-tour="template-more"]']) expect(selectors).not.toContain(gone);
     expect(JSON.stringify(steps)).not.toContain('Plantilla como JSON');
-    expect(steps.find((item) => item.selector === '[data-tour="template-settings"]')).toMatchObject({ title: 'Ajustes de la plantilla', description: '«Datos»: datos del sistema y contenidos predefinidos. «Diseño»: logo, página, letra y colores' });
+    expect(steps.find((item) => item.selector === '[data-tour="template-settings"]')).toMatchObject({ title: 'Ajustes de la plantilla', description: 'El logo y lo que sale cuando el docente deja una respuesta en blanco' });
   });
 
   it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {

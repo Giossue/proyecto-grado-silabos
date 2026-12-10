@@ -313,13 +313,13 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).not.toContain("No se pudo cargar la plantilla")
   })
 
-  it("un logo cambiado en «Diseño» de «Ajustes» se ve en la hoja al volver", async () => {
+  it("un logo cambiado en «Ajustes» se ve en la hoja al volver", async () => {
     vi.mocked(uploadTemplateLogo).mockResolvedValue({ message: "ok", logo: "/logo.png?v=2" })
     vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue({ ...payload, logos: { ...payload.logos!, institution: "/logo.png?v=2" } })
     await mountPage()
     await startEditing()
 
-    await openTemplateSettings("Diseño")
+    await openTemplateSettings()
     fireEvent.change(one('[role="dialog"] input[type="file"][aria-label="Cambiar el logo de la universidad"]'), { target: { files: [new File(["png"], "logo.png", { type: "image/png" })] } })
     await settle()
     await click(buttonWithText("Listo", one('[role="dialog"]')))

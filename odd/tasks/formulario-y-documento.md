@@ -166,3 +166,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El separador final, que quedaba suelto antes del «⋮» vacío, se oculta con CSS.
   - Las etiquetas de la cinta se traducían solo dentro del editor; ahora también en la barra (y se agregaron las de las opciones de las listas).
   - Probado en una pestaña aparte; web sin fallas nuevas; tsc y eslint limpios.
+- L24 (2026-12-09) — «Borremos lo de Datos y mejoremos como se ve lo de diseño [...] veamos que quitar lo de acá». Ante qué dejar, el usuario eligió «Logo y texto vacío (Recomendado)».
+  - «Ajustes» es una sola ventana, sin pestañas: «Logo» y «Respuesta en blanco» (`documento.texto_vacio`, «Lo que sale en el documento cuando el docente no responde»). Se quitaron Página, Fuente, Párrafo, Colores y Títulos, que ya da el documento de Word; los valores guardados no cambian.
+  - Se borró «Datos» con su código: `TemplateVariablesEditor`, `TemplatePresetsEditor`, `TemplateDesignTools`, el panel y el botón de `TemplateFormData` (quedan `formVariables` y `formPresets`), y sus pruebas.
+  - Probado en una pestaña aparte; web sin fallas nuevas (dos que fallaban por «Datos» ya no existen); tsc y eslint limpios.

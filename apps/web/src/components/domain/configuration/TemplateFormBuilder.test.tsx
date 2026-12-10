@@ -412,7 +412,7 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     expect(saveStatus.getAttribute("aria-live")).toBe("polite")
   })
 
-  it("«Ajustes» abre una sola ventana «Ajustes de la plantilla» con las pestañas «Datos» y «Diseño», y «Listo» la cierra", async () => {
+  it("«Ajustes» abre una sola ventana «Ajustes de la plantilla», sin pestañas ni «Datos», y «Listo» la cierra", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     const base = JSON.stringify(payload())
     const open = topBar().querySelector<HTMLButtonElement>('[data-form-settings-button][data-tour="template-settings"]')!
@@ -424,16 +424,9 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     expect(body().querySelectorAll('[role="dialog"]')).toHaveLength(1)
     const dialog = body().querySelector<HTMLElement>('[role="dialog"][data-form-settings]')!
     expect(dialog.querySelector("h2")!.textContent).toBe("Ajustes de la plantilla")
-    const tabs = [...dialog.querySelectorAll<HTMLElement>('[role="tab"]')]
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["Datos", "Diseño"])
-    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true")
-    expect(dialog.querySelector("[data-form-data]")).toBeTruthy()
-    expect(dialog.querySelector("[data-form-design-panel]")).toBeNull()
-
-    fireEvent.mouseDown(tabs[1]!, { button: 0 })
-    await settle()
-    expect(dialog.querySelector("[data-form-design-panel]")).toBeTruthy()
+    expect(dialog.querySelector('[role="tab"]')).toBeNull()
     expect(dialog.querySelector("[data-form-data]")).toBeNull()
+    expect(dialog.querySelector("[data-form-design-panel]")).toBeTruthy()
 
     fireEvent.click(buttonIn(dialog, "Listo")!)
     await settle()
