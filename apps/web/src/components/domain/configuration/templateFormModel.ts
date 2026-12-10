@@ -193,7 +193,8 @@ export const changeType = (question: Question, type: QuestionType): QuestionChan
   return { type, options: keeps ? question.options : hasOptions(type) ? [NEW_OPTION] : [] }
 }
 
-export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && question.options.length > 0
+const untouchedOptions = (options: ResponseOption[]): boolean => options.every((option) => option.title === NEW_OPTION.title)
+export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && !untouchedOptions(question.options)
 
 export const changedSections = (before: TemplateSectionPayload[], after: TemplateSectionPayload[]): string[] => {
   if (!before.length) return []

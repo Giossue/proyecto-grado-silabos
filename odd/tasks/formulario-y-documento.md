@@ -39,6 +39,7 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
 - S10 (2026-12-09) — «A ver lo que yo haga en formulario no es que deba salir … asi que borra esto de acá».
   - El Documento empieza en blanco: nada del formulario se pone solo en la hoja; el administrador coloca cada campo con `{{`.
   - No hay panel «Campos en el documento».
+- S11 (2026-12-10) — «ok, ahora acá toca seguir creando otro tipo de respuesta, tocaría crear ahora cual?» y «Hagamoslo empieza con elegir una». Los tipos de respuesta del menú vuelven uno por uno, en este orden: Elegir una; Elegir varias; Lista; Número, Fecha y Hora; Tabla (sus columnas usan los tipos anteriores). Escala lineal queda fuera, porque el sílabo actual no la usa.
 
 ## Tasks
 
@@ -66,6 +67,12 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El verificador independiente pasó la migración, el contrato, `templateDocx`, la privacidad y las pruebas, y encontró 1 bloqueo: SuperDoc se reconstruía en cada dibujado. Se corrigió y se volvió a comprobar (L16).
   - Commit: «feat(plantilla): documento de Word con SuperDoc y campos del formulario y del sistema».
 - [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales (SuperDoc ya los trae; falta probarlos), y «Mostrar solo si».
+- [ ] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
+  - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
+  - [ ] Elegir varias.
+  - [ ] Lista.
+  - [ ] Número, Fecha y Hora.
+  - [ ] Tabla.
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
@@ -209,3 +216,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Ahora secciones y preguntas se pliegan y despliegan deslizándose 300 ms (`TemplateFormFold.tsx`, `data-fold`, reglas en `globals.css` con `min-height: 0`); lo de abajo sube pegado al borde. Lo que ya estaba abierto al entrar no se desliza. El botón «Agregar» se queda dentro de la sección hasta que termina de cerrarse. Sin animación con «reducir movimiento».
   - Medido en un navegador aparte: 17 ms por cuadro con 3 y con 23 tarjetas. Prueba RED → GREEN en `TemplateFormSections.test.tsx`; web completo sin fallas nuevas (87 de antes); tsc limpio y eslint sin errores.
 - L34 (2026-12-10) — «Debe llamarse Deplegar y Contraer». La flecha de secciones y preguntas dice «Desplegar» y «Contraer» (antes «Plegar»); también el paso de la guía y `docs/sistema.md`.
+- L35 (2026-12-10) — «Hagamoslo empieza con elegir una» (T8c, S11).
+  - El menú de tipos ofrece «Elegir una». Lo demás ya existía: la tarjeta con sus opciones, el guardado en `formulario_plantilla` (`opciones` o `desplegable`), la validación y la vista del docente.
+  - Pulido: al elegirla, el cursor queda en la primera opción con el texto marcado; una opción repetida se avisa (antes se descartaba sin decir nada); pasar a otro tipo sin haber escrito opciones ya no pregunta; el aviso dice «Ctrl+Z» (ya no hay botón «Deshacer» en el Formulario).
+  - Recorrido en un navegador aparte, con los guardados interceptados: opciones, «Ver como docente» (botones y lista), campo en el Documento y el JSON que se envía.
+  - Hallazgo sin arreglar: en «Documento», con la lista de `{{` abierta, Enter no elige el campo: baja de línea y la lista salta a la esquina. Con clic sí funciona.
+  - Prueba nueva `TemplateFormChoice.test.tsx`.

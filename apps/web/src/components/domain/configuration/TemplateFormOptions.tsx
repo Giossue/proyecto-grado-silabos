@@ -16,19 +16,13 @@ type TemplateFormOptionsProps = {
   onValueChange: (value: ResponseOption[]) => void
 }
 
-const clean = (rows: ResponseOption[]): ResponseOption[] => {
-  const seen = new Set<string>()
-  return rows
-    .map((row) => ({ const: row.const, title: row.title.replace(/\s+/g, " ").trim() }))
-    .filter((row) => {
-      const key = row.title.toLowerCase()
-      if (row.title === "" || seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-}
+const tidy = (title: string): string => title.replace(/\s+/g, " ").trim()
+const sameTitle = (left: string, right: string): boolean => tidy(left).toLowerCase() === tidy(right).toLowerCase()
+const repeats = (rows: ResponseOption[], index: number): boolean => tidy(rows[index]!.title) !== "" && rows.findIndex((row) => sameTitle(row.title, rows[index]!.title)) < index
+const clean = (rows: ResponseOption[]): ResponseOption[] =>
+  rows.filter((row, index) => tidy(row.title) !== "" && !repeats(rows, index)).map((row) => ({ const: row.const, title: tidy(row.title) }))
 const rowsOf = (value: ResponseOption[]): ResponseOption[] => (value.length ? value.map((row) => ({ ...row })) : [{ const: nextOptionKey([]), title: "" }])
-const lines = (text: string): string[] => text.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean)
+const lines = (text: string): string[] => text.split(/\r?\n/).map(tidy).filter(Boolean)
 const withTitles = (rows: ResponseOption[], titles: string[]): ResponseOption[] =>
   titles.reduce<ResponseOption[]>((next, title) => (next.length >= RESPONSE_MAX_OPTIONS ? next : [...next, { const: nextOptionKey(next), title: title.slice(0, RESPONSE_OPTION_LENGTH) }]), rows)
 
@@ -69,6 +63,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     }
   }
   const full = rows.length >= RESPONSE_MAX_OPTIONS
+  const repeated = rows.find((_, index) => repeats(rows, index))
   const write = (index: number, title: string): void => publish(rows.map((row, position) => (position === index ? { ...row, title } : row)))
   const insertAfter = (index: number): void => {
     if (full) return
@@ -143,6 +138,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
               placeholder={`Opción ${index + 1}`}
               maxLength={RESPONSE_OPTION_LENGTH}
               disabled={disabled}
+              aria-invalid={repeats(rows, index) || undefined}
               autoComplete="off"
               className="h-8"
               onChange={(event) => write(index, event.target.value)}
@@ -156,6 +152,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
           </li>
         ))}
       </ul>
+      {repeated ? <p className="text-sm text-destructive-text" role="status" data-option-repeated>{`La opción «${tidy(repeated.title)}» está repetida`}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
           <Plus data-icon="inline-start" aria-hidden="true" />

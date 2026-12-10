@@ -1,8 +1,8 @@
 "use client"
 
 import { ChevronDown } from "lucide-react"
-import { Fragment } from "react"
-import { choosable, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
+import { Fragment, useRef } from "react"
+import { choosable, hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
@@ -12,27 +12,39 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-/** One «Tabla» in the menu: lists and fixed tables are tables too. */
-/** Starting over (2026-12-09): only «Párrafo» for now; the other types come back one by one. */
-const MENU_TYPES = QUESTION_TYPES.filter((type) => type.id === "corta" || type.id === "parrafo")
+const MENU_IDS = new Set(["corta", "parrafo", "opciones"])
+const MENU_TYPES = QUESTION_TYPES.filter((type) => MENU_IDS.has(type.id))
 const shownId = (id: string): string => (id === "tabla-fija" ? "tabla" : id === "desplegable" ? "opciones" : id)
 
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const chosen = useRef<QuestionType | null>(null)
   const choose = (id: string): void => {
     if (shownId(value.id) === id) return
     const type = QUESTION_TYPES.find((item) => item.id === id)
-    if (type && type.id !== value.id && choosable(type)) onChoose(type)
+    if (!type || type.id === value.id || !choosable(type)) return
+    chosen.current = type
+    onChoose(type)
+  }
+  const focusOptions = (event: Event): void => {
+    const type = chosen.current
+    chosen.current = null
+    const first = type && hasOptions(type) ? trigger.current?.closest("[data-field-card]")?.querySelector<HTMLInputElement>("[data-card-options] input") : null
+    if (!first) return
+    event.preventDefault()
+    first.focus()
+    first.select()
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className="w-full justify-between sm:w-60" aria-label={`Tipo de pregunta: ${value.label}`} disabled={disabled} data-card-type>
+        <Button ref={trigger} type="button" variant="outline" className="w-full justify-between sm:w-60" aria-label={`Tipo de pregunta: ${value.label}`} disabled={disabled} data-card-type>
           <span className="truncate">{value.label}</span>
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={focusOptions}>
         <DropdownMenuRadioGroup value={shownId(value.id)} onValueChange={choose}>
           {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>

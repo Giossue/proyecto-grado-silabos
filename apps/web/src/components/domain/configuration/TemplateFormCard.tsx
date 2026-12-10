@@ -392,7 +392,7 @@ null
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Cambiar el tipo de pregunta?</AlertDialogTitle>
-            <AlertDialogDescription>Se perderán las opciones de esta pregunta. Puede recuperarlas con «Deshacer».</AlertDialogDescription>
+            <AlertDialogDescription>Se perderán las opciones de esta pregunta. Puede recuperarlas con Ctrl+Z.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
