@@ -28,6 +28,11 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
     - Las tablas fijas y el texto fijo no son preguntas: van al documento.
   - **`documento_plantilla`:** un documento TipTap con nodos `variable` `{ origen: "formulario" | "sistema", clave }`.
   - **`respuestas_silabo`:** `{ [clave]: valor según el tipo }`.
+- S8 (2026-12-09) — Editor del Documento: «ok hazlo». Además del texto con formato e insertar variables del formulario y del sistema, permite:
+  - tablas, como la escala de valoración;
+  - encabezado con los logos de la universidad y la facultad;
+  - saltos de página y tramos en hoja horizontal, como la planificación de unidades;
+  - partes que solo salen según una respuesta («Mostrar solo si»).
 
 ## Tasks
 
@@ -40,7 +45,14 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - [ ] T5 (S1, S6) — Instantánea, Word y PDF desde el documento y las respuestas. Las revisiones congeladas siguen con el renderizador antiguo.
 - [ ] T6 (S3) — IA (permiso y contexto), verificación de Biblioteca y banco de opciones, todo por clave de pregunta. *Falta una decisión: qué preguntas verifica Biblioteca y cómo se busca en el catálogo.*
 - [x] T7 (S1) — Constructor: la pestaña «Formulario» guarda `formulario_plantilla`. En línea, porque la app está en uso. «Guardar» escribe primero el formulario (`PUT …/form`, con la conversión `templateFormJson.ts`) y después la plantilla de siempre (`/json`), así que las dos fuentes quedan iguales hasta T10. Si el formulario no es válido, no se guarda nada y se muestra el motivo. El permiso de la IA se toma de cada clave del formulario o, la primera vez, de `ai-permissions`. Las tablas y listas diseñadas todavía no pasan al formulario. Web sin fallas nuevas (88 que ya había); tsc y eslint en verde. Commit: «feat(plantilla): el constructor guarda también el formulario nuevo».
-- [ ] T8 (S1) — Constructor: la pestaña «Documento» pasa a ser un editor tipo Word que inserta variables del formulario y del sistema. *Falta una decisión: qué trae el editor (encabezado, logos, tablas, saltos y orientación).*
+- [x] T8a (S1, S8) — Constructor: la pestaña «Documento» pasa a ser un editor tipo Word, con texto con formato, tablas y variables. Se insertan con «/» o con «Insertar respuesta o dato», separadas en «Respuestas del formulario» y «Datos del sistema».
+  - El documento entra en el borrador: «Guardar» (después del formulario y antes de `/json`), «Deshacer» y el aviso de cambios.
+  - Si `documento_plantilla` está vacío, la hoja inicial se arma desde la plantilla actual: títulos, nombres, la variable de cada pregunta y el texto fijo.
+  - En el editor, una variable se lleva como `origen:clave` y se guarda como `{ origen, clave }`.
+  - Se agregó el paso «Formulario y Documento» a la guía.
+  - En línea. Sin fallas nuevas en la web (88 que ya había); tsc y eslint en verde.
+  - Commit: «feat(plantilla): editor del documento con variables del formulario y del sistema».
+- [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales, y «Mostrar solo si».
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
@@ -91,3 +103,5 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - `casillas` descarta opciones desconocidas.
   
   Se borraron los archivos temporales con datos de producción.
+- L12 (2026-12-09) — El usuario aprobó el editor del Documento (S8: «1. ok hazlo»). Sobre Biblioteca respondió «No entiendo aún»; se le explicará otra vez con palabras más simples. T6 sigue pendiente de esa decisión.
+- L13 (2026-12-09) — T8a. `FreeTextEditor` recibió dos props opcionales, `variablesLabel` y `variableGroups`; sin ellas se comporta igual que antes (formulario del docente). En el formulario de la plantilla, `DraftState.document` es opcional. Tras guardar, la caché del documento se actualiza con lo que devuelve la API (`onDocumentSaved`), para no mostrar un instante el documento anterior.

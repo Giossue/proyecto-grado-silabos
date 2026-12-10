@@ -2,12 +2,14 @@
 
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Redo2, Rows2, Save, Trash2, Undo2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type DragEvent, type ReactNode, type Ref } from "react"
-import type { TemplateDraftPayload, TemplatePayload, TemplateSectionPayload } from "@/api/template"
+import { useQueryClient } from "@tanstack/react-query"
+import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { formVariables } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormDocumentSettings } from "@/components/domain/configuration/TemplateFormDocumentSettings"
 import { TemplateFormDragHandle } from "@/components/domain/configuration/TemplateFormDragHandle"
 import { TemplateFormPreview } from "@/components/domain/configuration/TemplateFormPreview"
+import { TemplateDocumentEditor, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
@@ -261,6 +263,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
   const [dropMark, setDropMark] = useState<DropMark | null>(null)
   const contentPrefix = `form-section-${useId().replace(/[^\w-]/g, "")}`
   const justSaved = useRef(false)
+  const queryClient = useQueryClient()
   const lastDirty = useRef(false)
 
   const draft = useTemplateDraft({
@@ -271,6 +274,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
       justSaved.current = true
       onChanged?.()
     },
+    onDocumentSaved: (documento) => queryClient.setQueryData<TemplateFormParts>(templateFormKey(template.id), (old) => (old ? { ...old, documento } : old)),
   })
   const { sections, editing, editable, previewing, previewLoading, busy, dirty, problems, status } = draft
   const steady = useSteadyDraft(draft, template, locked)
@@ -464,45 +468,8 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
-  const picked = selection?.kind === "field" ? fieldPlace(selection.id) : null
-  const pickedField = picked ? picked.section.fields[picked.index] : undefined
   const documentView = (
-    <>
-      <TemplateFormPreview
-        sections={draft.shownSections}
-        title={draft.title}
-        style={style}
-        layout={draft.layout}
-        logos={logos && institutionLogo ? { ...logos, institution: institutionLogo } : logos}
-        variables={formVariables(draft, variables)}
-        selectedId={pickedField?.id ?? null}
-        onPickField={(id) => select({ kind: "field", id })}
-      />
-      {picked && pickedField ? (
-        <div data-cell-panel className="min-[1500px]:fixed min-[1500px]:top-16 min-[1500px]:right-4 min-[1500px]:z-20 min-[1500px]:w-[30rem]">
-          <div className="min-[1500px]:max-h-[calc(100dvh-5rem)] min-[1500px]:overflow-y-auto">
-            <FieldCard
-              draft={steady}
-              section={picked.section}
-              field={pickedField}
-              index={picked.index}
-              sections={sections}
-              problems={grouped.fields[pickedField.id] ?? NO_PROBLEMS}
-              selected
-              autoFocus={false}
-              designs={blockDesigns}
-              variables={variables}
-              presets={presets}
-              onSelect={select}
-              onCreated={focusOn}
-              onRemoved={removedCard}
-              onDragStart={startDrag}
-              onDragEnd={endDrag}
-            />
-          </div>
-        </div>
-      ) : null}
-    </>
+    <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} value={draft.document} variables={variables} disabled={!draft.editable} onChange={draft.setDocument} />
   )
 
   return (

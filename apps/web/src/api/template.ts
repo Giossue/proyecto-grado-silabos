@@ -39,6 +39,8 @@ export type TemplateFormParts = { formulario: TemplateForm; documento: DocumentN
 export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
 export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
+export const saveTemplateDocument = (id: string, documento: DocumentNode) =>
+  api<{ message: string; documento: DocumentNode }>(`/admin/template/${id}/document`, { method: 'PUT', body: JSON.stringify({ documento }) });
 export const uploadTemplateLogo = (id: string, file: File) => {
   const body = new FormData();
   body.append('logo', file);

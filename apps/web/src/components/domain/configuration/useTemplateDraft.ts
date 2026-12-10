@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, previewTemplateDraft, saveTemplateForm } from "@/api/template"
+import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, previewTemplateDraft, saveTemplateDocument, saveTemplateForm } from "@/api/template"
 import type { AppliedSectionCode, AppliedTableCode, DesignedTable, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { locateDraftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, draftPayload, inserted, isBlank, moved, NO_TABLES, temporaryId, withTableValues, type DraftSections, type DraftState, type DraftTables } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
+import { fromEditorDocument } from "@/components/domain/configuration/templateDocumentJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
@@ -30,9 +31,10 @@ export type TemplateDraftOptions = {
   onRestore?: (kept: { sections: Set<string>; fields: Set<string> }) => void
   onDeselect?: () => void
   onSaved?: () => void
+  onDocumentSaved?: (documento: DocumentNode) => void
 }
 
-export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved }: TemplateDraftOptions) {
+export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved, onDocumentSaved }: TemplateDraftOptions) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,6 +52,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [tables, setTables] = useState<DraftTables>(NO_TABLES)
   const [variables, setVariablesDraft] = useState<VariableDrafts | null>(null)
   const [presets, setPresetsDraft] = useState<PresetDraft[] | null>(null)
+  const [documentDraft, setDocumentDraft] = useState<DocumentNode | null>(null)
   const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
   const [problems, setProblems] = useState<DraftProblem[]>([])
   const [seenTemplate, setSeenTemplate] = useState(template)
@@ -106,7 +109,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const savedField = (fieldId: string): TemplateField | null => template.sections.flatMap((section) => section.fields).find((field) => field.id === fieldId) ?? null
 
-  const capture = (): DraftState => ({ sections, title, layout, style, tables, variables, presets })
+  const capture = (): DraftState => ({ sections, title, layout, style, tables, variables, presets, document: documentDraft })
   const structure = useStructureHistory<DraftState>({
     capture,
     restore: (state) => {
@@ -117,6 +120,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       changeTables(state.tables)
       setVariablesDraft(state.variables)
       setPresetsDraft(state.presets)
+      setDocumentDraft(state.document ?? null)
       onRestore?.({ sections: new Set(state.sections.map((section) => section.id)), fields: new Set(state.sections.flatMap((section) => section.fields.map((field) => field.id))) })
       setDirty(JSON.stringify(state) !== savedState.current)
       onEdit?.()
@@ -151,9 +155,10 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
+    setDocumentDraft(null)
     setSession(crypto.randomUUID())
     structure.reset()
-    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, tables: NO_TABLES, variables: null, presets: null } satisfies DraftState)
+    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, tables: NO_TABLES, variables: null, presets: null, document: null } satisfies DraftState)
     setEditing(true)
   }
   const cancel = (): void => {
@@ -164,6 +169,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
+    setDocumentDraft(null)
     structure.reset()
     setError(null)
     onDeselect?.()
@@ -179,6 +185,11 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const setStyle = (next: DocumentStyleDraft, group: string): void => {
     record(group)
     setStyleDraft(next)
+    touched()
+  }
+  const setDocument = (value: DocumentNode): void => {
+    record("document")
+    setDocumentDraft(value)
     touched()
   }
   const setDocumentTitle = (value: string): void => {
@@ -197,6 +208,10 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const persist = async (body: TemplateDraftPayload): Promise<void> => {
     try {
       await saveTemplateForm(template.id, formFromSections(body.sections, await readableKeys()))
+      if (documentDraft) {
+        const saved = await saveTemplateDocument(template.id, fromEditorDocument(documentDraft))
+        onDocumentSaved?.(saved.documento)
+      }
       await importTemplateJson(template.id, body)
       toast.success("Plantilla guardada")
       setAwaitingReload(true)
@@ -488,12 +503,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   return {
-    templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets,
+    templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets, document: documentDraft,
     version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
     previewing, previewLoading, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
-    setLayout, setStyle, setDocumentTitle,
+    setLayout, setStyle, setDocumentTitle, setDocument,
     addSection, moveSection, moveSectionTo, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     applyTable, applySectionCode, applyTableCode, setVariables, setPresets,

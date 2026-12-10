@@ -173,6 +173,41 @@ describe("useTemplateDraft", () => {
     expect(result.current.error).toBe("Escriba el nombre de la pregunta")
   })
 
+  it("el documento editado entra en el borrador: marca cambios, se deshace y se guarda después del formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "ok", documento: { type: "doc", content: [] } })
+    const edited = { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "sistema:nombre_docente" } }] }] }
+    const { result } = await mount()
+
+    act(() => result.current.setDocument(edited))
+    expect(result.current.document).toEqual(edited)
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.undo())
+    expect(result.current.document).toBeNull()
+
+    act(() => result.current.setDocument(edited))
+    await act(() => result.current.save())
+
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { origen: "sistema", clave: "nombre_docente" } }] }] })
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]!)
+    expect(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.importTemplateJson).mock.invocationCallOrder[0]!)
+  })
+
+  it("sin tocar el documento no lo guarda", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    const { result } = await mount()
+    act(() => result.current.renameField("f-descripcion", "Resumen"))
+
+    await act(() => result.current.save())
+
+    expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
+    expect(templateApi.importTemplateJson).toHaveBeenCalled()
+  })
+
   it("con sílabos afectados espera la confirmación antes de guardar", async () => {
     const affected = { ...noImpact, affected: true, keep: 2 }
     vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(affected)

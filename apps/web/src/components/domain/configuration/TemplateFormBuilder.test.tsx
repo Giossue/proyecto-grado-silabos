@@ -301,6 +301,22 @@ describe("TemplateFormBuilder", () => {
     }
   })
 
+  it("la pestaña «Documento» abre el editor con la hoja armada desde la plantilla: títulos, nombres y la variable de cada pregunta", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [{ type: "paragraph" }] }, variables_sistema: [] })
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} />, { wrapper: createWrapper() })
+    await settle()
+
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
+
+    const sheet = body().querySelector<HTMLElement>("[data-template-document]")!
+    expect(sheet).toBeTruthy()
+    expect(sheet.textContent).toContain("2. Descripción de la asignatura")
+    expect(sheet.querySelector('[data-variable="formulario:descripcion"]')?.textContent).toBe("Descripción")
+    expect(sheet.querySelector('button[aria-label="Insertar respuesta o dato"]')).toBeTruthy()
+    expect(body().querySelector("[data-form-preview]")).toBeNull()
+    view.unmount()
+  })
+
   it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla, sin mostrar el menú mientras tanto", async () => {
     const props = { template: namedTemplate(), onChanged: vi.fn(), loadedAt: 1 }
     const view = render(<TemplateFormBuilder {...props} />, { wrapper: createWrapper() })
