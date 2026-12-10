@@ -1,4 +1,4 @@
-import { answerProblem, answerText, scaleSettingProblem, teacherFillsAllowed, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, scaleSettingProblem, teacherFillsAllowed, writtenEntries, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -59,6 +59,8 @@ const SETTINGS: Record<string, unknown> = {
   maxLabel: "",
   singleLine: false,
   numberFormat: "numero",
+  minEntries: null,
+  maxEntries: null,
 }
 const NUMBER_FORMATS = ["numero", "horas"]
 const COMMON_SETTINGS = ["required", "help"]
@@ -71,6 +73,7 @@ const KINDS: Record<string, { label: string; settings: string[]; type: "string" 
   fecha: { label: "Fecha", settings: [], type: "string", options: false, checked: true, error: "" },
   hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
   numero: { label: "Número", settings: ["numberFormat"], type: "number", options: false, checked: true, error: "" },
+  [LIST_KIND]: { label: LIST_LABEL, settings: ["minEntries", "maxEntries"], type: "array", options: false, error: "Escriba cada respuesta con hasta 3000 caracteres." },
 }
 const FONTS = ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]
 const CELL_ALIGNMENTS = ["left", "center", "right", "justify"]
@@ -217,6 +220,10 @@ function choiceLimit(raw: unknown, options: unknown[]): number {
   return raw
 }
 
+function entryLimit(raw: unknown): number {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= LIST_MAX_ENTRIES ? raw : fail(`Cuántas respuestas escribir va de 1 a ${LIST_MAX_ENTRIES}.`)
+}
+
 function scaleSetting(name: keyof ResponseSettings, raw: unknown): unknown {
   const value = typeof raw === "string" ? collapse(raw) : raw
   const problem = scaleSettingProblem(name, value)
@@ -239,12 +246,16 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     else if (name === "maxLength")
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
     else if (name === "minChoices" || name === "maxChoices") value = choiceLimit(raw, options)
+    else if (name === "minEntries" || name === "maxEntries") value = entryLimit(raw)
     else if (SCALE_SETTINGS.includes(name)) value = scaleSetting(name as keyof ResponseSettings, raw)
     else value = typeof raw === "string" && DISPLAYS.includes(raw) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
     if (value !== SETTINGS[name]) settings[name] = value
   }
   if (typeof settings.minChoices === "number" && typeof settings.maxChoices === "number" && settings.minChoices > settings.maxChoices) {
     fail("El mínimo para elegir no puede superar el máximo.")
+  }
+  if (typeof settings.minEntries === "number" && typeof settings.maxEntries === "number" && settings.minEntries > settings.maxEntries) {
+    fail("El mínimo de respuestas no puede superar el máximo.")
   }
   return settings
 }
@@ -312,7 +323,13 @@ export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
   const error = entry.error
   if (entry.type === "array" && raw !== null && !isList(raw)) fail(error)
   let value: unknown
-  if (entry.type === "array") {
+  if (kind === LIST_KIND) {
+    const entries = isList(raw) ? raw : []
+    if (entries.some((item) => item !== null && (typeof item !== "string" || (limited && mbStrlen(item) > TEXT_LENGTH)))) fail(error)
+    value = writtenEntries(entries)
+    const problem = entriesProblem(value, { maxEntries: limited && typeof settings.maxEntries === "number" ? settings.maxEntries : LIST_MAX_ENTRIES })
+    if (problem !== null) fail(problem)
+  } else if (entry.type === "array") {
     const items = isList(raw) ? raw : []
     if (items.length > 100) fail(error)
     const chosen = items.map((item) => {
@@ -373,6 +390,7 @@ export function responseLines(attrs: unknown): string[] {
   const options = isPhpArray(at(attrs, "options")) ? at(attrs, "options") : []
   const value = given(attrs, "value")
   if (!responseAnswered(attrs) || !(kind in KINDS)) return []
+  if (kind === LIST_KIND) return writtenEntries(value)
   if (!hasOptions(kind)) return isScalar(value) ? splitLines(typeof value === "string" ? answerText(kind, value) : phpString(value)) : []
   return (isPhpArray(value) ? list(value) : [value]).map((chosen) => optionTitle(options, chosen)).filter((title) => title !== "")
 }

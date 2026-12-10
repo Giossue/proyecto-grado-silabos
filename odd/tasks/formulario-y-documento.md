@@ -70,7 +70,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - [ ] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
-  - [ ] Lista.
+  - [x] Lista, con el nombre «Varias respuestas». Commit: «feat(plantilla): tipo de respuesta «Varias respuestas»».
   - [ ] Número, Fecha y Hora.
   - [ ] Tabla.
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
@@ -234,3 +234,11 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L39 (2026-12-10) — «Acá debe verse como desplegable en la de elegir una» (vista del docente).
   - «Elegir una» siempre se responde con una lista desplegable (`ResponseAnswer.tsx`), también las que se guardaron como «lista». Por eso se quitó «Mostrar como lista desplegable» de «Ajustes», y el menú crea el tipo `desplegable`. Para T9: `opciones` y `desplegable` se dibujan igual.
   - Web sin fallas nuevas (87 de antes); tsc y eslint limpios; visto en un navegador aparte sin guardar.
+- L40 (2026-12-10) — «y que es lista?» y, tras explicarla y proponer llamarla «Varias respuestas», «ok hazlo» (T8c).
+  - Es un tipo de respuesta más (`lista` en `packages/shared/src/lib/responseKinds.ts` y en `templateRuntime.ts` de la API): un arreglo de textos, sin opciones. Se guarda en `formulario_plantilla` como `lista`, con `ajustes.minimo` y `ajustes.maximo` si se fijan.
+  - Constructor: «Varias respuestas» está en el menú con los textos. El mínimo y el máximo van en «Más ajustes…», en «Cuántas respuestas», por L33 del constructor («A la vista solo lo básico»).
+  - Docente (`ResponseEntries.tsx`): un recuadro numerado por respuesta; Enter o «Agregar» ponen el siguiente, y pegar varias líneas crea una por línea. El máximo se respeta al escribir y al guardar; el mínimo solo se exige al enviar, para que pueda guardar a medias.
+  - También: la notación JSON (`min_respuestas`, `max_respuestas`), lo que lee la IA y la copia a `respuestas_silabo`.
+  - Las listas viejas con diseño de tabla (`tabla-lista`) siguen igual.
+  - Pruebas RED → GREEN; shared 293/293, API 3148/3148, web sin fallas nuevas (87 de antes); tsc y eslint limpios.
+  - Riesgo: item 3 (toca `responseMany`, `responseLines`, `responseAttrs` y la revisión al enviar, que usan todos los tipos). Verificador independiente.

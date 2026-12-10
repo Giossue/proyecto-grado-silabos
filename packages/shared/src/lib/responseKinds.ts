@@ -17,6 +17,7 @@ export type ResponseNumberFormat = 'numero' | 'horas';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; numberFormat?: ResponseNumberFormat;
+    minEntries?: number; maxEntries?: number;
 };
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
@@ -33,6 +34,9 @@ export const SCALE_KIND = 'escala';
 export const DATE_KIND = 'fecha';
 export const TIME_KIND = 'hora';
 export const NUMBER_KIND = 'numero';
+export const LIST_KIND = 'lista';
+export const LIST_LABEL = 'Varias respuestas';
+export const LIST_MAX_ENTRIES = 100;
 export const RESPONSE_SCALE_STARTS = [0, 1];
 export const RESPONSE_SCALE_ENDS = { from: 2, to: 10 };
 export const RESPONSE_SCALE_LABEL_LENGTH = 40;
@@ -46,11 +50,12 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
     [DATE_KIND]: { label: 'Fecha', schema: { type: 'string', maxLength: 10, multiline: false }, settings: [] },
     [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
     [NUMBER_KIND]: { label: 'Número', schema: RESPONSE_NUMBER_SCHEMA, settings: ['numberFormat'] },
+    [LIST_KIND]: { label: LIST_LABEL, schema: { type: 'array', minItems: 0, maxItems: LIST_MAX_ENTRIES, initial: 0, items: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true } }, settings: ['minEntries', 'maxEntries'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, numberFormat: 'numero',
+    singleLine: false, numberFormat: 'numero', minEntries: null, maxEntries: null,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -111,7 +116,7 @@ export const responseHasOptions = (kind: string): boolean => {
     return isChoice(schema) || (schema?.type === 'array' && isChoice(schema.items));
 };
 
-export const responseMany = (kind: string): boolean => kindSchema(kind)?.type === 'array';
+export const responseMany = (kind: string): boolean => kindSchema(kind)?.type === 'array' && responseHasOptions(kind);
 
 export const responseSchema = (kind: string, options: ResponseOption[], settings: ResponseSettings = {}): ValueSchema | null => {
     const schema = kindSchema(kind);
@@ -214,8 +219,27 @@ export const answerProblem = (kind: string, value: unknown, settings: ResponseSe
 export const answerText = (kind: string, value: unknown): string =>
     kind === DATE_KIND && typeof value === 'string' && DATE.test(value) ? value.split('-').reverse().join('/') : String(value);
 
+export const writtenEntries = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string').map(collapsedSetting).filter(Boolean) : [];
+
+const entryCount = (count: number): string => (count === 1 ? '1 respuesta' : `${count} respuestas`);
+
+export const entriesHint = ({ minEntries: min, maxEntries: max }: ResponseSettings): string => {
+    if (min && max) return min === max ? `Escriba ${entryCount(min)}` : `Escriba de ${min} a ${max} respuestas`;
+    if (min) return `Escriba al menos ${entryCount(min)}`;
+    return max ? `Escriba como máximo ${entryCount(max)}` : '';
+};
+
+export const entriesProblem = (value: unknown, { minEntries: min, maxEntries: max }: ResponseSettings): string | null => {
+    const count = writtenEntries(value).length;
+    if (count === 0) return null;
+    if (min && count < min) return `Escriba al menos ${entryCount(min)}.`;
+    return max && count > max ? `Escriba como máximo ${entryCount(max)}.` : null;
+};
+
 export const responseLines = (attrs: ResponseAttrs): string[] => {
     if (!responseAnswered(attrs)) return [];
+    if (attrs.kind === LIST_KIND) return writtenEntries(attrs.value);
     if (!responseHasOptions(attrs.kind)) return [answerText(attrs.kind, attrs.value)];
     const schema: ChoiceSchema = { type: 'string', oneOf: attrs.options };
     return (Array.isArray(attrs.value) ? attrs.value : [attrs.value]).map((chosen) => optionTitle(schema, chosen)).filter(Boolean);

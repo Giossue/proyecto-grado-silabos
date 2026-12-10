@@ -24,6 +24,7 @@ import { choiceOf, conditionSourceKey, conditionSources, newResponseId, response
 import {
   DATE_KIND,
   FREE_TEXT_KIND,
+  LIST_KIND,
   NUMBER_KIND,
   RESPONSE_DISPLAYS,
   RESPONSE_HELP_LENGTH,
@@ -103,13 +104,13 @@ const fromAttrs = (attrs: ResponseAttrs, condition: ConditionChoice): ResponseTo
 })
 
 const SHORT_TEXT = "corta"
-const KINDS = responseKindOptions.flatMap((item) => [{ value: item.kind, label: item.label }, ...(item.kind === FREE_TEXT_KIND ? [{ value: SHORT_TEXT, label: SHORT_TEXT_LABEL }] : [])])
+const KINDS = responseKindOptions.filter((item) => item.kind !== LIST_KIND).flatMap((item) => [{ value: item.kind, label: item.label }, ...(item.kind === FREE_TEXT_KIND ? [{ value: SHORT_TEXT, label: SHORT_TEXT_LABEL }] : [])])
 const SINGLE_CHOICE = "una"
 /** Live (the gear of a field) offers only what it offered before; a space of another type keeps its own. */
 const NOT_LIVE = [SHORT_TEXT, SINGLE_CHOICE, SCALE_KIND, DATE_KIND, TIME_KIND, NUMBER_KIND]
 const KEPT_OPEN = [SCALE_KIND, NUMBER_KIND]
 const choiceOfKind = (kind: string, singleLine: boolean | undefined): string => (kind === FREE_TEXT_KIND && singleLine ? SHORT_TEXT : kind)
-const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind)
+const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind && type.kind !== LIST_KIND)
 const CARD_CHOICES = CARD_KINDS.map((type) => ({ value: type.id, label: type.label }))
 const cardChoiceOf = (kind: string, singleLine: boolean | undefined, display: string | undefined): string =>
   CARD_KINDS.find((type) => type.kind === kind && (!type.display || type.display === (display ?? "lista")) && Boolean(type.singleLine) === Boolean(singleLine))?.id ?? ""

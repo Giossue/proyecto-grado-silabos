@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { RESPONSE_KINDS, TEACHER_LOCKED, TEACHER_OPTIONS, TEMPLATE_ACCEPTED, teacherLockedEmpty, teacherChoiceOf, withTeacherChoice, teacherFillsAllowed, emptyResponse, responseRequired, responseSetting, nextOptionKey, responseAnswered, responseAttrs, responseHasOptions, responseKindOptions, responseLabel, responseLines, responseNeedsOptions, responseSchema, responseSettingNames, keptAnswer, responseAdjustable, sameResponseOptions, responseFormat, emptyAnswer, responseScale, scaleSettingProblem, answerProblem } from './responseKinds';
+import { RESPONSE_KINDS, TEACHER_LOCKED, TEACHER_OPTIONS, TEMPLATE_ACCEPTED, teacherLockedEmpty, teacherChoiceOf, withTeacherChoice, teacherFillsAllowed, emptyResponse, responseRequired, responseSetting, nextOptionKey, responseAnswered, responseAttrs, responseHasOptions, responseKindOptions, responseLabel, responseLines, responseNeedsOptions, responseSchema, responseSettingNames, keptAnswer, responseAdjustable, sameResponseOptions, responseFormat, emptyAnswer, responseScale, scaleSettingProblem, answerProblem, entriesHint, entriesProblem, responseMany, writtenEntries } from './responseKinds';
 import type { DocumentNode } from './templateDocument';
 
 const options = [{ const: 'o1', title: 'Presencial' }, { const: 'o2', title: 'En línea' }];
 const node = (kind: string, value: unknown, list = options): DocumentNode => ({ type: 'response', attrs: { kind, options: list, value: value as never } });
 
 describe('Catálogo de tipos de respuesta', () => {
-    it('ofrece texto, elegir una, elegir varias, escala lineal, fecha, hora y número', () => {
-        expect(Object.keys(RESPONSE_KINDS)).toEqual(['texto', 'una', 'varias', 'escala', 'fecha', 'hora', 'numero']);
-        expect(responseKindOptions.map((kind) => kind.label)).toEqual(['Texto', 'Elegir una', 'Elegir varias', 'Escala lineal', 'Fecha', 'Hora', 'Número']);
+    it('ofrece texto, elegir una, elegir varias, escala lineal, fecha, hora, número y varias respuestas', () => {
+        expect(Object.keys(RESPONSE_KINDS)).toEqual(['texto', 'una', 'varias', 'escala', 'fecha', 'hora', 'numero', 'lista']);
+        expect(responseKindOptions.map((kind) => kind.label)).toEqual(['Texto', 'Elegir una', 'Elegir varias', 'Escala lineal', 'Fecha', 'Hora', 'Número', 'Varias respuestas']);
         expect(responseHasOptions('texto')).toBe(false);
         expect(responseHasOptions('numero')).toBe(false);
         expect(responseHasOptions('una')).toBe(true);
@@ -290,5 +290,42 @@ describe('«El docente llena esta tabla»', () => {
             expect(teacherLockedEmpty({ type: 'doc', content: [paragraph()] })).toBe(false);
             expect(teacherLockedEmpty(null)).toBe(false);
         });
+    });
+});
+
+describe('Varias respuestas', () => {
+    it('empieza sin respuestas, no lleva opciones y cada respuesta es un texto', () => {
+        expect(emptyResponse('lista').attrs).toEqual({ kind: 'lista', options: [], value: [] });
+        expect(responseHasOptions('lista')).toBe(false);
+        expect(responseMany('lista')).toBe(false);
+        expect(responseMany('varias')).toBe(true);
+        expect(responseSchema('lista', [])).toMatchObject({ type: 'array', maxItems: 100, items: { type: 'string', maxLength: 3000 } });
+        expect(responseLabel(responseAttrs(emptyResponse('lista')))).toBe('Varias respuestas');
+    });
+
+    it('cada respuesta escrita es una línea; las vacías no cuentan', () => {
+        expect(writtenEntries([' Diseñar  bases ', '', '   ', 'Consultar\ndatos', 3, null])).toEqual(['Diseñar bases', 'Consultar datos']);
+        expect(writtenEntries('texto')).toEqual([]);
+        expect(responseLines(responseAttrs(node('lista', ['Diseñar', 'Consultar'], [])))).toEqual(['Diseñar', 'Consultar']);
+        expect(responseAnswered(responseAttrs(node('lista', [], [])))).toBe(false);
+        expect(responseAnswered(responseAttrs(node('lista', ['Diseñar'], [])))).toBe(true);
+    });
+
+    it('el mínimo y el máximo son ajustes suyos, y no de los demás tipos', () => {
+        expect(emptyResponse('lista', [], { minEntries: 3, maxEntries: 5 }).attrs).toEqual({ kind: 'lista', options: [], value: [], minEntries: 3, maxEntries: 5 });
+        expect(emptyResponse('texto', [], { minEntries: 3 }).attrs).toEqual({ kind: 'texto', options: [], value: '' });
+        expect(entriesHint({})).toBe('');
+        expect(entriesHint({ minEntries: 3 })).toBe('Escriba al menos 3 respuestas');
+        expect(entriesHint({ minEntries: 1 })).toBe('Escriba al menos 1 respuesta');
+        expect(entriesHint({ maxEntries: 5 })).toBe('Escriba como máximo 5 respuestas');
+        expect(entriesHint({ minEntries: 3, maxEntries: 5 })).toBe('Escriba de 3 a 5 respuestas');
+        expect(entriesHint({ minEntries: 4, maxEntries: 4 })).toBe('Escriba 4 respuestas');
+    });
+
+    it('avisa si hay menos o más respuestas de las pedidas; sin ninguna, solo lo pide «Obligatoria»', () => {
+        expect(entriesProblem([], { minEntries: 2 })).toBeNull();
+        expect(entriesProblem(['Uno'], { minEntries: 2 })).toBe('Escriba al menos 2 respuestas.');
+        expect(entriesProblem(['Uno', 'Dos', 'Tres'], { maxEntries: 2 })).toBe('Escriba como máximo 2 respuestas.');
+        expect(entriesProblem(['Uno', 'Dos'], { minEntries: 2, maxEntries: 2 })).toBeNull();
     });
 });

@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest"
 import { officialDefinition } from "./officialTemplate"
 import type { PhpRecord } from "./phpValues"
-import { asksForAnswer, normalizeFieldDocument, pendingResponses, resolveDocument, TemplateValidationError } from "./templateRuntime"
+import { decodeContent, encodeElements, notationNames } from "./templateNotation"
+import { assertAnswerLimits, asksForAnswer, normalizeFieldDocument, pendingResponses, resolveDocument, TemplateValidationError } from "./templateRuntime"
 import { openShape } from "./teacherText"
 
 const definition = officialDefinition()
@@ -88,7 +89,7 @@ describe("the server reads a linear scale, a date and a time as response kinds",
     expect(normalized({ kind: "texto", value: " Escrito " })).toEqual({ kind: "texto", options: [], value: "Escrito" })
     expect(normalized({ kind: "una", options, value: "o1", display: "desplegable" })).toEqual({ kind: "una", options, value: "o1", display: "desplegable" })
     expect(normalized({ kind: "varias", options, value: ["o1"], minChoices: 1 })).toEqual({ kind: "varias", options, value: ["o1"], minChoices: 1 })
-    expect(refusal(() => normalized({ kind: "archivo", value: "" }))).toEqual(["Elija un tipo de respuesta: Texto, Elegir una, Elegir varias, Escala lineal, Fecha, Hora o Número."])
+    expect(refusal(() => normalized({ kind: "archivo", value: "" }))).toEqual(["Elija un tipo de respuesta: Texto, Elegir una, Elegir varias, Escala lineal, Fecha, Hora, Número o Varias respuestas."])
   })
 })
 
@@ -138,5 +139,47 @@ describe("the server reads a short answer and a number as response kinds", () =>
     const resolved = resolveDocument(normalizeFieldDocument(document, definition), {}, definition)
     const texts = ((resolved.content as PhpRecord[])[0].content as PhpRecord[]).map((node) => node.text)
     expect(texts.join("")).toBe("Horas: 12.5, aula Laboratorio 3")
+  })
+})
+
+describe("the server reads «Varias respuestas» as a response kind", () => {
+  it("keeps each written text once tidied, drops the blank ones, and starts with none", () => {
+    expect(normalized({ kind: "lista", value: null })).toEqual({ kind: "lista", options: [], value: [] })
+    expect(normalized({ kind: "lista", value: [" Diseñar  bases ", "", "Consultar"] })).toEqual({ kind: "lista", options: [], value: ["Diseñar bases", "Consultar"] })
+    expect(normalized({ kind: "lista", value: ["Igual", "Igual"] }).value).toEqual(["Igual", "Igual"])
+  })
+
+  it("refuses a value that is not a list of texts, more than 100, and options", () => {
+    const wrong = ["Escriba cada respuesta con hasta 3000 caracteres."]
+    expect(refusal(() => normalized({ kind: "lista", value: "Diseñar" }))).toEqual(wrong)
+    expect(refusal(() => normalized({ kind: "lista", value: [{ texto: "Diseñar" }] }))).toEqual(wrong)
+    expect(refusal(() => normalized({ kind: "lista", value: Array.from({ length: 101 }, (_, index) => `Respuesta ${index}`) }))).toEqual(["Escriba como máximo 100 respuestas."])
+    expect(refusal(() => assertAnswerLimits(space({ kind: "lista", value: ["x".repeat(3001)] })))).toEqual(wrong)
+    expect(refusal(() => normalized({ kind: "lista", value: [], options: [{ const: "o1", title: "Uno" }] }))).toEqual(["Una respuesta de varias respuestas no lleva opciones."])
+  })
+
+  it("keeps how many to write, refuses a wrong number, and lets the teacher save before reaching the minimum", () => {
+    expect(normalized({ kind: "lista", value: [], minEntries: 3, maxEntries: 5 })).toEqual({ kind: "lista", options: [], value: [], minEntries: 3, maxEntries: 5 })
+    expect(refusal(() => normalized({ kind: "lista", value: [], minEntries: 0 }))).toEqual(["Cuántas respuestas escribir va de 1 a 100."])
+    expect(refusal(() => normalized({ kind: "lista", value: [], minEntries: 5, maxEntries: 3 }))).toEqual(["El mínimo de respuestas no puede superar el máximo."])
+    expect(refusal(() => normalized({ kind: "varias", value: [], options: [{ const: "o1", title: "Uno" }], minEntries: 1 }))).toEqual(["Una respuesta de elegir varias no lleva esa opción."])
+    expect(refusal(() => assertAnswerLimits(space({ kind: "lista", value: ["Uno"], minEntries: 3 })))).toEqual([])
+    expect(refusal(() => assertAnswerLimits(space({ kind: "lista", value: ["Uno", "Dos"], maxEntries: 1 })))).toEqual(["Escriba como máximo 1 respuesta."])
+  })
+
+  it("counts none as unanswered and prints each one on its own line", () => {
+    expect(asksForAnswer(normalizeFieldDocument(space({ kind: "lista", value: [] }), definition))).toBe(true)
+    expect(asksForAnswer(normalizeFieldDocument(space({ kind: "lista", value: [], required: false }), definition))).toBe(false)
+    expect(pendingResponses(space({ kind: "lista", value: ["Uno"] }))).toEqual({ unanswered: 0, without_options: 0 })
+    const resolved = resolveDocument(normalizeFieldDocument(space({ kind: "lista", value: ["Uno", "Dos"] }), definition), {}, definition)
+    expect(((resolved.content as PhpRecord[])[0].content as PhpRecord[]).map((node) => node.text ?? "|")).toEqual(["Uno", "|", "Dos"])
+  })
+
+  it("is written in the template JSON with its own names, and read back the same", () => {
+    const written = [{ tipo: "parrafo", contenido: [{ texto: "Temas: " }, { respuesta: "lista", obligatoria: false, min_respuestas: 3, max_respuestas: 5 }] }]
+    const nodes = decodeContent(written, "contenido")
+    const answer = ((nodes[0].content as PhpRecord[])[1] as PhpRecord).attrs as PhpRecord
+    expect(answer).toEqual({ kind: "lista", required: false, minEntries: 3, maxEntries: 5 })
+    expect(encodeElements(nodes, notationNames([]))).toEqual(written)
   })
 })

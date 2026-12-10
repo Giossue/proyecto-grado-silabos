@@ -35,6 +35,8 @@ const RESPONSE_KEYS: Record<string, string> = {
   maxLabel: "etiqueta_maximo",
   singleLine: "una_linea",
   numberFormat: "formato",
+  minEntries: "min_respuestas",
+  maxEntries: "max_respuestas",
   showIf: "mostrar_si",
   customOptions: "opciones_propias",
 }

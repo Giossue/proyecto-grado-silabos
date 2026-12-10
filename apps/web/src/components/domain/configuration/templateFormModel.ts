@@ -3,6 +3,8 @@ import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import {
   DATE_KIND,
   FREE_TEXT_KIND,
+  LIST_KIND,
+  LIST_LABEL,
   NUMBER_KIND,
   RESPONSE_NODE,
   SCALE_KIND,
@@ -27,7 +29,7 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 export type QuestionType = { id: string; label: string; group: number; kind?: string; display?: ResponseDisplay; singleLine?: boolean }
 
 export const TABLE_TYPE: QuestionType = { id: "tabla", label: "Tabla", group: 3 }
-export const LIST_TYPE: QuestionType = { id: "lista", label: "Varias respuestas", group: 0 }
+export const LIST_TYPE: QuestionType = { id: "tabla-lista", label: LIST_LABEL, group: 0 }
 export const LIST_DESCRIPTION = "El docente agrega las entradas que necesite; en el documento salen con viñetas."
 export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla", group: 3 }
 export const FIXED_TABLE_DESCRIPTION = "Se imprime igual en todos los sílabos. El docente no la llena."
@@ -36,7 +38,7 @@ export const FIXED_QUESTIONS_DESCRIPTION = "Se imprime igual en todos los sílab
 export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
   { id: "parrafo", label: "Párrafo", group: 0, kind: FREE_TEXT_KIND },
-  LIST_TYPE,
+  { id: "lista", label: LIST_LABEL, group: 0, kind: LIST_KIND },
   { id: "opciones", label: "Elegir una", group: 1, kind: "una", display: "lista" },
   { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },

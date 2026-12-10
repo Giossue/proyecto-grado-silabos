@@ -57,6 +57,7 @@ import { cn } from "@/lib/utils"
 import { fieldFiller } from "@/types/configuration"
 import {
   FREE_TEXT_KIND,
+  LIST_KIND,
   NUMBER_KIND,
   RESPONSE_HELP_LENGTH,
   RESPONSE_NUMBER_FORMATS,
@@ -378,6 +379,7 @@ null
         sectionId={section.id}
         field={field}
         name={field.label.trim() || blockName || ""}
+        entries={question?.type.kind === LIST_KIND ? { minEntries: question.attrs?.minEntries, maxEntries: question.attrs?.maxEntries, onChange: (settings) => writeQuestion(question, { settings }) } : null}
         format={paragraph ? { checked: paragraph.format, onChange: (format) => writeQuestion(paragraph, { format }) } : null}
         presets={presets}
       />

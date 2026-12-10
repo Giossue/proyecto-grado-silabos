@@ -64,6 +64,11 @@ describe("answerFromValue", () => {
     expect(answerFromValue(question("hora", { tipo: "hora" }), response({ kind: "hora", value: "07:30" }))).toBe("07:30")
   })
 
+  it("takes each text of «Varias respuestas»", () => {
+    expect(answerFromValue(question("temas", { tipo: "lista" }), response({ kind: "lista", value: ["Uno", "Dos"] }))).toEqual(["Uno", "Dos"])
+    expect(answerFromValue(question("temas", { tipo: "lista" }), response({ kind: "lista", value: [] }))).toBeUndefined()
+  })
+
   it("takes nothing from a missing value, an empty answer or a blank paragraph", () => {
     expect(answerFromValue(question("tema", { tipo: "corta" }), null)).toBeUndefined()
     expect(answerFromValue(question("tema", { tipo: "corta" }), response({ kind: "texto", value: "  " }))).toBeUndefined()

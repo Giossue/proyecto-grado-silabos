@@ -10,8 +10,13 @@ import type { TemplateDraft } from "@/components/domain/configuration/useTemplat
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { LIST_MAX_ENTRIES, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 
 type FormatSetting = { checked: boolean; onChange: (format: boolean) => void }
+type EntryLimits = Pick<ResponseSettings, "minEntries" | "maxEntries">
+type EntriesSetting = EntryLimits & { onChange: (limits: EntryLimits) => void }
 
 type TemplateFormSettingsProps = {
   open: boolean
@@ -21,11 +26,13 @@ type TemplateFormSettingsProps = {
   field: TemplateField
   name: string
   format?: FormatSetting | null
+  entries?: EntriesSetting | null
   presets?: TemplatePayload["presets"]
 }
 
 const CONDITION_HINT = "Muestra este campo solo cuando otra respuesta cumple una condición"
 const PRESET_HINT = "Reemplaza el texto por uno guardado en «Datos»"
+const ENTRIES_HINT = "Deje vacío lo que no quiera limitar"
 
 type SettingProps = { name: string; title: string; hint: string; children: ReactNode }
 
@@ -43,7 +50,28 @@ function Setting({ name, title, hint, children }: SettingProps) {
   )
 }
 
-export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, field, name, presets }: TemplateFormSettingsProps) {
+const limitOf = (text: string): number | undefined => Math.min(Number(text.replace(/\D/g, "")), LIST_MAX_ENTRIES) || undefined
+
+function EntryCount({ minEntries, maxEntries, disabled, onChange }: EntriesSetting & { disabled: boolean }) {
+  const id = useId()
+  const wrong = minEntries !== undefined && maxEntries !== undefined && minEntries > maxEntries
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-4">
+        {([["minEntries", "Mínimo", minEntries], ["maxEntries", "Máximo", maxEntries]] as const).map(([setting, label, value]) => (
+          <Field key={setting} className="w-28">
+            <FieldLabel htmlFor={`${id}-${setting}`}>{label}</FieldLabel>
+            <Input id={`${id}-${setting}`} inputMode="numeric" autoComplete="off" maxLength={4} value={value ?? ""} disabled={disabled} aria-invalid={wrong || undefined} onChange={(event) => onChange({ [setting]: limitOf(event.target.value) })} />
+          </Field>
+        ))}
+      </div>
+      {wrong ? <p className="text-sm text-destructive-text" role="status">El mínimo no puede superar el máximo</p> : null}
+    </div>
+  )
+}
+
+export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, field, name, entries, presets }: TemplateFormSettingsProps) {
   const disabled = !draft.editable
   const shownPresets = formPresets(draft, presets)
 
@@ -55,6 +83,11 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
+          {entries ? (
+            <Setting name="cuantas" title="Cuántas respuestas" hint={ENTRIES_HINT}>
+              <EntryCount {...entries} disabled={disabled} />
+            </Setting>
+          ) : null}
           <Setting name="condicion" title="Mostrar solo si…" hint={CONDITION_HINT}>
             <TemplateConditionBadge fieldId={field.id} sectionId={sectionId} draft={draft} emptyText="Elegir condición" />
           </Setting>

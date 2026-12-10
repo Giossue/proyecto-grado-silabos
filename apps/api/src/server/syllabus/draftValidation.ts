@@ -1,6 +1,7 @@
 import { addsNothing, openShape, optionalText, teacherDefault, teacherEdits, writtenValue } from "../configuration/teacherText"
 import { HttpFailure, Missing } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
+import { entriesProblem, LIST_KIND, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import type { BlockRule } from "@silabos/shared/lib/blocks/types"
 import { defaultBridgeDeps } from "../auth/requireSession"
@@ -88,18 +89,19 @@ function responseIsEmpty(template: unknown, value: unknown, definition: Template
   return !answered(responseTemplate(record(template)), record(value), definition)
 }
 
-function violations(document: unknown): string[] {
-  const messages: string[] = []
-  for (const attrs of foundResponses(document)) {
-    try {
-      responseAttrs(attrs)
-    } catch (error) {
-      if (!(error instanceof TemplateValidationError)) throw error
-      const message = Object.values(error.errors).flat()[0]
-      if (message !== undefined && !messages.includes(message)) messages.push(message)
-    }
+function responseViolation(attrs: unknown): string | undefined {
+  try {
+    const answer = responseAttrs(attrs)
+    return answer.kind === LIST_KIND ? (entriesProblem(answer.value, answer as ResponseSettings) ?? undefined) : undefined
+  } catch (error) {
+    if (!(error instanceof TemplateValidationError)) throw error
+    return Object.values(error.errors).flat()[0]
   }
-  return messages
+}
+
+function violations(document: unknown): string[] {
+  const messages = foundResponses(document).map(responseViolation)
+  return [...new Set(messages.filter((message): message is string => message !== undefined))]
 }
 
 function blockIssues(field: ValidationField, value: unknown, variables: Record<string, string>, definition: TemplateDefinition): ValidationIssue[] {

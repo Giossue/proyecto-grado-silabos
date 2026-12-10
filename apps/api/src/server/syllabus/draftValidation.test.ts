@@ -346,6 +346,17 @@ describe("validar un campo que llena solo el docente", () => {
     expect(await codes()).toEqual([])
   })
 
+  it("varias respuestas con menos de las pedidas no dejan enviar, y sin ninguna se pide contestarla", async () => {
+    const entries = teacherOnlyAnswer({ kind: "lista", value: [], minEntries: 2 })
+    expect(await codes()).toEqual(["campo_obligatorio_faltante"])
+    values = new Map([[ETHICS.id, entries(["Uno"])]])
+    expect(((await validate()).json!.validation.results as { code: string; message: string }[]).map((issue) => [issue.code, issue.message])).toEqual([
+      ["respuesta_fuera_de_limite", "«Conducta y comportamiento ético»: Escriba al menos 2 respuestas."],
+    ])
+    values = new Map([[ETHICS.id, entries(["Uno", "Dos"])]])
+    expect(await codes()).toEqual([])
+  })
+
   it("un texto llevado al cuadro que pasa de 3000 caracteres se conserva y se pide acortarlo al enviar", async () => {
     teacherOnlySpace({ format: false })
     values = new Map([[ETHICS.id, written("x".repeat(3500))]])

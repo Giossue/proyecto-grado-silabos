@@ -357,6 +357,22 @@ describe("what the teacher sees in the fields the assistant reads", () => {
     expect(text).not.toContain("destino")
   })
 
+  it("shows «Varias respuestas» with how many to write, and what the teacher wrote", async () => {
+    const world = teacherWorld(["descripcion"])
+    withContent(
+      world,
+      "descripcion",
+      docOf(
+        para(words("Temas: "), answerSpace({ kind: "lista", value: [], help: "Uno por línea", minEntries: 2, maxEntries: 4 })),
+        para(words("Notas: "), answerSpace({ kind: "lista", value: ["Primera", "Segunda"], required: false })),
+      ),
+    )
+
+    expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
+      ["Temas: [respuestas sin escribir] (ayuda: Uno por línea · Escriba de 2 a 4 respuestas)", "Notas: Primera · Segunda (ayuda: Opcional)"].join("\n"),
+    )
+  })
+
   it("shows a date, a time and a linear scale with what they ask for, and what the teacher answered", async () => {
     const world = teacherWorld(["descripcion"])
     const space = (kind: string, extra: PhpRecord = {}): PhpRecord => answerSpace({ kind, value: kind === "escala" ? null : "", ...extra })

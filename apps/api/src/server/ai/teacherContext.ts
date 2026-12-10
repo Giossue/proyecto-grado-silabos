@@ -1,5 +1,5 @@
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { DATE_KIND, NUMBER_KIND, RESPONSE_NUMBER_SCHEMA, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, RESPONSE_NUMBER_SCHEMA, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { numberDigits } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateOptionTargets } from "../academic/optionBank"
@@ -208,6 +208,7 @@ function innerText(node: PhpRecord, rendering: Rendering): string {
 const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 function choiceLimits(attrs: ResponseAttrs): string {
+  if (attrs.kind === LIST_KIND) return entriesHint(attrs)
   if (!responseMany(attrs.kind)) return ""
   const { minChoices: min, maxChoices: max } = attrs
   if (min && max) return min === max ? `Elija ${optionCount(min)}` : `Elija de ${min} a ${max} opciones`
@@ -218,7 +219,7 @@ function choiceLimits(attrs: ResponseAttrs): string {
 
 const joined = (parts: string[]): string => parts.filter((part) => part !== "").join(SAME_LINE)
 
-const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]" }
+const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]" }
 const ONE_LINE = "En una sola línea"
 const NUMBER_RANGE = `(de 0 a ${RESPONSE_NUMBER_SCHEMA.maximum}, con hasta ${numberDigits(RESPONSE_NUMBER_SCHEMA).decimals} decimales)`
 

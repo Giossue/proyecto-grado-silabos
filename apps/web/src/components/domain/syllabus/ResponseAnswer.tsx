@@ -6,6 +6,7 @@ import { DatePicker } from "@/components/DatePicker"
 import { ClearChoice } from "@/components/domain/ChoiceGroup"
 import { GuardedNumberInput } from "@/components/domain/syllabus/BlockForm"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
+import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -15,7 +16,10 @@ import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { numberDigits, numberText } from "@silabos/shared/lib/blocks/types"
 import {
   DATE_KIND,
+  entriesHint,
   FREE_TEXT_KIND,
+  LIST_KIND,
+  LIST_MAX_ENTRIES,
   NUMBER_KIND,
   RESPONSE_NUMBER_SCHEMA,
   SCALE_KIND,
@@ -41,6 +45,7 @@ const isKey = (value: unknown): value is string => typeof value === "string" && 
 const plural = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 const limitsOf = (attrs: ResponseAttrs): string => {
+  if (attrs.kind === LIST_KIND) return entriesHint(attrs)
   if (!responseMany(attrs.kind)) return ""
   const min = attrs.minChoices
   const max = attrs.maxChoices
@@ -103,7 +108,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
   const help = [attrs.help, limits, optional && !text ? "Opcional" : ""].filter(Boolean).join(" · ")
 
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", text && "w-full")}>
+    <div className={cn("flex min-w-0 flex-col gap-1", (text || attrs.kind === LIST_KIND) && "w-full")}>
       {attrs.kind === DATE_KIND ? (
         <div className="w-fit min-w-48" role="group" aria-label={label} data-response-date>
           <DatePicker id={dateId} value={written} required={!optional} disabled={disabled} onValueChange={(next) => onValueChange(next)} />
@@ -128,6 +133,8 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
         </div>
       ) : attrs.kind === SCALE_KIND ? (
         <LinearScale attrs={attrs} label={label} disabled={disabled} onValueChange={onValueChange} />
+      ) : attrs.kind === LIST_KIND ? (
+        <ResponseEntries value={attrs.value} label={label} max={attrs.maxEntries ?? LIST_MAX_ENTRIES} disabled={disabled} onValueChange={onValueChange} />
       ) : attrs.kind === NUMBER_KIND ? (
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} onValueChange={onValueChange} />
       ) : oneLine ? (
