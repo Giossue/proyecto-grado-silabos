@@ -513,7 +513,7 @@ describe("TemplateFormCard", () => {
     expect(responseOf(payload(), "nombre_campus").attrs).toMatchObject({ kind: "escala", options: [], id: "campus" })
   })
 
-  it("en las opciones, Enter agrega la siguiente, Retroceso borra una vacía y «Pegar varias» agrega una por línea", async () => {
+  it("en las opciones, Enter agrega la siguiente, Retroceso borra una vacía y pegar varias líneas agrega una por línea, sin botón «Pegar varias»", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     const before = optionTitles("f-nombre_campus")
     expect(before).toHaveLength(5)
@@ -536,9 +536,11 @@ describe("TemplateFormCard", () => {
     await settle()
     expect(optionTitles("f-nombre_campus").slice(0, 2)).toEqual([before[1], before[0]])
 
-    await pick(buttonIn(card("f-nombre_campus"), "Pegar varias")!)
-    await typeIn(card("f-nombre_campus").querySelector('[aria-label="Opciones, una por línea"]'), "Sede Norte\n\nSede Sur\n")
-    await pick(buttonIn(card("f-nombre_campus"), "Agregar opciones")!)
+    expect(buttonIn(card("f-nombre_campus"), "Pegar varias")).toBeUndefined()
+    fireEvent.keyDown(option("f-nombre_campus", 6), { key: "Enter" })
+    await settle()
+    fireEvent.paste(option("f-nombre_campus", 7), { clipboardData: { getData: () => "Sede Norte\n\nSede Sur\n" } })
+    await settle()
     const titles = (responseOf(payload(), "nombre_campus").attrs!.options as Array<{ title: string }>).map((item) => item.title)
     expect(titles.slice(-2)).toEqual(["Sede Norte", "Sede Sur"])
     expect(new Set((responseOf(payload(), "nombre_campus").attrs!.options as Array<{ const: string }>).map((item) => item.const)).size).toBe(titles.length)

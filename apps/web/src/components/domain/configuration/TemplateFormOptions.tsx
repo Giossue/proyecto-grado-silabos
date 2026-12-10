@@ -1,10 +1,9 @@
 "use client"
 
-import { Circle, ClipboardList, GripVertical, Plus, Square, X } from "lucide-react"
+import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { RESPONSE_MAX_OPTIONS, RESPONSE_OPTION_LENGTH, nextOptionKey, type ResponseOption } from "@silabos/shared/lib/responseKinds"
 
 export type OptionMarker = "radio" | "check" | "number"
@@ -35,8 +34,6 @@ function Marker({ marker, index }: { marker: OptionMarker; index: number }) {
 export function TemplateFormOptions({ value, marker, disabled = false, onValueChange }: TemplateFormOptionsProps) {
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
   const [synced, setSynced] = useState(() => JSON.stringify(value))
-  const [pasting, setPasting] = useState(false)
-  const [pasted, setPasted] = useState("")
   const [dragged, setDragged] = useState<number | null>(null)
   const list = useRef<HTMLUListElement | null>(null)
   const focusAt = useRef<number | null>(null)
@@ -99,12 +96,6 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     const kept = rows.filter((row, position) => position !== index || row.title !== "")
     publish(withTitles(kept, titles), null)
   }
-  const addPasted = (): void => {
-    const titles = lines(pasted)
-    if (titles.length) publish(withTitles(rows.filter((row) => row.title.trim() !== ""), titles), null)
-    setPasted("")
-    setPasting(false)
-  }
   const drop = (event: DragEvent, index: number): void => {
     event.preventDefault()
     if (dragged !== null) move(dragged, index)
@@ -153,28 +144,10 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
         ))}
       </ul>
       {repeated ? <p className="text-sm text-destructive-text" role="status" data-option-repeated>{`La opción «${tidy(repeated.title)}» está repetida`}</p> : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="ghost" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          Agregar opción
-        </Button>
-        <Button type="button" variant="ghost" size="sm" disabled={disabled || full} aria-expanded={pasting} onClick={() => setPasting((open) => !open)}>
-          <ClipboardList data-icon="inline-start" aria-hidden="true" />
-          Pegar varias
-        </Button>
-      </div>
-      {pasting ? (
-        <div className="flex flex-col gap-2">
-          <Textarea aria-label="Opciones, una por línea" placeholder="Escriba o pegue una opción por línea" value={pasted} rows={4} disabled={disabled} onChange={(event) => setPasted(event.target.value)} />
-          <div className="flex gap-2">
-            <Button type="button" size="sm" disabled={disabled} onClick={addPasted}>
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              Agregar opciones
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setPasting(false)}>Cancelar</Button>
-          </div>
-        </div>
-      ) : null}
+      <Button type="button" variant="ghost" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+        <Plus data-icon="inline-start" aria-hidden="true" />
+        Agregar opción
+      </Button>
     </div>
   )
 }
