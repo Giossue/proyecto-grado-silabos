@@ -123,6 +123,7 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
   Search: "Buscar",
 }
 
+export const OUTSIDE_WORD = "data-editor-ui-surface"
 export const WORD_TOOLBAR_ID = "plantilla-cinta-word"
 
 export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "facultyLogo", "separator", "overflow"]

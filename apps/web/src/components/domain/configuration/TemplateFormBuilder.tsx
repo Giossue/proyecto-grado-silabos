@@ -13,7 +13,7 @@ import { TemplateImpactDialog } from "@/components/domain/configuration/Template
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
-import { WORD_TOOLBAR_ID } from "@/components/domain/configuration/templateWordFields"
+import { OUTSIDE_WORD, WORD_TOOLBAR_ID } from "@/components/domain/configuration/templateWordFields"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import { useTemplateDraft, type TemplateDraft, type TemplateSaveStatus } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -472,6 +472,12 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
   const ribbonShown = documentOpened && view === "documento" && !previewing && !replacement
   const documentShown = (view === "documento" || previewing) && !replacement
+  const documentHidden = documentOpened && !documentShown
+  useEffect(() => {
+    if (!documentHidden) return
+    document.body.setAttribute(OUTSIDE_WORD, "")
+    return () => document.body.removeAttribute(OUTSIDE_WORD)
+  }, [documentHidden])
   const documentView = documentOpened ? (
     <div className={documentShown ? "w-full" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={!draft.editable} onChange={draft.markDocumentChanged} editorRef={wordEditor} />

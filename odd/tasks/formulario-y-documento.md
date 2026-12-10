@@ -253,3 +253,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Causa: SuperDoc, una vez abierto «Documento», escucha el teclado de toda la ventana y se queda con lo que se escribe en cualquier otro editor `.ProseMirror`. Desde que el Word queda montado fuera de la vista (L30 y siguientes), el texto del docente iba a parar a la hoja.
   - `FreeTextEditor.tsx` lleva ahora `data-editor-ui-surface`, la marca con la que SuperDoc reconoce un área que no es suya. Cubre todos los editores TipTap de la app, también los de ventanas.
   - Reproducido y comprobado en un navegador aparte: antes el texto salía en la hoja; ahora sale en la pregunta y la hoja no cambia. Prueba RED → GREEN en `FreeTextEditor.test.tsx`; web sin fallas nuevas.
+- L44 (2026-12-10) — «Veo que pongo algo en el formulario y se escribe en el documento, si te dije que son cosas aisladas, uno no debe influir en el otro».
+  - Era lo de L43; la pestaña del usuario seguía con el código anterior hasta recargarla.
+  - Segundo seguro en `TemplateFormBuilder.tsx`: mientras la hoja no se ve, `body` lleva `data-editor-ui-surface` (`OUTSIDE_WORD`), y SuperDoc no recibe ninguna tecla de la página. Se quita al volver a «Documento» o al salir.
+  - Comprobado en un navegador aparte: nombres, títulos, opciones, varias respuestas, párrafos, Ctrl+Z y teclas sin foco no cambian la hoja; al volver, la hoja escribe y deshace normal sin tocar el formulario. Prueba RED → GREEN en `TemplateFormBuilder.test.tsx`; web sin fallas nuevas.

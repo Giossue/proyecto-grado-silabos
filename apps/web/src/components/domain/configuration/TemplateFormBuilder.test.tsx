@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { act, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
@@ -284,6 +285,35 @@ describe("TemplateFormBuilder", () => {
     expect(wordEditor.props!.disabled).toBe(false)
     expect(body().querySelector("[data-word-double]")).toBe(double)
     view.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it("mientras la hoja de Word no se ve, no recibe nada de lo que se escribe en el resto de la página", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
+    const isolated = (): boolean => document.body.hasAttribute("data-editor-ui-surface")
+    const builder = (replacement?: ReactNode) => <TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} replacement={replacement} />
+    const view = render(builder(), { wrapper: createWrapper() })
+    await settle()
+    const show = async (tab: string): Promise<void> => {
+      await pick(body().querySelector<HTMLElement>(`[data-builder-view="${tab}"]`)!)
+      await settle()
+    }
+    expect(isolated()).toBe(false)
+
+    await show("documento")
+    expect(isolated()).toBe(false)
+    await show("formulario")
+    expect(isolated()).toBe(true)
+    await show("documento")
+    expect(isolated()).toBe(false)
+
+    view.rerender(builder(<p>Vista del docente</p>))
+    await settle()
+    expect(isolated()).toBe(true)
+    view.unmount()
+    expect(isolated()).toBe(false)
     vi.unstubAllGlobals()
   })
 
