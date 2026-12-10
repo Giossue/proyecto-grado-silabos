@@ -18,9 +18,15 @@ find web-apps/apps/spreadsheeteditor/main/resources/formula-lang -type f ! -name
 find dictionaries -mindepth 1 -maxdepth 1 -type d ! -name en_US ! -name es_ES -exec rm -rf {} +
 find document-templates/new -mindepth 1 -maxdepth 1 -type d ! -name default ! -name en-US ! -name es-ES -exec rm -rf {} +
 
-cd core-fonts
-rm -rf abyssinica ancient-scripts arphic-ukai fonts-beng-extra fonts-gujr-extra fonts-telu-extra kacst kacst-one lohit-* nanum padauk samyak samyak-fonts takao-gothic tibetan-machine ttf-khmeros-core wqy-zenhei
-cd ..
+find core-fonts -mindepth 1 -maxdepth 1 ! -name ASC.ttf ! -name asana ! -name openoffice ! -name dejavu -exec rm -rf {} +
+find core-fonts/dejavu -name '*.ttf' ! -name DejaVuSans.ttf -delete
+find /usr/share/fonts/truetype/msttcorefonts \( -type f -o -type l \) \( ! -iname 'arial*' ! -iname 'calibri*' ! -iname 'times*' -o -iname 'arial_black*' \) -delete
+
+FONTS=web-apps/apps/common/main/lib/controller/Fonts.js
+sed -i "s#_.each(fonts, function(font){#&\n                if (['Arial', 'Calibri', 'Times New Roman'].indexOf(font.asc_getFontName()) < 0) return;#" "$FONTS"
+grep -q "'Times New Roman'" "$FONTS"
+gzip -9kf "$FONTS"
+chown -R ds:ds "$FONTS" "$FONTS.gz"
 
 LANGUAGES=web-apps/apps/common/main/lib/util/LanguageInfo.js
 sed -i 's#^\( *\)return localLanguageName;$#\1return { 0x0409: localLanguageName[0x0409], 0x0C0A: localLanguageName[0x0C0A] };#' "$LANGUAGES"
