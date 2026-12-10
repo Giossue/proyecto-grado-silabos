@@ -9,7 +9,7 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 export type DraftSections = TemplateSectionPayload[]
 export type DraftTable = { definition: BlockDefinition; design: RepeatableTableDesign | null; code?: boolean }
 export type DraftTables = Record<string, DraftTable>
-export type DraftState = { sections: DraftSections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; tables: DraftTables; variables: VariableDrafts | null; presets: PresetDraft[] | null; document?: DocumentNode | null }
+export type DraftState = { sections: DraftSections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; tables: DraftTables; variables: VariableDrafts | null; presets: PresetDraft[] | null }
 
 export const NO_TABLES: DraftTables = {}
 

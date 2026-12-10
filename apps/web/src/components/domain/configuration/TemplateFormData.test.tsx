@@ -169,7 +169,7 @@ describe("Constructor en tarjetas: «Datos» y «Más»", () => {
     vi.mocked(templateApi.getTemplateSchema).mockResolvedValue(schema)
     vi.mocked(templateApi.getTemplateJson).mockImplementation(async () => structuredClone(official))
     vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
-    vi.mocked(templateApi.getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.previewTemplateDraft).mockResolvedValue({ sheets: [], sections: [] } as unknown as Awaited<ReturnType<typeof templateApi.previewTemplateDraft>>)

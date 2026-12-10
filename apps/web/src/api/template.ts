@@ -4,7 +4,7 @@ import { setTemplateRuntime } from '@/lib/blocks/runtime';
 import type { BlockDefinition, TemplateDefinitionPayload } from '@silabos/shared/lib/blocks/types';
 import type { LockDetail } from '@/api/locks';
 import type { DocumentLayout, DocumentLayoutOptions, DocumentStyleDraft } from '@/lib/documentLayout';
-import { api } from '@/api/client';
+import { api, apiBlob } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
 import type { FixedQuestion, FixedTable } from '@silabos/shared/schemas/template';
@@ -35,12 +35,16 @@ export const getTemplate = () => api<TemplatePayload>('/admin/template').then((p
 export const createTemplate = () => api<{ message: string; template_id: string }>('/admin/template', { method: 'POST', body: JSON.stringify({}) });
 export const getTemplateJson = (id: string) => api<unknown>(`/admin/template/${id}/json`);
 export const importTemplateJson = (id: string, body: unknown) => api<{ message: string }>(`/admin/template/${id}/json`, { method: 'PUT', body: JSON.stringify(body) });
-export type TemplateFormParts = { formulario: TemplateForm; documento: DocumentNode; variables_sistema: Array<{ clave: string; nombre: string }> };
+export type TemplateFormParts = { formulario: TemplateForm; variables_sistema: Array<{ clave: string; nombre: string }>; tiene_documento: boolean };
 export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
 export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
-export const saveTemplateDocument = (id: string, documento: DocumentNode) =>
-  api<{ message: string; documento: DocumentNode }>(`/admin/template/${id}/document`, { method: 'PUT', body: JSON.stringify({ documento }) });
+export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id}/document`);
+export const saveTemplateDocument = (id: string, file: Blob) => {
+  const body = new FormData();
+  body.append('documento', file, 'documento.docx');
+  return api<{ message: string; campos: Array<{ clave: string; origen: string; alias: string }> }>(`/admin/template/${id}/document`, { method: 'PUT', body });
+};
 export const uploadTemplateLogo = (id: string, file: File) => {
   const body = new FormData();
   body.append('logo', file);

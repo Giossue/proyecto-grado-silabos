@@ -1,12 +1,18 @@
 import type { PrismaService } from "../../prisma/prisma.service"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
+import { insertStoredObject } from "../academic/supportDocumentWriteStore"
+import type { StoredObjectInput } from "../academic/supportDocumentWrites"
 
-export type TemplateFormParts = { formulario: unknown; documento: unknown }
+export type StoredTemplateDocument = { id: string; disk: string; path: string }
+
+export type TemplateFormParts = { formulario: unknown; documento: StoredTemplateDocument | null }
 
 export interface TemplateFormTx {
-  lockedForm(templateId: string): Promise<unknown>
+  lockedTemplate(templateId: string): Promise<TemplateFormParts | null>
   saveForm(templateId: string, form: unknown): Promise<unknown>
-  saveDocument(templateId: string, document: unknown): Promise<unknown>
+  insertObject(row: StoredObjectInput): Promise<void>
+  saveDocument(templateId: string, objectId: string): Promise<void>
+  deleteObject(objectId: string): Promise<void>
 }
 
 export interface TemplateFormStore {
@@ -14,21 +20,32 @@ export interface TemplateFormStore {
   transaction<T>(work: (tx: TemplateFormTx) => Promise<T>): Promise<T>
 }
 
+type PartsRow = { form: string; id: string | null; disk: string | null; path: string | null }
+
 const decoded = (text: string | undefined): unknown => (text === undefined ? null : JSON.parse(text))
 
+function partsOf(row: PartsRow | undefined): TemplateFormParts | null {
+  if (row === undefined) return null
+  const documento = row.id === null || row.disk === null || row.path === null ? null : { id: row.id, disk: row.disk, path: row.path }
+  return { formulario: decoded(row.form), documento }
+}
+
 export async function templateFormPartsOn(db: Db, templateId: string): Promise<TemplateFormParts | null> {
-  const [row] = await db.$queryRaw<{ form: string; document: string }[]>`
-    select formulario_plantilla::text as form, documento_plantilla::text as document
-    from plantilla_silabo where plantilla_id = ${templateId}::uuid`
-  return row === undefined ? null : { formulario: decoded(row.form), documento: decoded(row.document) }
+  const [row] = await db.$queryRaw<PartsRow[]>`
+    select plantilla_silabo.formulario_plantilla::text as form, archivos.archivo_id::text as id, archivos.disco as disk, archivos.ruta_archivo as path
+    from plantilla_silabo left join archivos on archivos.archivo_id = plantilla_silabo.documento_archivo_id
+    where plantilla_silabo.plantilla_id = ${templateId}::uuid`
+  return partsOf(row)
 }
 
 export function templateFormTxOn(db: Db): TemplateFormTx {
   return {
-    async lockedForm(templateId) {
-      const [row] = await db.$queryRaw<{ form: string }[]>`
-        select formulario_plantilla::text as form from plantilla_silabo where plantilla_id = ${templateId}::uuid for update`
-      return decoded(row?.form)
+    async lockedTemplate(templateId) {
+      const [row] = await db.$queryRaw<PartsRow[]>`
+        select plantilla_silabo.formulario_plantilla::text as form, archivos.archivo_id::text as id, archivos.disco as disk, archivos.ruta_archivo as path
+        from plantilla_silabo left join archivos on archivos.archivo_id = plantilla_silabo.documento_archivo_id
+        where plantilla_silabo.plantilla_id = ${templateId}::uuid for update of plantilla_silabo`
+      return partsOf(row)
     },
     async saveForm(templateId, form) {
       const [row] = await db.$queryRaw<{ saved: string }[]>`
@@ -36,11 +53,12 @@ export function templateFormTxOn(db: Db): TemplateFormTx {
         where plantilla_id = ${templateId}::uuid returning formulario_plantilla::text as saved`
       return decoded(row?.saved)
     },
-    async saveDocument(templateId, document) {
-      const [row] = await db.$queryRaw<{ saved: string }[]>`
-        update plantilla_silabo set documento_plantilla = ${JSON.stringify(document)}::jsonb
-        where plantilla_id = ${templateId}::uuid returning documento_plantilla::text as saved`
-      return decoded(row?.saved)
+    insertObject: (row) => insertStoredObject(db, row),
+    async saveDocument(templateId, objectId) {
+      await db.$executeRaw`update plantilla_silabo set documento_archivo_id = ${objectId}::uuid where plantilla_id = ${templateId}::uuid`
+    },
+    async deleteObject(objectId) {
+      await db.$executeRaw`delete from archivos where archivo_id = ${objectId}::uuid`
     },
   }
 }

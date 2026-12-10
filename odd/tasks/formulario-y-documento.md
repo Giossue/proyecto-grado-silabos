@@ -33,6 +33,9 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
   - encabezado con los logos de la universidad y la facultad;
   - saltos de página y tramos en hoja horizontal, como la planificación de unidades;
   - partes que solo salen según una respuesta («Mostrar solo si»).
+- S9 (2026-12-09) — El Documento se arma con un editor tipo Word ya hecho: «Oye pero aca'debe de usarse alguna herramienta tipo word, algo ya preconstruido, no esto». Se eligió «SuperDoc (Recomendado)»: un editor de .docx en el navegador, con licencia AGPL aceptada por el usuario.
+  - El Documento pasa a ser un archivo .docx con campos `{{clave}}`, que el sistema rellena con las respuestas y convierte a PDF con Gotenberg.
+  - Esto reemplaza el JSON de documento de S3 y S7 y el editor de T8a.
 
 ## Tasks
 
@@ -52,7 +55,14 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Se agregó el paso «Formulario y Documento» a la guía.
   - En línea. Sin fallas nuevas en la web (88 que ya había); tsc y eslint en verde.
   - Commit: «feat(plantilla): editor del documento con variables del formulario y del sistema».
-- [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales, y «Mostrar solo si».
+- [x] T8 (S8, S9) — El Documento con SuperDoc: un .docx en el navegador, con campos `{{` (controles de contenido de Word cuya etiqueta es `{"clave":"formulario:…|sistema:…"}`).
+  - Web (en línea): textos de la barra y etiquetas de accesibilidad en español; menú y lista de campos propios en español; la hoja inicial se arma desde la plantilla actual; la pestaña queda montada una vez abierta; «Guardar» exporta y sube el .docx después del formulario y antes de `/json`; telemetría apagada.
+  - API (delegada): migración `20261209230000_documento_word` (`documento_archivo_id` reemplaza `documento_plantilla`; la guarda de `archivos` deja borrar la categoría `documento_plantilla`); `GET`/`PUT …/document` con .docx; `templateDocx.ts` lee y valida los campos.
+  - Aplicada en local. Prueba de punta a punta en el navegador: guardar, recargar y ver los mismos campos.
+  - Web sin fallas nuevas; API 3140/3140.
+  - El verificador independiente pasó la migración, el contrato, `templateDocx`, la privacidad y las pruebas, y encontró 1 bloqueo: SuperDoc se reconstruía en cada dibujado. Se corrigió y se volvió a comprobar (L16).
+  - Commit: «feat(plantilla): documento de Word con SuperDoc y campos del formulario y del sistema».
+- [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales (SuperDoc ya los trae; falta probarlos), y «Mostrar solo si».
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
@@ -105,3 +115,19 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   Se borraron los archivos temporales con datos de producción.
 - L12 (2026-12-09) — El usuario aprobó el editor del Documento (S8: «1. ok hazlo»). Sobre Biblioteca respondió «No entiendo aún»; se le explicará otra vez con palabras más simples. T6 sigue pendiente de esa decisión.
 - L13 (2026-12-09) — T8a. `FreeTextEditor` recibió dos props opcionales, `variablesLabel` y `variableGroups`; sin ellas se comporta igual que antes (formulario del docente). En el formulario de la plantilla, `DraftState.document` es opcional. Tras guardar, la caché del documento se actualiza con lo que devuelve la API (`onDocumentSaved`), para no mostrar un instante el documento anterior.
+- L14 (2026-12-09) — El usuario rechazó el editor de T8a («debe de usarse alguna herramienta tipo word, algo ya preconstruido»). Se compararon SuperDoc, ONLYOFFICE y Tiptap Pages; eligió SuperDoc (S9). Siguiente: probar SuperDoc en la app (React 19, Next 16), decidir cómo se guarda el .docx (archivo en MinIO con referencia en `plantilla_silabo`, con una migración nueva solo en local) y reemplazar T8a.
+- L15 (2026-12-09) — «si arregla todo». Se instaló SuperDoc 1.47.6 (la 2.x choca con el componente de React), con `vue-demi: false` en `pnpm-workspace.yaml`. Problemas encontrados y arreglados:
+  - la referencia al editor no pasaba por `next/dynamic` y se cambió a una prop `handleRef`;
+  - el observador de etiquetas entraba en un bucle («Zoom»→«Zoom») y ahora solo escribe si el texto cambia;
+  - abrir un documento guardado marcaba cambios y ahora solo cuentan los cambios posteriores;
+  - el 401 de la consola es `/api/v1/session` en la pantalla de ingreso.
+  
+  Riesgo: ítems 1, 2 y 3. Verificación independiente lanzada antes del commit.
+- L16 (2026-12-09) — Bloqueo del verificador: `onReady` y `onFieldsChange` eran funciones nuevas en cada dibujado, y el template-builder reconstruye SuperDoc cuando cambian, así que se perdía lo editado.
+  - Arreglo: `useCallback` fijos, y un export vacío muestra «No se pudo leer el documento de Word. Abra «Documento» y vuelva a guardar» sin guardar `/json`.
+  - Pruebas que lo fijan: `TemplateWordEditor.test.tsx` (mismas funciones en cada dibujado) y `useTemplateDraft.test.tsx` (export vacío). RED y luego GREEN.
+  - Nueva comprobación en el navegador: escribir, cambiar de pestaña, guardar (form→document→json, todo 200) y recargar; el texto sigue. Después se borró la línea de prueba y se guardó.
+  - Avisos aplicados: el editor fuera de pantalla queda `inert` y se quitó `@superdoc-dev/react`, que no se usaba.
+  - Avisos pendientes:
+    - `templateDocx` no limita el tamaño descomprimido (ruta solo de Admin);
+    - no lee campos en notas al pie ni en comentarios.

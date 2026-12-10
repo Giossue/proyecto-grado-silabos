@@ -6,7 +6,6 @@ import { locateDraftProblems, type DraftProblem } from "@/components/domain/conf
 import { clone, copyField, draftPayload, inserted, isBlank, moved, NO_TABLES, temporaryId, withTableValues, type DraftSections, type DraftState, type DraftTables } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
-import { fromEditorDocument } from "@/components/domain/configuration/templateDocumentJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
@@ -31,10 +30,10 @@ export type TemplateDraftOptions = {
   onRestore?: (kept: { sections: Set<string>; fields: Set<string> }) => void
   onDeselect?: () => void
   onSaved?: () => void
-  onDocumentSaved?: (documento: DocumentNode) => void
+  exportDocument?: () => Promise<Blob | null>
 }
 
-export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved, onDocumentSaved }: TemplateDraftOptions) {
+export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved, exportDocument }: TemplateDraftOptions) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +51,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [tables, setTables] = useState<DraftTables>(NO_TABLES)
   const [variables, setVariablesDraft] = useState<VariableDrafts | null>(null)
   const [presets, setPresetsDraft] = useState<PresetDraft[] | null>(null)
-  const [documentDraft, setDocumentDraft] = useState<DocumentNode | null>(null)
+  const [documentChanged, setDocumentChanged] = useState(false)
   const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
   const [problems, setProblems] = useState<DraftProblem[]>([])
   const [seenTemplate, setSeenTemplate] = useState(template)
@@ -73,7 +72,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   const shownSections = previewing ? previewSections : !editing && !awaitingReload ? template.sections : sections
-  const unsaved = editing && dirty
+  const unsaved = editing && (dirty || documentChanged)
   const editable = editing && !previewing && !locked && !busy
   const version = `${session}:${revision}`
   const status: TemplateSaveStatus = busy ? "saving" : unsaved ? "unsaved" : "saved"
@@ -109,7 +108,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const savedField = (fieldId: string): TemplateField | null => template.sections.flatMap((section) => section.fields).find((field) => field.id === fieldId) ?? null
 
-  const capture = (): DraftState => ({ sections, title, layout, style, tables, variables, presets, document: documentDraft })
+  const capture = (): DraftState => ({ sections, title, layout, style, tables, variables, presets })
   const structure = useStructureHistory<DraftState>({
     capture,
     restore: (state) => {
@@ -120,7 +119,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       changeTables(state.tables)
       setVariablesDraft(state.variables)
       setPresetsDraft(state.presets)
-      setDocumentDraft(state.document ?? null)
       onRestore?.({ sections: new Set(state.sections.map((section) => section.id)), fields: new Set(state.sections.flatMap((section) => section.fields.map((field) => field.id))) })
       setDirty(JSON.stringify(state) !== savedState.current)
       onEdit?.()
@@ -155,10 +153,10 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
-    setDocumentDraft(null)
+    setDocumentChanged(false)
     setSession(crypto.randomUUID())
     structure.reset()
-    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, tables: NO_TABLES, variables: null, presets: null, document: null } satisfies DraftState)
+    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, tables: NO_TABLES, variables: null, presets: null } satisfies DraftState)
     setEditing(true)
   }
   const cancel = (): void => {
@@ -169,7 +167,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
-    setDocumentDraft(null)
+    setDocumentChanged(false)
     structure.reset()
     setError(null)
     onDeselect?.()
@@ -187,10 +185,9 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setStyleDraft(next)
     touched()
   }
-  const setDocument = (value: DocumentNode): void => {
-    record("document")
-    setDocumentDraft(value)
-    touched()
+  const markDocumentChanged = (): void => {
+    setDocumentChanged(true)
+    onEdit?.()
   }
   const setDocumentTitle = (value: string): void => {
     record("document-title")
@@ -208,9 +205,13 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const persist = async (body: TemplateDraftPayload): Promise<void> => {
     try {
       await saveTemplateForm(template.id, formFromSections(body.sections, await readableKeys()))
-      if (documentDraft) {
-        const saved = await saveTemplateDocument(template.id, fromEditorDocument(documentDraft))
-        onDocumentSaved?.(saved.documento)
+      if (documentChanged && exportDocument) {
+        const file = await exportDocument()
+        if (!file) {
+          setError("No se pudo leer el documento de Word. Abra «Documento» y vuelva a guardar")
+          return
+        }
+        await saveTemplateDocument(template.id, file)
       }
       await importTemplateJson(template.id, body)
       toast.success("Plantilla guardada")
@@ -503,12 +504,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   return {
-    templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets, document: documentDraft,
+    templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets, documentChanged,
     version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
     previewing, previewLoading, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
-    setLayout, setStyle, setDocumentTitle, setDocument,
+    setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, moveSectionTo, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     applyTable, applySectionCode, applyTableCode, setVariables, setPresets,

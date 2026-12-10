@@ -6,37 +6,48 @@ import { TEMPLATE_ID } from "./testing"
 
 type Statement = { sql: string; values: unknown[] }
 
+const OBJECT_ID = "01a1c5ba-10b4-7129-925f-c28a94893300"
+const OLD_OBJECT_ID = "01a1c5ba-10b4-7129-925f-c28a94893301"
+
 function recordingDb(answers: Record<string, unknown[]> = {}) {
   const statements: Statement[] = []
+  const created: unknown[] = []
+  const record = (strings: TemplateStringsArray, values: unknown[]) => {
+    const sql = strings.join("?").replace(/\s+/g, " ").trim()
+    statements.push({ sql, values })
+    return sql
+  }
   const db = {
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      const sql = strings.join("?").replace(/\s+/g, " ").trim()
-      statements.push({ sql, values })
+      const sql = record(strings, values)
       return Object.entries(answers).find(([start]) => sql.startsWith(start))?.[1] ?? []
     },
+    $executeRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => (record(strings, values), 1),
+    archivos: { create: async (input: unknown) => void created.push(input) },
   }
-  return { db: db as unknown as Db, statements }
+  return { db: db as unknown as Db, statements, created }
 }
 
 const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [] }] }
-const DOCUMENT = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hola " }] }] }
+const PARTS_SQL =
+  "select plantilla_silabo.formulario_plantilla::text as form, archivos.archivo_id::text as id, archivos.disco as disk, archivos.ruta_archivo as path from plantilla_silabo left join archivos on archivos.archivo_id = plantilla_silabo.documento_archivo_id where plantilla_silabo.plantilla_id = ?::uuid"
+const STORED = { id: OLD_OBJECT_ID, disk: "private", path: `plantillas/${TEMPLATE_ID}/${OLD_OBJECT_ID}.docx` }
 
 describe("template form store", () => {
-  it("reads the form and the document of the template", async () => {
-    const { db, statements } = recordingDb({ select: [{ form: JSON.stringify(FORM), document: JSON.stringify(DOCUMENT) }] })
+  it("reads the form and the stored document file of the template", async () => {
+    const { db, statements } = recordingDb({ select: [{ form: JSON.stringify(FORM), ...STORED }] })
 
-    expect(await templateFormPartsOn(db, TEMPLATE_ID)).toEqual({ formulario: FORM, documento: DOCUMENT })
-    expect(statements).toEqual([
-      { sql: "select formulario_plantilla::text as form, documento_plantilla::text as document from plantilla_silabo where plantilla_id = ?::uuid", values: [TEMPLATE_ID] },
-    ])
+    expect(await templateFormPartsOn(db, TEMPLATE_ID)).toEqual({ formulario: FORM, documento: STORED })
+    expect(statements).toEqual([{ sql: PARTS_SQL, values: [TEMPLATE_ID] }])
+    expect(await templateFormPartsOn(recordingDb({ select: [{ form: JSON.stringify(FORM), id: null, disk: null, path: null }] }).db, TEMPLATE_ID)).toEqual({ formulario: FORM, documento: null })
     expect(await templateFormPartsOn(recordingDb().db, TEMPLATE_ID)).toBeNull()
   })
 
-  it("locks the template row before reading the form the document is checked against", async () => {
-    const { db, statements } = recordingDb({ select: [{ form: JSON.stringify(FORM) }] })
+  it("locks the template row before reading the form and the document file it replaces", async () => {
+    const { db, statements } = recordingDb({ select: [{ form: JSON.stringify(FORM), ...STORED }] })
 
-    expect(await templateFormTxOn(db).lockedForm(TEMPLATE_ID)).toEqual(FORM)
-    expect(statements).toEqual([{ sql: "select formulario_plantilla::text as form from plantilla_silabo where plantilla_id = ?::uuid for update", values: [TEMPLATE_ID] }])
+    expect(await templateFormTxOn(db).lockedTemplate(TEMPLATE_ID)).toEqual({ formulario: FORM, documento: STORED })
+    expect(statements).toEqual([{ sql: `${PARTS_SQL} for update of plantilla_silabo`, values: [TEMPLATE_ID] }])
   })
 
   it("saves only the form column, leaves the modification date to the database and returns what it stored", async () => {
@@ -48,18 +59,40 @@ describe("template form store", () => {
     ])
   })
 
-  it("saves only the document column, leaves the modification date to the database and returns what it stored", async () => {
-    const { db, statements } = recordingDb({ update: [{ saved: JSON.stringify(DOCUMENT) }] })
+  it("records the new file, points the template to it and deletes the replaced file record", async () => {
+    const { db, statements, created } = recordingDb()
+    const tx = templateFormTxOn(db)
+    const row = { id: OBJECT_ID, disk: "private", path: "plantillas/x.docx", name: "documento-plantilla.docx", mime: "application/docx", size: 3, sha256: "a".repeat(64), classification: "documento_plantilla", ownerId: null, storedAt: 1_765_000_000 }
 
-    expect(await templateFormTxOn(db).saveDocument(TEMPLATE_ID, DOCUMENT)).toEqual(DOCUMENT)
+    await tx.insertObject(row)
+    await tx.saveDocument(TEMPLATE_ID, OBJECT_ID)
+    await tx.deleteObject(OLD_OBJECT_ID)
+
+    expect(created).toEqual([
+      {
+        data: {
+          archivo_id: OBJECT_ID,
+          disco: "private",
+          ruta_archivo: "plantillas/x.docx",
+          nombre_archivo: "documento-plantilla.docx",
+          tipo_archivo: "application/docx",
+          tamano_bytes: 3n,
+          hash_archivo: "a".repeat(64),
+          categoria: "documento_plantilla",
+          subido_por: null,
+          almacenado_en: new Date(1_765_000_000_000),
+        },
+      },
+    ])
     expect(statements).toEqual([
-      { sql: "update plantilla_silabo set documento_plantilla = ?::jsonb where plantilla_id = ?::uuid returning documento_plantilla::text as saved", values: [JSON.stringify(DOCUMENT), TEMPLATE_ID] },
+      { sql: "update plantilla_silabo set documento_archivo_id = ?::uuid where plantilla_id = ?::uuid", values: [OBJECT_ID, TEMPLATE_ID] },
+      { sql: "delete from archivos where archivo_id = ?::uuid", values: [OLD_OBJECT_ID] },
     ])
   })
 
   it("answers null when the template row is gone", async () => {
     const tx = templateFormTxOn(recordingDb().db)
 
-    expect([await tx.lockedForm(TEMPLATE_ID), await tx.saveForm(TEMPLATE_ID, FORM), await tx.saveDocument(TEMPLATE_ID, DOCUMENT)]).toEqual([null, null, null])
+    expect([await tx.lockedTemplate(TEMPLATE_ID), await tx.saveForm(TEMPLATE_ID, FORM)]).toEqual([null, null])
   })
 })

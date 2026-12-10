@@ -1,0 +1,77 @@
+// @vitest-environment node
+import JSZip from "jszip"
+import { describe, expect, it } from "vitest"
+import { HttpFailure } from "../http/failures"
+import { docxFields } from "./templateDocx"
+
+const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
+const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
+
+function field(alias: string | null, tag: unknown): string {
+  const aliasXml = alias === null ? "" : `<w:alias w:val="${attribute(alias)}"/>`
+  const tagXml = tag === undefined ? "" : `<w:tag w:val="${attribute(typeof tag === "string" ? tag : JSON.stringify(tag))}"/>`
+  return `<w:sdt><w:sdtPr>${aliasXml}${tagXml}</w:sdtPr><w:sdtContent><w:r><w:t>${alias ?? ""}</w:t></w:r></w:sdtContent></w:sdt>`
+}
+
+const body = (...fields: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:document ${WORD}><w:body><w:p>${fields.join("")}</w:p></w:body></w:document>`
+const header = (...fields: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:hdr ${WORD}><w:p>${fields.join("")}</w:p></w:hdr>`
+const footer = (...fields: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:ftr ${WORD}><w:p>${fields.join("")}</w:p></w:ftr>`
+
+async function docx(parts: Record<string, string>): Promise<Buffer> {
+  const zip = new JSZip()
+  zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`)
+  for (const [name, content] of Object.entries(parts)) zip.file(name, content)
+  return zip.generateAsync({ type: "nodebuffer" })
+}
+
+async function rejection(bytes: Uint8Array): Promise<{ status: number; body: unknown }> {
+  const error = await docxFields(bytes).catch((caught: unknown) => caught)
+  expect(error).toBeInstanceOf(HttpFailure)
+  const response = (error as HttpFailure).response
+  return { status: response.status, body: await response.json() }
+}
+
+const NOT_A_DOCX = {
+  status: 422,
+  body: { message: "El documento debe ser un archivo de Word (.docx).", errors: { documento: ["El documento debe ser un archivo de Word (.docx)."] } },
+}
+
+describe("docxFields", () => {
+  it("reads the fields of the body, the headers and the footers, in that order and once each", async () => {
+    const bytes = await docx({
+      "word/document.xml": body(field("Descripción", { clave: "formulario:descripcion" }), field("Carrera", { clave: "sistema:nombre_carrera" }), field("Descripción otra vez", { clave: "formulario:descripcion" })),
+      "word/footer1.xml": footer(field("Docente", { clave: "sistema:nombre_docente" })),
+      "word/header2.xml": header(field("Periodo", { clave: "sistema:periodo" })),
+      "word/header1.xml": header(field("Facultad", { clave: "sistema:nombre_facultad" })),
+    })
+
+    expect(await docxFields(bytes)).toEqual([
+      { clave: "descripcion", origen: "formulario", alias: "Descripción" },
+      { clave: "nombre_carrera", origen: "sistema", alias: "Carrera" },
+      { clave: "nombre_facultad", origen: "sistema", alias: "Facultad" },
+      { clave: "periodo", origen: "sistema", alias: "Periodo" },
+      { clave: "nombre_docente", origen: "sistema", alias: "Docente" },
+    ])
+  })
+
+  it("ignores content controls whose tag has no clave and names a field without alias by its clave", async () => {
+    const bytes = await docx({
+      "word/document.xml": body(
+        field("Sin etiqueta", undefined),
+        field("Etiqueta de texto", "texto suelto"),
+        field("Otra etiqueta", { otra: "cosa" }),
+        field("Clave vacía", { clave: "  " }),
+        field("Clave numérica", { clave: 7 }),
+        field(null, { clave: "formulario:objetivo", id: "a1" }),
+      ),
+    })
+
+    expect(await docxFields(bytes)).toEqual([{ clave: "objetivo", origen: "formulario", alias: "formulario:objetivo" }])
+  })
+
+  it("rejects bytes that are not a zip, a zip without word/document.xml, and a broken document.xml", async () => {
+    expect(await rejection(Buffer.from("no soy un docx"))).toEqual(NOT_A_DOCX)
+    expect(await rejection(await docx({ "word/otro.xml": body() }))).toEqual(NOT_A_DOCX)
+    expect(await rejection(await docx({ "word/document.xml": "<w:document" }))).toEqual(NOT_A_DOCX)
+  })
+})

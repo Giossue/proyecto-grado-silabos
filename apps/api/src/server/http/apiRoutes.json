@@ -546,6 +546,17 @@
   },
   {
     "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/template/{template}/document",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
       "PUT"
     ],
     "uri": "api/v1/admin/template/{template}/document",

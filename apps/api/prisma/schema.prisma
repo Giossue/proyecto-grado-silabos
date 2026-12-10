@@ -55,6 +55,7 @@ model archivos {
   exportaciones_silabo                                         exportaciones_silabo?
   facultades                                                   facultades[]
   fragmentos_documento_apoyo                                   fragmentos_documento_apoyo[]
+  plantilla_silabo                                             plantilla_silabo[]
 
   @@unique([disco, ruta_archivo], map: "archivos_disco_ruta_archivo_unica")
   @@index([categoria, almacenado_en])
@@ -503,13 +504,14 @@ model plantilla_silabo {
   plantilla_modificada_en DateTime?             @db.Timestamptz(6)
   definicion_plantilla    Json                  @default("{}") @db.Json
   formulario_plantilla    Json                  @default("{\"secciones\": []}")
-  documento_plantilla     Json                  @default("{\"type\": \"doc\", \"content\": [{\"type\": \"paragraph\"}]}")
+  documento_archivo_id    String?               @db.Uuid
   creado_en               DateTime              @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime              @default(now()) @db.Timestamptz(6)
   campos_plantilla        campos_plantilla[]
   definiciones_campo      definiciones_campo[]
   secciones_plantilla     secciones_plantilla[]
   sesiones_ia             sesiones_ia[]
+  archivos                archivos?             @relation(fields: [documento_archivo_id], references: [archivo_id], onDelete: Restrict, onUpdate: NoAction, map: "plantilla_silabo_documento_archivo_id_fk")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

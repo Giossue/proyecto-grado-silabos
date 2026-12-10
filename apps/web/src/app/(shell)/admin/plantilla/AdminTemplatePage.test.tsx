@@ -119,7 +119,7 @@ describe("AdminTemplatePage", () => {
     vi.mocked(checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(getTemplateDraftImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(importTemplateJson).mockReset().mockResolvedValue({ message: "ok" })
-    vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(getTemplateAiPermissions).mockReset().mockResolvedValue({ fields: [] })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()

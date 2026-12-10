@@ -4,12 +4,13 @@ import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye,
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type DragEvent, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
+import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { formVariables } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormDocumentSettings } from "@/components/domain/configuration/TemplateFormDocumentSettings"
 import { TemplateFormDragHandle } from "@/components/domain/configuration/TemplateFormDragHandle"
 import { TemplateFormPreview } from "@/components/domain/configuration/TemplateFormPreview"
-import { TemplateDocumentEditor, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
+import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
@@ -254,6 +255,9 @@ const VIEWS: Array<{ value: BuilderView; label: string }> = [
 export function TemplateFormBuilder({ template, loadedAt, processLock = null, logos, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
   const [view, setView] = useState<BuilderView>("formulario")
+  const [documentOpened, setDocumentOpened] = useState(false)
+  const wordEditor = useRef<WordEditorHandle>(null)
+  const exported = useRef<Blob | null>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [institutionLogo, setInstitutionLogo] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
@@ -272,9 +276,17 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
     locked,
     onSaved: () => {
       justSaved.current = true
+      if (exported.current) {
+        queryClient.setQueryData(templateDocumentKey(template.id), exported.current)
+        queryClient.setQueryData<TemplateFormParts>(templateFormKey(template.id), (old) => (old ? { ...old, tiene_documento: true } : old))
+        exported.current = null
+      }
       onChanged?.()
     },
-    onDocumentSaved: (documento) => queryClient.setQueryData<TemplateFormParts>(templateFormKey(template.id), (old) => (old ? { ...old, documento } : old)),
+    exportDocument: async () => {
+      exported.current = (await wordEditor.current?.exportDocument()) ?? null
+      return exported.current
+    },
   })
   const { sections, editing, editable, previewing, previewLoading, busy, dirty, problems, status } = draft
   const steady = useSteadyDraft(draft, template, locked)
@@ -468,9 +480,11 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
-  const documentView = (
-    <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} value={draft.document} variables={variables} disabled={!draft.editable} onChange={draft.setDocument} />
-  )
+  const documentView = documentOpened ? (
+    <div className={view === "documento" ? undefined : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px]"} aria-hidden={view === "documento" ? undefined : true} inert={view !== "documento"}>
+      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={!draft.editable} onChange={draft.markDocumentChanged} editorRef={wordEditor} />
+    </div>
+  ) : null
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
@@ -537,7 +551,10 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
                   aria-selected={view === item.value}
                   data-builder-view={item.value}
                   className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-interactive", view === item.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-                  onClick={() => setView(item.value)}
+                  onClick={() => {
+                    setView(item.value)
+                    if (item.value === "documento") setDocumentOpened(true)
+                  }}
                 >
                   {item.label}
                 </button>
@@ -554,7 +571,8 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
               </Button>
             </div>
           ) : null}
-          {view === "documento" ? documentView : draft.shownSections.map((section, sectionIndex) => {
+          {documentView}
+          {view === "documento" ? null : draft.shownSections.map((section, sectionIndex) => {
             const selected = selection?.kind === "section" && selection.id === section.id
             const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
             const open = isOpen(section.id)

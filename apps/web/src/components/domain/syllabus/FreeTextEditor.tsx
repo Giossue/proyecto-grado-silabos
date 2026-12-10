@@ -16,7 +16,7 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { DocumentBlock, DocumentResponse, DocumentTableCell, DocumentTableHeader, DocumentVariable, DocumentWithBlocks, variableNode } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { pageSpacersPlugin } from "@/lib/editorPageSpacers"
 import { onlyTeacherWrites } from "@/lib/fieldResponses"
 import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
@@ -38,8 +38,6 @@ type FreeTextEditorProps = {
   onValueChange?: (value: DocumentNode) => void
   disabled?: boolean
   variables?: TemplateVariable[]
-  variablesLabel?: string
-  variableGroups?: Array<{ label: string; keys: string[] }>
   bare?: boolean
   toolbar?: boolean
   blocks?: "configure" | "fill"
@@ -197,8 +195,6 @@ export function FreeTextEditor({
   onValueChange,
   disabled = false,
   variables = NO_VARIABLES,
-  variablesLabel = "Insertar dato del sistema",
-  variableGroups,
   bare = false,
   toolbar = true,
   blocks = "fill",
@@ -480,27 +476,20 @@ export function FreeTextEditor({
             </>
           ) : null}
           {variables.length ? (
-            <MenuTooltip label={variablesLabel}>
+            <MenuTooltip label="Insertar dato del sistema">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={variablesLabel} disabled={disabled}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Insertar dato del sistema" disabled={disabled}>
                     <Braces aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="max-h-72 overflow-y-auto">
-                  {(variableGroups ?? [{ label: "Datos del sistema", keys: variables.map((variable) => variable.key) }]).map((group) => {
-                    const items = variables.filter((variable) => group.keys.includes(variable.key))
-                    return items.length ? (
-                      <DropdownMenuGroup key={group.label}>
-                        <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
-                        {items.map((variable) => (
-                          <DropdownMenuItem key={variable.key} onSelect={() => insertVariable(variable.key)}>
-                            {variable.label}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuGroup>
-                    ) : null
-                  })}
+                  <DropdownMenuLabel>Datos del sistema</DropdownMenuLabel>
+                  {variables.map((variable) => (
+                    <DropdownMenuItem key={variable.key} onSelect={() => insertVariable(variable.key)}>
+                      {variable.label}
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             </MenuTooltip>

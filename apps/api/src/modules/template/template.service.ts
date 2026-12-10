@@ -4,7 +4,7 @@ import { saveAiReadPermissionOf, showAiReadPermissionsOf } from "../../server/ai
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { designTemplateTableOf, templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraftOf, previewTemplateDraftOf, templateDraftImpactOf } from "../../server/configuration/templateDrafts"
-import { saveTemplateDocumentOf, saveTemplateFormOf, templateFormOf, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
+import { saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { clearTemplateOf, createTemplateOf, formatTemplateOf, importTemplateJsonOf, type ProvisionWriteDeps } from "../../server/configuration/templateProvisioner"
 import { exportTemplateJsonOf, teacherPreviewOf, templateSchema } from "../../server/configuration/templateReads"
@@ -23,6 +23,7 @@ import {
 import { requestBody } from "../../server/files/uploads"
 import type { PhpArray } from "../../server/http/input"
 import type { StorageWriter } from "../../server/http/storageWriter"
+import { uuid7 } from "../../server/http/uuid7"
 import { AUTH_BRIDGE } from "../auth/auth.tokens"
 import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
@@ -60,6 +61,10 @@ export class TemplateService {
 
   private formDeps(): TemplateFormDeps {
     return { forms: this.forms.store, templateLocked: () => this.provision.store.templateLocked() }
+  }
+
+  private documentDeps(): TemplateDocumentDeps {
+    return { ...this.formDeps(), storage: this.storage, newObjectId: uuid7, now: () => this.bridge.now() }
   }
 
   async index(request: Request): Promise<Response> {
@@ -162,8 +167,12 @@ export class TemplateService {
     return saveTemplateFormOf(request, target.template, this.formDeps())
   }
 
-  saveTemplateDocument(request: Request, target: StructureTarget): Promise<Response> {
-    return saveTemplateDocumentOf(request, target.template, this.formDeps())
+  templateDocument(target: StructureTarget): Promise<Response> {
+    return templateDocumentOf(target.template, this.documentDeps())
+  }
+
+  saveTemplateDocument(request: Request, session: AppSession, target: StructureTarget): Promise<Response> {
+    return saveTemplateDocumentOf(request, session, target.template, this.documentDeps())
   }
 
   schema(request: Request): Promise<Response> {

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put } from "@nestjs/common"
-import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
 import { Roles } from "../../common/decorators/roles.decorator"
@@ -10,7 +10,7 @@ import type { StructureTarget } from "../../server/configuration/templateStructu
 import type { PhpArray } from "../../server/http/input"
 import { AiReadPermissionDto } from "./dto/ai-read-permission.dto"
 import { OfficialFormatDto } from "./dto/official-format.dto"
-import { TemplateDocumentBodyDto, TemplateFormBodyDto } from "./dto/template-form.dto"
+import { TemplateFormBodyDto } from "./dto/template-form.dto"
 import { TemplateFieldPreloader, TemplatePreloader } from "./template.preloader"
 import { TemplateService } from "./template.service"
 import { PhpInput, WebRequest } from "./web-request.decorator"
@@ -104,7 +104,7 @@ export class TemplateController {
   @Get(":template/form")
   @Authenticated(BOUND)
   @Roles(ADMIN)
-  @ApiOkResponse({ description: "Formulario que responde el docente, documento de la plantilla y datos del sistema que el documento puede usar." })
+  @ApiOkResponse({ description: "Formulario que responde el docente, datos del sistema que el documento puede usar y si ya hay un documento de Word («tiene_documento»)." })
   @ApiNotFoundResponse(MISSING)
   templateForm(@Preloaded() target: StructureTarget) {
     return this.templates.templateForm(target)
@@ -121,15 +121,26 @@ export class TemplateController {
     return this.templates.saveTemplateForm(request, target)
   }
 
+  @Get(":template/document")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiProduces("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+  @ApiOkResponse({ description: "Documento de Word (.docx) de la plantilla." })
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  templateDocument(@Preloaded() target: StructureTarget) {
+    return this.templates.templateDocument(target)
+  }
+
   @Put(":template/document")
   @Authenticated(BOUND)
   @Roles(ADMIN)
-  @ApiBody({ type: TemplateDocumentBodyDto })
-  @ApiOkResponse({ description: "Guarda el documento y lo devuelve como quedó guardado. Cada variable debe existir en el formulario o en los datos del sistema." })
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({ schema: { type: "object", required: ["documento"], properties: { documento: { type: "string", format: "binary", description: "Documento de Word (.docx), máximo 10 MB." } } } })
+  @ApiOkResponse({ description: "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   @ApiNotFoundResponse(MISSING)
-  saveTemplateDocument(@WebRequest() request: Request, @Preloaded() target: StructureTarget) {
-    return this.templates.saveTemplateDocument(request, target)
+  saveTemplateDocument(@WebRequest() request: Request, @CurrentSession() session: AppSession, @Preloaded() target: StructureTarget) {
+    return this.templates.saveTemplateDocument(request, session, target)
   }
 
   @Post(":template/logo")

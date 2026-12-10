@@ -1,23 +1,41 @@
-import { templateDocumentSchema, templateFormSchema, validateDocument } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
+import { createHash } from "node:crypto"
 import { z } from "zod"
+import type { AppSession } from "../auth/types"
+import { clientExtension, multipartInput, type UploadedFile } from "../files/uploads"
 import { MODELS } from "../http/models"
-import { apiJson, validationError } from "../http/responses"
+import { apiJson, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
+import type { StorageWriter } from "../http/storageWriter"
 import { isRecord, phpString } from "./phpValues"
+import { docxFields, NOT_A_DOCX, type DocxField } from "./templateDocx"
+import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
-import type { TemplateFormStore } from "./templateFormStore"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
-export const templateDocumentBody = z.object({ documento: templateDocumentSchema })
 
 export const FORM_SAVED = "Formulario guardado."
 export const DOCUMENT_SAVED = "Documento guardado."
+export const NO_DOCUMENT = "Todavía no hay documento."
+export const DOCUMENT_REQUIRED = "Adjunte el documento de Word (.docx)."
+export const DOCUMENT_TOO_LARGE = "El documento no puede pesar más de 10 MB."
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+const DOCUMENT_DISK = "private"
+const DOCUMENT_NAME = "documento-plantilla.docx"
+const DOCUMENT_CLASSIFICATION = "documento_plantilla"
+const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
 
 export type TemplateFormDeps = { forms: TemplateFormStore; templateLocked: () => Promise<boolean> }
 
+export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; newObjectId: () => string; now: () => number }
+
 export type SystemVariable = { clave: string; nombre: string }
+
+type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null }
 
 export function systemVariables(template: SyllabusTemplate): SystemVariable[] {
   return variableCatalog(template.definition).map(({ key, label }) => ({ clave: key, nombre: phpString(label) || key }))
@@ -36,10 +54,31 @@ async function processLock(deps: TemplateFormDeps): Promise<Response | null> {
   return (await deps.templateLocked()) ? validationError({ process: [PROCESS_LOCK_REASON] }) : null
 }
 
+function uploadProblem(upload: UploadedFile | null | undefined): string | null {
+  if (upload === undefined || upload === null) return DOCUMENT_REQUIRED
+  if (clientExtension(upload.originalName).toLowerCase() !== "docx") return NOT_A_DOCX
+  return upload.bytes.length > DOCUMENT_MAX_BYTES ? DOCUMENT_TOO_LARGE : null
+}
+
+function unknownFields(fields: DocxField[], storedForm: unknown, template: SyllabusTemplate): string[] {
+  const form = templateFormSchema.safeParse(storedForm)
+  const questions = form.success ? formQuestions(form.data).map(({ question }) => `formulario:${question.clave}`) : []
+  const known = new Set([...questions, ...systemVariables(template).map((variable) => `sistema:${variable.clave}`)])
+  return fields.filter((field) => !known.has(`${field.origen}:${field.clave}`)).map((field) => `El campo «${field.alias}» no existe en el formulario ni en los datos del sistema`)
+}
+
+async function removeReplaced(document: StoredTemplateDocument, storage: StorageWriter): Promise<void> {
+  try {
+    await storage.delete(document.disk, document.path)
+  } catch (error) {
+    console.warn("No se pudo borrar el documento anterior de la plantilla.", { archivo_id: document.id, error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
 export async function templateFormOf(template: SyllabusTemplate, forms: TemplateFormStore): Promise<Response> {
   const parts = await forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
-  return apiJson({ formulario: parts.formulario, documento: parts.documento, variables_sistema: systemVariables(template) })
+  return apiJson({ formulario: parts.formulario, variables_sistema: systemVariables(template), tiene_documento: parts.documento !== null })
 }
 
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
@@ -52,18 +91,55 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
   return apiJson({ message: FORM_SAVED, formulario: saved })
 }
 
-export async function saveTemplateDocumentOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
-  const { data, errors } = await validateSchema(templateDocumentBody, await jsonInput(request))
-  if (errors !== null) return validationError(errors)
+export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {
+  const parts = await deps.forms.parts(template.id)
+  if (parts === null) return modelNotFound(MODELS.template, template.id)
+  const document = parts.documento
+  if (document === null || !(await deps.storage.exists(document.disk, document.path))) return jsonError(404, NO_DOCUMENT)
+  const bytes = await deps.storage.get(document.disk, document.path)
+  return new Response(new Uint8Array(bytes), { status: 200, headers: { ...DOCUMENT_HEADERS, "Content-Type": DOCX_MIME, "Content-Length": String(bytes.length) } })
+}
+
+export async function saveTemplateDocumentOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: TemplateDocumentDeps): Promise<Response> {
+  const upload = (await multipartInput(request)).files.documento
+  const problem = uploadProblem(upload)
+  if (problem !== null) return validationError({ documento: [problem] })
+  const bytes = (upload as UploadedFile).bytes
+  const campos = await docxFields(bytes)
   const locked = await processLock(deps)
   if (locked !== null) return locked
-  return deps.forms.transaction(async (tx) => {
-    const stored = await tx.lockedForm(template.id)
-    if (stored === null) return modelNotFound(MODELS.template, template.id)
-    const form = templateFormSchema.safeParse(stored)
-    const keys = systemVariables(template).map((variable) => variable.clave)
-    const problems = validateDocument(data.documento, form.success ? form.data : { secciones: [] }, keys)
-    if (problems.length > 0) return validationError({ documento: problems })
-    return apiJson({ message: DOCUMENT_SAVED, documento: await tx.saveDocument(template.id, data.documento) })
-  })
+  const objectId = deps.newObjectId()
+  const path = `plantillas/${template.id}/${objectId}.docx`
+  let written = false
+  let saved: DocumentSave
+  try {
+    saved = await deps.forms.transaction(async (tx): Promise<DocumentSave> => {
+      const current = await tx.lockedTemplate(template.id)
+      if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: null }
+      const unknown = unknownFields(campos, current.formulario, template)
+      if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: null }
+      await deps.storage.put(DOCUMENT_DISK, path, bytes)
+      written = true
+      await tx.insertObject({
+        id: objectId,
+        disk: DOCUMENT_DISK,
+        path,
+        name: DOCUMENT_NAME,
+        mime: DOCX_MIME,
+        size: bytes.length,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        classification: DOCUMENT_CLASSIFICATION,
+        ownerId: session.user.id,
+        storedAt: deps.now(),
+      })
+      await tx.saveDocument(template.id, objectId)
+      if (current.documento !== null) await tx.deleteObject(current.documento.id)
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos }), replaced: current.documento }
+    })
+  } catch (error) {
+    if (written) await deps.storage.delete(DOCUMENT_DISK, path)
+    throw error
+  }
+  if (saved.replaced !== null) await removeReplaced(saved.replaced, deps.storage)
+  return saved.response
 }

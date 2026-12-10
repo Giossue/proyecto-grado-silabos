@@ -96,7 +96,7 @@ describe("«Más ajustes» de una tabla: «Propiedades»", () => {
     vi.mocked(templateApi.getTemplateSchema).mockResolvedValue(schema)
     vi.mocked(templateApi.getTemplateBlockCode).mockImplementation(async (_id, _draft, target) => ({ code: "table" in target ? structuredClone(official.tablas[target.table]) : { clave: "plan", titulo: "Planificación", campos: [] }, catalog }))
     vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
-    vi.mocked(templateApi.getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })

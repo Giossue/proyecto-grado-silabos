@@ -143,7 +143,7 @@ describe("useTemplateDraft", () => {
   })
 
   it("al guardar escribe también el formulario nuevo antes de la plantilla y conserva el permiso de la IA de cada clave", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [{ clave: "x", titulo: "X", preguntas: [{ clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: true }] }] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [{ clave: "x", titulo: "X", preguntas: [{ clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: true }] }] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "Formulario guardado.", formulario: { secciones: [] } })
     const { result } = await mount()
@@ -160,7 +160,7 @@ describe("useTemplateDraft", () => {
   })
 
   it("si el formulario nuevo no se puede guardar, no guarda la plantilla y muestra el motivo", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("El formulario no es válido.", 422, { "formulario.secciones.0.preguntas.0.nombre": ["Escriba el nombre de la pregunta"] }))
     const { result } = await mount()
@@ -173,37 +173,52 @@ describe("useTemplateDraft", () => {
     expect(result.current.error).toBe("Escriba el nombre de la pregunta")
   })
 
-  it("el documento editado entra en el borrador: marca cambios, se deshace y se guarda después del formulario", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+  it("un cambio en el documento de Word marca cambios y al guardar se exporta y se sube después del formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "ok", documento: { type: "doc", content: [] } })
-    const edited = { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "sistema:nombre_docente" } }] }] }
-    const { result } = await mount()
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
+    const file = new Blob(["docx"])
+    const exportDocument = vi.fn(async () => file)
+    const { result } = await mount({ exportDocument })
 
-    act(() => result.current.setDocument(edited))
-    expect(result.current.document).toEqual(edited)
+    act(() => result.current.markDocumentChanged())
     expect(result.current.dirty).toBe(true)
-    act(() => result.current.undo())
-    expect(result.current.document).toBeNull()
-
-    act(() => result.current.setDocument(edited))
+    expect(result.current.status).toBe("unsaved")
     await act(() => result.current.save())
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { origen: "sistema", clave: "nombre_docente" } }] }] })
+    expect(exportDocument).toHaveBeenCalledTimes(1)
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", file)
     expect(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]!)
     expect(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.importTemplateJson).mock.invocationCallOrder[0]!)
   })
 
-  it("sin tocar el documento no lo guarda", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, documento: { type: "doc", content: [] }, variables_sistema: [] })
+  it("si el documento de Word no se puede exportar, avisa y no guarda la plantilla", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    const { result } = await mount()
+    const { result } = await mount({ exportDocument: vi.fn(async () => null) })
+    act(() => result.current.markDocumentChanged())
+
+    await act(() => result.current.save())
+
+    expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
+    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(result.current.error).toBe("No se pudo leer el documento de Word. Abra «Documento» y vuelva a guardar")
+    expect(result.current.editing).toBe(true)
+  })
+
+  it("sin cambios en el documento no lo exporta ni lo sube", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    const exportDocument = vi.fn(async () => new Blob(["docx"]))
+    const { result } = await mount({ exportDocument })
     act(() => result.current.renameField("f-descripcion", "Resumen"))
 
     await act(() => result.current.save())
 
+    expect(exportDocument).not.toHaveBeenCalled()
     expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
     expect(templateApi.importTemplateJson).toHaveBeenCalled()
   })
