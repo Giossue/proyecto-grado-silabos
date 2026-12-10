@@ -220,5 +220,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El menú de tipos ofrece «Elegir una». Lo demás ya existía: la tarjeta con sus opciones, el guardado en `formulario_plantilla` (`opciones` o `desplegable`), la validación y la vista del docente.
   - Pulido: al elegirla, el cursor queda en la primera opción con el texto marcado; una opción repetida se avisa (antes se descartaba sin decir nada); pasar a otro tipo sin haber escrito opciones ya no pregunta; el aviso dice «Ctrl+Z» (ya no hay botón «Deshacer» en el Formulario).
   - Recorrido en un navegador aparte, con los guardados interceptados: opciones, «Ver como docente» (botones y lista), campo en el Documento y el JSON que se envía.
-  - Hallazgo sin arreglar: en «Documento», con la lista de `{{` abierta, Enter no elige el campo: baja de línea y la lista salta a la esquina. Con clic sí funciona.
+  - Hallazgo: en «Documento», con la lista de `{{` abierta, Enter no elige el campo: baja de línea y la lista salta a la esquina. Con clic sí funciona. Arreglado en L36.
   - Prueba nueva `TemplateFormChoice.test.tsx`.
+- L36 (2026-12-10) — «ok ahora qué? dijiste que habia un error?» (la lista de `{{` en «Documento»).
+  - Causa: el cursor sigue en la hoja, así que la lista nunca recibía las teclas. Ahora las escucha mientras está abierta (`TemplateWordFields.tsx`): flechas para recorrer, Enter o Tab para colocar el campo marcado, Esc para cerrar.
+  - La lista se cierra antes de que el cursor se mueva (clic fuera, flechas a los lados, Inicio, Fin, Re Pág, Av Pág): antes, elegir un campo después de mover el cursor borraba todo lo que había desde el `{{`.
+  - Pruebas RED → GREEN en `TemplateWordFields.test.tsx`; probado en un navegador aparte sin guardar; web sin fallas nuevas; tsc y eslint limpios.
