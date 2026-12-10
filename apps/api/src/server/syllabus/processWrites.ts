@@ -9,7 +9,7 @@ import { validateSchema } from "../http/schemaValidation"
 import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
 import { notifyConvocationResumed, timestampMs } from "./convocationWrites"
 import { hasRole, ROLE_ADMINISTRATOR } from "./policy"
-import { display, processDay, processInstant, type ProcessRow } from "./processes"
+import { display, processDay, processInstant, TEMPLATE_WITHOUT_DOCUMENT, type ProcessRow } from "./processes"
 import { createProcessWriteDeps } from "./processWriteStore"
 import { deadlineBlockReason } from "./finalizedChangeNotice"
 import { requestBoolean } from "./inProgressWorkHelpers"
@@ -43,6 +43,7 @@ export interface ProcessWriteTx {
   purge(syllabusIds: string[]): Promise<void>
   deleteProcess(processId: string, convocationIds: string[]): Promise<void>
   templateProblem(errorKey: string): Promise<string | null>
+  templateHasDocument(): Promise<boolean>
   lockOtherProcesses(processId: string): Promise<void>
   anotherInProgress(processId: string): Promise<boolean>
   templateChange(processId: string, reference: "pause" | "reopen"): Promise<TemplateChange | null>
@@ -179,6 +180,7 @@ export async function resumeBoundProcess(original: Request, session: AppSession,
       if (locked.state !== "pausado") reject({ process: [WRONG_STATE] })
       const problem = await tx.templateProblem("process")
       if (problem !== null) reject({ process: [problem] })
+      if (!(await tx.templateHasDocument())) reject({ process: [TEMPLATE_WITHOUT_DOCUMENT] })
       const change = await tx.templateChange(locked.id, "pause")
       if (change !== null) {
         const counts = await tx.syllabusCounts(locked.id, false)
@@ -240,6 +242,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
       if (reopening) {
         const problem = await tx.templateProblem("process")
         if (problem !== null) reject({ process: [problem] })
+        if (!(await tx.templateHasDocument())) reject({ process: [TEMPLATE_WITHOUT_DOCUMENT] })
         change = await tx.templateChange(locked.id, "reopen")
         convocationIds = await tx.convocationsToReopen(locked.id)
         plan = await tx.reopenPlan(convocationIds, locked.id, locked.finalized)

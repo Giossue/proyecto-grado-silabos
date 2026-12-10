@@ -20,7 +20,8 @@ const PREVIOUS = "70000000-0000-4000-8000-000000000001"
 const NEW_ID = "70000000-0000-4000-8000-0000000000ff"
 const COORDINATOR = "c1000000-0000-4000-8000-000000000001"
 const VERIFIER = "b1000000-0000-4000-8000-000000000002"
-const SNAPSHOT = { schema_version: 9, template_definition: { library_sections: ["bibliografia"] }, sections: [{ key: "bibliografia", fields: [{ key: "basica", quien_llena: "docente", value: "Libro" }] }] }
+const WITHOUT_DOCUMENT = { schema_version: 9, template_definition: { library_sections: ["bibliografia"] }, sections: [{ key: "bibliografia", fields: [{ key: "basica", quien_llena: "docente", value: "Libro" }] }] }
+const SNAPSHOT = { ...WITHOUT_DOCUMENT, word_document: { id: "d0000000-0000-4000-8000-000000000001", sha256: "a".repeat(64) } }
 const FINGERPRINT = canonicalHash(SNAPSHOT)
 
 let world: FakeWorld
@@ -260,6 +261,29 @@ describe("POST teacher/syllabi/{s}/submit", () => {
       errors: { validation: ["Corrija los errores determinísticos antes de enviar."] },
     })
     expect(log).toEqual(["validate"])
+  })
+
+  it("does not send until the template has its document", async () => {
+    snapshot = () => structuredClone(WITHOUT_DOCUMENT)
+    expect(await submit({ version_bloqueo: 7, idempotency_key: KEY })).toMatchObject({
+      status: 422,
+      json: {
+        message: "La plantilla todavía no tiene su documento. Avise a Administración.",
+        errors: { syllabus: ["La plantilla todavía no tiene su documento. Avise a Administración."] },
+      },
+    })
+    expect(log).toEqual([])
+    expect(revisions).toEqual([])
+    snapshot = () => structuredClone(SNAPSHOT)
+    expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).status).toBe(200)
+  })
+
+  it("looks for the document again in the snapshot that it freezes", async () => {
+    let built = 0
+    snapshot = () => structuredClone(built++ === 0 ? SNAPSHOT : WITHOUT_DOCUMENT)
+    expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).status).toBe(422)
+    expect(log).not.toContain("commit")
+    expect(revisions).toEqual([])
   })
 
   it("sends the first revision without requiring the teacher's signature", async () => {

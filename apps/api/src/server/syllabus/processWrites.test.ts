@@ -24,6 +24,7 @@ let notices: NotificationWorld
 let row: ProcessRow | null
 let locked: LockedSyllabusProcess | null
 let problem: string | null
+let hasDocument: boolean
 let templateChange: TemplateChange | null
 let otherInProgress: boolean
 let plan: ReopenPlan
@@ -67,6 +68,7 @@ function deps(): ProcessWriteDeps {
               log.push(`delete:${id}:${convocations.join(",")}`)
             },
             templateProblem: async () => problem,
+            templateHasDocument: async () => hasDocument,
             lockOtherProcesses: async () => {
               log.push("lock:others")
             },
@@ -165,6 +167,7 @@ beforeEach(() => {
     finalized: false,
   }
   problem = null
+  hasDocument = true
   templateChange = null
   otherInProgress = false
   plan = NO_PLAN
@@ -241,6 +244,17 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     expect(notices.notifications).toEqual([])
   })
 
+  it("does not resume until the template has its document", async () => {
+    hasDocument = false
+    expect(await resume({ confirmar_rehacer: true })).toMatchObject({
+      status: 422,
+      json: { message: "Guarde primero el documento de la plantilla.", errors: { process: ["Guarde primero el documento de la plantilla."] } },
+    })
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "rollback"])
+    hasDocument = true
+    expect((await resume()).status).toBe(200)
+  })
+
   it("asks to confirm when the template changed during the pause, without touching anything", async () => {
     templateChange = CHANGE
     const response = await resume()
@@ -286,6 +300,11 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
     expect(notices.mails).toEqual([])
   })
 
+  it("moves the deadline of an open process even when the template has no document", async () => {
+    hasDocument = false
+    expect((await extend({ due_at: "2026-12-20" })).status).toBe(200)
+  })
+
   it("validates like ExtendProcessDeadlineRequest", async () => {
     expect((await extend({})).json?.errors).toEqual({ due_at: ["El campo fecha límite es obligatorio."] })
     expect((await extend({ due_at: "2026-12-20", stage: "inicio" })).json?.errors).toEqual({ stage: ["La prórroga solo modifica la fecha límite de entrega."] })
@@ -326,6 +345,12 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
         "commit",
       ])
       expect(notices.notifications).toEqual([])
+    })
+
+    it("does not reopen until the template has its document", async () => {
+      hasDocument = false
+      expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({ process: ["Guarde primero el documento de la plantilla."] })
+      expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "lock:others", "rollback"])
     })
 
     it("asks to confirm a template change after closing and reports the pending changes too", async () => {

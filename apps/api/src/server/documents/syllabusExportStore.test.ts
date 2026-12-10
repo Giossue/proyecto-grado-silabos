@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest"
+// @vitest-environment node
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
 import { fakeDb } from "../shared/testing"
-import { exportJobStoreOn, exportJobTxOn, exportRequestTxOn } from "./syllabusExportStore"
+import { exportJobDepsOn, exportJobStoreOn, exportJobTxOn, exportRequestTxOn } from "./syllabusExportStore"
+import type { DocumentRenderInput } from "./syllabusRenderer"
 
 const ID = "0195e7a0-0000-7000-8000-000000000001"
 const compact = (query: Prisma.Sql) => query.text.replace(/\s+/g, " ")
@@ -49,5 +54,52 @@ describe("export job locks", () => {
     expect(created).toEqual({ id: ID, mime: "application/pdf", size: 5, fingerprint: "ab" })
     expect(compact(queries[1])).toMatch(/on conflict \("disco", "ruta_archivo"\) do nothing returning /)
     expect(queries).toHaveLength(3)
+  })
+})
+
+describe("export rendering", () => {
+  const input: DocumentRenderInput = {
+    subject: "Redes",
+    subjectCode: "SW-1",
+    academicPeriod: "2026",
+    revisionNumber: 1,
+    revisionFingerprint: "x",
+    generatedAt: "2026-12-10T10:00:00-05:00",
+    locale: "es-EC",
+    snapshot: { sections: [], word_document: { id: ID, sha256: "0".repeat(64) } },
+  }
+  const convert = vi.fn()
+  let root: string
+
+  const renderWith = (rows: unknown[]) => {
+    const { db } = fakeDb((query) => (query.text.includes("from archivos") ? rows : []))
+    return exportJobDepsOn(db, (work) => work(db)).render(input)
+  }
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "silabos-export-"))
+    vi.stubEnv("STORAGE_PATH", root)
+    vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
+    vi.stubGlobal("fetch", convert)
+    convert.mockReset()
+  })
+
+  afterEach(async () => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it.each([
+    ["is no longer registered", [], "No se encontró el documento de la plantilla."],
+    ["is not in the storage", [{ disk: "private", path: "plantilla/no-esta.docx" }], "No se pudo leer el documento de la plantilla."],
+  ])("fails when the document of the template %s", async (_case, rows, message) => {
+    await expect(renderWith(rows)).rejects.toThrow(message)
+    expect(convert).not.toHaveBeenCalled()
+  })
+
+  it("fails without Gotenberg", async () => {
+    vi.stubEnv("GOTENBERG_URL", "")
+    await expect(renderWith([])).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
   })
 })

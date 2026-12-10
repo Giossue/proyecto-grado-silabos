@@ -21,6 +21,7 @@ let lockedState: string | null
 let log: string[]
 let today: string
 let hasFields: boolean
+let hasDocument: boolean
 let periodEnds: Map<string, string>
 let inProgress: { id: string; period: string | null } | null
 let periodsWithProcess: Set<string>
@@ -48,6 +49,7 @@ function deps(): ProcessDeps {
     processes: {
       list: async () => rows,
       templateHasFields: async () => hasFields,
+      templateHasDocument: async () => hasDocument,
       periods: async () => [{ id: "e0000000-0000-4000-8000-000000000001", codigo: "2026-2" }],
       find: async (id) => rows.find((row) => row.id === id.toLowerCase()) ?? null,
       counts: async () => [
@@ -110,6 +112,7 @@ beforeEach(() => {
   log = []
   today = "2026-11-23"
   hasFields = true
+  hasDocument = true
   periodEnds = new Map([[PERIOD, "2027-03-12"]])
   inProgress = null
   periodsWithProcess = new Set()
@@ -306,6 +309,18 @@ describe("POST /api/v1/admin/processes", () => {
     templates.template = officialTemplate()
     expect(created).toEqual([])
     expect(log).toEqual([])
+  })
+
+  it("does not open until the template has its document", async () => {
+    hasDocument = false
+    expect(await store(payload())).toMatchObject({
+      status: 422,
+      json: { message: "Guarde primero el documento de la plantilla.", errors: { process: ["Guarde primero el documento de la plantilla."] } },
+    })
+    expect(created).toEqual([])
+    expect(log).toEqual([])
+    hasDocument = true
+    expect((await store(payload())).status).toBe(201)
   })
 
   it("keeps a single process in progress and one process per period", async () => {

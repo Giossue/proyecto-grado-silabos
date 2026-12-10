@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service"
 import { uuid7 } from "../../server/http/uuid7"
 import { withAfterCommit, type AfterCommit } from "../../server/queue/afterCommit"
 import { systemNow } from "../../server/shared/clock"
-import { careerOpeningOn } from "../../server/syllabus/convocationWriteStore"
+import { careerOpeningOn, templateHasDocument } from "../../server/syllabus/convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "../../server/syllabus/processes"
 
 export const PROCESS_TRANSACTION = { maxWait: 10_000, timeout: 600_000 }
@@ -69,6 +69,10 @@ export class ProcessesRepository implements ProcessRepository {
 
   async templateHasFields(templateId: string): Promise<boolean> {
     return (await this.prisma.definiciones_campo.findFirst({ where: { plantilla_id: templateId, vigente_en_plantilla: true }, select: { definicion_campo_id: true } })) !== null
+  }
+
+  templateHasDocument(): Promise<boolean> {
+    return templateHasDocument(this.prisma)
   }
 
   async periods(): Promise<{ id: string; codigo: string }[]> {

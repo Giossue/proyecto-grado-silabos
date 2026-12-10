@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { convocationWriteTx } from "./convocationWriteStore"
+import { convocationWriteTx, templateHasDocument } from "./convocationWriteStore"
 import { closingDepsOn } from "./processClosingStore"
 import { processTx } from "./processQueries"
 import { processWriteTx } from "./processWriteStore"
@@ -92,6 +92,15 @@ describe("process write transaction statements", () => {
     const { db, statements } = recordingDb(() => [])
     await processWriteTx(db, noop, 1_800_000_000).generateReopened([CONVOCATION])
     expect(statements[0]).toMatch(/order by convocatorias_carreras\.convocatoria_carrera_id asc for update$/)
+  })
+})
+
+describe("the document of the template", () => {
+  it("is the file saved in the template", async () => {
+    const saved = recordingDb(() => [{ id: "p" }])
+    expect(await templateHasDocument(saved.db)).toBe(true)
+    expect(saved.statements).toEqual([expect.stringMatching(/from plantilla_silabo where plantilla_silabo\.documento_archivo_id is not null limit 1$/)])
+    expect(await templateHasDocument(recordingDb().db)).toBe(false)
   })
 })
 

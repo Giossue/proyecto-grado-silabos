@@ -150,6 +150,10 @@ async function assertSubmittable(original: Request, syllabus: DetailSyllabus, ex
   if (syllabus.version !== expected) conflict(original, syllabus.version)
 }
 
+function assertPrintable(snapshot: PhpRecord): void {
+  if (!isPhpArray(snapshot.word_document)) reject("syllabus", "La plantilla todavía no tiene su documento. Avise a Administración.")
+}
+
 export type SubmissionBound = { session: AppSession; syllabus: DetailSyllabus }
 
 export function submissionBinder(syllabusId: string, deps: Pick<SubmissionDeps, "store">): Binder<DetailSyllabus> {
@@ -268,7 +272,7 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
       return apiJson({ message: "Sílabo firmado y finalizado.", syllabus: await deps.payload(original, session, syllabus.id) })
     }
     await assertSubmittable(original, syllabus, expected, deps)
-    await deps.store.snapshot(syllabus.id)
+    assertPrintable(await deps.store.snapshot(syllabus.id))
     const blocking = await deps.validate(original, syllabus.id)
     if (blocking instanceof Response) throw new HttpFailure(blocking)
     if (blocking > 0) reject("validation", "Corrija los errores determinísticos antes de enviar.")
@@ -281,6 +285,7 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
       if (!editableState(locked.state, locked.started === true)) reject("syllabus", "La transición de envío ya no está permitida.")
       const previous = await tx.lockLatestRevision(locked.id)
       const snapshot = await tx.snapshot(locked.id)
+      assertPrintable(snapshot)
       const now = deps.now()
       const revision: RevisionRow = {
         id: deps.newId(),

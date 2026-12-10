@@ -101,14 +101,17 @@ describe("SyllabusSnapshot::build", () => {
     expect((without.template_variables as Record<string, string>).fecha_entrega).toBe("")
   })
 
-  it("freezes which Word document it prints with, except for a syllabus of a previous template", async () => {
+  it("freezes which Word document it prints with, also for a syllabus that still answers retired fields", async () => {
     const document = { id: "d0000000-0000-4000-8000-000000000001", sha256: "a".repeat(64) }
     const wordDocument = async (templateId: string) => (templateId === goldenTemplate().id ? document : null)
     expect((await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument })).word_document).toEqual(document)
     expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument: async () => null }))).toBe(false)
     expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, source()))).toBe(false)
-    archived = []
-    expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument }))).toBe(false)
+    const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Respuesta retirada" }] }] }
+    archived = [{ sectionId: "s-1", sectionKey: "anterior", sectionTitle: "Anterior", sectionOrientation: "portrait", id: "f-1", key: "retirado", label: "Retirado", responsible: "docente", content }]
+    const { word_document: kept, ...rest } = await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument })
+    expect(kept).toEqual(document)
+    expect(canonicalJson(rest)).toBe(canonicalJson(await buildSyllabusSnapshot(SYLLABUS, source())))
   })
 
   it("marks the fields whose name the template leaves out of the document, and the shown snapshot keeps the mark", async () => {

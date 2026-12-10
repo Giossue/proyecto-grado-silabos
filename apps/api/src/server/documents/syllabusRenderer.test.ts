@@ -4,8 +4,7 @@ import JSZip from "jszip"
 import { describe, expect, it, vi } from "vitest"
 import golden from "../configuration/__fixtures__/template-golden.json"
 import type { PhpRecord } from "../configuration/phpValues"
-import type { DocumentRenderInput } from "./docx/syllabusWordDocument"
-import { renderSyllabusDocuments, validateBundle } from "./syllabusRenderer"
+import { renderSyllabusDocuments, validateBundle, type DocumentBundle, type DocumentRenderInput } from "./syllabusRenderer"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const ID = "d0000000-0000-4000-8000-000000000001"
@@ -38,12 +37,13 @@ const input = (snapshot: PhpRecord): DocumentRenderInput => ({
   },
 })
 
-async function rendered(bytes: Buffer | null, snapshot: PhpRecord): Promise<{ xml: string; text: string; asked: string[] }> {
+async function rendered(bytes: Buffer, snapshot: PhpRecord): Promise<{ xml: string; text: string; asked: string[]; converted: Buffer[]; bundle: DocumentBundle }> {
   const asked: string[] = []
-  const bundle = await renderSyllabusDocuments(input(snapshot), async () => null, async () => PDF, bytes === null ? null : async ({ id }) => (asked.push(id), bytes))
+  const converted: Buffer[] = []
+  const bundle = await renderSyllabusDocuments(input(snapshot), async () => null, async (docx) => (converted.push(docx), PDF), async ({ id }) => (asked.push(id), bytes))
   await validateBundle(bundle)
   const xml = await (await JSZip.loadAsync(bundle.docx.bytes)).file("word/document.xml")!.async("string")
-  return { xml, text: xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, ""), asked }
+  return { xml, text: xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, ""), asked, converted, bundle }
 }
 
 const held = (bytes: Buffer): PhpRecord => ({ word_document: { id: ID, sha256: createHash("sha256").update(bytes).digest("hex") } })
@@ -51,18 +51,43 @@ const held = (bytes: Buffer): PhpRecord => ({ word_document: { id: ID, sha256: c
 describe("the document of a sent syllabus", () => {
   it("is the Word document of the template with the answers and the system data", async () => {
     const bytes = await template(`<w:p>${field("sistema:nombre_asignatura")}</w:p><w:p>${field("formulario:metodos")}</w:p><w:p>${field("formulario:sin_respuesta")}</w:p>`)
-    const { text, asked } = await rendered(bytes, held(bytes))
+    const { text, asked, converted, bundle } = await rendered(bytes, held(bytes))
     expect(text).toBe("Redes\nClase\nTaller\n")
+    expect(asked).toEqual([ID])
+    expect(converted).toEqual([bundle.docx.bytes])
+    expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
+  })
+
+  it("is the document as it is when it has no fields", async () => {
+    const bytes = await template("<w:p><w:r><w:t>Texto fijo</w:t></w:r></w:p>")
+    const { xml, text, asked } = await rendered(bytes, held(bytes))
+    expect(xml).toBe(await (await JSZip.loadAsync(bytes)).file("word/document.xml")!.async("string"))
+    expect(text).toBe("Texto fijo\n")
     expect(asked).toEqual([ID])
   })
 
-  it("is the previous one when it was sent without a Word document or when that one has no fields", async () => {
-    const blank = await template("<w:p/>")
-    const before = await rendered(null, {})
-    expect(before.text).toContain("Clase")
-    expect((await rendered(blank, {})).asked).toEqual([])
-    const { xml, asked } = await rendered(blank, held(blank))
-    expect([xml, asked]).toEqual([before.xml, [ID]])
+  it("does not print the answers of the fields that are no longer in the document", async () => {
+    const bytes = await template(`<w:p>${field("formulario:metodos")}</w:p>`)
+    const fields = [
+      { key: "metodos", label: "Métodos", value: says(line("Clase")) },
+      { key: "retirado", label: "Retirado", value: says(line("Respuesta retirada")) },
+    ]
+    expect((await rendered(bytes, { ...held(bytes), sections: [{ key: "uno", title: "Uno", orientation: "portrait", fields }] })).text).toBe("Clase\n")
+  })
+
+  it("fails, instead of printing another one, when it was sent without a Word document", async () => {
+    const convert = vi.fn(async () => PDF)
+    const templates = vi.fn(async () => Buffer.alloc(0))
+    await expect(renderSyllabusDocuments(input({}), async () => null, convert, templates)).rejects.toThrow(
+      "La revisión se envió con el formato anterior, sin el documento de la plantilla, y su PDF ya no se puede generar.",
+    )
+    expect(templates).not.toHaveBeenCalled()
+    expect(convert).not.toHaveBeenCalled()
+  })
+
+  it("fails, instead of printing plain text, without the service that converts it to PDF", async () => {
+    const bytes = await template(`<w:p>${field("formulario:metodos")}</w:p>`)
+    await expect(renderSyllabusDocuments(input(held(bytes)), async () => null, null, async () => bytes)).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
   })
 
   it("fails, instead of printing another one, when the file is not the one that was sent", async () => {
@@ -70,5 +95,26 @@ describe("the document of a sent syllabus", () => {
     const convert = vi.fn(async () => PDF)
     await expect(renderSyllabusDocuments(input({ word_document: { id: ID, sha256: "0".repeat(64) } }), async () => null, convert, async () => bytes)).rejects.toThrow("El documento de la plantilla no es el que se envió.")
     expect(convert).not.toHaveBeenCalled()
+  })
+})
+
+describe("bundle validation like DocumentBundleValidator", () => {
+  const bundle = (docx: Buffer, pdf: Buffer = PDF): DocumentBundle => ({
+    docx: { format: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extension: "docx", bytes: docx, reproducible: true },
+    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: false },
+  })
+
+  it("accepts a DOCX with a PDF", async () => {
+    await expect(validateBundle(bundle(await template("<w:p/>")))).resolves.toBeUndefined()
+  })
+
+  it("rejects broken packages with Laravel's messages", async () => {
+    await expect(validateBundle(bundle(Buffer.from("no")))).rejects.toThrow("El renderer no produjo un DOCX válido.")
+    await expect(validateBundle(bundle(Buffer.from("PK"), Buffer.from("%PDF-1.7\n")))).rejects.toThrow("El renderer no produjo un PDF válido.")
+    await expect(validateBundle(bundle(Buffer.from("PK roto")))).rejects.toThrow("El paquete DOCX no puede abrirse.")
+    const partial = new JSZip()
+    partial.file("word/document.xml", "<w:document/>")
+    await expect(validateBundle(bundle(await partial.generateAsync({ type: "nodebuffer" })))).rejects.toThrow("El paquete DOCX está incompleto.")
+    await expect(validateBundle(bundle(await template("<sin cerrar>")))).rejects.toThrow("El contenido principal del DOCX no es XML válido.")
   })
 })

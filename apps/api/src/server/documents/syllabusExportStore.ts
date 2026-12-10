@@ -188,7 +188,11 @@ function storedWordTemplates(executor: Db): WordTemplateSource {
   return async ({ id }) => {
     const [row] = await rowsOf<{ disk: string; path: string }>(executor, Prisma.sql`select disco as disk, ruta_archivo as path from archivos where archivo_id = ${id}::uuid`)
     if (row === undefined) throw new Error("No se encontró el documento de la plantilla.")
-    return storageWriter().get(row.disk, row.path)
+    try {
+      return await storageWriter().get(row.disk, row.path)
+    } catch (error) {
+      throw new Error("No se pudo leer el documento de la plantilla.", { cause: error })
+    }
   }
 }
 

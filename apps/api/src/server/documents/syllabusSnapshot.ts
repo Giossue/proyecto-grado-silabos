@@ -145,6 +145,6 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
     template_variables: variables,
     sections,
     ...(deliveryDate === null ? {} : { delivery_date: deliveryDate }),
-    ...(wordDocument === null || archived !== null ? {} : { word_document: wordDocument }),
+    ...(wordDocument === null ? {} : { word_document: wordDocument }),
   }
 }

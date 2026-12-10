@@ -5,7 +5,7 @@ import { epochText, uuidList } from "../../prisma/sql"
 import { systemNow } from "../shared/clock"
 import { notificationScope, recipientsOn, type Mail, type WriteOptions } from "../notifications/queries"
 import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
-import { institutionalTemplateProblem } from "./convocationWriteStore"
+import { institutionalTemplateProblem, templateHasDocument } from "./convocationWriteStore"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
 import { InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
 import { adaptProcessToTemplate, convocationsToReopen, processSyllabusCounts, ReopenCatchUp, reopenProcess, templateChangedSince } from "./reopenCatchUp"
@@ -77,6 +77,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       await executor.$executeRaw`delete from convocatorias_universidad where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`
     },
     templateProblem: (errorKey) => institutionalTemplateProblem(executor, errorKey),
+    templateHasDocument: () => templateHasDocument(executor),
     async lockOtherProcesses(processId) {
       await anotherProcessInProgress(executor, processId, true)
     },

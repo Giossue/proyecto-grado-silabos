@@ -58,6 +58,7 @@ type State = {
   periodsWithProcess: Set<string>
   periodEnds: Map<string, string>
   problem: string | null
+  hasDocument: boolean
   templateChange: TemplateChange | null
   otherInProgress: boolean
   plan: ReopenPlan
@@ -92,6 +93,7 @@ function freshState(): State {
     periodsWithProcess: new Set(),
     periodEnds: new Map([[PERIOD, "2027-03-12"]]),
     problem: null,
+    hasDocument: true,
     templateChange: null,
     otherInProgress: false,
     plan: NO_PLAN,
@@ -149,6 +151,7 @@ const processTx: ProcessTx = {
 const repository: ProcessRepository = {
   list: async () => state.rows,
   templateHasFields: async () => true,
+  templateHasDocument: async () => state.hasDocument,
   periods: async () => [{ id: PERIOD, codigo: "2027-1" }],
   find: async (id) => {
     record(`find:${id}`)
@@ -184,6 +187,7 @@ function writeTx(notifications: ProcessWriteTx["notifications"]): ProcessWriteTx
     purge: async (ids) => record(`purge:${ids.join(",")}`),
     deleteProcess: async (id, convocations) => record(`delete:${id}:${convocations.join(",")}`),
     templateProblem: async () => state.problem,
+    templateHasDocument: async () => state.hasDocument,
     lockOtherProcesses: async () => record("lock:others"),
     anotherInProgress: async () => state.otherInProgress,
     templateChange: async (_id, reference) => {
@@ -426,6 +430,16 @@ describe("institutional processes served by Nest answer exactly like the route h
     answers.push(...(await expectSame({ method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} })))
     expect(statuses(answers)).toEqual([200, 422, 200, 422])
     expect(JSON.parse(answers[1].body)).toMatchObject({ code: "plantilla_cambiada", counts: COUNTS })
+  })
+
+  it("opens and resumes only with the document of the template, answering the same 422", async () => {
+    scenario = (current) => void (current.hasDocument = false)
+    const answers = await expectSame(
+      { method: "POST", path: BASE, body: { period_id: PERIOD, starts_at: "2026-11-24", due_at: "2026-12-20" } },
+      { method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} },
+    )
+    expect(statuses(answers)).toEqual([422, 422])
+    for (const answer of answers) expect(JSON.parse(answer.body).errors).toEqual({ process: ["Guarde primero el documento de la plantilla."] })
   })
 
   it("closes an open and a paused process storing the same closed documents", async () => {

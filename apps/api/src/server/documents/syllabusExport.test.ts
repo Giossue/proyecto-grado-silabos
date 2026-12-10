@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../configuration/__fixtures__/template-golden.json"
 import type { PhpRecord } from "../configuration/phpValues"
 import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
@@ -19,7 +19,7 @@ import {
   type StoredObjectRow,
 } from "./syllabusExport"
 import { createSyllabusExportJob } from "./syllabusExportJob"
-import type { DocumentBundle, DocumentRenderInput } from "./syllabusRenderer"
+import { renderSyllabusDocuments, type DocumentBundle, type DocumentRenderInput } from "./syllabusRenderer"
 
 const NOW = 1_795_534_200
 const SYLLABUS = "50000000-0000-4000-8000-000000000001"
@@ -116,11 +116,11 @@ function deps(): ExportJobDeps {
   }
 }
 
-async function validDocx(): Promise<Buffer> {
+async function validDocx(content = ""): Promise<Buffer> {
   const { default: JSZip } = await import("jszip")
   const zip = new JSZip()
   for (const name of ["[Content_Types].xml", "_rels/.rels"]) zip.file(name, "<x/>")
-  zip.file("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>')
+  zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${content}</w:document>`)
   return zip.generateAsync({ type: "nodebuffer" })
 }
 
@@ -224,6 +224,33 @@ describe("GenerateSyllabusExportJob", () => {
     }
     await expect(generateSyllabusExport(ARTIFACT, reproducible)).rejects.toThrow("El objeto privado existente no coincide con la exportación esperada.")
     expect(files.size).toBe(0)
+  })
+
+  it("prints the Word document of the template that the revision holds", async () => {
+    const bytes = await validDocx(`<w:body><w:p><w:sdt><w:sdtPr><w:tag w:val='{"clave":"sistema:nombre_asignatura"}'/></w:sdtPr><w:sdtContent/></w:sdt></w:p></w:body>`)
+    const word = { id: "d0000000-0000-4000-8000-000000000001", sha256: createHash("sha256").update(bytes).digest("hex") }
+    const converted: Buffer[] = []
+    await generateSyllabusExport(ARTIFACT, {
+      ...deps(),
+      render: (input) =>
+        renderSyllabusDocuments({ ...input, snapshot: { ...input.snapshot, word_document: word } }, async () => null, async (docx) => (converted.push(docx), PDF), async () => bytes),
+    })
+    const { default: JSZip } = await import("jszip")
+    expect(await (await JSZip.loadAsync(converted[0])).file("word/document.xml")!.async("string")).toContain("Biología")
+    expect(files.get(PATH)).toEqual(PDF)
+    expect(artifacts.get(ARTIFACT)?.state).toBe("completado")
+  })
+
+  it("fails, without another format, for a revision sent without the document of the template", async () => {
+    const convert = vi.fn(async () => PDF)
+    const failing: ExportJobDeps = { ...deps(), render: (input) => renderSyllabusDocuments(input, async () => null, convert, async () => Buffer.alloc(0)) }
+    await expect(generateSyllabusExport(ARTIFACT, failing)).rejects.toThrow("sin el documento de la plantilla")
+    expect(convert).not.toHaveBeenCalled()
+    expect(objects).toEqual([])
+    expect(files.size).toBe(0)
+    await failSyllabusExport(ARTIFACT, failing)
+    expect(artifacts.get(ARTIFACT)?.state).toBe("fallido")
+    expect(notices.notifications).toEqual([expect.objectContaining({ userId: ADMIN, key: `flujo:documento.exportacion_fallida:${ARTIFACT}` })])
   })
 
   it("records a safe failure for administrators", async () => {

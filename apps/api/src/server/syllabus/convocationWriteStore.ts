@@ -19,6 +19,12 @@ export async function institutionalTemplateProblem(executor: Db, errorKey: strin
   return templateProblem(template, template.definition, errorKey)
 }
 
+export function templateHasDocument(executor: Db): Promise<boolean> {
+  return hasRows(
+    rowsOf(executor, Prisma.sql`select plantilla_silabo.plantilla_id from plantilla_silabo where plantilla_silabo.documento_archivo_id is not null limit 1`),
+  )
+}
+
 export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): ConvocationWriteTx {
   const work = new InProgressWork(executor, afterCommit)
   const recipients = recipientsOn(executor)

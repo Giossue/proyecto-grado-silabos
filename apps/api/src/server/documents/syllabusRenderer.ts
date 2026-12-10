@@ -1,18 +1,26 @@
 import { createHash } from "node:crypto"
 import { DOMParser } from "@xmldom/xmldom"
 import JSZip from "jszip"
-import { docxFields } from "../configuration/templateDocx"
 import { isRecord, list, type PhpRecord } from "../configuration/phpValues"
 import { fillDocx } from "./docx/filledDocx"
-import { buildSyllabusWord, variablesOf, type DocumentRenderInput, type LogoSource } from "./docx/syllabusWordDocument"
-import { packageWord } from "./docx/wordPackage"
-import { plainTextPdf, syllabusLines } from "./plainTextPdf"
-
-export type { DocumentRenderInput, LogoSource } from "./docx/syllabusWordDocument"
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 const REQUIRED_ENTRIES = ["[Content_Types].xml", "_rels/.rels", "word/document.xml"]
+const WITHOUT_WORD_DOCUMENT = "La revisión se envió con el formato anterior, sin el documento de la plantilla, y su PDF ya no se puede generar."
+const WITHOUT_CONVERTER = "Falta configurar el servicio que convierte el documento a PDF."
 
+export type DocumentRenderInput = {
+  subject: string
+  subjectCode: string
+  academicPeriod: string
+  revisionNumber: number
+  revisionFingerprint: string
+  generatedAt: string
+  locale: string
+  snapshot: PhpRecord
+}
+
+export type LogoSource = (source: "institution" | "faculty", facultyId: string | null) => Promise<{ bytes: Buffer; key: string } | null>
 export type RenderedDocument = { format: string; mime: string; extension: string; bytes: Buffer; reproducible: boolean }
 export type DocumentBundle = { docx: RenderedDocument; pdf: RenderedDocument }
 export type WordTemplate = { id: string; sha256: string }
@@ -21,16 +29,6 @@ export type PdfConverter = (docx: Buffer, generatedAt: string) => Promise<Buffer
 
 export function fingerprint(document: RenderedDocument): string {
   return createHash("sha256").update(document.bytes).digest("hex")
-}
-
-function timestamp(value: string): number {
-  const time = Date.parse(value)
-  return Number.isNaN(time) ? 0 : Math.floor(time / 1000)
-}
-
-export async function renderDocx(input: DocumentRenderInput, logos: LogoSource): Promise<Buffer> {
-  const word = await buildSyllabusWord(input, logos)
-  return packageWord(word, { creator: "Sílabos UEB", title: input.subject, description: `Revisión ${input.revisionNumber}`, created: timestamp(input.generatedAt) })
 }
 
 function wordTemplateOf(snapshot: PhpRecord): WordTemplate | null {
@@ -51,6 +49,11 @@ function answersOf(snapshot: PhpRecord): Map<string, PhpRecord[]> {
   return new Map(fields.filter(isRecord).map((field) => [String(field.key), written(field.value)]))
 }
 
+function variablesOf(snapshot: PhpRecord): Record<string, string> {
+  const variables = isRecord(snapshot.template_variables) ? snapshot.template_variables : {}
+  return Object.fromEntries(Object.entries(variables).map(([key, value]) => [key, typeof value === "string" ? value : String(value ?? "")]))
+}
+
 async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buffer | null> {
   const embedded = isRecord(snapshot.logos) ? snapshot.logos.faculty : null
   if (typeof embedded === "string" && embedded !== "") return Buffer.from(embedded, "base64")
@@ -58,21 +61,21 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
   return (await logos("faculty", typeof career.faculty_id === "string" ? career.faculty_id : null))?.bytes ?? null
 }
 
-export async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer | null> {
+async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
   const template = wordTemplateOf(snapshot)
-  if (template === null) return null
+  if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  if ((await docxFields(bytes)).length === 0) return null
   return fillDocx(bytes, { answers: answersOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
 }
 
-export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource | null = null): Promise<DocumentBundle> {
-  const docx = (templates === null ? null : await filledTemplate(input, logos, templates)) ?? (await renderDocx(input, logos))
-  const pdf = convert === null ? plainTextPdf(syllabusLines(input)) : await convert(docx, input.generatedAt)
+export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {
+  if (convert === null) throw new Error(WITHOUT_CONVERTER)
+  const docx = await filledTemplate(input, logos, templates)
+  const pdf = await convert(docx, input.generatedAt)
   return {
     docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx, reproducible: true },
-    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: convert === null },
+    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: false },
   }
 }
 
