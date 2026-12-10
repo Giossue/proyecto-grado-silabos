@@ -53,14 +53,15 @@ describe("TemplateWordEditor", () => {
     expect(office.destroyEditor).toHaveBeenCalledOnce()
   })
 
-  it("oculta en la hoja «Dibujar», «Colaboración» y «Protección»", async () => {
+  it("oculta en la hoja el usuario y «Dibujar», «Colaboración» y «Protección»", async () => {
     const { view } = await mount()
     const frame = view.container.querySelector("iframe")!
-    frame.contentDocument!.body.innerHTML = ["ins", "draw", "review", "protect"].map((tab) => `<li class="ribtab"><a data-tab="${tab}"></a></li>`).join("")
+    frame.contentDocument!.body.innerHTML = ["ins", "draw", "review", "protect"].map((tab) => `<li class="ribtab"><a data-tab="${tab}"></a></li>`).join("") + '<div class="btn-current-user"></div>'
     frame.dispatchEvent(new Event("load"))
 
     const shown = [...frame.contentDocument!.querySelectorAll<HTMLElement>(".ribtab")].filter((tab) => frame.contentWindow!.getComputedStyle(tab).display !== "none")
     expect(shown.map((tab) => tab.querySelector("a")!.dataset.tab)).toEqual(["ins"])
+    expect(frame.contentWindow!.getComputedStyle(frame.contentDocument!.querySelector(".btn-current-user")!).display).toBe("none")
   })
 
   it("avisa cada cambio, y guardar dentro de la hoja guarda la plantilla", async () => {

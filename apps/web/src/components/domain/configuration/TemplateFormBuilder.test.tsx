@@ -24,12 +24,6 @@ vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
     return <div data-word-double>{props.fields.map((field) => field.nombre).join("|")}</div>
   },
 }))
-vi.mock("@/components/domain/configuration/TemplateDocumentPdf", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/domain/configuration/TemplateDocumentPdf")>()),
-  TemplateDocumentPdf: function PdfDouble({ exportDocument }: { exportDocument?: () => Promise<Blob | null> }) {
-    return <button type="button" data-pdf-double onClick={() => void exportDocument?.().then((file) => file?.text()).then((text) => document.body.setAttribute("data-exported", text ?? ""))} />
-  },
-}))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
 type Template = NonNullable<TemplatePayload["template"]>
@@ -252,43 +246,32 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
-  it("«Ver como docente» va en «Formulario» y «Vista previa» en «Documento», que muestra el documento de Word tal cual, solo para leer, y «Volver a editar» vuelve sin perderlo", async () => {
+  it("«Ver como docente» y «Guardar» van solo en «Formulario»: la hoja se guarda desde su propio editor, y «Guardar» vuelve si el guardado falla", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} teacherAction={<button type="button">Ver como docente</button>} />, { wrapper: createWrapper() })
+    const names = (): string[] => [...topBar().querySelectorAll<HTMLElement>('[role="group"] button')].map((button) => button.textContent!.trim())
     await settle()
-    expect(buttonIn(topBar(), "Ver como docente")).toBeTruthy()
-    expect(buttonIn(topBar(), "Vista previa")).toBeUndefined()
+    expect(names()).toEqual(["Ver como docente", "Guardar"])
 
     await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
     await settle()
-    expect(buttonIn(topBar(), "Ver como docente")).toBeUndefined()
-    await pick(buttonIn(topBar(), "Vista previa")!)
-    await settle()
-
-    expect(templateApi.previewTemplateDraft).not.toHaveBeenCalled()
+    expect(names()).toEqual([])
     const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
-    expect(documentView.hasAttribute("inert")).toBe(true)
-    await pick(body().querySelector<HTMLElement>("[data-pdf-double]")!)
-    await settle()
-    expect(document.body.getAttribute("data-exported")).toBe("docx")
-    expect(body().querySelector("[data-field-card]")).toBeNull()
-    expect(body().querySelector('[role="tablist"]')).toBeNull()
     const double = body().querySelector("[data-word-double]")
-
-    await pick(buttonIn(topBar(), "Volver a editar")!)
-    expect(body().querySelector('[role="tablist"]')).toBeTruthy()
-    expect(body().querySelector("[data-pdf-double]")).toBeNull()
-    expect(body().querySelector("[data-document-view]")).toBe(documentView)
     expect(documentView.hasAttribute("inert")).toBe(false)
+
+    vi.mocked(templateApi.saveTemplateForm).mockRejectedValueOnce(new Error("sin red"))
+    act(() => wordEditor.props!.onChange())
+    act(() => wordEditor.props!.onSave!())
+    await settle()
+    expect(names()).toEqual(["Guardar"])
+
     await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
     expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
     expect(documentView.hasAttribute("inert")).toBe(true)
-    expect(wordEditor.props!.disabled).toBe(false)
     expect(body().querySelector("[data-word-double]")).toBe(double)
     view.unmount()
-    vi.unstubAllGlobals()
   })
 
   it("sin tocar nada envía la plantilla oficial byte a byte; editar una tarjeta cambia solo ese campo", async () => {

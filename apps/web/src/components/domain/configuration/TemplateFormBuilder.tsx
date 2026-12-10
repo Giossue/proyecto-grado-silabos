@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Plus, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
@@ -9,7 +9,7 @@ import { TemplateFormCard } from "@/components/domain/configuration/TemplateForm
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
-import { TemplateDocumentPdf, templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
+import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
@@ -262,7 +262,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     },
     exportDocument: async () => (await wordEditor.current?.exportDocument()) ?? null,
   })
-  const { sections, editing, editable, previewing, busy, dirty, problems, status } = draft
+  const { sections, editing, editable, busy, dirty, problems, status } = draft
   const steady = useSteadyDraft(draft, template, locked)
   const grouped = useMemo(() => draftProblemsByTarget(problems), [problems])
   const [seenSections, setSeenSections] = useState(sections)
@@ -355,11 +355,9 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const saveDocument = useStableCallback((): void => {
     if (dirty && !busy) saveChecked()
   })
-  const exportCurrent = useStableCallback(async (): Promise<Blob | null> => (await wordEditor.current?.exportDocument()) ?? null)
   const showFirstProblem = (): void => {
     const first = problems.find((problem) => problem.target !== "general") ?? problems[0]
     if (!first) return
-    if (previewing) draft.closePreview()
     const selector = first.target === "field" ? `[data-field-card="${first.id}"]` : first.target === "section" ? `[data-section-card="${first.id}"]` : "[data-form-problems=general]"
     if (first.id) select({ kind: first.target === "section" ? "section" : "field", id: first.id })
     if (first.target === "section") reveal(first.id)
@@ -417,7 +415,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
-  const documentShown = view === "documento" && !previewing && !replacement
+  const documentShown = view === "documento" && !replacement
   const documentView = documentOpened ? (
     <div className={documentShown ? "-mx-4 -my-4 sm:-mx-6 sm:-mb-6" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} editorRef={wordEditor} />
@@ -434,7 +432,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
           </Button>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
-        {replacement || previewing ? null : (
+        {replacement ? null : (
           <div className="order-last col-span-2 inline-flex justify-self-center rounded-md bg-muted p-0.5 md:order-none md:col-span-1" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
             {VIEWS.map((item) => (
               <button
@@ -462,18 +460,13 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
               {problemCount(problems.length)}
             </Button>
           ) : null}
-          {view === "documento" ? (
-            <Button type="button" variant={previewing ? "secondary" : "outline"} size="sm" aria-pressed={previewing} disabled={!editing || busy} data-tour="template-preview" onClick={draft.togglePreview}>
-              {previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
-              {previewing ? "Volver a editar" : "Vista previa"}
+          {view === "documento" ? null : teacherAction}
+          {view === "documento" && !draft.error ? null : (
+            <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
+              {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+              Guardar
             </Button>
-          ) : (
-            teacherAction
           )}
-          <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
-            {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-            Guardar
-          </Button>
         </div>
       </div>
       {notice}
@@ -484,7 +477,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       ) : null}
 
       {replacement}
-      {replacement || previewing ? null : (
+      {replacement ? null : (
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
           <ProblemList problems={grouped.general} target="general" />
           {view !== "documento" && draft.shownSections.length === 0 ? (
@@ -552,11 +545,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         </div>
       )}
       {documentView}
-      {previewing && !replacement ? (
-        <div className="mx-auto w-full max-w-5xl">
-          <TemplateDocumentPdf templateId={template.id} exportDocument={exportCurrent} />
-        </div>
-      ) : null}
 
       <TemplateImpactDialog impact={draft.impact} onConfirm={draft.confirmImpact} onCancel={draft.dismissImpact} />
       <UnsavedChangesDialog

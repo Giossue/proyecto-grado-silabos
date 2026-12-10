@@ -59,8 +59,8 @@ describe('screenTours', () => {
     expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
-  it('en la plantilla se explican «Vista previa», dentro de «Formulario y Documento», y «Ver como docente»', () => {
-    expect(stepOf('/admin/plantilla', '[data-builder-views]')?.description).toContain('«Vista previa»');
+  it('en la plantilla se explican «Formulario y Documento» y «Ver como docente»', () => {
+    expect(stepOf('/admin/plantilla', '[data-builder-views]')?.description).toContain('«{{»');
     expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
