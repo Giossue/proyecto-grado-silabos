@@ -73,12 +73,12 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
   - [x] Lista, con el nombre «Varias respuestas». Commit: «feat(plantilla): tipo de respuesta «Varias respuestas»».
   - [x] Número y Fecha, sin Hora. Commit: «feat(plantilla): tipos de respuesta «Número» y «Fecha»».
-  - [ ] Tabla: ver T8d.
-- [ ] T8d (S12) — «Tabla» armada como en Word, dentro del constructor. En línea.
+  - [x] Tabla: ver T8d.
+- [x] T8d (S12) — «Tabla» armada como en Word, dentro del constructor. En línea.
   - [x] Paso 1: armar la cuadrícula (combinar, dividir, filas, columnas, negrita, color) y elegir qué lleva cada celda: «Texto fijo» o «Lo llena el docente» (tipo, ayuda, obligatoria). «Se llena solo» va en el paso 3. Commits: «feat(plantilla): reglas de la respuesta «Tabla»», «feat(silabo): el docente llena una «Tabla» en su propia cuadrícula» y «feat(plantilla): «Tabla» se arma como en Word en el constructor».
   - [x] Paso 2: filas que se repiten (puntos 11 y 9). Commits: «feat(plantilla): reglas de las filas que se repiten en una «Tabla»» y «feat(plantilla): el docente agrega filas en una «Tabla»».
   - [x] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6). Commit: «feat(plantilla): sumas, numeración y tablas que se repiten en una «Tabla»».
-  - [ ] Paso 4: búsqueda en la Biblioteca.
+  - [x] Paso 4: búsqueda en la biblioteca (punto 11). Commit: «feat(plantilla): buscar libros de la biblioteca en una «Tabla»».
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
@@ -311,3 +311,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Para T9: `validateAnswers` (formulario nuevo) todavía no compara las sumas, porque no recibe los datos del sistema.
   - «Ver como docente» usa los datos de muestra para las horas. La barra pone los decimales con coma, también en las tablas anteriores.
   - Comprobado en una pestaña aparte sin guardar: el punto 6 completo, con dos unidades. Pruebas: shared 315/315, API 3176/3176, web sin fallas nuevas (86 que ya había).
+- L57 (2026-12-10) — T8d, paso 4 hecho; con esto «Tabla» queda completa en el constructor.
+  - En una fila que se repite, el interruptor «Se puede buscar en la biblioteca» (`repeat.library`) da al docente el mismo buscador de antes. Cada columna se reconoce por el texto de su encabezado; si ninguna es de libros, el interruptor sale apagado y dice qué columnas poner.
+  - Lo que el catálogo no tiene va como «N/A» en las columnas de texto y vacío en las de número.
+  - La verificación que hace la Biblioteca todavía no lee estas tablas: sigue en T6, con su decisión pendiente.
+  - Comprobado en una pestaña aparte sin guardar, con libros de ejemplo. Pruebas: shared 316/316, API 3176/3176, web sin fallas nuevas (86 que ya había).

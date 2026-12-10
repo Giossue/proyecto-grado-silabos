@@ -1,15 +1,17 @@
 "use client"
 
 import { Plus, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
 import { cellProps, renderFreeText, tableColumnWidths } from "@/components/domain/syllabus/freeTextRender"
+import { LibraryCatalogSearch } from "@/components/domain/syllabus/LibraryCatalogSearch"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
+import { bookCells, withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
 import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
@@ -118,11 +120,16 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
         <div className="flex flex-wrap gap-2">
           {repeats.map((repeat) => {
             const rows = rowsIn(copy, repeat)
+            const books = repeat.library ? bookCells(table, repeat) : []
+            const full = disabled || rows.length >= MAX_ROWS
             return (
-              <Button key={repeat.id} type="button" variant="outline" size="sm" className="w-fit" disabled={disabled || rows.length >= MAX_ROWS} onClick={() => writeRows(repeat, [...rows, {}])}>
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                Agregar fila
-              </Button>
+              <Fragment key={repeat.id}>
+                <Button type="button" variant="outline" size="sm" className="w-fit" disabled={full} onClick={() => writeRows(repeat, [...rows, {}])}>
+                  <Plus data-icon="inline-start" aria-hidden="true" />
+                  Agregar fila
+                </Button>
+                {books.length > 0 ? <LibraryCatalogSearch disabled={full} onPick={(book) => writeRows(repeat, withBook(rows, books, book))} /> : null}
+              </Fragment>
             )
           })}
           {onRemove ? (

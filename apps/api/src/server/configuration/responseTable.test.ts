@@ -117,6 +117,8 @@ describe("a row of the table that repeats", () => {
     const kept = normalized({ table: books({ id: "fila_libros", otro: 1 }) })
     expect(rowOf(kept).attrs).toEqual({ repeat: { id: "fila_libros" } })
     expect(((kept.table as PhpRecord).content as PhpRecord[])[0]).not.toHaveProperty("attrs")
+    expect(rowOf(normalized({ table: books({ id: "fila_libros", library: true }) })).attrs).toEqual({ repeat: { id: "fila_libros", library: true } })
+    expect(rowOf(normalized({ table: books({ id: "fila_libros", library: "si" }) })).attrs).toEqual({ repeat: { id: "fila_libros" } })
   })
 
   it("refuses a row without a key or with another one's, and cells merged with the row below", () => {

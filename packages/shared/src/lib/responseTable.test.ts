@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, filledTables, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
+import { cellName, columnName, filledTables, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -71,6 +71,11 @@ describe("la cuadrícula de una tabla", () => {
     const table: DocumentNode = { type: "table", content: [row(text("Básica", { rowspan: 2 }), text("Autor")), row(answer("autor"))] }
     expect(cellName(table, "autor")).toBe("Autor")
     expect(cellName({ ...table, content: [row(text("Básica", { rowspan: 2 }), answer("uno")), row(answer("dos"))] }, "dos")).toBe("Básica")
+  })
+
+  it("una columna se llama como el texto de arriba, aunque haya otro a la izquierda", () => {
+    const table: DocumentNode = { type: "table", content: [row(text("Tipo"), text("Autor")), row(text("Básica"), answer("autor"))] }
+    expect([cellName(table, "autor"), columnName(table, "autor"), columnName(table, "otra")]).toEqual(["Básica", "Autor", ""])
   })
 
   it("pone cada respuesta en su celda sin tocar el diseño", () => {

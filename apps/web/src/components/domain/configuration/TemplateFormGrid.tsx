@@ -13,6 +13,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { DOCUMENT_COLORS, paintCell, type DocumentCellColor } from "@/lib/documentPalette"
+import { bookCells } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import "./TemplateFormGrid.css"
@@ -107,6 +108,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   }
 
   const cells = ready ? chosenCells(editor.state) : []
+  const row = ready ? chosenRow(editor.state) : null
   const repeated = editor !== null && !editor.isDestroyed && tableRepeat(editor.state) !== null
   const size = ready ? gridSize(editor.state) : { rows: 0, columns: 0 }
   const rows: MenuItem[] = [
@@ -165,7 +167,8 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
           answer={cellAnswer(cells[0]!.node)}
           auto={cellAuto(cells[0]!.node)}
           count={cells.length}
-          row={chosenRow(editor!.state)}
+          row={row}
+          hasBooks={row?.repeat ? bookCells(gridTable(editor!), row.repeat).length > 0 : false}
           disabled={!ready}
           onText={() => {
             setCellText(editor!)

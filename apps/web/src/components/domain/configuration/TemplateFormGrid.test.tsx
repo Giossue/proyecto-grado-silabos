@@ -245,6 +245,23 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(cells()[3]!.content).toEqual([{ type: "paragraph" }])
   })
 
+  it("una fila de libros puede buscarse en la biblioteca, si sus columnas son de libros", () => {
+    const { choose, last } = mount(grid(["Autor", "Nota"], ["", ""]))
+    const library = () => screen.queryByLabelText<HTMLButtonElement>("Se puede buscar en la biblioteca")
+    choose(2)
+    expect(library()).toBeNull()
+    pick(screen.getByLabelText("El docente puede agregar más filas como esta"))
+    expect(library()!.disabled).toBe(true)
+    expect(screen.getByText("Para libros: ponga columnas como Autor, Título, Año o ISBN")).toBeTruthy()
+    pick(radio("Lo llena el docente"))
+    expect(library()!.disabled).toBe(false)
+    const key = (last().content![1]!.attrs!.repeat as { id: string }).id
+    pick(library()!)
+    expect(last().content![1]!.attrs!.repeat).toEqual({ id: key, library: true })
+    pick(library()!)
+    expect(last().content![1]!.attrs!.repeat).toEqual({ id: key })
+  })
+
   it("la tabla entera puede repetirse, con un solo interruptor", () => {
     const { last, container } = mount()
     const toggle = (): void => pick(screen.getByLabelText("El docente puede agregar más tablas como esta"))

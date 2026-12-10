@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -135,6 +136,23 @@ describe("La vista de lectura de una tabla", () => {
 
     expect(container.querySelector("p table")).toBeNull()
     expect(rows).toEqual([["Unidad No.", "Nombre", "Fundamentos"], ["Modalidad", "Presencial"], ["Contenidos", "Horas", "Inicio"], ["Texto", "2,5", "01/03/2027"]])
+  })
+})
+
+describe("Una fila de libros", () => {
+  const books = (library: boolean): DocumentNode => ({
+    type: "table",
+    content: [row(text("Autor"), text("Título")), { ...row(cell("autor"), cell("titulo")), attrs: { repeat: { id: "fila", ...(library ? { library } : {}) } } }],
+  })
+
+  it("deja buscar en la biblioteca solo si la plantilla lo dice", () => {
+    const client = new QueryClient()
+    const show = (library: boolean) => render(<QueryClientProvider client={client}><ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: {}, table: books(library) as never } })} label="Libros" onValueChange={vi.fn()} /></QueryClientProvider>)
+    const { unmount } = show(false)
+    expect(screen.queryByRole("button", { name: "Buscar en la biblioteca física" })).toBeNull()
+    unmount()
+    show(true)
+    expect(screen.getByRole("button", { name: "Buscar en la biblioteca física" })).toBeTruthy()
   })
 })
 

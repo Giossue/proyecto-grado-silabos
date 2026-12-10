@@ -17,6 +17,7 @@ type TemplateGridCellProps = {
   auto: CellAuto | null
   count: number
   row: ChosenRow | null
+  hasBooks: boolean
   disabled: boolean
   onText: () => void
   onAnswer: (attrsOf: (current: ResponseAttrs | null) => ResponseAttrs) => void
@@ -48,12 +49,12 @@ const CONTENTS = [
   { value: "solo", label: "Se llena solo" },
 ] as const
 
-function GridRow({ row: { repeat, merged }, disabled, onRepeat }: { row: ChosenRow; disabled: boolean; onRepeat: (repeat: Repeat | null) => void }) {
+function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { row: ChosenRow; hasBooks: boolean; disabled: boolean; onRepeat: (repeat: Repeat | null) => void }) {
   const id = useId()
   const blocked = merged && repeat === null
 
   return (
-    <div className="border-t pt-4" data-grid-row>
+    <div className="flex flex-col gap-3 border-t pt-4" data-grid-row>
       <Field orientation="horizontal" className="w-fit">
         <Switch id={id} checked={repeat !== null} disabled={disabled || blocked} data-grid-repeat onCheckedChange={(on) => onRepeat(on ? { id: newRowKey() } : null)} />
         <FieldContent>
@@ -61,6 +62,15 @@ function GridRow({ row: { repeat, merged }, disabled, onRepeat }: { row: ChosenR
           {blocked ? <FieldDescription>Separe primero las celdas que se combinan con la fila de abajo</FieldDescription> : null}
         </FieldContent>
       </Field>
+      {repeat ? (
+        <Field orientation="horizontal" className="w-fit">
+          <Switch id={`${id}-library`} checked={repeat.library === true} disabled={disabled || (!hasBooks && repeat.library !== true)} data-grid-library onCheckedChange={(on) => onRepeat(on ? { id: repeat.id, library: true } : { id: repeat.id })} />
+          <FieldContent>
+            <FieldLabel htmlFor={`${id}-library`}>Se puede buscar en la biblioteca</FieldLabel>
+            {hasBooks ? null : <FieldDescription>Para libros: ponga columnas como Autor, Título, Año o ISBN</FieldDescription>}
+          </FieldContent>
+        </Field>
+      ) : null}
     </div>
   )
 }
@@ -93,7 +103,7 @@ function GridAuto({ auto: { kind, goal }, disabled, onAuto }: { auto: CellAuto; 
   )
 }
 
-export function TemplateGridCell({ answer, auto, count, row, disabled, onText, onAnswer, onAuto, onRepeat }: TemplateGridCellProps) {
+export function TemplateGridCell({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat }: TemplateGridCellProps) {
   const id = useId()
   const type = answer ? typeOf(answer) : null
   const shown = answer ? "docente" : auto ? "solo" : "texto"
@@ -164,7 +174,7 @@ export function TemplateGridCell({ answer, auto, count, row, disabled, onText, o
 
       {!answer && auto ? <GridAuto auto={auto} disabled={disabled} onAuto={onAuto} /> : null}
 
-      {row ? <GridRow row={row} disabled={disabled} onRepeat={onRepeat} /> : null}
+      {row ? <GridRow row={row} hasBooks={hasBooks} disabled={disabled} onRepeat={onRepeat} /> : null}
     </div>
   )
 }

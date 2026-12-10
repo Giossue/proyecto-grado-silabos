@@ -14,7 +14,7 @@ export const MAX_ROWS = 100
 export const MAX_TABLES = 30
 
 export type TableAnswers = Record<string, unknown>
-export type Repeat = { id: string }
+export type Repeat = { id: string; library?: boolean }
 export type TableLine = { row: DocumentNode; repeat: Repeat | null; index: number; number: number | null; answers: TableAnswers }
 export type TableCopy = { index: number; answers: TableAnswers; lines: TableLine[] }
 export type SumGoal = { label: string; goal: string; used: number }
@@ -134,6 +134,12 @@ export const cellName = (table: DocumentNode, id: string): string => {
   const beside = cellAt(cells, own.row, own.column - 1)
   const left = fixedText(beside)
   return left && beside!.rowspan <= own.rowspan ? left : textAbove(cells, own) || left
+}
+
+export const columnName = (table: DocumentNode, id: string): string => {
+  const cells = placedCells(table)
+  const own = cells.find(({ cell }) => tableResponses(cell).some((response) => responseId(response) === id))
+  return own ? textAbove(cells, own) : ""
 }
 
 const numbersAbove = (cells: PlacedCell[], own: PlacedCell): Set<string> =>

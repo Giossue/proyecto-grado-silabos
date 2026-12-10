@@ -323,7 +323,8 @@ function rowDesign(row: unknown, raw: unknown): PhpRecord {
   const repeat = repeatKey(raw, "Cada fila que se repite lleva su propia clave.")
   if (repeat === null) return record(row)
   if (content(row).some((cell) => Number(at(at(cell, "attrs"), "rowspan")) > 1)) fail("Una fila que se repite no puede tener celdas combinadas con las de abajo.")
-  return { ...record(row), attrs: { repeat } }
+  const library = given(given(given(raw, "attrs"), "repeat"), "library") === true
+  return { ...record(row), attrs: { repeat: library ? { ...repeat, library } : repeat } }
 }
 
 function tableDesign(raw: unknown): PhpRecord {
