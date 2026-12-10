@@ -8,11 +8,11 @@ import type { WordEditorHandle } from "@/components/domain/configuration/Templat
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
-import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
+import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
+import { TemplateDocumentPdf, templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
-import { OUTSIDE_WORD, WORD_TOOLBAR_ID } from "@/components/domain/configuration/templateWordFields"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import { useTemplateDraft, type TemplateDraft, type TemplateSaveStatus } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -240,7 +240,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const [view, setView] = useState<BuilderView>("formulario")
   const [documentOpened, setDocumentOpened] = useState(false)
   const wordEditor = useRef<WordEditorHandle>(null)
-  const exported = useRef<Blob | null>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
@@ -256,17 +255,10 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     locked,
     onSaved: () => {
       justSaved.current = true
-      if (exported.current) {
-        queryClient.setQueryData(templateDocumentKey(template.id), exported.current)
-        queryClient.setQueryData<TemplateFormParts>(templateFormKey(template.id), (old) => (old ? { ...old, tiene_documento: true } : old))
-        exported.current = null
-      }
+      queryClient.removeQueries({ queryKey: templatePdfKey(template.id) })
       onChanged?.()
     },
-    exportDocument: async () => {
-      exported.current = (await wordEditor.current?.exportDocument()) ?? null
-      return exported.current
-    },
+    exportDocument: async () => (await wordEditor.current?.exportDocument()) ?? null,
   })
   const { sections, editing, editable, previewing, busy, dirty, problems, status } = draft
   const steady = useSteadyDraft(draft, template, locked)
@@ -358,6 +350,10 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     }
     void draft.save()
   }
+  const saveDocument = useStableCallback((): void => {
+    if (dirty && !busy) saveChecked()
+  })
+  const exportCurrent = useStableCallback(async (): Promise<Blob | null> => (await wordEditor.current?.exportDocument()) ?? null)
   const showFirstProblem = (): void => {
     const first = problems.find((problem) => problem.target !== "general") ?? problems[0]
     if (!first) return
@@ -419,23 +415,16 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
-  const ribbonShown = documentOpened && view === "documento" && !previewing && !replacement
-  const documentShown = (view === "documento" || previewing) && !replacement
-  const documentHidden = documentOpened && !documentShown
-  useEffect(() => {
-    if (!documentHidden) return
-    document.body.setAttribute(OUTSIDE_WORD, "")
-    return () => document.body.removeAttribute(OUTSIDE_WORD)
-  }, [documentHidden])
+  const documentShown = view === "documento" && !previewing && !replacement
   const documentView = documentOpened ? (
     <div className={documentShown ? "w-full" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
-      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={!draft.editable} onChange={draft.markDocumentChanged} editorRef={wordEditor} />
+      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} editorRef={wordEditor} />
     </div>
   ) : null
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
-      <div data-form-topbar className={cn("sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-background px-4 sm:-mx-6 sm:-mt-6 sm:px-6", ribbonShown ? "py-1.5" : "py-2")}>
+      <div data-form-topbar className="sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2 sm:-mx-6 sm:-mt-6 sm:px-6">
         <div className="flex items-center gap-1">
           <Button type="button" variant="ghost" size="sm" data-tour="template-back" onClick={leave}>
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />
@@ -443,7 +432,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
           </Button>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
-        {documentOpened ? <div id={WORD_TOOLBAR_ID} data-word-toolbar className={ribbonShown ? "min-w-0 flex-1 [&_.superdoc-toolbar]:bg-transparent! [&_.superdoc-toolbar]:py-0! [&_.sd-toolbar-item-ctn:has(>.toolbar-separator):has(+.sd-toolbar-item-ctn:empty)]:hidden" : "hidden"} /> : null}
         <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Acciones de la plantilla">
           {problems.length ? (
             <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
@@ -561,6 +549,11 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         </div>
       )}
       {documentView}
+      {previewing && !replacement ? (
+        <div className="mx-auto w-full max-w-5xl">
+          <TemplateDocumentPdf templateId={template.id} exportDocument={exportCurrent} />
+        </div>
+      ) : null}
 
       <TemplateImpactDialog impact={draft.impact} onConfirm={draft.confirmImpact} onCancel={draft.dismissImpact} />
       <UnsavedChangesDialog

@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDocument, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
@@ -22,7 +22,6 @@ vi.mock("@/api/template", async (importOriginal) => ({
   getTemplateDraftImpact: vi.fn(),
   importTemplateJson: vi.fn(),
   getTemplateForm: vi.fn(),
-  getTemplateDocument: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   saveTemplateForm: vi.fn(),
 }))
@@ -30,14 +29,10 @@ vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOr
   const actual = await importOriginal<typeof import("@/components/domain/configuration/TemplateFormBuilder")>()
   return { ...actual, TemplateFormBuilder: vi.fn(actual.TemplateFormBuilder) }
 })
-vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
-  default: function WordEditorDouble({ source, readOnly = false }: { source: Blob | null; readOnly?: boolean }) {
-    const [text, setText] = useState("")
-    useEffect(() => {
-      void source?.text().then(setText)
-    }, [source])
-    return <div data-word-double data-read-only={readOnly}>{text}</div>
-  },
+vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({ default: () => <div data-word-double /> }))
+vi.mock("@/components/domain/configuration/TemplateDocumentPdf", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/domain/configuration/TemplateDocumentPdf")>()),
+  TemplateDocumentPdf: ({ templateId }: { templateId: string }) => <div data-pdf-double>{templateId}</div>,
 }))
 
 const payload: TemplatePayload = {
@@ -108,11 +103,10 @@ const startEditing = async (): Promise<void> => {
   await click(buttonWithText("Editar"))
 }
 
-const sheet = (): HTMLElement => one("[data-template-view] [data-word-double]")
+const sheet = (): HTMLElement => one("[data-template-view] [data-pdf-double]")
 const expectReadOnlyView = (): void => {
   expect(body().querySelector("[data-form-builder]")).toBeNull()
-  expect(sheet().dataset.readOnly).toBe("true")
-  expect(sheet().textContent).toBe("Documento guardado")
+  expect(sheet().textContent).toBe("template-1")
   expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
   expect(buttonWithText("Editar")).toBeDefined()
 }
@@ -131,29 +125,16 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplateDraftImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(importTemplateJson).mockReset().mockResolvedValue({ message: "ok" })
     vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true })
-    vi.mocked(getTemplateDocument).mockReset().mockResolvedValue(new Blob(["Documento guardado"]))
     vi.mocked(getTemplateAiPermissions).mockReset().mockResolvedValue({ fields: [] })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()
   })
 
-  it("sin editar muestra el documento de Word guardado, solo para leer, y nada del Formulario", async () => {
+  it("sin editar muestra el PDF del documento guardado, y nada del Formulario", async () => {
     await mountPage()
 
     expectReadOnlyView()
-    expect(getTemplateDocument).toHaveBeenCalledWith("template-1")
     for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
-  })
-
-  it("sin editar y sin un documento guardado muestra la hoja en blanco, como la pestaña «Documento»", async () => {
-    vi.mocked(getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Hoja en blanco"))
-    await mountPage()
-
-    expect(fetched).toHaveBeenCalledWith("/plantilla/documento-a4.docx")
-    expect(sheet().textContent).toBe("Hoja en blanco")
-    expect(getTemplateDocument).not.toHaveBeenCalled()
-    fetched.mockRestore()
   })
 
   it("«Editar» abre las tarjetas directamente, sin el selector «Hoja | Tarjetas» ni la hoja editable", async () => {
@@ -463,7 +444,7 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).toContain("Edición bloqueada")
     expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
     expect(buttonWithText("Editar")!.disabled).toBe(true)
-    expect(sheet().textContent).toBe("Documento guardado")
+    expect(sheet().textContent).toBe("template-1")
 
     await click(buttonWithText("¿Por qué?"))
     expect(one('[role="dialog"]').textContent).toContain("No puede editar la plantilla mientras siga abierto")
@@ -497,7 +478,7 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     expect(createTemplate).toHaveBeenCalledTimes(1)
-    expect(sheet().dataset.readOnly).toBe("true")
+    expect(sheet().textContent).toBe("template-1")
     expect(body().textContent).not.toContain("Esta hoja está en blanco")
     expect(body().querySelector('button[aria-label="Restablecer a plantilla oficial"]')).toBeNull()
     expect(body().querySelector('button[aria-label="Borrar la plantilla"]')).toBeNull()

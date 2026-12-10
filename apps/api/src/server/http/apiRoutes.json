@@ -567,6 +567,47 @@
   },
   {
     "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/template/{template}/document/editor",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/template/{template}/document/pdf",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/template/{template}/document/pdf",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/onlyoffice/documento",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
       "POST"
     ],
     "uri": "api/v1/admin/template/{template}/logo",

@@ -16,16 +16,20 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; source: Blob | null; disabled?: boolean; onChange: () => void } }))
-vi.mock("@/components/domain/configuration/TemplateWordEditor", async () => {
-  return {
-    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; source: Blob | null; disabled?: boolean; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
-      wordEditor.props = props
-      if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
-      return <div data-word-double>{props.fields.map((field) => field.label).join("|")}</div>
-    },
-  }
-})
+const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; disabled?: boolean; onChange: () => void; onSave?: () => void } }))
+vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
+  default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
+    wordEditor.props = props
+    if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
+    return <div data-word-double>{props.fields.map((field) => field.nombre).join("|")}</div>
+  },
+}))
+vi.mock("@/components/domain/configuration/TemplateDocumentPdf", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/domain/configuration/TemplateDocumentPdf")>()),
+  TemplateDocumentPdf: function PdfDouble({ exportDocument }: { exportDocument?: () => Promise<Blob | null> }) {
+    return <button type="button" data-pdf-double onClick={() => void exportDocument?.().then((file) => file?.text()).then((text) => document.body.setAttribute("data-exported", text ?? ""))} />
+  },
+}))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
 type Template = NonNullable<TemplatePayload["template"]>
@@ -265,15 +269,17 @@ describe("TemplateFormBuilder", () => {
 
     expect(templateApi.previewTemplateDraft).not.toHaveBeenCalled()
     const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
-    expect(documentView.hasAttribute("inert")).toBe(false)
-    expect(wordEditor.props!.disabled).toBe(true)
+    expect(documentView.hasAttribute("inert")).toBe(true)
+    await pick(body().querySelector<HTMLElement>("[data-pdf-double]")!)
+    await settle()
+    expect(document.body.getAttribute("data-exported")).toBe("docx")
     expect(body().querySelector("[data-field-card]")).toBeNull()
     expect(body().querySelector('[role="tablist"]')).toBeNull()
-    expect(topBar().querySelector<HTMLElement>("#plantilla-cinta-word")!.classList.contains("hidden")).toBe(true)
     const double = body().querySelector("[data-word-double]")
 
     await pick(buttonIn(topBar(), "Volver a editar")!)
     expect(body().querySelector('[role="tablist"]')).toBeTruthy()
+    expect(body().querySelector("[data-pdf-double]")).toBeNull()
     expect(body().querySelector("[data-document-view]")).toBe(documentView)
     expect(documentView.hasAttribute("inert")).toBe(false)
     await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
@@ -282,35 +288,6 @@ describe("TemplateFormBuilder", () => {
     expect(wordEditor.props!.disabled).toBe(false)
     expect(body().querySelector("[data-word-double]")).toBe(double)
     view.unmount()
-    vi.unstubAllGlobals()
-  })
-
-  it("mientras la hoja de Word no se ve, no recibe nada de lo que se escribe en el resto de la página", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
-    const isolated = (): boolean => document.body.hasAttribute("data-editor-ui-surface")
-    const builder = (replacement?: ReactNode) => <TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} replacement={replacement} />
-    const view = render(builder(), { wrapper: createWrapper() })
-    await settle()
-    const show = async (tab: string): Promise<void> => {
-      await pick(body().querySelector<HTMLElement>(`[data-builder-view="${tab}"]`)!)
-      await settle()
-    }
-    expect(isolated()).toBe(false)
-
-    await show("documento")
-    expect(isolated()).toBe(false)
-    await show("formulario")
-    expect(isolated()).toBe(true)
-    await show("documento")
-    expect(isolated()).toBe(false)
-
-    view.rerender(builder(<p>Vista del docente</p>))
-    await settle()
-    expect(isolated()).toBe(true)
-    view.unmount()
-    expect(isolated()).toBe(false)
     vi.unstubAllGlobals()
   })
 
@@ -357,14 +334,11 @@ describe("TemplateFormBuilder", () => {
     }
   })
 
-  it("la pestaña «Documento» abre el editor de Word en blanco con su cinta en la barra, con las preguntas y los datos del sistema para insertar; un cambio marca cambios y «Guardar» sube el .docx", async () => {
+  it("la pestaña «Documento» abre el editor de Word con las preguntas y los datos del sistema para insertar; un cambio marca cambios, y «Guardar» (también el de la hoja) sube el .docx", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
-    const blank = new Blob(["a4"])
-    const fetched = vi.fn(async () => ({ ok: true, blob: async () => blank }))
-    vi.stubGlobal("fetch", fetched)
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
     await settle()
 
@@ -372,29 +346,25 @@ describe("TemplateFormBuilder", () => {
     await settle()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
-    const ribbon = topBar().querySelector<HTMLElement>("#plantilla-cinta-word")!
-    expect(ribbon.classList.contains("hidden")).toBe(false)
     expect(topBar().querySelector('[role="tablist"]')).toBeNull()
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
-    expect(ribbon.isConnected && ribbon.classList.contains("hidden")).toBe(true)
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
+    expect(wordEditor.props!.templateId).toBe("oficial")
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: "formulario:descripcion", label: "Descripción", metadata: { clave: "formulario:descripcion" } }),
-      expect.objectContaining({ id: "sistema:nombre_docente", label: "Nombre del docente" }),
+      { clave: "formulario:descripcion", nombre: "Descripción" },
+      { clave: "sistema:nombre_docente", nombre: "Nombre del docente" },
     ]))
-    expect(wordEditor.props).not.toHaveProperty("initialHtml")
-    expect(fetched).toHaveBeenCalledWith("/plantilla/documento-a4.docx")
-    expect(wordEditor.props!.source).toBe(blank)
-    expect(body().querySelector("[data-word-field-list]")).toBeNull()
     expect(status()).toBe("Guardado")
+
+    act(() => wordEditor.props!.onSave!())
+    await settle()
+    expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
 
     act(() => wordEditor.props!.onChange())
     expect(status()).toBe("Cambios sin guardar")
-    await pick(buttonIn(topBar(), "Guardar")!)
+    act(() => wordEditor.props!.onSave!())
+    await settle()
 
     expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob))
     view.unmount()
-    vi.unstubAllGlobals()
   })
 
   it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla, sin mostrar el menú mientras tanto", async () => {

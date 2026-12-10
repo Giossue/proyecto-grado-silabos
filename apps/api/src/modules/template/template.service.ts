@@ -4,6 +4,7 @@ import { saveAiReadPermissionOf, showAiReadPermissionsOf } from "../../server/ai
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { designTemplateTableOf, templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraftOf, previewTemplateDraftOf, templateDraftImpactOf } from "../../server/configuration/templateDrafts"
+import { onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf } from "../../server/configuration/templateEditorRoutes"
 import { saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { clearTemplateOf, createTemplateOf, formatTemplateOf, importTemplateJsonOf, type ProvisionWriteDeps } from "../../server/configuration/templateProvisioner"
@@ -24,7 +25,9 @@ import { requestBody } from "../../server/files/uploads"
 import type { PhpArray } from "../../server/http/input"
 import type { StorageWriter } from "../../server/http/storageWriter"
 import { uuid7 } from "../../server/http/uuid7"
+import type { ProfileRepository } from "../../server/identity/session"
 import { AUTH_BRIDGE } from "../auth/auth.tokens"
+import { PROFILE_REPOSITORY } from "../auth/identity.tokens"
 import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
 import { TemplateFormRepository } from "./template-form.repository"
@@ -49,6 +52,7 @@ export class TemplateService {
     @Inject(TEMPLATE_IDS) private readonly ids: TemplateIds,
     @Inject(TEMPLATE_STORAGE) private readonly storage: StorageWriter,
     @Inject(AUTH_BRIDGE) private readonly bridge: BridgeDeps,
+    @Inject(PROFILE_REPOSITORY) private readonly profiles: ProfileRepository,
   ) {}
 
   private structureDeps(): StructureWriteDeps {
@@ -173,6 +177,22 @@ export class TemplateService {
 
   saveTemplateDocument(request: Request, session: AppSession, target: StructureTarget): Promise<Response> {
     return saveTemplateDocumentOf(request, session, target.template, this.documentDeps())
+  }
+
+  templateDocumentEditor(session: AppSession, target: StructureTarget): Promise<Response> {
+    return templateDocumentEditorOf(session, target.template, { profiles: this.profiles, now: () => this.bridge.now() })
+  }
+
+  templateDocumentPdf(target: StructureTarget): Promise<Response> {
+    return templateDocumentPdfOf(target.template, this.documentDeps())
+  }
+
+  uploadedDocumentPdf(request: Request): Promise<Response> {
+    return uploadedDocumentPdfOf(request)
+  }
+
+  onlyofficeDocument(request: Request): Promise<Response> {
+    return onlyofficeDocument(request, this.documentDeps())
   }
 
   schema(request: Request): Promise<Response> {

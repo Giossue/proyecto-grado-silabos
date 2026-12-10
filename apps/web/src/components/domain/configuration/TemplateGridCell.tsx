@@ -197,7 +197,6 @@ export function TemplateGridCell({ place, focused, onReturn, ...options }: Templ
         aria-label="Opciones de la celda"
         className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col gap-3 overflow-y-auto"
         data-grid-cell
-        data-editor-ui-surface=""
         onEscapeKeyDown={() => {
           escaped.current = true
         }}

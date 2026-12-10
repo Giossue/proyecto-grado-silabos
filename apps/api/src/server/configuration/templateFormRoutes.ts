@@ -25,15 +25,17 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 const DOCUMENT_DISK = "private"
-const DOCUMENT_NAME = "documento-plantilla.docx"
+export const DOCUMENT_NAME = "documento-plantilla.docx"
 const DOCUMENT_CLASSIFICATION = "documento_plantilla"
-const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
+export const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
 
 export type TemplateFormDeps = { forms: TemplateFormStore; templateLocked: () => Promise<boolean> }
 
 export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; newObjectId: () => string; now: () => number }
 
 export type SystemVariable = { clave: string; nombre: string }
+
+type UploadedDocument = { bytes: Buffer; campos: DocxField[] }
 
 type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null }
 
@@ -58,6 +60,23 @@ function uploadProblem(upload: UploadedFile | null | undefined): string | null {
   if (upload === undefined || upload === null) return DOCUMENT_REQUIRED
   if (clientExtension(upload.originalName).toLowerCase() !== "docx") return NOT_A_DOCX
   return upload.bytes.length > DOCUMENT_MAX_BYTES ? DOCUMENT_TOO_LARGE : null
+}
+
+export async function uploadedDocument(request: Request): Promise<UploadedDocument | Response> {
+  const upload = (await multipartInput(request)).files.documento
+  const problem = uploadProblem(upload)
+  if (problem !== null) return validationError({ documento: [problem] })
+  const bytes = (upload as UploadedFile).bytes
+  return { bytes, campos: await docxFields(bytes) }
+}
+
+export async function storedDocument(document: StoredTemplateDocument | null, storage: StorageWriter): Promise<Buffer | null> {
+  if (document === null || !(await storage.exists(document.disk, document.path))) return null
+  return storage.get(document.disk, document.path)
+}
+
+export function docxResponse(bytes: Buffer): Response {
+  return new Response(new Uint8Array(bytes), { status: 200, headers: { ...DOCUMENT_HEADERS, "Content-Type": DOCX_MIME, "Content-Length": String(bytes.length) } })
 }
 
 function unknownFields(fields: DocxField[], storedForm: unknown, template: SyllabusTemplate): string[] {
@@ -94,18 +113,14 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
 export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {
   const parts = await deps.forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
-  const document = parts.documento
-  if (document === null || !(await deps.storage.exists(document.disk, document.path))) return jsonError(404, NO_DOCUMENT)
-  const bytes = await deps.storage.get(document.disk, document.path)
-  return new Response(new Uint8Array(bytes), { status: 200, headers: { ...DOCUMENT_HEADERS, "Content-Type": DOCX_MIME, "Content-Length": String(bytes.length) } })
+  const bytes = await storedDocument(parts.documento, deps.storage)
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(bytes)
 }
 
 export async function saveTemplateDocumentOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: TemplateDocumentDeps): Promise<Response> {
-  const upload = (await multipartInput(request)).files.documento
-  const problem = uploadProblem(upload)
-  if (problem !== null) return validationError({ documento: [problem] })
-  const bytes = (upload as UploadedFile).bytes
-  const campos = await docxFields(bytes)
+  const uploaded = await uploadedDocument(request)
+  if (uploaded instanceof Response) return uploaded
+  const { bytes, campos } = uploaded
   const locked = await processLock(deps)
   if (locked !== null) return locked
   const objectId = deps.newObjectId()

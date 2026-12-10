@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put } from "@nestjs/common"
-import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
 import { Roles } from "../../common/decorators/roles.decorator"
@@ -20,6 +20,10 @@ const SESSION = { verified: true, activeRole: "required" } as const
 const BOUND = { ...SESSION, preload: TemplatePreloader }
 const VALIDATION = { description: "Errores por campo; también «Proceso activo» mientras hay un proceso de sílabos abierto.", type: ValidationErrorDto }
 const MISSING = { description: "La plantilla, la sección o el campo no existe.", type: MessageDto }
+
+const NO_EDITOR = { description: "«El editor de Word no está disponible»: falta configurar ONLYOFFICE.", type: MessageDto }
+const NO_PREVIEW = { description: "«No se pudo preparar la vista previa».", type: MessageDto }
+const DOCUMENT_UPLOAD = { schema: { type: "object", required: ["documento"], properties: { documento: { type: "string", format: "binary", description: "Documento de Word (.docx), máximo 10 MB." } } } }
 
 @ApiTags("Plantilla")
 @Controller("admin/template")
@@ -135,12 +139,47 @@ export class TemplateController {
   @Authenticated(BOUND)
   @Roles(ADMIN)
   @ApiConsumes("multipart/form-data")
-  @ApiBody({ schema: { type: "object", required: ["documento"], properties: { documento: { type: "string", format: "binary", description: "Documento de Word (.docx), máximo 10 MB." } } } })
+  @ApiBody(DOCUMENT_UPLOAD)
   @ApiOkResponse({ description: "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   @ApiNotFoundResponse(MISSING)
   saveTemplateDocument(@WebRequest() request: Request, @CurrentSession() session: AppSession, @Preloaded() target: StructureTarget) {
     return this.templates.saveTemplateDocument(request, session, target)
+  }
+
+  @Get(":template/document/editor")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiOkResponse({ description: "Dirección del editor de Word (ONLYOFFICE) y su configuración firmada. Cada apertura parte del último documento guardado." })
+  @ApiServiceUnavailableResponse(NO_EDITOR)
+  @ApiNotFoundResponse(MISSING)
+  templateDocumentEditor(@CurrentSession() session: AppSession, @Preloaded() target: StructureTarget) {
+    return this.templates.templateDocumentEditor(session, target)
+  }
+
+  @Get(":template/document/pdf")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ description: "PDF del documento de Word guardado, con los campos sin rellenar." })
+  @ApiServiceUnavailableResponse(NO_PREVIEW)
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  templateDocumentPdf(@Preloaded() target: StructureTarget) {
+    return this.templates.templateDocumentPdf(target)
+  }
+
+  @Post(":template/document/pdf")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody(DOCUMENT_UPLOAD)
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ description: "PDF de un documento de Word todavía sin guardar. No guarda nada ni exige que sus campos existan." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiServiceUnavailableResponse(NO_PREVIEW)
+  @ApiNotFoundResponse(MISSING)
+  uploadedDocumentPdf(@WebRequest() request: Request) {
+    return this.templates.uploadedDocumentPdf(request)
   }
 
   @Post(":template/logo")

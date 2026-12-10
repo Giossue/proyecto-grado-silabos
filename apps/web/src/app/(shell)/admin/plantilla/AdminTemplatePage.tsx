@@ -13,7 +13,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
-import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
+import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
@@ -252,7 +252,7 @@ export default function AdminTemplatePage() {
             teacherContent
           ) : (
             <div role="region" aria-label="Documento de la plantilla" className="mx-auto" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }} data-template-view>
-              <TemplateDocumentEditor templateId={template.id} readOnly />
+              <TemplateDocumentPdf templateId={template.id} />
             </div>
           )}
           <UnsavedChangesDialog

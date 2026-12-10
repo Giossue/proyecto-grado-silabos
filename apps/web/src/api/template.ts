@@ -41,6 +41,13 @@ export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/te
 export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
 export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id}/document`);
+export const getTemplateEditor = (id: string) => api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`);
+export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
+export const previewTemplateDocument = (id: string, file: Blob) => {
+  const body = new FormData();
+  body.append('documento', file, 'documento.docx');
+  return apiBlob(`/admin/template/${id}/document/pdf`, { method: 'POST', body });
+};
 export const saveTemplateDocument = (id: string, file: Blob) => {
   const body = new FormData();
   body.append('documento', file, 'documento.docx');

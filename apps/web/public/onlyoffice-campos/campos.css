@@ -1,0 +1,33 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #171717;
+  font: 13px/1.4 Arial, sans-serif;
+}
+
+#lista {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #d4d4d8;
+}
+
+.origen {
+  padding: 6px 8px 2px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.campo {
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.campo[aria-selected="true"] {
+  background: #e8eef6;
+}

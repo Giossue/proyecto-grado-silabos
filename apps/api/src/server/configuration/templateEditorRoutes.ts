@@ -1,0 +1,98 @@
+import { randomUUID } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { isUuid } from "../academic/structure"
+import type { AppSession } from "../auth/types"
+import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
+import { MODELS } from "../http/models"
+import { apiJson, jsonError } from "../http/responses"
+import { modelNotFound } from "../http/router"
+import { publicPath } from "../http/storage"
+import type { ProfileRepository } from "../identity/session"
+import { frontendUrl } from "../mail/config"
+import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
+import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
+import type { SyllabusTemplate } from "./templatePresentation"
+
+export const EDITOR_UNAVAILABLE = "El editor de Word no está disponible"
+export const INVALID_DOCUMENT_LINK = "El enlace del documento no es válido o ya venció."
+export const PREVIEW_FAILED = "No se pudo preparar la vista previa"
+
+const EDITOR_SCRIPT = "/onlyoffice/web-apps/apps/api/documents/api.js"
+const FIELDS_PLUGIN = "asc.{9D4A2B7E-6C31-4F58-8E0B-5A7C1D2E3F40}"
+const BLANK_DOCUMENT = "plantilla/documento-a4.docx"
+const DOCUMENT_USE = "documento"
+const DOCUMENT_SECONDS = 600
+const PDF_NAME = "documento-plantilla.pdf"
+
+export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now"> & { profiles: ProfileRepository }
+
+export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now">
+
+export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
+  const { secret, documentUrl } = onlyofficeSettings()
+  if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
+  const profile = await deps.profiles.find(session.user.id)
+  const access = signJwt({ uso: DOCUMENT_USE, plantilla: template.id, exp: deps.now() + DOCUMENT_SECONDS }, secret)
+  const configuracion = {
+    documentType: "word",
+    document: {
+      title: "Plantilla del sílabo.docx",
+      fileType: "docx",
+      key: randomUUID(),
+      url: `${documentUrl}/api/v1/onlyoffice/documento?token=${access}`,
+      permissions: { edit: true, download: true, print: true, comment: false, chat: false, review: false },
+    },
+    editorConfig: {
+      mode: "edit",
+      lang: "es",
+      region: "es-EC",
+      user: { id: session.user.id, name: profile?.name ?? "" },
+      customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
+      plugins: { autostart: [FIELDS_PLUGIN], pluginsData: [`${frontendUrl().replace(/\/+$/, "")}/onlyoffice-campos/config.json`] },
+    },
+  }
+  const response = apiJson({ script: EDITOR_SCRIPT, configuracion: { ...configuracion, token: signJwt(configuracion, secret) } })
+  response.headers.set("Cache-Control", DOCUMENT_HEADERS["Cache-Control"])
+  return response
+}
+
+export async function onlyofficeDocument(request: Request, deps: StoredDocumentDeps): Promise<Response> {
+  const { secret } = onlyofficeSettings()
+  if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
+  const access = verifyJwt(new URL(request.url).searchParams.get("token") ?? "", secret, deps.now())
+  const templateId = access?.uso === DOCUMENT_USE ? access.plantilla : null
+  if (typeof templateId !== "string" || !isUuid(templateId)) return jsonError(403, INVALID_DOCUMENT_LINK)
+  const parts = await deps.forms.parts(templateId)
+  if (parts === null) return modelNotFound(MODELS.template, templateId)
+  if (parts.documento === null) return docxResponse(await readFile(publicPath(BLANK_DOCUMENT)))
+  const bytes = await storedDocument(parts.documento, deps.storage)
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(bytes)
+}
+
+async function pdfOf(docx: Buffer): Promise<Response> {
+  const settings = gotenbergSettings()
+  if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
+  let pdf: Buffer
+  try {
+    pdf = await convertFile(docx, DOCUMENT_NAME, settings)
+  } catch (error) {
+    console.warn("No se pudo convertir a PDF el documento de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
+    return jsonError(503, PREVIEW_FAILED)
+  }
+  return new Response(new Uint8Array(pdf), {
+    status: 200,
+    headers: { ...DOCUMENT_HEADERS, "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `inline; filename=${PDF_NAME}` },
+  })
+}
+
+export async function templateDocumentPdfOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {
+  const parts = await deps.forms.parts(template.id)
+  if (parts === null) return modelNotFound(MODELS.template, template.id)
+  const bytes = await storedDocument(parts.documento, deps.storage)
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : pdfOf(bytes)
+}
+
+export async function uploadedDocumentPdfOf(request: Request): Promise<Response> {
+  const uploaded = await uploadedDocument(request)
+  return uploaded instanceof Response ? uploaded : pdfOf(uploaded.bytes)
+}

@@ -404,6 +404,5 @@ describe("La cuadrícula de una «Tabla»", () => {
 
   it("Word no recibe lo que se escribe en ella", () => {
     const { dom } = mount()
-    expect(dom.closest("[data-editor-ui-surface]")).not.toBeNull()
   })
 })

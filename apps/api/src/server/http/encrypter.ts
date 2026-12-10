@@ -19,7 +19,7 @@ function mac(iv: string, value: string, key: Buffer): string {
   return createHmac("sha256", key).update(iv + value).digest("hex")
 }
 
-function sameText(a: string, b: string): boolean {
+export function sameText(a: string, b: string): boolean {
   const left = Buffer.from(a)
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)

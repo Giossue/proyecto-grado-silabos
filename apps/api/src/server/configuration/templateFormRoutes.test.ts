@@ -1,10 +1,11 @@
 // @vitest-environment node
 import "reflect-metadata"
-import { createHash } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { Test } from "@nestjs/testing"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import request from "supertest"
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import JSZip from "jszip"
@@ -14,14 +15,17 @@ import { WebResponseExpressAdapter } from "../../common/http/web-response.adapte
 import { PrismaService } from "../../prisma/prisma.service"
 import { AuthModule } from "../../modules/auth/auth.module"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../../modules/auth/auth.tokens"
+import { PROFILE_REPOSITORY } from "../../modules/auth/identity.tokens"
 import { FallbackModule } from "../../modules/fallback/fallback.module"
 import { TemplateFormRepository } from "../../modules/template/template-form.repository"
 import { TemplateProvisionRepository } from "../../modules/template/template-provision.repository"
 import { TemplateModule } from "../../modules/template/template.module"
 import { TemplateRepository } from "../../modules/template/template.repository"
 import { TEMPLATE_STORAGE } from "../../modules/template/template.tokens"
+import { publicPath } from "../http/storage"
 import type { StorageWriter } from "../http/storageWriter"
 import type { StoredObjectInput } from "../academic/supportDocumentWrites"
+import { signJwt } from "./onlyoffice"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 
@@ -31,6 +35,8 @@ const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingm
 const OLD_ID = "01a1c5ba-10b4-7129-925f-c28a94893301"
 const OLD_DOCUMENT: StoredTemplateDocument = { id: OLD_ID, disk: "private", path: `plantillas/${TEMPLATE_ID}/${OLD_ID}.docx` }
 const OLD_BYTES = Buffer.from("documento anterior")
+const SECRET = "clave-de-onlyoffice"
+const PDF = Buffer.from("%PDF-1.7 vista previa")
 const FORM = {
   secciones: [
     {
@@ -64,6 +70,7 @@ type State = {
   objects: Map<string, StoredObjectInput>
   files: Map<string, Buffer>
   writes: string[]
+  reads: string[]
 }
 
 let app: NestExpressApplication
@@ -80,7 +87,7 @@ function live<T extends object>(pick: () => T): T {
 }
 
 const forms: TemplateFormStore = {
-  parts: async (id) => (id === TEMPLATE_ID ? { formulario: state.formulario, documento: state.documento } : null),
+  parts: async (id) => (state.reads.push(id), id === TEMPLATE_ID ? { formulario: state.formulario, documento: state.documento } : null),
   transaction: (work) =>
     work({
       lockedTemplate: async (id) => (state.writes.push(`lock:${id}`), id === TEMPLATE_ID ? { formulario: state.formulario, documento: state.documento } : null),
@@ -119,6 +126,9 @@ function signedIn(role: string): FakeWorld {
 }
 
 beforeEach(() => {
+  vi.stubEnv("ONLYOFFICE_JWT_SECRET", SECRET)
+  vi.stubEnv("ONLYOFFICE_DOCUMENT_URL", "http://api:8000/")
+  vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
   state = {
     world: signedIn("administrador"),
     templates: { template: goldenTemplate(), values: [] },
@@ -128,17 +138,21 @@ beforeEach(() => {
     sent: null, objects: new Map(),
     files: new Map(),
     writes: [],
+    reads: [],
   }
 })
 
 beforeAll(async () => {
   vi.stubEnv("APP_KEY", `base64:${Buffer.alloc(32).toString("base64")}`)
   vi.stubEnv("REDIS_URL", "redis://127.0.0.1:6399/15")
+  vi.stubEnv("FRONTEND_URL", "https://silabos.ueb.edu.ec,http://localhost:3000")
   const moduleRef = await Test.createTestingModule({ imports: [AuthModule, TemplateModule, FallbackModule] })
     .overrideProvider(AUTH_BRIDGE)
     .useValue(live(() => fakeDeps(state.world)))
     .overrideProvider(RATE_LIMITER)
     .useValue(createRateLimiter())
+    .overrideProvider(PROFILE_REPOSITORY)
+    .useValue({ find: async (id: string) => (id === makeUser().id ? { name: "Ana Pérez", email: "ana@ueb.edu.ec" } : null) })
     .overrideProvider(PrismaService)
     .useValue({})
     .overrideProvider(TemplateRepository)
@@ -155,12 +169,17 @@ beforeAll(async () => {
   await app.init()
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
 afterAll(async () => {
   await app?.close()
   vi.unstubAllEnvs()
 })
 
-function call(method: "get" | "put", path: string, body?: unknown, withCookie = true) {
+function call(method: "get" | "put" | "post", path: string, body?: unknown, withCookie = true) {
   const pending = request(app.getHttpServer())[method](path).set("accept", "application/json").set("referer", "http://localhost:3000/admin/plantilla").set("host", "localhost:3000").set("x-csrf-token", golden.csrfToken)
   if (withCookie) pending.set("cookie", COOKIE)
   return body === undefined ? pending : pending.set("content-type", "application/json").send(JSON.stringify(body))
@@ -170,14 +189,46 @@ function upload(bytes: Buffer, name = "plantilla.docx", withCookie = true) {
   return call("put", `${BASE}/document`, undefined, withCookie).attach("documento", bytes, name)
 }
 
+function binary(pending: request.Test) {
+  return pending.buffer(true).parse((response, done) => {
+    const chunks: Buffer[] = []
+    response.on("data", (chunk: Buffer) => chunks.push(chunk))
+    response.on("end", () => done(null, Buffer.concat(chunks)))
+  })
+}
+
 function download(withCookie = true) {
-  return call("get", `${BASE}/document`, undefined, withCookie)
-    .buffer(true)
-    .parse((response, done) => {
-      const chunks: Buffer[] = []
-      response.on("data", (chunk: Buffer) => chunks.push(chunk))
-      response.on("end", () => done(null, Buffer.concat(chunks)))
-    })
+  return binary(call("get", `${BASE}/document`, undefined, withCookie))
+}
+
+function editor(withCookie = true) {
+  return call("get", `${BASE}/document/editor`, undefined, withCookie)
+}
+
+function previewUpload(bytes: Buffer, name = "plantilla.docx", withCookie = true) {
+  return call("post", `${BASE}/document/pdf`, undefined, withCookie).attach("documento", bytes, name)
+}
+
+function fromServer(query: string) {
+  return request(app.getHttpServer()).get(`/api/v1/onlyoffice/documento${query}`)
+}
+
+const documentToken = (changes: Record<string, unknown> = {}, secret = SECRET) => signJwt({ uso: "documento", plantilla: TEMPLATE_ID, exp: NOW + 600, ...changes }, secret)
+
+function jwtContent(token: string): unknown {
+  const [header, content, signature] = token.split(".")
+  expect(JSON.parse(Buffer.from(header, "base64url").toString())).toEqual({ alg: "HS256", typ: "JWT" })
+  expect(signature).toBe(createHmac("sha256", SECRET).update(`${header}.${content}`).digest("base64url"))
+  return JSON.parse(Buffer.from(content, "base64url").toString())
+}
+
+function stubGotenberg(answer: () => Response | Promise<Response> = () => new Response(new Uint8Array(PDF))): { url: string; file: File }[] {
+  const sent: { url: string; file: File }[] = []
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    sent.push({ url, file: (init.body as FormData).get("files") as File })
+    return answer()
+  })
+  return sent
 }
 
 function storeOld(): void {
@@ -347,6 +398,232 @@ describe("PUT admin/template/{template}/document", () => {
   })
 })
 
+describe("GET admin/template/{template}/document/editor", () => {
+  it("returns the signed configuration of the Word editor, also with a process open, and saves nothing", async () => {
+    state.locked = true
+
+    const answer = await editor()
+
+    expect([answer.status, answer.headers["cache-control"]]).toEqual([200, "no-store, private"])
+    const { token, ...configuracion } = answer.body.configuracion
+    const url = new URL(configuracion.document.url)
+    expect(answer.body).toEqual({
+      script: "/onlyoffice/web-apps/apps/api/documents/api.js",
+      configuracion: {
+        documentType: "word",
+        document: {
+          title: "Plantilla del sílabo.docx",
+          fileType: "docx",
+          key: expect.stringMatching(/^[A-Za-z0-9-]{1,100}$/),
+          url: expect.stringMatching(/^http:\/\/api:8000\/api\/v1\/onlyoffice\/documento\?token=[\w-]+\.[\w-]+\.[\w-]+$/),
+          permissions: { edit: true, download: true, print: true, comment: false, chat: false, review: false },
+        },
+        editorConfig: {
+          mode: "edit",
+          lang: "es",
+          region: "es-EC",
+          user: { id: makeUser().id, name: "Ana Pérez" },
+          customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
+          plugins: { autostart: ["asc.{9D4A2B7E-6C31-4F58-8E0B-5A7C1D2E3F40}"], pluginsData: ["https://silabos.ueb.edu.ec/onlyoffice-campos/config.json"] },
+        },
+        token,
+      },
+    })
+    expect(jwtContent(token)).toEqual(configuracion)
+    expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, exp: NOW + 600 })
+    expect(state.writes).toEqual([])
+  })
+
+  it("gives every opening its own key, so each one starts from the last saved document", async () => {
+    const keys = [(await editor()).body, (await editor()).body].map((body) => body.configuracion.document.key)
+
+    expect(new Set(keys).size).toBe(2)
+  })
+
+  it("reads the saved document through the address it returns, without a session", async () => {
+    storeOld()
+    const url = new URL((await editor()).body.configuracion.document.url)
+
+    const answer = await binary(request(app.getHttpServer()).get(`${url.pathname}${url.search}`))
+
+    expect(answer.status).toBe(200)
+    expect(Buffer.compare(answer.body as Buffer, OLD_BYTES)).toBe(0)
+  })
+
+  it.each(["", undefined])("answers 503 when the secret is %j", async (secret) => {
+    vi.stubEnv("ONLYOFFICE_JWT_SECRET", secret)
+
+    const answer = await editor()
+
+    expect([answer.status, answer.body]).toEqual([503, { message: "El editor de Word no está disponible" }])
+  })
+})
+
+describe("GET onlyoffice/documento", () => {
+  it("returns the stored Word document with the token alone", async () => {
+    storeOld()
+
+    const answer = await binary(fromServer(`?token=${documentToken()}`))
+
+    expect(answer.status).toBe(200)
+    expect(answer.headers["content-type"]).toBe(DOCX_MIME)
+    expect(answer.headers["cache-control"]).toBe("no-store, private")
+    expect(answer.headers["set-cookie"]).toBeUndefined()
+    expect(Buffer.compare(answer.body as Buffer, OLD_BYTES)).toBe(0)
+  })
+
+  it("answers 404 instead of a blank page when the stored file is gone, so that saving does not replace it", async () => {
+    storeOld()
+    state.files.clear()
+
+    const answer = await fromServer(`?token=${documentToken()}`)
+
+    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+  })
+
+  it("returns a blank A4 page while there is no document", async () => {
+    const answer = await binary(fromServer(`?token=${documentToken()}`))
+
+    expect([answer.status, answer.headers["content-type"]]).toEqual([200, DOCX_MIME])
+    expect(Buffer.compare(answer.body as Buffer, await readFile(publicPath("plantilla/documento-a4.docx")))).toBe(0)
+    const page = await (await JSZip.loadAsync(answer.body as Buffer)).file("word/document.xml")?.async("string")
+    expect(page).toContain('<w:pgSz w:w="11906" w:h="16838"/>')
+  })
+
+  it.each([
+    ["no token", () => ""],
+    ["an empty token", () => "?token="],
+    ["a changed signature", () => `?token=${documentToken().slice(0, -4)}AAAA`],
+    ["another secret", () => `?token=${documentToken({}, "otra")}`],
+    ["another template in the content", () => {
+      const [header, , signature] = documentToken().split(".")
+      return `?token=${header}.${documentToken({ plantilla: OLD_ID }).split(".")[1]}.${signature}`
+    }],
+    ["an expired token", () => `?token=${documentToken({ exp: NOW })}`],
+    ["a token without expiration", () => `?token=${documentToken({ exp: undefined })}`],
+    ["another use", () => `?token=${documentToken({ uso: "sesion" })}`],
+    ["no use", () => `?token=${documentToken({ uso: undefined })}`],
+    ["a template that is not an id", () => `?token=${documentToken({ plantilla: "1' or '1'='1" })}`],
+    ["no template", () => `?token=${documentToken({ plantilla: undefined })}`],
+    ["alg none", () => `?token=${Buffer.from('{"alg":"none"}').toString("base64url")}.${documentToken().split(".")[1]}.`],
+  ])("answers 403 with %s and reads nothing", async (_reason, query) => {
+    storeOld()
+
+    const answer = await fromServer(query())
+
+    expect([answer.status, answer.body]).toEqual([403, { message: "El enlace del documento no es válido o ya venció." }])
+    expect(state.reads).toEqual([])
+  })
+
+  it("does not accept the token of the editor configuration", async () => {
+    const { token } = (await editor()).body.configuracion
+
+    expect((await fromServer(`?token=${token}`)).status).toBe(403)
+  })
+
+  it("answers 404 for a template that is no longer there", async () => {
+    expect((await fromServer(`?token=${documentToken({ plantilla: OLD_ID })}`)).status).toBe(404)
+  })
+
+  it("answers 503 without a secret", async () => {
+    vi.stubEnv("ONLYOFFICE_JWT_SECRET", "")
+
+    const answer = await fromServer(`?token=${documentToken()}`)
+
+    expect([answer.status, answer.body]).toEqual([503, { message: "El editor de Word no está disponible" }])
+  })
+})
+
+describe("GET admin/template/{template}/document/pdf", () => {
+  it("answers 404 while there is no Word document", async () => {
+    const sent = stubGotenberg()
+
+    const answer = await call("get", `${BASE}/document/pdf`)
+
+    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect(sent).toEqual([])
+  })
+
+  it("shows the stored document as a private PDF", async () => {
+    const sent = stubGotenberg()
+    storeOld()
+
+    const answer = await binary(call("get", `${BASE}/document/pdf`))
+
+    expect(answer.status).toBe(200)
+    expect(answer.headers).toMatchObject({
+      "content-type": "application/pdf",
+      "content-disposition": "inline; filename=documento-plantilla.pdf",
+      "cache-control": "no-store, private",
+      "content-length": String(PDF.length),
+    })
+    expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
+    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://gotenberg:3000/forms/libreoffice/convert", "documento-plantilla.docx"]])
+    expect(Buffer.compare(Buffer.from(await sent[0].file.arrayBuffer()), OLD_BYTES)).toBe(0)
+  })
+
+  it("says the preview could not be prepared when the converter fails or is not configured", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    storeOld()
+    const failed = { message: "No se pudo preparar la vista previa" }
+    const answers = [() => new Response("nope", { status: 500 }), () => new Response("<html>"), () => Promise.reject(new Error("ECONNREFUSED"))]
+    for (const answer of answers) {
+      stubGotenberg(answer)
+      const got = await call("get", `${BASE}/document/pdf`)
+      expect([got.status, got.body]).toEqual([503, failed])
+    }
+    expect(warn).toHaveBeenCalledTimes(answers.length)
+
+    vi.stubEnv("GOTENBERG_URL", "")
+    const sent = stubGotenberg()
+    const got = await call("get", `${BASE}/document/pdf`)
+    expect([got.status, got.body]).toEqual([503, failed])
+    expect(sent).toEqual([])
+  })
+})
+
+describe("POST admin/template/{template}/document/pdf", () => {
+  it("shows the PDF of a document not saved yet, with any field and with a process open, and saves nothing", async () => {
+    const sent = stubGotenberg()
+    state.locked = true
+    const bytes = await docx([sdt("Pregunta nueva", "formulario:todavia_no_existe")])
+
+    const answer = await binary(previewUpload(bytes))
+
+    expect(answer.status).toBe(200)
+    expect(answer.headers).toMatchObject({ "content-type": "application/pdf", "content-disposition": "inline; filename=documento-plantilla.pdf", "cache-control": "no-store, private" })
+    expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
+    expect(Buffer.compare(Buffer.from(await sent[0].file.arrayBuffer()), bytes)).toBe(0)
+    expect(state.writes).toEqual([])
+    expect(state.files.size).toBe(0)
+  })
+
+  it("accepts only a .docx file of at most 10 MB", async () => {
+    const sent = stubGotenberg()
+    const notWord = { message: "El documento debe ser un archivo de Word (.docx).", errors: { documento: ["El documento debe ser un archivo de Word (.docx)."] } }
+    const valid = await docx([])
+
+    const pdf = await previewUpload(Buffer.from("%PDF-1.7"), "plantilla.pdf")
+    expect([pdf.status, pdf.body]).toEqual([422, notWord])
+    const broken = await previewUpload(Buffer.from("no soy un zip"))
+    expect([broken.status, broken.body]).toEqual([422, notWord])
+    const big = await previewUpload(Buffer.concat([valid, Buffer.alloc(10 * 1024 * 1024 + 1 - valid.length)]))
+    expect([big.status, big.body.message]).toEqual([422, "El documento no puede pesar más de 10 MB."])
+    const missing = await call("post", `${BASE}/document/pdf`).field("otro", "valor")
+    expect([missing.status, missing.body.message]).toEqual([422, "Adjunte el documento de Word (.docx)."])
+    expect(sent).toEqual([])
+  })
+
+  it("says the preview could not be prepared when the converter fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    stubGotenberg(() => new Response("nope", { status: 503 }))
+
+    const answer = await previewUpload(await docx([]))
+
+    expect([answer.status, answer.body]).toEqual([503, { message: "No se pudo preparar la vista previa" }])
+  })
+})
+
 describe("form and document routes", () => {
   it("keep the form and the document while a syllabus process is open", async () => {
     state.locked = true
@@ -363,8 +640,9 @@ describe("form and document routes", () => {
   })
 
   it("belong to Administration only", async () => {
+    stubGotenberg()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
-    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => upload(bytes), () => download()]
+    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
     for (const send of calls) expect((await send()).status).toBe(200)
     state.writes = []
     const files = [...state.files.keys()]
@@ -377,6 +655,9 @@ describe("form and document routes", () => {
     expect((await call("put", `${BASE}/form`, { formulario: FORM }, false)).status).toBe(401)
     expect((await upload(bytes, "plantilla.docx", false)).status).toBe(401)
     expect((await download(false)).status).toBe(401)
+    expect((await editor(false)).status).toBe(401)
+    expect((await call("get", `${BASE}/document/pdf`, undefined, false)).status).toBe(401)
+    expect((await previewUpload(bytes, "plantilla.docx", false)).status).toBe(401)
     expect(state.writes).toEqual([])
     expect([...state.files.keys()]).toEqual(files)
   })

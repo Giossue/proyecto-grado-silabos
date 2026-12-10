@@ -2,6 +2,7 @@ import type { NextConfig } from "next"
 
 const apiOrigin = (process.env.API_INTERNAL_URL ?? "http://localhost:8000").replace(/\/+$/, "")
 const apiPaths = ["/api", "/api/:path*", "/logos/:path*", "/images/silabo/:path*", "/plantilla.schema.json", "/auth/keycloak", "/auth/callback"]
+const officeOrigin = (process.env.ONLYOFFICE_INTERNAL_URL ?? "http://localhost:3020").replace(/\/+$/, "")
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
@@ -9,13 +10,14 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
-  "frame-src 'none'",
+  "frame-src 'self' blob:",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
 ].join("; ")
+const fieldsSecurityPolicy = contentSecurityPolicy.replace(/script-src [^;]*/, "script-src 'self' 'unsafe-inline' 'unsafe-eval'")
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -31,17 +33,24 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  skipTrailingSlashRedirect: true,
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   experimental: {
     proxyTimeout: 600_000,
     proxyClientMaxBodySize: "64mb",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }]
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/onlyoffice-campos/:path*", headers: [{ key: "Content-Security-Policy", value: fieldsSecurityPolicy }] },
+    ]
   },
   async rewrites() {
     return {
-      beforeFiles: apiPaths.map((source) => ({ source, destination: `${apiOrigin}${source}` })),
+      beforeFiles: [
+        ...apiPaths.map((source) => ({ source, destination: `${apiOrigin}${source}` })),
+        { source: "/onlyoffice/:path*", destination: `${officeOrigin}/:path*` },
+      ],
       afterFiles: [],
       fallback: [],
     }

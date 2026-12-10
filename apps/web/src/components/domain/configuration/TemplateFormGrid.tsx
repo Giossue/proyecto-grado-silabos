@@ -148,7 +148,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   ]
 
   return (
-    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeatOf(table) !== null || undefined} data-editor-ui-surface="" {...focusProps} onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
+    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeatOf(table) !== null || undefined} {...focusProps} onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Herramientas de la tabla">
         <Button type="button" variant="ghost" size="sm" disabled={!can((chain) => chain.mergeCells())} onMouseDown={keepFocus} onClick={() => run((chain) => chain.mergeCells())}>
           <TableCellsMerge data-icon="inline-start" aria-hidden="true" />

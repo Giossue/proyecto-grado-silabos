@@ -1,0 +1,26 @@
+{
+  "name": "Campos del sílabo",
+  "guid": "asc.{9D4A2B7E-6C31-4F58-8E0B-5A7C1D2E3F40}",
+  "version": "1.0.0",
+  "minVersion": "9.0.0",
+  "baseUrl": "",
+  "variations": [
+    {
+      "description": "Campos del sílabo",
+      "url": "index.html",
+      "icons": ["icono.svg"],
+      "isViewer": false,
+      "EditorsSupport": ["word"],
+      "type": "system",
+      "isSystem": true,
+      "isVisual": false,
+      "isModal": false,
+      "isInsideMode": false,
+      "initDataType": "none",
+      "initData": "",
+      "initOnSelectionChanged": false,
+      "buttons": [],
+      "events": ["onInputHelperInput", "onInputHelperClear", "onKeyDown"]
+    }
+  ]
+}

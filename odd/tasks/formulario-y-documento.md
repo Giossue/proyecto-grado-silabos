@@ -36,6 +36,7 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
 - S9 (2026-12-09) — El Documento se arma con un editor tipo Word ya hecho: «Oye pero aca'debe de usarse alguna herramienta tipo word, algo ya preconstruido, no esto». Se eligió «SuperDoc (Recomendado)»: un editor de .docx en el navegador, con licencia AGPL aceptada por el usuario.
   - El Documento pasa a ser un archivo .docx con campos `{{clave}}`, que el sistema rellena con las respuestas y convierte a PDF con Gotenberg.
   - Esto reemplaza el JSON de documento de S3 y S7 y el editor de T8a.
+  - (2026-12-10) «ok hagamoslo en onlfyoffice»: ONLYOFFICE reemplaza a SuperDoc. El archivo guardado sigue siendo un .docx con los mismos campos.
 - S10 (2026-12-09) — «A ver lo que yo haga en formulario no es que deba salir … asi que borra esto de acá».
   - El Documento empieza en blanco: nada del formulario se pone solo en la hoja; el administrador coloca cada campo con `{{`.
   - No hay panel «Campos en el documento».
@@ -68,6 +69,10 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El verificador independiente pasó la migración, el contrato, `templateDocx`, la privacidad y las pruebas, y encontró 1 bloqueo: SuperDoc se reconstruía en cada dibujado. Se corrigió y se volvió a comprobar (L16).
   - Commit: «feat(plantilla): documento de Word con SuperDoc y campos del formulario y del sistema».
 - [ ] T8b (S8) — Documento: encabezado con los logos (hecho), saltos de página y hojas horizontales (hecho, L69), y «Mostrar solo si» (falta).
+- [ ] T12 (S9) — «Documento» con ONLYOFFICE. API delegada (unidad aparte), web en línea.
+  - [x] Abrir, escribir, `{{`, guardar y PDF; SuperDoc retirado.
+  - [ ] Ocultar lo que no se usa (L73).
+  - [ ] «Logo de la facultad» y hoja horizontal con un botón.
 - [x] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
@@ -357,3 +362,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L70 (2026-12-10) — «no me funciona lo de saltar página, seguro superdocx es lo mejor que hay?», «pero pregunto, no hay nada mejor?» y «y otras?».
   - Fallas reproducidas: la pantalla no bajaba a la hoja nueva; con el cursor al final, SuperDoc no la dibujaba hasta escribir; y junto a un `{{`, en una tabla o en la hoja vacía no hacía nada. `breakPage` pone el salto y parte el renglón, también con Ctrl+Enter (`pageBreakKey`), y `followCursor` lleva la pantalla al cursor cuando SuperDoc termina de dibujar.
   - Alternativas comparadas: ONLYOFFICE (la más parecida a Word; pide un servidor aparte de unos 4 GB y rehacer los `{{`), Word con descargar y subir, Collabora, docx-editor, Syncfusion y Google Docs. Pendiente: si el usuario quiere probar ONLYOFFICE en local.
+- L71 (2026-12-10) — «ok probemos primero entero como queda» y una captura de otra IA (Collabora liviano; OnlyOffice 2,5–4 GB). Medidos en local: ONLYOFFICE unos 0,9 GB y Collabora 0,46 GB en reposo y 0,67 GB con un documento; los dos conservan los campos y las hojas horizontales al guardar. Decisión: «ok hagamoslo en onlfyoffice».
+- L72 (2026-12-10) — «oye no se ve acá. aún no modifiques nada», «Se demora un montón», «No, se demora unos 30 segundos» y «arreglaa eso, quiero probar». Tardaba 22 s: Next redirigía la dirección con barra final de la conexión en vivo. Con `skipTrailingSlashRedirect` abre en menos de 2 s.
+  - Servicio local: `silabos-onlyoffice` (podman, 127.0.0.1:3020), llega a la API con `--map-host-loopback`.
+- L73 (2026-12-10) — «ahora vamos borrando, lo primero sería borrar: Protección, Colaboración, Dibujar» y «no como que hacemos un repo aparte, por si acaso para regresar a la primer versión?». Sin repositorio aparte: ONLYOFFICE no se modifica, se oculta con estilos; el punto de retorno es la etiqueta `onlyoffice-inicial`.

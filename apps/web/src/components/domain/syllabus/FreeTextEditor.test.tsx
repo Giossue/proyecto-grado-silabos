@@ -60,12 +60,6 @@ describe("Editor de documentos compartido", () => {
     await waitFor(() => expect(button("Negrita").getAttribute("aria-pressed")).toBe("false"))
   })
 
-  it("le avisa a SuperDoc que su área no es de la hoja de Word, para que no se quede con lo que se escribe", async () => {
-    const { container } = mountEditor(doc("Linea"))
-    await flush()
-    expect(container.querySelector('.ProseMirror[contenteditable="true"]')!.closest("[data-editor-ui-surface]")).not.toBeNull()
-  })
-
   it("una lista al final no deja un renglón vacío debajo; después de una tabla sí, para poder seguir escribiendo", async () => {
     const blocks = (editor: Editor): string[] => editor.getJSON().content!.map((node) => node.type!)
     const written = mountEditor(doc("Linea"))

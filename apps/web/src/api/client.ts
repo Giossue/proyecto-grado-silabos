@@ -72,10 +72,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
-export async function apiBlob(path: string): Promise<Blob> {
+export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
   const response = await fetch(`${baseUrl}/api/v1${path}`, {
     credentials: 'include',
     headers: { Accept: 'application/octet-stream' },
+    ...init,
   });
 
   if (response.status === 401) notifyUnauthorized();

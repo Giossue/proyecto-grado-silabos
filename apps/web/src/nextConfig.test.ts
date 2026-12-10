@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import nextConfig from "../next.config"
 
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -43,7 +43,19 @@ describe("next.config", () => {
   })
 
   it("sends the security headers on every route", async () => {
-    expect(await nextConfig.headers?.()).toEqual([{ source: "/:path*", headers: SECURITY_HEADERS }])
+    expect(await nextConfig.headers?.()).toEqual([
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/onlyoffice-campos/:path*", headers: [{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' 'unsafe-eval'") }] },
+    ])
+  })
+
+  it("publishes ONLYOFFICE under the site itself, keeping the slash its live connection ends with", async () => {
+    vi.stubEnv("ONLYOFFICE_INTERNAL_URL", "http://onlyoffice/")
+    vi.resetModules()
+    const { default: config } = await import("../next.config")
+    const rewrites = (await config.rewrites?.()) as { beforeFiles: Array<{ source: string; destination: string }> }
+    expect(rewrites.beforeFiles).toContainEqual({ source: "/onlyoffice/:path*", destination: "http://onlyoffice/:path*" })
+    expect(config.skipTrailingSlashRedirect).toBe(true)
   })
 
   it("keeps the headers it already sent, and the policy still blocks framing by other sites, plugins and a foreign base", async () => {
