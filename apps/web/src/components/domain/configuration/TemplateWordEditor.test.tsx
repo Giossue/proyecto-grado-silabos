@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEditor"
 
@@ -8,7 +8,12 @@ vi.mock("superdoc/style.layered.css", () => ({}))
 vi.mock("@superdoc-dev/template-builder", () => ({
   default: function TemplateBuilderDouble(props: { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]> } }) {
     builder.props.push(props)
-    return <div data-builder-double />
+    return (
+      <div data-builder-double>
+        <div className="presentation-editor__hover-tooltip">Double-click to edit header</div>
+        <div className="presentation-editor__mode-banner">Editing Header (default) Page 1 – Press Esc to return</div>
+      </div>
+    )
   },
 }))
 
@@ -35,5 +40,20 @@ describe("TemplateWordEditor", () => {
     const items = Object.values(toolbar?.groups ?? {}).flat()
     expect(items).toEqual(expect.arrayContaining(["bold", "fontFamily", "table", "lineHeight", "overflow"]))
     for (const removed of ["highlight", "linkedStyles", "ruler", "copyFormat", "clearFormatting"]) expect(items, removed).not.toContain(removed)
+  })
+
+  it("pone en español los avisos del encabezado y del pie de página", async () => {
+    const view = render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={vi.fn()} />)
+    const tooltip = view.container.querySelector(".presentation-editor__hover-tooltip")!
+    const banner = view.container.querySelector(".presentation-editor__mode-banner")!
+
+    expect(tooltip.textContent).toBe("Doble clic para editar el encabezado")
+    expect(banner.textContent).toBe("Editando el encabezado · Esc para volver")
+    await act(async () => {
+      tooltip.textContent = "Double-click to edit footer"
+      banner.textContent = "Editing Footer (default) Page 2 – Press Esc to return"
+    })
+    expect(tooltip.textContent).toBe("Doble clic para editar el pie de página")
+    expect(banner.textContent).toBe("Editando el pie de página · Esc para volver")
   })
 })

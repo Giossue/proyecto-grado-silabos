@@ -178,3 +178,10 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Dónde salen los logos de la U y de cada facultad pasa a T8b (en el documento de Word).
   - La prueba de capas fijas (`scroll-lock.test.tsx`) fallaba desde T8 por dos capas `fixed` nuevas (el editor oculto y el menú de campos); llevan `scroll-lock-offset`. Queda fallando `ModalDescription.test.tsx` por `TemplateFormSettings.tsx`, que viene de antes de esta tarea.
   - Web completo: sin fallas nuevas frente a la base; tsc y eslint limpios.
+- L27 (2026-12-09) — Logos en el documento. «U como imagen, facultad como campo (Recomendado)», luego «No la quiero como variable, se ve feo, otra cosa pongamos», luego «la 1 pero es que solo aparece en la primera creo» (imagen de muestra) y «ah no, cada pantalla».
+  - Decisión: el logo de la U es una imagen común; el de la facultad es una imagen de muestra que pone un botón «Logo de la facultad» de la cinta, marcada en la imagen (`title` → `wp:docPr descr` = `logo_facultad`), que T5 cambia por el logo de la facultad de cada sílabo con el mismo tamaño y lugar. Los dos van en el encabezado de Word para que salgan en cada hoja.
+  - Se descartó el campo `sistema:logo_facultad` (se deshizo sin commit).
+  - Pendiente: saber cómo se edita y se crea el encabezado en SuperDoc (la hoja A4 en blanco no trae encabezado; un doble clic simulado no abrió nada). Investigación en curso.
+- L28 (2026-12-09) — «Mira lo que sale» (aviso «Double-click to edit header»).
+  - SuperDoc ya deja editar el encabezado con doble clic aunque el .docx no traiga uno; probado en una pestaña aparte: entra al encabezado.
+  - Sus avisos están fijos en inglés en el código de SuperDoc; se traducen como las etiquetas de la cinta: «Doble clic para editar el encabezado / el pie de página» y «Editando el encabezado · Esc para volver».

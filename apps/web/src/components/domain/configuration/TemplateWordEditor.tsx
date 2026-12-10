@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
-import { WORD_ARIA_LABELS, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { spanishHint, WORD_ARIA_LABELS, WORD_HINT_SELECTOR, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -40,10 +40,14 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
         const spanish = WORD_ARIA_LABELS[current]
         if (spanish && spanish !== current) element.setAttribute("aria-label", spanish)
       }
+      for (const element of roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(WORD_HINT_SELECTOR)])) {
+        const spanish = spanishHint(element.textContent ?? "")
+        if (spanish) element.textContent = spanish
+      }
     }
     translate()
     const observer = new MutationObserver(translate)
-    for (const root of roots) observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] })
+    for (const root of roots) observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] })
     return () => observer.disconnect()
   }, [])
 

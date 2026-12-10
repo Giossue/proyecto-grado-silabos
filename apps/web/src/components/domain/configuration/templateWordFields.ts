@@ -70,6 +70,19 @@ export const WORD_TOOLBAR_TEXTS: Record<string, string> = {
   linkedStyles: "Estilos",
 }
 
+const STORIES: Record<string, string> = { header: "el encabezado", footer: "el pie de página" }
+const story = (kind: string): string => STORIES[kind.toLowerCase()] ?? kind
+
+export const WORD_HINT_SELECTOR = ".presentation-editor__hover-tooltip, .presentation-editor__mode-banner, [aria-live]"
+
+export const spanishHint = (text: string): string | null => {
+  const hover = /^Double-click to edit (header|footer)$/.exec(text)
+  if (hover) return `Doble clic para editar ${story(hover[1]!)}`
+  const editing = /^Editing (Header|Footer) \(/.exec(text)
+  if (editing) return text.includes("Press Esc") ? `Editando ${story(editing[1]!)} · Esc para volver` : `Editando ${story(editing[1]!)}`
+  return text === "Exited header/footer edit mode." ? "De vuelta en el documento" : null
+}
+
 export const WORD_ARIA_LABELS: Record<string, string> = {
   Toolbar: "Barra de herramientas",
   "Font family": "Tipo de letra",
