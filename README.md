@@ -92,7 +92,7 @@ Al enviar un sílabo, su contenido se congela con una huella **SHA-256**. Con es
 | Colas y límites | Redis 7 y BullMQ |
 | Autenticación | Better Auth y, de forma opcional, Keycloak |
 | Archivos | MinIO u otro almacenamiento S3, o disco local |
-| Documentos | Generador de Word propio con JSZip, Gotenberg 8 para PDF y ExcelJS para Excel |
+| Documentos | ONLYOFFICE Docs para armar la plantilla en Word, Gotenberg 8 para PDF y ExcelJS para Excel |
 | Correo | Nodemailer y React Email |
 | IA | Vercel AI SDK con DeepSeek |
 | Pruebas | Vitest, Testing Library, Supertest y Playwright |
