@@ -1,7 +1,8 @@
 import { createElement, Fragment, type CSSProperties, type ReactNode } from "react"
 import { blockAttrs, blockDefinition, blockFilledText, expandBlock, templateRuntime } from "@/lib/blocks/runtime"
 import { resolveBlock, toDocument } from "@silabos/shared/lib/blocks/walk"
-import { RESPONSE_NODE, responseAttrs, responseLabel, responseLines } from "@silabos/shared/lib/responseKinds"
+import { RESPONSE_NODE, responseAttrs, responseLabel, responseLines, TABLE_KIND } from "@silabos/shared/lib/responseKinds"
+import { filledTable, isTable } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 const TAGS: Record<string, string> = {
@@ -42,7 +43,9 @@ export const freeTextLines = (node: DocumentNode): string => {
   return children.join("\n")
 }
 
-const tableColumnWidths = (table: DocumentNode): number[] | null => {
+const isTableAnswer = (node: DocumentNode): boolean => node.type === RESPONSE_NODE && node.attrs?.kind === TABLE_KIND && isTable(node.attrs.table)
+
+export const tableColumnWidths = (table: DocumentNode): number[] | null => {
   const widths: Array<number | undefined> = []
   let below: number[] = []
   for (const row of table.content ?? []) {
@@ -101,7 +104,7 @@ const renderBlock = (node: DocumentNode, options?: RenderOptions): ReactNode => 
   )
 }
 
-const cellProps = (node: DocumentNode): Record<string, unknown> => ({
+export const cellProps = (node: DocumentNode): { colSpan: number; rowSpan: number; style?: CSSProperties } => ({
   colSpan: Number(node.attrs?.colspan ?? 1),
   rowSpan: Number(node.attrs?.rowspan ?? 1),
   style: styleOf({
@@ -138,6 +141,7 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
     return element("span", { className: "document-variable" }, [String(node.attrs?.label || "Dato del sistema")])
   }
   if (node.type === "hardBreak") return element("br", null)
+  if (isTableAnswer(node)) return renderFreeText(filledTable(node.attrs!.table as unknown as DocumentNode, node.attrs!.value), options)
   if (node.type === RESPONSE_NODE) {
     const lines = responseLines(responseAttrs(node))
     if (lines.length === 0) return element("span", { className: "document-variable" }, [responseLabel(responseAttrs(node))])
@@ -156,7 +160,7 @@ export const renderFreeText = (node: DocumentNode, options?: RenderOptions): Rea
       element("tbody", null, children),
     ])
   }
-  const tag = TAGS[node.type] ?? "div"
+  const tag = node.content?.some(isTableAnswer) ? "div" : (TAGS[node.type] ?? "div")
   if (node.type === "paragraph" && children.length === 0) children.push(element("br", null))
   if ((node.type === "tableCell" || node.type === "tableHeader") && node.attrs?.textOrientation === "vertical" && !options?.screenText) {
     return element(tag, cellProps(node), [element("span", { "data-text-orientation": "vertical", style: { display: "inline-block", writingMode: "vertical-rl", transform: "rotate(180deg)" } }, children)])

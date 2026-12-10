@@ -7,6 +7,7 @@ import { ClearChoice } from "@/components/domain/ChoiceGroup"
 import { GuardedNumberInput } from "@/components/domain/syllabus/BlockForm"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
 import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
+import { ResponseTable } from "@/components/domain/syllabus/ResponseTable"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -23,6 +24,7 @@ import {
   LIST_MAX_ENTRIES,
   NUMBER_KIND,
   SCALE_KIND,
+  TABLE_KIND,
   TIME_KIND,
   responseMany,
   responseNumberSchema,
@@ -36,9 +38,12 @@ type ResponseAnswerProps = {
   attrs: ResponseAttrs
   label: string
   disabled?: boolean
+  inCell?: boolean
   askFor?: string
   onValueChange: (value: unknown) => void
 }
+
+const IN_CELL = "rounded-none border-transparent bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0"
 
 const isKey = (value: unknown): value is string => typeof value === "string" && value !== ""
 
@@ -55,7 +60,7 @@ const limitsOf = (attrs: ResponseAttrs): string => {
   return ""
 }
 
-function NumberAnswer({ attrs, label, disabled, optional, onValueChange }: { attrs: ResponseAttrs; label: string; disabled: boolean; optional: boolean; onValueChange: (value: number | null) => void }) {
+function NumberAnswer({ attrs, label, disabled, optional, inCell, onValueChange }: { attrs: ResponseAttrs; label: string; disabled: boolean; optional: boolean; inCell: boolean; onValueChange: (value: number | null) => void }) {
   const stored = typeof attrs.value === "number" ? attrs.value : null
   const written = stored === null ? "" : decimalComma(stored)
   const [typed, setTyped] = useState(written)
@@ -68,7 +73,8 @@ function NumberAnswer({ attrs, label, disabled, optional, onValueChange }: { att
       <GuardedNumberInput
         schema={schema}
         inputMode={decimals > 0 ? "decimal" : "numeric"}
-        className="w-48"
+        className={inCell ? cn("w-full text-center", IN_CELL) : "w-48"}
+        placeholder={inCell ? attrs.help : undefined}
         aria-label={label}
         aria-required={!optional}
         maxLength={digits + (decimals > 0 ? decimals + 1 : 0)}
@@ -84,7 +90,7 @@ function NumberAnswer({ attrs, label, disabled, optional, onValueChange }: { att
   )
 }
 
-export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al coordinador", onValueChange }: ResponseAnswerProps) {
+export function ResponseAnswer({ attrs, label, disabled = false, inCell = false, askFor = "al coordinador", onValueChange }: ResponseAnswerProps) {
   const listId = useId()
   const schema = responseSchema(attrs.kind, attrs.options, attrs)
   const many = responseMany(attrs.kind)
@@ -104,10 +110,12 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
   const toggle = (key: string): void => {
     if (!disabled) onValueChange(attrs.options.map((option) => option.const).filter((item) => (item === key ? !chosen.includes(key) : chosen.includes(item))))
   }
-  const help = [attrs.help, limits, optional && !text ? "Opcional" : ""].filter(Boolean).join(" · ")
+  const typed = inCell && (text !== null || attrs.kind === NUMBER_KIND)
+  const help = typed ? "" : [attrs.help, limits, optional && !text && !inCell ? "Opcional" : ""].filter(Boolean).join(" · ")
+  const placeholder = inCell ? attrs.help : optional ? "Escriba aquí (opcional)" : "Escriba aquí"
 
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", (text || attrs.kind === LIST_KIND) && "w-full")}>
+    <div className={cn("flex min-w-0 flex-col gap-1", (text || typed || attrs.kind === LIST_KIND || attrs.kind === TABLE_KIND) && "w-full")}>
       {attrs.kind === DATE_KIND ? (
         <div className="w-fit min-w-48" role="group" aria-label={label} data-response-date>
           <DatePicker id={dateId} value={written} required={!optional} disabled={disabled} onValueChange={(next) => onValueChange(next)} />
@@ -134,12 +142,14 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
         <LinearScale attrs={attrs} label={label} disabled={disabled} onValueChange={onValueChange} />
       ) : attrs.kind === LIST_KIND ? (
         <ResponseEntries value={attrs.value} label={label} max={attrs.maxEntries ?? LIST_MAX_ENTRIES} disabled={disabled} onValueChange={onValueChange} />
+      ) : attrs.kind === TABLE_KIND ? (
+        attrs.table ? <ResponseTable table={attrs.table} value={attrs.value} label={label} disabled={disabled} askFor={askFor} onValueChange={onValueChange} /> : null
       ) : attrs.kind === NUMBER_KIND ? (
-        <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} onValueChange={onValueChange} />
-      ) : oneLine ? (
+        <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} onValueChange={onValueChange} />
+      ) : oneLine && !inCell ? (
         <Input
           className="w-full bg-background"
-          placeholder={optional ? "Escriba aquí (opcional)" : "Escriba aquí"}
+          placeholder={placeholder}
           aria-label={label}
           maxLength={maxLength}
           value={written}
@@ -148,13 +158,13 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
         />
       ) : text ? (
         <Textarea
-          className="min-h-9 w-full bg-background"
-          placeholder={optional ? "Escriba aquí (opcional)" : "Escriba aquí"}
+          className={cn("min-h-9 w-full", inCell ? IN_CELL : "bg-background")}
+          placeholder={placeholder}
           aria-label={label}
           maxLength={maxLength}
           value={written}
           disabled={disabled}
-          onChange={(event) => onValueChange(event.target.value)}
+          onChange={(event) => onValueChange(oneLine ? event.target.value.replace(/\s*[\r\n]+\s*/g, " ") : event.target.value)}
         />
       ) : attrs.options.length === 0 ? (
         <p className="text-sm text-muted-foreground">No hay opciones para elegir: pídalas {askFor}</p>
