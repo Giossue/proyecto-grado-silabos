@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Rows2, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
@@ -150,7 +150,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
       {selected ? (
         <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
-            <Rows2 data-icon="inline-start" aria-hidden="true" />
+            <Plus data-icon="inline-start" aria-hidden="true" />
             Agregar sección
           </Button>
         </div>
