@@ -23,7 +23,7 @@ import {
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
-import { record, phpEquals, type PhpRecord } from "../configuration/phpValues"
+import { record, phpEquals, phpShape, type PhpRecord } from "../configuration/phpValues"
 import { institutionToday } from "../shared/clock"
 import { identificationOf, type IdentificationSource } from "./identificationCard"
 import { editableState, mayEdit, type SyllabusFacts } from "./policy"
@@ -33,12 +33,13 @@ import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { fieldFingerprint } from "./teacherFields"
 import { calendarDate } from "./snapshotDocuments"
+import { syncFieldAnswer, type AnswersTx } from "./teacherAnswersStore"
 
 export type DraftSyllabus = SyllabusFacts & { subjectId: string }
 export type DraftFieldRecord = { id: string; templateId: string; responsible: string; content: unknown; key: string; live: boolean }
 export type LockedSyllabus = { id: string; state: string; version: number; subjectId: string; started?: boolean }
 
-export interface DraftFieldTx {
+export interface DraftFieldTx extends Partial<AnswersTx> {
   lockSyllabus(id: string): Promise<LockedSyllabus | null>
   templateStore: TemplateStore
   values(syllabusId: string): Promise<Map<string, unknown>>
@@ -79,13 +80,15 @@ export function defaultDraftFieldDeps(prisma: PrismaService): DraftFieldDeps {
 const CONFLICT = "El borrador cambió en otra sesión. Recarga antes de continuar."
 const EMPTY_DOCUMENT: PhpRecord = { type: "doc", content: [{ type: "paragraph" }] }
 
-class Rejected extends Error {
+export const NOT_EDITABLE = "El expediente no está en estado editable."
+
+export class Rejected extends Error {
   constructor(readonly response: Response) {
     super("rejected")
   }
 }
 
-function reject(attribute: string, message: string): never {
+export function reject(attribute: string, message: string): never {
   throw new Rejected(validationError({ [attribute]: [message] }))
 }
 
@@ -104,10 +107,25 @@ export function draftFieldBinder(syllabusId: string, fieldId: string, deps: Pick
   }
 }
 
+export function draftSyllabusBinder(syllabusId: string, deps: Pick<DraftFieldDeps, "store">): Binder<DraftSyllabus> {
+  return async (user) => {
+    const syllabus = isUuid(syllabusId) ? await deps.store.syllabus(syllabusId, user.id) : null
+    return syllabus === null ? modelNotFound(MODELS.syllabus, syllabusId) : syllabus
+  }
+}
+
 export function draftConflict(request: Request, version: number): Response {
   return expectsJson(request)
     ? apiJson({ message: CONFLICT, code: "conflicto_version_borrador", version_bloqueo_actual: version }, 409)
     : apiJson({ message: CONFLICT }, 409)
+}
+
+export async function lockedDraft(tx: DraftFieldTx, syllabusId: string, version: unknown, original: Request): Promise<LockedSyllabus> {
+  const locked = await tx.lockSyllabus(syllabusId)
+  if (locked === null) throw new Missing(MODELS.syllabus, syllabusId)
+  if (locked.version !== phpIntCast(version)) throw new Rejected(draftConflict(original, locked.version))
+  if (!editableState(locked.state, locked.started === true)) reject("syllabus", NOT_EDITABLE)
+  return locked
 }
 
 function changesStored(template: unknown, stored: unknown, document: PhpRecord, definition: TemplateDefinition, content: unknown): boolean {
@@ -130,10 +148,7 @@ export function draftDocument(field: Pick<DraftFieldRecord, "content">, profileT
 }
 
 async function save(input: PhpArray, auth: DraftFieldBound, deps: DraftFieldDeps, tx: DraftFieldTx, original: Request): Promise<{ version: number; savedAt: number; state: string; definition: TemplateDefinition }> {
-  const locked = await tx.lockSyllabus(auth.syllabus.id)
-  if (locked === null) throw new Missing(MODELS.syllabus, auth.syllabus.id)
-  if (locked.version !== phpIntCast(input.version_bloqueo)) throw new Rejected(draftConflict(original, locked.version))
-  if (!editableState(locked.state, locked.started === true)) reject("syllabus", "El expediente no está en estado editable.")
+  const locked = await lockedDraft(tx, auth.syllabus.id, input.version_bloqueo, original)
   const template = await tx.templateStore.template()
   if (template === null) throw new Missing(MODELS.template)
   const definition = template.definition
@@ -149,6 +164,7 @@ async function save(input: PhpArray, auth: DraftFieldBound, deps: DraftFieldDeps
   const storedValues = notStarted ? await tx.values(locked.id) : null
   const state = notStarted && storedValues !== null && changesStored(templates[field.id] ?? field.content, storedValues.get(field.id), document, definition, field.content) ? "borrador" : locked.state
   await tx.saveValue(locked.id, field.id, document, deps.newId(), fieldFingerprint(field.content))
+  await syncFieldAnswer(tx, locked.id, field.key, JSON.parse(JSON.stringify(phpShape(document))))
   const version = locked.version + 1
   const savedAt = deps.now()
   await tx.saveDraft(locked.id, version, savedAt, state)
@@ -206,11 +222,7 @@ export const DELIVERY_DATE_INVALID = "Elige la fecha de entrega en el calendario
 export type DeliveryDateBound = { session: AppSession; syllabus: DraftSyllabus }
 
 export async function updateDeliveryDate(request: Request, syllabusId: string, deps: DraftFieldDeps): Promise<Response> {
-  const binder: Binder<DraftSyllabus> = async (user) => {
-    const syllabus = isUuid(syllabusId) ? await deps.store.syllabus(syllabusId, user.id) : null
-    return syllabus === null ? modelNotFound(MODELS.syllabus, syllabusId) : syllabus
-  }
-  const bound = await requireBound(request.clone(), binder, deps.bridge)
+  const bound = await requireBound(request.clone(), draftSyllabusBinder(syllabusId, deps), deps.bridge)
   if (bound instanceof Response) return bound
   return updateDeliveryDateFor(request, { session: bound.session, syllabus: bound.bound }, deps)
 }
@@ -227,10 +239,7 @@ export async function updateDeliveryDateFor(request: Request, auth: DeliveryDate
   let saved: { version: number; savedAt: number; state: string }
   try {
     saved = await deps.store.transaction(async (tx) => {
-      const locked = await tx.lockSyllabus(auth.syllabus.id)
-      if (locked === null) throw new Missing(MODELS.syllabus, auth.syllabus.id)
-      if (locked.version !== phpIntCast(input.version_bloqueo)) throw new Rejected(draftConflict(original, locked.version))
-      if (!editableState(locked.state, locked.started === true)) reject("syllabus", "El expediente no está en estado editable.")
+      const locked = await lockedDraft(tx, auth.syllabus.id, input.version_bloqueo, original)
       const state = locked.state === "sin_iniciar" ? "borrador" : locked.state
       await tx.saveDeliveryDate(locked.id, date)
       const version = locked.version + 1

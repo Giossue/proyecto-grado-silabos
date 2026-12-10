@@ -523,3 +523,89 @@ describe("PATCH /api/v1/teacher/syllabi/{syllabus}/delivery-date", () => {
     expect(deliveryDates).toEqual([])
   })
 })
+
+describe("the answers of the new form follow every saved field", () => {
+  const KEY = "tecnicas_ensenanza"
+  const BODY = { version_bloqueo: 3, value: doc("Aprendizaje basado en problemas") }
+  const formWith = (tipo: string) => ({ secciones: [{ clave: "metodologia", titulo: "Metodología", preguntas: [{ clave: KEY, nombre: "Técnicas", tipo, obligatoria: true, ia_puede_leer: false }] }] })
+  let form: unknown
+  let answers: Record<string, unknown>
+
+  function withAnswers(): DraftFieldDeps {
+    const plain = deps()
+    return {
+      ...plain,
+      store: {
+        ...plain.store,
+        transaction: (work) =>
+          plain.store.transaction((tx) =>
+            work({
+              ...tx,
+              templateForm: async () => form,
+              storedAnswers: async () => ({ ...answers }),
+              saveAnswer: async (_syllabus, clave, value) => {
+                log.push(`answer:${clave}`)
+                if (value === undefined) delete answers[clave]
+                else answers[clave] = value
+              },
+            }),
+          ),
+      },
+    }
+  }
+
+  async function patchWith(target: DraftFieldDeps, body: unknown) {
+    const base = apiRequest(`/api/v1/teacher/syllabi/${SYLLABUS}/fields/${TEXT_FIELD}`, { method: "PATCH", cookie, headers: { "content-type": "application/json", "x-csrf-token": golden.csrfToken } })
+    const response = await updateDraftField(new Request(base, { body: JSON.stringify(body) }), SYLLABUS, TEXT_FIELD, target)
+    return { status: response.status, text: await response.text() }
+  }
+
+  beforeEach(() => {
+    form = formWith("parrafo")
+    answers = { otra: "Se queda" }
+  })
+
+  it("sets the answer of the question with the field's key in the same transaction", async () => {
+    expect((await patchWith(withAnswers(), BODY)).status).toBe(200)
+
+    expect(log).toEqual([`facts:${golden.userId}`, "begin", `lock:${SYLLABUS}`, "save", `answer:${KEY}`, "draft", "commit", "stored"])
+    expect(answers[KEY]).toMatchObject({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Aprendizaje basado en problemas" }] }] })
+    expect(answers.otra).toBe("Se queda")
+  })
+
+  it("removes the answer when the saved field is empty or its value cannot be taken", async () => {
+    answers[KEY] = "Antes"
+    await patchWith(withAnswers(), { version_bloqueo: 3, value: null })
+    expect(answers).toEqual({ otra: "Se queda" })
+
+    answers[KEY] = "Antes"
+    form = formWith("numero")
+    await patchWith(withAnswers(), BODY)
+    expect(answers).toEqual({ otra: "Se queda" })
+  })
+
+  it("leaves the answers alone when the form has no question with the field's key", async () => {
+    form = { secciones: [{ clave: "otra", titulo: "Otra", preguntas: [] }] }
+
+    expect((await patchWith(withAnswers(), BODY)).status).toBe(200)
+    expect(answers).toEqual({ otra: "Se queda" })
+    expect(log).not.toContain(`answer:${KEY}`)
+  })
+
+  it("answers the PATCH byte for byte the same with and without a form", async () => {
+    const without = await patchWith(deps(), BODY)
+
+    expect(await patchWith(withAnswers(), BODY)).toEqual(without)
+    expect(without.status).toBe(200)
+  })
+
+  it("never lets a missing or invalid form break the save", async () => {
+    const reference = await patchWith(deps(), BODY)
+    for (const broken of [null, { secciones: "no" }, { secciones: [{ clave: "Mal Clave", titulo: "", preguntas: [{ clave: KEY }] }] }]) {
+      form = broken
+      expect(await patchWith(withAnswers(), BODY)).toEqual(reference)
+    }
+    expect(answers).toEqual({ otra: "Se queda" })
+    expect(saved).toHaveLength(4)
+  })
+})

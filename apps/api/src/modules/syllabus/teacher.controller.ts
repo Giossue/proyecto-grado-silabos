@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Patch, Post, Req, UseGuards } from "@nestjs/common"
+import { Controller, Get, Inject, Patch, Post, Put, Req, UseGuards } from "@nestjs/common"
 import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
@@ -10,8 +10,10 @@ import { copySyllabusContentFor, startDraftFor, type DraftStartDeps } from "../.
 import { validateDraftFor, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
+import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
 import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
 import { DeliveryDateDto, DraftFieldDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
+import { TeacherAnswerDto } from "./dto/teacher-answers.dto"
 import { respond } from "./queued-response"
 import { RouteAllowsGuard } from "./route-allows.guard"
 import { DraftCopyPreloader, DraftFieldPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
@@ -99,6 +101,28 @@ export class TeacherController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   updateField(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: { syllabus: DraftSyllabus; field: DraftFieldRecord }) {
     return respond(request, (web) => updateDraftFieldFor(web, { session, ...bound }, this.fields))
+  }
+
+  @Get("syllabi/:syllabus/answers")
+  @Authenticated({ ...ACTIVE_ROLE, preload: DraftValidationPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiOkResponse({ description: "Formulario de la plantilla y respuestas del docente por clave de pregunta." })
+  @ApiNotFoundResponse(MISSING_SYLLABUS)
+  answers(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
+    return respond(request, () => teacherAnswersFor({ session, syllabus }, this.fields))
+  }
+
+  @Put("syllabi/:syllabus/answers/:clave")
+  @Authenticated({ ...ACTIVE_ROLE, preload: DraftValidationPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiParam({ name: "clave", description: "Clave de la pregunta en el formulario." })
+  @ApiBody({ type: TeacherAnswerDto })
+  @ApiOkResponse({ description: "Guarda la respuesta de una pregunta, o la quita si llega vacía, y devuelve la nueva versión de edición." })
+  @ApiNotFoundResponse({ description: "El sílabo o la pregunta no existe.", type: MessageDto })
+  @ApiConflictResponse(DRAFT_CONFLICT)
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  saveAnswer(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
+    return respond(request, (web) => saveTeacherAnswerFor(web, { session, syllabus }, String(request.params.clave), this.fields))
   }
 
   @Patch("syllabi/:syllabus/delivery-date")

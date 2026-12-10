@@ -9,6 +9,7 @@ import type { DraftFieldRecord, DraftFieldStore, DraftFieldTx, DraftSyllabus } f
 import type { IdentificationSource } from "./identificationCard"
 import { authoredBySql, currentTeacherSql, SYLLABUS_EXISTS } from "./syllabusSql"
 import { CAMPUS_FIELD, COREQUISITES_FIELD, FORMATION_FIELD, teacherFieldText } from "./teacherFields"
+import { answersTxOn } from "./teacherAnswersStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export async function syllabusFacts(executor: Executor, id: string, userId: string): Promise<DraftSyllabus | null> {
@@ -61,6 +62,7 @@ function syllabusValue(syllabusId: string, fieldId: string): Prisma.Sql {
 
 function draftTx(executor: Executor): DraftFieldTx {
   return {
+    ...answersTxOn(executor),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; subjectId: string; started: boolean }>(
         executor,

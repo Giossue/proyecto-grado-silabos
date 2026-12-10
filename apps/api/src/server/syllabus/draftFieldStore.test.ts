@@ -125,4 +125,16 @@ describe("draft field store", () => {
     expect(inside.queries.map(text)).toEqual([expect.stringMatching(/^select facultades\.facultad_id::text as id, .* from facultades left join archivos /)])
     expect(inside.queries[0].values).toEqual([faculty])
   })
+
+  it("lets the draft transaction read the form and write one answer of the syllabus", async () => {
+    const { db, queries } = recordingDb()
+    const tx = draftTx(db)
+    await tx.templateForm?.()
+    await tx.saveAnswer?.(SYLLABUS, "tema", "Redes")
+
+    expect(queries.map(text)).toEqual([
+      "select formulario_plantilla::text as form from plantilla_silabo limit 1",
+      "update silabos set respuestas_silabo = jsonb_set(respuestas_silabo, array[$1::text], $2::jsonb) where silabos.silabo_id = $3::uuid",
+    ])
+  })
 })

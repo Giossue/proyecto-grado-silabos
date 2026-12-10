@@ -1511,6 +1511,27 @@
   },
   {
     "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/answers",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
+      "PUT"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/answers/{clave}",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
       "POST"
     ],
     "uri": "api/v1/teacher/syllabi/{syllabus}/copy-from/{source}",
