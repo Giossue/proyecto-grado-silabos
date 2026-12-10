@@ -14,7 +14,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
-import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
+import { TemplateFormBuilder, type BuilderView, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -29,6 +29,7 @@ import { adminTemplateQuery, templateKeys } from "@/queries/template"
 const SHEET_WIDTH = 794
 
 const EDIT_PARAM = "editar"
+const VIEW_PARAM = "parte"
 
 export default function AdminTemplatePage() {
   const router = useRouter()
@@ -80,6 +81,7 @@ export default function AdminTemplatePage() {
     router.replace(`${pathname}?${EDIT_PARAM}=1`, { scroll: false })
     setTeacherView(false)
   }
+  const showView = (view: BuilderView): void => router.replace(`${pathname}?${EDIT_PARAM}=1${view === "documento" ? `&${VIEW_PARAM}=${view}` : ""}`, { scroll: false })
   const closeCards = useCallback((): void => {
     router.replace(pathname, { scroll: false })
     setUnsaved(false)
@@ -244,6 +246,8 @@ export default function AdminTemplatePage() {
               onChanged={reloadFromMutation}
               onDirty={setUnsaved}
               onLeave={closeCards}
+              startView={searchParams.get(VIEW_PARAM) === "documento" ? "documento" : "formulario"}
+              onView={showView}
               teacherAction={teacherToggle}
               notice={lockNotice}
               replacement={teacherContent ?? undefined}

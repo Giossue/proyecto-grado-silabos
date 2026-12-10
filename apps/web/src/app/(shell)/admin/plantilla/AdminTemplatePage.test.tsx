@@ -162,6 +162,27 @@ describe("AdminTemplatePage", () => {
     expect(navigation.fullPath).toBe("/admin/plantilla")
   })
 
+  it("la parte abierta queda en la dirección, para que al recargar siga en «Documento»", async () => {
+    const tab = (name: string): HTMLElement => one(`[data-form-topbar] [data-builder-view="${name}"]`)
+    await mountPage()
+    await startEditing()
+    expect(tab("formulario").getAttribute("aria-selected")).toBe("true")
+
+    await click(tab("documento"))
+    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1&parte=documento")
+    await click(tab("formulario"))
+    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+  })
+
+  it("con «parte=documento» en la dirección abre directamente «Documento»", async () => {
+    navigation.reset("/admin/plantilla?editar=1&parte=documento")
+    await mountPage()
+
+    expect(one('[data-builder-view="documento"]').getAttribute("aria-selected")).toBe("true")
+    expect(one("[data-document-view]").hasAttribute("inert")).toBe(false)
+    expect(body().querySelector("[data-field-card]")).toBeNull()
+  })
+
   it("con un proceso de sílabos abierto, «?editar=1» no abre las tarjetas y se quita de la dirección", async () => {
     navigation.reset("/admin/plantilla?editar=1")
     vi.mocked(getTemplate).mockResolvedValue(locked)
@@ -189,7 +210,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver (deshacer y rehacer van en la cinta de «Documento»), y a la derecha «Ver como docente» («Vista previa» va en «Documento»), sin «Ajustes», «Más» ni tema", async () => {
+  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver, al centro «Formulario» y «Documento», y a la derecha «Ver como docente» («Vista previa» va en «Documento»), sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -200,7 +221,7 @@ describe("AdminTemplatePage", () => {
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
     expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Formulario", "Documento"])
     expect(buttonWithText("Más", topBar())).toBeUndefined()
     expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
     expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()

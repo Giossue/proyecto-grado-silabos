@@ -51,6 +51,8 @@ type TemplateFormBuilderProps = {
   teacherAction?: ReactNode
   notice?: ReactNode
   replacement?: ReactNode
+  startView?: BuilderView
+  onView?: (view: BuilderView) => void
   ref?: Ref<TemplateFormBuilderHandle>
 }
 
@@ -229,16 +231,16 @@ function useSteadyDraft(draft: TemplateDraft, template: Template, locked: boolea
   return draft
 }
 
-type BuilderView = "formulario" | "documento"
+export type BuilderView = "formulario" | "documento"
 const VIEWS: Array<{ value: BuilderView; label: string }> = [
   { value: "formulario", label: "Formulario" },
   { value: "documento", label: "Documento" },
 ]
 
-export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, startView = "formulario", onView, ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
-  const [view, setView] = useState<BuilderView>("formulario")
-  const [documentOpened, setDocumentOpened] = useState(false)
+  const [view, setView] = useState<BuilderView>(startView)
+  const [documentOpened, setDocumentOpened] = useState(startView === "documento")
   const wordEditor = useRef<WordEditorHandle>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
@@ -417,14 +419,14 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
   const documentShown = view === "documento" && !previewing && !replacement
   const documentView = documentOpened ? (
-    <div className={documentShown ? "w-full" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
+    <div className={documentShown ? "-mx-4 -my-4 sm:-mx-6 sm:-mb-6" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} editorRef={wordEditor} />
     </div>
   ) : null
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
-      <div data-form-topbar className="sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2 sm:-mx-6 sm:-mt-6 sm:px-6">
+      <div data-form-topbar className="sticky top-0 z-30 -mx-4 -mt-4 grid grid-cols-[1fr_auto] items-center gap-2 border-b bg-background px-4 py-2 sm:-mx-6 sm:-mt-6 sm:px-6 md:grid-cols-[1fr_auto_1fr]">
         <div className="flex items-center gap-1">
           <Button type="button" variant="ghost" size="sm" data-tour="template-back" onClick={leave}>
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />
@@ -432,7 +434,28 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
           </Button>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Acciones de la plantilla">
+        {replacement || previewing ? null : (
+          <div className="order-last col-span-2 inline-flex justify-self-center rounded-md bg-muted p-0.5 md:order-none md:col-span-1" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
+            {VIEWS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={view === item.value}
+                data-builder-view={item.value}
+                className="rounded px-4 py-0.5 text-sm font-medium text-muted-foreground transition-interactive hover:text-foreground focus-ring aria-selected:bg-primary aria-selected:text-primary-foreground"
+                onClick={() => {
+                  setView(item.value)
+                  if (item.value === "documento") setDocumentOpened(true)
+                  onView?.(item.value)
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-end gap-1 md:col-start-3" role="group" aria-label="Acciones de la plantilla">
           {problems.length ? (
             <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
               <CircleAlert data-icon="inline-start" aria-hidden="true" />
@@ -462,27 +485,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
       {replacement}
       {replacement || previewing ? null : (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6" data-tour="template-cards">
-          <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
-            <div className="inline-flex rounded-lg bg-muted p-1">
-              {VIEWS.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === item.value}
-                  data-builder-view={item.value}
-                  className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-interactive", view === item.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-                  onClick={() => {
-                    setView(item.value)
-                    if (item.value === "documento") setDocumentOpened(true)
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
           <ProblemList problems={grouped.general} target="general" />
           {view !== "documento" && draft.shownSections.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">

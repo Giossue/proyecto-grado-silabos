@@ -346,7 +346,7 @@ describe("TemplateFormBuilder", () => {
     await settle()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
-    expect(topBar().querySelector('[role="tablist"]')).toBeNull()
+    expect(topBar().querySelector('[role="tablist"]')).not.toBeNull()
     expect(wordEditor.props!.templateId).toBe("oficial")
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
       { clave: "formulario:descripcion", nombre: "Descripción" },
@@ -418,7 +418,7 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     for (const gone of ["Ajustes", "Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
     const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Formulario", "Documento"])
     for (const label of ["Deshacer", "Rehacer"]) expect(cardButton(topBar(), label), label).toBeNull()
     const saveStatus = topBar().querySelector<HTMLElement>("[data-save-status]")!
     expect(saveStatus.className.split(" ")).toContain("sr-only")
