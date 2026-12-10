@@ -13,15 +13,13 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
+import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
-import { TemplateFormPreview } from "@/components/domain/configuration/TemplateFormPreview"
 import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
-import { templateRuntime } from "@/lib/blocks/runtime"
-import { layoutOf } from "@/lib/documentLayout"
 import { paths } from "@/lib/routes"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
@@ -252,15 +250,9 @@ export default function AdminTemplatePage() {
           ) : teacherView ? (
             teacherContent
           ) : (
-            <TemplateFormPreview
-              sections={template.sections}
-              title={template.titleBlock.text}
-              style={templateRuntime().definition?.document ?? null}
-              layout={layoutOf(template.layout)}
-              logos={payload?.logos}
-              variables={payload?.variables}
-              of="la plantilla"
-            />
+            <div role="region" aria-label="Documento de la plantilla" className="mx-auto" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }} data-template-view>
+              <TemplateDocumentEditor templateId={template.id} readOnly />
+            </div>
           )}
           <UnsavedChangesDialog
             open={discardOpen}

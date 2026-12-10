@@ -7,11 +7,13 @@ import { getTemplateDocument, getTemplateForm } from "@/api/template"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { wordFields } from "@/components/domain/configuration/templateWordFields"
 import type { DraftSections } from "@/components/domain/configuration/templateDraftState"
+import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Skeleton } from "@/components/ui/skeleton"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
 const NO_SYSTEM: TemplateVariable[] = []
+const NO_SECTIONS: DraftSections = []
+const ignore = (): void => undefined
 const TemplateWordEditor = dynamic(() => import("@/components/domain/configuration/TemplateWordEditor"), {
   ssr: false,
   loading: ({ error }) =>
@@ -20,7 +22,7 @@ const TemplateWordEditor = dynamic(() => import("@/components/domain/configurati
         <AlertDescription>No se pudo abrir el editor del documento. Recargue la página</AlertDescription>
       </Alert>
     ) : (
-      <Skeleton className="h-[70dvh] w-full" />
+      <LoadingSkeleton variant="template" />
     ),
 })
 
@@ -36,14 +38,15 @@ export const templateDocumentKey = (templateId: string) => ["template", "documen
 
 type TemplateDocumentEditorProps = {
   templateId: string
-  sections: DraftSections
+  sections?: DraftSections
   variables?: TemplateVariable[]
-  disabled: boolean
-  onChange: () => void
+  disabled?: boolean
+  readOnly?: boolean
+  onChange?: () => void
   editorRef?: RefObject<WordEditorHandle | null>
 }
 
-export function TemplateDocumentEditor({ templateId, sections, variables = NO_SYSTEM, disabled, onChange, editorRef }: TemplateDocumentEditorProps) {
+export function TemplateDocumentEditor({ templateId, sections = NO_SECTIONS, variables = NO_SYSTEM, disabled = false, readOnly = false, onChange = ignore, editorRef }: TemplateDocumentEditorProps) {
   const form = useQuery({ queryKey: templateFormKey(templateId), queryFn: () => getTemplateForm(templateId) })
   const hasDocument = form.data?.tiene_documento === true
   const saved = useQuery({ queryKey: templateDocumentKey(templateId), queryFn: () => getTemplateDocument(templateId), enabled: hasDocument, staleTime: Infinity })
@@ -59,10 +62,10 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
           <AlertDescription>No se pudo cargar el documento</AlertDescription>
         </Alert>
       ) : loading ? (
-        <Skeleton className="h-[70dvh] w-full" />
+        <LoadingSkeleton variant="template" />
       ) : (
         <div className="[&_.superdoc]:justify-center [&_.superdoc]:pb-8 [&_.superdoc-template-builder-editor]:h-auto! [&_.superdoc-template-builder-editor]:overflow-visible! [&_.superdoc-page]:[outline:1px_solid_var(--border)]!" data-word-editor>
-          <TemplateWordEditor handleRef={editorRef} fields={fields} source={(hasDocument ? saved.data : blank.data) ?? null} disabled={disabled} onChange={onChange} />
+          <TemplateWordEditor handleRef={editorRef} fields={fields} source={(hasDocument ? saved.data : blank.data) ?? null} disabled={disabled} readOnly={readOnly} onChange={onChange} />
         </div>
       )}
     </div>

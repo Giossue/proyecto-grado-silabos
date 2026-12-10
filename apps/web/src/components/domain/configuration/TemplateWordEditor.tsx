@@ -11,7 +11,8 @@ export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 type TemplateWordEditorProps = {
   fields: WordField[]
   source: Blob | null
-  disabled: boolean
+  disabled?: boolean
+  readOnly?: boolean
   onChange: () => void
   handleRef?: RefObject<WordEditorHandle | null>
 }
@@ -28,7 +29,7 @@ const dataUrl = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob)
   })
 
-export default function TemplateWordEditor({ fields, source, disabled, onChange, handleRef }: TemplateWordEditorProps) {
+export default function TemplateWordEditor({ fields, source, disabled = false, readOnly = false, onChange, handleRef }: TemplateWordEditorProps) {
   const builder = useRef<SuperDocTemplateBuilderHandle>(null)
   const frame = useRef<HTMLDivElement>(null)
   const [start] = useState(() => ({ source }))
@@ -93,10 +94,10 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
     <div ref={frame} className="contents" data-word-frame>
       <SuperDocTemplateBuilder
         ref={builder}
-        document={{ source: start.source ?? undefined, mode: disabled ? "viewing" : "editing" }}
+        document={{ source: start.source ?? undefined, mode: disabled || readOnly ? "viewing" : "editing" }}
         fields={{ available: fields }}
         menu={{ component: WordFieldMenu }}
-        toolbar={toolbar}
+        toolbar={readOnly ? undefined : toolbar}
         defaultLockMode="contentLocked"
         telemetry={{ enabled: false }}
         onReady={ready}

@@ -76,7 +76,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
-  - se van las pantallas muertas del proyecto de carrera por materia y el código viejo;
+  - se van las pantallas muertas del proyecto de carrera por materia y el código viejo (entre él, `TemplateFieldContent.tsx`, que ya solo usan sus pruebas);
   - se actualiza `docs/sistema.md`.
 - [ ] T11 (S5) — Producción: decidir con el usuario cómo migrar, ensayar con el respaldo y aplicar con su confirmación.
 
@@ -261,3 +261,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El menú los ofrece juntos, al final. Una pregunta que ya fuera «Hora» sigue igual; solo no se ofrece.
   - «Número» con formato «Horas» no llegaba al formulario nuevo: ahora se guarda como `ajustes.formato: "horas"` (campo opcional; el formato normal no se escribe).
   - Probado en una pestaña aparte sin guardar: el menú, el formato, el número del docente (rechaza letras, signo y más de dos decimales) y el calendario. Pruebas RED → GREEN en `TemplateFormNumberDate.test.tsx` y `templateForm.test.ts`; web sin fallas nuevas (86, una menos); shared 294/294.
+- L46 (2026-12-10) — «y acá sale esto, y eso que dentro no hay nada» (la pantalla «Plantilla de sílabo» sin editar mostraba las preguntas del Formulario aunque el Documento estaba en blanco).
+  - Causa: esa pantalla seguía dibujando la plantilla vieja (`TemplateFormPreview.tsx`). Ahora muestra el documento de Word guardado, solo para leer (`TemplateDocumentEditor` con `readOnly`: sin cinta y sin poder escribir); en blanco si no hay ninguno. `TemplateFormPreview.tsx` se borró.
+  - El esqueleto de carga pasa a ser una sola hoja, también en la pestaña «Documento». La guía señala la hoja nueva.
+  - Comprobado en una pestaña aparte: la hoja sale igual que en «Documento», no deja escribir y vuelve después de «Ver como docente». Pruebas RED → GREEN en `AdminTemplatePage.test.tsx`, `TemplateWordEditor.test.tsx` y `DocumentLoadingSkeleton.test.tsx`; web sin fallas nuevas.

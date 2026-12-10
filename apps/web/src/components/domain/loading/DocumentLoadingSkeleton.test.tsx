@@ -47,16 +47,12 @@ describe("DocumentLoadingSkeleton", () => {
     expect(container.querySelector('[data-skeleton="review-heading"]')).not.toBeNull()
   })
 
-  it("representa las hojas vertical y horizontal del constructor vigente", () => {
+  it("representa la hoja del documento de la plantilla", () => {
     const { container } = render(<DocumentLoadingSkeleton variant="template" />)
-    const pages = one(container, '[data-skeleton="template-pages"]')
-    const paper = one(container, '[data-orientation="portrait"]')
-    const landscape = one(container, '[data-orientation="landscape"]')
+    const paper = one(container, '[data-skeleton="template-page"]')
 
-    expect(pages.classList.contains("flex-col")).toBe(true)
     expect(paper.classList.contains("template-sheet")).toBe(true)
-    expect(landscape.classList.contains("template-sheet--landscape")).toBe(true)
-    expect(container.querySelectorAll('[data-skeleton="template-page"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-skeleton="template-page"]')).toHaveLength(1)
     expect(container.querySelector(".sticky")).toBeNull()
     expect(container.querySelector('[data-skeleton="template-toolbar"]')).toBeNull()
   })

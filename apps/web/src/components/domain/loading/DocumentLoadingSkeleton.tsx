@@ -203,61 +203,18 @@ export function DocumentLoadingSkeleton({ variant, rows = 3, reviewStage = "coor
 
   if (variant === "template") {
     return (
-      <div className="mx-auto flex w-full min-w-0 flex-col gap-4">
-        <div className="flex min-w-0 flex-col gap-4" data-skeleton="template-pages">
-          <div className="min-w-0 overflow-x-auto">
-            <article className="template-sheet shadow-none" data-skeleton="template-page" data-orientation="portrait">
-              <div className="flex items-center justify-between gap-4">
-                <Skeleton className="h-12 w-32 max-w-2/5" />
-                <Skeleton className="h-12 w-32 max-w-2/5" />
+      <div className="mx-auto w-full min-w-0 overflow-x-auto">
+        <article className="template-sheet mx-auto shadow-none" data-skeleton="template-page">
+          <div className="flex min-w-0 flex-col gap-3">
+            {range(4).map((paragraph) => (
+              <div key={paragraph} className="flex min-w-0 flex-col gap-2 pb-4">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
               </div>
-              <Skeleton className="mx-auto h-7 w-3/4" />
-              {range(3).map((section) => (
-                <div key={section} className="flex min-w-0 flex-col gap-3">
-                  <Skeleton className="h-5 w-1/2 max-w-full" />
-                  {section === 1 ? (
-                    <div className="overflow-hidden rounded-sm ring-1 ring-surface-ring">
-                      {range(4).map((row) => (
-                        <div key={row} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 border-b p-2 last:border-b-0">
-                          <Skeleton className="h-3.5 w-3/4" />
-                          <Skeleton className="h-3.5 w-full" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    range(2).map((field) => (
-                      <div key={field} className="flex min-w-0 flex-col gap-1 px-2 py-1">
-                        <Skeleton className="h-4 w-40 max-w-full" />
-                        <Skeleton className="h-3.5 w-full" />
-                        <Skeleton className="h-3.5 w-5/6" />
-                      </div>
-                    ))
-                  )}
-                </div>
-              ))}
-            </article>
+            ))}
           </div>
-
-          <div className="min-w-0 overflow-x-auto">
-            <article className="template-sheet template-sheet--landscape shadow-none" data-skeleton="template-page" data-orientation="landscape">
-              <Skeleton className="h-5 w-1/2 max-w-full" />
-              <div className="overflow-hidden rounded-sm ring-1 ring-surface-ring">
-                <div className="grid grid-cols-9 gap-2 border-b bg-muted/40 p-2">
-                  {range(9).map((column) => (
-                    <Skeleton key={column} className="h-3.5 w-3/4" />
-                  ))}
-                </div>
-                {range(16).map((row) => (
-                  <div key={row} className="grid grid-cols-9 gap-2 border-b p-2 last:border-b-0">
-                    {range(9).map((column) => (
-                      <Skeleton key={column} className="h-3.5 w-full" />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </article>
-          </div>
-        </div>
+        </article>
       </div>
     )
   }

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEditor"
 
 type ToolbarButton = { name: string; tooltip?: string; label?: string; command: () => Promise<void> | void }
-type BuilderProps = { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]>; customButtons?: ToolbarButton[] }; ref?: Ref<unknown> }
+type BuilderProps = { document?: { mode?: string }; onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]>; customButtons?: ToolbarButton[] }; ref?: Ref<unknown> }
 
 const builder = vi.hoisted(() => ({ props: [] as BuilderProps[], activeEditor: { commands: { setImage: (() => true) as (attrs: Record<string, unknown>) => boolean } } }))
 
@@ -51,6 +51,14 @@ describe("TemplateWordEditor", () => {
     const items = Object.values(toolbar?.groups ?? {}).flat()
     expect(items).toEqual(expect.arrayContaining(["bold", "fontFamily", "table", "lineHeight", "overflow"]))
     for (const removed of ["highlight", "linkedStyles", "ruler", "copyFormat", "clearFormatting"]) expect(items, removed).not.toContain(removed)
+  })
+
+  it("solo para leer, no dibuja la cinta ni deja escribir", () => {
+    builder.props.length = 0
+    render(<TemplateWordEditor fields={[]} source={null} readOnly onChange={vi.fn()} />)
+
+    expect(builder.props[0]!.document?.mode).toBe("viewing")
+    expect(builder.props[0]!.toolbar).toBeUndefined()
   })
 
   it("pone en español los avisos del encabezado y del pie de página", async () => {
