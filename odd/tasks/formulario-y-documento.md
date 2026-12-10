@@ -40,6 +40,7 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
   - El Documento empieza en blanco: nada del formulario se pone solo en la hoja; el administrador coloca cada campo con `{{`.
   - No hay panel «Campos en el documento».
 - S11 (2026-12-10) — «ok, ahora acá toca seguir creando otro tipo de respuesta, tocaría crear ahora cual?» y «Hagamoslo empieza con elegir una». Los tipos de respuesta del menú vuelven uno por uno, en este orden: Elegir una; Elegir varias; Lista; Número y Fecha; Tabla (sus columnas usan los tipos anteriores). Escala lineal queda fuera, porque el sílabo actual no la usa, y Hora también: «ok hagamoslo, menos el de hora».
+- S12 (2026-12-10) — «quisiera que veamos tabla, porque es muy delicado esto, por ejemplo hay la tabla 6, 7 y 11, hay que tener cuidado con eso» y «como hacemos para que se vea como las tablas del silabo? o sea me parece bien, pero la idea es poder construir las tablas como por ejemplo lo haría en word, para poder combinarlas, poner las ayudas por celda, y así […] incluso, en el punto 6 como hacemos para mostrar eso: [captura: «Horas de la asignatura · ACD 48 de 48 · completo · APE 32 de 32 · completo · AA 64 de 64 · completo»] […] Todo eso debe poder configurarse de manera sencilla desde el constructor visual».
 
 ## Tasks
 
@@ -275,3 +276,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L49 (2026-12-10) — «Sí, quitalo» (el límite de 999 en «Número»), «y aún no con la tabla» (T8c queda en espera).
   - «Número» ya no tiene un máximo a la vista: admite desde 0 y hasta 12 cifras enteras, para no perder precisión. Los números de las tablas con diseño de la UEB conservan su límite de 999,99.
   - Pruebas RED → GREEN; shared, API y web sin fallas nuevas.
+- L50 (2026-12-10) — Diseño de «Tabla» (S12), propuesto y sin aprobar; todavía no hay código.
+  - El punto 7 no lleva tabla (son cinco textos, 7.1 a 7.5). Las tablas que llena el docente son 6, 9 y 11.
+  - Primera propuesta: columnas con su tipo y una sección que se repite para el punto 6. El usuario la aceptó en parte («o sea me parece bien»), pero pide armar la tabla como en Word (S12).
+  - Segunda propuesta: la tabla se arma en una cuadrícula como la de Word (combinar, dividir, filas, columnas, negrita, color). Cada celda es «Texto fijo», «Lo llena el docente» (tipo, ayuda, obligatoria) o «Se llena solo» (suma, numeración, copia). Una fila puede repetirse (semanas, libros) y la tabla entera también (unidades). La barra de horas sale de una celda «Suma» con «Debe llegar a» (horas ACD, APE o AA de la asignatura).
+  - En «Documento», `{{` pone la tabla entera ya dibujada, para no armarla dos veces.
+  - Piezas que ya existen y se pueden aprovechar: TipTap con `@tiptap/extension-table`, `TemplateLayoutCellTools.tsx` (combinar, separar, anchos) y `sumBudgets` (`packages/shared/src/lib/blocks/rules.ts`), que ya compara una suma con un dato del sistema.
