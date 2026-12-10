@@ -185,3 +185,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L28 (2026-12-09) — «Mira lo que sale» (aviso «Double-click to edit header»).
   - SuperDoc ya deja editar el encabezado con doble clic aunque el .docx no traiga uno; probado en una pestaña aparte: entra al encabezado.
   - Sus avisos están fijos en inglés en el código de SuperDoc; se traducen como las etiquetas de la cinta: «Doble clic para editar el encabezado / el pie de página» y «Editando el encabezado · Esc para volver».
+- L29 (2026-12-09) — «Y como pongo los logos?» y «Mira sale en inglés» (menú del clic derecho).
+  - Botón «Logo de la facultad» al final de la cinta (`customButtons`, listado en `toolbar.groups`): pone donde está el cursor, también en el encabezado, la imagen de muestra `/plantilla/logo-facultad.png` con `alt` «Logo de la facultad» y `title` `logo_facultad` (160 × 48 px). Toma el editor activo con `presentationEditor.getActiveEditor()`.
+  - Probado en una pestaña aparte: doble clic arriba crea el encabezado, el botón pone la imagen y el Word exportado trae `word/header1.xml` con `<wp:docPr name="Logo de la facultad" descr="logo_facultad">`, la imagen en `word/media` y el `headerReference` en el documento. No se guardó nada.
+  - Traducción: el menú del clic derecho, el cuadro de vínculo, los menús que SuperDoc abre en `body` y los marcadores de posición pasan al español con `translateWordTree`, que salta `.ProseMirror` y `.superdoc-page` para no tocar el texto de la hoja.
+  - Para T5: cambiar cada imagen con `descr="logo_facultad"` (cuerpo, encabezados y pies) por el logo de la facultad del sílabo, con el mismo tamaño.
+  - Web completo sin fallas nuevas (sigue `ModalDescription.test.tsx`, de antes); tsc y eslint limpios.

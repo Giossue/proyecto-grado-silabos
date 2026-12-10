@@ -89,6 +89,7 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
   "Font family options": "Opciones del tipo de letra",
   "Font size": "Tamaño de letra",
   "Font size options": "Opciones del tamaño de letra",
+  "Toolbar separator": "Separador",
   "Bullet list options": "Opciones de la lista con viñetas",
   "Numbered list options": "Opciones de la lista numerada",
   Bold: "Negrita",
@@ -124,6 +125,88 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
 
 export const WORD_TOOLBAR_ID = "plantilla-cinta-word"
 
-export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "separator", "overflow"]
+export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "facultyLogo", "separator", "overflow"]
+
+export const FACULTY_LOGO = {
+  name: "facultyLogo",
+  label: "Logo de la facultad",
+  mark: "logo_facultad",
+  source: "/plantilla/logo-facultad.png",
+  size: { width: 160, height: 48 },
+  icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>',
+}
 
 export const WORD_TOOLBAR_GROUPS = { left: [], center: WORD_TOOLBAR_ITEMS, right: [] }
+
+export const WORD_UI_TEXTS: Record<string, string> = {
+  "Insert row above": "Insertar fila arriba",
+  "Insert row below": "Insertar fila abajo",
+  "Insert column left": "Insertar columna a la izquierda",
+  "Insert column right": "Insertar columna a la derecha",
+  "Delete row": "Eliminar fila",
+  "Delete column": "Eliminar columna",
+  "Delete table": "Eliminar tabla",
+  "Remove borders": "Quitar bordes",
+  "Merge cells": "Combinar celdas",
+  "Split cell": "Dividir celda",
+  "Fix tables": "Arreglar tablas",
+  "Insert text": "Insertar texto",
+  "Replace text": "Reemplazar texto",
+  "Insert link": "Insertar vínculo",
+  "Insert table": "Insertar tabla",
+  "Edit table": "Editar tabla",
+  Cut: "Cortar",
+  Copy: "Copiar",
+  Paste: "Pegar",
+  "Remove section": "Quitar sección",
+  "Create section": "Crear sección",
+  "Accept change": "Aceptar cambio",
+  "Reject change": "Rechazar cambio",
+  "Cell background": "Fondo de la celda",
+  "Update table of contents": "Actualizar la tabla de contenido",
+  "Restart numbering": "Reiniciar la numeración",
+  "Continue numbering": "Continuar la numeración",
+  "Decrease indent": "Reducir sangría",
+  "Increase indent": "Aumentar sangría",
+  "No matching commands": "No hay opciones con ese nombre",
+  "Add link": "Agregar vínculo",
+  "Edit link": "Editar vínculo",
+  "Link details": "Datos del vínculo",
+  "Page anchor": "Marcador",
+  Text: "Texto",
+  "Type or paste a link": "Escriba o pegue un vínculo",
+  Remove: "Quitar",
+  Apply: "Aplicar",
+}
+
+const WORD_UI_SELECTOR = `[data-word-frame], #${WORD_TOOLBAR_ID}, [data-sd-part="dropdown-menu"], .sd-font-combobox__listbox`
+const WORD_CONTENT = ".ProseMirror, .superdoc-page"
+
+const translateWordElement = (element: Element): void => {
+  const label = element.getAttribute("aria-label")
+  const spanishLabel = label === null ? undefined : WORD_ARIA_LABELS[label]
+  if (spanishLabel) element.setAttribute("aria-label", spanishLabel)
+  const placeholder = element.getAttribute("placeholder")
+  const spanishPlaceholder = placeholder === null ? undefined : WORD_UI_TEXTS[placeholder]
+  if (spanishPlaceholder) element.setAttribute("placeholder", spanishPlaceholder)
+  const hint = element.matches(WORD_HINT_SELECTOR) ? spanishHint(element.textContent ?? "") : null
+  if (hint) {
+    element.textContent = hint
+    return
+  }
+  for (const child of element.childNodes) {
+    const text = child.nodeType === Node.TEXT_NODE ? (child.nodeValue ?? "") : ""
+    const spanish = WORD_UI_TEXTS[text.trim()]
+    if (spanish) child.nodeValue = text.replace(text.trim(), spanish)
+  }
+}
+
+/** Puts SuperDoc's English interface in Spanish under the element, never the text of the document itself. */
+export const translateWordTree = (element: Element): void => {
+  if (element.closest(WORD_CONTENT)) return
+  const scopes = element.closest(WORD_UI_SELECTOR) ? [element] : [...element.querySelectorAll(WORD_UI_SELECTOR)]
+  for (const scope of scopes) {
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT, { acceptNode: (node) => ((node as Element).matches(WORD_CONTENT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) })
+    for (let node: Node | null = walker.currentNode; node; node = walker.nextNode()) translateWordElement(node as Element)
+  }
+}

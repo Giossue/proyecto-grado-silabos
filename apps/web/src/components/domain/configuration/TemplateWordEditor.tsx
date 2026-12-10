@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
-import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle } from "@superdoc-dev/template-builder"
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle, type ToolbarConfig } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
-import { spanishHint, WORD_ARIA_LABELS, WORD_HINT_SELECTOR, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { FACULTY_LOGO, translateWordTree, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -17,6 +17,16 @@ type TemplateWordEditorProps = {
 }
 
 type EditorLike = { on: (event: string, listener: () => void) => void }
+type ImageEditor = { commands?: { setImage?: (attrs: Record<string, unknown>) => boolean } }
+type SuperDocLike = { activeEditor?: ImageEditor & { presentationEditor?: { getActiveEditor?: () => ImageEditor | null } } }
+
+const dataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error("No se pudo leer la imagen"))
+    reader.readAsDataURL(blob)
+  })
 
 export default function TemplateWordEditor({ fields, source, disabled, onChange, handleRef }: TemplateWordEditorProps) {
   const builder = useRef<SuperDocTemplateBuilderHandle>(null)
@@ -33,21 +43,14 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
   }, [onChange])
 
   useEffect(() => {
-    const roots = [frame.current, document.getElementById(WORD_TOOLBAR_ID)].filter((root): root is HTMLElement => root !== null)
-    const translate = (): void => {
-      for (const element of roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>("[aria-label]")])) {
-        const current = element.getAttribute("aria-label") ?? ""
-        const spanish = WORD_ARIA_LABELS[current]
-        if (spanish && spanish !== current) element.setAttribute("aria-label", spanish)
+    for (const root of [frame.current, document.getElementById(WORD_TOOLBAR_ID)]) if (root) translateWordTree(root)
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        const element = record.target instanceof Element ? record.target : record.target.parentElement
+        if (element) translateWordTree(element)
       }
-      for (const element of roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(WORD_HINT_SELECTOR)])) {
-        const spanish = spanishHint(element.textContent ?? "")
-        if (spanish) element.textContent = spanish
-      }
-    }
-    translate()
-    const observer = new MutationObserver(translate)
-    for (const root of roots) observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] })
+    })
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label", "placeholder"] })
     return () => observer.disconnect()
   }, [])
 
@@ -64,6 +67,19 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
     if (!editor) return
     editor.on("update", notify)
   }, [notify])
+  const insertFacultyLogo = useCallback(async (): Promise<void> => {
+    const superdoc = builder.current?.getSuperDoc() as SuperDocLike | null | undefined
+    const editor = superdoc?.activeEditor?.presentationEditor?.getActiveEditor?.() ?? superdoc?.activeEditor
+    if (!editor?.commands?.setImage) return
+    const response = await fetch(FACULTY_LOGO.source)
+    if (!response.ok) return
+    editor.commands.setImage({ src: await dataUrl(await response.blob()), alt: FACULTY_LOGO.label, title: FACULTY_LOGO.mark, size: FACULTY_LOGO.size })
+  }, [])
+  const toolbar = useMemo((): ToolbarConfig => {
+    const facultyLogo = { type: "button", name: FACULTY_LOGO.name, tooltip: FACULTY_LOGO.label, icon: FACULTY_LOGO.icon, command: () => insertFacultyLogo() }
+    const config = { selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, groups: WORD_TOOLBAR_GROUPS, customButtons: [facultyLogo] }
+    return config
+  }, [insertFacultyLogo])
   const fieldsChanged = useCallback(
     (found: Array<{ id: string | number; alias: string }>): void => {
       const seen = JSON.stringify(found.map((field) => [field.id, field.alias]))
@@ -74,13 +90,13 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
   )
 
   return (
-    <div ref={frame} className="contents">
+    <div ref={frame} className="contents" data-word-frame>
       <SuperDocTemplateBuilder
         ref={builder}
         document={{ source: start.source ?? undefined, mode: disabled ? "viewing" : "editing" }}
         fields={{ available: fields }}
         menu={{ component: WordFieldMenu }}
-        toolbar={{ selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, groups: WORD_TOOLBAR_GROUPS }}
+        toolbar={toolbar}
         defaultLockMode="contentLocked"
         telemetry={{ enabled: false }}
         onReady={ready}

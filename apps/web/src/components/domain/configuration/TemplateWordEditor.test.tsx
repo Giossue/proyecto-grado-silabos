@@ -1,17 +1,27 @@
 import { act, render } from "@testing-library/react"
+import { useImperativeHandle, type Ref } from "react"
 import { describe, expect, it, vi } from "vitest"
 import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEditor"
 
-const builder = vi.hoisted(() => ({ props: [] as Array<{ onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]> } }> }))
+type ToolbarButton = { name: string; tooltip?: string; label?: string; command: () => Promise<void> | void }
+type BuilderProps = { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]>; customButtons?: ToolbarButton[] }; ref?: Ref<unknown> }
+
+const builder = vi.hoisted(() => ({ props: [] as BuilderProps[], activeEditor: { commands: { setImage: (() => true) as (attrs: Record<string, unknown>) => boolean } } }))
 
 vi.mock("superdoc/style.layered.css", () => ({}))
 vi.mock("@superdoc-dev/template-builder", () => ({
-  default: function TemplateBuilderDouble(props: { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]> } }) {
+  default: function TemplateBuilderDouble(props: BuilderProps) {
     builder.props.push(props)
+    useImperativeHandle(props.ref, () => ({ getSuperDoc: () => ({ activeEditor: { presentationEditor: { getActiveEditor: () => builder.activeEditor } } }) }))
     return (
       <div data-builder-double>
         <div className="presentation-editor__hover-tooltip">Double-click to edit header</div>
         <div className="presentation-editor__mode-banner">Editing Header (default) Page 1 – Press Esc to return</div>
+        <div className="context-menu">
+          <div className="context-menu-item"><span>Insert link</span></div>
+          <div className="context-menu-item"><span>Paste</span></div>
+        </div>
+        <div className="ProseMirror">Paste</div>
       </div>
     )
   },
@@ -55,5 +65,42 @@ describe("TemplateWordEditor", () => {
     })
     expect(tooltip.textContent).toBe("Doble clic para editar el pie de página")
     expect(banner.textContent).toBe("Editando el pie de página · Esc para volver")
+  })
+
+  it("pone en español el menú del clic derecho y los menús que SuperDoc abre fuera del editor, sin tocar el texto de la hoja", async () => {
+    const view = render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={vi.fn()} />)
+
+    expect([...view.container.querySelectorAll(".context-menu span")].map((span) => span.textContent)).toEqual(["Insertar vínculo", "Pegar"])
+    expect(view.container.querySelector(".ProseMirror")!.textContent).toBe("Paste")
+    const popover = document.createElement("div")
+    popover.setAttribute("data-sd-part", "dropdown-menu")
+    popover.innerHTML = '<div>Add link</div><input placeholder="Type or paste a link"><button> Remove </button><button> Apply </button>'
+    await act(async () => {
+      document.body.append(popover)
+    })
+    expect(popover.querySelector("div")!.textContent).toBe("Agregar vínculo")
+    expect(popover.querySelector("input")!.getAttribute("placeholder")).toBe("Escriba o pegue un vínculo")
+    expect([...popover.querySelectorAll("button")].map((button) => button.textContent)).toEqual([" Quitar ", " Aplicar "])
+    popover.remove()
+  })
+
+  it("«Logo de la facultad» de la cinta pone la imagen de muestra marcada donde está el cursor, también en el encabezado", async () => {
+    builder.props.length = 0
+    const setImage = vi.fn(() => true)
+    builder.activeEditor = { commands: { setImage } }
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["png"], { type: "image/png" }) })))
+    render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={vi.fn()} />)
+    const toolbar = builder.props[0]!.toolbar!
+    const button = toolbar.customButtons!.find((item) => item.name === "facultyLogo")!
+
+    expect(button.tooltip).toBe("Logo de la facultad")
+    expect(Object.values(toolbar.groups ?? {}).flat()).toContain("facultyLogo")
+    await act(async () => {
+      await button.command()
+    })
+
+    expect(fetch).toHaveBeenCalledWith("/plantilla/logo-facultad.png")
+    expect(setImage).toHaveBeenCalledWith({ src: expect.stringMatching(/^data:image\/png;base64,/), alt: "Logo de la facultad", title: "logo_facultad", size: { width: 160, height: 48 } })
+    vi.unstubAllGlobals()
   })
 })
