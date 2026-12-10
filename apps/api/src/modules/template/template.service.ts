@@ -4,6 +4,7 @@ import { saveAiReadPermissionOf, showAiReadPermissionsOf } from "../../server/ai
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { designTemplateTableOf, templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraftOf, previewTemplateDraftOf, templateDraftImpactOf } from "../../server/configuration/templateDrafts"
+import { saveTemplateDocumentOf, saveTemplateFormOf, templateFormOf, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { clearTemplateOf, createTemplateOf, formatTemplateOf, importTemplateJsonOf, type ProvisionWriteDeps } from "../../server/configuration/templateProvisioner"
 import { exportTemplateJsonOf, teacherPreviewOf, templateSchema } from "../../server/configuration/templateReads"
@@ -25,6 +26,7 @@ import type { StorageWriter } from "../../server/http/storageWriter"
 import { AUTH_BRIDGE } from "../auth/auth.tokens"
 import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
+import { TemplateFormRepository } from "./template-form.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateProvisionRepository } from "./template-provision.repository"
 import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
@@ -42,6 +44,7 @@ export class TemplateService {
     @Inject(TemplateRehearsalRepository) private readonly rehearsal: TemplateRehearsalRepository,
     @Inject(LogosRepository) private readonly logos: LogosRepository,
     @Inject(AiPermissionsRepository) private readonly aiPermissions: AiPermissionsRepository,
+    @Inject(TemplateFormRepository) private readonly forms: TemplateFormRepository,
     @Inject(TEMPLATE_IDS) private readonly ids: TemplateIds,
     @Inject(TEMPLATE_STORAGE) private readonly storage: StorageWriter,
     @Inject(AUTH_BRIDGE) private readonly bridge: BridgeDeps,
@@ -53,6 +56,10 @@ export class TemplateService {
 
   private provisionDeps(): ProvisionWriteDeps {
     return { bridge: this.bridge, provision: this.provision.store, ...this.ids }
+  }
+
+  private formDeps(): TemplateFormDeps {
+    return { forms: this.forms.store, templateLocked: () => this.provision.store.templateLocked() }
   }
 
   async index(request: Request): Promise<Response> {
@@ -145,6 +152,18 @@ export class TemplateService {
 
   saveAiReadPermission(session: AppSession, input: PhpArray, target: StructureTarget, fieldId: string): Promise<Response> {
     return saveAiReadPermissionOf(session, input, target.template, fieldId, this.aiPermissions.store)
+  }
+
+  templateForm(target: StructureTarget): Promise<Response> {
+    return templateFormOf(target.template, this.forms.store)
+  }
+
+  saveTemplateForm(request: Request, target: StructureTarget): Promise<Response> {
+    return saveTemplateFormOf(request, target.template, this.formDeps())
+  }
+
+  saveTemplateDocument(request: Request, target: StructureTarget): Promise<Response> {
+    return saveTemplateDocumentOf(request, target.template, this.formDeps())
   }
 
   schema(request: Request): Promise<Response> {

@@ -3,6 +3,7 @@ import { PhpInputMiddleware } from "../../common/middleware/php-input.middleware
 import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
 import { TemplateAssetsController } from "./template-assets.controller"
+import { TemplateFormRepository } from "./template-form.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateLogoLimitMiddleware } from "./template-logo-limit.middleware"
 import { TemplateProvisionRepository } from "./template-provision.repository"
@@ -23,6 +24,7 @@ import { TEMPLATE_TOKEN_PROVIDERS } from "./template.tokens"
     TemplateProvisionRepository,
     TemplateRehearsalRepository,
     AiPermissionsRepository,
+    TemplateFormRepository,
     LogosRepository,
     TemplateService,
     TemplatePreloader,

@@ -10,6 +10,7 @@ import type { StructureTarget } from "../../server/configuration/templateStructu
 import type { PhpArray } from "../../server/http/input"
 import { AiReadPermissionDto } from "./dto/ai-read-permission.dto"
 import { OfficialFormatDto } from "./dto/official-format.dto"
+import { TemplateDocumentBodyDto, TemplateFormBodyDto } from "./dto/template-form.dto"
 import { TemplateFieldPreloader, TemplatePreloader } from "./template.preloader"
 import { TemplateService } from "./template.service"
 import { PhpInput, WebRequest } from "./web-request.decorator"
@@ -98,6 +99,37 @@ export class TemplateController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   importJson(@WebRequest() request: Request, @PhpInput() input: PhpArray, @Preloaded() target: StructureTarget) {
     return this.templates.importJson(request, input, target)
+  }
+
+  @Get(":template/form")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiOkResponse({ description: "Formulario que responde el docente, documento de la plantilla y datos del sistema que el documento puede usar." })
+  @ApiNotFoundResponse(MISSING)
+  templateForm(@Preloaded() target: StructureTarget) {
+    return this.templates.templateForm(target)
+  }
+
+  @Put(":template/form")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiBody({ type: TemplateFormBodyDto })
+  @ApiOkResponse({ description: "Guarda el formulario y lo devuelve como quedó guardado." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiNotFoundResponse(MISSING)
+  saveTemplateForm(@WebRequest() request: Request, @Preloaded() target: StructureTarget) {
+    return this.templates.saveTemplateForm(request, target)
+  }
+
+  @Put(":template/document")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiBody({ type: TemplateDocumentBodyDto })
+  @ApiOkResponse({ description: "Guarda el documento y lo devuelve como quedó guardado. Cada variable debe existir en el formulario o en los datos del sistema." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiNotFoundResponse(MISSING)
+  saveTemplateDocument(@WebRequest() request: Request, @Preloaded() target: StructureTarget) {
+    return this.templates.saveTemplateDocument(request, target)
   }
 
   @Post(":template/logo")
