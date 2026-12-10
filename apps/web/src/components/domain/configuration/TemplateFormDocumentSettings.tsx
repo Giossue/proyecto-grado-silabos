@@ -15,7 +15,7 @@ type TemplateFormDocumentSettingsProps = {
   onLogoChange?: (logo: string) => void
 }
 
-/** The «Ajustes» window of the template: the logo and the text a blank answer shows. */
+/** The «Ajustes» window of the template: the university logo. */
 export function TemplateFormDocumentSettings({ draft, logos, onLogoChange }: TemplateFormDocumentSettingsProps) {
   const [open, setOpen] = useState(false)
   const afterClose = useAfterMenuClose()
@@ -30,7 +30,7 @@ export function TemplateFormDocumentSettings({ draft, logos, onLogoChange }: Tem
         <DialogContent className="max-h-(--overlay-max-height) overflow-y-auto sm:max-w-lg" onCloseAutoFocus={afterClose.onCloseAutoFocus} data-form-settings>
           <DialogHeader>
             <DialogTitle>Ajustes de la plantilla</DialogTitle>
-            <DialogDescription>Los cambios se aplican al guardar la plantilla</DialogDescription>
+            <DialogDescription>El logo se guarda al elegirlo, sin pasar por «Guardar»</DialogDescription>
           </DialogHeader>
           <TemplateFormDesignPanel draft={draft} logos={logos} onLogoChange={onLogoChange} />
           <DialogFooter>

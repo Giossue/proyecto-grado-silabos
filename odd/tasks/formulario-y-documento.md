@@ -170,3 +170,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - «Ajustes» es una sola ventana, sin pestañas: «Logo» y «Respuesta en blanco» (`documento.texto_vacio`, «Lo que sale en el documento cuando el docente no responde»). Se quitaron Página, Fuente, Párrafo, Colores y Títulos, que ya da el documento de Word; los valores guardados no cambian.
   - Se borró «Datos» con su código: `TemplateVariablesEditor`, `TemplatePresetsEditor`, `TemplateDesignTools`, el panel y el botón de `TemplateFormData` (quedan `formVariables` y `formPresets`), y sus pruebas.
   - Probado en una pestaña aparte; web sin fallas nuevas (dos que fallaban por «Datos» ya no existen); tsc y eslint limpios.
+- L25 (2026-12-09) — «y esto qué es? [Respuesta en blanco] Quitemosle nomás».
+  - «Ajustes» queda solo con el logo; la ventana dice «El logo se guarda al elegirlo, sin pasar por «Guardar»». `documento.texto_vacio` conserva su valor.
+  - Web sin fallas nuevas; tsc y eslint limpios.

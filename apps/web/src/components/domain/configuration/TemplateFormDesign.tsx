@@ -1,13 +1,12 @@
 "use client"
 
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react"
-import { Image as ImageIcon, ImageUp, TextCursorInput, type LucideIcon } from "lucide-react"
+import { Image as ImageIcon, ImageUp, type LucideIcon } from "lucide-react"
 import { uploadTemplateLogo, type TemplatePayload } from "@/api/template"
 import { apiMessage } from "@/components/domain/configuration/templateStructure"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 
@@ -70,27 +69,19 @@ function LogoGroup({ source, uploading, error, disabled, onFile }: LogoGroupProp
         </Button>
         <input ref={input} type="file" accept="image/png" className="hidden" tabIndex={-1} aria-label="Cambiar el logo de la universidad" disabled={disabled || uploading} onChange={onFile} />
       </div>
-      <FieldDescription>Imagen PNG. Se guarda al elegirla, sin pasar por «Guardar»</FieldDescription>
+      <FieldDescription>Imagen PNG</FieldDescription>
       {error ? <FieldError role="alert">{error}</FieldError> : null}
     </DesignGroup>
   )
 }
 
-/** Logo and the text a blank answer shows, inside the «Ajustes» window the caller owns. */
+/** The university logo, inside the «Ajustes» window the caller owns. */
 export function TemplateFormDesignPanel({ draft, logos, onLogoChange }: TemplateFormDesignPanelProps) {
   const [logoError, setLogoError] = useState<string | null>(null)
   const logo = useTemplateLogo({ templateId: draft.templateId, onError: setLogoError, onChange: onLogoChange })
-  const disabled = !draft.editable
-  const style = draft.style
   return (
     <div className="flex flex-col gap-6" data-form-design-panel>
-      {logos ? <LogoGroup source={logo.uploaded ?? logos.institution} uploading={logo.uploading} error={logoError} disabled={disabled} onFile={(event) => void logo.change(event)} /> : null}
-      {style ? (
-        <DesignGroup label="Respuesta en blanco" icon={TextCursorInput}>
-          <Input id="template-style-empty_text" aria-label="Respuesta en blanco" value={style.empty_text} maxLength={120} disabled={disabled} onChange={(event) => draft.setStyle({ ...style, empty_text: event.target.value }, "design-empty_text")} />
-          <FieldDescription>Lo que sale en el documento cuando el docente no responde</FieldDescription>
-        </DesignGroup>
-      ) : null}
+      {logos ? <LogoGroup source={logo.uploaded ?? logos.institution} uploading={logo.uploading} error={logoError} disabled={!draft.editable} onFile={(event) => void logo.change(event)} /> : null}
     </div>
   )
 }

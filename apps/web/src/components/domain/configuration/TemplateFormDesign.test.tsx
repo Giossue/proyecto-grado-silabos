@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react"
+import { fireEvent, render } from "@testing-library/react"
 import { createRef, useEffect, useEffectEvent, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
@@ -58,12 +58,6 @@ const inDialog = (selector: string): HTMLElement => {
   expect(element, selector).toBeTruthy()
   return element!
 }
-const blankAnswer = (): HTMLInputElement => inDialog("#template-style-empty_text") as HTMLInputElement
-const pause = async (ms = 1100): Promise<void> => {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
-  })
-}
 
 describe("«Ajustes» de la plantilla", () => {
   beforeEach(() => {
@@ -75,38 +69,19 @@ describe("«Ajustes» de la plantilla", () => {
     vi.useRealTimers()
   })
 
-  it("solo trae el logo y la respuesta en blanco, sin «Datos» ni el diseño que ya da el documento de Word", async () => {
+  it("solo trae el logo, sin «Datos», la respuesta en blanco ni el diseño que ya da el documento de Word", async () => {
     const { template, payload } = await mountSettings()
     await openTemplateSettings()
 
     expect(dialog().querySelector('[data-slot="dialog-title"]')!.textContent).toBe("Ajustes de la plantilla")
-    expect([...dialog().querySelectorAll("[data-design-group] > legend")].map((legend) => legend.textContent?.trim())).toEqual(["Logo", "Respuesta en blanco"])
+    expect([...dialog().querySelectorAll("[data-design-group] > legend")].map((legend) => legend.textContent?.trim())).toEqual(["Logo"])
     expect(dialog().querySelector('[role="tab"]')).toBeNull()
-    for (const gone of ["#template-style-paper", "#template-style-font_family", "#template-style-line_height", "#template-style-colors-title", "#template-style-title-alignment", "[data-form-data]"]) expect(dialog().querySelector(gone), gone).toBeNull()
-    expect(blankAnswer().value).toBe(styleDraftOf(templateRuntime().definition?.document)!.empty_text)
-    expect(dialog().textContent).toContain("Lo que sale en el documento cuando el docente no responde")
+    for (const gone of ["#template-style-paper", "#template-style-font_family", "#template-style-line_height", "#template-style-colors-title", "#template-style-title-alignment", "#template-style-empty_text", "[data-form-data]"]) expect(dialog().querySelector(gone), gone).toBeNull()
+    expect(dialog().textContent).toContain("El logo se guarda al elegirlo, sin pasar por «Guardar»")
 
     await click(buttonIn(dialog(), "Listo")!)
     expect(body().querySelector('[role="dialog"][data-form-settings]')).toBeNull()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-  })
-
-  it("«Respuesta en blanco» cambia solo ese texto del borrador, en un paso de deshacer", async () => {
-    const { template, draft, payload } = await mountSettings()
-    await openTemplateSettings()
-    const base = untouched(template)
-
-    fireEvent.change(blankAnswer(), { target: { value: "Sin información" } })
-    await settle()
-    await pause()
-
-    expect(payload().document).toEqual({ ...base.document, empty_text: "Sin información" })
-    expect(JSON.stringify({ ...payload(), document: null })).toBe(JSON.stringify({ ...base, document: null }))
-    expect(draft().status).toBe("unsaved")
-    act(() => draft().undo())
-    await settle()
-    expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
-    expect(draft().canUndo).toBe(false)
   })
 
   it("«Cambiar logo» lo guarda al momento, lo muestra y no deja nada que deshacer", async () => {
