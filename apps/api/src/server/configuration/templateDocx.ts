@@ -10,6 +10,7 @@ export const NOT_A_DOCX = "El documento debe ser un archivo de Word (.docx)."
 
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 export const BODY = "word/document.xml"
+const OTHER_SPANISH = /(<w:lang\b[^>]*?\bw:val=")es(?:-(?!ES")[\w-]*)?"/g
 const MARGIN = /^word\/(header|footer)(\d*)\.xml$/
 
 const notADocx = (): HttpFailure => new HttpFailure(validationError({ documento: [NOT_A_DOCX] }))
@@ -112,4 +113,18 @@ export async function docxFields(bytes: Uint8Array): Promise<DocxField[]> {
     }
   }
   return [...fields.values()]
+}
+
+export async function inSpanishOfSpain(bytes: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(bytes).catch(() => null)
+  if (zip === null) return bytes
+  let changed = false
+  for (const entry of zip.file(/^word\/.*\.xml$/)) {
+    const text = await entry.async("string")
+    const spanish = text.replace(OTHER_SPANISH, '$1es-ES"')
+    if (spanish === text) continue
+    zip.file(entry.name, spanish)
+    changed = true
+  }
+  return changed ? zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) : bytes
 }

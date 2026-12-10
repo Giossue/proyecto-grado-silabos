@@ -10,6 +10,7 @@ import { publicPath } from "../http/storage"
 import type { ProfileRepository } from "../identity/session"
 import { frontendUrl } from "../mail/config"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
+import { inSpanishOfSpain } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import type { SyllabusTemplate } from "./templatePresentation"
 
@@ -45,7 +46,7 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
     editorConfig: {
       mode: "edit",
       lang: "es",
-      region: "es-EC",
+      region: "es-ES",
       user: { id: session.user.id, name: profile?.name ?? "" },
       customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
       plugins: { autostart: [FIELDS_PLUGIN], pluginsData: [`${frontendUrl().replace(/\/+$/, "")}/onlyoffice-campos/config.json`] },
@@ -66,7 +67,7 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   if (parts === null) return modelNotFound(MODELS.template, templateId)
   if (parts.documento === null) return docxResponse(await readFile(publicPath(BLANK_DOCUMENT)))
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(bytes)
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(bytes))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {

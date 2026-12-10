@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields } from "./templateDocx"
+import { docxFields, inSpanishOfSpain } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -73,5 +73,35 @@ describe("docxFields", () => {
     expect(await rejection(Buffer.from("no soy un docx"))).toEqual(NOT_A_DOCX)
     expect(await rejection(await docx({ "word/otro.xml": body() }))).toEqual(NOT_A_DOCX)
     expect(await rejection(await docx({ "word/document.xml": "<w:document" }))).toEqual(NOT_A_DOCX)
+  })
+})
+
+describe("inSpanishOfSpain", () => {
+  const languages = (...values: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:styles ${WORD}>${values.map((value) => `<w:lang w:val="${value}" w:eastAsia="zh-CN" w:bidi="ar-SA"/>`).join("")}</w:styles>`
+
+  it("turns every other Spanish into the one of Spain and leaves the other languages and the text as they were", async () => {
+    const bytes = await docx({
+      "word/document.xml": body(`<w:r><w:rPr><w:lang w:val="es-MX"/></w:rPr><w:t>es-EC</w:t></w:r>`),
+      "word/styles.xml": languages("es-EC", "es-ES", "es-ES_tradnl", "es", "est", "en-US"),
+      "word/media/es-EC.bin": "es-EC",
+    })
+
+    const zip = await JSZip.loadAsync(await inSpanishOfSpain(bytes))
+
+    expect(await zip.file("word/document.xml")?.async("string")).toBe(body(`<w:r><w:rPr><w:lang w:val="es-ES"/></w:rPr><w:t>es-EC</w:t></w:r>`))
+    expect(await zip.file("word/styles.xml")?.async("string")).toBe(languages("es-ES", "es-ES", "es-ES", "es-ES", "est", "en-US"))
+    expect(await zip.file("word/media/es-EC.bin")?.async("string")).toBe("es-EC")
+  })
+
+  it("returns the same bytes when there is nothing to change", async () => {
+    const bytes = await docx({ "word/document.xml": body(), "word/styles.xml": languages("es-ES", "en-US") })
+
+    expect(await inSpanishOfSpain(bytes)).toBe(bytes)
+  })
+
+  it("returns the same bytes when they are not a Word document", async () => {
+    const bytes = Buffer.from("documento anterior")
+
+    expect(await inSpanishOfSpain(bytes)).toBe(bytes)
   })
 })

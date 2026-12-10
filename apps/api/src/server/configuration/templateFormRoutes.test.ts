@@ -421,7 +421,7 @@ describe("GET admin/template/{template}/document/editor", () => {
         editorConfig: {
           mode: "edit",
           lang: "es",
-          region: "es-EC",
+          region: "es-ES",
           user: { id: makeUser().id, name: "Ana Pérez" },
           customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
           plugins: { autostart: ["asc.{9D4A2B7E-6C31-4F58-8E0B-5A7C1D2E3F40}"], pluginsData: ["https://silabos.ueb.edu.ec/onlyoffice-campos/config.json"] },
@@ -470,6 +470,19 @@ describe("GET onlyoffice/documento", () => {
     expect(answer.headers["cache-control"]).toBe("no-store, private")
     expect(answer.headers["set-cookie"]).toBeUndefined()
     expect(Buffer.compare(answer.body as Buffer, OLD_BYTES)).toBe(0)
+  })
+
+  it("opens a document written in another Spanish in the one of Spain, the only one with a spell checker", async () => {
+    const zip = new JSZip()
+    zip.file("word/document.xml", "<w:document/>")
+    zip.file("word/styles.xml", '<w:lang w:val="es-EC"/>')
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await zip.generateAsync({ type: "nodebuffer" }))
+
+    const answer = await binary(fromServer(`?token=${documentToken()}`))
+
+    expect(await (await JSZip.loadAsync(answer.body as Buffer)).file("word/styles.xml")?.async("string")).toBe('<w:lang w:val="es-ES"/>')
+    expect(state.writes).toEqual([])
   })
 
   it("answers 404 instead of a blank page when the stored file is gone, so that saving does not replace it", async () => {

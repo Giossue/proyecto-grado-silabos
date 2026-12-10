@@ -23,7 +23,7 @@ rm -rf abyssinica ancient-scripts arphic-ukai fonts-beng-extra fonts-gujr-extra 
 cd ..
 
 LANGUAGES=web-apps/apps/common/main/lib/util/LanguageInfo.js
-sed -i 's#^\( *\)return localLanguageName;$#\1return { 0x0409: localLanguageName[0x0409], 0x300A: localLanguageName[0x300A] };#' "$LANGUAGES"
+sed -i 's#^\( *\)return localLanguageName;$#\1return { 0x0409: localLanguageName[0x0409], 0x0C0A: localLanguageName[0x0C0A] };#' "$LANGUAGES"
 grep -q 'return { 0x0409' "$LANGUAGES"
 gzip -9kf "$LANGUAGES"
 chown -R ds:ds "$LANGUAGES" "$LANGUAGES.gz"
