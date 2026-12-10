@@ -141,6 +141,48 @@ export const turnSheet = (state: EditorState): Transaction | null => {
   return tr?.setMeta("inputType", "programmatic").setMeta("skipTrackChanges", true).setMeta("forceUpdatePagination", true) ?? null
 }
 
+export type PageBreakEditor = {
+  state: EditorState
+  dispatch: (transaction: Transaction) => void
+  commands: {
+    setTextSelection: (range: { from: number; to: number }) => boolean
+    insertPageBreak: () => boolean
+    splitRunToParagraph?: () => boolean
+    splitBlock: () => boolean
+  }
+}
+
+export const breakPage = (editor: PageBreakEditor): void => {
+  const { state } = editor
+  const { $to } = state.selection
+  const depthOf = (name: string): number | undefined => Array.from({ length: $to.depth }, (_, index) => index + 1).find((depth) => $to.node(depth).type.name === name)
+  const table = depthOf("table")
+  if (table !== undefined) {
+    const { paragraph, run, hardBreak } = state.schema.nodes
+    const jump = hardBreak!.create({ pageBreakType: "page" })
+    editor.dispatch(state.tr.insert($to.before(table), paragraph!.create(null, run ? run.create(null, jump) : jump)))
+    return
+  }
+  const field = depthOf("structuredContent")
+  const place = field === undefined ? $to.pos : state.doc.textBetween($to.start(field), $to.pos) === "" ? $to.before(field) : $to.after(field)
+  if (!state.selection.empty || place !== $to.pos) editor.commands.setTextSelection({ from: place, to: place })
+  if (state.doc.textBetween(0, place) === "" && $to.index(0) === 0) editor.commands.splitBlock()
+  editor.commands.insertPageBreak()
+  if (!editor.commands.splitRunToParagraph?.()) editor.commands.splitBlock()
+}
+
+export const pageBreakKey = (onPress: () => void): Plugin =>
+  new Plugin({
+    key: new PluginKey("salto"),
+    props: {
+      handleKeyDown: (_view, event) => {
+        if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return false
+        onPress()
+        return true
+      },
+    },
+  })
+
 export const repeatMargins = (sections: WordSections): void => {
   const seen = { header: new Map<string, string>(), footer: new Map<string, string>() }
   for (const section of sections.list().items) {

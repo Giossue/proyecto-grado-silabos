@@ -1,7 +1,7 @@
 import { Schema, type Node as WordNode } from "@tiptap/pm/model"
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state"
 import { describe, expect, it, vi } from "vitest"
-import { isWideSheet, repeatMargins, singleBreaks, turnSheet, type WordSections } from "@/components/domain/configuration/templateWordSheets"
+import { breakPage, isWideSheet, pageBreakKey, repeatMargins, singleBreaks, turnSheet, type WordSections } from "@/components/domain/configuration/templateWordSheets"
 
 const schema = new Schema({
   nodes: {
@@ -121,6 +121,68 @@ describe("singleBreaks", () => {
     const state = stateOf([p("a", section(true)), p("b", section(true)), p("c")], "c")
 
     expect(sheets(state.apply(state.tr.insertText("d")))).toEqual(["a↔", "b↔", "d"])
+  })
+})
+
+describe("«Salto de página»", () => {
+  const words = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { group: "block", content: "inline*" },
+      table: { group: "block", content: "paragraph+" },
+      structuredContent: { group: "inline", inline: true, content: "text*" },
+      hardBreak: { group: "inline", inline: true, attrs: { pageBreakType: { default: null } } },
+      text: { group: "inline" },
+    },
+  })
+  const line = (...content: WordNode[]): WordNode => words.node("paragraph", null, content)
+  const said = (value: string): WordNode => words.text(value)
+  const campo = (value: string): WordNode => words.node("structuredContent", null, [said(value)])
+
+  const jump = (blocks: WordNode[], place: number, to: number = place) => {
+    const doc = words.node("doc", null, blocks)
+    const calls: string[] = []
+    const editor = {
+      state: EditorState.create({ doc, selection: TextSelection.create(doc, place, to) }),
+      dispatch: (transaction: Transaction) => {
+        calls.push(transaction.doc.toString())
+      },
+      commands: {
+        setTextSelection: ({ from }: { from: number }) => Boolean(calls.push(`cursor ${from}`)),
+        insertPageBreak: () => Boolean(calls.push("salto")),
+        splitRunToParagraph: () => calls.push("partir") === 0,
+        splitBlock: () => Boolean(calls.push("renglón")),
+      },
+    }
+    breakPage(editor)
+    return calls
+  }
+
+  it("parte el renglón, para que la hoja nueva se vea al momento", () => {
+    expect(jump([line(said("Uno"))], 4)).toEqual(["salto", "partir", "renglón"])
+    expect(jump([line(said("Uno"))], 2, 4)).toEqual(["cursor 4", "salto", "partir", "renglón"])
+  })
+
+  it("en un campo, va antes o después de él", () => {
+    const blocks = [line(said("Uno")), line(campo("Dato"))]
+    expect(jump(blocks, 8)[0]).toBe("cursor 12")
+    expect(jump(blocks, 7)[0]).toBe("cursor 6")
+  })
+
+  it("en una tabla, pasa la tabla entera a la hoja siguiente", () => {
+    expect(jump([line(said("Uno")), words.node("table", null, [line(said("celda"))])], 9)).toEqual(['doc(paragraph("Uno"), paragraph(hardBreak), table(paragraph("celda")))'])
+  })
+
+  it("al comienzo de la hoja, deja un renglón antes: SuperDoc no muestra un salto sin nada arriba", () => {
+    expect(jump([line()], 1)).toEqual(["renglón", "salto", "partir", "renglón"])
+  })
+
+  it("también con Ctrl+Enter, y solo con esas teclas", () => {
+    const onPress = vi.fn()
+    const press = (init: KeyboardEventInit) => pageBreakKey(onPress).props.handleKeyDown!.call({} as never, {} as never, new KeyboardEvent("keydown", init))
+
+    expect([press({ key: "Enter", ctrlKey: true }), press({ key: "Enter", metaKey: true }), press({ key: "Enter" }), press({ key: "Enter", ctrlKey: true, shiftKey: true }), press({ key: "a", ctrlKey: true })]).toEqual([true, true, false, false, false])
+    expect(onPress).toHaveBeenCalledTimes(2)
   })
 })
 

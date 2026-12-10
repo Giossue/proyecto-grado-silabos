@@ -126,17 +126,28 @@ describe("TemplateWordEditor", () => {
     const emit = (event: string): void => listeners[event]?.forEach((listener) => listener())
     const inHeader = { commands: {} }
     let shown: unknown = null
+    const laidOut: Array<() => void> = []
+    const scrollToPositionAsync = vi.fn(async () => true)
     const editor = {
-      commands: { insertPageBreak },
+      commands: { insertPageBreak, setTextSelection: vi.fn(() => true), splitBlock: vi.fn(() => true) },
       doc: { sections: { list, setHeaderFooterRef: vi.fn() } },
       state: EditorState.create({ doc: schema.node("doc", { bodySectPr }, [schema.node("paragraph", null, [schema.text("Punto 6")])]) }),
       on: (event: string, listener: () => void) => (listeners[event] ??= []).push(listener),
-      registerPlugin: vi.fn((plugin: Plugin) => expect(plugin.spec.appendTransaction).toBeTypeOf("function")),
+      registerPlugin: vi.fn((plugin: Plugin, order?: (plugin: Plugin, plugins: Plugin[]) => Plugin[]) => {
+        if (plugin.props.handleKeyDown) expect(order!(plugin, [plugin, plugin])).toHaveLength(3)
+      }),
       dispatch: vi.fn((transaction: Transaction) => {
         editor.state = editor.state.apply(transaction)
         emit("update")
       }),
-      presentationEditor: { getActiveEditor: () => shown },
+      presentationEditor: {
+        getActiveEditor: () => shown,
+        onLayoutUpdated: (listener: () => void) => {
+          laidOut.push(listener)
+          return () => laidOut.splice(laidOut.indexOf(listener), 1)
+        },
+        scrollToPositionAsync,
+      },
     }
     shown = editor
     builder.superdoc = { activeEditor: editor, toolbar: { getToolbarItemByName: (name: string) => (name === "wideSheet" ? button : undefined) } }
@@ -148,12 +159,20 @@ describe("TemplateWordEditor", () => {
 
     expect([buttonOf("pageBreak").tooltip, buttonOf("wideSheet").tooltip]).toEqual(["Salto de página", "Hoja horizontal"])
     expect(Object.values(toolbar!.groups ?? {}).flat()).toEqual(expect.arrayContaining(["pageBreak", "wideSheet"]))
-    expect(editor.registerPlugin).toHaveBeenCalledOnce()
+    expect(editor.registerPlugin).toHaveBeenCalledTimes(2)
 
     await act(async () => {
       await buttonOf("pageBreak").command()
+    })
+    expect(scrollToPositionAsync).not.toHaveBeenCalled()
+    laidOut.forEach((listener) => listener())
+    expect(scrollToPositionAsync).toHaveBeenCalledExactlyOnceWith(editor.state.selection.head, { block: "center" })
+    expect(laidOut).toHaveLength(0)
+
+    await act(async () => {
       await buttonOf("wideSheet").command()
     })
+    expect(laidOut).toHaveLength(1)
     expect(insertPageBreak).toHaveBeenCalledOnce()
     expect(list).toHaveBeenCalledOnce()
     expect(editor.state.doc.childCount).toBe(2)

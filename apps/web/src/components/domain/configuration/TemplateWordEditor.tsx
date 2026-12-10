@@ -1,12 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
-import type { EditorState, Plugin, Transaction } from "@tiptap/pm/state"
+import type { Plugin } from "@tiptap/pm/state"
 import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle, type ToolbarConfig } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
 import { FACULTY_LOGO, PAGE_BREAK, translateWordTree, WIDE_SHEET, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
-import { isWideSheet, repeatMargins, singleBreaks, turnSheet, type WordSections } from "@/components/domain/configuration/templateWordSheets"
+import { breakPage, isWideSheet, pageBreakKey, repeatMargins, singleBreaks, turnSheet, type PageBreakEditor, type WordSections } from "@/components/domain/configuration/templateWordSheets"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -19,15 +19,18 @@ type TemplateWordEditorProps = {
   handleRef?: RefObject<WordEditorHandle | null>
 }
 
-type PageEditor = { commands?: { setImage?: (attrs: Record<string, unknown>) => boolean; insertPageBreak?: () => boolean } }
-type SheetEditor = PageEditor & {
-  state: EditorState
-  dispatch: (transaction: Transaction) => void
-  on: (event: string, listener: () => void) => void
-  registerPlugin: (plugin: Plugin) => void
-  doc?: { sections?: WordSections }
-  presentationEditor?: { getActiveEditor?: () => PageEditor | null }
-}
+type PageEditor = { commands?: { setImage?: (attrs: Record<string, unknown>) => boolean } }
+type SheetEditor = PageBreakEditor &
+  PageEditor & {
+    on: (event: string, listener: () => void) => void
+    registerPlugin: (plugin: Plugin, order?: (plugin: Plugin, plugins: Plugin[]) => Plugin[]) => void
+    doc?: { sections?: WordSections }
+    presentationEditor?: {
+      getActiveEditor?: () => PageEditor | null
+      onLayoutUpdated?: (listener: () => void) => () => void
+      scrollToPositionAsync?: (position: number, options: { block: "center" }) => Promise<boolean>
+    }
+  }
 type ToolbarItem = { activate: () => void; deactivate: () => void }
 type SuperDocLike = { activeEditor?: SheetEditor; toolbar?: { getToolbarItemByName: (name: string) => ToolbarItem | undefined } }
 
@@ -90,24 +93,38 @@ export default function TemplateWordEditor({ fields, source, disabled = false, r
     else item.deactivate()
   }, [superDoc])
 
+  const followCursor = useCallback((editor: SheetEditor): void => {
+    const view = editor.presentationEditor
+    const stop = view?.onLayoutUpdated?.(() => {
+      stop?.()
+      void view.scrollToPositionAsync?.(editor.state.selection.head, { block: "center" })
+    })
+  }, [])
+  const insertPageBreak = useCallback((): void => {
+    const editor = sheetEditor()
+    if (!editor) return
+    followCursor(editor)
+    breakPage(editor)
+  }, [followCursor, sheetEditor])
+
   const ready = useCallback((): void => {
     const editor = superDoc()?.activeEditor
     if (!editor) return
     editor.registerPlugin(singleBreaks())
+    editor.registerPlugin(pageBreakKey(insertPageBreak), (plugin, plugins) => [plugin, ...plugins])
     editor.on("update", notify)
     editor.on("update", markWideSheet)
     editor.on("selectionUpdate", markWideSheet)
-  }, [markWideSheet, notify, superDoc])
-  const insertPageBreak = useCallback((): void => {
-    sheetEditor()?.commands?.insertPageBreak?.()
-  }, [sheetEditor])
+  }, [insertPageBreak, markWideSheet, notify, superDoc])
   const turnWideSheet = useCallback((): void => {
     const editor = sheetEditor()
     if (!editor) return
     if (editor.doc?.sections) repeatMargins(editor.doc.sections)
     const transaction = turnSheet(editor.state)
-    if (transaction) editor.dispatch(transaction)
-  }, [sheetEditor])
+    if (!transaction) return
+    followCursor(editor)
+    editor.dispatch(transaction)
+  }, [followCursor, sheetEditor])
   const insertFacultyLogo = useCallback(async (): Promise<void> => {
     const editor = pageEditor()
     if (!editor?.commands?.setImage) return
