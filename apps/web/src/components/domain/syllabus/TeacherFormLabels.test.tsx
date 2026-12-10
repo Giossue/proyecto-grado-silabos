@@ -16,16 +16,14 @@ const sections = (key: string, label: string): Section[] => [{
 const NOTICE = "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
 
 describe("Formulario del docente", () => {
-  it("muestra el título y las etiquetas de cada campo en mayúsculas sin cambiar su nombre accesible", async () => {
+  it("muestra los títulos y las etiquetas tal como se escribieron, sin pasarlos a mayúsculas", async () => {
     const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación y experiencia académica-investigativa")} />)
     await flush()
     const title = container.querySelector('[data-field-key="formacion_docente"] h3 span')!
     expect(title.textContent).toBe("Formación y experiencia académica-investigativa")
-    expect(title).toHaveClass("uppercase")
-    expect(container.querySelector("section.teacher-form")).toHaveClass("[&_[data-slot=field-label]]:uppercase")
     const sectionTitle = container.querySelector("section.teacher-form h2")!
     expect(sectionTitle.textContent).toBe("Identificación")
-    expect(sectionTitle).toHaveClass("uppercase")
+    expect(container.querySelector('[class*="uppercase"]')).toBeNull()
   })
 
   it("no muestra el nombre del campo que la plantilla no muestra en el documento, ni el que repite el título de la sección", async () => {

@@ -198,10 +198,10 @@ export function SyllabusTeacherForm({
           role={tabbed ? "tabpanel" : undefined}
           aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
-          className="teacher-form flex scroll-mt-6 [&_[data-slot=field-label]]:uppercase flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
+          className="teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring"
         >
           <header className="flex flex-col gap-1">
-            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold uppercase">
+            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               {section.title}
               {/* A required field shown without its name takes its mark here. */}
               {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field, section)) ? (
@@ -226,7 +226,7 @@ export function SyllabusTeacherForm({
                         {titled ? (
                           <div className="flex flex-wrap items-center gap-3">
                             <h3 className="flex flex-wrap items-center gap-2">
-                              <span className="text-base font-semibold uppercase">{fieldTitle(field, section)}</span>
+                              <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
                               {isTeacherField(field) && field.required ? (
                                 <span className="text-destructive-text" aria-hidden="true">
                                   *
@@ -289,7 +289,7 @@ export function SyllabusTeacherForm({
                 <div data-field-key="fecha_entrega" className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold uppercase">Fecha de entrega</span>
+                      <span className="text-base font-semibold">Fecha de entrega</span>
                       <span className="text-destructive-text" aria-hidden="true">
                         *
                       </span>
