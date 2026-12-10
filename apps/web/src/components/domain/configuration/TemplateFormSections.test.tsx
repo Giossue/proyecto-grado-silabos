@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
-import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addInSection, buttonIn, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { draftPayload } from "@/components/domain/configuration/templateDraftState"
+import { addQuestion, addSectionAfter, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -16,7 +16,7 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 type Template = NonNullable<TemplatePayload["template"]>
 
 const untouched = (template: Template): TemplateDraftPayload =>
-  draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), tables: NO_TABLES, variables: null, presets: null }, template.titleBlock.text)
+  draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), variables: null, presets: null }, template.titleBlock.text)
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 const toggleOf = (id: string): HTMLButtonElement => sectionCard(id).querySelector<HTMLButtonElement>("[data-section-toggle]")!
@@ -149,7 +149,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(sectionCard("s-metodologia").querySelector("section")!.className).not.toContain("ring-destructive")
   })
 
-  it("la sección solo tiene «Más opciones de la sección» (icono) junto a su título, sin «Duplicar», y el asa de mover va a la izquierda de «Sección N de M»", async () => {
+  it("la sección solo tiene «Más opciones de la sección» (icono) junto a su título, sin «Duplicar», y las flechas de mover van a la izquierda de «Sección N»", async () => {
     await mountForm({ template: officialTemplate() })
     const section = sectionCard("s-descripcion")
     const named = (label: string): HTMLButtonElement | null => section.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
@@ -164,7 +164,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     const handle = section.querySelector<HTMLElement>("[data-move-buttons]")!
     expect(handle.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(section.querySelector("section")!.contains(handle)).toBe(false)
-    expect(tab.textContent!.trim()).toBe("Sección 2 de 12")
+    expect(tab.textContent!.trim()).toBe("Sección 2")
   })
 
   it("«Contraer» y «Desplegar» no cambian lo guardado ni dejan pasos de deshacer", async () => {
@@ -186,11 +186,11 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     const { payload } = await mountForm({ template: officialTemplate() })
 
     await pick(toggleOf("s-evaluacion"))
-    await addInSection("s-evaluacion", "Agregar pregunta")
+    await addQuestion("s-evaluacion")
     expect(keysOf(payload(), "evaluacion")).toHaveLength(3)
     expect(isOpen("s-evaluacion")).toBe(true)
 
-    await addInSection("s-evaluacion", "Agregar sección")
+    await addSectionAfter("s-evaluacion")
     const ids = [...body().querySelectorAll<HTMLElement>("[data-section-card]")].map((element) => element.getAttribute("data-section-card")!)
     const created = ids[ids.indexOf("s-evaluacion") + 1]!
     expect(created.startsWith("s-")).toBe(false)

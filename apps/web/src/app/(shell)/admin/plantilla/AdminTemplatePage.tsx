@@ -241,7 +241,6 @@ export default function AdminTemplatePage() {
               processLock={payload?.processLock}
               logos={payload?.logos}
               variables={payload?.variables}
-              blockDesigns={payload?.blockDesigns}
               presets={payload?.presets}
               onChanged={reloadFromMutation}
               onDirty={setUnsaved}

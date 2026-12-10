@@ -5,13 +5,6 @@ export const LETTER_PAGE = {
     gap: 24,
 };
 
-export const A4_PAGE = {
-    width: (21 * 96) / 2.54,
-    height: (29.7 * 96) / 2.54,
-    margin: (1.5 * 96) / 2.54,
-    gap: 24,
-};
-
 export type DocumentPageMetrics = typeof LETTER_PAGE;
 
 export type PageSpacerRequest = {

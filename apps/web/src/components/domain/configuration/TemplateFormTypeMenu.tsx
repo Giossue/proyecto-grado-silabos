@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react"
 import { Fragment, useRef } from "react"
-import { choosable, hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
+import { hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
@@ -13,7 +13,7 @@ type TemplateFormTypeMenuProps = {
 }
 
 const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
-const shownId = (id: string): string => (id === "tabla-fija" || id === "tabla-filas" ? "tabla" : id === "opciones" ? "desplegable" : id)
+const shownId = (id: string): string => (id === "opciones" ? "desplegable" : id)
 
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -21,7 +21,7 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
   const choose = (id: string): void => {
     if (shownId(value.id) === id) return
     const type = QUESTION_TYPES.find((item) => item.id === id)
-    if (!type || type.id === value.id || !choosable(type)) return
+    if (!type || type.id === value.id) return
     chosen.current = type
     onChoose(type)
   }
@@ -48,9 +48,7 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
           {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>
               {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuRadioItem value={shownId(type.id)} disabled={!choosable(type)}>
-                {type.label}
-              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={shownId(type.id)}>{type.label}</DropdownMenuRadioItem>
             </Fragment>
           ))}
         </DropdownMenuRadioGroup>

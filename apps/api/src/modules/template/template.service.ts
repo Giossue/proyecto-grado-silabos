@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/configuration/logoRoutes"
 import { saveAiReadPermissionOf, showAiReadPermissionsOf } from "../../server/ai/readPermissionRoutes"
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
-import { designTemplateTableOf, templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
+import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraftOf, previewTemplateDraftOf, templateDraftImpactOf } from "../../server/configuration/templateDrafts"
 import { onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf } from "../../server/configuration/templateEditorRoutes"
 import { saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
@@ -105,10 +105,6 @@ export class TemplateService {
 
   async uploadLogo(request: Request): Promise<Response> {
     return uploadTemplateLogoOf(request, await requestBody(request.clone()), { storage: this.storage })
-  }
-
-  designTable(input: PhpArray, target: StructureTarget): Promise<Response> {
-    return designTemplateTableOf(input, target.template)
   }
 
   checkDraft(input: PhpArray, target: StructureTarget): Promise<Response> {

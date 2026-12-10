@@ -5,7 +5,6 @@ import { CurrentSession, Preloaded } from "../../common/decorators/current-sessi
 import { Roles } from "../../common/decorators/roles.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { AppSession } from "../../server/auth/types"
-import { templateBlockCodeOf } from "../../server/configuration/templateBlockCode"
 import type { StructureTarget } from "../../server/configuration/templateStructure"
 import type { PhpArray } from "../../server/http/input"
 import { AiReadPermissionDto } from "./dto/ai-read-permission.dto"
@@ -201,15 +200,6 @@ export class TemplateController {
     return this.templates.format(request, target)
   }
 
-  @Post(":template/blocks/design")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiOkResponse({ description: "Valida y arma la definición de una tabla repetible." })
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  designTable(@PhpInput() input: PhpArray, @Preloaded() target: StructureTarget) {
-    return this.templates.designTable(input, target)
-  }
-
   @Post(":template/draft/check")
   @Authenticated({ ...BOUND, rateLimit: { name: "throttle:120,1", maxAttempts: 120, decaySeconds: 60 } })
   @Roles(ADMIN)
@@ -226,16 +216,6 @@ export class TemplateController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   draftImpact(@PhpInput() input: PhpArray, @Preloaded() target: StructureTarget) {
     return this.templates.draftImpact(input, target)
-  }
-
-  @Post(":template/draft/block")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiBody({ description: "Borrador del editor («block_draft») y la sección («section») o la tabla («table»). Con «block_source» y «block_catalog» valida ese bloque escrito en forma corta. Los textos llegan sin recortar." })
-  @ApiOkResponse({ description: "Sin «block_source»: el bloque en forma corta en español («code») y los catálogos de colores y estilos («catalog»). Con «block_source»: la sección o la tabla interna para el borrador; no guarda nada." })
-  @ApiUnprocessableEntityResponse({ description: "Errores del bloque con su ruta en español.", type: ValidationErrorDto })
-  draftBlock(@PhpInput() input: PhpArray, @Preloaded() target: StructureTarget) {
-    return templateBlockCodeOf(input, target.template)
   }
 
   @Post(":template/draft/preview")

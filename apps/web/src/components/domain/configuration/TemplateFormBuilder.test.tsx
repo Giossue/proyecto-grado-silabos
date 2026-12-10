@@ -3,10 +3,10 @@ import { act, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
-import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addInSection, buttonIn, card, cardButton, changedFields, closeSettings, mountForm, officialTemplate, openMenu, openSettings, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { draftPayload } from "@/components/domain/configuration/templateDraftState"
+import { buttonIn, card, cardButton, changedFields, chooseInCardMenu, mountForm, officialTemplate, openCardMenu, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { templateEditorState } from "@/state/templateEditor"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -29,10 +29,11 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 type Template = NonNullable<TemplatePayload["template"]>
 
 const untouched = (template: Template): TemplateDraftPayload =>
-  draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), tables: NO_TABLES, variables: null, presets: null }, template.titleBlock.text)
+  draftPayload({ sections: template.sections, title: template.titleBlock.text, layout: layoutOf(template.layout), style: styleDraftOf(templateRuntime().definition?.document), variables: null, presets: null }, template.titleBlock.text)
 const fieldOf = (payload: TemplateDraftPayload, key: string) => payload.sections.flatMap((section) => section.fields).find((field) => field.key === key)
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
-const typeOf = (id: string): string => card(id).querySelector("[data-card-type]")!.textContent!.trim()
+const typeOf = (id: string): string => card(id).querySelector("[data-card-type]")?.textContent!.trim() ?? card(id).getAttribute("data-card-kind")!
+const shownFields = (template: Template) => template.sections.flatMap((section) => section.fields).filter((field) => field.quien_llena !== "institucional")
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 const status = (): string => body().querySelector("[data-save-status]")!.textContent!.trim()
 const menuItem = (text: string): HTMLElement | undefined =>
@@ -44,30 +45,27 @@ const chooseInMenu = async (text: string): Promise<void> => {
   await settle()
 }
 
+const EARLIER = "anterior"
 const OFFICIAL_KINDS: Record<string, string> = {
-  asignatura: "Diseño fijo",
-  nombre_campus: "Desplegable",
-  correquisitos_asignatura: "Texto con respuestas",
+  asignatura: EARLIER,
+  nombre_campus: "Elegir una",
+  correquisitos_asignatura: EARLIER,
   formacion_docente: "Párrafo",
   descripcion: "Párrafo",
   objetivo_general: "Párrafo",
-  objetivos_especificos: "Tabla (el docente agrega filas)",
-  resultados_aprendizaje: "Tabla (el docente agrega filas)",
+  objetivos_especificos: EARLIER,
+  resultados_aprendizaje: EARLIER,
   habilidades_blandas: "Párrafo",
-  unidades: "Diseño fijo",
+  unidades: EARLIER,
   metodologia: "Párrafo",
   tecnicas_ensenanza: "Párrafo",
   recursos_medios: "Párrafo",
   herramientas_tic: "Párrafo",
   ambientes_aprendizaje: "Párrafo",
-  indicadores_evaluacion: "Diseño fijo",
-  componentes_evaluacion: "Diseño fijo",
-  contribucion_perfil: "Tabla (el docente agrega filas)",
-  conducta_etica: "Texto con respuestas",
-  bibliografia: "Tabla (el docente agrega filas)",
-  bibliografia_complementaria: "Tabla (el docente agrega filas)",
-  verificacion_bibliografia: "Texto fijo",
-  firmas: "Diseño fijo",
+  contribucion_perfil: EARLIER,
+  conducta_etica: EARLIER,
+  bibliografia: EARLIER,
+  bibliografia_complementaria: EARLIER,
 }
 
 describe("TemplateFormBuilder", () => {
@@ -90,21 +88,18 @@ describe("TemplateFormBuilder", () => {
     expect(sections.map((section) => section.getAttribute("data-section-card"))).toEqual(template.sections.map((section) => section.id))
     expect(sections.map((section) => section.querySelector<HTMLInputElement>("[data-section-title]")!.value)).toEqual(template.sections.map((section) => section.title))
     const cards = [...body().querySelectorAll<HTMLElement>("[data-field-card]")]
-    expect(cards.map((item) => item.getAttribute("data-field-card"))).toEqual(template.sections.flatMap((section) => section.fields.map((field) => field.id)))
-    expect(cards.map((item) => item.querySelector<HTMLInputElement>("[data-card-name]")!.value)).toEqual(template.sections.flatMap((section) => section.fields.map((field) => field.label)))
+    expect(cards.map((item) => item.getAttribute("data-field-card"))).toEqual(shownFields(template).map((field) => field.id))
+    expect(cards.map((item) => item.querySelector<HTMLInputElement>("[data-card-name]")?.value ?? item.querySelector("p")!.textContent)).toEqual(shownFields(template).map((field) => field.label || "Sin nombre"))
     expect(body().querySelector("[data-sheet]")).toBeNull()
   })
 
-  it("deduce el tipo de cada tarjeta oficial con las reglas del servidor", async () => {
+  it("deduce el tipo de cada pregunta oficial y separa las del formato anterior", async () => {
     const template = officialTemplate()
     await mountForm({ template })
 
-    const found = Object.fromEntries(template.sections.flatMap((section) => section.fields.map((field) => [field.key, typeOf(field.id)])))
+    const found = Object.fromEntries(shownFields(template).map((field) => [field.key, typeOf(field.id)]))
     expect(found).toEqual(OFFICIAL_KINDS)
     expect(card("f-nombre_campus").querySelector("[data-card-options]")).not.toBeNull()
-    expect(card("f-firmas").querySelector("[data-card-required]")).toBeNull()
-    expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).not.toBeNull()
-    await closeSettings()
   })
 
   it("nombre, ayuda, «Obligatoria», duplicar, borrar y deshacer cambian solo esa tarjeta", async () => {
@@ -116,27 +111,26 @@ describe("TemplateFormBuilder", () => {
     expect(changedFields(base, payload())).toEqual(["descripcion"])
     expect(fieldOf(payload(), "descripcion")!.label).toBe("Descripción de la asignatura")
 
-    await openMenu(card("f-descripcion").querySelector("[data-card-more]"))
-    await chooseInMenu("Ayuda")
+    await chooseInCardMenu("f-descripcion", "Ayuda para el docente")
     await typeIn(card("f-descripcion").querySelector("[data-card-help]"), "Resuma la asignatura")
     expect(changedFields(base, payload())).toEqual(["descripcion"])
     expect(fieldOf(payload(), "descripcion")!.help).toBe("Resuma la asignatura")
 
-    await pick(card("f-objetivo_general").querySelector<HTMLElement>("[data-card-required]")!)
+    await chooseInCardMenu("f-objetivo_general", "Obligatoria")
     expect(changedFields(base, payload())).toEqual(["descripcion", "objetivo_general"])
     const optional = fieldOf(payload(), "objetivo_general")!.content.content![0]!.content![0]!
     expect(optional.type).toBe("response")
     expect(optional.attrs).toMatchObject({ kind: "texto", required: false, format: true })
-    await pick(card("f-objetivo_general").querySelector<HTMLElement>("[data-card-required]")!)
+    await chooseInCardMenu("f-objetivo_general", "Obligatoria")
     expect(changedFields(base, payload())).toEqual(["descripcion"])
 
-    await pick(cardButton(card("f-metodologia"), "Duplicar")!)
+    await chooseInCardMenu("f-metodologia", "Duplicar")
     const after = payload()
     expect(keysOf(after, "metodologia").length).toBe(keysOf(base, "metodologia").length + 1)
     expect(keysOf(after, "metodologia")[1]).not.toBe("metodologia")
     expect(changedFields(base, after).sort()).toEqual(["descripcion", keysOf(after, "metodologia")[1]].sort())
 
-    await pick(cardButton(card("f-recursos_medios"), "Eliminar")!)
+    await chooseInCardMenu("f-recursos_medios", "Eliminar")
     expect(fieldOf(payload(), "recursos_medios")).toBeUndefined()
     expect(changedFields(after, payload())).toEqual(["recursos_medios"])
     const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!
@@ -162,55 +156,11 @@ describe("TemplateFormBuilder", () => {
     expect(fieldOf(payload(), "tecnicas_ensenanza")).toEqual(fieldOf(base, "tecnicas_ensenanza"))
   })
 
-  it("«Agregar» de una sección deja la pregunta y el texto fijo al final de esa sección y la sección nueva justo después", async () => {
-    const template = officialTemplate()
-    const { payload } = await mountForm({ template })
-
-    await pick(card("f-objetivo_general"))
-    expect(card("f-objetivo_general").getAttribute("data-selected")).toBe("true")
-
-    await addInSection("s-objetivos", "Agregar pregunta")
-    const question = keysOf(payload(), "objetivos")[2]!
-    expect(keysOf(payload(), "objetivos")).toEqual(["objetivo_general", "objetivos_especificos", question])
-    expect(fieldOf(payload(), question)!.quien_llena).toBe("carrera")
-    const created = body().querySelectorAll<HTMLElement>("[data-field-card]")[7]!
-    expect(created.getAttribute("data-selected")).toBe("true")
-    expect(created.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Párrafo")
-
-    await addInSection("s-objetivos", "Agregar texto fijo")
-    const fixed = keysOf(payload(), "objetivos")[3]!
-    expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
-    expect(body().querySelectorAll<HTMLElement>("[data-field-card]")[8]!.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Texto fijo")
-
-    await addInSection("s-objetivos", "Agregar sección")
-    expect(payload().sections.map((section) => section.key).indexOf("objetivos") + 1).toBe(payload().sections.findIndex((section) => section.title === "Nueva sección"))
-
-    await pick(sectionCard("s-descripcion").querySelector<HTMLElement>("[data-section-toggle]")!)
-    await addInSection("s-descripcion", "Agregar pregunta")
-    expect(keysOf(payload(), "descripcion")[0]).toBe("descripcion")
-    expect(keysOf(payload(), "descripcion")).toHaveLength(2)
-  })
-
-  it("«Agregar texto fijo» se deshace de una vez", async () => {
-    const template = officialTemplate()
-    const { payload } = await mountForm({ template })
-    const before = JSON.stringify(payload())
-
-    await pick(card("f-objetivo_general"))
-    await addInSection("s-objetivos", "Agregar texto fijo")
-    const fixed = keysOf(payload(), "objetivos")[2]!
-    expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
-
-    await undoShortcut()
-    expect(JSON.stringify(payload())).toBe(before)
-    expect(await nothingToUndo(payload)).toBe(true)
-  })
-
   it("«Guardar» muestra su estado y pasa por los sílabos afectados", async () => {
     let finish: (value: { message: string }) => void = () => {}
     vi.mocked(templateApi.importTemplateJson).mockReturnValue(new Promise((resolve) => { finish = resolve }))
     vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: true, in_progress: 1, keep: 2, lose: 0, back_to_draft: 0, careers: [] })
-    const template = officialTemplate()
+    const template = namedTemplate()
     const { payload, onChanged } = await mountForm({ template })
     expect(status()).toBe("Guardado")
 
@@ -280,7 +230,7 @@ describe("TemplateFormBuilder", () => {
 
     await pick(card("f-nombre_campus"))
     await pick(sectionCard("s-bibliografia"))
-    await openMenu(card("f-firmas").querySelector("[data-card-more]"))
+    await openCardMenu("f-descripcion")
     fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
     await settle()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
@@ -387,7 +337,6 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
     vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    vi.mocked(templateApi.getTemplateBlockCode).mockReturnValue(new Promise(() => {}))
   })
   afterEach(() => {
     vi.useRealTimers()

@@ -1,4 +1,4 @@
-import type { RepeatableTableDesign, TemplateField, TemplateSectionPayload } from "@/api/template"
+import type { TemplateField, TemplateSectionPayload } from "@/api/template"
 import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import {
   DATE_KIND,
@@ -24,17 +24,9 @@ import {
   type ResponseOption,
   type ResponseSettings,
 } from "@silabos/shared/lib/responseKinds"
-import { isText, type BlockDefinition } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
-export type QuestionType = { id: string; label: string; group: number; kind?: string; display?: ResponseDisplay; singleLine?: boolean }
-
-export const TABLE_TYPE: QuestionType = { id: "tabla-filas", label: "Tabla", group: 3 }
-export const LIST_TYPE: QuestionType = { id: "tabla-lista", label: LIST_LABEL, group: 0 }
-export const LIST_DESCRIPTION = "El docente agrega las entradas que necesite; en el documento salen con viñetas."
-export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla", group: 3 }
-export const FIXED_TABLE_DESCRIPTION = "Se imprime igual en todos los sílabos. El docente no la llena."
-export const FIXED_QUESTIONS_DESCRIPTION = "Se imprime igual en todos los sílabos, con las respuestas del docente a sus preguntas."
+export type QuestionType = { id: string; label: string; group: number; kind: string; display?: ResponseDisplay; singleLine?: boolean }
 
 export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
@@ -45,8 +37,6 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },
   { id: "escala", label: "Escala lineal", group: 3, kind: SCALE_KIND },
-  TABLE_TYPE,
-  FIXED_TABLE_TYPE,
   { id: "fecha", label: "Fecha", group: 2, kind: DATE_KIND },
   { id: "hora", label: "Hora", group: 2, kind: TIME_KIND },
   { id: "tabla", label: "Tabla", group: 4, kind: TABLE_KIND },
@@ -57,40 +47,13 @@ const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
 export const NEW_OPTION: ResponseOption = { const: "o1", title: "Opción 1" }
 
 export type Question = { type: QuestionType; required: boolean; format: boolean; options: ResponseOption[]; attrs: ResponseAttrs | null }
-export type FormCard =
-  | { kind: "pregunta"; question: Question }
-  | { kind: "tabla"; block: string }
-  | { kind: "texto-fijo" }
-  | { kind: "texto-respuestas" }
-  | { kind: "diseno-fijo" }
+export type FormCard = { kind: "pregunta"; question: Question } | { kind: "anterior" }
 export type QuestionChange = Partial<Pick<Question, "type" | "required" | "format" | "options">> & { settings?: ResponseSettings }
 
-const FIXED_LABELS = { "texto-fijo": "Texto fijo", "texto-respuestas": "Texto con respuestas", "diseno-fijo": "Diseño fijo" } as const
-const TEXT_BLOCKS = new Set(["paragraph", "heading", "bulletList", "orderedList", "listItem", "text", "hardBreak", "variable"])
-
-export const designedType = (type: QuestionType): boolean => type.id === TABLE_TYPE.id || type.id === LIST_TYPE.id || type.id === FIXED_TABLE_TYPE.id
-export const choosable = (type: QuestionType): boolean => Boolean(type.kind) || designedType(type)
-export const entriesTable = (design: RepeatableTableDesign | null | undefined, definition: BlockDefinition | null | undefined): boolean => {
-  if (design) return design.shape === "entries"
-  const lists = Object.values(definition?.value ?? {})
-  return lists.length === 1 && lists[0]!.type === "array" && isText(lists[0]!.items)
-}
-export const hasOptions = (type: QuestionType): boolean => Boolean(type.kind && responseHasOptions(type.kind))
-export const cardLabel = (card: FormCard): string => (card.kind === "pregunta" ? card.question.type.label : card.kind === "tabla" ? TABLE_TYPE.label : FIXED_LABELS[card.kind])
-export const cardTypeId = (card: FormCard): string => (card.kind === "pregunta" ? card.question.type.id : card.kind)
+export const hasOptions = (type: QuestionType): boolean => responseHasOptions(type.kind)
+export const cardLabel = (card: FormCard): string => (card.kind === "pregunta" ? card.question.type.label : "Pregunta del formato anterior")
 
 const blocksOf = (content: DocumentNode): DocumentNode[] => content.content ?? []
-
-export const withFixedTable = (card: FormCard, field: TemplateField, fixed: (kind: string) => boolean): FormCard => {
-  if (card.kind !== "diseno-fijo") return card
-  const blocks = blocksOf(field.content)
-  const kind = blocks.length === 1 && blocks[0]!.type === "documentBlock" ? String(blocks[0]!.attrs?.kind ?? "") : ""
-  return kind && fixed(kind) ? { kind: "tabla", block: kind } : card
-}
-
-export const fieldBlocks = (field: TemplateField): string[] => [
-  ...new Set(blocksOf(field.content).flatMap((node) => (node.type === "documentBlock" && typeof node.attrs?.kind === "string" ? [node.attrs.kind] : []))),
-]
 
 const soleResponse = (content: DocumentNode): DocumentNode | null => {
   const blocks = blocksOf(content)
@@ -104,36 +67,19 @@ export const questionTypeOf = (attrs: ResponseAttrs): QuestionType | null =>
     (type) => type.kind === attrs.kind && (!type.display || type.display === responseSetting(attrs, "display")) && Boolean(type.singleLine) === (attrs.singleLine === true),
   ) ?? null
 
-const flatValue = (value: unknown): boolean => value === null || typeof value !== "object" || (!Array.isArray(value) && Object.values(value).every((item) => item === null || typeof item !== "object"))
-
-const rowsTable = (node: DocumentNode): boolean => {
-  const value = node.attrs?.value
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
-  const lists = Object.values(value)
-  return lists.length === 1 && Array.isArray(lists[0]) && (lists[0] as unknown[]).every(flatValue)
-}
-
-const onlyText = (node: DocumentNode): boolean => TEXT_BLOCKS.has(node.type) && (node.content ?? []).every(onlyText)
-const textOrAnswer = (node: DocumentNode): boolean => node.type === RESPONSE_NODE || (TEXT_BLOCKS.has(node.type) && (node.content ?? []).every(textOrAnswer))
-
 export const cardOf = (field: TemplateField): FormCard => {
   const content = field.content
   const response = soleResponse(content)
   if (response) {
     const attrs = responseAttrs(response)
     const type = questionTypeOf(attrs)
-    if (!type) return { kind: "diseno-fijo" }
+    if (!type) return { kind: "anterior" }
     return { kind: "pregunta", question: { type, required: responseRequired(attrs), format: responseFormat(attrs, true), options: attrs.options, attrs } }
   }
-  const teacher = field.quien_llena !== "institucional"
-  if (teacher && isBlank(content)) {
+  if (field.quien_llena !== "institucional" && isBlank(content)) {
     return { kind: "pregunta", question: { type: PARAGRAPH_TYPE, required: (content.attrs as Record<string, unknown> | undefined)?.optional !== true, format: true, options: [], attrs: null } }
   }
-  const blocks = blocksOf(content)
-  if (blocks.length === 1 && blocks[0]!.type === "documentBlock") return rowsTable(blocks[0]!) ? { kind: "tabla", block: String(blocks[0]!.attrs?.kind ?? "") } : { kind: "diseno-fijo" }
-  if (!teacher && blocks.every(onlyText)) return { kind: "texto-fijo" }
-  if (teacher && blocks.length > 0 && blocks.every(textOrAnswer)) return { kind: "texto-respuestas" }
-  return { kind: "diseno-fijo" }
+  return { kind: "anterior" }
 }
 
 const logicOf = (attrs: ResponseAttrs | null) => (attrs ? { ...(attrs.id ? { id: attrs.id } : {}), ...(attrs.showIf ? { showIf: attrs.showIf } : {}) } : {})
@@ -183,7 +129,6 @@ const withoutOptional = (content: DocumentNode): DocumentNode => {
 export const withQuestion = (source: DocumentNode, question: Question, { settings: changed, ...change }: QuestionChange): DocumentNode => {
   const next: Question = { ...question, ...change }
   const kind = next.type.kind
-  if (!kind) return source
   const content = withoutOptional(source)
   if (openText(question, next)) return withInline(content, [])
   const settings: ResponseSettings = {

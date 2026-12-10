@@ -71,9 +71,10 @@ const cardNamed = (section: Locator, name: string): Locator => section.locator("
 const fieldNamesIn = (section: Locator): Promise<string[]> =>
   section.locator("[data-field-card] input[data-card-name]").evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value))
 
-async function addToSection(section: Locator, action: string): Promise<void> {
+async function addQuestion(section: Locator, name: string): Promise<void> {
   await section.locator("[data-section-add]").click()
-  await section.page().getByRole("menuitem", { name: action, exact: true }).click()
+  await expect(section.locator("[data-field-card]").last().getByRole("textbox", { name: "Nombre", exact: true })).toBeFocused()
+  await section.page().keyboard.type(name)
 }
 
 async function chooseInMore(scope: Locator, item: string): Promise<void> {
@@ -132,7 +133,7 @@ test.describe.serial("template editing during a paused convocation", () => {
     issues.expectClean()
   })
 
-  test("admin builds sections and cards, formats text, designs a table, previews and saves", async ({ page, issues }, testInfo) => {
+  test("admin builds sections and cards, previews and saves", async ({ page, issues }, testInfo) => {
     await enterEditMode(page)
 
     await expect(topBar(page).getByRole("button", { name: "Más", exact: true })).toHaveCount(0)
@@ -144,7 +145,8 @@ test.describe.serial("template editing during a paused convocation", () => {
 
     const bibliography = sectionNamed(page, "11. Bibliografía")
     await sectionCard(bibliography, "11. Bibliografía").getByRole("button", { name: "Desplegar", exact: true }).click()
-    await addToSection(bibliography, "Agregar sección")
+    await sectionCard(bibliography, "11. Bibliografía").getByRole("textbox", { name: "Título de la sección" }).click()
+    await bibliography.getByRole("button", { name: "Agregar sección", exact: true }).click()
     const created = page.locator("input[data-section-title]:focus")
     await expect(created).toHaveCount(1)
     await created.fill("Prueba E2E")
@@ -153,24 +155,11 @@ test.describe.serial("template editing during a paused convocation", () => {
     const order = await sectionOrder(page)
     expect(order[order.indexOf("11. Bibliografía") + 1]).toBe("Prueba E2E")
 
-    await addToSection(section, "Agregar texto fijo")
-    await page.keyboard.type("Contenido del campo A")
-    await section.locator("[data-field-card]").first().getByRole("textbox", { name: "Nombre", exact: true }).fill("Campo A")
-    const fieldA = cardNamed(section, "Campo A")
-    const contentA = fieldA.getByRole("textbox", { name: "Texto fijo de Campo A" })
-    await contentA.click()
-    await page.keyboard.press("ControlOrMeta+a")
-    const format = fieldA.getByRole("toolbar", { name: "Formato del texto fijo" })
-    await format.getByRole("button", { name: "Negrita" }).click()
-    await format.getByRole("button", { name: "Centrar" }).click()
-    await expect(contentA.locator("strong")).toHaveText("Contenido del campo A")
-    await expect(contentA.locator("p").first()).toHaveCSS("text-align", "center")
-
-    await addToSection(section, "Agregar pregunta")
-    await expect(section.locator("[data-field-card]").last().getByRole("textbox", { name: "Nombre", exact: true })).toBeFocused()
-    await page.keyboard.type("Campo B")
+    await addQuestion(section, "Campo A")
+    await addQuestion(section, "Campo B")
     expect(await fieldNamesIn(section)).toEqual(["Campo A", "Campo B"])
 
+    const fieldA = cardNamed(section, "Campo A")
     const fieldB = cardNamed(section, "Campo B")
     await chooseInMore(fieldB, "Subir")
     expect(await fieldNamesIn(section)).toEqual(["Campo B", "Campo A"])
@@ -192,17 +181,6 @@ test.describe.serial("template editing during a paused convocation", () => {
     sections = await sectionOrder(page)
     expect(sections.indexOf("Prueba E2E")).toBe(sections.indexOf("11. Bibliografía") + 1)
 
-    await fieldB.locator("button[data-card-type]").click()
-    await page.getByRole("menuitemradio", { name: "Tabla (el docente agrega filas)" }).click()
-    await fieldB.getByLabel("Título de la tabla").fill("Prácticas E2E")
-    await fieldB.getByLabel("Cada fila se llama").fill("práctica")
-    await fieldB.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first().fill("Actividad")
-    const designed = page.waitForResponse((response) => /\/admin\/template\/[^/]+\/blocks\/design$/.test(response.url()))
-    await fieldB.getByRole("button", { name: "Insertar tabla" }).click()
-    expect((await designed).ok()).toBe(true)
-    await expect(fieldB.getByRole("button", { name: "Tipo de pregunta: Tabla (el docente agrega filas)" })).toBeDisabled()
-    await expect(fieldB.getByRole("region", { name: "Columnas" }).getByLabel("Nombre", { exact: true }).first()).toHaveValue("Actividad")
-
     await actions(page).getByRole("button", { name: "Ajustes", exact: true }).click()
     const design = page.getByRole("dialog", { name: "Ajustes de la plantilla" })
     await design.getByRole("tab", { name: "Diseño", exact: true }).click()
@@ -212,8 +190,9 @@ test.describe.serial("template editing during a paused convocation", () => {
     await design.getByRole("button", { name: "Listo" }).click()
     await expect(design).toBeHidden()
 
-    await fieldA.getByRole("button", { name: "Eliminar", exact: true }).click()
-    await expect(toast(page, "Campo eliminado")).toBeVisible()
+    await fieldA.getByRole("button", { name: "Ajustes", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Eliminar", exact: true }).click()
+    await expect(toast(page, "Pregunta eliminada")).toBeVisible()
     expect(await fieldNamesIn(section)).toEqual(["Campo B"])
 
     await actions(page).getByRole("button", { name: "Vista previa" }).click()
@@ -244,17 +223,15 @@ test.describe.serial("template editing during a paused convocation", () => {
     expect((await saved).ok()).toBe(true)
     await expect(toast(page, "Plantilla guardada")).toBeVisible()
 
-    const stored = await query<{ title: string; label: string; content: string }>(
-      `select s.titulo_seccion_plantilla as title, c.titulo_campo_plantilla as label, d.contenido_definicion_campo::text as content
+    const stored = await query<{ title: string; label: string }>(
+      `select s.titulo_seccion_plantilla as title, c.titulo_campo_plantilla as label
          from secciones_plantilla s join campos_plantilla c on c.seccion_plantilla_id = s.seccion_plantilla_id and c.vigente_en_plantilla
          join definiciones_campo d on d.campo_plantilla_id = c.campo_plantilla_id and d.vigente_en_plantilla
         where s.vigente_en_plantilla and s.titulo_seccion_plantilla like 'Prueba E2E%'`,
     )
     expect(stored.map((row) => [row.title, row.label])).toEqual([["Prueba E2E", "Campo B"]])
-    expect(stored[0]!.content).toContain("documentBlock")
-    const [definition] = await query<{ margin: string; blocks: string }>("select definicion_plantilla->'document'->>'margin_cm' as margin, (definicion_plantilla->'blocks')::text as blocks from plantilla_silabo")
+    const [definition] = await query<{ margin: string }>("select definicion_plantilla->'document'->>'margin_cm' as margin from plantilla_silabo")
     expect(definition!.margin).toMatch(/^2(\.0)?$/)
-    expect(definition!.blocks).toContain("Prácticas E2E")
 
     await page.goto("/admin/plantilla")
     await expect(page.getByText("Plantilla modificada durante la pausa")).toBeVisible()

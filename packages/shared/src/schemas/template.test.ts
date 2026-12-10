@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
-import { excludedColumnPath, sectionOrderSchema, sectionSchema, tableDesignSchema, templateDraftSchema, templateFieldSchema } from "./template"
+import { sectionOrderSchema, sectionSchema, templateDraftSchema, templateFieldSchema } from "./template"
 
 const UUID = "01a1c5ba-2222-7000-8000-999999999999"
 
@@ -20,25 +20,6 @@ describe("template structure schemas", () => {
       type: ["El campo tipo retirado está prohibido."],
       key: ["El valor del campo clave ya está en uso."],
     })
-  })
-})
-
-describe("tableDesignSchema", () => {
-  const design = { kind: "libros", label: "Libros", item: "libro", min: 1, max: 3, initial: 4 }
-
-  it("compares the rows and only checks the settings of each column type", async () => {
-    const input = { ...design, columns: [{ title: "Tema", type: "choice", options: [{ label: "Uno" }, { label: " uno " }] }, { title: "Horas", type: "number", maximum: 0, decimals: 0, max_length: "x" }] }
-    expect(await schemaErrors(tableDesignSchema(input), input)).toEqual({
-      initial: ["«Al empezar» debe estar entre el mínimo y el máximo."],
-      "columns.0.options.1.label": ["La opción está repetida."],
-      "columns.1.maximum": ["El campo número máximo debe ser mayor que 0."],
-    })
-    expect(excludedColumnPath(input, "columns.1.max_length")).toBe(true)
-    expect(excludedColumnPath(input, "columns.1.maximum")).toBe(false)
-  })
-
-  it("asks for columns", async () => {
-    expect(await schemaErrors(tableDesignSchema(design), { ...design, initial: 2 })).toEqual({ columns: ["Agregue al menos una columna."] })
   })
 })
 

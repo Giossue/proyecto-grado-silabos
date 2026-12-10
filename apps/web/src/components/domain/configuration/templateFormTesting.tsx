@@ -3,8 +3,8 @@ import path from "node:path"
 import { act, fireEvent, render } from "@testing-library/react"
 import { createRef, useEffect, useEffectEvent, type ComponentProps, type RefObject } from "react"
 import { expect, vi } from "vitest"
-import type { BlockDesignState, TemplateDraftPayload, TemplatePayload, TemplatePreset } from "@/api/template"
-import { settle } from "@/components/domain/configuration/templateBuilderTesting"
+import type { TemplateDraftPayload, TemplatePayload, TemplatePreset } from "@/api/template"
+import { chooseMenuItem, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { useTemplateDraft, type TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
@@ -109,37 +109,28 @@ export const openMenu = async (trigger: Element | null | undefined): Promise<voi
   await settle()
 }
 export const settingsOf = (): HTMLElement | null => document.body.querySelector<HTMLElement>("[data-card-settings]")
+export const openCardMenu = async (cardId: string): Promise<HTMLElement> => {
+  fireEvent.pointerDown(card(cardId))
+  await openMenu(card(cardId).querySelector("[data-card-settings-open]"))
+  const menu = document.body.querySelector<HTMLElement>('[role="menu"]')
+  expect(menu, cardId).toBeTruthy()
+  return menu!
+}
+export const chooseInCardMenu = async (cardId: string, text: string): Promise<void> => {
+  await openCardMenu(cardId)
+  await chooseMenuItem(text)
+}
 export const openSettings = async (cardId: string): Promise<HTMLElement> => {
-  const open = card(cardId).querySelector<HTMLButtonElement>("[data-card-settings-open]")
-  expect(open, cardId).toBeTruthy()
-  fireEvent.pointerDown(open!)
-  fireEvent.click(open!)
-  await settle()
+  await chooseInCardMenu(cardId, "Más ajustes…")
   const panel = settingsOf()
   expect(panel, cardId).toBeTruthy()
   return panel!
 }
-export const closeSettings = async (): Promise<void> => {
-  const close = [...(settingsOf()?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((button) => button.textContent?.trim() === "Cerrar")
-  expect(close).toBeTruthy()
-  fireEvent.click(close!)
-  await settle()
-  expect(settingsOf()).toBeNull()
-}
 export const sectionAdd = (sectionId: string): HTMLButtonElement | null => document.body.querySelector<HTMLButtonElement>(`[data-form-section="${sectionId}"] [data-section-add]`)
-export const addInSection = async (sectionId: string, item: "Agregar pregunta" | "Agregar texto fijo" | "Agregar sección"): Promise<void> => {
-  await openMenu(sectionAdd(sectionId))
-  const entry = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) => element.textContent?.trim() === item)
-  expect(entry, item).toBeTruthy()
-  fireEvent.click(entry!)
-  await settle()
-}
-/** An existing table or list card applies its design by itself 700 ms after the last edit. */
-export const waitAutoApply = async (): Promise<void> => {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(700)
-  })
-  await settle()
+export const addQuestion = async (sectionId: string): Promise<void> => pick(sectionAdd(sectionId)!)
+export const addSectionAfter = async (sectionId: string): Promise<void> => {
+  await pick(sectionCard(sectionId).querySelector<HTMLElement>("[data-section-title]")!)
+  await pick(sectionCard(sectionId).querySelector<HTMLElement>("[data-section-aside] button")!)
 }
 export const typeIn = async (element: Element | null | undefined, value: string): Promise<void> => {
   expect(element).toBeTruthy()
@@ -159,9 +150,9 @@ export const mountForm = async (props: FormProps) => {
   return { handle, ...callbacks, payload: () => handle.current!.payload(), unmount: view.unmount }
 }
 
-type CardProps = { template: Template; fieldId: string; designs?: Record<string, BlockDesignState>; presets?: TemplatePreset[]; variables?: TemplatePayload["variables"] }
+type CardProps = { template: Template; fieldId: string; presets?: TemplatePreset[] }
 
-function CardHarness({ template, fieldId, designs, presets, variables, draftRef }: CardProps & { draftRef: RefObject<TemplateDraft | null> }) {
+function CardHarness({ template, fieldId, presets, draftRef }: CardProps & { draftRef: RefObject<TemplateDraft | null> }) {
   const draft = useTemplateDraft({ template })
   const begin = useEffectEvent((): void => draft.start())
   useEffect(() => {
@@ -179,13 +170,10 @@ function CardHarness({ template, fieldId, designs, presets, variables, draftRef 
       section={section}
       field={section.fields[index]!}
       index={index}
-      sections={draft.sections}
       problems={[]}
       selected
       autoFocus={false}
-      designs={designs}
       presets={presets}
-      variables={variables}
       onSelect={() => {}}
       onCreated={() => {}}
       onRemoved={() => {}}

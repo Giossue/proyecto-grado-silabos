@@ -1,16 +1,11 @@
 import { requireSession } from "../auth/requireSession"
-import { inputValue, requestInput, type PhpArray } from "../http/input"
-import { apiJson, validationError } from "../http/responses"
-import { excludedColumnPath, tableDesignSchema } from "@silabos/shared/schemas/template"
-import { validateSchema } from "../http/schemaValidation"
-import { defineBlock } from "./blockDefinition"
+import { apiJson } from "../http/responses"
 import { defaultFacultyUrl, institutionUrl } from "./institutionalLogos"
-import { list, phpIntCast, phpShape, phpToBool, record, type PhpRecord } from "./phpValues"
-import { blockDesigns, buildTable, designWithKeys, lockedTable, readTable } from "./repeatableTable"
+import { list, phpIntCast, phpShape, record, type PhpRecord } from "./phpValues"
+import { blockDesigns } from "./repeatableTable"
 import { documentAppearance, isTeacherField, presentDefinition, presentSections, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { boundTemplate, FORBIDDEN, managesTemplates, type TemplateReadDeps } from "./templateReads"
-import { initialValue, INSTITUTIONAL, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
-import { toRuntime } from "./templateDraft"
+import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
 
 export type TemplateLock = { period: string | null; deliveryOn: string | null }
 
@@ -26,9 +21,6 @@ const PROCESS_LOCK = "Proceso activo"
 const INSTITUTIONAL_NAME = "Plantilla institucional de sílabo"
 const INSTITUTION_SIZE = { width: 1012, height: 190 }
 const FACULTY_SIZE = { width: 600, height: 180 }
-const DESIGN_KEYS = ["kind", "label", "list", "item", "min", "max", "initial", "band", "header", "shape", "entry", "same_count_as", "tables", "group", "questions", "columns", "extras"]
-const COLUMN_KEYS = ["key", "title", "type", "max_length", "multiline", "options", "maximum", "decimals", "width", "required", "catalog", "display", "option_columns", "heading"]
-const OPTION_KEYS = ["label", "value"]
 
 function lockDetail(lock: TemplateLock | null): PhpRecord | null {
   return lock === null ? null : { scope: "process", period: lock.period, delivery_on: lock.deliveryOn }
@@ -122,72 +114,4 @@ export async function templateShow(request: Request, templateId: string, deps: T
 
 export async function templateShowOf(request: Request, template: SyllabusTemplate, deps: Pick<TemplateBuilderDeps, "locks">): Promise<Response> {
   return apiJson(phpShape(await builderProps(request, template, template.definition, deps)))
-}
-
-function present(input: PhpArray, path: string): boolean {
-  return !excludedColumnPath(input, path) && inputValue(input, path) !== undefined
-}
-
-function validatedDesign(input: PhpArray): PhpRecord {
-  const design: PhpRecord = {}
-  for (const key of DESIGN_KEYS) {
-    if (!present(input, key)) continue
-    if (key !== "columns") {
-      design[key] = toRuntime(inputValue(input, key))
-      continue
-    }
-    const columns = record(inputValue(input, "columns"))
-    design.columns = Object.keys(columns).map((index) => {
-      const column: PhpRecord = {}
-      for (const field of COLUMN_KEYS) {
-        const path = `columns.${index}.${field}`
-        if (!present(input, path)) continue
-        if (field !== "options") {
-          column[field] = toRuntime(inputValue(input, path))
-          continue
-        }
-        const options = record(inputValue(input, path))
-        column.options = Object.keys(options).map((position) => {
-          const option: PhpRecord = {}
-          for (const name of OPTION_KEYS) {
-            const optionPath = `${path}.${position}.${name}`
-            if (present(input, optionPath)) option[name] = toRuntime(inputValue(input, optionPath))
-          }
-          return option
-        })
-      }
-      return column
-    })
-  }
-  return design
-}
-
-export async function designTemplateTable(request: Request, templateId: string, deps: TemplateBuilderDeps): Promise<Response> {
-  const original = request.clone()
-  const input = await requestInput(request)
-  const bound = await boundTemplate(original, templateId, deps)
-  if (bound instanceof Response) return bound
-  if (!managesTemplates(bound.session)) return apiJson({ message: FORBIDDEN }, 403)
-  return designTemplateTableOf(input, bound.template)
-}
-
-export async function designTemplateTableOf(input: PhpArray, template: SyllabusTemplate): Promise<Response> {
-  const definition = template.definition
-  const { errors } = await validateSchema(tableDesignSchema(input), input)
-  if (errors !== null) return validationError(errors)
-  try {
-    const design = designWithKeys(validatedDesign(input)) 
-    const kind = String(design.kind)
-    const stored = Object.prototype.hasOwnProperty.call(definition.blocks, kind) ? record(definition.blocks[kind]) : null
-    if (phpToBool(inputValue(input, "new") ?? false) && stored !== null) return validationError({ kind: ["Ya existe una tabla con ese nombre interno."] })
-    const variables = Object.keys(definition.variables)
-    const locked = lockedTable(kind, stored, variables)
-    if (locked !== null) return validationError({ kind: [locked] })
-    const block = defineBlock(kind, buildTable(design), variables)
-    const read = readTable(kind, block, variables)
-    return apiJson(phpShape({ kind, definition: block, design: read.design ?? design, initial: initialValue(block.value, {}) }))
-  } catch (error) {
-    if (error instanceof TemplateValidationError) return validationError(error.errors)
-    throw error
-  }
 }

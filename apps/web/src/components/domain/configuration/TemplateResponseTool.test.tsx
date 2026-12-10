@@ -2,8 +2,6 @@ import { fireEvent, render } from "@testing-library/react"
 import type { Editor } from "@tiptap/core"
 import { createRef } from "react"
 import { describe, expect, it, vi } from "vitest"
-import type { TemplateField } from "@/api/template"
-import { TemplateFieldContent } from "@/components/domain/configuration/TemplateFieldContent"
 import { TemplateResponseTool } from "@/components/domain/configuration/TemplateResponseTool"
 import { FreeTextEditor, type FreeTextEditorHandle } from "@/components/domain/syllabus/FreeTextEditor"
 import type { ConditionSource } from "@/lib/responseConditions"
@@ -334,23 +332,6 @@ describe("«Con formato» en un «Texto» de la plantilla", () => {
     const { editor } = await editorFor(lone({ format: false }))
 
     expect(saved(editor.getJSON() as DocumentNode)).toEqual({ kind: "texto", options: [], value: "", format: false })
-  })
-})
-
-describe("Tipo de respuesta en la hoja de la plantilla", () => {
-  it("la plantilla nombra el tipo mientras se edita y no lo imprime en la vista previa", () => {
-    const field: TemplateField = { id: "f1", key: "modalidad", label: "Modalidad", quien_llena: "carrera", content: { type: "doc", content: [
-      { type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Presencial" }, { const: "o2", title: "En línea" }], value: null } }] },
-      { type: "paragraph", content: [{ type: "text", text: "Horas: " }, { type: "response", attrs: { kind: "texto", options: [], value: "" } }] },
-    ] } }
-    const editing = render(<TemplateFieldContent field={field} />)
-    expect(editing.container.querySelector("[data-field-body]")!.textContent).toContain("Elegir una: Presencial · En línea")
-    expect(editing.container.querySelector("[data-field-body]")!.textContent).toContain("Horas: Texto")
-    expect(editing.container.querySelector("[data-field-body]")!.textContent).not.toContain("Texto libre")
-
-    const preview = render(<TemplateFieldContent field={field} preview />)
-    expect(preview.container.querySelector("[data-field-body]")!.textContent).not.toContain("Elegir una")
-    expect(preview.container.querySelector("[data-field-body]")!.textContent).toContain("Horas:")
   })
 })
 

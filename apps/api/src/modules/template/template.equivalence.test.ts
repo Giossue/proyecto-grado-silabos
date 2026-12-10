@@ -15,7 +15,7 @@ import type { BridgeDeps } from "../../server/auth/types"
 import type { LogoStore, StoredFaculty } from "../../server/configuration/institutionalLogos"
 import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/configuration/logoRoutes"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "../../server/configuration/testing"
-import { designTemplateTable, templateIndex, templateShow, type TemplateLock, type TemplateLockStore } from "../../server/configuration/templateBuilder"
+import { templateIndex, templateShow, type TemplateLock, type TemplateLockStore } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraft, previewTemplateDraft, templateDraftImpact } from "../../server/configuration/templateDrafts"
 import { uploadTemplateLogo } from "../../server/configuration/templateLogo"
 import type { SyllabusTemplate } from "../../server/configuration/templatePresentation"
@@ -345,7 +345,6 @@ const LEGACY: OracleRoute[] = [
     POST: (request, params) => uploadTemplateLogo(request, param(params, "template"), { bridge, store: templateStore, storage, maxPostSize: POST_LIMIT }),
   }),
   route("api/v1/admin/template/[template]/format", { POST: (request, params) => formatTemplate(request, param(params, "template"), provisionDeps()) }),
-  route("api/v1/admin/template/[template]/blocks/design", { POST: (request, params) => designTemplateTable(request, param(params, "template"), builderDeps()) }),
   route("api/v1/admin/template/[template]/draft/check", { POST: (request, params) => checkTemplateDraft(request, param(params, "template"), draftDeps()) }),
   route("api/v1/admin/template/[template]/draft/impact", { POST: (request, params) => templateDraftImpact(request, param(params, "template"), draftDeps()) }),
   route("api/v1/admin/template/[template]/draft/preview", { POST: (request, params) => previewTemplateDraft(request, param(params, "template"), draftDeps()) }),
@@ -635,11 +634,8 @@ describe("template routes served by Nest answer exactly like the route handlers 
     )
   })
 
-  it("designs a repeatable table and checks, previews and rehearses a draft the same way", async () => {
-    const design = { kind: "tabla_nueva", label: "Tabla nueva", new: true, columns: [{ key: "tema", title: "Tema", type: "text" }] }
+  it("checks, previews and rehearses a draft the same way", async () => {
     await expectSame(
-      { method: "POST", path: `${BASE}/blocks/design`, body: design },
-      { method: "POST", path: `${BASE}/blocks/design`, body: { kind: "Mal" } },
       { method: "POST", path: `${BASE}/draft/check`, body: draftPayload },
       { method: "POST", path: `${BASE}/draft/check`, body: { version: 1, sections: [] } },
       { method: "POST", path: `${BASE}/draft/impact`, body: draftPayload },

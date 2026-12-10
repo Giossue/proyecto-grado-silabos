@@ -62,12 +62,12 @@ describe("TemplateFormBuilder: solo se vuelve a dibujar lo que cambia", () => {
 
   it("una tarjeta que no se volvió a dibujar sigue escribiendo sobre el borrador actual", async () => {
     const form = await mountForm({ template: officialTemplate() })
-    await typeIn(card("f-asignatura").querySelector("[data-card-name]"), "Materia")
+    await typeIn(card("f-nombre_campus").querySelector("[data-card-name]"), "Campus")
     await pick(toggleOf("s-descripcion"))
     await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Programa")
 
     const fields = form.payload().sections.flatMap((section) => section.fields)
-    expect(fields.find((field) => field.key === "asignatura")?.label).toBe("Materia")
+    expect(fields.find((field) => field.key === "nombre_campus")?.label).toBe("Campus")
     expect(fields.find((field) => field.key === "descripcion")?.label).toBe("Programa")
   })
 })

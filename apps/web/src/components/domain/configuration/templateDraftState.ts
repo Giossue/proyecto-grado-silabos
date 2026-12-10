@@ -1,17 +1,12 @@
-import type { DesignedTable, RepeatableTableDesign, TemplateDraftPayload, TemplateField, TemplateSectionPayload } from "@/api/template"
+import type { TemplateDraftPayload, TemplateField, TemplateSectionPayload } from "@/api/template"
 import { uniqueKey } from "@/components/domain/configuration/templateStructure"
 import type { DocumentLayout, DocumentStyleDraft } from "@/lib/documentLayout"
 import { withNewResponseIds } from "@/lib/responseConditions"
 import type { PresetDraft, VariableDrafts } from "@/lib/templateData"
-import type { BlockDefinition } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export type DraftSections = TemplateSectionPayload[]
-export type DraftTable = { definition: BlockDefinition; design: RepeatableTableDesign | null; code?: boolean }
-export type DraftTables = Record<string, DraftTable>
-export type DraftState = { sections: DraftSections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; tables: DraftTables; variables: VariableDrafts | null; presets: PresetDraft[] | null }
-
-export const NO_TABLES: DraftTables = {}
+export type DraftState = { sections: DraftSections; title: string; layout: DocumentLayout; style: DocumentStyleDraft | null; variables: VariableDrafts | null; presets: PresetDraft[] | null }
 
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 export const moved = <T>(items: T[], index: number, direction: -1 | 1): T[] => {
@@ -22,16 +17,6 @@ export const moved = <T>(items: T[], index: number, direction: -1 | 1): T[] => {
 }
 export const inserted = <T>(items: T[], index: number, item: T): T[] => [...items.slice(0, index), item, ...items.slice(index)]
 export const isBlank = (content: DocumentNode): boolean => (content.content ?? []).every((node) => node.type === "paragraph" && !(node.content ?? []).length)
-export const withTableValues = (content: DocumentNode, kind: string, table: DesignedTable): DocumentNode => {
-  const list = table.design.list
-  return {
-    ...content,
-    content: (content.content ?? []).map((node) => {
-      const rows = (node.attrs?.value as Record<string, unknown> | undefined)?.[list]
-      return node.type === "documentBlock" && node.attrs?.kind === kind && Array.isArray(rows) && rows.length > table.design.max ? { ...node, attrs: { ...node.attrs, value: table.initial } } : node
-    }),
-  }
-}
 
 const TEMPORARY_ID = "nuevo-"
 let temporary = 0
@@ -62,11 +47,6 @@ export const draftSections = (sections: DraftSections): TemplateDraftPayload["se
   })),
 }))
 
-const tableChanges = (tables: DraftTables, code: boolean, name: "block_changes" | "block_code"): Partial<TemplateDraftPayload> => {
-  const changed = Object.entries(tables).filter(([, table]) => Boolean(table.code) === code)
-  return changed.length ? { [name]: Object.fromEntries(changed.map(([kind, table]) => [kind, table.definition])) } : {}
-}
-
 export const draftPayload = (state: DraftState, savedTitle: string): TemplateDraftPayload => {
   const newFields = unsavedKeys(state.sections)
   return {
@@ -77,8 +57,6 @@ export const draftPayload = (state: DraftState, savedTitle: string): TemplateDra
     ...(state.style ? { document: state.style } : {}),
     sections: draftSections(state.sections),
     teacher_fields: state.sections.flatMap((section) => section.fields).filter((field) => field.quien_llena !== "institucional").map((field) => field.key),
-    ...tableChanges(state.tables, false, "block_changes"),
-    ...tableChanges(state.tables, true, "block_code"),
     ...(state.variables ? { variables: state.variables } : {}),
     ...(state.presets ? { presets: state.presets } : {}),
   }

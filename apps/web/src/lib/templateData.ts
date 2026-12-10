@@ -47,19 +47,6 @@ export function dataKey(label: string, taken: string[]): string {
   return `${base}_${index}`
 }
 
-export function variableCatalog(drafts: VariableDrafts, saved: TemplateVariable[] = []): TemplateVariable[] {
-  const known = new Map(saved.map((variable) => [variable.key, variable]))
-  return Object.entries(drafts).map(([key, variable]) => {
-    const before = known.get(key)
-    const sample = variable.igual_a !== undefined ? (variable.ejemplo ?? "") : variable.fuente.startsWith("firma.") ? "" : variable.ejemplo || variable.etiqueta
-    return { ...(before ?? {}), key, label: variable.etiqueta, sample: before && before.sample !== undefined && sameSample(before, variable) ? before.sample : sample }
-  })
-}
-
-function sameSample(before: TemplateVariable, variable: VariableDraft): boolean {
-  return before.sample === (variable.ejemplo ?? before.sample)
-}
-
 export function presetsFromCatalog(presets: TemplatePreset[] = []): PresetDraft[] {
   return presets.map((preset) => ({ key: preset.key, label: preset.label, field: preset.field_key }))
 }

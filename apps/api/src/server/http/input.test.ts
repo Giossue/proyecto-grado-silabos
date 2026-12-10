@@ -29,12 +29,8 @@ describe("bodyInput", () => {
     })
   })
 
-  it("keeps the template block code of «Código» and its draft exactly as written, empty strings included", async () => {
-    const text = { tipo: "parrafo", contenido: [{ texto: " en las clases " }, { texto: "" }] }
+  it("keeps the block code of a template draft exactly as written, empty strings included", async () => {
     const body = {
-      block_draft: { title: " Sílabo ", sections: [{ title: " T ", fields: [{ label: "", content: { content: [{ type: "text", text: "FACULTAD: " }] } }] }] },
-      block_source: { titulo: " Ética ", campos: [{ etiqueta: "", contenido: [text] }], diseño: [{ tipo: "tabla", filas: [{ celdas: [{ texto: "FACULTAD: " }] }] }] },
-      block_catalog: { colores: { azul: " #4F81BD" } },
       block_code: { unidades: { label: " Unidades ", layout: [{ type: "text", text: " x " }], value: { a: { title: "" } } } },
     }
     expect(await bodyInput(post(body))).toEqual(JSON.parse(JSON.stringify(body), (_key, value: unknown) => (Array.isArray(value) ? Object.fromEntries(value.map((item, index) => [String(index), item])) : value)))

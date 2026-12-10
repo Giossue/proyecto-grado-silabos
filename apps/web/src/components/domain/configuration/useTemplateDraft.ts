@@ -1,19 +1,18 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, saveTemplateDocument, saveTemplateForm } from "@/api/template"
-import type { AppliedSectionCode, AppliedTableCode, DesignedTable, TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
+import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { locateDraftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import { clone, copyField, draftPayload, inserted, isBlank, moved, NO_TABLES, temporaryId, withTableValues, type DraftSections, type DraftState, type DraftTables } from "@/components/domain/configuration/templateDraftState"
+import { clone, copyField, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
-import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
+import { templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
 import { newResponseId, responseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateData"
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
-import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { formQuestions } from "@silabos/shared/schemas/templateForm"
 
@@ -46,7 +45,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [title, setTitle] = useState("")
   const [layout, setLayoutDraft] = useState<DocumentLayout>(() => layoutOf(template.layout))
   const [style, setStyleDraft] = useState<DocumentStyleDraft | null>(() => styleDraftOf(templateRuntime().definition?.document))
-  const [tables, setTables] = useState<DraftTables>(NO_TABLES)
   const [variables, setVariablesDraft] = useState<VariableDrafts | null>(null)
   const [presets, setPresetsDraft] = useState<PresetDraft[] | null>(null)
   const [documentChanged, setDocumentChanged] = useState(false)
@@ -55,7 +53,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [seenTemplate, setSeenTemplate] = useState(template)
   const [seenLoad, setSeenLoad] = useState(loadedAt)
 
-  const baseDefinition = useRef<TemplateDefinitionPayload | null>(null)
   const savedState = useRef("")
   const checkRun = useRef(0)
 
@@ -84,15 +81,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const updateSection = (sectionId: string, change: (section: TemplateSectionPayload) => TemplateSectionPayload): void =>
     update((current) => current.map((section) => (section.id === sectionId ? change(section) : section)))
-  const showTables = (next: DraftTables): void => {
-    const base = baseDefinition.current
-    if (!base) return
-    setTemplateRuntime({ ...base, blocks: { ...base.blocks, ...Object.fromEntries(Object.entries(next).map(([kind, table]) => [kind, table.definition])) } }, templateRuntime().variables)
-  }
-  const changeTables = (next: DraftTables): void => {
-    setTables(next)
-    showTables(next)
-  }
   const touched = (): void => {
     setDirty(true)
     onEdit?.()
@@ -106,7 +94,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const savedField = (fieldId: string): TemplateField | null => template.sections.flatMap((section) => section.fields).find((field) => field.id === fieldId) ?? null
 
-  const capture = (): DraftState => ({ sections, title, layout, style, tables, variables, presets })
+  const capture = (): DraftState => ({ sections, title, layout, style, variables, presets })
   const structure = useStructureHistory<DraftState>({
     capture,
     restore: (state) => {
@@ -114,7 +102,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setTitle(state.title)
       setLayoutDraft(state.layout)
       setStyleDraft(state.style)
-      changeTables(state.tables)
       setVariablesDraft(state.variables)
       setPresetsDraft(state.presets)
       onRestore?.({ sections: new Set(state.sections.map((section) => section.id)), fields: new Set(state.sections.flatMap((section) => section.fields.map((field) => field.id))) })
@@ -147,14 +134,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setDirty(false)
     }
     setError(null)
-    baseDefinition.current = templateRuntime().definition
-    changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
     setDocumentChanged(false)
     setSession(crypto.randomUUID())
     structure.reset()
-    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, tables: NO_TABLES, variables: null, presets: null } satisfies DraftState)
+    savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, variables: null, presets: null } satisfies DraftState)
     setEditing(true)
   }
   const cancel = (): void => {
@@ -162,7 +147,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setPreviewing(false)
     setProblems([])
     update(() => [])
-    changeTables(NO_TABLES)
     setVariablesDraft(null)
     setPresetsDraft(null)
     setDocumentChanged(false)
@@ -412,57 +396,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const applyPreset = (fieldId: string, preset: TemplatePreset): void => patchField(fieldId, { quien_llena: preset.quien_llena, teacher_only: preset.teacher_only, content: clone(preset.content) })
 
-  const applyTable = (table: DesignedTable, into: TemplateField | null, replace = false): DocumentNode | null => {
-    const place = into ? fieldPlace(into.id) : null
-    record()
-    changeTables({ ...tables, [table.kind]: { definition: table.definition, design: table.design } })
-    let content: DocumentNode | null = null
-    if (into) {
-      const node: DocumentNode = { type: "documentBlock", attrs: { kind: table.kind, props: {}, value: table.initial } }
-      const base = replace ? emptyDocument() : into.content
-      const written: DocumentNode = { ...base, content: isBlank(base) ? [node] : [...(base.content ?? []), node] }
-      content = written
-      if (place) updateSection(place.section.id, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === into.id ? { ...field, content: written } : field)) }))
-    } else {
-      update((current) => current.map((section) => ({ ...section, fields: section.fields.map((item) => ({ ...item, content: withTableValues(item.content, table.kind, table) })) })))
-    }
-    touched()
-    return content
-  }
-  const applySectionCode = (key: string, applied: AppliedSectionCode): string[] => {
-    const section = sections.find((item) => item.key === key)
-    if (!section) return []
-    record()
-    const ids = new Map(section.fields.map((field) => [field.key, field.id]))
-    const teacherKeys = new Set(section.fields.filter((field) => field.teacher_only).map((field) => field.key))
-    updateSection(section.id, (item) => ({
-      ...item,
-      key: applied.key,
-      title: applied.title,
-      orientation: applied.orientation,
-      fields: applied.fields.map((field) => ({
-        id: ids.get(field.key) ?? temporaryId(),
-        key: field.key,
-        label: field.label,
-        quien_llena: field.quien_llena,
-        ...(teacherKeys.has(field.key) && field.quien_llena !== "institucional" ? { teacher_only: true } : {}),
-        content: field.content,
-        ...(field.show_if ? { show_if: field.show_if } : {}),
-        ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
-        ...(field.help ? { help: field.help } : {}),
-      })),
-    }))
-    const kept = new Set(applied.fields.map((field) => ids.get(field.key)).filter(Boolean))
-    touched()
-    return section.fields.map((field) => field.id).filter((id) => !kept.has(id))
-  }
-  const applyTableCode = (applied: AppliedTableCode): void => {
-    record()
-    changeTables({ ...tables, [applied.kind]: { definition: applied.definition, design: null, code: true } })
-    const contents = new Map(Array.isArray(applied.fields) ? [] : Object.entries(applied.fields))
-    if (contents.size) update((current) => current.map((section) => ({ ...section, fields: section.fields.map((field) => (contents.has(field.key) ? { ...field, content: contents.get(field.key)! } : field)) })))
-    touched()
-  }
   const setVariables = (next: VariableDrafts, base: VariableDrafts | null): void => {
     record()
     setVariablesDraft(base && sameData(next, base) ? null : next)
@@ -475,7 +408,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   return {
-    templateId: template.id, editing, sections, shownSections, title, layout, style, tables, variables, presets, documentChanged,
+    templateId: template.id, editing, sections, shownSections, title, layout, style, variables, presets, documentChanged,
     version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
     previewing, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
@@ -483,7 +416,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
-    applyTable, applySectionCode, applyTableCode, setVariables, setPresets,
+    setVariables, setPresets,
   }
 }
 

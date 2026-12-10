@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TemplateField } from "@/api/template"
-import { cardLabel, cardOf, changeType, choosable, fieldBlocks, losesOptions, QUESTION_TYPES, TABLE_TYPE, withQuestion, type FormCard, type Question } from "@/components/domain/configuration/templateFormModel"
+import { cardLabel, cardOf, changeType, losesOptions, QUESTION_TYPES, withQuestion, type FormCard, type Question } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, responseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -27,29 +27,27 @@ describe("el tipo de una tarjeta se deduce de lo guardado", () => {
   })
 })
 
-describe("el texto con respuestas", () => {
-  const text = (value: string, bold = false): DocumentNode => ({ type: "text", text: value, ...(bold ? { marks: [{ type: "bold" }] } : {}) })
+describe("las preguntas del formato anterior", () => {
+  const text = (value: string): DocumentNode => ({ type: "text", text: value })
   const paragraph = (...content: DocumentNode[]): DocumentNode => ({ type: "paragraph", ...(content.length ? { content } : {}) })
   const doc = (...content: DocumentNode[]): DocumentNode => ({ type: "doc", content })
   const campus = emptyResponse("una", [{ const: "matriz", title: "Matriz" }], { display: "desplegable" }, { id: "campus" })
   const kindOf = (content: DocumentNode, quien_llena: TemplateField["quien_llena"] = "carrera"): string => cardOf({ ...field(content), quien_llena }).kind
 
-  it("un campo del docente con texto inicial o con respuestas dentro de una frase es «Texto con respuestas»", () => {
-    expect(kindOf(doc(paragraph(text("Ninguno"))))).toBe("texto-respuestas")
-    expect(kindOf(doc(paragraph(text("Campus "), campus)))).toBe("texto-respuestas")
-    expect(kindOf(doc(paragraph(text("Desde "), emptyResponse("fecha"), text(" hasta "), emptyResponse("fecha"))))).toBe("texto-respuestas")
-    expect(kindOf(doc(paragraph(text("Se aplicará el código de ética")), { type: "bulletList", content: [{ type: "listItem", content: [paragraph(text("Puntualidad:", true), text(" en clase"))] }] }))).toBe("texto-respuestas")
-    expect(kindOf(doc({ type: "bulletList", content: [{ type: "listItem", content: [paragraph(campus)] }] }))).toBe("texto-respuestas")
-    expect(cardLabel({ kind: "texto-respuestas" })).toBe("Texto con respuestas")
+  it("el texto con respuestas, el texto fijo, las tablas y los bloques son del formato anterior", () => {
+    expect(kindOf(doc(paragraph(text("Ninguno"))))).toBe("anterior")
+    expect(kindOf(doc(paragraph(text("Campus "), campus)))).toBe("anterior")
+    expect(kindOf(doc({ type: "bulletList", content: [{ type: "listItem", content: [paragraph(campus)] }] }))).toBe("anterior")
+    expect(kindOf(doc(paragraph(text("Revisado por biblioteca"))), "institucional")).toBe("anterior")
+    expect(kindOf(doc({ type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [paragraph(campus)] }] }] }))).toBe("anterior")
+    expect(kindOf(doc({ type: "documentBlock", attrs: { kind: "objetivos", props: {}, value: { objetivos: ["", ""] } } }))).toBe("anterior")
+    expect(kindOf(doc(paragraph(text("Unidades")), { type: "documentBlock", attrs: { kind: "unidades", props: {}, value: {} } }))).toBe("anterior")
+    expect(cardLabel({ kind: "anterior" })).toBe("Pregunta del formato anterior")
   })
 
-  it("una respuesta sola, un campo vacío, el texto fijo y los diseños con tabla siguen como antes", () => {
+  it("una respuesta sola y un campo vacío siguen siendo preguntas", () => {
     expect(kindOf(doc(paragraph(campus)))).toBe("pregunta")
     expect(kindOf(doc(paragraph()))).toBe("pregunta")
-    expect(kindOf(doc(paragraph(text("Revisado por biblioteca"))), "institucional")).toBe("texto-fijo")
-    expect(kindOf(doc(paragraph(text("Campus "), campus)), "institucional")).toBe("diseno-fijo")
-    expect(kindOf(doc(paragraph(text("Firma:")), { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [paragraph(campus)] }] }] }))).toBe("diseno-fijo")
-    expect(kindOf(doc(paragraph(text("Unidades")), { type: "documentBlock", attrs: { kind: "unidades", props: {}, value: {} } }))).toBe("diseno-fijo")
   })
 })
 
@@ -78,18 +76,9 @@ describe("cambiar el tipo de una tarjeta", () => {
     expect(losesOptions(questionOf(lone({ kind: "numero", value: null })), typeOf("escala"))).toBe(false)
   })
 
-  it("la tabla se puede elegir en el menú y también avisa antes de perder las opciones", () => {
+  it("pasar a tabla también avisa antes de perder las opciones", () => {
     const choice = questionOf({ type: "doc", content: [{ type: "paragraph", content: [emptyResponse("una", [{ const: "o1", title: "Aula" }])] }] })
-    expect(QUESTION_TYPES.filter((type) => !choosable(type))).toEqual([])
-    expect([losesOptions(choice, TABLE_TYPE), losesOptions(questionOf(lone({ kind: "texto", value: "" })), TABLE_TYPE)]).toEqual([true, false])
-  })
-})
-
-describe("las tablas de una tarjeta", () => {
-  it("se leen en su orden, una vez cada una", () => {
-    const block = (kind: string): DocumentNode => ({ type: "documentBlock", attrs: { kind, props: {}, value: {} } })
-    expect(fieldBlocks(field({ type: "doc", content: [block("unidades"), { type: "paragraph" }, block("evaluacion"), block("unidades")] }))).toEqual(["unidades", "evaluacion"])
-    expect(fieldBlocks(field({ type: "doc", content: [{ type: "paragraph" }] }))).toEqual([])
+    expect([losesOptions(choice, typeOf("tabla")), losesOptions(questionOf(lone({ kind: "texto", value: "" })), typeOf("tabla"))]).toEqual([true, false])
   })
 })
 

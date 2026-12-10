@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateJson, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
@@ -15,7 +15,6 @@ vi.mock("@/api/template", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/template")>()),
   getTemplate: vi.fn(),
   createTemplate: vi.fn(),
-  getTemplateJson: vi.fn(),
   getTemplateTeacherPreview: vi.fn(),
   previewTemplateDraft: vi.fn(),
   checkTemplateDraft: vi.fn(),
@@ -55,7 +54,7 @@ const payload: TemplatePayload = {
         title: "Descripción de la asignatura",
         orientation: "portrait",
         fields: [
-          { id: "field-1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto de la descripción" }] }] } },
+          { id: "field-1", key: "descripcion", label: "Descripción", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] } },
           { id: "field-2", key: "sin_nombre", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] } },
         ],
       },
@@ -190,15 +189,6 @@ describe("AdminTemplatePage", () => {
 
     expect(body().querySelector("[data-form-builder]")).toBeNull()
     expect(navigation.fullPath).toBe("/admin/plantilla")
-  })
-
-  it("pasa a las tarjetas qué tablas repetibles se pueden abrir en el diseñador", async () => {
-    const blockDesigns = { unidades: { design: null, reason: "Tiene listas o grupos dentro de cada fila. Para cambiarla use la pestaña «Código»." } }
-    vi.mocked(getTemplate).mockResolvedValue({ ...payload, blockDesigns })
-    await mountPage()
-    await startEditing()
-
-    expect(vi.mocked(TemplateFormBuilder).mock.lastCall![0].blockDesigns).toEqual(blockDesigns)
   })
 
   it("las tarjetas listan las secciones con sus campos, incluso el que no tiene nombre", async () => {
@@ -505,25 +495,6 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector('button[aria-label="Borrar la plantilla"]')).toBeNull()
     expect(body().querySelector('button[aria-label="Exportar JSON"]')).toBeNull()
     expect(body().querySelector('button[aria-label="Editar JSON"]')).toBeNull()
-  })
-
-  it("al editar no queda ninguna entrada a «Plantilla como JSON» ni al tema: ni en la barra ni en el «Más» de tarjetas y secciones", async () => {
-    await mountPage()
-    expect(body().querySelector('[data-tour="template-more"]')).toBeNull()
-    await startEditing()
-
-    expect(body().querySelector('[data-tour="template-more"]')).toBeNull()
-    for (const trigger of [card("field-1").querySelector("[data-card-more]"), body().querySelector("[data-section-more]")]) {
-      expect(trigger).toBeTruthy()
-      fireEvent.keyDown(trigger!, { key: "Enter" })
-      await settle()
-      expect(menuItems().length).toBeGreaterThan(0)
-      expect(menuItems()).not.toContain("Plantilla como JSON")
-      expect(menuItems()).not.toContain("Tema oscuro")
-      fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
-      await settle()
-    }
-    expect(getTemplateJson).not.toHaveBeenCalled()
   })
 
   it("mientras carga muestra el título, los dos botones de la cabecera y la hoja", async () => {

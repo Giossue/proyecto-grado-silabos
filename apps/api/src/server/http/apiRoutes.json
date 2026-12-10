@@ -476,26 +476,6 @@
     "methods": [
       "POST"
     ],
-    "uri": "api/v1/admin/template/{template}/blocks/design",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/draft/block",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
     "uri": "api/v1/admin/template/{template}/draft/check",
     "wheres": {},
     "bindings": {

@@ -1,10 +1,9 @@
 import { getSession } from "@/api/session"
-import { createTemplate, getTemplate, getTemplateAiPermissions, getTemplateJson } from "@/api/template"
+import { createTemplate, getTemplate, getTemplateAiPermissions } from "@/api/template"
 
 export const templateKeys = {
   all: ["template"] as const,
   current: () => ["template", "current"] as const,
-  json: (templateId: string) => ["template", "json", templateId] as const,
   aiPermissions: (templateId: string) => ["template", "ai-permissions", templateId] as const,
 }
 
@@ -25,10 +24,4 @@ export const adminTemplateQuery = () => ({
 
     return getTemplate()
   },
-})
-
-export const templateJsonQuery = (templateId: string) => ({
-  queryKey: templateKeys.json(templateId),
-  queryFn: () => getTemplateJson(templateId),
-  staleTime: 0,
 })

@@ -6,7 +6,7 @@ import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
 import { body, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
-import { buttonIn, card, changedFields, mountCard, mountForm, officialTemplate, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, mountCard, mountForm, officialTemplate, openCardMenu, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template", async (original) => ({
@@ -31,8 +31,8 @@ const presets: TemplatePreset[] = officialJson.contenidos_predefinidos.map((pres
 })
 
 const yesNo = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
-const question: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "¿Usa laboratorio? " }, { type: "response", attrs: { kind: "una", options: yesNo, value: null } as never }] }] }
-const plain: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Técnicas" }] }] }
+const question: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: yesNo, value: null } as never }] }] }
+const plain: DocumentNode = { type: "doc", content: [{ type: "paragraph" }] }
 const conditional: Template = {
   id: "t1", name: "Plantilla", description: null, titleBlock: { text: "SÍLABO" },
   sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
@@ -60,87 +60,63 @@ describe("«Ajustes» de la tarjeta", () => {
     vi.useRealTimers()
   })
 
-  it("la tarjeta elegida ya no muestra en su cuerpo «El docente puede modificarlo», «La IA puede leerlo», «Contenido predefinido», «Con formato» ni «Mostrar solo si…»; su pie lleva «Ajustes» como icono justo antes de «Más»", async () => {
+  it("la tarjeta elegida no muestra sus ajustes en el cuerpo: van en el menú «Ajustes», un icono junto al tipo de pregunta", async () => {
     await mountForm({ template: official, presets })
     await pick(card("f-descripcion"))
 
     const shown = card("f-descripcion")
     for (const text of HIDDEN_FROM_CARD) expect(shown.textContent, text).not.toContain(text)
-    expect(shown.querySelector("[data-card-settings], [data-field-filler], [data-card-ai], [data-preset-tool], [data-card-format], [data-condition-badge]")).toBeNull()
-    const footer = shown.querySelector<HTMLElement>("[data-card-actions]")!
-    const open = footer.querySelector<HTMLButtonElement>("[data-card-settings-open]")!
+    expect(shown.querySelector("[data-card-settings], [data-teacher-edits], [data-card-ai], [data-preset-tool], [data-condition-badge]")).toBeNull()
+    const open = shown.querySelector<HTMLButtonElement>("[data-card-settings-open]")!
     expect(open.textContent!.trim()).toBe("")
     expect(open.getAttribute("aria-label")).toBe("Ajustes")
     expect(open.querySelector("svg")).toBeTruthy()
-    const order = [...footer.querySelectorAll<HTMLElement>('button[aria-label], [data-card-required]')].map((item) => item.getAttribute("aria-label") ?? "Obligatoria")
-    expect(order).toEqual(["Duplicar", "Eliminar", "Obligatoria", "Ajustes", "Más"])
+    expect(open.previousElementSibling!.hasAttribute("data-card-type")).toBe(true)
+
+    const menu = await openCardMenu("f-descripcion")
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "La IA puede leerlo", "Ayuda para el docente", "Más ajustes…", "Duplicar", "Eliminar"])
     expect(settingsPanel()).toBeNull()
   })
 
-  it("«Ajustes» abre una ventana con cada ajuste en una lista, en orden y con su explicación corta", async () => {
+  it("«Más ajustes…» abre una ventana con cada ajuste en una lista, en orden y con su explicación corta", async () => {
     await mountForm({ template: official, presets })
     await openSettings("f-descripcion")
 
     const panel = settingsPanel()!
     expect(panel.getAttribute("role")).toBe("dialog")
     expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Descripción»")
-    expect(titles()).toEqual(["El docente puede modificarlo", "La IA puede leerlo", "Mostrar solo si…", "Con formato", "Contenido predefinido"])
-    expect(hints()).toEqual([
-      "Apagado, el texto sale igual en todos los sílabos",
-      "El asistente del docente puede leer este campo",
-      "Muestra este campo solo cuando otra respuesta cumple una condición",
-      "Permite negrita, cursiva y listas",
-      "Reemplaza el texto por uno guardado en «Datos»",
-    ])
+    expect(titles()).toEqual(["Mostrar solo si…", "Contenido predefinido"])
+    expect(hints()).toEqual(["Muestra este campo solo cuando otra respuesta cumple una condición", "Reemplaza el texto por uno guardado en «Datos»"])
     expect(panel.querySelector('[data-slot^="accordion"], [data-slot^="collapsible"], [role="tablist"]')).toBeNull()
 
     await click(buttonIn(panel, "Cerrar"))
     expect(settingsPanel()).toBeNull()
   })
 
-  it("sin nombre la ventana dice «Ajustes de esta tarjeta»; «Con formato» solo sale en «Párrafo»", async () => {
-    await mountForm({ template: official })
-    await openSettings("f-verificacion_bibliografia")
+  it("sin nombre la ventana dice «Ajustes de esta tarjeta»", async () => {
+    const view = await mountCard({ template: official, fieldId: "f-descripcion" })
+    act(() => view.draft().renameField("f-descripcion", ""))
+    await openSettings("f-descripcion")
     expect(settingsPanel()!.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de esta tarjeta")
-    expect(titles()).not.toContain("Con formato")
-    await click(buttonIn(settingsPanel()!, "Cerrar"))
-
-    await openSettings("f-objetivos_especificos")
-    expect(titles()).toEqual(["El docente puede modificarlo", "La IA puede leerlo", "Mostrar solo si…"])
+    expect(titles()).toEqual(["Mostrar solo si…"])
   })
 
-  it("con una condición, la tarjeta muestra una marca pequeña que abre «Ajustes»; sin condición no muestra nada", async () => {
+  it("con una condición, la tarjeta muestra una marca pequeña que abre «Más ajustes…»; sin condición no muestra nada", async () => {
     const view = await mountCard({ template: conditional, fieldId: "f2" })
     expect(card("f2").querySelector("[data-condition-tag]")).toBeNull()
 
     act(() => view.draft().setFieldCondition("f2", conditionSourcesBefore(view.draft().sections, "f2")[0]!, ["o1"]))
     await settle()
     const tag = card("f2").querySelector<HTMLButtonElement>("[data-condition-tag]")!
-    expect(tag.textContent!.trim()).toBe("Se muestra si: «Usa laboratorio» es «Sí»")
+    expect(tag.textContent!.trim()).toBe("Se muestra si: «Laboratorio» es «Sí»")
     expect(card("f2").querySelector("[data-condition-badge]")).toBeNull()
 
     await pick(tag)
     expect(settingsPanel()).toBeTruthy()
-    expect(settingsPanel()!.querySelector("[data-condition-badge]")!.textContent!.trim()).toBe("Se muestra si: «Usa laboratorio» es «Sí»")
+    expect(settingsPanel()!.querySelector("[data-condition-badge]")!.textContent!.trim()).toBe("Se muestra si: «Laboratorio» es «Sí»")
   })
 
-  it("«Con formato» en «Ajustes» cambia solo ese campo, en un paso de deshacer", async () => {
-    const view = await mountCard({ template: official, fieldId: "f-descripcion" })
-    const untouched = view.payload()
-
-    const control = (await openSettings("f-descripcion")).querySelector<HTMLButtonElement>("[data-card-format]")!
-    expect(control.getAttribute("aria-checked")).toBe("true")
-    await click(control)
-
-    expect(changedFields(untouched, view.payload())).toEqual(["descripcion"])
-    expect(settingsPanel()!.querySelector("[data-card-format]")!.getAttribute("aria-checked")).toBe("false")
-    act(() => view.draft().undo())
-    expect(JSON.stringify(view.payload())).toBe(JSON.stringify(untouched))
-    expect(view.draft().canUndo).toBe(false)
-    view.unmount()
-  })
-
-  it("abrir y cerrar «Ajustes» sin tocar nada deja la plantilla idéntica y sin pasos de deshacer", async () => {
+  it("abrir y cerrar «Más ajustes…» sin tocar nada deja la plantilla idéntica y sin pasos de deshacer", async () => {
     const view = await mountCard({ template: official, fieldId: "f-descripcion", presets })
     const untouched = JSON.stringify(view.payload())
 

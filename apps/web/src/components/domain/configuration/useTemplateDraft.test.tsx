@@ -4,14 +4,14 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
-import type { DesignedTable, TemplateDraftPayload, TemplatePayload } from "@/api/template"
+import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
 import { useTemplateDraft, type TemplateDraftOptions } from "@/components/domain/configuration/useTemplateDraft"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { FieldResponsible } from "@/types/configuration"
-import type { BlockDefinition, DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
+import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
@@ -54,13 +54,6 @@ const officialPayload = (): TemplateDraftPayload => ({
   teacher_fields: official.campos_docente,
 })
 const fieldsOf = (body: TemplateDraftPayload) => Object.fromEntries(body.sections.flatMap((section) => section.fields.map((field) => [field.key, JSON.stringify(field)])))
-const practices: DesignedTable = {
-  kind: "tabla_practicas",
-  definition: { label: "Prácticas", props: {}, value: { filas: { type: "array", minItems: 1, maxItems: 10, initial: 1, items: { type: "object", properties: { tema: { type: "string", maxLength: 200, multiline: false } } } } }, rules: [], layout: [] } as unknown as BlockDefinition,
-  design: { kind: "tabla_practicas", label: "Prácticas", list: "filas", item: "práctica", min: 1, max: 10, initial: 1, band: null, columns: [{ key: "tema", title: "Tema", type: "text", max_length: 200, multiline: false, width: null, required: false }] },
-  initial: { filas: [{ tema: "" }] },
-}
-const practicesNode: DocumentNode = { type: "documentBlock", attrs: { kind: "tabla_practicas", props: {}, value: practices.initial } }
 const noImpact = { affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
 
 const mount = async (options: Partial<TemplateDraftOptions> = {}) => {
@@ -367,37 +360,5 @@ describe("useTemplateDraft", () => {
     act(() => result.current.undo())
     expect(JSON.stringify(result.current.payload())).toBe(before)
     expect(result.current.canUndo).toBe(false)
-  })
-
-  it("poner una tabla en un campo deja un solo paso de deshacer, y en lugar de una pregunta reemplaza su contenido", async () => {
-    const { result } = await mount()
-    const before = JSON.stringify(result.current.payload())
-    const field = () => result.current.sections.flatMap((section) => section.fields).find((item) => item.id === "f-descripcion")!
-    expect(result.current.templateId).toBe("oficial")
-
-    act(() => void result.current.applyTable(practices, field(), true))
-    expect(field().content).toEqual({ type: "doc", content: [practicesNode] })
-    expect(result.current.payload().block_changes).toEqual({ tabla_practicas: practices.definition })
-    const first = fieldsOf(JSON.parse(before) as TemplateDraftPayload)
-    const second = fieldsOf(result.current.payload())
-    expect(Object.keys(second).filter((key) => first[key] !== second[key])).toEqual(["descripcion"])
-
-    act(() => result.current.undo())
-    expect(JSON.stringify(result.current.payload())).toBe(before)
-    expect(result.current.canUndo).toBe(false)
-  })
-
-  it("sin reemplazar, la tabla se agrega después del contenido del campo, como en la hoja", async () => {
-    const { result } = await mount()
-    const field = () => result.current.sections.flatMap((section) => section.fields).find((item) => item.id === "f-descripcion")!
-    const intro: DocumentNode = { type: "paragraph", content: [{ type: "text", text: "Prácticas del semestre" }] }
-    act(() => result.current.setFieldContent("f-descripcion", { type: "doc", content: [intro] }))
-    const written = JSON.stringify(result.current.payload())
-
-    act(() => void result.current.applyTable(practices, field()))
-    expect(field().content).toEqual({ type: "doc", content: [intro, practicesNode] })
-
-    act(() => result.current.undo())
-    expect(JSON.stringify(result.current.payload())).toBe(written)
   })
 })

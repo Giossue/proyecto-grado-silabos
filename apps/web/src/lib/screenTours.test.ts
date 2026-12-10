@@ -122,7 +122,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
-    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-add]', description: 'Agrega una pregunta o un texto fijo al final de la sección, o una sección nueva debajo' });
+    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-add]', description: 'Agrega una pregunta al final de la sección' });
     expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });

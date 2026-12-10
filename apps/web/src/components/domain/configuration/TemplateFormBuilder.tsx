@@ -12,7 +12,7 @@ import { TemplateDocumentEditor } from "@/components/domain/configuration/Templa
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
+import { changedSections } from "@/components/domain/configuration/templateFormModel"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import { useTemplateDraft, type TemplateDraft, type TemplateSaveStatus } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -42,7 +42,6 @@ type TemplateFormBuilderProps = {
   processLock?: string | null
   logos?: TemplatePayload["logos"]
   variables?: TemplatePayload["variables"]
-  blockDesigns?: TemplatePayload["blockDesigns"]
   presets?: TemplatePayload["presets"]
   onChanged?: () => void
   loadedAt?: number
@@ -161,19 +160,16 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
   )
 })
 
-type SectionAddMenuProps = {
+type SectionAddButtonProps = {
   sectionId: string
   title: string
   disabled: boolean
-  onAddField: (sectionId: string, fixed: boolean) => void
-  onAddSection: (afterId: string) => void
+  onAddField: (sectionId: string) => void
 }
 
-const SectionAddMenu = memo(function SectionAddMenu({ sectionId, title, disabled, onAddField }: SectionAddMenuProps) {
-  const onAddQuestion = (): void => onAddField(sectionId, false)
-
+const SectionAddButton = memo(function SectionAddButton({ sectionId, title, disabled, onAddField }: SectionAddButtonProps) {
   return (
-    <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={onAddQuestion}>
+    <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={() => onAddField(sectionId)}>
       <Plus data-icon="inline-start" aria-hidden="true" />
       Agregar
     </Button>
@@ -181,6 +177,7 @@ const SectionAddMenu = memo(function SectionAddMenu({ sectionId, title, disabled
 })
 
 type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "onSelect" | "onCreated"> & {
+  sections: TemplateSectionPayload[]
   onSelect: (selection: Selection) => void
   onCreated: (selection: Selection) => void
 }
@@ -195,7 +192,6 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
       section={section}
       field={field}
       index={index}
-      sections={sections}
       handle={
         <TemplateFormMoveButtons
           name={label ? `«${label}»` : "esta pregunta"}
@@ -237,7 +233,7 @@ const VIEWS: Array<{ value: BuilderView; label: string }> = [
   { value: "documento", label: "Documento" },
 ]
 
-export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, startView = "formulario", onView, ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, startView = "formulario", onView, ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
   const [view, setView] = useState<BuilderView>(startView)
   const [documentOpened, setDocumentOpened] = useState(startView === "documento")
@@ -301,10 +297,10 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setChosen(next)
     setFocusId(next.id)
   })
-  const addField = useStableCallback((sectionId: string, fixed: boolean): void => {
+  const addField = useStableCallback((sectionId: string): void => {
     const section = sections.find((item) => item.id === sectionId)
     if (!section || !editable) return
-    const created = draft.addField(section.id, section.fields.length, fixed ? { quien_llena: "institucional" } : undefined)
+    const created = draft.addField(section.id, section.fields.length)
     if (!created) return
     focusOn({ kind: "field", id: created })
   })
@@ -318,7 +314,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const removed = useStableCallback((message: string): void => {
     toast.success(message, { action: { label: "Deshacer", onClick: () => undoLatest() } })
   })
-  const removedCard = useStableCallback((card: FormCard): void => removed(card.kind === "pregunta" ? "Pregunta eliminada" : "Campo eliminado"))
+  const removedCard = useStableCallback((): void => removed("Pregunta eliminada"))
 
   const leave = (): void => {
     if (dirty) setLeaveOpen(true)
@@ -528,8 +524,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                         problems={grouped.fields[field.id] ?? NO_PROBLEMS}
                         selected={selection?.kind === "field" && selection.id === field.id}
                         autoFocus={focusId === field.id}
-                        designs={blockDesigns}
-                        variables={variables}
                         presets={presets}
                         onSelect={select}
                         onCreated={focusOn}
@@ -537,7 +531,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                       />
                     </div>
                   ))}
-                  <SectionAddMenu sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} onAddSection={addSection} />
+                  <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
                 </TemplateFormFold>
               </div>
             )

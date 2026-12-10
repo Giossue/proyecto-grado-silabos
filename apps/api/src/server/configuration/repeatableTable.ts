@@ -4,7 +4,6 @@ import { isList, isPhpArray, isRecord, list, phpCount, phpIdentical, phpIntCast,
 import { schemaDigits, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
 import { definitionError } from "./templateStyle"
 
-export { COLUMN_TYPES } from "@silabos/shared/schemas/template"
 const LEGACY_HEADER_STYLE = "background:#C3D4EA;font-weight:bold"
 const JSON_POINTER = "Para cambiarla use la pestaña «Código»."
 const KEY = /^[a-z][a-z0-9_]{0,40}$/
