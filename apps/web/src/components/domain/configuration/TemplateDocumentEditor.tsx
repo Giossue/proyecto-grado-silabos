@@ -54,7 +54,6 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
 
   return (
     <div className="flex w-full flex-col gap-3" data-template-document>
-      <p className="text-sm text-muted-foreground">Arme el documento como en Word. Para poner una respuesta del formulario o un dato del sistema, escriba «{"{{"}» y elija el campo.</p>
       {failed ? (
         <Alert variant="destructive">
           <AlertDescription>No se pudo cargar el documento</AlertDescription>

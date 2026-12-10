@@ -150,3 +150,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Sin el campo del título en el constructor; al guardar se manda el título guardado.
   - Una sola barra de desplazamiento: el editor ya no tiene alto propio (`h-auto!`, `overflow-visible!`) y la cinta es `sticky` bajo la barra del editor (45 px). Medido en el navegador de Admin: un solo elemento con desplazamiento y la cinta queda arriba al bajar.
   - Web sin fallas nuevas; tsc y eslint limpios.
+- L20 (2026-12-09) — «Pon esto aca' [las pestañas, en la barra de arriba] y borra "Arme el documento como en Word. Para poner una respuesta del formulario o un dato del sistema, escriba «{{» y elija el campo."»
+  - Las pestañas «Formulario» y «Documento» van en el centro de la barra (rejilla de tres columnas desde `lg`), del mismo alto que los botones, así la barra sigue en 45 px y la cinta fija no se mueve. Se ocultan en la vista previa, como antes.
+  - Se quitó el texto de ayuda; la guía «Formulario y Documento» ahora dice que «{{» coloca las respuestas.
+  - Prueba de la barra actualizada; web sin fallas nuevas; tsc y eslint limpios.

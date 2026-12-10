@@ -49,7 +49,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="template-edit"]', 'Editar', 'Abre la plantilla en tarjetas para cambiarla. Si hay un proceso de sílabos abierto, primero páuselo', 'left'),
     step('[data-sheet]', 'La hoja', 'Así se verá el sílabo en Word', 'left'),
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
-    step('[data-builder-views]', 'Formulario y Documento', 'En «Formulario» arma lo que responde el docente. En «Documento» arma la hoja como en Word y coloca esas respuestas', 'bottom'),
+    step('[data-builder-views]', 'Formulario y Documento', 'En «Formulario» arma lo que responde el docente. En «Documento» arma la hoja como en Word y, escribiendo «{{», coloca esas respuestas', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una para cambiar su nombre, su ayuda o si es obligatoria', 'top'),
     step('[data-section-toggle]', 'Plegar', 'Abre o cierra una sección', 'bottom'),
     step('[data-drag-handle]', 'Mover', 'Arrastre desde aquí para mover una sección o una tarjeta', 'right'),

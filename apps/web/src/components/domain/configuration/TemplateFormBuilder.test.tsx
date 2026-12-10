@@ -388,14 +388,15 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     vi.useRealTimers()
   })
 
-  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
+  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, en el centro «Formulario» y «Documento», y el estado del guardado solo para lectores de pantalla", async () => {
     await mountForm({ template: officialTemplate() })
     const actions = topBar().querySelector<HTMLElement>('[role="group"][aria-label="Acciones de la plantilla"]')!
 
     expect(buttonIn(topBar(), "Más")).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
-    const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
+    const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button) && button.getAttribute("role") !== "tab")
     expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
+    expect([...topBar().querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.textContent)).toEqual(["Formulario", "Documento"])
     for (const label of ["Deshacer", "Rehacer"]) {
       const button = cardButton(topBar(), label)!
       expect(button.textContent!.trim(), label).toBe("")
