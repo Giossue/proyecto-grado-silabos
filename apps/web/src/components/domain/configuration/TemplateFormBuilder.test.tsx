@@ -155,11 +155,11 @@ describe("TemplateFormBuilder", () => {
     const { payload } = await mountForm({ template })
     const base = payload()
 
-    await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
+    await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-move-menu]"))
     await chooseInMenu("Subir")
     expect(keysOf(payload(), "metodologia").slice(0, 2)).toEqual(["tecnicas_ensenanza", "metodologia"])
 
-    await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
+    await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-move-menu]"))
     fireEvent.keyDown(menuItem("Mover a otra sección")!, { key: "ArrowRight" })
     await settle()
     await chooseInMenu("2. Descripción de la asignatura")

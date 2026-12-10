@@ -300,19 +300,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     update((current) => moved(current, index, direction))
     touched()
   }
-  const moveSectionTo = (sectionId: string, index: number): void => {
-    const position = sections.findIndex((section) => section.id === sectionId)
-    const target = position < index ? index - 1 : index
-    if (position < 0 || target === position || locked || busy) return
-    record()
-    update((current) => {
-      const next = [...current]
-      const [section] = next.splice(position, 1)
-      next.splice(target, 0, section!)
-      return next
-    })
-    touched()
-  }
   const renameSection = (sectionId: string, value: string): void => {
     record(`section-title:${sectionId}`)
     updateSection(sectionId, (item) => ({ ...item, title: value }))
@@ -494,7 +481,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
-    addSection, moveSection, moveSectionTo, renameSection, duplicateSection, removeSection,
+    addSection, moveSection, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     applyTable, applySectionCode, applyTableCode, setVariables, setPresets,
   }

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDown, ArrowUp, CircleAlert, Copy, FolderInput, Settings2, Trash2 } from "lucide-react"
+import { CircleAlert, Copy, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
@@ -46,9 +46,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -135,7 +132,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
   const systemData = fixedShown ? cardCatalog(draft, variables ?? NO_VARIABLES).map((item) => ({ value: item.key, label: item.label || item.key })) : []
   const editable = draft.editable
   const helpShown = helpOpen || Boolean(field.help)
-  const others = sections.filter((item) => item.id !== section.id)
   const paragraph = question && !creatingTable && question.type.kind === FREE_TEXT_KIND && !question.type.singleLine ? question : null
 
   const writeQuestion = (current: Question, change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, current, change))
@@ -240,30 +236,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
                     El docente puede agregar más tablas como esta
                   </DropdownMenuCheckboxItem>
                 ) : null}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem disabled={index === 0} onSelect={() => draft.moveField(section.id, index, -1)}>
-                  <ArrowUp aria-hidden="true" />
-                  Subir
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={index === section.fields.length - 1} onSelect={() => draft.moveField(section.id, index, 1)}>
-                  <ArrowDown aria-hidden="true" />
-                  Bajar
-                </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger disabled={others.length === 0}>
-                    <FolderInput aria-hidden="true" />
-                    Mover a otra sección
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="max-w-80">
-                    {others.map((target) => (
-                      <DropdownMenuItem key={target.id} onSelect={() => draft.moveFieldTo(field.id, target.id, target.fields.length)}>
-                        <span className="truncate">{target.title.trim() || "Sección sin título"}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>

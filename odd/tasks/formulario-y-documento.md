@@ -343,3 +343,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - «El docente puede agregar más tablas como esta» pasa al menú de ajustes de la pregunta.
   - Se quitó la frase «Pulse una celda…». La de «Pulse las celdas que quiere sumar y luego Enter» sale en la barra de la tabla mientras se escribe la fórmula.
 - L64 (2026-12-10) — «Ojo, que está usando lo del navegador» (la lista de «Tipo de respuesta»). «Tipo de respuesta» y «Debe llegar a» usan el `Select` de la app.
+- L65 (2026-12-10) — «Me dijeorn que esto de mover en la 1 mejor esté en las cositas donde está 2, y que lo que hay ahora en 2 quitemos, o sea eso de arrastrar» (capturas del menú de ajustes y de los puntos junto a «Sección 1»).
+  - Los puntos de cada sección y pregunta abren el menú «Mover» (`TemplateFormMoveMenu.tsx`): «Subir», «Bajar» y, en las preguntas, «Mover a otra sección». Se quitaron de los ajustes de la pregunta y de «Más opciones de la sección», que queda con «Eliminar la sección».
+  - Se quitó arrastrar tarjetas y secciones (`TemplateFormDragHandle.tsx`, `templateFormDrag.ts` y sus pruebas, entre ellas una que ya fallaba: la web queda en 85 fallas conocidas). Las opciones de «Elegir una» y «Elegir varias» se siguen arrastrando.

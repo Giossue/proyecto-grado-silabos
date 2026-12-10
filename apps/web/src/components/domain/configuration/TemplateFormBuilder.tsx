@@ -1,17 +1,16 @@
 "use client"
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Rows2, Save, Trash2 } from "lucide-react"
-import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type DragEvent, type ReactNode, type Ref } from "react"
+import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, FolderInput, Plus, Rows2, Save, Trash2 } from "lucide-react"
+import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
-import { TemplateFormDragHandle } from "@/components/domain/configuration/TemplateFormDragHandle"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
+import { TemplateFormMoveMenu } from "@/components/domain/configuration/TemplateFormMoveMenu"
 import { TemplateDocumentEditor, templateDocumentKey, templateFormKey } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
 import { OUTSIDE_WORD, WORD_TOOLBAR_ID } from "@/components/domain/configuration/templateWordFields"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
@@ -20,7 +19,7 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
@@ -57,10 +56,6 @@ type TemplateFormBuilderProps = {
 
 const STATUS: Record<TemplateSaveStatus, string> = { unsaved: "Cambios sin guardar", saving: "Guardando…", saved: "Guardado" }
 
-function DropLine({ at }: { at: "top" | "bottom" }) {
-  return <span data-drop-mark aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-primary", at === "top" ? "-top-2" : "-bottom-2")} />
-}
-
 function ProblemList({ problems, target }: { problems: DraftProblem[]; target: string }) {
   if (!problems.length) return null
   return (
@@ -87,17 +82,14 @@ type SectionCardProps = {
   open: boolean
   contentId: string
   hiddenProblems: number
-  dropBelow: boolean
   onToggle: (sectionId: string) => void
   onSelect: (selection: Selection) => void
   onRemoved: (message: string) => void
   onAddSection: (afterId: string) => void
-  onDragStart: (event: DragEvent, item: DragItem) => void
-  onDragEnd: () => void
 }
 
 // Memoized with id-based callbacks: folding or selecting one section leaves the other sections untouched.
-const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, dropBelow, onToggle, onSelect, onRemoved, onAddSection, onDragStart, onDragEnd }: SectionCardProps) {
+const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, onToggle, onSelect, onRemoved, onAddSection }: SectionCardProps) {
   const editable = draft.editable
   const choose = (): void => onSelect({ kind: "section", id: section.id })
   const remove = (): void => {
@@ -108,13 +100,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
   return (
     <div data-section-card={section.id} data-selected={selected || undefined} data-current={current || undefined} className="relative" onPointerDown={choose} onFocusCapture={choose}>
       <div className={cn("inline-flex items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-section-tab>
-        <TemplateFormDragHandle
-          label={`Arrastrar para mover la sección «${section.title.trim() || index + 1}»`}
-          disabled={!editable}
-          className={cn("size-6", current && "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground")}
-          onDragStart={(event) => onDragStart(event, { kind: "section", id: section.id })}
-          onDragEnd={onDragEnd}
-        />
+        <TemplateFormMoveMenu label={`Mover la sección «${section.title.trim() || index + 1}»`} disabled={!editable} inverted={current} first={index === 0} last={index === count - 1} onMove={(direction) => draft.moveSection(index, direction)} />
         <span data-section-number>Sección {index + 1}</span>
       </div>
       <section
@@ -151,17 +137,6 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                 </DropdownMenuTrigger>
               </IconTooltip>
               <DropdownMenuContent align="end">
-                <DropdownMenuGroup>
-                  <DropdownMenuItem disabled={index === 0} onSelect={() => draft.moveSection(index, -1)}>
-                    <ArrowUp aria-hidden="true" />
-                    Subir la sección
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={index === count - 1} onSelect={() => draft.moveSection(index, 1)}>
-                    <ArrowDown aria-hidden="true" />
-                    Bajar la sección
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={remove}>
                   <Trash2 aria-hidden="true" />
                   Eliminar la sección
@@ -172,7 +147,6 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         </div>
         <ProblemList problems={problems} target={section.id} />
       </section>
-      {dropBelow ? <DropLine at="bottom" /> : null}
       {selected ? (
         <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
@@ -207,19 +181,37 @@ const SectionAddMenu = memo(function SectionAddMenu({ sectionId, title, disabled
 type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "onSelect" | "onCreated"> & {
   onSelect: (selection: Selection) => void
   onCreated: (selection: Selection) => void
-  onDragStart: (event: DragEvent, item: DragItem) => void
-  onDragEnd: () => void
 }
 
 // Memoized with id-based callbacks and a steady draft: a card renders again only when something it shows changes.
-const FieldCard = memo(function FieldCard({ draft, field, onSelect, onCreated, onDragStart, onDragEnd, ...props }: FieldCardProps) {
+const FieldCard = memo(function FieldCard({ draft, section, field, index, sections, onSelect, onCreated, ...props }: FieldCardProps) {
   const label = field.label.trim()
+  const others = sections.filter((item) => item.id !== section.id)
   return (
     <TemplateFormCard
       {...props}
       draft={draft}
+      section={section}
       field={field}
-      handle={<TemplateFormDragHandle label={label ? `Arrastrar para mover «${label}»` : "Arrastrar para mover esta tarjeta"} disabled={!draft.editable} className={cn("size-6", props.selected && "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground")} onDragStart={(event) => onDragStart(event, { kind: "field", id: field.id })} onDragEnd={onDragEnd} />}
+      index={index}
+      sections={sections}
+      handle={
+        <TemplateFormMoveMenu label={label ? `Mover «${label}»` : "Mover esta tarjeta"} disabled={!draft.editable} inverted={props.selected} first={index === 0} last={index === section.fields.length - 1} onMove={(direction) => draft.moveField(section.id, index, direction)}>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger disabled={others.length === 0}>
+              <FolderInput aria-hidden="true" />
+              Mover a otra sección
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="max-w-80">
+              {others.map((target) => (
+                <DropdownMenuItem key={target.id} onSelect={() => draft.moveFieldTo(field.id, target.id, target.fields.length)}>
+                  <span className="truncate">{target.title.trim() || "Sección sin título"}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </TemplateFormMoveMenu>
+      }
       onSelect={() => onSelect({ kind: "field", id: field.id })}
       onCreated={(id) => onCreated({ kind: "field", id })}
     />
@@ -259,8 +251,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const [focusId, setFocusId] = useState<string | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(template.sections.slice(0, 1).map((section) => section.id)))
-  const [dragging, setDragging] = useState<DragItem | null>(null)
-  const [dropMark, setDropMark] = useState<DropMark | null>(null)
   const contentPrefix = `form-section-${useId().replace(/[^\w-]/g, "")}`
   const justSaved = useRef(false)
   const queryClient = useQueryClient()
@@ -384,41 +374,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setTimeout(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" }), 0)
   }
 
-  const startDrag = useStableCallback((event: DragEvent, item: DragItem): void => {
-    if (!editable) {
-      event.preventDefault()
-      return
-    }
-    setDragging(item)
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = "move"
-      event.dataTransfer.setData("application/x-template-item", item.id)
-    }
-  })
-  const endDrag = useStableCallback((): void => {
-    setDragging(null)
-    setDropMark(null)
-  })
-  const markAt = (event: DragEvent): DropMark | null => dropMarkFor({ target: event.target, clientY: event.clientY }, dragging, sections, isOpen, dropMark)
-  const dragOver = (event: DragEvent): void => {
-    const mark = markAt(event)
-    if (!mark) return
-    event.preventDefault()
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move"
-    if (!sameMark(mark, dropMark)) setDropMark(mark)
-  }
-  const dropDragged = (event: DragEvent): void => {
-    const mark = markAt(event) ?? dropMark
-    if (!dragging || !mark) return
-    event.preventDefault()
-    if (dragging.kind === "field" && mark.kind === "field") draft.moveFieldTo(dragging.id, mark.sectionId, mark.index)
-    if (dragging.kind === "section" && mark.kind === "section") draft.moveSectionTo(dragging.id, mark.index)
-    setChosen(dragging)
-    endDrag()
-  }
-  const fieldMarked = (sectionId: string, index: number): boolean => dropMark?.kind === "field" && dropMark.sectionId === sectionId && dropMark.index === index
-  const sectionMarked = (index: number): boolean => dropMark?.kind === "section" && dropMark.index === index
-
   useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload }))
 
   const begin = useEffectEvent((): void => {
@@ -525,7 +480,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
       {replacement}
       {replacement || previewing ? null : (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6" data-tour="template-cards" onDragOver={dragOver} onDrop={dropDragged}>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6" data-tour="template-cards">
           <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
             <div className="inline-flex rounded-lg bg-muted p-1">
               {VIEWS.map((item) => (
@@ -561,14 +516,11 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
             const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
             const open = isOpen(section.id)
             const count = draft.shownSections.length
-            const last = section.fields.length
             const contentId = `${contentPrefix}-${sectionIndex}`
             const hiddenProblems = section.fields.reduce((total, field) => total + (grouped.fields[field.id]?.length ?? 0), grouped.sections[section.id]?.length ?? 0)
             const rail = cn("ml-4 border-l-2 pl-4 sm:pl-6", current ? "border-primary/40" : "border-border")
             return (
               <div key={section.id} className="relative flex min-w-0 flex-col gap-2" data-form-section={section.id}>
-                {sectionMarked(sectionIndex) ? <DropLine at="top" /> : null}
-                {sectionIndex === count - 1 && sectionMarked(count) ? <DropLine at="bottom" /> : null}
                 <SectionCard
                   draft={steady}
                   section={section}
@@ -581,19 +533,14 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                   open={open}
                   contentId={contentId}
                   hiddenProblems={hiddenProblems}
-                  dropBelow={(!open || last === 0) && fieldMarked(section.id, last)}
                   onToggle={toggleSection}
                   onSelect={select}
                   onRemoved={removed}
                   onAddSection={addSection}
-                  onDragStart={startDrag}
-                  onDragEnd={endDrag}
                 />
                 <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                   {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
                     <div key={field.id} className="relative min-w-0">
-                      {fieldMarked(section.id, index) ? <DropLine at="top" /> : null}
-                      {index === last - 1 && fieldMarked(section.id, last) ? <DropLine at="bottom" /> : null}
                       <FieldCard
                         draft={steady}
                         section={section}
@@ -609,8 +556,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                         onSelect={select}
                         onCreated={focusOn}
                         onRemoved={removedCard}
-                        onDragStart={startDrag}
-                        onDragEnd={endDrag}
                       />
                     </div>
                   ))}

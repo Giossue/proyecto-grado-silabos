@@ -161,7 +161,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(section.querySelector("[data-section-title]")!.parentElement!.contains(named("Más opciones de la sección"))).toBe(true)
 
     const tab = section.querySelector<HTMLElement>("[data-section-number]")!
-    const handle = section.querySelector<HTMLElement>("[data-drag-handle]")!
+    const handle = section.querySelector<HTMLElement>("[data-move-menu]")!
     expect(handle.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(section.querySelector("section")!.contains(handle)).toBe(false)
     expect(tab.textContent!.trim()).toBe("Sección 2 de 12")
@@ -200,7 +200,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
   it("una sección se abre sola al mover una tarjeta a ella con «Mover a otra sección»", async () => {
     await mountForm({ template: officialTemplate() })
 
-    await openMenu(card("f-nombre_campus").querySelector("[data-card-more]"))
+    await openMenu(card("f-nombre_campus").querySelector("[data-move-menu]"))
     fireEvent.keyDown(menuItem("Mover a otra sección")!, { key: "ArrowRight" })
     await settle()
     fireEvent.click(menuItem("5. Habilidades blandas de la asignatura")!)
