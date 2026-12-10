@@ -37,6 +37,7 @@ const RESPONSE_KEYS: Record<string, string> = {
   decimals: "con_decimales",
   minEntries: "min_respuestas",
   maxEntries: "max_respuestas",
+  table: "cuadricula",
   showIf: "mostrar_si",
   customOptions: "opciones_propias",
 }

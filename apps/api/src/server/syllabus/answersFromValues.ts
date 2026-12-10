@@ -1,4 +1,4 @@
-import { FREE_TEXT_KIND, LIST_KIND, RESPONSE_NODE, responseAttrs, type ResponseAttrs, type ResponseOption } from "@silabos/shared/lib/responseKinds"
+import { FREE_TEXT_KIND, LIST_KIND, RESPONSE_NODE, responseAttrs, TABLE_KIND, type ResponseAttrs, type ResponseOption } from "@silabos/shared/lib/responseKinds"
 import { answerSchemaFor, isEmptyAnswer } from "@silabos/shared/lib/templateAnswers"
 import { nodesOfType, type DocumentNode } from "@silabos/shared/lib/templateDocument"
 import type { FormQuestion } from "@silabos/shared/schemas/templateForm"
@@ -52,6 +52,7 @@ function rawAnswer(question: FormQuestion, value: DocumentNode): unknown {
   if (CHOICE_TYPES.has(question.tipo)) return optionTitles(response.options, response.value)
   if (NUMBER_TYPES.has(question.tipo)) return numberOf(response.value)
   if (question.tipo === "lista") return response.kind === LIST_KIND ? response.value : undefined
+  if (question.tipo === "tabla") return response.kind === TABLE_KIND ? response.value : undefined
   return TEXT_TYPES.has(question.tipo) ? response.value : undefined
 }
 

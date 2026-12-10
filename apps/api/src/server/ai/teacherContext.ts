@@ -1,5 +1,5 @@
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateOptionTargets } from "../academic/optionBank"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
@@ -218,7 +218,7 @@ function choiceLimits(attrs: ResponseAttrs): string {
 
 const joined = (parts: string[]): string => parts.filter((part) => part !== "").join(SAME_LINE)
 
-const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]", [NUMBER_KIND]: "[número sin escribir]" }
+const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]", [NUMBER_KIND]: "[número sin escribir]", [TABLE_KIND]: "[tabla sin llenar]" }
 const ONE_LINE = "En una sola línea"
 
 function scaleText(attrs: ResponseAttrs): string {

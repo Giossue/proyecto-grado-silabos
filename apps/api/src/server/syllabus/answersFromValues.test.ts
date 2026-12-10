@@ -66,6 +66,15 @@ describe("answerFromValue", () => {
     expect(answerFromValue(question("hora", { tipo: "hora" }), response({ kind: "hora", value: "07:30" }))).toBe("07:30")
   })
 
+  it("takes the cells of a table", () => {
+    const cuadricula = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", id: "tema" } }] }] }] }] }
+    const tabla = question("temas", { tipo: "tabla", ajustes: { cuadricula } })
+
+    expect(answerFromValue(tabla, response({ kind: "tabla", table: cuadricula, value: { tema: "Límites" } }))).toEqual({ tema: "Límites" })
+    expect(answerFromValue(tabla, response({ kind: "tabla", table: cuadricula, value: {} }))).toBeUndefined()
+    expect(answerFromValue(tabla, response({ kind: "texto", value: "Límites" }))).toBeUndefined()
+  })
+
   it("takes each text of «Varias respuestas»", () => {
     expect(answerFromValue(question("temas", { tipo: "lista" }), response({ kind: "lista", value: ["Uno", "Dos"] }))).toEqual(["Uno", "Dos"])
     expect(answerFromValue(question("temas", { tipo: "lista" }), response({ kind: "lista", value: [] }))).toBeUndefined()

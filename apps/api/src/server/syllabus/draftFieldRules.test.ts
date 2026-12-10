@@ -67,6 +67,45 @@ describe("a draft save of a date, a time or a linear scale answer", () => {
   })
 })
 
+describe("a draft save of a table answer", () => {
+  const table: PhpRecord = {
+    type: "table",
+    content: ["tema", "horas"].map((id, index) => ({
+      type: "tableRow",
+      content: [
+        { type: "tableCell", attrs: { backgroundColor: "#DBE5F1" }, content: [{ type: "paragraph", content: [{ type: "text", text: id === "tema" ? "Tema" : "Horas" }] }] },
+        { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: index === 0 ? "texto" : "numero", options: [], value: null, id } }] }] },
+      ],
+    })),
+  }
+  const space = (value: unknown, design: PhpRecord = table): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value, table: design } }] }] })
+  const protectedDefinition = { ...definition, response_policy: "protected" }
+  const save = (value: unknown, design?: PhpRecord) => {
+    const document = draftDocument({ ...fieldOf(8), content: space({}) }, undefined, space(value, design), protectedDefinition)
+    return (((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord)
+  }
+  const refused = (work: () => unknown): string[] => {
+    try {
+      work()
+    } catch (error) {
+      if (error instanceof TemplateValidationError) return Object.values(error.errors).flat()
+      throw error
+    }
+    return []
+  }
+
+  it("stores each cell by its key, and an emptied table as unanswered", () => {
+    expect(save({ tema: "Límites", horas: 4 }).value).toEqual({ tema: "Límites", horas: 4 })
+    expect(save({ tema: "Límites", horas: null }).value).toEqual({ tema: "Límites" })
+    expect(save({}).value).toEqual({})
+  })
+
+  it("refuses a wrong cell with its name and a grid the template does not have", () => {
+    expect(refused(() => save({ horas: 2.5 }))).toEqual(["«Horas»: Escriba un número entero desde 0."])
+    expect(refused(() => save({ tema: "Límites" }, { ...table, content: (table.content as unknown[]).slice(0, 1) }))).not.toEqual([])
+  })
+})
+
 describe("a draft save of a short answer or a number", () => {
   const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Dato: " }, { type: "response", attrs: { options: [], ...attrs } }] }] })
   const protectedDefinition = { ...definition, response_policy: "protected" }

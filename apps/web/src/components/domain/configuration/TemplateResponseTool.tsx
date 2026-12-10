@@ -29,6 +29,7 @@ import {
   RESPONSE_HELP_LENGTH,
   RESPONSE_NODE,
   SCALE_KIND,
+  TABLE_KIND,
   SHORT_TEXT_LABEL,
   TIME_KIND,
   emptyResponse,
@@ -102,7 +103,7 @@ const fromAttrs = (attrs: ResponseAttrs, condition: ConditionChoice): ResponseTo
 })
 
 const SHORT_TEXT = "corta"
-const KINDS = responseKindOptions.filter((item) => item.kind !== LIST_KIND).flatMap((item) => [{ value: item.kind, label: item.label }, ...(item.kind === FREE_TEXT_KIND ? [{ value: SHORT_TEXT, label: SHORT_TEXT_LABEL }] : [])])
+const KINDS = responseKindOptions.filter((item) => item.kind !== LIST_KIND && item.kind !== TABLE_KIND).flatMap((item) => [{ value: item.kind, label: item.label }, ...(item.kind === FREE_TEXT_KIND ? [{ value: SHORT_TEXT, label: SHORT_TEXT_LABEL }] : [])])
 const SINGLE_CHOICE = "una"
 /** Live (the gear of a field) offers only what it offered before; a space of another type keeps its own. */
 const NOT_LIVE = [SHORT_TEXT, SINGLE_CHOICE, SCALE_KIND, DATE_KIND, TIME_KIND, NUMBER_KIND]

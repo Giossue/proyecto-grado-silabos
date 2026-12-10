@@ -1,8 +1,9 @@
 import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
-import type { DocumentNode } from './templateDocument';
+import { isTable, tableAnswers, tableLines, tableResponses } from './responseTable';
+import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
 
-export const RESPONSE_NODE = 'response';
+export { RESPONSE_NODE };
 export const FREE_TEXT_KIND = 'texto';
 export const FREE_TEXT_LABEL = 'Texto';
 export const SHORT_TEXT_LABEL = 'Respuesta corta';
@@ -16,7 +17,7 @@ export type ResponseDisplay = 'lista' | 'desplegable';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
-    minEntries?: number; maxEntries?: number;
+    minEntries?: number; maxEntries?: number; table?: DocumentNode;
 };
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
@@ -35,6 +36,7 @@ export const NUMBER_KIND = 'numero';
 export const LIST_KIND = 'lista';
 export const LIST_LABEL = 'Varias respuestas';
 export const LIST_MAX_ENTRIES = 100;
+export const TABLE_KIND = 'tabla';
 export const RESPONSE_SCALE_STARTS = [0, 1];
 export const RESPONSE_SCALE_ENDS = { from: 2, to: 10 };
 export const RESPONSE_SCALE_LABEL_LENGTH = 40;
@@ -50,11 +52,12 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
     [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
     [NUMBER_KIND]: { label: 'Número', schema: DECIMAL_NUMBER_SCHEMA, settings: ['decimals'] },
     [LIST_KIND]: { label: LIST_LABEL, schema: { type: 'array', minItems: 0, maxItems: LIST_MAX_ENTRIES, initial: 0, items: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true } }, settings: ['minEntries', 'maxEntries'] },
+    [TABLE_KIND]: { label: 'Tabla', schema: { type: 'object', properties: {} }, settings: ['table'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, decimals: false, minEntries: null, maxEntries: null,
+    singleLine: false, decimals: false, minEntries: null, maxEntries: null, table: null,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -78,6 +81,7 @@ export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): 
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
     if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
+    if (name === 'table') return isTable(value);
     if (name === 'display') return RESPONSE_DISPLAYS.some((display) => display.value === value);
     if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
     return typeof value === 'number' && Number.isInteger(value) && value >= 1;
@@ -156,7 +160,13 @@ export const responseAttrs = (node: DocumentNode | null | undefined): ResponseAt
 };
 
 export const responseAnswered = (attrs: ResponseAttrs): boolean =>
-    Array.isArray(attrs.value) ? attrs.value.length > 0 : attrs.value !== null && attrs.value !== undefined && attrs.value !== '';
+    attrs.kind === TABLE_KIND ? Object.keys(tableAnswers(attrs.value)).length > 0 : Array.isArray(attrs.value) ? attrs.value.length > 0 : attrs.value !== null && attrs.value !== undefined && attrs.value !== '';
+
+export const pendingCells = (attrs: ResponseAttrs): ResponseAttrs[] => {
+    if (attrs.kind !== TABLE_KIND || !attrs.table || !responseRequired(attrs)) return [];
+    const answers = tableAnswers(attrs.value);
+    return tableResponses(attrs.table).map(responseAttrs).filter((cell) => responseRequired(cell) && !responseAnswered({ ...cell, value: answers[cell.id ?? ''] ?? null }));
+};
 
 export const responseNeedsOptions = (attrs: ResponseAttrs): boolean => responseHasOptions(attrs.kind) && attrs.options.length === 0;
 
@@ -243,6 +253,7 @@ export const entriesProblem = (value: unknown, { minEntries: min, maxEntries: ma
 export const responseLines = (attrs: ResponseAttrs): string[] => {
     if (!responseAnswered(attrs)) return [];
     if (attrs.kind === LIST_KIND) return writtenEntries(attrs.value);
+    if (attrs.kind === TABLE_KIND) return attrs.table ? tableLines(attrs.table, attrs.value, (response) => responseLines(responseAttrs(response)).join(', ')) : [];
     if (!responseHasOptions(attrs.kind)) return [answerText(attrs.kind, attrs.value)];
     const schema: ChoiceSchema = { type: 'string', oneOf: attrs.options };
     return (Array.isArray(attrs.value) ? attrs.value : [attrs.value]).map((chosen) => optionTitle(schema, chosen)).filter(Boolean);

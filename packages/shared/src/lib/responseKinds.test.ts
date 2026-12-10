@@ -6,9 +6,9 @@ const options = [{ const: 'o1', title: 'Presencial' }, { const: 'o2', title: 'En
 const node = (kind: string, value: unknown, list = options): DocumentNode => ({ type: 'response', attrs: { kind, options: list, value: value as never } });
 
 describe('Catálogo de tipos de respuesta', () => {
-    it('ofrece texto, elegir una, elegir varias, escala lineal, fecha, hora, número y varias respuestas', () => {
-        expect(Object.keys(RESPONSE_KINDS)).toEqual(['texto', 'una', 'varias', 'escala', 'fecha', 'hora', 'numero', 'lista']);
-        expect(responseKindOptions.map((kind) => kind.label)).toEqual(['Texto', 'Elegir una', 'Elegir varias', 'Escala lineal', 'Fecha', 'Hora', 'Número', 'Varias respuestas']);
+    it('ofrece texto, elegir una, elegir varias, escala lineal, fecha, hora, número, varias respuestas y tabla', () => {
+        expect(Object.keys(RESPONSE_KINDS)).toEqual(['texto', 'una', 'varias', 'escala', 'fecha', 'hora', 'numero', 'lista', 'tabla']);
+        expect(responseKindOptions.map((kind) => kind.label)).toEqual(['Texto', 'Elegir una', 'Elegir varias', 'Escala lineal', 'Fecha', 'Hora', 'Número', 'Varias respuestas', 'Tabla']);
         expect(responseHasOptions('texto')).toBe(false);
         expect(responseHasOptions('numero')).toBe(false);
         expect(responseHasOptions('una')).toBe(true);

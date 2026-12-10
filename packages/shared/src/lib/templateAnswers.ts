@@ -1,15 +1,14 @@
 import { z } from "zod"
-import { formQuestions, templateDocumentSchema, type FormColumn, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerProblem, DATE_KIND, decimalComma, TIME_KIND } from "./responseKinds"
-import type { DocumentNode } from "./templateDocument"
+import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
+import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
+import { cellName, tableResponses } from "./responseTable"
+import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export type TemplateAnswers = Record<string, unknown>
 export type AnswerProblem = { clave: string; mensaje: string }
 
-type Item = FormQuestion | FormColumn
-
-const nameOf = (item: Item) => item.nombre || item.clave
-const labelOf = (item: Item) => `«${nameOf(item)}»`
+const nameOf = (item: FormQuestion) => item.nombre || item.clave
+const labelOf = (item: FormQuestion) => `«${nameOf(item)}»`
 
 const ownValue = (record: Record<string, unknown>, key: string): unknown => (Object.hasOwn(record, key) ? record[key] : undefined)
 
@@ -27,17 +26,30 @@ const optionsSchema = (opciones: string[], label: string, invalid: string) =>
     })
   })
 
-const rowsSchema = (table: Item & { tipo: "tabla" }, invalid: string) =>
-  z.array(z.record(z.string(), z.unknown(), invalid), invalid).superRefine((rows, context) => {
-    rows.forEach((row, index) => {
-      for (const column of table.ajustes.columnas) {
-        const result = valueSchema(column, `«${nameOf(table)} › ${nameOf(column)}»`).safeParse(ownValue(row, column.clave))
-        for (const issue of result.error?.issues ?? []) context.addIssue({ code: "custom", path: [index, column.clave, ...issue.path], message: issue.message })
-      }
-    })
+const cellFits = (cell: ResponseAttrs, value: unknown): boolean => {
+  const keys = cell.options.map((option) => option.const)
+  const chosen = Array.isArray(value) ? value : [value]
+  if (value === null || value === undefined || value === "") return true
+  if (responseHasOptions(cell.kind)) return Array.isArray(value) === responseMany(cell.kind) && chosen.every((item) => keys.includes(item as string))
+  if (cell.kind === LIST_KIND) return Array.isArray(value) && value.every((item) => typeof item === "string")
+  return (cell.kind !== FREE_TEXT_KIND || typeof value === "string") && answerProblem(cell.kind, value, cell) === null
+}
+
+const cellLabel = (item: FormQuestion & { tipo: "tabla" }, cell: ResponseAttrs): string => {
+  const name = cellName(item.ajustes.cuadricula, cell.id ?? "")
+  return name ? `«${nameOf(item)} › ${name}»` : labelOf(item)
+}
+
+const cellsOf = (item: FormQuestion & { tipo: "tabla" }): ResponseAttrs[] => tableResponses(item.ajustes.cuadricula).map(responseAttrs)
+
+const cellsSchema = (item: FormQuestion & { tipo: "tabla" }, invalid: string) =>
+  z.record(z.string(), z.unknown(), invalid).superRefine((answers, context) => {
+    for (const cell of cellsOf(item)) {
+      if (!cellFits(cell, ownValue(answers, cell.id ?? ""))) context.addIssue({ code: "custom", path: [cell.id ?? ""], message: `La respuesta de ${cellLabel(item, cell)} no es válida` })
+    }
   })
 
-const valueSchema = (item: Item, label = labelOf(item)): z.ZodType => {
+const valueSchema = (item: FormQuestion, label = labelOf(item)): z.ZodType => {
   const invalid = `La respuesta de ${label} no es válida`
   switch (item.tipo) {
     case "corta":
@@ -75,7 +87,7 @@ const valueSchema = (item: Item, label = labelOf(item)): z.ZodType => {
         .nullable()
         .optional()
     case "tabla":
-      return rowsSchema(item, invalid).nullable().optional()
+      return cellsSchema(item, invalid).nullable().optional()
   }
 }
 
@@ -83,10 +95,11 @@ export const answerSchemaFor = (question: FormQuestion): z.ZodType => valueSchem
 
 const blankParagraph = (node: DocumentNode) => node.type === "paragraph" && (node.content ?? []).every((child) => child.type === "text" && !child.text?.trim())
 
-export const isEmptyAnswer = (question: Item, value: unknown): boolean => {
+export const isEmptyAnswer = (question: FormQuestion, value: unknown): boolean => {
   if (value === undefined || value === null) return true
   if (typeof value === "string") return value.trim() === ""
   if (Array.isArray(value)) return value.length === 0
+  if (question.tipo === "tabla") return Object.keys(value).length === 0
   if (question.tipo !== "parrafo" || typeof value !== "object") return false
   const doc = value as DocumentNode
   return doc.type === "doc" && (doc.content ?? []).every(blankParagraph)
@@ -103,13 +116,8 @@ const completeProblems = (question: FormQuestion, value: unknown): string[] => {
   if (isEmptyAnswer(question, value)) return question.obligatoria ? [`Falta responder ${label}`] : []
   if (question.tipo === "lista") return countProblems((value as string[]).length, question.ajustes?.minimo, question.ajustes?.maximo, ["elemento", "elementos"], label)
   if (question.tipo !== "tabla") return []
-  const rows = value as Record<string, unknown>[]
-  const missing = rows.flatMap((row, index) =>
-    question.ajustes.columnas
-      .filter((column) => column.obligatoria && isEmptyAnswer(column, ownValue(row, column.clave)))
-      .map((column) => `Falta responder ${labelOf(column)} en la fila ${index + 1} de ${label}`),
-  )
-  return [...countProblems(rows.length, question.ajustes.filas_minimo, question.ajustes.filas_maximo, ["fila", "filas"], label), ...missing]
+  const attrs = responseAttrs({ type: RESPONSE_NODE, attrs: { kind: TABLE_KIND, options: [], value: value as never, table: question.ajustes.cuadricula as never, required: question.obligatoria } })
+  return pendingCells(attrs).map((cell) => `Falta responder ${cellLabel(question, cell)}`)
 }
 
 export const validateAnswers = (form: TemplateForm, answers: TemplateAnswers, { complete }: { complete: boolean }): { problems: AnswerProblem[] } => {

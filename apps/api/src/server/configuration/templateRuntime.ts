@@ -1,4 +1,5 @@
-import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, scaleSettingProblem, teacherFillsAllowed, writtenEntries, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { cellName, filledTable, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -61,10 +62,11 @@ const SETTINGS: Record<string, unknown> = {
   decimals: false,
   minEntries: null,
   maxEntries: null,
+  table: null,
 }
 const COMMON_SETTINGS = ["required", "help"]
 const SCALE_SETTINGS = ["scaleMin", "scaleMax", "minLabel", "maxLabel"]
-const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number"; options: boolean; checked?: boolean; error: string }> = {
+const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number" | "object"; options: boolean; checked?: boolean; error: string }> = {
   texto: { label: "Texto", settings: ["maxLength", "format", "singleLine"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
   una: { label: "Elegir una", settings: ["display"], type: "string", options: true, error: "Elija solo entre las opciones de la respuesta." },
   varias: { label: "Elegir varias", settings: ["minChoices", "maxChoices"], type: "array", options: true, error: "Elija solo entre las opciones de la respuesta." },
@@ -73,10 +75,12 @@ const KINDS: Record<string, { label: string; settings: string[]; type: "string" 
   hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
   numero: { label: "Número", settings: ["decimals"], type: "number", options: false, checked: true, error: "" },
   [LIST_KIND]: { label: LIST_LABEL, settings: ["minEntries", "maxEntries"], type: "array", options: false, error: "Escriba cada respuesta con hasta 3000 caracteres." },
+  [TABLE_KIND]: { label: "Tabla", settings: ["table"], type: "object", options: false, error: "Llene solo las celdas de la tabla." },
 }
 const FONTS = ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]
 const CELL_ALIGNMENTS = ["left", "center", "right", "justify"]
 const CELL_BORDER_STYLES = ["thin", "thick", "none"]
+const NO_DEFINITION: TemplateDefinition = { document: {}, variables: {}, blocks: {} }
 const LINE_BREAK = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/u
 export const INSTITUTIONAL = "institucional"
 export const CAREER = "carrera"
@@ -178,6 +182,7 @@ function kindLabels(): string {
 function emptyResponseValue(kind: string): unknown {
   const entry = KINDS[kind]
   if (entry?.type === "array") return []
+  if (entry?.type === "object") return {}
   if (entry?.type === "string") return entry.options ? null : ""
   return null
 }
@@ -246,6 +251,7 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
     else if (name === "minChoices" || name === "maxChoices") value = choiceLimit(raw, options)
     else if (name === "minEntries" || name === "maxEntries") value = entryLimit(raw)
+    else if (name === "table") value = tableDesign(raw)
     else if (SCALE_SETTINGS.includes(name)) value = scaleSetting(name as keyof ResponseSettings, raw)
     else value = typeof raw === "string" && DISPLAYS.includes(raw) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
     if (value !== SETTINGS[name]) settings[name] = value
@@ -306,6 +312,51 @@ function optionTitle(options: unknown, chosen: unknown): string {
   return ""
 }
 
+function tableDesign(raw: unknown): PhpRecord {
+  if (!isPhpArray(raw) || nodeType(raw) !== "table") fail("Dibuje la tabla antes de guardarla.")
+  const table = record(content(normalizeTemplateDocument({ type: "doc", content: [raw] }, [], NO_DEFINITION))[0])
+  if (content(table).flatMap(content).flatMap(content).some((block) => nodeType(block) !== "paragraph")) fail("Cada celda de la tabla lleva solo texto o una respuesta.")
+  const cells = foundResponses(table)
+  if (cells.some((cell) => given(cell, "kind") === TABLE_KIND)) fail("Una celda no puede llevar otra tabla.")
+  const keys = cells.map((cell) => given(cell, CONDITION_ID))
+  if (keys.includes(null) || new Set(keys).size < keys.length) fail("Cada celda que llena el docente lleva su propia clave.")
+  return unanswered(table)
+}
+
+function cellAnswer(table: unknown, cell: unknown, raw: unknown, limited: boolean): unknown {
+  try {
+    const answer = responseAttrs({ ...record(cell), value: raw ?? null }, limited)
+    return responseAnswered(answer) ? answer.value : null
+  } catch (error) {
+    if (!(error instanceof TemplateValidationError)) throw error
+    const name = cellName(table as DocumentNode, phpString(given(cell, CONDITION_ID)))
+    return fail(`${name === "" ? "" : `«${name}»: `}${Object.values(error.errors).flat()[0] ?? ""}`)
+  }
+}
+
+function tableValue(table: unknown, raw: unknown, limited: boolean): PhpRecord {
+  if (raw !== null && raw !== "" && (!isPhpArray(raw) || (isList(raw) && raw.length > 0))) fail(KINDS[TABLE_KIND].error)
+  const answers = tableAnswers(raw)
+  const value: PhpRecord = {}
+  for (const cell of foundResponses(table)) {
+    const key = phpString(given(cell, CONDITION_ID))
+    const answer = cellAnswer(table, cell, answers[key], limited)
+    if (answer !== null) value[key] = answer
+  }
+  return value
+}
+
+function carriedCells(table: unknown, raw: unknown): PhpRecord {
+  const answers = tableAnswers(raw)
+  const value: PhpRecord = {}
+  for (const cell of foundResponses(table)) {
+    const key = phpString(given(cell, CONDITION_ID))
+    const carried = carryResponse(record(cell), { kind: given(cell, "kind"), value: answers[key] ?? null })
+    if (responseAnswered(carried)) value[key] = carried.value
+  }
+  return value
+}
+
 export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
   const kind = given(attrs, "kind")
   if (typeof kind !== "string" || !(kind in KINDS)) fail(`Elija un tipo de respuesta: ${kindLabels()}.`)
@@ -322,7 +373,8 @@ export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
   const error = entry.error
   if (entry.type === "array" && raw !== null && !isList(raw)) fail(error)
   let value: unknown
-  if (kind === LIST_KIND) {
+  if (kind === TABLE_KIND) value = tableValue(settings.table ?? null, raw, limited)
+  else if (kind === LIST_KIND) {
     const entries = isList(raw) ? raw : []
     if (entries.some((item) => item !== null && (typeof item !== "string" || (limited && mbStrlen(item) > TEXT_LENGTH)))) fail(error)
     value = writtenEntries(entries)
@@ -390,6 +442,10 @@ export function responseLines(attrs: unknown): string[] {
   const value = given(attrs, "value")
   if (!responseAnswered(attrs) || !(kind in KINDS)) return []
   if (kind === LIST_KIND) return writtenEntries(value)
+  if (kind === TABLE_KIND) {
+    const table = given(attrs, "table")
+    return isRecord(table) ? tableLines(table as DocumentNode, value, (cell) => responseLines(cell.attrs ?? []).join(", ")) : []
+  }
   if (!hasOptions(kind)) return isScalar(value) ? splitLines(typeof value === "string" || typeof value === "number" ? answerText(kind, value) : phpString(value)) : []
   return (isPhpArray(value) ? list(value) : [value]).map((chosen) => optionTitle(options, chosen)).filter((title) => title !== "")
 }
@@ -425,6 +481,7 @@ function carryResponse(template: PhpRecord, value: unknown): PhpRecord {
   if (given(template, "kind") !== given(value, "kind")) return template
   const keys = list(isPhpArray(template.options) ? template.options : []).map((option) => at(option, "const"))
   let answer = given(value, "value")
+  if (template.kind === TABLE_KIND) answer = carriedCells(given(template, "table"), answer)
   if (hasOptions(phpString(template.kind))) {
     answer = isPhpArray(answer) ? list(answer).filter((chosen) => keys.includes(chosen)) : keys.includes(answer) ? answer : null
   }
@@ -501,6 +558,7 @@ export function pendingResponses(document: unknown): { unanswered: number; witho
   const pending = { unanswered: 0, without_options: 0 }
   for (const attrs of foundResponses(document)) {
     if (needsOptions(attrs)) pending.without_options++
+    else if (at(attrs, "kind") === TABLE_KIND && responseAnswered(attrs)) pending.unanswered += pendingCells(attrs as ResponseAttrs).length
     else if (!responseAnswered(attrs) && responseRequired(attrs)) pending.unanswered++
   }
   return pending
@@ -1414,6 +1472,10 @@ export function resolveDocument(document: PhpRecord, variables: Record<string, s
     const attrs = given(node, "attrs") ?? []
     if (type === "documentBlock") {
       return expandBlock(node, variables, definition).flatMap((expanded) => list(resolveDocument({ type: "doc", content: [expanded] }, variables, definition).content) as PhpRecord[])
+    }
+    if (type === RESPONSE_NODE && at(attrs, "kind") === TABLE_KIND) {
+      const table = given(attrs, "table")
+      return isRecord(table) ? visit(record(filledTable(table as DocumentNode, given(attrs, "value")))) : []
     }
     if (type === RESPONSE_NODE) {
       const lines: PhpRecord[] = []

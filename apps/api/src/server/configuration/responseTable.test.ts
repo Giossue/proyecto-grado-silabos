@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest"
+import { officialDefinition } from "./officialTemplate"
+import type { PhpRecord } from "./phpValues"
+import { decodeContent, encodeElements, notationNames } from "./templateNotation"
+import { asksForAnswer, careerResponse, fieldCarried, normalizeFieldDocument, pendingResponses, plainText, resolveDocument, TemplateValidationError } from "./templateRuntime"
+
+const definition = officialDefinition()
+const text = (value: string, attrs: PhpRecord = {}): PhpRecord => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+const cell = (id: string | null, kind = "texto", extra: PhpRecord = {}): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind, options: [], value: null, ...(id ? { id } : {}), ...extra } }] }] })
+const row = (...content: PhpRecord[]): PhpRecord => ({ type: "tableRow", content })
+const unit = (...rows: PhpRecord[]): PhpRecord => ({
+  type: "table",
+  content: rows.length
+    ? rows
+    : [
+        row(text("Unidad", { rowspan: 2, backgroundColor: "#DBE5F1", bold: true }), text("Nombre"), cell("nombre")),
+        row(text("Horas"), cell("horas", "numero", { decimals: true, required: false })),
+      ],
+})
+const space = (attrs: PhpRecord = {}): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value: {}, table: unit(), ...attrs } }] }] })
+const answerOf = (document: PhpRecord) => ((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord
+const normalized = (attrs: PhpRecord = {}) => answerOf(normalizeFieldDocument(space(attrs), definition))
+const valueOf = (document: unknown) => answerOf(document as PhpRecord).value
+
+function refusal(work: () => unknown): string[] {
+  try {
+    work()
+  } catch (error) {
+    if (error instanceof TemplateValidationError) return Object.values(error.errors).flat()
+    throw error
+  }
+  return []
+}
+
+describe("the server keeps the grid of a table answer", () => {
+  it("keeps merged cells, their look and what each one asks for, without any answer in the grid", () => {
+    const { kind, value, table } = normalized({ table: unit(row(text("Unidad", { colspan: 2, backgroundColor: "#DBE5F1", bold: true, textAlign: "center" })), row(text("Nombre"), cell("nombre", "texto", { value: "colado", help: " Escriba  el nombre " }))) })
+    const rows = (table as PhpRecord).content as PhpRecord[]
+    expect([kind, value]).toEqual(["tabla", {}])
+    expect((rows[0].content as PhpRecord[])[0].attrs).toMatchObject({ colspan: 2, rowspan: 1, backgroundColor: "#DBE5F1", bold: true, textAlign: "center" })
+    expect((((rows[1].content as PhpRecord[])[1].content as PhpRecord[])[0].content as PhpRecord[])[0].attrs).toEqual({ kind: "texto", options: [], value: "", help: "Escriba el nombre", id: "nombre" })
+  })
+
+  it("refuses a grid that is not a table, rows that do not match, a table inside a cell and cells without their own key", () => {
+    expect(refusal(() => normalized({ table: { type: "paragraph" } }))).toEqual(["Dibuje la tabla antes de guardarla."])
+    expect(refusal(() => normalized({ table: unit(row(text("Uno"), text("Dos")), row(text("Tres"))) }))).toEqual(["Las filas deben cubrir el mismo ancho. Separe la combinación incompleta."])
+    expect(refusal(() => normalized({ table: unit(row({ type: "tableCell", content: [unit()] })) }))).toEqual(["Cada celda de la tabla lleva solo texto o una respuesta."])
+    expect(refusal(() => normalized({ table: unit(row(cell("una", "tabla", { value: {} }))) }))).toEqual(["Una celda no puede llevar otra tabla."])
+    expect(refusal(() => normalized({ table: unit(row(cell("una"), cell("una"))) }))).toEqual(["Cada celda que llena el docente lleva su propia clave."])
+    expect(refusal(() => normalized({ table: unit(row(cell(null))) }))).toEqual(["Cada celda que llena el docente lleva su propia clave."])
+    expect(refusal(() => normalizeFieldDocument({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", table: unit() } }] }] }, definition))).toEqual(["Una respuesta de texto no lleva esa opción."])
+  })
+
+  it("goes to the Spanish JSON and comes back the same", () => {
+    const document = normalizeFieldDocument(space(), definition)
+    const written = JSON.parse(JSON.stringify(encodeElements(document.content as unknown[], notationNames([document])))) as unknown[]
+    expect(normalizeFieldDocument({ type: "doc", content: decodeContent(written, "contenido") }, definition)).toEqual(document)
+  })
+})
+
+describe("the server reads what the teacher fills in a table", () => {
+  it("keeps only the cells of the grid that have an answer", () => {
+    expect(normalized({ value: { nombre: "  Fundamentos ", horas: 0, otra: "sobra" } }).value).toEqual({ nombre: "Fundamentos", horas: 0 })
+    expect(normalized({ value: { nombre: "", horas: null } }).value).toEqual({})
+    expect(normalized({ value: [] }).value).toEqual({})
+  })
+
+  it("names the cell whose answer is wrong", () => {
+    expect(refusal(() => normalized({ value: { horas: 1.234 } }))).toEqual(["«Horas»: Escriba un número desde 0, con hasta 2 decimales."])
+    expect(refusal(() => normalized({ value: "texto" }))).toEqual(["Llene solo las celdas de la tabla."])
+  })
+
+  it("asks for the required cells, and for none when the question is optional", () => {
+    expect(asksForAnswer(normalizeFieldDocument(space(), definition))).toBe(true)
+    expect(pendingResponses(normalizeFieldDocument(space(), definition)).unanswered).toBe(1)
+    expect(pendingResponses(normalizeFieldDocument(space({ value: { horas: 2 } }), definition)).unanswered).toBe(1)
+    expect(pendingResponses(normalizeFieldDocument(space({ value: { nombre: "Uno" } }), definition)).unanswered).toBe(0)
+    expect(pendingResponses(normalizeFieldDocument(space({ required: false, value: { horas: 2 } }), definition)).unanswered).toBe(0)
+  })
+
+  it("saves the answers against the template and refuses a changed grid", () => {
+    const template = space()
+    expect(valueOf(careerResponse(template, space({ value: { nombre: "Uno", horas: 2.5 } }), definition))).toEqual({ nombre: "Uno", horas: 2.5 })
+    const other = space({ table: unit(row(text("Otra"), cell("nombre"))), value: { nombre: "Uno" } })
+    expect(valueOf(careerResponse(template, other, definition))).toEqual({})
+  })
+
+  it("carries to a new grid the cells that are still there", () => {
+    const held = space({ table: unit(row(text("Nombre"), cell("nombre")), row(text("Horas"), cell("horas", "numero", { decimals: true })), row(text("Nota"), cell("nota"))), value: { nombre: "Uno", horas: 2.5, nota: "se va" } })
+    const next = space({ table: unit(row(text("Nombre de la unidad"), cell("nombre")), row(text("Horas"), cell("horas", "numero"))) })
+    expect(valueOf(fieldCarried(next, held, definition))).toEqual({ nombre: "Uno" })
+    expect(answerOf(fieldCarried(next, held, definition) as PhpRecord).table).toEqual(answerOf(normalizeFieldDocument(next, definition)).table)
+  })
+})
+
+describe("a table answer in the document", () => {
+  it("prints the grid with each answer in its cell", () => {
+    const resolved = resolveDocument(normalizeFieldDocument(space({ value: { nombre: "Fundamentos", horas: 12.5 } }), definition), {}, definition)
+    const [table] = resolved.content as PhpRecord[]
+    expect([table.type, (resolved.content as unknown[]).length]).toEqual(["table", 1])
+    const rows = (table.content as PhpRecord[]).map((line) => (line.content as PhpRecord[]).map((part) => plainText(part, definition)))
+    expect(rows).toEqual([["Unidad", "Nombre", "Fundamentos"], ["Horas", "12,5"]])
+  })
+
+  it("reads as text row by row", () => {
+    expect(plainText(normalizeFieldDocument(space({ value: { nombre: "Fundamentos" } }), definition), definition)).toBe("Unidad | Nombre | Fundamentos\nHoras")
+  })
+})

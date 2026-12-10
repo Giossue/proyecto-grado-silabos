@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest"
 import type { DocumentNode } from "../lib/templateDocument"
 import { schemaErrors } from "./issues"
-import { COLUMN_TYPES, QUESTION_TYPES, VARIABLE_NODE, documentVariables, formQuestions, templateDocumentSchema, templateFormSchema, validateDocument, type TemplateForm } from "./templateForm"
+import { QUESTION_TYPES, VARIABLE_NODE, documentVariables, formQuestions, templateDocumentSchema, templateFormSchema, validateDocument, type TemplateForm } from "./templateForm"
 
 const question = (overrides: Record<string, unknown> = {}) => ({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false, ...overrides })
 const formOf = (...preguntas: unknown[]) => ({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] })
 const errorsOf = (...preguntas: unknown[]) => schemaErrors(templateFormSchema, formOf(...preguntas))
-const column = (overrides: Record<string, unknown> = {}) => ({ clave: "autor", nombre: "Autor", tipo: "corta", obligatoria: true, ...overrides })
+const answer = (id?: string) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", ...(id ? { id } : {}) } }] }] })
+const grid = (...cells: unknown[]) => ({ type: "table", content: [{ type: "tableRow", content: cells }] })
 const table = (ajustes: unknown) => question({ clave: "libros", nombre: "Libros", tipo: "tabla", ajustes })
 
 describe("formulario de la plantilla", () => {
-  it("lists the question types and the column types", () => {
+  it("lists the question types", () => {
     expect(QUESTION_TYPES).toEqual(["corta", "parrafo", "lista", "opciones", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"])
-    expect(COLUMN_TYPES).toEqual(["corta", "parrafo", "opciones", "casillas", "desplegable", "numero", "escala", "fecha", "hora"])
   })
 
   it("accepts every type, trims the texts and flattens the questions with their section", () => {
@@ -38,7 +38,7 @@ describe("formulario de la plantilla", () => {
             question({ clave: "nivel", tipo: "escala", ajustes: { desde: 0, hasta: 10, etiqueta_desde: " Bajo ", etiqueta_hasta: "Alto" } }),
             question({ clave: "inicio", tipo: "fecha" }),
             question({ clave: "hora_clase", tipo: "hora" }),
-            table({ columnas: [column(), column({ clave: "tipo", nombre: "Tipo", tipo: "opciones", ajustes: { opciones: ["Libro"] } })], filas_minimo: 1, filas_maximo: 5 }),
+            table({ cuadricula: grid(answer("autor"), answer("titulo")) }),
           ],
         },
       ],
@@ -143,40 +143,15 @@ describe("formulario de la plantilla", () => {
     expect(await errorsOf(question({ tipo: "escala", ajustes: { desde: 1, hasta: 1 } }))).toEqual({ "secciones.0.preguntas.0.ajustes.hasta": ["La escala de «Tema» termina en un número del 2 al 10"] })
   })
 
-  it("asks a table for unique columns of simple types and bounded rows", async () => {
-    expect(await errorsOf(table({ columnas: [] }))).toEqual({ "secciones.0.preguntas.0.ajustes.columnas": ["Agregue al menos una columna en «Libros»"] })
-    expect(await errorsOf(table(undefined))).toEqual({ "secciones.0.preguntas.0.ajustes.columnas": ["Agregue al menos una columna en «Libros»"] })
-    expect(await errorsOf(table({ columnas: [column({ tipo: "tabla" }), column({ clave: "temas", tipo: "lista" })] }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.columnas.0.tipo": ["Elija un tipo válido para la columna"],
-      "secciones.0.preguntas.0.ajustes.columnas.1.tipo": ["Elija un tipo válido para la columna"],
-    })
-    expect(await errorsOf(table({ columnas: [column(), column({ clave: "titulo", nombre: " " }), column({ clave: "Tipo" })] }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.columnas.1.nombre": ["Escriba el nombre de la columna"],
-      "secciones.0.preguntas.0.ajustes.columnas.2.clave": ["La clave «Tipo» debe empezar con una letra minúscula y usar solo minúsculas, números y guiones bajos"],
-    })
-    expect(await errorsOf(table({ columnas: [column(), column({ nombre: "Otro" })], filas_minimo: 3, filas_maximo: 2 }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.columnas.1.clave": ["La clave «autor» está repetida en «Libros»"],
-      "secciones.0.preguntas.0.ajustes.filas_minimo": ["El mínimo de filas de «Libros» no puede ser mayor que el máximo"],
-    })
-    expect(await errorsOf(table({ columnas: [column()], filas_minimo: -1, filas_maximo: 0 }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.filas_minimo": ["El mínimo de filas de «Libros» debe ser un número entero desde 0"],
-      "secciones.0.preguntas.0.ajustes.filas_maximo": ["El máximo de filas de «Libros» debe ser un número entero desde 1"],
-    })
-  })
+  it("asks a table for its grid, with at least one cell to fill and a key of its own in each", async () => {
+    const problem = async (ajustes: unknown) => Object.values(await errorsOf(table(ajustes))).flat()
 
-  it("checks the settings of each column with the rules of its type", async () => {
-    const columns = [
-      column({ tipo: "opciones", nombre: "Tipo", ajustes: { opciones: [] } }),
-      column({ clave: "nivel", nombre: "Nivel", tipo: "escala", ajustes: { desde: 3, hasta: 5 } }),
-    ]
-
-    expect(await errorsOf(table({ columnas: columns }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.columnas.0.ajustes.opciones": ["Agregue al menos una opción en «Libros › Tipo»"],
-      "secciones.0.preguntas.0.ajustes.columnas.1.ajustes.desde": ["La escala de «Libros › Nivel» empieza en 0 o en 1"],
-    })
-    expect(await errorsOf(table({ columnas: [column({ tipo: "fecha", ajustes: { opciones: ["x"] } })] }))).toEqual({
-      "secciones.0.preguntas.0.ajustes.columnas.0.ajustes": ["Este tipo de pregunta no lleva ajustes"],
-    })
+    expect(await problem(undefined)).toEqual(["Dibuje la tabla antes de guardarla"])
+    expect(await problem({ cuadricula: { type: "paragraph" } })).toEqual(["Los ajustes de la pregunta no son válidos"])
+    expect(await problem({ cuadricula: grid({ type: "tableCell", content: [{ type: "paragraph" }] }) })).toEqual(["Elija al menos una celda que llene el docente en «Libros»"])
+    expect(await problem({ cuadricula: grid(answer("autor"), answer("autor")) })).toEqual(["Cada celda que llena el docente en «Libros» lleva su propia clave"])
+    expect(await problem({ cuadricula: grid(answer()) })).toEqual(["Cada celda que llena el docente en «Libros» lleva su propia clave"])
+    expect(await problem({ cuadricula: grid(answer("autor"), answer("titulo")) })).toEqual([])
   })
 })
 

@@ -89,7 +89,7 @@ describe("the server reads a linear scale, a date and a time as response kinds",
     expect(normalized({ kind: "texto", value: " Escrito " })).toEqual({ kind: "texto", options: [], value: "Escrito" })
     expect(normalized({ kind: "una", options, value: "o1", display: "desplegable" })).toEqual({ kind: "una", options, value: "o1", display: "desplegable" })
     expect(normalized({ kind: "varias", options, value: ["o1"], minChoices: 1 })).toEqual({ kind: "varias", options, value: ["o1"], minChoices: 1 })
-    expect(refusal(() => normalized({ kind: "archivo", value: "" }))).toEqual(["Elija un tipo de respuesta: Texto, Elegir una, Elegir varias, Escala lineal, Fecha, Hora, Número o Varias respuestas."])
+    expect(refusal(() => normalized({ kind: "archivo", value: "" }))).toEqual(["Elija un tipo de respuesta: Texto, Elegir una, Elegir varias, Escala lineal, Fecha, Hora, Número, Varias respuestas o Tabla."])
   })
 })
 

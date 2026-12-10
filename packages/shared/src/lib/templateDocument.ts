@@ -1,3 +1,5 @@
+export const RESPONSE_NODE = 'response';
+
 export type DocumentNode = {
     type: string;
     text?: string;

@@ -3,6 +3,7 @@ import { templateFormSchema, type FormQuestion, type TemplateForm } from "../sch
 import { answerSchemaFor, isEmptyAnswer, validateAnswers } from "./templateAnswers"
 
 const base = { obligatoria: true, ia_puede_leer: false }
+const cell = (text: string, attrs?: Record<string, unknown>) => ({ type: "tableCell", content: [{ type: "paragraph", content: attrs ? [{ type: "response", attrs: { options: [], value: null, id: text, ...attrs } }] : [{ type: "text", text }] }] })
 const preguntas = [
   { ...base, clave: "tema", nombre: "Tema", tipo: "corta" },
   { ...base, clave: "resumen", nombre: "Resumen", tipo: "parrafo" },
@@ -20,12 +21,13 @@ const preguntas = [
     nombre: "Libros",
     tipo: "tabla",
     ajustes: {
-      columnas: [
-        { clave: "titulo", nombre: "Título", tipo: "corta", obligatoria: true },
-        { clave: "tipo", nombre: "Tipo", tipo: "opciones", obligatoria: false, ajustes: { opciones: ["Libro", "Artículo"] } },
-      ],
-      filas_minimo: 1,
-      filas_maximo: 2,
+      cuadricula: {
+        type: "table",
+        content: [
+          { type: "tableRow", content: [cell("Título"), cell("titulo", { kind: "texto" })] },
+          { type: "tableRow", content: [cell("Tipo"), cell("tipo", { kind: "una", options: [{ const: "o1", title: "Libro" }], required: false })] },
+        ],
+      },
     },
   },
   { ...base, clave: "nota", nombre: "Nota", tipo: "corta", obligatoria: false },
@@ -45,7 +47,7 @@ const complete = {
   nivel: 3,
   inicio: "2026-02-28",
   hora_clase: "07:30",
-  libros: [{ titulo: "Cálculo", tipo: "Libro" }],
+  libros: { titulo: "Cálculo", tipo: "o1" },
 }
 
 describe("valor de cada respuesta", () => {
@@ -106,9 +108,9 @@ describe("valor de cada respuesta", () => {
     expect(messagesOf("hora_clase", "24:00")).toEqual(["Escriba en «Hora de clase» una hora válida, de 00:00 a 23:59"])
   })
 
-  it("takes rows with a value per column type for a table", () => {
-    expect(answerSchemaFor(questionOf("libros")).parse([{ titulo: "Cálculo", tipo: "Artículo", antigua: 1 }])).toEqual([{ titulo: "Cálculo", tipo: "Artículo", antigua: 1 }])
-    expect(messagesOf("libros", [{ titulo: 3, tipo: "Revista" }])).toEqual(["La respuesta de «Libros › Título» no es válida", "La opción «Revista» no está en «Libros › Tipo»"])
+  it("takes a value per cell for a table", () => {
+    expect(answerSchemaFor(questionOf("libros")).parse({ titulo: "Cálculo", tipo: "o1", antigua: 1 })).toEqual({ titulo: "Cálculo", tipo: "o1", antigua: 1 })
+    expect(messagesOf("libros", { titulo: 3, tipo: "o9" })).toEqual(["La respuesta de «Libros › Título» no es válida", "La respuesta de «Libros › Tipo» no es válida"])
     expect(messagesOf("libros", ["Cálculo"])).toEqual(["La respuesta de «Libros» no es válida"])
   })
 
@@ -166,19 +168,10 @@ describe("validar las respuestas del sílabo", () => {
     })
   })
 
-  it("asks for the required columns of each row when the whole syllabus is checked", () => {
-    const answers = { ...complete, libros: [{ titulo: "Cálculo" }, { titulo: "", tipo: "Libro" }] }
-
-    expect(validateAnswers(form, answers, { complete: false })).toEqual({ problems: [] })
-    expect(validateAnswers(form, answers, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Título» en la fila 2 de «Libros»" }] })
-  })
-
-  it("bounds the rows of a table only when the whole syllabus is checked", () => {
-    const rows = [{ titulo: "A" }, { titulo: "B" }, { titulo: "C" }]
-
-    expect(validateAnswers(form, { ...complete, libros: rows }, { complete: false })).toEqual({ problems: [] })
-    expect(validateAnswers(form, { ...complete, libros: rows }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Deje como máximo 2 filas en «Libros»" }] })
-    expect(validateAnswers(form, { ...complete, libros: [] }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Libros»" }] })
+  it("asks for the required cells of a table when the whole syllabus is checked", () => {
+    expect(validateAnswers(form, { ...complete, libros: { tipo: "o1" } }, { complete: false })).toEqual({ problems: [] })
+    expect(validateAnswers(form, { ...complete, libros: { tipo: "o1" } }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Libros › Título»" }] })
+    expect(validateAnswers(form, { ...complete, libros: {} }, { complete: true })).toEqual({ problems: [{ clave: "libros", mensaje: "Falta responder «Libros»" }] })
   })
 
   it("bounds the items of a list only when the whole syllabus is checked", () => {
