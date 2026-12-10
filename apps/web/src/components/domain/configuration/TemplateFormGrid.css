@@ -115,7 +115,6 @@
   place-items: center;
   background: var(--muted);
   color: var(--muted-foreground);
-  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--foreground) 22%, transparent);
   font-size: 0.75rem;
   line-height: 1;
 }
@@ -126,6 +125,14 @@
 
 .template-grid__ruler[data-grid-ruler="row"] {
   width: 1.625rem;
+}
+
+.template-grid__ruler[data-grid-ruler="column"] + [data-grid-ruler="column"] {
+  border-left: 1px solid var(--card);
+}
+
+.template-grid__ruler[data-grid-ruler="row"] + [data-grid-ruler="row"] {
+  border-top: 1px solid var(--card);
 }
 
 .template-grid__ruler--marked {
