@@ -60,6 +60,31 @@ describe("Editor de documentos compartido", () => {
     await waitFor(() => expect(button("Negrita").getAttribute("aria-pressed")).toBe("false"))
   })
 
+  it("una lista al final no deja un renglón vacío debajo; después de una tabla sí, para poder seguir escribiendo", async () => {
+    const blocks = (editor: Editor): string[] => editor.getJSON().content!.map((node) => node.type!)
+    const written = mountEditor(doc("Linea"))
+    await flush()
+    for (const [name, toggle] of [["bulletList", () => written.editor().commands.toggleBulletList()], ["orderedList", () => written.editor().commands.toggleOrderedList()]] as const) {
+      toggle()
+      expect(blocks(written.editor()), name).toEqual([name])
+    }
+    written.editor().commands.insertContent(" con más texto")
+    expect(blocks(written.editor())).toEqual(["orderedList"])
+    expect(nodesOfType(written.last(), "paragraph")).toHaveLength(1)
+
+    const saved = mountEditor({ type: "doc", content: [{ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Uno" }] }] }] }, { type: "paragraph" }] })
+    await flush()
+    const end = saved.editor().state.doc.content.size
+    saved.editor().chain().deleteRange({ from: end - 2, to: end }).run()
+    saved.editor().commands.insertContentAt(4, "!")
+    expect(blocks(saved.editor())).toEqual(["bulletList"])
+
+    const table = mountEditor(doc("Linea"))
+    await flush()
+    table.editor().chain().setTextSelection(6).insertTable({ rows: 1, cols: 1, withHeaderRow: false }).run()
+    expect(blocks(table.editor()).slice(-2)).toEqual(["table", "paragraph"])
+  })
+
   it("actualiza el nombre accesible del contenido cuando cambia la etiqueta", async () => {
     const element = (label: string) => <FreeTextEditor id="libre" label={label} value={null} variables={variables} />
     const view = render(element("Contenido de Campo sin nombre"))

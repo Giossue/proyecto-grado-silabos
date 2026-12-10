@@ -144,7 +144,7 @@ type ExtensionOptions = { bare: boolean; align: boolean; spaces: boolean; lockTa
 const editorExtensions = ({ bare, align, spaces, lockTables, blocks, labels }: ExtensionOptions) => [
   ...(spaces ? [OneSpace] : []),
   ...(spaces || lockTables ? [ProtectedTables] : []),
-  StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, ...(bare ? { trailingNode: false } : {}) }),
+  StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, trailingNode: bare ? false : { notAfter: ["bulletList", "orderedList"] } }),
   ...(align ? [TextAlign.configure({ types: ["paragraph"], alignments: ["left", "center", "right", "justify"] })] : []),
   TextStyle,
   Color,

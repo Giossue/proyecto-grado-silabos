@@ -242,3 +242,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Las listas viejas con diseño de tabla (`tabla-lista`) siguen igual.
   - Pruebas RED → GREEN; shared 293/293, API 3148/3148, web sin fallas nuevas (87 de antes); tsc y eslint limpios.
   - Riesgo: item 3 (toca `responseMany`, `responseLines`, `responseAttrs` y la revisión al enviar, que usan todos los tipos). Verificador independiente.
+- L41 (2026-12-10) — «y algo pasa acá como que en los tiptap sale como un espacio abajo … si le doy click de nuevo abajo sale otra vez para escribri ahi» (renglón vacío debajo de una lista).
+  - Causa: el editor (TipTap, `trailingNode` de StarterKit) mantiene siempre un párrafo vacío al final. Ya no lo agrega después de una lista (`FreeTextEditor.tsx`); después de una tabla se mantiene, para poder seguir escribiendo. Para salir de la lista: Enter dos veces.
+  - Prueba RED → GREEN en `FreeTextEditor.test.tsx`; web sin fallas nuevas; comprobado en un navegador aparte.
