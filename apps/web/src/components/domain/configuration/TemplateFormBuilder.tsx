@@ -15,6 +15,7 @@ import { TemplateImpactDialog } from "@/components/domain/configuration/Template
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { dropMarkFor, sameMark, type DragItem, type DropMark } from "@/components/domain/configuration/templateFormDrag"
 import { changedSections, type FormCard } from "@/components/domain/configuration/templateFormModel"
+import { WORD_TOOLBAR_ID } from "@/components/domain/configuration/templateWordFields"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
 import { useTemplateDraft, type TemplateDraft, type TemplateSaveStatus } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -480,6 +481,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
+  const ribbonShown = documentOpened && view === "documento" && !previewing && !replacement
   const documentView = documentOpened ? (
     <div className={view === "documento" ? undefined : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px]"} aria-hidden={view === "documento" ? undefined : true} inert={view !== "documento"}>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} disabled={!draft.editable} onChange={draft.markDocumentChanged} editorRef={wordEditor} />
@@ -488,7 +490,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
 
   return (
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
-      <div data-form-topbar className="sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2 sm:-mx-6 sm:-mt-6 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div data-form-topbar className={cn("sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-2 border-b bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6", ribbonShown ? "py-1.5" : "py-2")}>
         <div className="flex items-center gap-1">
           <Button type="button" variant="ghost" size="sm" data-tour="template-back" onClick={leave}>
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />
@@ -506,28 +508,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
           </IconTooltip>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
-        {replacement || previewing ? null : (
-          <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
-            <div className="inline-flex h-7 items-center rounded-md bg-muted p-0.5">
-              {VIEWS.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === item.value}
-                  data-builder-view={item.value}
-                  className={cn("h-6 rounded-[5px] px-3 text-sm font-medium transition-interactive", view === item.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-                  onClick={() => {
-                    setView(item.value)
-                    if (item.value === "documento") setDocumentOpened(true)
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {documentOpened ? <div id={WORD_TOOLBAR_ID} data-word-toolbar className={ribbonShown ? "min-w-0 flex-1 [&_.superdoc-toolbar]:bg-transparent! [&_.superdoc-toolbar]:py-0!" : "hidden"} /> : null}
         <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Acciones de la plantilla">
           {problems.length ? (
             <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
@@ -560,6 +541,26 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
         <TemplateFormPreview sections={draft.shownSections} title={draft.title} style={style} layout={draft.layout} logos={logos && institutionLogo ? { ...logos, institution: institutionLogo } : logos} variables={formVariables(draft, variables)} />
       ) : (
         <div className={cn("mx-auto flex w-full flex-col gap-6", view === "documento" ? "max-w-none" : "max-w-5xl")} data-tour="template-cards" onDragOver={dragOver} onDrop={dropDragged}>
+          <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
+            <div className="inline-flex rounded-lg bg-muted p-1">
+              {VIEWS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === item.value}
+                  data-builder-view={item.value}
+                  className={cn("rounded-md px-4 py-1.5 text-sm font-medium transition-interactive", view === item.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                  onClick={() => {
+                    setView(item.value)
+                    if (item.value === "documento") setDocumentOpened(true)
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <ProblemList problems={grouped.general} target="general" />
           {draft.shownSections.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">

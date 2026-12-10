@@ -311,7 +311,7 @@ describe("TemplateFormBuilder", () => {
     }
   })
 
-  it("la pestaña «Documento» abre el editor de Word en blanco, con las preguntas y los datos del sistema para insertar; un cambio marca cambios y «Guardar» sube el .docx", async () => {
+  it("la pestaña «Documento» abre el editor de Word en blanco con su cinta en la barra, con las preguntas y los datos del sistema para insertar; un cambio marca cambios y «Guardar» sube el .docx", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
@@ -326,6 +326,12 @@ describe("TemplateFormBuilder", () => {
     await settle()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
+    const ribbon = topBar().querySelector<HTMLElement>("#plantilla-cinta-word")!
+    expect(ribbon.className).not.toContain("hidden")
+    expect(topBar().querySelector('[role="tablist"]')).toBeNull()
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
+    expect(ribbon.isConnected && ribbon.className.includes("hidden")).toBe(true)
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "formulario:descripcion", label: "Descripción", metadata: { clave: "formulario:descripcion" } }),
       expect.objectContaining({ id: "sistema:nombre_docente", label: "Nombre del docente" }),
@@ -388,15 +394,14 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     vi.useRealTimers()
   })
 
-  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, en el centro «Formulario» y «Documento», y el estado del guardado solo para lectores de pantalla", async () => {
+  it("la barra no tiene «Más»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
     await mountForm({ template: officialTemplate() })
     const actions = topBar().querySelector<HTMLElement>('[role="group"][aria-label="Acciones de la plantilla"]')!
 
     expect(buttonIn(topBar(), "Más")).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
-    const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button) && button.getAttribute("role") !== "tab")
+    const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
     expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
-    expect([...topBar().querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.textContent)).toEqual(["Formulario", "Documento"])
     for (const label of ["Deshacer", "Rehacer"]) {
       const button = cardButton(topBar(), label)!
       expect(button.textContent!.trim(), label).toBe("")

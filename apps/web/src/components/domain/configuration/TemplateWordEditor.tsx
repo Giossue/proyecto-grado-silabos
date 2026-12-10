@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
-import { WORD_ARIA_LABELS, WORD_TOOLBAR_EXCLUDED, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { WORD_ARIA_LABELS, WORD_TOOLBAR_EXCLUDED, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -77,7 +77,7 @@ export default function TemplateWordEditor({ fields, source, disabled, onChange,
         document={{ source: start.source ?? undefined, mode: disabled ? "viewing" : "editing" }}
         fields={{ available: fields }}
         menu={{ component: WordFieldMenu }}
-        toolbar={{ responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, excludeItems: WORD_TOOLBAR_EXCLUDED }}
+        toolbar={{ selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, excludeItems: WORD_TOOLBAR_EXCLUDED }}
         defaultLockMode="contentLocked"
         telemetry={{ enabled: false }}
         onReady={ready}

@@ -2,11 +2,11 @@ import { render } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEditor"
 
-const builder = vi.hoisted(() => ({ props: [] as Array<{ onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void }> }))
+const builder = vi.hoisted(() => ({ props: [] as Array<{ onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string } }> }))
 
 vi.mock("superdoc/style.layered.css", () => ({}))
 vi.mock("@superdoc-dev/template-builder", () => ({
-  default: function TemplateBuilderDouble(props: { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void }) {
+  default: function TemplateBuilderDouble(props: { onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string } }) {
     builder.props.push(props)
     return <div data-builder-double />
   },
@@ -24,5 +24,12 @@ describe("TemplateWordEditor", () => {
       expect(props.onReady).toBe(first!.onReady)
       expect(props.onFieldsChange).toBe(first!.onFieldsChange)
     }
+  })
+
+  it("dibuja la cinta de Word en la barra de la plantilla", () => {
+    builder.props.length = 0
+    render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={vi.fn()} />)
+
+    expect(builder.props[0]!.toolbar?.selector).toBe("#plantilla-cinta-word")
   })
 })

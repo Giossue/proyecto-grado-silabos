@@ -107,4 +107,6 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
   Search: "Buscar",
 }
 
+export const WORD_TOOLBAR_ID = "plantilla-cinta-word"
+
 export const WORD_TOOLBAR_EXCLUDED = ["ai", "trackChanges", "trackChangesAccept", "trackChangesReject", "trackChangesOriginal", "trackChangesFinal", "documentMode"]

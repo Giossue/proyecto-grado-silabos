@@ -154,3 +154,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Las pestañas «Formulario» y «Documento» van en el centro de la barra (rejilla de tres columnas desde `lg`), del mismo alto que los botones, así la barra sigue en 45 px y la cinta fija no se mueve. Se ocultan en la vista previa, como antes.
   - Se quitó el texto de ayuda; la guía «Formulario y Documento» ahora dice que «{{» coloca las respuestas.
   - Prueba de la barra actualizada; web sin fallas nuevas; tsc y eslint limpios.
+- L21 (2026-12-09) — «pongamos mejor esto acá» (flechas: «Volver» y «Ajustes…Guardar» bajan a la fila de la cinta de Word). Ante la duda sobre las pestañas, el usuario eligió «Debajo de la cinta».
+  - La cinta de SuperDoc se dibuja en la barra del editor (`toolbar.selector` = `#plantilla-cinta-word`), entre «Rehacer» y «Ajustes», sin fondo propio; la barra mide 45 px en las dos pestañas. Fuera de «Documento» (o en la vista previa) el espacio queda oculto, sin desmontarse, para que la cinta no se pierda.
+  - Las pestañas vuelven debajo de la barra, centradas, en las dos vistas.
+  - Probado en una pestaña aparte del Chrome de Admin: la cinta responde, lo que no cabe queda en «⋮» y su menú se abre. Web sin fallas nuevas; tsc y eslint limpios.
