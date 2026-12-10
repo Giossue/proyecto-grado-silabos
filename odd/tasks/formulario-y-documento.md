@@ -1,0 +1,74 @@
+# Formulario y Documento separados
+
+La plantilla pasa a dos partes: el formulario (lo que responde el docente, guardado como variables) y el documento (una hoja tipo Word que usa esas variables y las del sistema). La base queda con tres columnas JSON en lugar de cuatro tablas. Rama: main. Pruebas: vitest (api, web, shared).
+
+## Specs
+
+- S1 (2026-12-09) — «Algo que quiero que quede claro son los procesos de Formulario y Documento son diferentes, en formulario básicamente armo lo que responde el docente y que se almacena en variables por así decirlo, y luego en Documento se construye como si fuera un word y ahí voy usando las variables como del sistema como los del formulario».
+- S2 (2026-12-09) — «no es que solo debas guardarlo, sino que ahora toca rediseñar todo, porque entiendo que hay una sola tabla para el documento no? o cómo va la cosa? por eso digo toca ver la bd como se hará ahora».
+- S3 (2026-12-09) — Modelo de base aprobado («ok, me parece perfecto, hagamoslo»), siguiendo el patrón de OpnForm, Formbricks y HeyForm («es que... tantas tablas? puedes ver en estos repos como lo hacen lo de los formularios en sus bds»):
+  - `plantilla_silabo.formulario_plantilla` (JSON): secciones → preguntas. Cada pregunta es una variable: clave, nombre, tipo, obligatoria, ayuda, ajustes del tipo (opciones, columnas de tabla) y si la IA la puede leer.
+  - `plantilla_silabo.documento_plantilla` (JSON): un solo documento tipo Word con texto, tablas, saltos de página u orientación, y nodos de variable que apuntan a una pregunta del formulario o a un dato del sistema.
+  - `silabos.respuestas_silabo` (JSON): las respuestas del docente, por clave de variable.
+  - Se quitan las tablas `secciones_plantilla`, `campos_plantilla`, `definiciones_campo` y `valores_campo`.
+- S4 (2026-12-09) — Coordinación: «Solo el docente». El formulario lo responde solo el docente; no hay «¿Quién lo llena?» ni valores por materia.
+- S5 (2026-12-09) — Datos actuales: «backup y ahi vemos como migramos». El respaldo de producción ya está hecho (L4). La forma de migrar se decide después.
+- S6 — Reglas que se mantienen (de `AGENTS.md`, `docs/sistema.md` y decisiones anteriores):
+  - una revisión enviada o aprobada conserva su contenido congelado;
+  - toda migración que reescriba la plantilla guarda y restaura `plantilla_modificada_en`;
+  - base simple, sin tablas de más;
+  - interfaz en español y sin comentarios en el código;
+  - el constructor es genérico, sin JSON a mano.
+
+- S7 (supuesto de diseño, derivado de S3) — Forma de los JSON. Las claves van en español, como el JSON de la plantilla:
+  - **`formulario_plantilla`:** `{ secciones: [{ clave, titulo, preguntas: [{ clave, nombre, tipo, obligatoria, ayuda?, ia_puede_leer, ajustes? }] }] }`.
+    - La `clave` de una pregunta es el nombre de la variable: snake_case y única en todo el formulario.
+    - Tipos: `corta`, `parrafo`, `lista`, `opciones`, `casillas`, `desplegable`, `numero`, `escala`, `fecha`, `hora`, `tabla`.
+    - `tabla` lleva columnas, y cada columna es una mini pregunta.
+    - Las tablas fijas y el texto fijo no son preguntas: van al documento.
+  - **`documento_plantilla`:** un documento TipTap con nodos `variable` `{ origen: "formulario" | "sistema", clave }`.
+  - **`respuestas_silabo`:** `{ [clave]: valor según el tipo }`.
+
+## Tasks
+
+Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de mis archivos y sin push. Las 4 tablas se quitan al final: primero se agregan las columnas y el código nuevo, y la app sigue funcionando mientras tanto.
+
+- [x] T1 (S3, S7) — `packages/shared`: esquemas y validación de formulario, documento y respuestas, con pruebas. Delegada (respaldo de contexto). Hecha: `schemas/templateForm.ts` y `lib/templateAnswers.ts`, 36 pruebas (de RED a GREEN); shared 289/289, tsc y eslint en verde. Commit: «feat(plantilla): esquemas del formulario, el documento y las respuestas».
+- [ ] T2 (S3, S6) — Migración aditiva: `formulario_plantilla`, `documento_plantilla` y `respuestas_silabo`, y un disparador que marque `plantilla_modificada_en` cuando cambien el formulario o el documento, pero no el permiso de la IA.
+- [ ] T3 (S1, S3) — API de la plantilla: leer, guardar, importar y exportar con las columnas nuevas.
+- [ ] T4 (S3, S4) — API del docente: leer y guardar respuestas por clave, validar, copiar de un sílabo anterior y adaptar al reanudar.
+- [ ] T5 (S1, S6) — Instantánea, Word y PDF desde el documento y las respuestas. Las revisiones congeladas siguen con el renderizador antiguo.
+- [ ] T6 (S3) — IA (permiso y contexto), verificación de Biblioteca y banco de opciones, todo por clave de pregunta. *Falta una decisión: qué preguntas verifica Biblioteca y cómo se busca en el catálogo.*
+- [ ] T7 (S1) — Constructor: la pestaña «Formulario» guarda `formulario_plantilla`.
+- [ ] T8 (S1) — Constructor: la pestaña «Documento» pasa a ser un editor tipo Word que inserta variables del formulario y del sistema. *Falta una decisión: qué trae el editor (encabezado, logos, tablas, saltos y orientación).*
+- [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
+- [ ] T10 (S3, S4) — Limpieza:
+  - una migración quita las 4 tablas;
+  - se van las pantallas muertas del proyecto de carrera por materia y el código viejo;
+  - se actualiza `docs/sistema.md`.
+- [ ] T11 (S5) — Producción: decidir con el usuario cómo migrar, ensayar con el respaldo y aplicar con su confirmación.
+
+## Log
+
+- L1 (2026-12-09) — Pedido original: S1 y S2, textuales.
+- L2 (2026-12-09) — Se revisaron los esquemas de OpnForm, HeyForm, Formbricks, LimeSurvey y Nextcloud Forms. Los tres primeros guardan el formulario como JSON dentro de una fila y cada envío como un JSON. El usuario aprobó el modelo de tres columnas JSON (S3).
+- L3 (2026-12-09) — Decisiones del usuario: «Solo el docente» (S4) y «backup y ahi vemos como migramos» (S5).
+- L4 (2026-12-09) — Respaldo de producción con la conexión de `~/.pgpass`, confirmada por el usuario:
+  - archivo `~/respaldos/silabos/produccion-20261209-2008-antes-formulario-y-documento.dump` (340 KB, 38 tablas);
+  - producción tiene 5 sílabos (3 en borrador, 1 en revisión, 1 sin iniciar), 95 `valores_campo`, 1 revisión, 22 secciones y 42 campos.
+- L5 (2026-12-09) — Mapeo de lo que usa las cuatro tablas:
+  - Todo pasa por `loadTemplate` (`apps/api/src/server/shared/templateStore.ts:24`).
+  - Guardar en el constructor (PUT `/json`, `templateProvisioner.ts:202-236`) recrea los UUID de todos los campos. Hay que cambiar todo lo que use esos UUID: el PATCH del docente, el permiso de la IA, `campos_enviados` y `definition_id` en la instantánea.
+  - `plantilla_modificada_en` dispara el rehacer al reanudar (`reopenCatchUp.ts:61-105`).
+  - Las revisiones guardan su instantánea completa en `contenido_enviado`, protegida para que solo se agregue, así que siguen viéndose con el renderizador antiguo.
+  - Biblioteca depende de los bloques `libros` y de `library_sections`.
+  - La pantalla `CoordinationSubjectProfilePage` llama a una ruta que ya no existe.
+  - Tamaño: unos 74 archivos de la API, unas 68 de 164 rutas y unos 90 archivos de la web.
+  - Antes del cambio ya fallan 88 pruebas en configuración, sílabo y plantilla, por el rediseño del constructor. Se comparan listas de fallas en lugar de esperar todo en verde.
+- L6 (2026-12-09) — T1 hecha por un escritor delegado y comprobada otra vez por el padre (36/36). Supuestos del escritor:
+  - los errores de estructura llevan un mensaje genérico; los de quien arma la plantilla nombran la pregunta;
+  - `null` cuenta como respuesta vacía;
+  - el mínimo y el máximo de `lista` y de las filas de `tabla` solo se revisan con el sílabo completo;
+  - en las filas se conservan las columnas que ya no existen.
+  
+  La revisión con recibos está apagada (global off). La evaluación quedó «unassessable» por archivos sin seguimiento y solo informa. Siguiente: T2.

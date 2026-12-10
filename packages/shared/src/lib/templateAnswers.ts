@@ -1,0 +1,129 @@
+import { z } from "zod"
+import { formQuestions, templateDocumentSchema, type FormColumn, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
+import { answerProblem, DATE_KIND, TIME_KIND } from "./responseKinds"
+import type { DocumentNode } from "./templateDocument"
+
+export type TemplateAnswers = Record<string, unknown>
+export type AnswerProblem = { clave: string; mensaje: string }
+
+type Item = FormQuestion | FormColumn
+
+const nameOf = (item: Item) => item.nombre || item.clave
+const labelOf = (item: Item) => `«${nameOf(item)}»`
+
+const ownValue = (record: Record<string, unknown>, key: string): unknown => (Object.hasOwn(record, key) ? record[key] : undefined)
+
+const rangeText = (low: number | undefined, high: number | undefined): string => {
+  if (low !== undefined && high !== undefined) return ` del ${low} al ${high}`
+  if (low !== undefined) return ` desde ${low}`
+  return high !== undefined ? ` hasta ${high}` : ""
+}
+
+const optionsSchema = (opciones: string[], label: string, invalid: string) =>
+  z.array(z.string(invalid), invalid).superRefine((values, context) => {
+    values.forEach((value, index) => {
+      if (values.indexOf(value) < index) context.addIssue({ code: "custom", path: [index], message: `La opción «${value}» está repetida en ${label}` })
+      else if (!opciones.includes(value)) context.addIssue({ code: "custom", path: [index], message: `La opción «${value}» no está en ${label}` })
+    })
+  })
+
+const rowsSchema = (table: Item & { tipo: "tabla" }, invalid: string) =>
+  z.array(z.record(z.string(), z.unknown(), invalid), invalid).superRefine((rows, context) => {
+    rows.forEach((row, index) => {
+      for (const column of table.ajustes.columnas) {
+        const result = valueSchema(column, `«${nameOf(table)} › ${nameOf(column)}»`).safeParse(ownValue(row, column.clave))
+        for (const issue of result.error?.issues ?? []) context.addIssue({ code: "custom", path: [index, column.clave, ...issue.path], message: issue.message })
+      }
+    })
+  })
+
+const valueSchema = (item: Item, label = labelOf(item)): z.ZodType => {
+  const invalid = `La respuesta de ${label} no es válida`
+  switch (item.tipo) {
+    case "corta":
+      return z.string(invalid).nullable().optional()
+    case "parrafo":
+      return z.unknown().refine((value) => templateDocumentSchema.safeParse(value).success, invalid).nullable().optional()
+    case "lista":
+      return z.array(z.string(invalid), invalid).nullable().optional()
+    case "opciones":
+    case "desplegable":
+      return z
+        .string(invalid)
+        .refine((value) => value === "" || item.ajustes.opciones.includes(value), { error: (issue) => `La opción «${String(issue.input)}» no está en ${label}` })
+        .nullable()
+        .optional()
+    case "casillas":
+      return optionsSchema(item.ajustes.opciones, label, invalid).nullable().optional()
+    case "numero": {
+      const outOfRange = `Escriba en ${label} un número${rangeText(item.ajustes?.minimo, item.ajustes?.maximo)}`
+      return z
+        .number(outOfRange)
+        .min(item.ajustes?.minimo ?? Number.NEGATIVE_INFINITY, outOfRange)
+        .max(item.ajustes?.maximo ?? Number.POSITIVE_INFINITY, outOfRange)
+        .nullable()
+        .optional()
+    }
+    case "escala": {
+      const outOfScale = `Elija en ${label} un número${rangeText(item.ajustes.desde, item.ajustes.hasta)}`
+      return z.int(outOfScale).min(item.ajustes.desde, outOfScale).max(item.ajustes.hasta, outOfScale).nullable().optional()
+    }
+    case "fecha":
+      return z.string(`Elija en ${label} una fecha válida`).refine((value) => answerProblem(DATE_KIND, value) === null, `Elija en ${label} una fecha válida`).nullable().optional()
+    case "hora":
+      return z
+        .string(`Escriba en ${label} una hora válida, de 00:00 a 23:59`)
+        .refine((value) => answerProblem(TIME_KIND, value) === null, `Escriba en ${label} una hora válida, de 00:00 a 23:59`)
+        .nullable()
+        .optional()
+    case "tabla":
+      return rowsSchema(item, invalid).nullable().optional()
+  }
+}
+
+export const answerSchemaFor = (question: FormQuestion): z.ZodType => valueSchema(question)
+
+const blankParagraph = (node: DocumentNode) => node.type === "paragraph" && (node.content ?? []).every((child) => child.type === "text" && !child.text?.trim())
+
+export const isEmptyAnswer = (question: Item, value: unknown): boolean => {
+  if (value === undefined || value === null) return true
+  if (typeof value === "string") return value.trim() === ""
+  if (Array.isArray(value)) return value.length === 0
+  if (question.tipo !== "parrafo" || typeof value !== "object") return false
+  const doc = value as DocumentNode
+  return doc.type === "doc" && (doc.content ?? []).every(blankParagraph)
+}
+
+const countProblems = (count: number, low: number | undefined, high: number | undefined, [one, many]: [string, string], label: string): string[] => {
+  const noun = (amount: number) => `${amount} ${amount === 1 ? one : many}`
+  if (low !== undefined && count < low) return [`Agregue al menos ${noun(low)} en ${label}`]
+  return high !== undefined && count > high ? [`Deje como máximo ${noun(high)} en ${label}`] : []
+}
+
+const completeProblems = (question: FormQuestion, value: unknown): string[] => {
+  const label = labelOf(question)
+  if (isEmptyAnswer(question, value)) return question.obligatoria ? [`Falta responder ${label}`] : []
+  if (question.tipo === "lista") return countProblems((value as string[]).length, question.ajustes?.minimo, question.ajustes?.maximo, ["elemento", "elementos"], label)
+  if (question.tipo !== "tabla") return []
+  const rows = value as Record<string, unknown>[]
+  const missing = rows.flatMap((row, index) =>
+    question.ajustes.columnas
+      .filter((column) => column.obligatoria && isEmptyAnswer(column, ownValue(row, column.clave)))
+      .map((column) => `Falta responder ${labelOf(column)} en la fila ${index + 1} de ${label}`),
+  )
+  return [...countProblems(rows.length, question.ajustes.filas_minimo, question.ajustes.filas_maximo, ["fila", "filas"], label), ...missing]
+}
+
+export const validateAnswers = (form: TemplateForm, answers: TemplateAnswers, { complete }: { complete: boolean }): { problems: AnswerProblem[] } => {
+  const problems: AnswerProblem[] = []
+  const add = (clave: string, mensaje: string) => {
+    if (!problems.some((problem) => problem.clave === clave && problem.mensaje === mensaje)) problems.push({ clave, mensaje })
+  }
+  for (const { question } of formQuestions(form)) {
+    const value = ownValue(answers, question.clave)
+    const result = answerSchemaFor(question).safeParse(value)
+    if (!result.success) result.error.issues.forEach((issue) => add(question.clave, issue.message))
+    else if (complete) completeProblems(question, value).forEach((mensaje) => add(question.clave, mensaje))
+  }
+  return { problems }
+}
