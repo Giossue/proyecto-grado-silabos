@@ -23,7 +23,6 @@ import {
   entriesTable,
   fieldBlocks,
   FIXED_TABLE_TYPE,
-  QUESTION_TYPES,
   LIST_TYPE,
   losesOptions,
   TABLE_TYPE,
@@ -86,7 +85,7 @@ type TemplateFormCardProps = {
   onRemoved: (card: FormCard) => void
 }
 
-const MARKERS: Record<string, OptionMarker> = { opciones: "radio", casillas: "check", desplegable: "number" }
+const MARKERS: Record<string, OptionMarker> = { opciones: "radio", casillas: "check", desplegable: "radio" }
 const SCALE_NUMBERS: ScaleSettingName[] = ["scaleMin", "scaleMax"]
 
 const earlierLists = (draft: TemplateDraft, sections: TemplateSectionPayload[], field: TemplateField, designs: Record<string, BlockDesignState> | undefined): EarlierList[] => {
@@ -240,11 +239,6 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
                 </DropdownMenuCheckboxItem>
                 <AiReadMenuItem draft={draft} field={field} />
                 <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
-                {question && (question.type.id === "opciones" || question.type.id === "desplegable") ? (
-                  <DropdownMenuCheckboxItem checked={question.type.id === "desplegable"} data-card-dropdown onCheckedChange={(on) => chooseType(QUESTION_TYPES.find((item) => item.id === (on ? "desplegable" : "opciones"))!)}>
-                    Mostrar como lista desplegable
-                  </DropdownMenuCheckboxItem>
-                ) : null}
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>

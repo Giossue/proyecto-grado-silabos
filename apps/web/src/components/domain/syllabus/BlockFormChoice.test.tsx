@@ -1,7 +1,6 @@
 import { fireEvent, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { BlockForm } from "@/components/domain/syllabus/BlockForm"
-import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -11,7 +10,6 @@ vi.mock("@/api/libraryCatalog", () => ({ searchLibraryCatalog: vi.fn() }))
 
 const official = definition as unknown as TemplateDefinitionPayload
 const disability = { disability: { answer: "si", type: "", description: "" } }
-const yesNo = [{ const: "si", title: "Sí" }, { const: "no", title: "No" }]
 
 const slot = (attrs: Record<string, string>) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "slot", attrs }] }] })
 const head = (text: string) => ({ type: "tableHeader", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
@@ -38,12 +36,11 @@ const marked = {
 describe("«Elegir una» en los datos de una tabla del formulario del docente", () => {
   beforeEach(() => setTemplateRuntime(official, {}))
 
-  it("Sí/no usa el mismo control que «Lista» y solo se quita cuando no es obligatorio", () => {
+  it("Sí/no muestra sus opciones a la vista y solo se quita cuando no es obligatorio", () => {
     const onValueChange = vi.fn()
     const optional = render(<BlockForm id="campo" kind="identificacion" blockProps={{}} value={disability} onValueChange={onValueChange} />)
-    const list = render(<ResponseAnswer attrs={{ kind: "una", options: yesNo, value: "si" }} label="Respuesta" onValueChange={vi.fn()} />)
     const group = within(optional.container).getByRole("radiogroup", { name: "Estudiantes con discapacidad" })
-    expect(within(group).getByRole("radio", { name: "Sí" }).className).toBe(within(list.container).getByRole("radio", { name: "Sí" }).className)
+    expect(within(group).getAllByRole("radio").map((item) => item.textContent)).toEqual(["Sí", "No"])
 
     const clear = within(optional.container).getByRole("button", { name: /Quitar elección/ })
     expect(clear.textContent).toBe("Quitar elección")
@@ -51,7 +48,6 @@ describe("«Elegir una» en los datos de una tabla del formulario del docente", 
     fireEvent.click(clear)
     expect(onValueChange.mock.calls.at(-1)![0]).toMatchObject({ disability: { answer: null } })
     optional.unmount()
-    list.unmount()
 
     const required = render(<BlockForm id="campo" kind="identificacion" blockProps={{}} value={disability} required onValueChange={vi.fn()} />)
     expect(within(required.container).getByRole("radiogroup", { name: "Estudiantes con discapacidad" })).toBeTruthy()

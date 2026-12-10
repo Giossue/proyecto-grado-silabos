@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RESPONSE_MAX_OPTIONS, RESPONSE_OPTION_LENGTH, nextOptionKey, type ResponseOption } from "@silabos/shared/lib/responseKinds"
 
-export type OptionMarker = "radio" | "check" | "number"
+export type OptionMarker = "radio" | "check"
 
 type TemplateFormOptionsProps = {
   value: ResponseOption[]
@@ -25,8 +25,7 @@ const lines = (text: string): string[] => text.split(/\r?\n/).map(tidy).filter(B
 const withTitles = (rows: ResponseOption[], titles: string[]): ResponseOption[] =>
   titles.reduce<ResponseOption[]>((next, title) => (next.length >= RESPONSE_MAX_OPTIONS ? next : [...next, { const: nextOptionKey(next), title: title.slice(0, RESPONSE_OPTION_LENGTH) }]), rows)
 
-function Marker({ marker, index }: { marker: OptionMarker; index: number }) {
-  if (marker === "number") return <span className="w-5 shrink-0 text-right text-sm text-muted-foreground" aria-hidden="true">{index + 1}.</span>
+function Marker({ marker }: { marker: OptionMarker }) {
   const Icon = marker === "check" ? Square : Circle
   return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 }
@@ -122,7 +121,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
             >
               <GripVertical className="size-4" />
             </span>
-            <Marker marker={marker} index={index} />
+            <Marker marker={marker} />
             <Input
               value={row.title}
               aria-label={`Opción ${index + 1}`}

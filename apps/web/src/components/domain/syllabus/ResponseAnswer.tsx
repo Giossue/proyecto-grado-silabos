@@ -3,7 +3,7 @@
 import { X } from "lucide-react"
 import { useId, useState } from "react"
 import { DatePicker } from "@/components/DatePicker"
-import { ChoiceGroup, ClearChoice } from "@/components/domain/ChoiceGroup"
+import { ClearChoice } from "@/components/domain/ChoiceGroup"
 import { GuardedNumberInput } from "@/components/domain/syllabus/BlockForm"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
 import { Button } from "@/components/ui/button"
@@ -84,7 +84,6 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
   const listId = useId()
   const schema = responseSchema(attrs.kind, attrs.options, attrs)
   const many = responseMany(attrs.kind)
-  const dropdown = !many && responseSetting(attrs, "display") === "desplegable"
   const optional = !responseRequired(attrs)
   const limits = limitsOf(attrs)
   const dateId = useId()
@@ -151,9 +150,11 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
           disabled={disabled}
           onChange={(event) => onValueChange(event.target.value)}
         />
-      ) : dropdown ? (
+      ) : attrs.options.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No hay opciones para elegir: pídalas {askFor}</p>
+      ) : !many ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2" data-response-dropdown>
-          <Select value={chosen[0] ?? ""} disabled={disabled || attrs.options.length === 0} onValueChange={choose}>
+          <Select value={chosen[0] ?? ""} disabled={disabled} onValueChange={choose}>
             <SelectTrigger className="w-fit min-w-40" aria-label={`Elegir en ${label}`}>
               <SelectValue placeholder={optional ? "Elegir (opcional)" : "Elegir"} />
             </SelectTrigger>
@@ -169,17 +170,6 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
           </Select>
           {optional && chosen.length ? <ClearChoice label={label} disabled={disabled} onClear={() => onValueChange(null)} /> : null}
         </div>
-      ) : !many && attrs.options.length ? (
-        <ChoiceGroup
-          value={chosen[0]}
-          label={label}
-          disabled={disabled}
-          removable={optional}
-          options={attrs.options.map((option) => ({ value: option.const, label: option.title }))}
-          onValueChange={choose}
-        />
-      ) : attrs.options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No hay opciones para elegir: pídalas {askFor}</p>
       ) : (
         <div className="flex min-w-0 flex-col gap-2" role="group" aria-label={label} data-response-many>
           {attrs.options.map((option) => {

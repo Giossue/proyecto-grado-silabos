@@ -68,7 +68,7 @@ describe("Elegir una y Elegir varias", () => {
     await typeIn(option(1), "Guaranda")
     await addOption(1, "San Miguel")
     expect(titlesOf(payload())).toEqual(["Guaranda", "San Miguel"])
-    expect(savedQuestion(payload())).toMatchObject({ tipo: "opciones", obligatoria: true, ajustes: { opciones: ["Guaranda", "San Miguel"] } })
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "desplegable", obligatoria: true, ajustes: { opciones: ["Guaranda", "San Miguel"] } })
   })
 
   it("volver a «Párrafo» sin haber escrito opciones no pregunta nada; con opciones escritas avisa antes", async () => {
@@ -114,7 +114,7 @@ describe("Elegir una y Elegir varias", () => {
     expect(savedQuestion(payload())).toMatchObject({ tipo: "casillas", ajustes: { opciones: ["Pizarra", "Proyector"] } })
 
     await chooseType("Elegir una")
-    expect(savedQuestion(payload())).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Pizarra", "Proyector"] } })
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Pizarra", "Proyector"] } })
   })
 
   it("«Elegir varias» en una pregunta nueva deja el cursor en la primera opción y avisa antes de perder las escritas", async () => {
@@ -125,5 +125,14 @@ describe("Elegir una y Elegir varias", () => {
 
     await chooseType("Respuesta corta")
     expect(warning()!.textContent).toContain("Se perderán las opciones de esta pregunta")
+  })
+
+  it("«Elegir una» es siempre una lista desplegable: «Ajustes» ya no lo pregunta", async () => {
+    await mountForm({ template: officialTemplate() })
+    await chooseType("Elegir una")
+    await openMenu(card(ID).querySelector("[data-card-more]"))
+
+    expect(body().querySelector('[role="menu"]')!.textContent).toContain("Obligatoria")
+    expect(body().querySelector('[role="menu"]')!.textContent).not.toContain("desplegable")
   })
 })

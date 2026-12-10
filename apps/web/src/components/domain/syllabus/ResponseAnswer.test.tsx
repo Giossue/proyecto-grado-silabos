@@ -43,23 +43,19 @@ describe("Responder un tipo de respuesta", () => {
     expect(last()).toBe("Primera línea\nSegunda línea")
   })
 
-  it("«Lista» muestra las opciones a la vista, con el mismo control de elegir que los datos de las tablas", () => {
-    const { container, last, rerender } = answer({ kind: "una", options, value: null })
-    expect(container.querySelector("input")).toBeNull()
-    expect(container.querySelector("textarea")).toBeNull()
-    expect(container.querySelector('button[aria-label="Elegir en Técnica"]')).toBeNull()
-    const group = within(container).getByRole("radiogroup", { name: "Técnica" })
-    expect(within(group).getAllByRole("radio").map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
-      ["Clase magistral", "false"],
-      ["Taller", "false"],
-      ["Seminario", "false"],
-    ])
-    expect(within(group).getAllByRole("radio").every((item) => item.getAttribute("data-slot") === "radio-group-item")).toBe(true)
-
-    fireEvent.click(within(group).getByRole("radio", { name: "Seminario" }))
-    expect(last()).toBe("o3")
-    rerender({ kind: "una", options, value: "o3" })
-    expect(within(container).getByRole("radio", { name: "Seminario" }).getAttribute("aria-checked")).toBe("true")
+  it("elegir una siempre se responde con una lista desplegable, también la que se guardó como «lista»", async () => {
+    for (const display of [undefined, "lista", "desplegable"] as const) {
+      const { container, last, unmount } = answer({ kind: "una", options, value: null, ...(display ? { display } : {}) })
+      expect(container.querySelector("[data-response-dropdown]"), String(display)).not.toBeNull()
+      expect(within(container).queryByRole("radiogroup")).toBeNull()
+      const actor = userEvent.setup()
+      await actor.click(screen.getByRole("combobox", { name: "Elegir en Técnica" }))
+      await actor.click(await screen.findByRole("option", { name: "Taller" }))
+      await flush()
+      expect(last()).toBe("o2")
+      unmount()
+    }
+    expect(within(answer({ kind: "una", options, value: "o3" }).container).getByRole("combobox", { name: "Elegir en Técnica" }).textContent).toBe("Seminario")
   })
 
   it("una elección opcional se quita con «Quitar elección»; una obligatoria no se puede quitar", async () => {
@@ -105,7 +101,7 @@ describe("Responder un tipo de respuesta", () => {
   it("sin opciones escritas pide que el coordinador las escriba", () => {
     const { container } = answer({ kind: "una", options: [], value: null })
     expect(container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
-    expect(container.querySelector('[role="radio"]')).toBeNull()
+    expect(within(container).queryByRole("combobox")).toBeNull()
     const many = answer({ kind: "varias", options: [], value: [] })
     expect(many.container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
     expect(checks(many.container)).toEqual([])
@@ -115,7 +111,7 @@ describe("Responder un tipo de respuesta", () => {
     const { container } = answer({ kind: "varias", options, value: ["o1"] }, true)
     expect(checks(container).every((item) => item.disabled)).toBe(true)
     const one = answer({ kind: "una", options, value: "o1", required: false }, true)
-    expect(within(one.container).getAllByRole("radio").every((item) => (item as HTMLButtonElement).disabled)).toBe(true)
+    expect((within(one.container).getByRole("combobox") as HTMLButtonElement).disabled).toBe(true)
     expect((within(one.container).getByRole("button", { name: /Quitar elección/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
@@ -126,18 +122,6 @@ describe("Ajustes de la respuesta para el docente", () => {
     expect(container.querySelector("[data-response-help]")!.textContent).toBe("Indique días y horas.")
     expect(container.querySelector('textarea[aria-label="Técnica"]')!.getAttribute("maxlength")).toBe("3000")
     expect(answer({ kind: "texto", options: [], value: "" }).container.querySelector("[data-response-help]")).toBeNull()
-  })
-
-  it("elegir una como desplegable se responde con una lista desplegable", async () => {
-    const { container, last } = answer({ kind: "una", options, value: null, display: "desplegable" })
-    expect(container.querySelector("[data-response-dropdown]")).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Elegir en Técnica"][aria-haspopup="dialog"]')).toBeNull()
-    const actor = userEvent.setup()
-    await actor.click(screen.getByRole("combobox", { name: "Elegir en Técnica" }))
-    await actor.click(await screen.findByRole("option", { name: "Taller" }))
-    await flush()
-    expect(last()).toBe("o2")
-    expect(answer({ kind: "una", options, value: null }).container.querySelector("[data-response-dropdown]")).toBeNull()
   })
 
   it("elegir varias avisa cuántas elegir, no deja pasar del máximo y marca lo opcional", () => {
@@ -163,7 +147,9 @@ describe("El editor del docente con tipos de respuesta", () => {
     expect(value.content![0]!.content![1]!.attrs!.value).toBe("8")
     rerender(<FieldResponseEditor id="campo" label="Estrategias" template={template} value={value} onValueChange={onValueChange} />)
 
-    fireEvent.click(within(within(container).getByRole("radiogroup", { name: "Técnica, fila 1" })).getByRole("radio", { name: "Taller" }))
+    const actor = userEvent.setup()
+    await actor.click(within(container).getByRole("combobox", { name: "Elegir en Técnica, fila 1" }))
+    await actor.click(await screen.findByRole("option", { name: "Taller" }))
     await flush()
     value = onValueChange.mock.calls.at(-1)![0] as DocumentNode
     expect(value.content![1]!.content![1]!.content![0]!.content![0]!.content![0]).toEqual(response("una", "o2"))

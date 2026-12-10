@@ -231,3 +231,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El docente ve todas las opciones como casillas, una debajo de otra (`ResponseAnswer.tsx`). Antes estaban detrás de un botón. Lo marcado se guarda en el orden de las opciones, y al llegar al máximo permitido las demás se desactivan.
   - Web sin fallas nuevas (87 de antes); tsc y eslint limpios; recorrido en un navegador aparte con los guardados interceptados.
 - L38 (2026-12-10) — «Quita lo de pegar varias en elegir varias y una». Se quitó el botón «Pegar varias» y su cuadro. Pegar varias líneas dentro de una opción sigue creando una opción por línea.
+- L39 (2026-12-10) — «Acá debe verse como desplegable en la de elegir una» (vista del docente).
+  - «Elegir una» siempre se responde con una lista desplegable (`ResponseAnswer.tsx`), también las que se guardaron como «lista». Por eso se quitó «Mostrar como lista desplegable» de «Ajustes», y el menú crea el tipo `desplegable`. Para T9: `opciones` y `desplegable` se dibujan igual.
+  - Web sin fallas nuevas (87 de antes); tsc y eslint limpios; visto en un navegador aparte sin guardar.
