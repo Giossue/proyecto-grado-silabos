@@ -59,8 +59,8 @@ describe('screenTours', () => {
     expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
-  it('en la plantilla se explican «Vista previa» y «Ver como docente»', () => {
-    expect(stepOf('/admin/plantilla', '[data-tour="template-preview"]')?.title).toBe('Vista previa');
+  it('en la plantilla se explican «Vista previa», dentro de «Formulario y Documento», y «Ver como docente»', () => {
+    expect(stepOf('/admin/plantilla', '[data-builder-views]')?.description).toContain('«Vista previa»');
     expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
@@ -135,7 +135,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Plegar', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Vista previa', 'Ver como docente', 'Guardar',
+      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Plegar', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
     ]);
   });
 

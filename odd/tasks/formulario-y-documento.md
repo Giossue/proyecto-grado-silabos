@@ -196,3 +196,6 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Arreglo de paso: «Vista previa» y «Ver como docente» desmontaban el editor de Word y se perdía lo escrito sin guardar en «Documento». Ahora el editor queda montado (fuera de la vista) mientras tanto.
   - Probado en una pestaña aparte, sin guardar: texto escrito → «Vista previa» (solo lectura, con el texto) → «Volver a editar» (editable, el texto sigue) → «Ver como docente» → volver (el texto sigue).
   - Web completo sin fallas nuevas (sigue `ModalDescription.test.tsx`, de antes); tsc y eslint limpios.
+- L31 (2026-12-10) — «si pero no deben aparecer los dos acá» (en «Formulario»).
+  - «Ver como docente» sale solo en «Formulario» y «Vista previa» solo en «Documento». La guía ya no tiene paso propio de «Vista previa»: el paso «Formulario y Documento» dice que en «Documento» se revisa con «Vista previa».
+  - Probado en una pestaña aparte; web completo sin fallas nuevas; tsc y eslint limpios.

@@ -505,22 +505,14 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
               {problemCount(problems.length)}
             </Button>
           ) : null}
-          <Button
-            type="button"
-            variant={previewing ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={previewing}
-            disabled={!editing || busy}
-            data-tour="template-preview"
-            onClick={() => {
-              setDocumentOpened(true)
-              draft.togglePreview()
-            }}
-          >
-            {previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
-            {previewing ? "Volver a editar" : "Vista previa"}
-          </Button>
-          {teacherAction}
+          {view === "documento" ? (
+            <Button type="button" variant={previewing ? "secondary" : "outline"} size="sm" aria-pressed={previewing} disabled={!editing || busy} data-tour="template-preview" onClick={draft.togglePreview}>
+              {previewing ? <EyeOff data-icon="inline-start" aria-hidden="true" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
+              {previewing ? "Volver a editar" : "Vista previa"}
+            </Button>
+          ) : (
+            teacherAction
+          )}
           <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
             {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
             Guardar

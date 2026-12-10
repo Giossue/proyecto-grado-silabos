@@ -250,13 +250,18 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
-  it("«Vista previa» muestra el documento de Word tal cual, solo para leer, y «Volver a editar» vuelve a las tarjetas sin perderlo", async () => {
+  it("«Ver como docente» va en «Formulario» y «Vista previa» en «Documento», que muestra el documento de Word tal cual, solo para leer, y «Volver a editar» vuelve sin perderlo", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
-    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} />, { wrapper: createWrapper() })
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} teacherAction={<button type="button">Ver como docente</button>} />, { wrapper: createWrapper() })
     await settle()
+    expect(buttonIn(topBar(), "Ver como docente")).toBeTruthy()
+    expect(buttonIn(topBar(), "Vista previa")).toBeUndefined()
 
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
+    await settle()
+    expect(buttonIn(topBar(), "Ver como docente")).toBeUndefined()
     await pick(buttonIn(topBar(), "Vista previa")!)
     await settle()
 
@@ -270,8 +275,11 @@ describe("TemplateFormBuilder", () => {
     const double = body().querySelector("[data-word-double]")
 
     await pick(buttonIn(topBar(), "Volver a editar")!)
-    expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
+    expect(body().querySelector('[role="tablist"]')).toBeTruthy()
     expect(body().querySelector("[data-document-view]")).toBe(documentView)
+    expect(documentView.hasAttribute("inert")).toBe(false)
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
+    expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
     expect(documentView.hasAttribute("inert")).toBe(true)
     expect(wordEditor.props!.disabled).toBe(false)
     expect(body().querySelector("[data-word-double]")).toBe(double)
