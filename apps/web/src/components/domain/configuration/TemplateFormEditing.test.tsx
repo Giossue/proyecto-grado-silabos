@@ -87,25 +87,13 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(name.disabled).toBe(false)
   })
 
-  it("el título del documento se cambia en la barra y viaja al guardar", async () => {
+  it("el constructor ya no muestra el título del documento y al guardar conserva el título guardado", async () => {
     const { payload } = await mountForm({ template })
-    const before = payload()
-    await typeIn(body().querySelector('[aria-label="Título del documento"]'), "SÍLABO UEB")
-    expect(JSON.stringify(payload())).toBe(JSON.stringify({ ...before, title: "SÍLABO UEB" }))
+    expect(body().querySelector('[aria-label="Título del documento"]')).toBeNull()
+    expect(payload().title).toBe(template.titleBlock.text)
+    await typeIn(sectionCard("s1").querySelector("[data-section-title]"), "Uno bis")
     await pick(saveButton())
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toMatchObject({ title: "SÍLABO UEB" })
-  })
-
-  it("el título del documento va debajo de la barra, centrado encima de las secciones, y no en la barra", async () => {
-    await mountForm({ template })
-    const input = body().querySelector<HTMLInputElement>('[aria-label="Título del documento"]')!
-    expect(topBar().contains(input)).toBe(false)
-    const cards = body().querySelector<HTMLElement>('[data-tour="template-cards"]')!
-    expect(cards.firstElementChild!.contains(input)).toBe(true)
-    expect(cards.className).toContain("max-w-5xl")
-    expect(input.className).toContain("max-w-xl")
-    expect(input.className).toContain("text-center")
-    expect(input.compareDocumentPosition(body().querySelector("[data-section-card]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toMatchObject({ title: template.titleBlock.text })
   })
 
   it("una sección se renombra en un paso y se elimina desde «Más», sin «Duplicar» ni «Hoja horizontal», con «Deshacer»", async () => {

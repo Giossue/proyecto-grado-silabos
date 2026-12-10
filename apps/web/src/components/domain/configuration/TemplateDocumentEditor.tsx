@@ -62,7 +62,7 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
       ) : loading ? (
         <Skeleton className="h-[70dvh] w-full" />
       ) : (
-        <div className="overflow-hidden rounded-md border bg-card [&_.superdoc]:justify-center [&_.superdoc]:py-8 [&_.superdoc-template-builder-editor]:h-[calc(100dvh-16rem)] [&_.superdoc-template-builder-editor]:overflow-auto [&_.superdoc-template-builder-editor]:bg-muted [&_.superdoc-template-builder-editor]:border-t [&_.superdoc-page]:[outline:1px_solid_var(--border)]!" data-word-editor>
+        <div className="[&_.superdoc]:justify-center [&_.superdoc]:py-8 [&_.superdoc-template-builder-toolbar]:border-y [&_.superdoc-template-builder-toolbar]:bg-card [&_.superdoc-template-builder-editor]:h-auto! [&_.superdoc-template-builder-editor]:overflow-visible! [&_.superdoc-template-builder-toolbar]:sticky [&_.superdoc-template-builder-toolbar]:top-[45px] [&_.superdoc-template-builder-toolbar]:z-20 [&_.superdoc-page]:[outline:1px_solid_var(--border)]!" data-word-editor>
           <TemplateWordEditor handleRef={editorRef} fields={fields} source={(hasDocument ? saved.data : blank.data) ?? null} disabled={disabled} onChange={onChange} />
         </div>
       )}

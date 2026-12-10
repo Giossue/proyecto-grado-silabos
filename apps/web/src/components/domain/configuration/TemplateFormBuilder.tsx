@@ -537,10 +537,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, lo
       ) : previewing ? (
         <TemplateFormPreview sections={draft.shownSections} title={draft.title} style={style} layout={draft.layout} logos={logos && institutionLogo ? { ...logos, institution: institutionLogo } : logos} variables={formVariables(draft, variables)} />
       ) : (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6" data-tour="template-cards" onDragOver={dragOver} onDrop={dropDragged}>
-          <div className="flex justify-center pb-1">
-            <Input value={draft.title} aria-label="Título del documento" maxLength={180} disabled={!editable} className="h-10 w-full max-w-xl text-center text-lg font-semibold" onChange={(event) => draft.setDocumentTitle(event.target.value)} />
-          </div>
+        <div className={cn("mx-auto flex w-full flex-col gap-6", view === "documento" ? "max-w-none" : "max-w-5xl")} data-tour="template-cards" onDragOver={dragOver} onDrop={dropDragged}>
           <div className="flex justify-center" role="tablist" aria-label="Parte de la plantilla" data-builder-views>
             <div className="inline-flex rounded-lg bg-muted p-1">
               {VIEWS.map((item) => (

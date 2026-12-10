@@ -145,3 +145,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Las páginas se ven como hojas: fondo gris, borde (con `!`, porque la capa CSS de SuperDoc se impone a la nuestra), separación y desplazamiento propio bajo la barra fija.
   - El documento guardado (vacío, tamaño Carta) se reemplazó por el A4 con `PUT …/document` desde el navegador de Admin; al recargar mide 794 × 1123 px.
   - Web sin fallas nuevas.
+- L19 (2026-12-09) — «Quitemos eso que lo contiene a la hoja y la cienta de opciones, sino que dejemoslo como tal que use la pantalla y quitemos ese titulo de arriba, porque ya no es necesario» y luego «pero veo que tiene doble scrollbar».
+  - Sin caja con borde: el Documento usa todo el ancho (`max-w-none`) y la cinta es una franja `bg-card` con borde arriba y abajo.
+  - Sin el campo del título en el constructor; al guardar se manda el título guardado.
+  - Una sola barra de desplazamiento: el editor ya no tiene alto propio (`h-auto!`, `overflow-visible!`) y la cinta es `sticky` bajo la barra del editor (45 px). Medido en el navegador de Admin: un solo elemento con desplazamiento y la cinta queda arriba al bajar.
+  - Web sin fallas nuevas; tsc y eslint limpios.
