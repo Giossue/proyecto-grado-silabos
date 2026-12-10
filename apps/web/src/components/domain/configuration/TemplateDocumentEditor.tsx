@@ -24,6 +24,13 @@ const TemplateWordEditor = dynamic(() => import("@/components/domain/configurati
     ),
 })
 
+const BLANK_KEY = ["template", "document", "a4"] as const
+const blankDocument = async (): Promise<Blob> => {
+  const response = await fetch("/plantilla/documento-a4.docx")
+  if (!response.ok) throw new Error("No se pudo cargar la hoja en blanco")
+  return response.blob()
+}
+
 export const templateFormKey = (templateId: string) => ["template", "form", templateId] as const
 export const templateDocumentKey = (templateId: string) => ["template", "document", templateId] as const
 
@@ -40,9 +47,10 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
   const form = useQuery({ queryKey: templateFormKey(templateId), queryFn: () => getTemplateForm(templateId) })
   const hasDocument = form.data?.tiene_documento === true
   const saved = useQuery({ queryKey: templateDocumentKey(templateId), queryFn: () => getTemplateDocument(templateId), enabled: hasDocument, staleTime: Infinity })
+  const blank = useQuery({ queryKey: BLANK_KEY, queryFn: blankDocument, enabled: form.isSuccess && !hasDocument, staleTime: Infinity })
   const fields = useMemo(() => wordFields(sections, variables), [sections, variables])
-  const loading = form.isPending || (hasDocument && saved.isPending)
-  const failed = form.isError || saved.isError
+  const loading = form.isPending || (hasDocument ? saved.isPending : blank.isPending)
+  const failed = form.isError || saved.isError || blank.isError
 
   return (
     <div className="flex w-full flex-col gap-3" data-template-document>
@@ -54,8 +62,8 @@ export function TemplateDocumentEditor({ templateId, sections, variables = NO_SY
       ) : loading ? (
         <Skeleton className="h-[70dvh] w-full" />
       ) : (
-        <div className="min-h-[70dvh] overflow-hidden rounded-md border bg-muted [&_.superdoc]:justify-center" data-word-editor>
-          <TemplateWordEditor handleRef={editorRef} fields={fields} source={saved.data ?? null} disabled={disabled} onChange={onChange} />
+        <div className="overflow-hidden rounded-md border bg-card [&_.superdoc]:justify-center [&_.superdoc]:py-8 [&_.superdoc-template-builder-editor]:h-[calc(100dvh-16rem)] [&_.superdoc-template-builder-editor]:overflow-auto [&_.superdoc-template-builder-editor]:bg-muted [&_.superdoc-template-builder-editor]:border-t [&_.superdoc-page]:[outline:1px_solid_var(--border)]!" data-word-editor>
+          <TemplateWordEditor handleRef={editorRef} fields={fields} source={(hasDocument ? saved.data : blank.data) ?? null} disabled={disabled} onChange={onChange} />
         </div>
       )}
     </div>

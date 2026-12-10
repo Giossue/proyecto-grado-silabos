@@ -15,10 +15,10 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; onChange: () => void } }))
+const wordEditor = vi.hoisted(() => ({ props: null as null | { fields: Array<{ id: string; label: string }>; source: Blob | null; onChange: () => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", async () => {
   return {
-    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
+    default: function WordEditorDouble(props: { fields: Array<{ id: string; label: string }>; source: Blob | null; onChange: () => void; handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
       wordEditor.props = props
       if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
       return <div data-word-double>{props.fields.map((field) => field.label).join("|")}</div>
@@ -316,6 +316,9 @@ describe("TemplateFormBuilder", () => {
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
+    const blank = new Blob(["a4"])
+    const fetched = vi.fn(async () => ({ ok: true, blob: async () => blank }))
+    vi.stubGlobal("fetch", fetched)
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
     await settle()
 
@@ -328,6 +331,8 @@ describe("TemplateFormBuilder", () => {
       expect.objectContaining({ id: "sistema:nombre_docente", label: "Nombre del docente" }),
     ]))
     expect(wordEditor.props).not.toHaveProperty("initialHtml")
+    expect(fetched).toHaveBeenCalledWith("/plantilla/documento-a4.docx")
+    expect(wordEditor.props!.source).toBe(blank)
     expect(body().querySelector("[data-word-field-list]")).toBeNull()
     expect(status()).toBe("Guardado")
 
@@ -337,6 +342,7 @@ describe("TemplateFormBuilder", () => {
 
     expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob))
     view.unmount()
+    vi.unstubAllGlobals()
   })
 
   it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla, sin mostrar el menú mientras tanto", async () => {

@@ -140,3 +140,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - la hoja queda centrada (`.superdoc` con `justify-content: center`).
   
   Web sin fallas nuevas; tsc y eslint en verde.
+- L18 (2026-12-09) — «ok pero no se ve como si fuera una hoja 4 A».
+  - Se parte de un .docx en blanco A4 (`apps/web/public/plantilla/documento-a4.docx`: 21 × 29,7 cm, márgenes de 2,5 cm, Arial 11).
+  - Las páginas se ven como hojas: fondo gris, borde (con `!`, porque la capa CSS de SuperDoc se impone a la nuestra), separación y desplazamiento propio bajo la barra fija.
+  - El documento guardado (vacío, tamaño Carta) se reemplazó por el A4 con `PUT …/document` desde el navegador de Admin; al recargar mide 794 × 1123 px.
+  - Web sin fallas nuevas.
