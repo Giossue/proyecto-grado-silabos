@@ -1,10 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import type { EditorState, Plugin, Transaction } from "@tiptap/pm/state"
 import SuperDocTemplateBuilder, { type SuperDocTemplateBuilderHandle, type ToolbarConfig } from "@superdoc-dev/template-builder"
 import "superdoc/style.layered.css"
 import { WordFieldMenu } from "@/components/domain/configuration/TemplateWordFields"
-import { FACULTY_LOGO, translateWordTree, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { FACULTY_LOGO, PAGE_BREAK, translateWordTree, WIDE_SHEET, WORD_TOOLBAR_GROUPS, WORD_TOOLBAR_ID, WORD_TOOLBAR_TEXTS, type WordField } from "@/components/domain/configuration/templateWordFields"
+import { isWideSheet, repeatMargins, singleBreaks, turnSheet, type WordSections } from "@/components/domain/configuration/templateWordSheets"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -17,9 +19,17 @@ type TemplateWordEditorProps = {
   handleRef?: RefObject<WordEditorHandle | null>
 }
 
-type EditorLike = { on: (event: string, listener: () => void) => void }
-type ImageEditor = { commands?: { setImage?: (attrs: Record<string, unknown>) => boolean } }
-type SuperDocLike = { activeEditor?: ImageEditor & { presentationEditor?: { getActiveEditor?: () => ImageEditor | null } } }
+type PageEditor = { commands?: { setImage?: (attrs: Record<string, unknown>) => boolean; insertPageBreak?: () => boolean } }
+type SheetEditor = PageEditor & {
+  state: EditorState
+  dispatch: (transaction: Transaction) => void
+  on: (event: string, listener: () => void) => void
+  registerPlugin: (plugin: Plugin) => void
+  doc?: { sections?: WordSections }
+  presentationEditor?: { getActiveEditor?: () => PageEditor | null }
+}
+type ToolbarItem = { activate: () => void; deactivate: () => void }
+type SuperDocLike = { activeEditor?: SheetEditor; toolbar?: { getToolbarItemByName: (name: string) => ToolbarItem | undefined } }
 
 const dataUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -63,24 +73,55 @@ export default function TemplateWordEditor({ fields, source, disabled = false, r
     }
   }, [handleRef])
 
+  const superDoc = useCallback((): SuperDocLike | null => (builder.current?.getSuperDoc() as SuperDocLike | null | undefined) ?? null, [])
+  const pageEditor = useCallback((): PageEditor | null => {
+    const editor = superDoc()?.activeEditor
+    return editor?.presentationEditor?.getActiveEditor?.() ?? editor ?? null
+  }, [superDoc])
+  const sheetEditor = useCallback((): SheetEditor | null => {
+    const editor = superDoc()?.activeEditor ?? null
+    return editor !== null && pageEditor() === editor ? editor : null
+  }, [pageEditor, superDoc])
+  const markWideSheet = useCallback((): void => {
+    const superdoc = superDoc()
+    const item = superdoc?.toolbar?.getToolbarItemByName(WIDE_SHEET.name)
+    if (!item || !superdoc?.activeEditor) return
+    if (isWideSheet(superdoc.activeEditor.state)) item.activate()
+    else item.deactivate()
+  }, [superDoc])
+
   const ready = useCallback((): void => {
-    const editor = (builder.current?.getSuperDoc() as { activeEditor?: EditorLike } | null | undefined)?.activeEditor
+    const editor = superDoc()?.activeEditor
     if (!editor) return
+    editor.registerPlugin(singleBreaks())
     editor.on("update", notify)
-  }, [notify])
+    editor.on("update", markWideSheet)
+    editor.on("selectionUpdate", markWideSheet)
+  }, [markWideSheet, notify, superDoc])
+  const insertPageBreak = useCallback((): void => {
+    sheetEditor()?.commands?.insertPageBreak?.()
+  }, [sheetEditor])
+  const turnWideSheet = useCallback((): void => {
+    const editor = sheetEditor()
+    if (!editor) return
+    if (editor.doc?.sections) repeatMargins(editor.doc.sections)
+    const transaction = turnSheet(editor.state)
+    if (transaction) editor.dispatch(transaction)
+  }, [sheetEditor])
   const insertFacultyLogo = useCallback(async (): Promise<void> => {
-    const superdoc = builder.current?.getSuperDoc() as SuperDocLike | null | undefined
-    const editor = superdoc?.activeEditor?.presentationEditor?.getActiveEditor?.() ?? superdoc?.activeEditor
+    const editor = pageEditor()
     if (!editor?.commands?.setImage) return
     const response = await fetch(FACULTY_LOGO.source)
     if (!response.ok) return
     editor.commands.setImage({ src: await dataUrl(await response.blob()), alt: FACULTY_LOGO.label, title: FACULTY_LOGO.mark, size: FACULTY_LOGO.size })
-  }, [])
+  }, [pageEditor])
   const toolbar = useMemo((): ToolbarConfig => {
+    const pageBreak = { type: "button", name: PAGE_BREAK.name, tooltip: PAGE_BREAK.label, icon: PAGE_BREAK.icon, command: () => insertPageBreak() }
+    const wideSheet = { type: "button", name: WIDE_SHEET.name, tooltip: WIDE_SHEET.label, icon: WIDE_SHEET.icon, command: () => turnWideSheet() }
     const facultyLogo = { type: "button", name: FACULTY_LOGO.name, tooltip: FACULTY_LOGO.label, icon: FACULTY_LOGO.icon, command: () => insertFacultyLogo() }
-    const config = { selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, groups: WORD_TOOLBAR_GROUPS, customButtons: [facultyLogo] }
+    const config = { selector: `#${WORD_TOOLBAR_ID}`, responsiveToContainer: true, texts: WORD_TOOLBAR_TEXTS, groups: WORD_TOOLBAR_GROUPS, customButtons: [pageBreak, wideSheet, facultyLogo] }
     return config
-  }, [insertFacultyLogo])
+  }, [insertFacultyLogo, insertPageBreak, turnWideSheet])
   const fieldsChanged = useCallback(
     (found: Array<{ id: string | number; alias: string }>): void => {
       const seen = JSON.stringify(found.map((field) => [field.id, field.alias]))

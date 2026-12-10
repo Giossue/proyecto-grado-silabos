@@ -33,9 +33,11 @@ async function filled(body: string, answers: Record<string, PhpRecord[]> = {}, v
   return JSZip.loadAsync(await fillDocx(await zipOf(body, header), { answers: new Map(Object.entries(answers)), variables: {}, logo: null, ...values }))
 }
 
+const plain = (xml: string) => xml.replaceAll(' xml:space="preserve"', "").replaceAll("<w:rPr/>", "").replaceAll("<w:pPr/>", "").replaceAll("<w:p></w:p>", "<w:p/>")
+
 async function bodyOf(body: string, answers: Record<string, PhpRecord[]> = {}, variables: Record<string, string> = {}): Promise<string> {
   const xml = await (await filled(body, answers, { variables })).file("word/document.xml")!.async("string")
-  return /<w:body>(.*)<w:sectPr>/s.exec(xml)![1]!.replaceAll(' xml:space="preserve"', "").replaceAll("<w:rPr/>", "").replaceAll("<w:pPr/>", "").replaceAll("<w:p></w:p>", "<w:p/>")
+  return plain(/<w:body>(.*)<w:sectPr>/s.exec(xml)![1]!)
 }
 
 describe("the fields of the Word document", () => {
@@ -116,6 +118,22 @@ describe("a table in the Word document", () => {
     const xml = await bodyOf(p(field("formulario:a"), wide) + p(run("Otra hoja")), { a: [table([cell("Uno")])] })
     expect(xml).toContain(`<w:gridCol w:w="15000"/>`)
     expect(xml.replace(/<w:tbl>.*?<\/w:tbl>/gs, "[tabla]")).toBe(`[tabla]${p("", wide)}${p(run("Otra hoja"))}`)
+  })
+})
+
+describe("a wide sheet at the end", () => {
+  const wide = `<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:left="838" w:right="1000"/></w:sectPr>`
+  const documentOf = async (body: string, answers: Record<string, PhpRecord[]> = {}) => plain(/<w:body>(.*)<\/w:body>/s.exec(await (await filled(body, answers)).file("word/document.xml")!.async("string"))![1]!)
+
+  it("does not leave a blank sheet behind", async () => {
+    expect(await documentOf(p(run("Ancha"), wide) + p("") + p(""))).toBe(p(run("Ancha")) + wide)
+    expect(await documentOf(p(run("Ancha"), wide) + p(field("formulario:a")))).toBe(p(run("Ancha")) + wide)
+    expect(await documentOf(p(field("formulario:a"), wide) + p(""), { a: [table([cell("Uno")])] })).toMatch(/<\/w:tbl><w:p\/><w:sectPr><w:pgSz w:w="16838"/)
+  })
+
+  it("keeps what comes after it", async () => {
+    for (const body of [p(run("Ancha"), wide) + p(run("Otra")), p(run("Ancha"), wide) + p(`<w:r><w:br w:type="page"/></w:r>`), p(run("Única")) + "<w:p/>"]) expect(await documentOf(body)).toBe(body + SECTION)
+    expect(await documentOf(p(run("Ancha"), wide) + p(field("formulario:a")), { a: said("Algo") })).toBe(p(run("Ancha"), wide) + p(run("Algo")) + SECTION)
   })
 })
 

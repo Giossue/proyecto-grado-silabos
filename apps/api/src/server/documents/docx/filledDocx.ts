@@ -387,6 +387,26 @@ async function placeLogo(zip: JSZip, part: string, doc: Document, logo: Buffer |
   return true
 }
 
+function dropBlankSheet(doc: Document): boolean {
+  const body = doc.getElementsByTagNameNS(WORD, "body").item(0)
+  const blocks = body === null ? [] : childrenOf(body).filter((node) => node.nodeType === 1)
+  const last = blocks.pop() ?? null
+  if (!isWord(last, "sectPr")) return false
+  const blank: Node[] = []
+  for (let block = blocks.pop() ?? null; isWord(block, "p"); block = blocks.pop() ?? null) {
+    const properties = wordChild(block, "pPr")
+    const section = properties === null ? null : wordChild(properties, "sectPr")
+    if (section !== null) {
+      for (const node of blank) body!.removeChild(node)
+      body!.replaceChild(section, last)
+      return true
+    }
+    if (hasContent([block])) return false
+    blank.push(block)
+  }
+  return false
+}
+
 export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes)
   let page = PAGE_WIDTH
@@ -400,7 +420,8 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
     const controls = controlsOf(doc)
     for (const control of controls) fillControl(control, doc, values, page)
     const logo = await placeLogo(zip, part, doc, values.logo)
-    if (controls.length > 0 || logo) zip.file(part, new XMLSerializer().serializeToString(doc))
+    const trimmed = part === BODY && dropBlankSheet(doc)
+    if (controls.length > 0 || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })
 }

@@ -1,4 +1,6 @@
 import { act, render } from "@testing-library/react"
+import { Schema } from "@tiptap/pm/model"
+import { EditorState, type Plugin, type Transaction } from "@tiptap/pm/state"
 import { useImperativeHandle, type Ref } from "react"
 import { describe, expect, it, vi } from "vitest"
 import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEditor"
@@ -6,13 +8,13 @@ import TemplateWordEditor from "@/components/domain/configuration/TemplateWordEd
 type ToolbarButton = { name: string; tooltip?: string; label?: string; command: () => Promise<void> | void }
 type BuilderProps = { document?: { mode?: string }; onReady?: () => void; onFieldsChange?: (fields: unknown[]) => void; toolbar?: { selector?: string; groups?: Record<string, string[]>; customButtons?: ToolbarButton[] }; ref?: Ref<unknown> }
 
-const builder = vi.hoisted(() => ({ props: [] as BuilderProps[], activeEditor: { commands: { setImage: (() => true) as (attrs: Record<string, unknown>) => boolean } } }))
+const builder = vi.hoisted(() => ({ props: [] as BuilderProps[], superdoc: null as unknown, activeEditor: { commands: { setImage: (() => true) as (attrs: Record<string, unknown>) => boolean } } }))
 
 vi.mock("superdoc/style.layered.css", () => ({}))
 vi.mock("@superdoc-dev/template-builder", () => ({
   default: function TemplateBuilderDouble(props: BuilderProps) {
     builder.props.push(props)
-    useImperativeHandle(props.ref, () => ({ getSuperDoc: () => ({ activeEditor: { presentationEditor: { getActiveEditor: () => builder.activeEditor } } }) }))
+    useImperativeHandle(props.ref, () => ({ getSuperDoc: () => builder.superdoc ?? { activeEditor: { presentationEditor: { getActiveEditor: () => builder.activeEditor } } } }))
     return (
       <div data-builder-double>
         <div className="presentation-editor__hover-tooltip">Double-click to edit header</div>
@@ -111,5 +113,66 @@ describe("TemplateWordEditor", () => {
     expect(fetch).toHaveBeenCalledWith("/plantilla/logo-facultad.png")
     expect(setImage).toHaveBeenCalledWith({ src: expect.stringMatching(/^data:image\/png;base64,/), alt: "Logo de la facultad", title: "logo_facultad", size: { width: 160, height: 48 } })
     vi.unstubAllGlobals()
+  })
+
+  it("«Salto de página» y «Hoja horizontal» actúan sobre la hoja, no sobre el encabezado, y el botón queda marcado en una hoja horizontal", async () => {
+    builder.props.length = 0
+    const schema = new Schema({ nodes: { doc: { content: "paragraph+", attrs: { bodySectPr: { default: null } } }, paragraph: { content: "text*", attrs: { paragraphProperties: { default: null }, pageBreakSource: { default: null }, sectionMargins: { default: null } } }, text: {} } })
+    const bodySectPr = { name: "w:sectPr", elements: [{ name: "w:pgSz", attributes: { "w:w": "11906", "w:h": "16838" } }] }
+    const insertPageBreak = vi.fn(() => true)
+    const list = vi.fn(() => ({ items: [] }))
+    const button = { activate: vi.fn(), deactivate: vi.fn() }
+    const listeners: Record<string, Array<() => void>> = {}
+    const emit = (event: string): void => listeners[event]?.forEach((listener) => listener())
+    const inHeader = { commands: {} }
+    let shown: unknown = null
+    const editor = {
+      commands: { insertPageBreak },
+      doc: { sections: { list, setHeaderFooterRef: vi.fn() } },
+      state: EditorState.create({ doc: schema.node("doc", { bodySectPr }, [schema.node("paragraph", null, [schema.text("Punto 6")])]) }),
+      on: (event: string, listener: () => void) => (listeners[event] ??= []).push(listener),
+      registerPlugin: vi.fn((plugin: Plugin) => expect(plugin.spec.appendTransaction).toBeTypeOf("function")),
+      dispatch: vi.fn((transaction: Transaction) => {
+        editor.state = editor.state.apply(transaction)
+        emit("update")
+      }),
+      presentationEditor: { getActiveEditor: () => shown },
+    }
+    shown = editor
+    builder.superdoc = { activeEditor: editor, toolbar: { getToolbarItemByName: (name: string) => (name === "wideSheet" ? button : undefined) } }
+    const onChange = vi.fn()
+    render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={onChange} />)
+    const { toolbar, onReady } = builder.props[0]!
+    const buttonOf = (name: string): ToolbarButton => toolbar!.customButtons!.find((item) => item.name === name)!
+    onReady!()
+
+    expect([buttonOf("pageBreak").tooltip, buttonOf("wideSheet").tooltip]).toEqual(["Salto de página", "Hoja horizontal"])
+    expect(Object.values(toolbar!.groups ?? {}).flat()).toEqual(expect.arrayContaining(["pageBreak", "wideSheet"]))
+    expect(editor.registerPlugin).toHaveBeenCalledOnce()
+
+    await act(async () => {
+      await buttonOf("pageBreak").command()
+      await buttonOf("wideSheet").command()
+    })
+    expect(insertPageBreak).toHaveBeenCalledOnce()
+    expect(list).toHaveBeenCalledOnce()
+    expect(editor.state.doc.childCount).toBe(2)
+    expect(button.activate).toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalled()
+
+    await act(async () => {
+      await buttonOf("wideSheet").command()
+    })
+    expect(button.deactivate).toHaveBeenCalled()
+
+    editor.dispatch.mockClear()
+    shown = inHeader
+    await act(async () => {
+      await buttonOf("pageBreak").command()
+      await buttonOf("wideSheet").command()
+    })
+    expect(insertPageBreak).toHaveBeenCalledOnce()
+    expect(editor.dispatch).not.toHaveBeenCalled()
+    builder.superdoc = null
   })
 })

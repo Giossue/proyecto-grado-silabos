@@ -126,7 +126,7 @@ export const WORD_ARIA_LABELS: Record<string, string> = {
 export const OUTSIDE_WORD = "data-editor-ui-surface"
 export const WORD_TOOLBAR_ID = "plantilla-cinta-word"
 
-export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "facultyLogo", "separator", "overflow"]
+export const WORD_TOOLBAR_ITEMS = ["zoom", "fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "link", "image", "table", "tableActions", "textAlign", "list", "numberedlist", "indentleft", "indentright", "lineHeight", "pageBreak", "wideSheet", "facultyLogo", "separator", "overflow"]
 
 export const FACULTY_LOGO = {
   name: "facultyLogo",
@@ -135,6 +135,18 @@ export const FACULTY_LOGO = {
   source: "/plantilla/logo-facultad.png",
   size: { width: 160, height: 48 },
   icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>',
+}
+
+export const PAGE_BREAK = {
+  name: "pageBreak",
+  label: "Salto de página",
+  icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3"/><path d="M3 12h2"/><path d="M8 12h2"/><path d="M14 12h2"/><path d="M19 12h2"/><path d="M5 21v-4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/></svg>',
+}
+
+export const WIDE_SHEET = {
+  name: "wideSheet",
+  label: "Hoja horizontal",
+  icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5z"/><path d="M15 5v5a2 2 0 0 0 2 2h5"/></svg>',
 }
 
 export const WORD_TOOLBAR_GROUPS = { left: ["undo", "redo"], center: WORD_TOOLBAR_ITEMS, right: [] }

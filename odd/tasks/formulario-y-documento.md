@@ -67,7 +67,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Web sin fallas nuevas; API 3140/3140.
   - El verificador independiente pasó la migración, el contrato, `templateDocx`, la privacidad y las pruebas, y encontró 1 bloqueo: SuperDoc se reconstruía en cada dibujado. Se corrigió y se volvió a comprobar (L16).
   - Commit: «feat(plantilla): documento de Word con SuperDoc y campos del formulario y del sistema».
-- [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales (SuperDoc ya los trae; falta probarlos), y «Mostrar solo si».
+- [ ] T8b (S8) — Documento: encabezado con los logos (hecho), saltos de página y hojas horizontales (hecho, L69), y «Mostrar solo si» (falta).
 - [x] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
   - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
@@ -349,3 +349,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L66 (2026-12-10) — «y no así, sino iconos» (captura del menú «Subir»/«Bajar», con dos flechas dibujadas). El menú de los puntos se cambió por iconos directos en la pestaña: subir, bajar y, en las preguntas, la carpeta de «Mover a otra sección» (`TemplateFormMoveButtons.tsx`).
 - L67 (2026-12-10) — «Me incomoda de acá salga como recortado en la esquina» (donde se une la pestaña con la tarjeta). La tarjeta ya no redondea esa esquina, la pestaña va pegada a ella y la franja de color sigue sin cortes.
 - L68 (2026-12-10) — «Igualemos los iconos, ponlos como el de los piuntos» (los ajustes de la pregunta llevan «···», como las secciones) y «si no pongo en mayuscula acá no debería verse como en mayúscula»: el docente ve los títulos de sección y de pregunta tal como se escribieron.
+- L69 (2026-12-10) — «agregar seccion que sea con icono de "+"» y «acá pon un tooltip con esa información de abajo» (la nota de «Con decimales»): hechos. Luego, a lo que faltaba en «Documento» (hoja horizontal y salto de página): «1. ok hazlo, pero cómo hacemos para enlazarlo a un seccion o pregunta?» y «2. ok hazlo».
+  - No hay enlace aparte: el cursor va donde está el `{{` de la pregunta y «Hoja horizontal» gira esa hoja; todo `{{` de esa hoja se imprime a su ancho.
+  - `templateWordSheets.ts` escribe el `sectPr` en el párrafo que cierra cada hoja, en una sola transacción (se deshace de una vez). SuperDoc copia el `sectPr` al partir el párrafo con Enter: `singleBreaks` deja solo el segundo. `repeatMargins` reparte el encabezado y el pie antes de girar, para que todas las hojas los lleven.
+  - `fillDocx` (`dropBlankSheet`) no imprime la hoja vertical en blanco que queda después de una horizontal al final.
+  - Probado en SuperDoc y en el PDF con una tabla de nueve columnas y dos hojas. Web 85 fallas conocidas de 1992, ninguna nueva; API documentos y configuración 715/715.
