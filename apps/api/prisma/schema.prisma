@@ -502,6 +502,8 @@ model plantilla_silabo {
   plantilla_id            String                @id @db.Uuid
   plantilla_modificada_en DateTime?             @db.Timestamptz(6)
   definicion_plantilla    Json                  @default("{}") @db.Json
+  formulario_plantilla    Json                  @default("{\"secciones\": []}")
+  documento_plantilla     Json                  @default("{\"type\": \"doc\", \"content\": [{\"type\": \"paragraph\"}]}")
   creado_en               DateTime              @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime              @default(now()) @db.Timestamptz(6)
   campos_plantilla        campos_plantilla[]
@@ -628,6 +630,7 @@ model silabos {
   iniciado_en             DateTime?              @db.Timestamptz(0)
   guardado_en             DateTime?              @db.Timestamptz(0)
   datos_academicos_silabo Json                   @default("{}")
+  respuestas_silabo       Json                   @default("{}")
   fecha_entrega           DateTime?              @db.Date
   paralelo_id             String                 @db.Uuid
   creado_en               DateTime               @default(now()) @db.Timestamptz(6)

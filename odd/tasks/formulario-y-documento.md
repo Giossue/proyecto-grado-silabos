@@ -34,7 +34,7 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
 Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de mis archivos y sin push. Las 4 tablas se quitan al final: primero se agregan las columnas y el código nuevo, y la app sigue funcionando mientras tanto.
 
 - [x] T1 (S3, S7) — `packages/shared`: esquemas y validación de formulario, documento y respuestas, con pruebas. Delegada (respaldo de contexto). Hecha: `schemas/templateForm.ts` y `lib/templateAnswers.ts`, 36 pruebas (de RED a GREEN); shared 289/289, tsc y eslint en verde. Commit: «feat(plantilla): esquemas del formulario, el documento y las respuestas».
-- [ ] T2 (S3, S6) — Migración aditiva: `formulario_plantilla`, `documento_plantilla` y `respuestas_silabo`, y un disparador que marque `plantilla_modificada_en` cuando cambien el formulario o el documento, pero no el permiso de la IA.
+- [x] T2 (S3, S6) — Migración aditiva: `formulario_plantilla`, `documento_plantilla` y `respuestas_silabo`, y un disparador que marque `plantilla_modificada_en` cuando cambien el formulario o el documento, pero no el permiso de la IA. En línea. Migración `20261209210000_formulario_y_documento`, aplicada en local. Verificador independiente: pasa, sin bloqueos (L7). Commit: «feat(base): columnas del formulario, el documento y las respuestas».
 - [ ] T3 (S1, S3) — API de la plantilla: leer, guardar, importar y exportar con las columnas nuevas.
 - [ ] T4 (S3, S4) — API del docente: leer y guardar respuestas por clave, validar, copiar de un sílabo anterior y adaptar al reanudar.
 - [ ] T5 (S1, S6) — Instantánea, Word y PDF desde el documento y las respuestas. Las revisiones congeladas siguen con el renderizador antiguo.
@@ -72,3 +72,10 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - en las filas se conservan las columnas que ya no existen.
   
   La revisión con recibos está apagada (global off). La evaluación quedó «unassessable» por archivos sin seguimiento y solo informa. Siguiente: T2.
+- L7 (2026-12-09) — T2. Ensayo sobre una copia restaurada del respaldo de producción:
+  - `plantilla_modificada_en` no cambia;
+  - los 5 sílabos quedan con `{}`;
+  - el disparador marca cambios de preguntas y del documento, pero no marca `ia_puede_leer` ni un guardado sin cambios;
+  - los CHECK rechazan formas inválidas. El primer intento aceptaba `{}` porque una comparación con NULL pasa la restricción; se corrigió con `IS NOT DISTINCT FROM`.
+  
+  El verificador independiente confirmó S3 y S6 con 23 casos del disparador, 26 rechazos, concurrencia y md5 iguales antes y después, sin bloqueos. Aviso: el disparador corre antes que los CHECK, así que JSON raros fallan con 22023 en lugar de 23514. La API valida con zod antes de guardar.
