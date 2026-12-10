@@ -1,8 +1,8 @@
 import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { addInSection, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
+import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
+import { addInSection, card, mountForm, officialTemplate, openMenu, pick, sectionCard } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -11,7 +11,6 @@ vi.mock("@/api/template")
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
 const keysOf = (payload: TemplateDraftPayload, section: string): string[] => payload.sections.find((item) => item.key === section)!.fields.map((field) => field.key)
-const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
 const formSection = (id: string): HTMLElement => body().querySelector<HTMLElement>(`[data-form-section="${id}"]`)!
 const handleOf = (root: Element): HTMLElement => root.querySelector<HTMLElement>("[data-drag-handle]")!
 const menuItem = (text: string): HTMLElement | undefined => [...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === text)
@@ -35,7 +34,7 @@ const unfold = async (id: string): Promise<void> => {
   const toggle = sectionCard(id).querySelector<HTMLButtonElement>('[data-section-toggle][aria-label="Desplegar"]')
   if (toggle) await pick(toggle)
 }
-const undo = async (): Promise<void> => pick(cardButton(topBar(), "Deshacer")!)
+const undo = undoShortcut
 
 describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
   beforeEach(() => {
@@ -65,7 +64,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
 
     await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
     await chooseInMenu("Subir")
@@ -93,7 +92,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
 
     await openMenu(card("f-tecnicas_ensenanza").querySelector("[data-card-more]"))
     fireEvent.keyDown(menuItem("Mover a otra sección")!, { key: "ArrowRight" })
@@ -124,7 +123,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
 
     await undo()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(before))
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
 
     await drag(sectionCard("s-identificacion"), formSection("s-descripcion"), "lower")
     expect(payload().sections.slice(0, 2).map((section) => section.key)).toEqual(["descripcion", "identificacion"])
@@ -139,7 +138,7 @@ describe("TemplateFormBuilder: arrastrar tarjetas y secciones", () => {
     await drag(sectionCard("s-identificacion"), formSection("s-identificacion"), "upper")
 
     expect(JSON.stringify(payload())).toBe(before)
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
   })
 

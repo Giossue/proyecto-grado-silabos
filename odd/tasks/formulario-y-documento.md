@@ -199,3 +199,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L31 (2026-12-10) — «si pero no deben aparecer los dos acá» (en «Formulario»).
   - «Ver como docente» sale solo en «Formulario» y «Vista previa» solo en «Documento». La guía ya no tiene paso propio de «Vista previa»: el paso «Formulario y Documento» dice que en «Documento» se revisa con «Vista previa».
   - Probado en una pestaña aparte; web completo sin fallas nuevas; tsc y eslint limpios.
+- L32 (2026-12-10) — «Lo de deshacer y reahcer solo para el documento nomás».
+  - La barra ya no tiene los botones «Deshacer» y «Rehacer» del formulario. En «Documento» la cinta muestra los de SuperDoc (grupo `left: ["undo", "redo"]` en `toolbar.groups`), que deshacen el documento, también el encabezado, y se activan solos.
+  - Ctrl+Z / Ctrl+Y siguen deshaciendo las tarjetas solo en «Formulario»; en «Documento», fuera del editor, ya no tocan el formulario.
+  - Las pruebas que pulsaban el botón usan `undoShortcut` y `nothingToUndo` (`templateBuilderTesting.tsx`).
+  - Probado en una pestaña aparte; web completo sin fallas nuevas; tsc y eslint limpios.

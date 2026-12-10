@@ -187,7 +187,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda volver, «Deshacer» y «Rehacer» como iconos, y a la derecha «Ver como docente» («Vista previa» va en «Documento»), sin «Ajustes», «Más» ni tema", async () => {
+  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver (deshacer y rehacer van en la cinta de «Documento»), y a la derecha «Ver como docente» («Vista previa» va en «Documento»), sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -198,8 +198,7 @@ describe("AdminTemplatePage", () => {
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
     expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
-    expect(left.slice(1).map((button) => button.textContent?.trim())).toEqual(["", ""])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
     expect(buttonWithText("Más", topBar())).toBeUndefined()
     expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
     expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()

@@ -1,7 +1,7 @@
 import { fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
 import { addInSection, card, cardButton, mountForm, officialTemplate, openMenu, pick, sectionAdd, sectionCard } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
@@ -27,9 +27,9 @@ const withEmptyFirst = (): Template => {
   return { ...template, sections: [{ id: "s-vacia", key: "vacia", title: "Vacía", orientation: "portrait", fields: [] }, ...template.sections] }
 }
 const undoToStart = async (template: Template, payload: () => TemplateDraftPayload): Promise<void> => {
-  await pick(cardButton(topBar(), "Deshacer")!)
+  await undoShortcut()
   expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-  expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+  expect(await nothingToUndo(payload)).toBe(true)
 }
 
 describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", () => {
@@ -177,7 +177,7 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
 
     expect(body().querySelector('[role="menu"]')).toBeNull()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(untouched(template)))
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
     expect(body().querySelector("[data-save-status]")!.textContent).toBe("Guardado")
     expect(onDirty).not.toHaveBeenCalledWith(true)
   })

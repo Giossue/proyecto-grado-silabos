@@ -41,6 +41,16 @@ export const chooseFiller = async (choice: FillerChoice, root: ParentNode = body
   expect(control, choice).toBeTruthy()
   if (fillerOn(root) !== choice) await click(control)
 }
+/** Presses Ctrl+Z on the page, the form's only undo now that the bar has no undo button. */
+export const undoShortcut = async (): Promise<void> => {
+  fireEvent.keyDown(document.body, { key: "z", ctrlKey: true })
+  await settle()
+}
+export const nothingToUndo = async (payload: () => unknown): Promise<boolean> => {
+  const before = JSON.stringify(payload())
+  await undoShortcut()
+  return JSON.stringify(payload()) === before
+}
 export const menuItems = (): HTMLElement[] => [...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')]
 export const chooseMenuItem = async (text: string): Promise<void> => {
   await click(menuItems().find((item) => item.textContent?.trim() === text))

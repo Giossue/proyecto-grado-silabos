@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { DesignedTable, RepeatableTableDesign, TemplateDraftPayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, cardButton, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
+import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
+import { buttonIn, card, changedFields, closeSettings, mountCard, mountForm, officialTemplate, openMenu, openSettings, pick, typeIn, waitAutoApply } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { JsonSchema } from "@/lib/templateCode"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -180,11 +180,11 @@ describe("TemplateFormCard", () => {
     expect(buttonIn(tableEditor("f-nombre_campus"), "Insertar tabla")).toBeUndefined()
     expect(buttonIn(tableEditor("f-nombre_campus"), "Aplicar cambios")).toBeUndefined()
 
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
     expect(typeOf("f-nombre_campus")).toBe("Desplegable")
     expect(card("f-nombre_campus").querySelector("[data-card-table]")).toBeNull()
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
   })
 
   it("las columnas de la tabla se editan en la tarjeta, de arriba abajo, y se aplican solas, cambiando solo esa tabla en un paso", async () => {
@@ -213,7 +213,7 @@ describe("TemplateFormCard", () => {
     expect(Object.keys(edited.block_changes!)).toEqual(["tabla_practicas"])
     expect(edited.block_changes!.tabla_practicas).not.toEqual(created.block_changes!.tabla_practicas)
 
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(created))
     expect(columnTitles(tableEditor("f-descripcion"))).toEqual(["Tema"])
   })
@@ -304,9 +304,9 @@ describe("TemplateFormCard", () => {
     expect(changed).toEqual({ bibliografia: applied.definition })
     expect(JSON.stringify(rest)).toBe(base)
 
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(JSON.stringify(payload())).toBe(base)
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
   })
 
   it("«Más ajustes» abre las propiedades completas de la tabla, y su «Aplicar» cambia solo esa tabla en un paso sin cerrar la ventana", async () => {
@@ -333,9 +333,9 @@ describe("TemplateFormCard", () => {
     expect(changedFields(base, after)).toEqual([])
     expect(after.block_code).toEqual({ unidades: applied.definition })
 
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
   })
 
   it("si «Aplicar» falla, la vista sencilla marca el dato con su error y lista aparte los que están en «Más ajustes»", async () => {

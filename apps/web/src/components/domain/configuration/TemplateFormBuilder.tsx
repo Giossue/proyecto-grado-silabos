@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Redo2, Rows2, Save, Trash2, Undo2 } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Ellipsis, Eye, EyeOff, Plus, Rows2, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type DragEvent, type ReactNode, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
@@ -458,7 +458,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     if (key !== "z" && key !== "y") return
     const target = event.target
     if (target instanceof Element && target.closest('[contenteditable="true"], [role="dialog"], [role="alertdialog"]')) return
-    if (!editable) return
+    if (!editable || view !== "formulario") return
     event.preventDefault()
     if (key === "y" || event.shiftKey) draft.redo()
     else draft.undo()
@@ -485,16 +485,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />
             Volver
           </Button>
-          <IconTooltip label="Deshacer (Ctrl+Z)">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Deshacer" disabled={!editable || !draft.canUndo} onClick={draft.undo}>
-              <Undo2 aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-          <IconTooltip label="Rehacer (Ctrl+Y)">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Rehacer" disabled={!editable || !draft.canRedo} onClick={draft.redo}>
-              <Redo2 aria-hidden="true" />
-            </Button>
-          </IconTooltip>
           <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
         </div>
         {documentOpened ? <div id={WORD_TOOLBAR_ID} data-word-toolbar className={ribbonShown ? "min-w-0 flex-1 [&_.superdoc-toolbar]:bg-transparent! [&_.superdoc-toolbar]:py-0! [&_.sd-toolbar-item-ctn:has(>.toolbar-separator):has(+.sd-toolbar-item-ctn:empty)]:hidden" : "hidden"} /> : null}

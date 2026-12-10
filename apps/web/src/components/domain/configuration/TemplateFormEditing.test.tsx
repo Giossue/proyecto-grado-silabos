@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { buttonIn, card, cardButton, mountForm, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
@@ -99,7 +99,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     })
     await typeIn(title(), "Uno bis")
     expect(payload().sections[0]!.title).toBe("Uno bis")
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(title().value).toBe("Uno")
     expect(JSON.stringify(payload())).toBe(JSON.stringify(base))
 

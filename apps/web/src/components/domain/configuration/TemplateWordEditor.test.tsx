@@ -41,12 +41,13 @@ describe("TemplateWordEditor", () => {
     }
   })
 
-  it("dibuja la cinta de Word en la barra de la plantilla, sin resaltado, estilos, regla, copiar formato ni borrar formato", () => {
+  it("dibuja la cinta de Word en la barra de la plantilla, con «Deshacer» y «Rehacer» del documento a la izquierda, sin resaltado, estilos, regla, copiar formato ni borrar formato", () => {
     builder.props.length = 0
     render(<TemplateWordEditor fields={[]} source={null} disabled={false} onChange={vi.fn()} />)
 
     const toolbar = builder.props[0]!.toolbar
     expect(toolbar?.selector).toBe("#plantilla-cinta-word")
+    expect(toolbar?.groups?.left).toEqual(["undo", "redo"])
     const items = Object.values(toolbar?.groups ?? {}).flat()
     expect(items).toEqual(expect.arrayContaining(["bold", "fontFamily", "table", "lineHeight", "overflow"]))
     for (const removed of ["highlight", "linkedStyles", "ruler", "copyFormat", "clearFormatting"]) expect(items, removed).not.toContain(removed)

@@ -2,7 +2,7 @@ import { act, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
 import { addInSection, buttonIn, card, cardButton, changedFields, closeSettings, mountForm, officialTemplate, openMenu, openSettings, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
@@ -205,9 +205,9 @@ describe("TemplateFormBuilder", () => {
     const fixed = keysOf(payload(), "objetivos")[2]!
     expect(fieldOf(payload(), fixed)!.quien_llena).toBe("institucional")
 
-    await pick(cardButton(topBar(), "Deshacer")!)
+    await undoShortcut()
     expect(JSON.stringify(payload())).toBe(before)
-    expect(cardButton(topBar(), "Deshacer")!.disabled).toBe(true)
+    expect(await nothingToUndo(payload)).toBe(true)
   })
 
   it("«Guardar» muestra su estado y pasa por los sílabos afectados", async () => {
@@ -413,7 +413,7 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     vi.useRealTimers()
   })
 
-  it("la barra no tiene «Más» ni «Ajustes»: a la izquierda «Volver», «Deshacer» y «Rehacer» como iconos, y el estado del guardado solo para lectores de pantalla", async () => {
+  it("la barra no tiene «Más», «Ajustes», «Deshacer» ni «Rehacer»: a la izquierda solo «Volver», y el estado del guardado solo para lectores de pantalla", async () => {
     await mountForm({ template: officialTemplate() })
     const actions = topBar().querySelector<HTMLElement>('[role="group"][aria-label="Acciones de la plantilla"]')!
 
@@ -421,15 +421,32 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     for (const gone of ["Ajustes", "Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
     const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Deshacer", "Rehacer"])
-    for (const label of ["Deshacer", "Rehacer"]) {
-      const button = cardButton(topBar(), label)!
-      expect(button.textContent!.trim(), label).toBe("")
-      expect(button.querySelector("svg"), label).toBeTruthy()
-    }
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
+    for (const label of ["Deshacer", "Rehacer"]) expect(cardButton(topBar(), label), label).toBeNull()
     const saveStatus = topBar().querySelector<HTMLElement>("[data-save-status]")!
     expect(saveStatus.className.split(" ")).toContain("sr-only")
     expect(saveStatus.getAttribute("aria-live")).toBe("polite")
+  })
+
+  it("Ctrl+Z deshace las tarjetas en «Formulario» y no las toca desde «Documento»", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
+    const { payload, unmount } = await mountForm({ template: officialTemplate() })
+    const before = JSON.stringify(payload())
+    await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
+    const typed = JSON.stringify(payload())
+
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
+    await settle()
+    await undoShortcut()
+    expect(JSON.stringify(payload())).toBe(typed)
+
+    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
+    await undoShortcut()
+    expect(JSON.stringify(payload())).toBe(before)
+    unmount()
+    vi.unstubAllGlobals()
   })
 
   it("ninguna tarjeta muestra líneas de ayuda, ni al elegirla", async () => {
