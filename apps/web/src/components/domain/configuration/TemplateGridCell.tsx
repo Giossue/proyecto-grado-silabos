@@ -8,8 +8,8 @@ import { hasOptions, NEW_OPTION, questionTypeOf, QUESTION_TYPES, type QuestionTy
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { FREE_TEXT_KIND, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
@@ -53,6 +53,26 @@ const CONTENTS = [
   { value: "texto", label: "Texto fijo" },
   { value: "docente", label: "Lo llena el docente" },
 ] as const
+
+const NO_GOAL = "ninguna"
+const GOALS: Array<[string, string]> = [[NO_GOAL, "Sin meta"], ...Object.entries(SUM_GOALS).map(([value, { name }]): [string, string] => [value, name])]
+
+function Choice({ id, value, options, disabled, onValueChange }: { id: string; value: string; options: Array<[string, string]>; disabled: boolean; onValueChange: (value: string) => void }) {
+  return (
+    <Select value={value} disabled={disabled} onValueChange={onValueChange}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {options.map(([option, label]) => (
+            <SelectItem key={option} value={option}>{label}</SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  )
+}
 
 function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { row: ChosenRow; hasBooks: boolean; disabled: boolean; onRepeat: (repeat: Repeat | null) => void }) {
   const id = useId()
@@ -117,11 +137,7 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
         <>
           <Field>
             <FieldLabel htmlFor={`${id}-type`}>Tipo de respuesta</FieldLabel>
-            <NativeSelect id={`${id}-type`} value={type.id} disabled={disabled} data-grid-type onChange={(event) => onAnswer((current) => asType(TYPES.find((item) => item.id === event.target.value)!, current))}>
-              {TYPES.map((item) => (
-                <NativeSelectOption key={item.id} value={item.id}>{item.label}</NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Choice id={`${id}-type`} value={type.id} options={TYPES.map((item) => [item.id, item.label])} disabled={disabled} onValueChange={(value) => onAnswer((current) => asType(TYPES.find((item) => item.id === value)!, current))} />
           </Field>
           {MARKERS[type.id] ? <TemplateFormOptions value={answer.options} marker={MARKERS[type.id]!} disabled={disabled} onValueChange={(options) => change({ options })} /> : null}
           <Field>
@@ -144,12 +160,7 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
       {!answer && auto?.kind === "suma" ? (
         <Field>
           <FieldLabel htmlFor={`${id}-goal`}>Debe llegar a</FieldLabel>
-          <NativeSelect id={`${id}-goal`} value={auto.goal ?? ""} disabled={disabled} data-grid-goal onChange={(event) => onAuto({ ...auto, goal: event.target.value || null })}>
-            <NativeSelectOption value="">Sin meta</NativeSelectOption>
-            {Object.entries(SUM_GOALS).map(([value, { name }]) => (
-              <NativeSelectOption key={value} value={value}>{name}</NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Choice id={`${id}-goal`} value={auto.goal ?? NO_GOAL} options={GOALS} disabled={disabled} onValueChange={(value) => onAuto({ ...auto, goal: value === NO_GOAL ? null : value })} />
           <FieldDescription>Doble clic en la fórmula para cambiarla</FieldDescription>
         </Field>
       ) : null}

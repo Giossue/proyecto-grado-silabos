@@ -65,6 +65,12 @@ const panelOf = () => within(inPanel("[data-grid-cell]")!)
 const rowOf = () => within(inPanel("[data-grid-row]")!)
 const radio = (name: string): HTMLElement => panelOf().getByRole("radio", { name })
 const pick = (element: HTMLElement): void => act(() => void fireEvent.click(element))
+const select = (name: string, label: string): void => {
+  const trigger = panelOf().getByLabelText(name)
+  act(() => void fireEvent.keyDown(trigger, { key: "Enter" }))
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent === label)!
+  act(() => void fireEvent.keyDown(option, { key: "Enter" }))
+}
 const menu = async (trigger: string, item: string): Promise<void> => {
   await act(async () => void fireEvent.keyDown(button(trigger), { key: "Enter" }))
   await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: item })))
@@ -155,7 +161,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(container.querySelector(".document-response")!.textContent).toBe("Respuesta corta")
 
     const panel = panelOf()
-    act(() => void fireEvent.change(panel.getByLabelText("Tipo de respuesta"), { target: { value: "parrafo" } }))
+    select("Tipo de respuesta", "Párrafo")
     act(() => void fireEvent.change(panel.getByLabelText("Ayuda para el docente"), { target: { value: "Tema(s): Subtemas" } }))
     pick(panel.getByLabelText("Obligatoria"))
     expect(answerAt(1)).toMatchObject({ id: key, kind: "texto", help: "Tema(s): Subtemas", required: false })
@@ -170,10 +176,10 @@ describe("La cuadrícula de una «Tabla»", () => {
     choose(1)
     pick(radio("Lo llena el docente"))
     const panel = panelOf()
-    act(() => void fireEvent.change(panel.getByLabelText("Tipo de respuesta"), { target: { value: "numero" } }))
+    select("Tipo de respuesta", "Número")
     pick(panel.getByLabelText("Con decimales"))
     expect(answerAt(1)).toMatchObject({ kind: "numero", decimals: true })
-    act(() => void fireEvent.change(panel.getByLabelText("Tipo de respuesta"), { target: { value: "desplegable" } }))
+    select("Tipo de respuesta", "Elegir una")
     expect(answerAt(1)).toMatchObject({ kind: "una", display: "desplegable", options: [{ const: "o1", title: "Opción 1" }] })
     expect(panel.queryByLabelText("Con decimales")).toBeNull()
   })
@@ -345,8 +351,8 @@ describe("La cuadrícula de una «Tabla»", () => {
       view.choose(6)
       type(view, "=")
       press(view, "Enter")
-      const goal = panelOf().getByLabelText("Debe llegar a")
-      act(() => void fireEvent.change(goal, { target: { value: "horas_docencia" } }))
+      expect(panelOf().getByLabelText("Debe llegar a").textContent).toBe("Sin meta")
+      select("Debe llegar a", "Horas de docencia (ACD)")
       const before = auto(view, 6)!
       expect(before.goal).toBe("horas_docencia")
       act(() => {
