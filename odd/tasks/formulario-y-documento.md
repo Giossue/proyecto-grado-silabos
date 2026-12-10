@@ -245,3 +245,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L41 (2026-12-10) — «y algo pasa acá como que en los tiptap sale como un espacio abajo … si le doy click de nuevo abajo sale otra vez para escribri ahi» (renglón vacío debajo de una lista).
   - Causa: el editor (TipTap, `trailingNode` de StarterKit) mantiene siempre un párrafo vacío al final. Ya no lo agrega después de una lista (`FreeTextEditor.tsx`); después de una tabla se mantiene, para poder seguir escribiendo. Para salir de la lista: Enter dos veces.
   - Prueba RED → GREEN en `FreeTextEditor.test.tsx`; web sin fallas nuevas; comprobado en un navegador aparte.
+- L42 (2026-12-10) — Verificación independiente de L40 (commit `46f6249`).
+  - Los siete tipos anteriores responden igual que antes: unas 305.000 salidas comparadas con la versión previa, sin diferencias.
+  - Un bloqueo: con un máximo, pegar varias líneas en medio de «Varias respuestas» cortaba la lista por el final y borraba respuestas ya escritas. Corregido en `ResponseEntries.tsx`: solo entra lo que cabe y se avisa («No cupo todo: se admiten 3 respuestas»). RED → GREEN, y las comprobaciones del verificador pasan con el arreglo.
+  - Avisos sin corregir: los mensajes para datos mal formados de `lista` se leen raro (solo llegan por JSON o API), y la herramienta vieja de «Texto con respuestas» no muestra el mínimo ni el máximo.

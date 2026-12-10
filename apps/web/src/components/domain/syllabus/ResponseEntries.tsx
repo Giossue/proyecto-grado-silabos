@@ -22,6 +22,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const incomingKey = JSON.stringify(incoming)
   const [rows, setRows] = useState(() => rowsOf(incoming))
   const [synced, setSynced] = useState(incomingKey)
+  const [crowded, setCrowded] = useState(false)
   const list = useRef<HTMLOListElement>(null)
   const focusAt = useRef<number | null>(null)
 
@@ -38,6 +39,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
 
   const publish = (next: string[], focus: number | null = null): void => {
     setRows(next)
+    setCrowded(false)
     focusAt.current = focus
     const entries = writtenEntries(next)
     if (JSON.stringify(entries) !== JSON.stringify(writtenEntries(rows))) onValueChange(entries)
@@ -62,7 +64,10 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
     if (lines.length < 2) return
     event.preventDefault()
     const before = rows.slice(0, rows[index] === "" ? index : index + 1)
-    publish([...before, ...lines, ...rows.slice(index + 1)].slice(0, max))
+    const after = rows.slice(index + 1)
+    const fitting = lines.slice(0, Math.max(0, max - before.length - after.length))
+    if (fitting.length) publish([...before, ...fitting, ...after])
+    setCrowded(fitting.length < lines.length)
   }
 
   return (
@@ -89,6 +94,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
           </li>
         ))}
       </ol>
+      {crowded ? <p className="ml-8 text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "No cupo todo: se admite 1 respuesta" : `No cupo todo: se admiten ${max} respuestas`}</p> : null}
       <Button type="button" variant="outline" size="sm" className="ml-8 self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar

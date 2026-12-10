@@ -101,6 +101,30 @@ describe("Varias respuestas", () => {
     expect(texts()).toEqual(["Uno", ""])
   })
 
+  it("con un máximo, pegar nunca borra lo ya escrito: entra lo que cabe y avisa de lo que no", () => {
+    const pasteIn = (value: string[], index: number, text: string) => {
+      const view = mount({ value, maxEntries: 3 })
+      fireEvent.paste(view.entries()[index]!, { clipboardData: { getData: () => text } })
+      const result = { texts: view.texts(), last: view.last(), notice: view.container.querySelector("[data-entries-notice]")?.textContent ?? null }
+      view.unmount()
+      return result
+    }
+
+    expect(pasteIn(["a", "b"], 0, "x\ny")).toEqual({ texts: ["a", "x", "b"], last: ["a", "x", "b"], notice: "No cupo todo: se admiten 3 respuestas" })
+    expect(pasteIn(["a", "b"], 1, "x")).toEqual({ texts: ["a", "b"], last: undefined, notice: null })
+    expect(pasteIn(["a"], 0, "x\ny")).toEqual({ texts: ["a", "x", "y"], last: ["a", "x", "y"], notice: null })
+    expect(pasteIn(["a", "b", "c"], 0, "x\ny")).toEqual({ texts: ["a", "b", "c"], last: undefined, notice: "No cupo todo: se admiten 3 respuestas" })
+    expect(pasteIn(["a", "b", "c", "d"], 3, "x\ny")).toEqual({ texts: ["a", "b", "c", "d"], last: undefined, notice: "No cupo todo: se admiten 3 respuestas" })
+  })
+
+  it("el aviso de que no cupo se va al seguir escribiendo", () => {
+    const { container, entries, write } = mount({ value: ["a", "b", "c"], maxEntries: 3 })
+    fireEvent.paste(entries()[0]!, { clipboardData: { getData: () => "x\ny" } })
+    expect(container.querySelector("[data-entries-notice]")).not.toBeNull()
+    write(0, "a más")
+    expect(container.querySelector("[data-entries-notice]")).toBeNull()
+  })
+
   it("una opcional lo dice, y bloqueada no deja escribir, agregar ni quitar", () => {
     expect(mount({ required: false }).help()).toBe("Opcional")
     const { entries, button } = mount({ value: ["Uno"] }, true)
