@@ -9,6 +9,7 @@ import {
   RESPONSE_NODE,
   SCALE_KIND,
   SHORT_TEXT_LABEL,
+  TABLE_KIND,
   TIME_KIND,
   emptyAnswer,
   emptyResponse,
@@ -28,7 +29,7 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export type QuestionType = { id: string; label: string; group: number; kind?: string; display?: ResponseDisplay; singleLine?: boolean }
 
-export const TABLE_TYPE: QuestionType = { id: "tabla", label: "Tabla", group: 3 }
+export const TABLE_TYPE: QuestionType = { id: "tabla-filas", label: "Tabla", group: 3 }
 export const LIST_TYPE: QuestionType = { id: "tabla-lista", label: LIST_LABEL, group: 0 }
 export const LIST_DESCRIPTION = "El docente agrega las entradas que necesite; en el documento salen con viñetas."
 export const FIXED_TABLE_TYPE: QuestionType = { id: "tabla-fija", label: "Tabla", group: 3 }
@@ -48,6 +49,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   FIXED_TABLE_TYPE,
   { id: "fecha", label: "Fecha", group: 2, kind: DATE_KIND },
   { id: "hora", label: "Hora", group: 2, kind: TIME_KIND },
+  { id: "tabla", label: "Tabla", group: 4, kind: TABLE_KIND },
 ]
 
 const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
@@ -143,6 +145,14 @@ const settingsOf = (attrs: ResponseAttrs | null): ResponseSettings => {
   return settings
 }
 
+const TABLE_START = { rows: 3, columns: 3 }
+const blankCell = (): DocumentNode => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph" }] })
+const blankTable = (): DocumentNode => ({
+  type: "table",
+  content: Array.from({ length: TABLE_START.rows }, () => ({ type: "tableRow", content: Array.from({ length: TABLE_START.columns }, blankCell) })),
+})
+const written = (node: DocumentNode): boolean => node.type === "text" || node.type === RESPONSE_NODE || (node.content ?? []).some(written)
+
 const openText = (question: Question, next: Question): boolean =>
   next.type.kind === FREE_TEXT_KIND && !next.type.singleLine && next.required && next.format && !question.attrs?.id && !question.attrs?.showIf && !question.attrs?.help
 
@@ -177,6 +187,7 @@ export const withQuestion = (source: DocumentNode, question: Question, { setting
   const content = withoutOptional(source)
   if (openText(question, next)) return withInline(content, [])
   const settings: ResponseSettings = {
+    ...(kind === TABLE_KIND ? { table: blankTable() } : {}),
     ...settingsOf(question.attrs),
     ...changed,
     required: next.required,
@@ -196,6 +207,7 @@ export const changeType = (question: Question, type: QuestionType): QuestionChan
 }
 
 const untouchedOptions = (options: ResponseOption[]): boolean => options.every((option) => option.title === NEW_OPTION.title)
+export const losesTable = (question: Question, type: QuestionType): boolean => question.type.kind === TABLE_KIND && type.kind !== TABLE_KIND && Boolean(question.attrs?.table && written(question.attrs.table))
 export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && !untouchedOptions(question.options)
 
 export const changedSections = (before: TemplateSectionPayload[], after: TemplateSectionPayload[]): string[] => {

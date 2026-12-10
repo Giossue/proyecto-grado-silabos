@@ -117,7 +117,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", (text || typed || attrs.kind === LIST_KIND || attrs.kind === TABLE_KIND) && "w-full")}>
       {attrs.kind === DATE_KIND ? (
-        <div className="w-fit min-w-48" role="group" aria-label={label} data-response-date>
+        <div className={inCell ? "w-full min-w-32" : "w-fit min-w-48"} role="group" aria-label={label} data-response-date>
           <DatePicker id={dateId} value={written} required={!optional} disabled={disabled} onValueChange={(next) => onValueChange(next)} />
         </div>
       ) : attrs.kind === TIME_KIND ? (
@@ -171,7 +171,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : !many ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2" data-response-dropdown>
           <Select value={chosen[0] ?? ""} disabled={disabled} onValueChange={choose}>
-            <SelectTrigger className="w-fit min-w-40" aria-label={`Elegir en ${label}`}>
+            <SelectTrigger className={inCell ? "w-full min-w-28" : "w-fit min-w-40"} aria-label={`Elegir en ${label}`}>
               <SelectValue placeholder={optional ? "Elegir (opcional)" : "Elegir"} />
             </SelectTrigger>
             <SelectContent>

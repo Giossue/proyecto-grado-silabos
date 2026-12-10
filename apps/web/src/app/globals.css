@@ -1341,8 +1341,7 @@
         border-left: 1px solid var(--border) !important;
     }
 
-    .teacher-form td,
-    .teacher-form th {
+    .teacher-form :is(td, th):not(:where([data-response-table] *)) {
         border: 0 !important;
         border-right: 1px solid var(--border) !important;
         border-bottom: 1px solid var(--border) !important;
@@ -1366,9 +1365,9 @@
     }
 
     /* Header rows below the first can end before the table's right edge (a column spans down from the first row), so only cells marked as reaching it lose their line. */
-    .teacher-form [data-slot='table'] :is(tbody, tfoot) > tr > :last-child,
+    .teacher-form [data-slot='table'] :is(tbody, tfoot) > tr > :last-child:not(:where([data-response-table] *)),
     .teacher-form [data-slot='table'] thead [data-row-end] { border-right: 0 !important; }
-    .teacher-form [data-slot='table'] > :is(tbody, tfoot):last-child > tr:last-child > * { border-bottom: 0 !important; }
+    .teacher-form [data-slot='table'] > :is(tbody, tfoot):last-child > tr:last-child > *:not(:where([data-response-table] *)) { border-bottom: 0 !important; }
 
     :is(.teacher-form, [data-slot='table']) td[data-editable-cell] {
         padding: 0 !important;

@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react"
 import type { BlockDesignState, TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
 import { tableName, TemplateFormFixedProperties } from "@/components/domain/configuration/TemplateFormFixedProperties"
+import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormTableDesign } from "@/components/domain/configuration/TemplateFormTableDesign"
@@ -24,6 +25,7 @@ import {
   FIXED_TABLE_TYPE,
   LIST_TYPE,
   losesOptions,
+  losesTable,
   TABLE_TYPE,
   withFixedTable,
   withQuestion,
@@ -60,6 +62,7 @@ import {
   NUMBER_KIND,
   RESPONSE_HELP_LENGTH,
   SCALE_KIND,
+  TABLE_KIND,
   responseScale,
 } from "@silabos/shared/lib/responseKinds"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
@@ -144,7 +147,7 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
       setNewShape(null)
       if (type.id === question.type.id) return
     }
-    if (losesOptions(question, type)) setPendingType(type)
+    if (losesOptions(question, type) || losesTable(question, type)) setPendingType(type)
     else applyType(question, type)
   }
   const confirmType = (): void => {
@@ -326,6 +329,15 @@ null
                 <FieldDescription>Se escriben con coma, como 12,50</FieldDescription>
               </FieldContent>
             </Field>
+          ) : question?.type.kind === TABLE_KIND && question.attrs?.table ? (
+            <TemplateFormGrid
+              table={question.attrs.table}
+              label={field.label.trim() || "Tabla"}
+              editable={editable}
+              onTableChange={(table) => writeQuestion(question, { settings: { table } })}
+              onUndo={() => draft.undo()}
+              onRedo={() => draft.redo()}
+            />
           ) : question?.type.kind === SCALE_KIND ? (
             <div className="flex flex-col gap-3" data-card-scale>
               <TemplateScaleSettings values={scaleValues(question)} disabled={!editable} onValueChange={(name, value) => setScale(question, name, value)} />
@@ -374,7 +386,7 @@ null
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Cambiar el tipo de pregunta?</AlertDialogTitle>
-            <AlertDialogDescription>Se perderán las opciones de esta pregunta. Puede recuperarlas con Ctrl+Z.</AlertDialogDescription>
+            <AlertDialogDescription>{question?.type.kind === TABLE_KIND ? "Se perderá la tabla de esta pregunta. Puede recuperarla con Ctrl+Z." : "Se perderán las opciones de esta pregunta. Puede recuperarlas con Ctrl+Z."}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

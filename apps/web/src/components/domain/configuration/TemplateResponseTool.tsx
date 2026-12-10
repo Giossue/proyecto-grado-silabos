@@ -109,7 +109,7 @@ const SINGLE_CHOICE = "una"
 const NOT_LIVE = [SHORT_TEXT, SINGLE_CHOICE, SCALE_KIND, DATE_KIND, TIME_KIND, NUMBER_KIND]
 const KEPT_OPEN = [SCALE_KIND, NUMBER_KIND]
 const choiceOfKind = (kind: string, singleLine: boolean | undefined): string => (kind === FREE_TEXT_KIND && singleLine ? SHORT_TEXT : kind)
-const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind && type.kind !== LIST_KIND)
+const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind && type.kind !== LIST_KIND && type.kind !== TABLE_KIND)
 const CARD_CHOICES = CARD_KINDS.map((type) => ({ value: type.id, label: type.label }))
 const cardChoiceOf = (kind: string, singleLine: boolean | undefined, display: string | undefined): string =>
   CARD_KINDS.find((type) => type.kind === kind && (!type.display || type.display === (display ?? "lista")) && Boolean(type.singleLine) === Boolean(singleLine))?.id ?? ""

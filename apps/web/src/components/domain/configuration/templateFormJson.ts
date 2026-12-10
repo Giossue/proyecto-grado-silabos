@@ -4,7 +4,7 @@ import { responseScale } from "@silabos/shared/lib/responseKinds"
 import type { FormQuestion, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 const CHOICE_TYPES = new Set(["opciones", "casillas", "desplegable"])
-const SIMPLE_TYPES = new Set(["corta", "parrafo", "lista", "numero", "fecha", "hora"])
+const SIMPLE_TYPES = new Set(["corta", "parrafo", "lista", "numero", "fecha", "hora", "tabla"])
 
 const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
   const type = question.type.id
@@ -13,6 +13,7 @@ const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
     const scale = responseScale(question.attrs)
     return { ajustes: { desde: scale.min, hasta: scale.max, ...(scale.minLabel.trim() ? { etiqueta_desde: scale.minLabel } : {}), ...(scale.maxLabel.trim() ? { etiqueta_hasta: scale.maxLabel } : {}) } } as Pick<FormQuestion, "ajustes">
   }
+  if (type === "tabla") return { ajustes: { cuadricula: question.attrs?.table } } as Pick<FormQuestion, "ajustes">
   if (type === "numero" && question.attrs?.decimals) return { ajustes: { decimales: true } } as Pick<FormQuestion, "ajustes">
   if (type === "lista" && (question.attrs?.minEntries || question.attrs?.maxEntries)) {
     const { minEntries: minimo, maxEntries: maximo } = question.attrs

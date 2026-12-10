@@ -75,7 +75,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - [x] Número y Fecha, sin Hora. Commit: «feat(plantilla): tipos de respuesta «Número» y «Fecha»».
   - [ ] Tabla: ver T8d.
 - [ ] T8d (S12) — «Tabla» armada como en Word, dentro del constructor. En línea.
-  - [ ] Paso 1: armar la cuadrícula (combinar, dividir, filas, columnas, negrita, color) y elegir qué lleva cada celda: «Texto fijo», «Lo llena el docente» (tipo, ayuda, obligatoria) o «Se llena solo».
+  - [x] Paso 1: armar la cuadrícula (combinar, dividir, filas, columnas, negrita, color) y elegir qué lleva cada celda: «Texto fijo» o «Lo llena el docente» (tipo, ayuda, obligatoria). «Se llena solo» va en el paso 3. Commits: «feat(plantilla): reglas de la respuesta «Tabla»», «feat(silabo): el docente llena una «Tabla» en su propia cuadrícula» y «feat(plantilla): «Tabla» se arma como en Word en el constructor».
   - [ ] Paso 2: filas que se repiten (puntos 11 y 9).
   - [ ] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6).
   - [ ] Paso 4: búsqueda en la Biblioteca.
@@ -288,3 +288,10 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - En «Documento», `{{` pone la tabla entera ya dibujada, para no armarla dos veces.
   - Piezas que ya existen y se pueden aprovechar: TipTap con `@tiptap/extension-table`, `TemplateLayoutCellTools.tsx` (combinar, separar, anchos) y `sumBudgets` (`packages/shared/src/lib/blocks/rules.ts`), que ya compara una suma con un dato del sistema.
 - L51 (2026-12-10) — «ok, me parece genial, como excel parece, jaja está perfecto». El usuario aprueba el diseño de L50 y sus cuatro pasos. Sigue el paso 1.
+- L52 (2026-12-10) — T8d, paso 1 hecho.
+  - Decisión: «Tabla» es un tipo de respuesta más (`kind: "tabla"`), no un bloque del motor anterior (`BlockDefinition`). La cuadrícula es un nodo `table` en `attrs.table`, con un nodo `response` por cada celda del docente y su propia clave (`celda_…`); lo contestado es `{ clave: valor }`. Así cada celda usa los tipos de respuesta ya hechos, y T9 y T5 lo aprovechan igual. El motor anterior no dibuja la cuadrícula al docente ni tiene todos los tipos.
+  - Formulario nuevo: `tabla` lleva `ajustes.cuadricula` (reemplaza `columnas` y `filas_minimo/maximo`, que nadie usaba).
+  - Borrar o cambiar celdas en un proceso en pausa conserva lo contestado en las celdas que siguen (`carriedCells`).
+  - Pegar una tabla copiada de Word funciona: trae celdas combinadas, color y alineación.
+  - Comprobado en una pestaña aparte sin guardar: la tabla del punto 6, con once celdas del docente, en el constructor y en «Ver como docente». Pruebas: `responseTable.test.ts` (shared y API), `ResponseTable.test.tsx`, `TemplateFormGrid.test.tsx` y `TemplateFormTableQuestion.test.tsx`.
+  - Pendiente para el paso 2: una fila que se repite.

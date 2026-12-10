@@ -20,6 +20,11 @@ type ResponseTableProps = {
 
 const WRITTEN = new Set(["texto", "numero"])
 
+const cellLook = (cell: DocumentNode) => {
+  const { style, ...spans } = cellProps(cell)
+  return { ...spans, style: style?.backgroundColor && !style.color ? { ...style, color: "var(--document-text)" } : style }
+}
+
 const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 
 export function ResponseTable({ table, value, label, disabled = false, askFor, onValueChange }: ResponseTableProps) {
@@ -55,7 +60,7 @@ export function ResponseTable({ table, value, label, disabled = false, askFor, o
               const responses = tableResponses(cell)
               const written = responses.length > 0 && responses.every((response) => WRITTEN.has(String(response.attrs?.kind)))
               return (
-                <TableCell key={cellIndex} {...cellProps(cell)} className="border align-middle" data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                <TableCell key={cellIndex} {...cellLook(cell)} className="border px-3 py-2 align-middle" data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
                   {responses.length > 0 ? responses.map(answer) : (cell.content ?? []).map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)}
                 </TableCell>
               )

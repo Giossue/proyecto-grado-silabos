@@ -12,8 +12,8 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "fecha"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
-const shownId = (id: string): string => (id === "tabla-fija" ? "tabla" : id === "opciones" ? "desplegable" : id)
+const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+const shownId = (id: string): string => (id === "tabla-fija" || id === "tabla-filas" ? "tabla" : id === "opciones" ? "desplegable" : id)
 
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const trigger = useRef<HTMLButtonElement | null>(null)

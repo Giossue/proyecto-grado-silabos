@@ -2,8 +2,10 @@
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
 import { templateFields } from "../configuration/templatePresentation"
-import { TemplateValidationError } from "../configuration/templateRuntime"
+import { toRuntime } from "../configuration/templateDraft"
+import { normalizeFieldDocument, TemplateValidationError } from "../configuration/templateRuntime"
 import { fieldId, goldenTemplate } from "../configuration/testing"
+import { requestInput } from "../http/input"
 import { draftDocument, FIXED_BLOCKS } from "./draftField"
 
 const template = goldenTemplate()
@@ -98,6 +100,24 @@ describe("a draft save of a table answer", () => {
     expect(save({ tema: "Límites", horas: 4 }).value).toEqual({ tema: "Límites", horas: 4 })
     expect(save({ tema: "Límites", horas: null }).value).toEqual({ tema: "Límites" })
     expect(save({}).value).toEqual({})
+  })
+
+  it("takes the table as the request brings it, with merged widths, choices and blank texts", async () => {
+    const cell = (attrs: PhpRecord) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph", content: [{ type: "response", attrs }] }] })
+    const options = [{ const: "o1", title: "Uno" }]
+    const wide = { type: "tableCell", attrs: { colspan: 2, rowspan: 1, colwidth: [100, 120], backgroundColor: "#DBE5F1" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Tema ", marks: [{ type: "bold" }] }] }] }
+    const design = { type: "table", content: [{ type: "tableRow", content: [wide, cell({ kind: "una", options, value: null, id: "una" }), cell({ kind: "varias", options, value: [], id: "varias" }), cell({ kind: "lista", options: [], value: [], id: "lista" }), cell({ kind: "texto", options: [], value: "", id: "texto", format: false })] }] }
+    const content = normalizeFieldDocument(space({}, design), protectedDefinition)
+    const attrsOf = (document: PhpRecord) => ((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord
+    const send = async (value: unknown) => {
+      const request = new Request("http://localhost/x", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ value: space(value, attrsOf(content).table as PhpRecord) }) })
+      const input = toRuntime(await requestInput(request)) as PhpRecord
+      return attrsOf(draftDocument({ ...fieldOf(8), content }, undefined, input.value as PhpRecord, protectedDefinition))
+    }
+
+    const full = { una: "o1", varias: ["o1"], lista: ["x", "y"], texto: "hola" }
+    expect(await send(full)).toEqual({ ...attrsOf(content), value: full })
+    expect(await send({ texto: "" })).toEqual(attrsOf(content))
   })
 
   it("refuses a wrong cell with its name and a grid the template does not have", () => {
