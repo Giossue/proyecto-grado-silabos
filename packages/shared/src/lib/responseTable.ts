@@ -1,38 +1,25 @@
 import { decimalComma } from "./decimalComma"
+import { formulaAutos, sumCells } from "./tableFormula"
+import { AUTO_NODE, placedCells, responseId, spanOf, SUM_GOALS, tableResponses, type PlacedCell } from "./tableGrid"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
-export const AUTO_NODE = "auto"
-export const AUTO_KINDS = ["suma", "numero"] as const
-export type AutoKind = (typeof AUTO_KINDS)[number]
-export const SUM_GOALS: Record<string, string> = { horas_docencia: "ACD", horas_practicas: "APE", horas_autonomas: "AA" }
+export { AUTO_KINDS, AUTO_NODE, isTable, placedCells, responseId, SUM_GOALS, tableResponses, type AutoKind } from "./tableGrid"
+
 export const MAX_ROWS = 100
 export const MAX_TABLES = 30
 
 export type TableAnswers = Record<string, unknown>
 export type Repeat = { id: string; library?: boolean }
-export type TableLine = { row: DocumentNode; repeat: Repeat | null; index: number; number: number | null; answers: TableAnswers }
+export type TableLine = { row: DocumentNode; position: number; repeat: Repeat | null; index: number; number: number | null; answers: TableAnswers }
 export type TableCopy = { index: number; answers: TableAnswers; lines: TableLine[] }
 export type SumGoal = { label: string; goal: string; used: number }
-type PlacedCell = { cell: DocumentNode; row: number; column: number; rowspan: number; colspan: number }
 type CellAnswer = { response: DocumentNode; answer: unknown }
 type ReadRows = (answers: unknown, id: string) => TableAnswers[]
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 const isRows = (value: unknown): value is unknown[] => Array.isArray(value) && value.every((row) => typeof row === "object" && row !== null)
 
-const spanOf = (cell: DocumentNode, name: "rowspan" | "colspan"): number => {
-  const span = cell.attrs?.[name]
-  return typeof span === "number" && Number.isInteger(span) && span > 0 ? span : 1
-}
-
-export const isTable = (value: unknown): value is DocumentNode =>
-  typeof value === "object" && value !== null && (value as DocumentNode).type === "table" && Array.isArray((value as DocumentNode).content)
-
 export const tableAnswers = (value: unknown): TableAnswers => (isRecord(value) ? value : {})
-
-export const tableResponses = (table: DocumentNode): DocumentNode[] => nodesOfType(table, RESPONSE_NODE)
-
-export const responseId = (response: DocumentNode): string => (typeof response.attrs?.id === "string" ? response.attrs.id : "")
 
 export const repeatOf = (node: DocumentNode): Repeat | null => {
   const repeat = node.attrs?.repeat
@@ -63,7 +50,7 @@ const linesOf = (table: DocumentNode, answers: TableAnswers, read: ReadRows): Ar
       const rowspan = sets.slice(position, position + spanOf(cell, "rowspan")).reduce((sum, set) => sum + set.length, 0)
       return rowspan === spanOf(cell, "rowspan") ? cell : { ...cell, attrs: { ...cell.attrs, rowspan } }
     })
-    return sets[position]!.map((held, index) => ({ row: { ...row, content: cells }, repeat, index, answers: held }))
+    return sets[position]!.map((held, index) => ({ row: { ...row, content: cells }, position, repeat, index, answers: held }))
   })
 }
 
@@ -89,23 +76,6 @@ export const requiredCells = (table: DocumentNode, value: unknown): CellAnswer[]
   tableCopies(table, value)
     .filter(({ index, answers }) => index === 0 || tableAnswered(answers))
     .flatMap(({ lines }) => cellsOf(lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers))))
-
-export const placedCells = (table: DocumentNode): PlacedCell[] => {
-  const taken = new Set<string>()
-  const placed: PlacedCell[] = []
-  ;(table.content ?? []).forEach((line, row) => {
-    let column = 0
-    for (const cell of line.content ?? []) {
-      while (taken.has(`${row}:${column}`)) column++
-      const rowspan = spanOf(cell, "rowspan")
-      const colspan = spanOf(cell, "colspan")
-      for (let y = row; y < row + rowspan; y++) for (let x = column; x < column + colspan; x++) taken.add(`${y}:${x}`)
-      placed.push({ cell, row, column, rowspan, colspan })
-      column += colspan
-    }
-  })
-  return placed
-}
 
 const textOf = (node: DocumentNode): string => (node.type === "text" ? (node.text ?? "") : (node.content ?? []).map(textOf).join(node.type === "paragraph" ? "" : " "))
 
@@ -137,15 +107,15 @@ export const columnName = (table: DocumentNode, id: string): string => {
   return own ? textAbove(cells, own) : ""
 }
 
-const numbersAbove = (cells: PlacedCell[], own: PlacedCell): Set<string> =>
-  new Set(
-    cells
-      .filter(({ row, column, colspan }) => row < own.row && column >= own.column && column + colspan <= own.column + own.colspan)
-      .flatMap(({ cell }) => tableResponses(cell).map(responseId)),
-  )
-
-const sumOf = (ids: Set<string>, copies: TableCopy[]): number | null => {
-  const numbers = copies.flatMap(({ lines }) => cellsOf(lines)).flatMap(({ response, answer }) => (typeof answer === "number" && ids.has(responseId(response)) ? [answer] : []))
+const sumValue = (cells: PlacedCell[], own: PlacedCell, copy: TableCopy, line: TableLine, seen: PlacedCell[] = []): number | null => {
+  const numbers = sumCells(cells, own).flatMap((target) => {
+    const lines = target.row === own.row ? [line] : copy.lines.filter(({ position }) => position === target.row)
+    return lines.flatMap((other) => {
+      const answers = tableResponses(target.cell).map((response) => other.answers[responseId(response)])
+      const sums = formulaAutos(target.cell).length > 0 && !seen.includes(target) ? [sumValue(cells, target, copy, other, [...seen, own])] : []
+      return [...answers, ...sums].filter((number) => typeof number === "number")
+    })
+  })
   return numbers.length > 0 ? Math.round(numbers.reduce((sum, number) => sum + number, 0) * 100) / 100 : null
 }
 
@@ -153,7 +123,7 @@ export const autoText = (table: DocumentNode, auto: DocumentNode, copy: TableCop
   if (auto.attrs?.kind === "numero") return String(line.number ?? copy.index + 1)
   const cells = placedCells(table)
   const own = cells.find(({ cell }) => nodesOfType(cell, AUTO_NODE).includes(auto))
-  const sum = own ? sumOf(numbersAbove(cells, own), [copy]) : null
+  const sum = own ? sumValue(cells, own, copy, line) : null
   return sum === null ? "" : decimalComma(sum)
 }
 
@@ -161,9 +131,12 @@ export const sumGoals = (table: DocumentNode, value: unknown): SumGoal[] => {
   const cells = placedCells(table)
   const copies = copiesOf(table, value, writtenRows)
   return cells.flatMap((own) =>
-    nodesOfType(own.cell, AUTO_NODE).flatMap(({ attrs }) =>
-      attrs?.kind === "suma" && typeof attrs.goal === "string" ? [{ label: textAbove(cells, own) || (SUM_GOALS[attrs.goal] ?? ""), goal: attrs.goal, used: sumOf(numbersAbove(cells, own), copies) ?? 0 }] : [],
-    ),
+    formulaAutos(own.cell).flatMap(({ attrs }) => {
+      const goal = String(attrs?.goal ?? "")
+      if (!Object.hasOwn(SUM_GOALS, goal)) return []
+      const sums = copies.flatMap((copy) => copy.lines.filter(({ position }) => position === own.row).map((line) => sumValue(cells, own, copy, line) ?? 0))
+      return [{ label: SUM_GOALS[goal]!.label, goal, used: Math.round(sums.reduce((sum, number) => sum + number, 0) * 100) / 100 }]
+    }),
   )
 }
 

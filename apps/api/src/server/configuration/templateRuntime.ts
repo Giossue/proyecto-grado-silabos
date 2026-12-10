@@ -337,17 +337,31 @@ function tableDesign(raw: unknown): PhpRecord {
   const repeat = repeatKey(raw, "La tabla que se repite lleva su propia clave.")
   const design = { ...table, ...(repeat === null ? {} : { attrs: { repeat } }), content: rows }
   const repeats = [design, ...rows].map((node) => repeatOf(node as DocumentNode)?.id).filter((key) => key !== undefined)
-  const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...repeats]
+  const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...sumKeys(table), ...repeats]
   if (keys.includes(null) || new Set(keys).size < keys.length) fail("Cada celda que llena el docente lleva su propia clave.")
   return unanswered(design)
 }
 
+function sumReference(raw: unknown): PhpRecord {
+  const cells = given(raw, "cells")
+  if (!isList(cells) || cells.length === 0 || cells.length > 1000 || cells.some((key) => typeof key !== "string" || !KEY.test(key))) fail("Elija las celdas que suma la fórmula.")
+  return { cells }
+}
+
 function autoCell(attrs: unknown): PhpRecord {
   const kind = given(attrs, "kind")
-  const goal = given(attrs, "goal")
   if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija qué pone la celda que se llena sola.")
-  if (kind !== "suma" || goal === null) return { kind }
-  return typeof goal === "string" && Object.hasOwn(SUM_GOALS, goal) ? { kind, goal } : fail("Elija a cuántas horas debe llegar la suma.")
+  if (kind !== "suma") return { kind }
+  const [id, refs, goal] = ["id", "refs", "goal"].map((name) => given(attrs, name))
+  if (id !== null && (typeof id !== "string" || !KEY.test(id))) fail("Cada suma lleva su propia clave.")
+  if (refs !== null && (!isList(refs) || refs.length === 0 || refs.length > 100)) fail("Elija las celdas que suma la fórmula.")
+  if (goal !== null && (typeof goal !== "string" || !Object.hasOwn(SUM_GOALS, goal))) fail("Elija a cuántas horas debe llegar la suma.")
+  return { kind, ...(id === null ? {} : { id }), ...(isList(refs) ? { refs: refs.map(sumReference) } : {}), ...(goal === null ? {} : { goal }) }
+}
+
+function sumKeys(node: unknown): unknown[] {
+  if (nodeType(node) === AUTO_NODE) return [given(given(node, "attrs"), "id")].filter((id) => id !== null)
+  return content(node).flatMap(sumKeys)
 }
 
 function cellAnswer(table: unknown, cell: unknown, raw: unknown, limited: boolean): unknown {

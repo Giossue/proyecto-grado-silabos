@@ -321,3 +321,10 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - El nodo `auto` queda con `kind: "suma" | "numero"`; «numero» cuenta las filas en una fila que se repite y las tablas en las demás. Se quitó la meta «Total de horas». Ninguna plantilla guardada usaba el formato anterior.
   - Se quedan igual: «Texto fijo» y «Lo llena el docente», los interruptores de repetir y el de la biblioteca.
   - Comprobado en una pestaña aparte sin guardar. Pruebas: shared 316/316, API 3176/3176, web sin fallas nuevas (86 que ya había).
+- L59 (2026-12-10) — «ok, pero toca poner como excel lo de las columnas, o sea A B C D y esas cosas, porque no le veo sentido eso de poner suma acd».
+  - La cuadrícula muestra las letras de las columnas y los números de las filas, y marca los de la celda elegida. `=` ofrece «SUMA» y «1, 2, 3…»; `=SUMA(` deja pulsar o arrastrar las celdas, y las que entran en la suma se ven sombreadas.
+  - El nodo `auto` de una suma guarda `id` y `refs: [{ cells: [claves] }]`, no direcciones: `formulaText` escribe la dirección de ahora, y un rango incluye las celdas que se agreguen en medio. Una suma puede sumar otras sumas.
+  - Las horas de la asignatura vuelven al panel, en «Debe llegar a», solo cuando la celda lleva una suma.
+  - Reglas en `tableFormula.ts` y `tableGrid.ts` (separado de `responseTable.ts`). Ninguna plantilla guardada tenía fórmulas.
+  - Comprobado en una pestaña aparte sin guardar, en el constructor y en «Ver como docente».
+  - Pruebas: shared 325/325, API 3177/3177, web sin fallas nuevas (86 que ya había). Commit: «feat(plantilla): letras, números y fórmulas de Excel en una «Tabla»».

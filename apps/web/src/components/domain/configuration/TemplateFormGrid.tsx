@@ -6,7 +6,8 @@ import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Columns3, Italic
 import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
-import { cellAnswer, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, newTableKey, setCellAnswer, setCellText, setRowRepeat, setTableRepeat, tableRepeat } from "@/components/domain/configuration/templateGrid"
+import { TemplateGridRulers } from "@/components/domain/configuration/TemplateGridRulers"
+import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, newTableKey, setCellAnswer, setCellAuto, setCellText, setRowRepeat, setTableRepeat, tableRepeat } from "@/components/domain/configuration/templateGrid"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -144,7 +145,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   ]
 
   return (
-    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeated || undefined} data-editor-ui-surface="" onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey} onClick={(event) => formula.onPress(event.target)}>
+    <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeated || undefined} data-editor-ui-surface="" onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Herramientas de la tabla">
         <Button type="button" variant="ghost" size="sm" disabled={!can((chain) => chain.mergeCells())} onMouseDown={keepFocus} onClick={() => run((chain) => chain.mergeCells())}>
           <TableCellsMerge data-icon="inline-start" aria-hidden="true" />
@@ -168,11 +169,16 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         <GridMenu label="Alinear" icon={AlignLeft} items={alignments} disabled={!ready} onChoose={run} />
         <GridMenu label="Color" icon={PaintBucket} items={colors} disabled={!ready} onChoose={run} />
       </div>
-      <EditorContent editor={editor} />
+      <div className="template-grid__sheet">
+        {editor && !editor.isDestroyed ? <TemplateGridRulers editor={editor} marked={touched} /> : null}
+        <EditorContent editor={editor} />
+      </div>
       {formula.menu}
       {touched && cells.length > 0 ? (
         <TemplateGridCell
           answer={cellAnswer(cells[0]!.node)}
+          auto={cellAuto(cells[0]!.node)}
+          typing={formula.typing}
           count={cells.length}
           row={row}
           hasBooks={row?.repeat ? bookCells(gridTable(editor!), row.repeat).length > 0 : false}
@@ -182,6 +188,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
             editor!.commands.focus()
           }}
           onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
+          onAuto={(auto) => setCellAuto(editor!, auto)}
           onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
         />
       ) : (

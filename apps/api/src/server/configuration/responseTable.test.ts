@@ -178,6 +178,19 @@ describe("a cell of the table that fills itself", () => {
     expect(JSON.stringify(normalized({ table: units(null, null) }).table)).toContain('{"type":"auto","attrs":{"kind":"suma"}}')
   })
 
+  it("keeps the cells that a sum adds, and refuses wrong ones or a repeated key", () => {
+    const sum = { kind: "suma", id: "suma_horas", refs: [{ cells: ["a", "b"], otra: 1 }, { cells: ["c"] }], goal: "horas_practicas" }
+    const total = (...autos: PhpRecord[]) => unit(row(cell("a", "numero"), cell("b", "numero"), cell("c", "numero")), row(...[0, 1, 2].map((index) => (autos[index] ? auto(autos[index]) : text("x")))))
+    const kept = (normalized({ table: total(sum) }).table as PhpRecord).content as PhpRecord[]
+    expect((((((kept[1].content as PhpRecord[])[0].content as PhpRecord[])[0].content) as PhpRecord[])[0]).attrs).toEqual({ kind: "suma", id: "suma_horas", refs: [{ cells: ["a", "b"] }, { cells: ["c"] }], goal: "horas_practicas" })
+    expect(refusal(() => normalized({ table: total({ ...sum, refs: [] }) }))).toEqual(["Elija las celdas que suma la fórmula."])
+    expect(refusal(() => normalized({ table: total({ ...sum, refs: [{ cells: ["A-1"] }] }) }))).toEqual(["Elija las celdas que suma la fórmula."])
+    expect(refusal(() => normalized({ table: total({ ...sum, id: "A 1" }) }))).toEqual(["Cada suma lleva su propia clave."])
+    expect(refusal(() => normalized({ table: total(sum, sum) }))).toEqual(["Cada celda que llena el docente lleva su propia clave."])
+    const resolved = resolveDocument(normalizeFieldDocument(space({ table: total(sum), value: { a: 1, b: 2, c: 4 } }), definition), {}, definition)
+    expect(printed(resolved)).toEqual([[["1", "2", "4"], ["7", "x", "x"]]])
+  })
+
   it("refuses one that is not known, a goal that is not hours, and one outside a table the teacher fills", () => {
     expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija qué pone la celda que se llena sola."])
     expect(refusal(() => normalized({ table: units(null, "nombre_docente") }))).toEqual(["Elija a cuántas horas debe llegar la suma."])

@@ -1,25 +1,29 @@
 import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core"
 import { Table, TableRow } from "@tiptap/extension-table"
 import type { Node as ProseNode, Schema } from "@tiptap/pm/model"
-import { Plugin, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { cellAround, CellSelection, isInTable, selectedRect } from "@tiptap/pm/tables"
-import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, SUM_GOALS, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, placedCells, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
+import { cellAddress, formulaCells, formulaText, parseFormula, sumCells, type Reference } from "@silabos/shared/lib/tableFormula"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export const GRID_COLUMNS = 24
 export const GRID_ROWS = 100
 
 export type ChosenCell = { pos: number; node: ProseNode }
-export type CellAuto = { kind: AutoKind; goal: string | null }
+export type CellAuto = { kind: AutoKind; id: string | null; refs: Reference[] | null; goal: string | null }
+export type TypedFormula = { pos: number; index: number; text: string }
+type HeldFormula = { pos: number; id: string | null; goal: string | null }
 
 const newKey = (start: string): string => `${start}_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
 export const newCellKey = (): string => newKey("celda")
 export const newRowKey = (): string => newKey("fila")
+const newSumKey = (): string => newKey("suma")
 export const newTableKey = (): string => newKey("tabla")
 
 const nodeIn = (cell: ProseNode, type: string): ProseNode | null => {
@@ -38,6 +42,8 @@ export const cellAnswer = (cell: ProseNode): ResponseAttrs | null => {
 
 const autoAttrs = (attrs: Record<string, unknown>): CellAuto => ({
   kind: AUTO_KINDS.find((kind) => kind === attrs.kind) ?? "suma",
+  id: typeof attrs.id === "string" && attrs.id !== "" ? attrs.id : null,
+  refs: Array.isArray(attrs.refs) ? (attrs.refs as Reference[]) : null,
   goal: typeof attrs.goal === "string" && attrs.goal !== "" ? attrs.goal : null,
 })
 
@@ -75,19 +81,65 @@ export const setRowRepeat = (editor: Editor, repeat: Repeat | null): void => {
   if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
 }
 
-export const formulaLabel = ({ kind, goal }: CellAuto): string => (kind === "numero" ? "1, 2, 3…" : goal ? `Suma ${SUM_GOALS[goal] ?? ""}`.trim() : "Suma")
+export const NUMBERING: CellAuto = { kind: "numero", id: null, refs: null, goal: null }
 
-export const FORMULAS: CellAuto[] = [...[null, ...Object.keys(SUM_GOALS)].map((goal): CellAuto => ({ kind: "suma", goal })), { kind: "numero", goal: null }]
+const cellPositions = (doc: ProseNode): number[] => {
+  const positions: number[] = []
+  doc.descendants((node, pos) => {
+    if (node.type.name !== "tableCell" && node.type.name !== "tableHeader") return true
+    positions.push(pos)
+    return false
+  })
+  return positions
+}
 
-export const typedFormula = (state: EditorState): { pos: number; query: string } | null => {
+const designOf = (doc: ProseNode): DocumentNode => doc.firstChild!.toJSON() as DocumentNode
+
+export const typedFormula = (state: EditorState): TypedFormula | null => {
   const { selection } = state
   if (!(selection instanceof TextSelection) || !selection.empty || !isInTable(state)) return null
   const $cell = cellAround(selection.$head)
   const cell = $cell?.nodeAfter
   if (!$cell || !cell || cellAnswer(cell) || cellAuto(cell)) return null
   const text = cell.textContent.trim()
-  return text.startsWith("=") ? { pos: $cell.pos, query: text.slice(1).trim() } : null
+  return text.startsWith("=") ? { pos: $cell.pos, index: cellPositions(state.doc).indexOf($cell.pos), text } : null
 }
+
+const heldKey = new PluginKey<HeldFormula | null>("gridFormula")
+
+const autoParagraph = (schema: Schema, auto: CellAuto): ProseNode => schema.nodes.paragraph!.create(null, schema.nodes[AUTO_NODE]!.create(auto))
+
+const sumAuto = (state: EditorState, pos: number, refs: Reference[]): CellAuto => {
+  const held = heldKey.getState(state)
+  return { kind: "suma", refs, ...(held?.pos === pos ? { id: held.id, goal: held.goal } : { id: null, goal: null }) }
+}
+
+const writtenSum = (state: EditorState, pos: number, index: number): CellAuto | null => {
+  const refs = parseFormula(designOf(state.doc), index, state.doc.nodeAt(pos)!.textContent)
+  return refs && sumAuto(state, pos, refs)
+}
+
+const replaceCell = (state: EditorState, pos: number, content: ProseNode): Transaction => {
+  const tr = state.tr.replaceWith(pos + 1, pos + state.doc.nodeAt(pos)!.nodeSize - 1, content)
+  return tr.setSelection(TextSelection.near(tr.doc.resolve(pos + content.nodeSize), -1))
+}
+
+const committed = (state: EditorState): Transaction | null => {
+  const typed = typedFormula(state)
+  const auto = typed && writtenSum(state, typed.pos, typed.index)
+  return auto ? replaceCell(state, typed.pos, autoParagraph(state.schema, auto)).setMeta(heldKey, null) : null
+}
+
+export const commitFormula = (editor: Editor): void => {
+  const tr = committed(editor.state)
+  if (tr) editor.view.dispatch(tr)
+}
+
+export const placeSum = (editor: Editor, { pos }: TypedFormula, refs: Reference[]): void =>
+  editor.view.dispatch(replaceCell(editor.state, pos, autoParagraph(editor.schema, sumAuto(editor.state, pos, refs))).setMeta(heldKey, null))
+
+export const writeCell = (editor: Editor, pos: number, text: string): void =>
+  editor.view.dispatch(replaceCell(editor.state, pos, editor.schema.nodes.paragraph!.create(null, editor.schema.text(text))))
 
 export const tableRepeat = (state: EditorState): Repeat | null => {
   const repeat: unknown = state.doc.firstChild?.attrs.repeat
@@ -122,8 +174,7 @@ export const setCellAnswer = (editor: Editor, attrsOf: (current: ResponseAttrs |
     return answerParagraph(editor.schema, { ...attrsOf(current), id: current?.id })
   })
 
-export const setCellAuto = (editor: Editor, auto: CellAuto): void =>
-  fillCells(editor, () => editor.schema.nodes.paragraph!.create(null, editor.schema.nodes[AUTO_NODE]!.create(auto)))
+export const setCellAuto = (editor: Editor, auto: CellAuto): void => fillCells(editor, () => autoParagraph(editor.schema, auto))
 
 export const gridSize = (state: EditorState): { rows: number; columns: number } => {
   if (!isInTable(state)) return { rows: 0, columns: 0 }
@@ -139,8 +190,10 @@ export const gridTable = (editor: Editor): DocumentNode => {
 const tidyCells = (state: EditorState): Transaction | null => {
   const { tr, schema, doc } = state
   const used = new Set<string>()
-  const changes: Array<{ from: number; to: number; attrs: ResponseAttrs }> = []
+  const changes: Array<{ from: number; to: number; content: ProseNode }> = []
+  const chosen = isInTable(state) ? cellAround(state.selection.$head)?.pos : undefined
   let tidied = false
+  let index = -1
   doc.descendants((node, pos) => {
     if (node.type.name === "tableRow" && node.attrs.repeat) {
       const repeat = isRepeat(node.attrs.repeat) ? node.attrs.repeat : null
@@ -150,18 +203,32 @@ const tidyCells = (state: EditorState): Transaction | null => {
       } else used.add(repeat.id)
       return true
     }
+    if (node.type.name === AUTO_NODE) {
+      const auto = autoAttrs(node.attrs)
+      if (auto.kind === "suma" && (!auto.id || used.has(auto.id))) {
+        tidied = true
+        tr.setNodeMarkup(pos, undefined, { ...auto, id: newSumKey() })
+      } else if (auto.id) used.add(auto.id)
+      return false
+    }
     if (node.type.name !== "tableCell" && node.type.name !== "tableHeader") return true
+    index += 1
     const attrs = cellAnswer(node)
-    if (!attrs) return false
+    const [from, to] = [pos + 1, pos + node.nodeSize - 1]
+    if (!attrs) {
+      const sum = pos !== chosen && node.textContent.trim().startsWith("=") && !cellAuto(node) ? writtenSum(state, pos, index) : null
+      if (sum) changes.push({ from, to, content: autoParagraph(schema, { ...sum, id: sum.id ?? newSumKey() }) })
+      return sum === null
+    }
     const alone = node.childCount === 1 && node.firstChild!.childCount === 1
     const fresh = !attrs.id || used.has(attrs.id)
     const id = fresh ? newCellKey() : attrs.id!
     used.add(id)
-    if (fresh || !alone) changes.push({ from: pos + 1, to: pos + node.nodeSize - 1, attrs: { ...attrs, id } })
+    if (fresh || !alone) changes.push({ from, to, content: answerParagraph(schema, { ...attrs, id }) })
     return false
   })
   if (changes.length === 0) return tidied ? tr : null
-  for (const { from, to, attrs } of changes.reverse()) tr.replaceWith(from, to, answerParagraph(schema, attrs))
+  for (const { from, to, content } of changes.reverse()) tr.replaceWith(from, to, content)
   return tr
 }
 
@@ -175,17 +242,108 @@ const hasCells = (doc: ProseNode): boolean => {
   return filled
 }
 
+const OPEN_FORMULA = /^=\s*(?:suma\s*\([^)]*|.*[+;,(:]\s*)$/i
+const LAST_ADDRESS = /[a-z]{1,2}\d{1,3}(?::[a-z]{1,2}\d{1,3})?$/i
+
+const cellIndexAt = (view: EditorView, target: EventTarget | null): number => {
+  const cell = target instanceof Element ? target.closest("td, th") : null
+  if (!cell || !view.dom.contains(cell)) return -1
+  const $cell = cellAround(view.state.doc.resolve(view.posAtDOM(cell, 0)))
+  return $cell ? cellPositions(view.state.doc).indexOf($cell.pos) : -1
+}
+
+const writeAddress = (view: EditorView, from: number, to: number): void => {
+  const { state } = view
+  const cells = placedCells(designOf(state.doc))
+  const [rows, columns] = [[cells[from]!.row, cells[to]!.row], [cells[from]!.column, cells[to]!.column]]
+  const [first, last] = [Math.min, Math.max].map((end) => cellAddress({ row: end(...rows), column: end(...columns) }))
+  const { $head } = state.selection
+  const written = LAST_ADDRESS.exec($head.parent.textBetween(0, $head.parentOffset))?.[0].length ?? 0
+  view.dispatch(state.tr.insertText(first === last ? first! : `${first}:${last}`, $head.pos - written, $head.pos))
+}
+
+const pointCells = (view: EditorView, event: MouseEvent): boolean => {
+  const typed = typedFormula(view.state)
+  if (event.button !== 0 || !typed || !OPEN_FORMULA.test(typed.text)) return false
+  const from = cellIndexAt(view, event.target)
+  if (from < 0 || from === typed.index) return false
+  event.preventDefault()
+  writeAddress(view, from, from)
+  let to = from
+  const move = (next: MouseEvent): void => {
+    const over = cellIndexAt(view, next.target)
+    if (over < 0 || over === to || over === typed.index) return
+    to = over
+    writeAddress(view, from, to)
+  }
+  const stop = (): void => {
+    document.removeEventListener("mousemove", move)
+    document.removeEventListener("mouseup", stop)
+  }
+  document.addEventListener("mousemove", move)
+  document.addEventListener("mouseup", stop)
+  return true
+}
+
+const editFormula = (view: EditorView, node: ProseNode, nodePos: number): boolean => {
+  const { state } = view
+  const $cell = node.type.name === AUTO_NODE && view.editable ? cellAround(state.doc.resolve(nodePos)) : null
+  if (!$cell) return false
+  const { kind, id, goal } = autoAttrs(node.attrs)
+  const text = kind === "suma" ? formulaText(designOf(state.doc), cellPositions(state.doc).indexOf($cell.pos)).replace(/(?:#¡REF!)?\)$/, "") : "="
+  view.dispatch(replaceCell(state, $cell.pos, state.schema.nodes.paragraph!.create(null, state.schema.text(text))).setMeta(heldKey, { pos: $cell.pos, id, goal }))
+  return true
+}
+
+const decorations = (state: EditorState): DecorationSet => {
+  const design = designOf(state.doc)
+  const placed = placedCells(design)
+  const positions = cellPositions(state.doc)
+  const outlined = (pos: number, name: string): Decoration => Decoration.node(pos, pos + state.doc.nodeAt(pos)!.nodeSize, { class: name })
+  const found: Decoration[] = []
+  positions.forEach((pos, index) => {
+    const cell = state.doc.nodeAt(pos)!
+    if (cellAuto(cell)?.kind !== "suma") return
+    const text = formulaText(design, index)
+    cell.descendants((node, offset) => {
+      if (node.type.name === AUTO_NODE) found.push(Decoration.node(pos + 1 + offset, pos + 1 + offset + node.nodeSize, { "data-formula": text, "aria-label": text }))
+    })
+  })
+  const chosen = state.selection instanceof CellSelection || !isInTable(state) ? undefined : cellAround(state.selection.$head)?.pos
+  if (chosen === undefined) return DecorationSet.create(state.doc, found)
+  const index = positions.indexOf(chosen)
+  const typed = typedFormula(state)
+  const summed = typed ? (formulaCells(design, index, typed.text) ?? []).flat() : cellAuto(state.doc.nodeAt(chosen)!)?.kind === "suma" ? sumCells(placed, placed[index]!) : []
+  found.push(outlined(chosen, "grid-cell--chosen"))
+  if (summed.length > 0) positions.forEach((pos, position) => { if (summed.some(({ row, column }) => row === placed[position]!.row && column === placed[position]!.column)) found.push(outlined(pos, "grid-cell--summed")) })
+  return DecorationSet.create(state.doc, found)
+}
+
 const GridRules = Extension.create({
   name: "gridRules",
+  priority: 1000,
   addProseMirrorPlugins: () => [
-    new Plugin({
+    new Plugin<HeldFormula | null>({
+      key: heldKey,
+      state: {
+        init: () => null,
+        apply: (tr, held) => {
+          const next = tr.getMeta(heldKey) as HeldFormula | null | undefined
+          return next === undefined ? held && { ...held, pos: tr.mapping.map(held.pos) } : next
+        },
+      },
       filterTransaction: (transaction) => !transaction.docChanged || hasCells(transaction.doc),
-      appendTransaction: (transactions, _before, state) => (transactions.some((transaction) => transaction.docChanged) ? tidyCells(state) : null),
+      appendTransaction: (transactions, _before, state) => (transactions.some((transaction) => transaction.docChanged || transaction.selectionSet) ? tidyCells(state) : null),
       props: {
-        decorations: (state) => {
-          if (state.selection instanceof CellSelection) return null
-          const $cell = isInTable(state) ? cellAround(state.selection.$head) : null
-          return $cell ? DecorationSet.create(state.doc, [Decoration.node($cell.pos, $cell.pos + $cell.nodeAfter!.nodeSize, { class: "grid-cell--chosen" })]) : null
+        decorations,
+        handleDoubleClickOn: (view, _pos, node, nodePos) => editFormula(view, node, nodePos),
+        handleDOMEvents: {
+          mousedown: pointCells,
+          blur: (view) => {
+            const tr = committed(view.state)
+            if (tr) view.dispatch(tr)
+            return false
+          },
         },
       },
     }),
@@ -229,16 +387,25 @@ const GridResponse = DocumentResponse.extend({
   },
 })
 
+const savedAuto = (text: string | undefined): CellAuto => {
+  try {
+    const value: unknown = JSON.parse(text ?? "")
+    return autoAttrs(typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {})
+  } catch {
+    return NUMBERING
+  }
+}
+
 const GridAuto = Node.create({
   name: AUTO_NODE,
   group: "inline",
   inline: true,
   atom: true,
-  addAttributes: () => ({ kind: { default: "suma", rendered: false }, goal: { default: null, rendered: false } }),
-  parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => autoAttrs({ kind: element.dataset.auto, goal: element.dataset.goal }) }],
+  addAttributes: () => Object.fromEntries(["kind", "id", "refs", "goal"].map((name) => [name, { default: name === "kind" ? "suma" : null, rendered: false }])),
+  parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => savedAuto(element.dataset.auto) }],
   renderHTML: ({ node }) => {
-    const { kind, goal } = autoAttrs(node.attrs)
-    return ["span", { "data-auto": kind, ...(goal ? { "data-goal": goal } : {}), class: "document-auto", contenteditable: "false" }, `= ${formulaLabel({ kind, goal })}`]
+    const auto = autoAttrs(node.attrs)
+    return ["span", { "data-auto": JSON.stringify(auto), class: "document-auto", contenteditable: "false" }, ...(auto.kind === "numero" ? ["1, 2, 3…"] : [])]
   },
 })
 

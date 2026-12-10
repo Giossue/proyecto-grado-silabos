@@ -155,7 +155,7 @@ describe("una celda que se llena sola", () => {
     ])
   })
 
-  it("suma solo lo que está arriba en su columna, y no pone nada si no hay números", () => {
+  it("sin celdas elegidas suma los números de arriba en su columna, y no pone nada si no hay", () => {
     const table: DocumentNode = { type: "table", content: [row(answer("a", "numero"), answer("b", "numero")), row(auto("suma"), text("")), row(answer("c", "numero"), text("")), row(auto("suma", {}, { colspan: 2 }))] }
     const lines = (value: unknown) => responseLines(responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: table as never } }))
     expect(lines({ a: 1, b: 10, c: 100 })).toEqual(["1 | 10", "1", "100", "111"])

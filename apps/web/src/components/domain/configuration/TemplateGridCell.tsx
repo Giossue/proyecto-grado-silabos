@@ -1,7 +1,7 @@
 "use client"
 
 import { useId } from "react"
-import { newRowKey, type ChosenRow } from "@/components/domain/configuration/templateGrid"
+import { newRowKey, type CellAuto, type ChosenRow } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { hasOptions, NEW_OPTION, questionTypeOf, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -10,16 +10,19 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { FREE_TEXT_KIND, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import type { Repeat } from "@silabos/shared/lib/responseTable"
+import { SUM_GOALS, type Repeat } from "@silabos/shared/lib/responseTable"
 
 type TemplateGridCellProps = {
   answer: ResponseAttrs | null
+  auto: CellAuto | null
+  typing: boolean
   count: number
   row: ChosenRow | null
   hasBooks: boolean
   disabled: boolean
   onText: () => void
   onAnswer: (attrsOf: (current: ResponseAttrs | null) => ResponseAttrs) => void
+  onAuto: (auto: CellAuto) => void
   onRepeat: (repeat: Repeat | null) => void
 }
 
@@ -72,7 +75,7 @@ function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { ro
   )
 }
 
-export function TemplateGridCell({ answer, count, row, hasBooks, disabled, onText, onAnswer, onRepeat }: TemplateGridCellProps) {
+export function TemplateGridCell({ answer, auto, typing, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat }: TemplateGridCellProps) {
   const id = useId()
   const type = answer ? typeOf(answer) : null
   const shown = answer ? "docente" : "texto"
@@ -140,7 +143,19 @@ export function TemplateGridCell({ answer, count, row, hasBooks, disabled, onTex
         </>
       ) : null}
 
-      {answer ? null : <p className="text-sm text-muted-foreground" data-grid-formula-hint>Escriba = en la celda para sumar o numerar</p>}
+      {!answer && auto?.kind === "suma" ? (
+        <Field className="sm:max-w-80">
+          <FieldLabel htmlFor={`${id}-goal`}>Debe llegar a</FieldLabel>
+          <NativeSelect id={`${id}-goal`} value={auto.goal ?? ""} disabled={disabled} data-grid-goal onChange={(event) => onAuto({ ...auto, goal: event.target.value || null })}>
+            <NativeSelectOption value="">Sin meta</NativeSelectOption>
+            {Object.entries(SUM_GOALS).map(([value, { name }]) => (
+              <NativeSelectOption key={value} value={value}>{name}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldDescription>Doble clic en la fórmula para cambiarla</FieldDescription>
+        </Field>
+      ) : null}
+      {!answer && !auto ? <p className="text-sm text-muted-foreground" data-grid-formula-hint>{typing ? "Pulse las celdas que quiere sumar y luego Enter" : "Escriba = en la celda para sumar o numerar"}</p> : null}
 
       {row ? <GridRow row={row} hasBooks={hasBooks} disabled={disabled} onRepeat={onRepeat} /> : null}
     </div>
