@@ -38,7 +38,7 @@ const addOption = async (after: number, title: string): Promise<void> => {
   await typeIn(option(after + 1), title)
 }
 
-describe("Elegir una", () => {
+describe("Elegir una y Elegir varias", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -49,12 +49,12 @@ describe("Elegir una", () => {
     vi.useRealTimers()
   })
 
-  it("está en el menú de tipos, debajo de los textos", async () => {
+  it("«Elegir una» y «Elegir varias» están en el menú de tipos, debajo de los textos", async () => {
     await mountForm({ template: officialTemplate() })
     await openMenu(card(ID).querySelector("[data-card-type]"))
 
     const entries = [...body().querySelectorAll('[role="menu"] [role="menuitemradio"], [role="menu"] [role="separator"]')]
-    expect(entries.map((entry) => (entry.getAttribute("role") === "separator" ? "|" : entry.textContent?.trim()))).toEqual(["Respuesta corta", "Párrafo", "|", "Elegir una"])
+    expect(entries.map((entry) => (entry.getAttribute("role") === "separator" ? "|" : entry.textContent?.trim()))).toEqual(["Respuesta corta", "Párrafo", "|", "Elegir una", "Elegir varias"])
   })
 
   it("al elegirla queda lista para escribir la primera opción, y se guarda con sus opciones", async () => {
@@ -100,5 +100,30 @@ describe("Elegir una", () => {
     await typeIn(option(2), "San Miguel")
     expect(card(ID).querySelector("[data-option-repeated]")).toBeNull()
     expect(titlesOf(payload())).toEqual(["Guaranda", "San Miguel"])
+  })
+
+  it("pasar de «Elegir una» a «Elegir varias» conserva las opciones sin preguntar nada, y se guarda como casillas", async () => {
+    const { payload } = await mountForm({ template: officialTemplate() })
+    await chooseType("Elegir una")
+    await typeIn(option(1), "Pizarra")
+    await addOption(1, "Proyector")
+    await chooseType("Elegir varias")
+
+    expect(warning()).toBeNull()
+    expect(typeOf()).toBe("Elegir varias")
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "casillas", ajustes: { opciones: ["Pizarra", "Proyector"] } })
+
+    await chooseType("Elegir una")
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Pizarra", "Proyector"] } })
+  })
+
+  it("«Elegir varias» en una pregunta nueva deja el cursor en la primera opción y avisa antes de perder las escritas", async () => {
+    await mountForm({ template: officialTemplate() })
+    await chooseType("Elegir varias")
+    expect(document.activeElement).toBe(option(1))
+    await typeIn(option(1), "Pizarra")
+
+    await chooseType("Respuesta corta")
+    expect(warning()!.textContent).toContain("Se perderán las opciones de esta pregunta")
   })
 })

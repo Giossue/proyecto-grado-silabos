@@ -69,7 +69,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - [ ] T8b (S8) — Documento: encabezado con los logos, saltos de página y tramos horizontales (SuperDoc ya los trae; falta probarlos), y «Mostrar solo si».
 - [ ] T8c (S11) — Tipos de respuesta del Formulario, uno por uno. En línea.
   - [x] Elegir una. Commit: «feat(plantilla): tipo de respuesta «Elegir una»».
-  - [ ] Elegir varias.
+  - [x] Elegir varias. Commit: «feat(plantilla): tipo de respuesta «Elegir varias»».
   - [ ] Lista.
   - [ ] Número, Fecha y Hora.
   - [ ] Tabla.
@@ -226,3 +226,8 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Causa: el cursor sigue en la hoja, así que la lista nunca recibía las teclas. Ahora las escucha mientras está abierta (`TemplateWordFields.tsx`): flechas para recorrer, Enter o Tab para colocar el campo marcado, Esc para cerrar.
   - La lista se cierra antes de que el cursor se mueva (clic fuera, flechas a los lados, Inicio, Fin, Re Pág, Av Pág): antes, elegir un campo después de mover el cursor borraba todo lo que había desde el `{{`.
   - Pruebas RED → GREEN en `TemplateWordFields.test.tsx`; probado en un navegador aparte sin guardar; web sin fallas nuevas; tsc y eslint limpios.
+- L37 (2026-12-10) — «ok, vamos a ellos» (T8c, «Elegir varias»).
+  - El menú ofrece «Elegir varias», con la misma tarjeta de opciones; pasar de «Elegir una» a «Elegir varias» y al revés conserva las opciones. Se guarda como `casillas`.
+  - El docente ve todas las opciones como casillas, una debajo de otra (`ResponseAnswer.tsx`). Antes estaban detrás de un botón. Lo marcado se guarda en el orden de las opciones, y al llegar al máximo permitido las demás se desactivan.
+  - Web sin fallas nuevas (87 de antes); tsc y eslint limpios; recorrido en un navegador aparte con los guardados interceptados.
+- L38 (2026-12-10) — «Quita lo de pegar varias en elegir varias y una». Se quitó el botón «Pegar varias» y su cuadro. Pegar varias líneas dentro de una opción sigue creando una opción por línea.

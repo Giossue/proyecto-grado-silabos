@@ -12,7 +12,7 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-const MENU_IDS = new Set(["corta", "parrafo", "opciones"])
+const MENU_IDS = new Set(["corta", "parrafo", "opciones", "casillas"])
 const MENU_TYPES = QUESTION_TYPES.filter((type) => MENU_IDS.has(type.id))
 const shownId = (id: string): string => (id === "tabla-fija" ? "tabla" : id === "desplegable" ? "opciones" : id)
 
