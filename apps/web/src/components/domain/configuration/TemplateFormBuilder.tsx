@@ -99,13 +99,13 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
 
   return (
     <div data-section-card={section.id} data-selected={selected || undefined} data-current={current || undefined} className="relative" onPointerDown={choose} onFocusCapture={choose}>
-      <div className={cn("inline-flex items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-section-tab>
+      <div className={cn("relative z-10 -mb-px flex w-fit items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-section-tab>
         <TemplateFormMoveButtons name={`la sección «${section.title.trim() || index + 1}»`} disabled={!editable} inverted={current} first={index === 0} last={index === count - 1} onMove={(direction) => draft.moveSection(index, direction)} />
         <span data-section-number>Sección {index + 1}</span>
       </div>
       <section
         aria-label={`Sección ${section.title.trim() || index + 1}`}
-        className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4 shadow-xs sm:p-6", selected && "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
+        className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6", selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-1">

@@ -175,15 +175,15 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
       onPointerDown={onSelect}
       onFocusCapture={onSelect}
     >
-      <div className={cn("inline-flex items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-card-tab>
+      <div className={cn("relative z-10 -mb-px flex w-fit items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-card-tab>
         {handle}
         <span data-card-number>{`Pregunta ${index + 1}`}</span>
       </div>
       <article
         aria-label={field.label.trim() || blockName || (card.kind === "tabla" ? tableType.label : cardLabel(card))}
         className={cn(
-          "relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4 shadow-xs sm:p-6",
-          selected && "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
+          "relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6",
+          selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
           problems.length > 0 && "ring-1 ring-destructive/60",
         )}
       >
