@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
@@ -29,7 +28,6 @@ import {
   RESPONSE_DISPLAYS,
   RESPONSE_HELP_LENGTH,
   RESPONSE_NODE,
-  RESPONSE_NUMBER_FORMATS,
   SCALE_KIND,
   SHORT_TEXT_LABEL,
   TIME_KIND,
@@ -82,7 +80,7 @@ const fresh = (kind: string): ResponseToolValuesInput => ({
   minLabel: "",
   maxLabel: "",
   singleLine: false,
-  numberFormat: "numero",
+  decimals: false,
   condition: NO_CONDITION,
 })
 
@@ -99,7 +97,7 @@ const fromAttrs = (attrs: ResponseAttrs, condition: ConditionChoice): ResponseTo
   minLabel: responseScale(attrs).minLabel,
   maxLabel: responseScale(attrs).maxLabel,
   singleLine: attrs.singleLine === true,
-  numberFormat: attrs.numberFormat ?? "numero",
+  decimals: attrs.decimals === true,
   condition,
 })
 
@@ -114,7 +112,6 @@ const CARD_KINDS = QUESTION_TYPES.filter((type) => type.kind && type.kind !== LI
 const CARD_CHOICES = CARD_KINDS.map((type) => ({ value: type.id, label: type.label }))
 const cardChoiceOf = (kind: string, singleLine: boolean | undefined, display: string | undefined): string =>
   CARD_KINDS.find((type) => type.kind === kind && (!type.display || type.display === (display ?? "lista")) && Boolean(type.singleLine) === Boolean(singleLine))?.id ?? ""
-const NUMBER_FORMATS = RESPONSE_NUMBER_FORMATS.map((item) => ({ value: item.value, label: item.label }))
 const DISPLAYS = RESPONSE_DISPLAYS.map((item) => ({ value: item.value, label: item.label }))
 const NO_IDS: string[] = []
 const CELL_NEEDED = "Haga clic en una celda vacía de la tabla y vuelva a elegir el tipo de respuesta"
@@ -438,16 +435,18 @@ export function TemplateResponseTool({
                   onValueChange={setScale}
                 />
               ) : null}
-              {settingNames.includes("numberFormat") ? (
-                <Field>
-                  <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
-                  <NativeSelect id={`${id}-number-format`} {...form.register("numberFormat", { onChange: () => live && apply(kind, options) })} data-response-number-format>
-                    {NUMBER_FORMATS.map((format) => (
-                      <NativeSelectOption key={format.value} value={format.value}>
-                        {format.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+              {settingNames.includes("decimals") ? (
+                <Field orientation="horizontal">
+                  <Switch
+                    id={`${id}-decimals`}
+                    checked={values.decimals === true}
+                    data-response-decimals
+                    onCheckedChange={(decimals) => {
+                      form.setValue("decimals", decimals)
+                      if (live) apply(kind, options)
+                    }}
+                  />
+                  <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
                 </Field>
               ) : null}
               {responseHasOptions(kind) ? (

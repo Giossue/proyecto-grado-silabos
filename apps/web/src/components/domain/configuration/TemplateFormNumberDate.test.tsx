@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { card, mountForm, officialTemplate, openMenu, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { card, mountForm, officialTemplate, openMenu, pick } from "@/components/domain/configuration/templateFormTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -51,19 +51,23 @@ describe("Número y Fecha en el constructor", () => {
     ])
   })
 
-  it("«Número» pide el formato y se guarda con él solo si son horas", async () => {
+  it("«Número» pregunta si lleva decimales, sin pedir ningún formato, y los guarda solo si los lleva", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     await chooseType("Número")
 
-    const format = card(ID).querySelector<HTMLSelectElement>("[data-card-number-format]")!
+    const decimals = (): HTMLButtonElement => card(ID).querySelector<HTMLButtonElement>("[data-card-decimals]")!
     expect(typeShown()).toBe("Número")
-    expect([format.value, [...format.options].map((option) => option.textContent)]).toEqual(["numero", ["Número", "Horas"]])
+    expect(card(ID).querySelector(`label[for="${decimals().id}"]`)!.textContent).toBe("Con decimales")
+    expect(decimals().getAttribute("aria-checked")).toBe("false")
+    expect(card(ID).querySelector("select")).toBeNull()
+    expect(card(ID).textContent).not.toContain("Horas")
     expect(answerOf(payload()).attrs).toEqual({ kind: "numero", options: [], value: null })
     expect(savedQuestion(payload())).toEqual({ clave: "descripcion", nombre: fieldOf(payload()).label, tipo: "numero", obligatoria: true, ia_puede_leer: false })
 
-    await typeIn(format, "horas")
-    expect(savedQuestion(payload())).toMatchObject({ tipo: "numero", ajustes: { formato: "horas" } })
-    await typeIn(format, "numero")
+    await pick(decimals())
+    expect(answerOf(payload()).attrs).toEqual({ kind: "numero", options: [], value: null, decimals: true })
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "numero", ajustes: { decimales: true } })
+    await pick(decimals())
     expect(savedQuestion(payload())).not.toHaveProperty("ajustes")
   })
 
@@ -72,7 +76,7 @@ describe("Número y Fecha en el constructor", () => {
     await chooseType("Fecha")
 
     expect(typeShown()).toBe("Fecha")
-    expect(card(ID).querySelector("[data-card-number-format], [data-card-options]")).toBeNull()
+    expect(card(ID).querySelector("[data-card-decimals], [data-card-options]")).toBeNull()
     expect(answerOf(payload()).attrs).toEqual({ kind: "fecha", options: [], value: "" })
     expect(savedQuestion(payload())).toEqual({ clave: "descripcion", nombre: fieldOf(payload()).label, tipo: "fecha", obligatoria: true, ia_puede_leer: false })
 

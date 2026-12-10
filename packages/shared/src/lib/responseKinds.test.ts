@@ -205,33 +205,31 @@ describe('Respuesta corta y número', () => {
         expect(answerProblem('texto', 'Aula 3\nBloque B')).toBeNull();
     });
 
-    it('un número empieza sin contestar y guarda «Formato» Horas solo si cambia lo de siempre (Número)', () => {
+    it('un número empieza sin contestar, y guarda «Con decimales» solo si los lleva', () => {
         expect(RESPONSE_KINDS.numero).toMatchObject({ label: 'Número', schema: { type: 'number', maximum: 999.99, multipleOf: 0.01 } });
-        expect(responseSettingNames('numero')).toEqual(['required', 'help', 'numberFormat']);
+        expect(responseSettingNames('numero')).toEqual(['required', 'help', 'decimals']);
         expect(emptyResponse('numero').attrs).toEqual({ kind: 'numero', options: [], value: null });
-        expect(emptyResponse('numero', [], { numberFormat: 'numero' }).attrs).toEqual({ kind: 'numero', options: [], value: null });
-        expect(emptyResponse('numero', [], { numberFormat: 'horas' }).attrs).toEqual({ kind: 'numero', options: [], value: null, numberFormat: 'horas' });
-        expect(emptyResponse('numero', [], { numberFormat: 'minutos' as never }).attrs).toEqual({ kind: 'numero', options: [], value: null });
-        expect(emptyResponse('texto', [], { numberFormat: 'horas' }).attrs).toEqual({ kind: 'texto', options: [], value: '' });
+        expect(emptyResponse('numero', [], { decimals: false }).attrs).toEqual({ kind: 'numero', options: [], value: null });
+        expect(emptyResponse('numero', [], { decimals: true }).attrs).toEqual({ kind: 'numero', options: [], value: null, decimals: true });
+        expect(emptyResponse('numero', [], { decimals: 'sí' as never }).attrs).toEqual({ kind: 'numero', options: [], value: null });
+        expect(emptyResponse('texto', [], { decimals: true }).attrs).toEqual({ kind: 'texto', options: [], value: '' });
         expect(responseAnswered(answered('numero', null))).toBe(false);
         expect(responseAnswered(answered('numero', 0))).toBe(true);
     });
 
-    it('un número sigue la regla de Número/Horas de las tablas: hasta 999.99, con hasta 2 decimales', () => {
-        expect(answerProblem('numero', 12.5)).toBeNull();
-        expect(answerProblem('numero', 0)).toBeNull();
-        expect(answerProblem('numero', 999.99)).toBeNull();
-        expect(answerProblem('numero', null)).toBeNull();
-        expect(answerProblem('numero', 1000)).toBe('Escriba un número de 0 a 999.99, con hasta 2 decimales.');
-        expect(answerProblem('numero', 1.234)).toBe('Escriba un número de 0 a 999.99, con hasta 2 decimales.');
-        expect(answerProblem('numero', -1)).toBe('Escriba un número de 0 a 999.99, con hasta 2 decimales.');
-        expect(answerProblem('numero', '12')).toBe('Escriba un número de 0 a 999.99, con hasta 2 decimales.');
-        expect(answerProblem('numero', 1000, { numberFormat: 'horas' })).toBe('Escriba las horas, de 0 a 999.99, con hasta 2 decimales.');
+    it('un número es entero, de 0 a 999', () => {
+        for (const fine of [0, 12, 999, null]) expect(answerProblem('numero', fine), String(fine)).toBeNull();
+        for (const wrong of [12.5, 1000, -1, '12']) expect(answerProblem('numero', wrong), String(wrong)).toBe('Escriba un número entero de 0 a 999.');
     });
 
-    it('lo contestado se imprime: el número tal cual', () => {
-        expect(responseLines(answered('numero', 12.5))).toEqual(['12.5']);
-        expect(responseLines(answered('numero', 0, { numberFormat: 'horas' }))).toEqual(['0']);
+    it('un número con decimales llega a 999,99, con hasta 2 decimales', () => {
+        for (const fine of [0, 12.5, 999.99, null]) expect(answerProblem('numero', fine, { decimals: true }), String(fine)).toBeNull();
+        for (const wrong of [1.234, 1000, -1, '12']) expect(answerProblem('numero', wrong, { decimals: true }), String(wrong)).toBe('Escriba un número de 0 a 999,99, con hasta 2 decimales.');
+    });
+
+    it('lo contestado se imprime: el número con coma decimal', () => {
+        expect(responseLines(answered('numero', 12.5, { decimals: true }))).toEqual(['12,5']);
+        expect(responseLines(answered('numero', 0))).toEqual(['0']);
         expect(responseLines(answered('numero', null))).toEqual([]);
         expect(responseLines(answered('texto', 'Aula 3', { singleLine: true }))).toEqual(['Aula 3']);
         expect(responseLabel(answered('numero', null))).toBe('Número');

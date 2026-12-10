@@ -13,10 +13,9 @@ export const RESPONSE_HELP_LENGTH = 200;
 
 export type ResponseOption = { const: string; title: string };
 export type ResponseDisplay = 'lista' | 'desplegable';
-export type ResponseNumberFormat = 'numero' | 'horas';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
-    scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; numberFormat?: ResponseNumberFormat;
+    scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
     minEntries?: number; maxEntries?: number;
 };
 export type ResponseSettingName = keyof ResponseSettings;
@@ -24,7 +23,6 @@ export type ResponseLogic = { id?: string; showIf?: { response: string; options:
 export type ResponseAttrs = { kind: string; options: ResponseOption[]; value: unknown } & ResponseSettings & ResponseLogic;
 
 export const RESPONSE_DISPLAYS: Array<{ value: ResponseDisplay; label: string }> = [{ value: 'lista', label: 'Lista' }, { value: 'desplegable', label: 'Desplegable' }];
-export const RESPONSE_NUMBER_FORMATS: Array<{ value: ResponseNumberFormat; label: string }> = [{ value: 'numero', label: 'Número' }, { value: 'horas', label: 'Horas' }];
 
 const choice: ChoiceSchema = { type: 'string', oneOf: [] };
 
@@ -41,6 +39,7 @@ export const RESPONSE_SCALE_STARTS = [0, 1];
 export const RESPONSE_SCALE_ENDS = { from: 2, to: 10 };
 export const RESPONSE_SCALE_LABEL_LENGTH = 40;
 export const RESPONSE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999.99, multipleOf: 0.01 };
+const WHOLE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999, multipleOf: 1 };
 
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
     texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine'] },
@@ -49,13 +48,13 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
     [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
     [DATE_KIND]: { label: 'Fecha', schema: { type: 'string', maxLength: 10, multiline: false }, settings: [] },
     [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
-    [NUMBER_KIND]: { label: 'Número', schema: RESPONSE_NUMBER_SCHEMA, settings: ['numberFormat'] },
+    [NUMBER_KIND]: { label: 'Número', schema: RESPONSE_NUMBER_SCHEMA, settings: ['decimals'] },
     [LIST_KIND]: { label: LIST_LABEL, schema: { type: 'array', minItems: 0, maxItems: LIST_MAX_ENTRIES, initial: 0, items: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true } }, settings: ['minEntries', 'maxEntries'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, numberFormat: 'numero', minEntries: null, maxEntries: null,
+    singleLine: false, decimals: false, minEntries: null, maxEntries: null,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -77,10 +76,9 @@ export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): 
 };
 
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
-    if (name === 'required' || name === 'format' || name === 'singleLine') return typeof value === 'boolean';
+    if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
     if (name === 'display') return RESPONSE_DISPLAYS.some((display) => display.value === value);
-    if (name === 'numberFormat') return RESPONSE_NUMBER_FORMATS.some((format) => format.value === value);
     if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
     return typeof value === 'number' && Number.isInteger(value) && value >= 1;
 };
@@ -194,18 +192,24 @@ const realDate = (value: string): boolean => {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
-const numberWritten = (value: unknown): boolean =>
-    typeof value === 'number' && Number.isFinite(value) && numberText(String(value), RESPONSE_NUMBER_SCHEMA) === String(value) && value <= RESPONSE_NUMBER_SCHEMA.maximum;
+export const responseNumberSchema = (settings: ResponseSettings): NumberSchema => (settings.decimals ? RESPONSE_NUMBER_SCHEMA : WHOLE_NUMBER_SCHEMA);
+
+export const decimalComma = (value: number): string => String(value).replace('.', ',');
+
+export const numberRange = (settings: ResponseSettings): string => {
+    const schema = responseNumberSchema(settings);
+    const range = `de 0 a ${decimalComma(schema.maximum)}`;
+    return settings.decimals ? `${range}, con hasta ${numberDigits(schema).decimals} decimales` : `entero ${range}`;
+};
+
+const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
+    typeof value === 'number' && Number.isFinite(value) && numberText(String(value), schema) === String(value) && value <= schema.maximum;
 
 /** What is wrong with an answer to a short text, a number, a date, a time or a linear scale; null when it is fine or empty (only «Obligatoria» asks for it). */
 export const answerProblem = (kind: string, value: unknown, settings: ResponseSettings = {}): string | null => {
     if (value === null || value === undefined || value === '') return null;
     if (kind === FREE_TEXT_KIND) return settings.singleLine === true && typeof value === 'string' && LINE_BREAK.test(value) ? 'Escriba la respuesta en una sola línea.' : null;
-    if (kind === NUMBER_KIND) {
-        if (numberWritten(value)) return null;
-        const range = `de 0 a ${RESPONSE_NUMBER_SCHEMA.maximum}, con hasta ${numberDigits(RESPONSE_NUMBER_SCHEMA).decimals} decimales.`;
-        return settings.numberFormat === 'horas' ? `Escriba las horas, ${range}` : `Escriba un número ${range}`;
-    }
+    if (kind === NUMBER_KIND) return numberWritten(value, responseNumberSchema(settings)) ? null : `Escriba un número ${numberRange(settings)}.`;
     if (kind === DATE_KIND) return typeof value === 'string' && realDate(value) ? null : 'Elija una fecha válida en el calendario.';
     if (kind === TIME_KIND) return typeof value === 'string' && TIME.test(value) ? null : 'Escriba una hora válida, de 00:00 a 23:59.';
     if (kind === SCALE_KIND) {
@@ -215,9 +219,11 @@ export const answerProblem = (kind: string, value: unknown, settings: ResponseSe
     return null;
 };
 
-/** An answer as the document prints it: a date as dd/mm/aaaa, anything else as written. */
-export const answerText = (kind: string, value: unknown): string =>
-    kind === DATE_KIND && typeof value === 'string' && DATE.test(value) ? value.split('-').reverse().join('/') : String(value);
+/** An answer as the document prints it: a date as dd/mm/aaaa, a number with a decimal comma, anything else as written. */
+export const answerText = (kind: string, value: unknown): string => {
+    if (kind === DATE_KIND && typeof value === 'string' && DATE.test(value)) return value.split('-').reverse().join('/');
+    return kind === NUMBER_KIND && typeof value === 'number' ? decimalComma(value) : String(value);
+};
 
 export const writtenEntries = (value: unknown): string[] =>
     Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string').map(collapsedSetting).filter(Boolean) : [];

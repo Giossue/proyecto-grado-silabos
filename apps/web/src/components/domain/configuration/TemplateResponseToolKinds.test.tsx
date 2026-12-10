@@ -127,17 +127,17 @@ describe("Respuesta corta y Número en la plantilla", () => {
     expect(saved()).toEqual({ kind: "texto", options: [], value: "", format: false })
   })
 
-  it("«Número» pide el formato, Número u Horas, y guarda solo Horas", async () => {
+  it("«Número» pregunta si lleva decimales, y solo entonces lo guarda", async () => {
     const { editor, saved } = await editorFor(line)
     render(<TemplateResponseTool editor={editor} />)
     await open()
     await pick("Número")
 
-    const format = document.querySelector<HTMLSelectElement>("[data-response-number-format]")!
-    expect(document.querySelector(`label[for="${format.id}"]`)!.textContent).toBe("Formato")
-    expect([format.value, [...format.options].map((option) => option.textContent)]).toEqual(["numero", ["Número", "Horas"]])
-    await change("[data-response-number-format]", "horas")
+    const decimals = document.querySelector<HTMLButtonElement>("[data-response-decimals]")!
+    expect(document.querySelector(`label[for="${decimals.id}"]`)!.textContent).toBe("Con decimales")
+    expect(decimals.getAttribute("aria-checked")).toBe("false")
+    fireEvent.click(decimals)
     await insert()
-    expect(saved()).toEqual({ kind: "numero", options: [], value: null, numberFormat: "horas" })
+    expect(saved()).toEqual({ kind: "numero", options: [], value: null, decimals: true })
   })
 })

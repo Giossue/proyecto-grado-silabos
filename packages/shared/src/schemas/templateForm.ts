@@ -24,7 +24,7 @@ const textSchema = (missing: string, tooLong: string) => z.string({ error: missi
 const settingsError = { error: "Los ajustes de la pregunta no son válidos" }
 const limit = z.number(settingsError)
 const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optional() }, settingsError).optional()
-const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), formato: z.enum(["numero", "horas"], settingsError).optional() }, settingsError).optional()
+const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), decimales: z.boolean(settingsError).optional() }, settingsError).optional()
 const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]) }, settingsError).default({ opciones: [] })
 const scaleLabel = z.string(settingsError).trim().optional()
 const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: scaleLabel, etiqueta_hasta: scaleLabel }, settingsError)

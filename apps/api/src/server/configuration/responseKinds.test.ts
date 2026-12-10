@@ -111,15 +111,15 @@ describe("the server reads a short answer and a number as response kinds", () =>
     expect(normalized({ kind: "texto", value: "Uno\nDos", singleLine: true }).value).toBe("Uno\nDos")
   })
 
-  it("keeps a number and «Formato» Horas, and refuses another format, a number past the table rule and a text", () => {
+  it("keeps a number and «Con decimales», and refuses a decimal without it, a number past the rule and a text", () => {
     expect(normalized({ kind: "numero", value: null })).toEqual({ kind: "numero", options: [], value: null })
-    expect(normalized({ kind: "numero", value: "", numberFormat: "numero" })).toEqual({ kind: "numero", options: [], value: null })
-    expect(normalized({ kind: "numero", value: 12.5, numberFormat: "horas" })).toEqual({ kind: "numero", options: [], value: 12.5, numberFormat: "horas" })
+    expect(normalized({ kind: "numero", value: "", decimals: false })).toEqual({ kind: "numero", options: [], value: null })
+    expect(normalized({ kind: "numero", value: 12.5, decimals: true })).toEqual({ kind: "numero", options: [], value: 12.5, decimals: true })
     expect(normalized({ kind: "numero", value: 0 }).value).toBe(0)
-    expect(refusal(() => normalized({ kind: "numero", value: null, numberFormat: "minutos" }))).toEqual(["Elija el formato del número: Número u Horas."])
-    expect(refusal(() => normalized({ kind: "numero", value: 1000 }))).toEqual(["Escriba un número de 0 a 999.99, con hasta 2 decimales."])
-    expect(refusal(() => normalized({ kind: "numero", value: 1.234, numberFormat: "horas" }))).toEqual(["Escriba las horas, de 0 a 999.99, con hasta 2 decimales."])
-    expect(refusal(() => normalized({ kind: "numero", value: "12" }))).toEqual(["Escriba un número de 0 a 999.99, con hasta 2 decimales."])
+    expect(refusal(() => normalized({ kind: "numero", value: null, decimals: "sí" }))).toEqual(["Indique si el número lleva decimales."])
+    expect(refusal(() => normalized({ kind: "numero", value: 12.5 }))).toEqual(["Escriba un número entero de 0 a 999."])
+    expect(refusal(() => normalized({ kind: "numero", value: 1.234, decimals: true }))).toEqual(["Escriba un número de 0 a 999,99, con hasta 2 decimales."])
+    expect(refusal(() => normalized({ kind: "numero", value: "12" }))).toEqual(["Escriba un número entero de 0 a 999."])
     expect(refusal(() => normalized({ kind: "numero", value: null, options: [{ const: "o1", title: "Uno" }] }))).toEqual(["Una respuesta de número no lleva opciones."])
   })
 
@@ -129,16 +129,16 @@ describe("the server reads a short answer and a number as response kinds", () =>
     expect(pendingResponses(space({ kind: "numero", value: 4 }))).toEqual({ unanswered: 0, without_options: 0 })
   })
 
-  it("prints the number and the short answer as written", () => {
+  it("prints the number with a decimal comma and the short answer as written", () => {
     const document = lineOf(
       { type: "text", text: "Horas: " },
-      { type: "response", attrs: { kind: "numero", options: [], value: 12.5, numberFormat: "horas" } },
+      { type: "response", attrs: { kind: "numero", options: [], value: 12.5, decimals: true } },
       { type: "text", text: ", aula " },
       { type: "response", attrs: { kind: "texto", options: [], value: "Laboratorio 3", singleLine: true } },
     )
     const resolved = resolveDocument(normalizeFieldDocument(document, definition), {}, definition)
     const texts = ((resolved.content as PhpRecord[])[0].content as PhpRecord[]).map((node) => node.text)
-    expect(texts.join("")).toBe("Horas: 12.5, aula Laboratorio 3")
+    expect(texts.join("")).toBe("Horas: 12,5, aula Laboratorio 3")
   })
 })
 

@@ -13,7 +13,7 @@ const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
     const scale = responseScale(question.attrs)
     return { ajustes: { desde: scale.min, hasta: scale.max, ...(scale.minLabel.trim() ? { etiqueta_desde: scale.minLabel } : {}), ...(scale.maxLabel.trim() ? { etiqueta_hasta: scale.maxLabel } : {}) } } as Pick<FormQuestion, "ajustes">
   }
-  if (type === "numero" && question.attrs?.numberFormat === "horas") return { ajustes: { formato: "horas" } } as Pick<FormQuestion, "ajustes">
+  if (type === "numero" && question.attrs?.decimals) return { ajustes: { decimales: true } } as Pick<FormQuestion, "ajustes">
   if (type === "lista" && (question.attrs?.minEntries || question.attrs?.maxEntries)) {
     const { minEntries: minimo, maxEntries: maximo } = question.attrs
     return { ajustes: { ...(minimo ? { minimo } : {}), ...(maximo ? { maximo } : {}) } } as Pick<FormQuestion, "ajustes">

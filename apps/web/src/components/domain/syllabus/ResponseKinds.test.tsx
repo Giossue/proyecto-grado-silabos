@@ -104,23 +104,35 @@ describe("Responder una respuesta corta", () => {
 })
 
 describe("Responder un número", () => {
-  it("se escribe con la regla de Número/Horas de las tablas y se guarda como número", () => {
-    const { last, rerender } = answer({ kind: "numero", value: null })
+  it("sin decimales solo admite enteros", () => {
+    const { last } = answer({ kind: "numero", value: null })
+    const input = screen.getByLabelText<HTMLInputElement>("Inicio")
+    expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["numeric", "3", "true"])
+    fireEvent.change(input, { target: { value: "12,5" } })
+    expect(last()).toBe(12)
+    for (const key of [",", "."]) expect(fireEvent(input, new InputEvent("beforeinput", { data: key, bubbles: true, cancelable: true })), key).toBe(false)
+  })
+
+  it("con decimales se escribe y se muestra con coma, también si se teclea un punto, y se guarda como número", () => {
+    const { last, rerender } = answer({ kind: "numero", value: null, decimals: true })
     const input = screen.getByLabelText<HTMLInputElement>("Inicio")
     expect([input.getAttribute("inputmode"), input.getAttribute("maxlength"), input.getAttribute("aria-required")]).toEqual(["decimal", "6", "true"])
     fireEvent.change(input, { target: { value: "12," } })
     expect(last()).toBe(12)
     const written = vi.fn()
-    rerender(<ResponseAnswer attrs={{ kind: "numero", options: [], value: 12 }} label="Inicio" onValueChange={written} />)
+    rerender(<ResponseAnswer attrs={{ kind: "numero", options: [], value: 12, decimals: true }} label="Inicio" onValueChange={written} />)
     expect(screen.getByLabelText<HTMLInputElement>("Inicio").value).toBe("12,")
-    fireEvent.change(screen.getByLabelText("Inicio"), { target: { value: "12,555abc" } })
+    fireEvent.change(screen.getByLabelText("Inicio"), { target: { value: "12.555abc" } })
     expect(written).toHaveBeenLastCalledWith(12.55)
+    rerender(<ResponseAnswer attrs={{ kind: "numero", options: [], value: 12.55, decimals: true }} label="Inicio" onValueChange={written} />)
+    expect(screen.getByLabelText<HTMLInputElement>("Inicio").value).toBe("12,55")
+    rerender(<ResponseAnswer attrs={{ kind: "numero", options: [], value: 7.25, decimals: true }} label="Inicio" onValueChange={written} />)
+    expect(screen.getByLabelText<HTMLInputElement>("Inicio").value).toBe("7,25")
   })
 
-  it("en horas lo dice junto al cuadro, y uno opcional se borra sin contestar", () => {
-    const { last, container } = answer({ kind: "numero", value: 4, numberFormat: "horas", required: false })
+  it("uno opcional se borra sin contestar", () => {
+    const { last } = answer({ kind: "numero", value: 4, required: false })
     expect(screen.getByLabelText<HTMLInputElement>("Inicio").value).toBe("4")
-    expect(container.querySelector("[data-response-number]")!.textContent).toContain("horas")
     fireEvent.change(screen.getByLabelText("Inicio"), { target: { value: "" } })
     expect(last()).toBeNull()
   })
@@ -129,10 +141,10 @@ describe("Responder un número", () => {
 describe("La vista de lectura de las respuestas nuevas", () => {
   const response = (kind: string, value: unknown): DocumentNode => ({ type: "response", attrs: { kind, options: [], value: value as never } })
 
-  it("imprime el número y la respuesta corta tal cual", () => {
+  it("imprime el número con coma y la respuesta corta tal cual", () => {
     const document: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [response("numero", 12.5), { type: "text", text: " · " }, { type: "response", attrs: { kind: "texto", options: [], value: "Aula 3", singleLine: true } }] }] }
     const { container } = render(<>{renderFreeText(document)}</>)
-    expect(container.textContent).toBe("12.5 · Aula 3")
+    expect(container.textContent).toBe("12,5 · Aula 3")
   })
 
   it("imprime la fecha dd/mm/aaaa, la hora y el número; sin contestar, el nombre del tipo", () => {

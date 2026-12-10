@@ -41,7 +41,7 @@ const complete = {
   modalidad: "Presencial",
   jornada: "Nocturna",
   recursos: ["Aula"],
-  horas: 2.5,
+  horas: 2,
   nivel: 3,
   inicio: "2026-02-28",
   hora_clase: "07:30",
@@ -78,11 +78,15 @@ describe("valor de cada respuesta", () => {
     expect(messagesOf("recursos", "Aula")).toEqual(["La respuesta de «Recursos» no es válida"])
   })
 
-  it("takes a finite number within the bounds for a number", () => {
+  it("takes a whole number within the bounds for a number", () => {
     expect(answerSchemaFor(questionOf("horas")).parse(10)).toBe(10)
-    expect(messagesOf("horas", 11)).toEqual(["Escriba en «Horas» un número del 0 al 10"])
-    expect(messagesOf("horas", Number.POSITIVE_INFINITY)).toEqual(["Escriba en «Horas» un número del 0 al 10"])
-    expect(messagesOf("horas", "2")).toEqual(["Escriba en «Horas» un número del 0 al 10"])
+    for (const wrong of [11, 10.5, 2.5, Number.POSITIVE_INFINITY, "2"]) expect(messagesOf("horas", wrong), String(wrong)).toEqual(["Escriba en «Horas» un número entero del 0 al 10"])
+  })
+
+  it("takes up to two decimals for a number with decimals", () => {
+    const decimal = { ...questionOf("horas"), ajustes: { minimo: 0.5, decimales: true } } as ReturnType<typeof questionOf>
+    expect(answerSchemaFor(decimal).parse(12.55)).toBe(12.55)
+    for (const wrong of [1.234, 0.25]) expect(answerSchemaFor(decimal).safeParse(wrong).error?.issues.map((issue) => issue.message), String(wrong)).toEqual(["Escriba en «Horas» un número desde 0,5, con hasta 2 decimales"])
   })
 
   it("takes a whole number from start to end for a scale", () => {
@@ -144,7 +148,7 @@ describe("validar las respuestas del sílabo", () => {
 
   it("always reports a value of the wrong type", () => {
     expect(validateAnswers(form, { tema: 5, horas: "dos" }, { complete: false })).toEqual({
-      problems: [{ clave: "tema", mensaje: "La respuesta de «Tema» no es válida" }, { clave: "horas", mensaje: "Escriba en «Horas» un número del 0 al 10" }],
+      problems: [{ clave: "tema", mensaje: "La respuesta de «Tema» no es válida" }, { clave: "horas", mensaje: "Escriba en «Horas» un número entero del 0 al 10" }],
     })
   })
 

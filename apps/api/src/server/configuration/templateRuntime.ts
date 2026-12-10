@@ -58,11 +58,10 @@ const SETTINGS: Record<string, unknown> = {
   minLabel: "",
   maxLabel: "",
   singleLine: false,
-  numberFormat: "numero",
+  decimals: false,
   minEntries: null,
   maxEntries: null,
 }
-const NUMBER_FORMATS = ["numero", "horas"]
 const COMMON_SETTINGS = ["required", "help"]
 const SCALE_SETTINGS = ["scaleMin", "scaleMax", "minLabel", "maxLabel"]
 const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number"; options: boolean; checked?: boolean; error: string }> = {
@@ -72,7 +71,7 @@ const KINDS: Record<string, { label: string; settings: string[]; type: "string" 
   escala: { label: "Escala lineal", settings: SCALE_SETTINGS, type: "number", options: false, checked: true, error: "" },
   fecha: { label: "Fecha", settings: [], type: "string", options: false, checked: true, error: "" },
   hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
-  numero: { label: "Número", settings: ["numberFormat"], type: "number", options: false, checked: true, error: "" },
+  numero: { label: "Número", settings: ["decimals"], type: "number", options: false, checked: true, error: "" },
   [LIST_KIND]: { label: LIST_LABEL, settings: ["minEntries", "maxEntries"], type: "array", options: false, error: "Escriba cada respuesta con hasta 3000 caracteres." },
 }
 const FONTS = ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]
@@ -241,7 +240,7 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     if (name === "required") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta es obligatoria.")
     else if (name === "format") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta lleva formato.")
     else if (name === "singleLine") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta va en una sola línea.")
-    else if (name === "numberFormat") value = typeof raw === "string" && NUMBER_FORMATS.includes(raw) ? raw : fail("Elija el formato del número: Número u Horas.")
+    else if (name === "decimals") value = typeof raw === "boolean" ? raw : fail("Indique si el número lleva decimales.")
     else if (name === "help") value = help(raw)
     else if (name === "maxLength")
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
@@ -391,7 +390,7 @@ export function responseLines(attrs: unknown): string[] {
   const value = given(attrs, "value")
   if (!responseAnswered(attrs) || !(kind in KINDS)) return []
   if (kind === LIST_KIND) return writtenEntries(value)
-  if (!hasOptions(kind)) return isScalar(value) ? splitLines(typeof value === "string" ? answerText(kind, value) : phpString(value)) : []
+  if (!hasOptions(kind)) return isScalar(value) ? splitLines(typeof value === "string" || typeof value === "number" ? answerText(kind, value) : phpString(value)) : []
   return (isPhpArray(value) ? list(value) : [value]).map((chosen) => optionTitle(options, chosen)).filter((title) => title !== "")
 }
 

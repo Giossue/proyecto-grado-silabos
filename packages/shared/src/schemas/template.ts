@@ -518,7 +518,7 @@ export function responseToolSchema(context: ResponseToolContext) {
       minLabel: z.string().optional(),
       maxLabel: z.string().optional(),
       singleLine: z.boolean().optional(),
-      numberFormat: z.enum(["numero", "horas"]).optional(),
+      decimals: z.boolean().optional(),
       condition: z.object({ source: z.string(), options: z.array(z.string()) }),
     })
     .superRefine((values, issues) => {
@@ -537,7 +537,7 @@ export function responseToolSchema(context: ResponseToolContext) {
         display: values.display as ResponseDisplay,
         ...(scaleSettings(values) as Pick<ResponseSettings, "scaleMin" | "scaleMax" | "minLabel" | "maxLabel">),
         ...(values.singleLine === undefined ? {} : { singleLine: values.singleLine }),
-        ...(values.numberFormat === undefined ? {} : { numberFormat: values.numberFormat }),
+        ...(values.decimals === undefined ? {} : { decimals: values.decimals }),
       } satisfies ResponseSettings,
     }))
 }

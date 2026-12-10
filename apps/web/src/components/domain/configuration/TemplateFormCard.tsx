@@ -49,9 +49,9 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Switch } from "@/components/ui/switch"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { cn } from "@/lib/utils"
 import { fieldFiller } from "@/types/configuration"
@@ -60,11 +60,8 @@ import {
   LIST_KIND,
   NUMBER_KIND,
   RESPONSE_HELP_LENGTH,
-  RESPONSE_NUMBER_FORMATS,
   SCALE_KIND,
   responseScale,
-  responseSetting,
-  type ResponseNumberFormat,
 } from "@silabos/shared/lib/responseKinds"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
@@ -324,21 +321,18 @@ export function TemplateFormCard({ draft, section, field, index, sections, probl
           ) : question?.type.singleLine ? (
 null
           ) : question?.type.kind === NUMBER_KIND ? (
-            <Field className="sm:max-w-60">
-              <FieldLabel htmlFor={`${id}-number-format`}>Formato</FieldLabel>
-              <NativeSelect
-                id={`${id}-number-format`}
-                value={question.attrs ? (responseSetting(question.attrs, "numberFormat") ?? "numero") : "numero"}
+            <Field orientation="horizontal" className="w-fit">
+              <Switch
+                id={`${id}-decimals`}
+                checked={question.attrs?.decimals === true}
                 disabled={!editable}
-                data-card-number-format
-                onChange={(event) => writeQuestion(question, { settings: { numberFormat: event.target.value as ResponseNumberFormat } })}
-              >
-                {RESPONSE_NUMBER_FORMATS.map((format) => (
-                  <NativeSelectOption key={format.value} value={format.value}>
-                    {format.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                data-card-decimals
+                onCheckedChange={(decimals) => writeQuestion(question, { settings: { decimals } })}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
+                <FieldDescription>Se escriben con coma, como 12,50</FieldDescription>
+              </FieldContent>
             </Field>
           ) : question?.type.kind === SCALE_KIND ? (
             <div className="flex flex-col gap-3" data-card-scale>

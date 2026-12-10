@@ -253,7 +253,7 @@ describe("Word document like PhpWordDocumentRenderer", () => {
       type: "doc",
       content: [
         line({ type: "text", text: "Grupos: " }, answer("numero", 3)),
-        line({ type: "text", text: "Horas: " }, answer("numero", 12.5, { numberFormat: "horas" })),
+        line({ type: "text", text: "Horas: " }, answer("numero", 12.5, { decimals: true })),
         line({ type: "text", text: "Aula: " }, answer("texto", "Laboratorio 3", { singleLine: true })),
         line({ type: "text", text: "Sin número: " }, answer("numero", null)),
       ],
@@ -262,7 +262,7 @@ describe("Word document like PhpWordDocumentRenderer", () => {
     const xml = await documentXml(await renderDocx(inputOf(plantilla, { sections }), noLogos))
     const textOf = (label: string) => (xml.match(new RegExp(`<w:p>(?:(?!<w:p>).)*?${label}.*?</w:p>`)) ?? [""])[0].replace(/<[^>]+>/g, "")
     expect(textOf("Grupos: ")).toBe("Grupos: 3")
-    expect(textOf("Horas: ")).toBe("Horas: 12.5")
+    expect(textOf("Horas: ")).toBe("Horas: 12,5")
     expect(textOf("Aula: ")).toBe("Aula: Laboratorio 3")
     expect(textOf("Sin número: ")).toBe("Sin número: ")
   })

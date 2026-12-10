@@ -16,18 +16,18 @@ import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { numberDigits, numberText } from "@silabos/shared/lib/blocks/types"
 import {
   DATE_KIND,
+  decimalComma,
   entriesHint,
   FREE_TEXT_KIND,
   LIST_KIND,
   LIST_MAX_ENTRIES,
   NUMBER_KIND,
-  RESPONSE_NUMBER_SCHEMA,
   SCALE_KIND,
   TIME_KIND,
   responseMany,
+  responseNumberSchema,
   responseRequired,
   responseSchema,
-  responseSetting,
   type ResponseAttrs,
 } from "@silabos/shared/lib/responseKinds"
 import { cn } from "@/lib/utils"
@@ -55,32 +55,31 @@ const limitsOf = (attrs: ResponseAttrs): string => {
   return ""
 }
 
-const { digits: NUMBER_DIGITS, decimals: NUMBER_DECIMALS } = numberDigits(RESPONSE_NUMBER_SCHEMA)
-const NUMBER_LENGTH = NUMBER_DIGITS + (NUMBER_DECIMALS > 0 ? NUMBER_DECIMALS + 1 : 0)
-
 function NumberAnswer({ attrs, label, disabled, optional, onValueChange }: { attrs: ResponseAttrs; label: string; disabled: boolean; optional: boolean; onValueChange: (value: number | null) => void }) {
   const stored = typeof attrs.value === "number" ? attrs.value : null
-  const [typed, setTyped] = useState(stored === null ? "" : String(stored))
-  const shown = (typed === "" ? null : parseNumber(typed)) === stored ? typed : stored === null ? "" : String(stored)
-  const hours = responseSetting(attrs, "numberFormat") === "horas"
+  const written = stored === null ? "" : decimalComma(stored)
+  const [typed, setTyped] = useState(written)
+  const shown = (typed === "" ? null : parseNumber(typed)) === stored ? typed : written
+  const schema = responseNumberSchema(attrs)
+  const { digits, decimals } = numberDigits(schema)
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2" data-response-number>
+    <div className="min-w-0" data-response-number>
       <GuardedNumberInput
-        schema={RESPONSE_NUMBER_SCHEMA}
+        schema={schema}
+        inputMode={decimals > 0 ? "decimal" : "numeric"}
         className="w-32"
         aria-label={label}
         aria-required={!optional}
-        maxLength={NUMBER_LENGTH}
+        maxLength={digits + (decimals > 0 ? decimals + 1 : 0)}
         value={shown}
         disabled={disabled}
         onChange={(event) => {
-          const next = numberText(event.target.value, RESPONSE_NUMBER_SCHEMA)
+          const next = numberText(event.target.value, schema).replace(".", ",")
           setTyped(next)
           onValueChange(next === "" ? null : parseNumber(next))
         }}
       />
-      {hours ? <span className="text-sm text-muted-foreground">horas</span> : null}
     </div>
   )
 }

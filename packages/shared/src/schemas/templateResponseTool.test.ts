@@ -34,8 +34,8 @@ describe("la herramienta de respuesta con una escala lineal", () => {
 })
 
 describe("la herramienta de respuesta con una respuesta corta o un número", () => {
-  it("lleva «una sola línea» y el formato del número a los ajustes", () => {
+  it("lleva «una sola línea» y «Con decimales» a los ajustes", () => {
     expect(schema.parse(values("texto", { singleLine: true })).settings).toMatchObject({ singleLine: true })
-    expect(schema.parse(values("numero", { numberFormat: "horas" })).settings).toMatchObject({ numberFormat: "horas" })
+    expect(schema.parse(values("numero", { decimals: true })).settings).toMatchObject({ decimals: true })
   })
 })

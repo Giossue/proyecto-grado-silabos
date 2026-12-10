@@ -53,8 +53,10 @@ describe("answerFromValue", () => {
 
   it("takes a number, also when it was saved as text", () => {
     const numero = question("horas", { tipo: "numero" })
+    const decimal = question("horas", { tipo: "numero", ajustes: { decimales: true } })
 
-    expect(answerFromValue(numero, response({ kind: "numero", value: 48.5 }))).toBe(48.5)
+    expect(answerFromValue(decimal, response({ kind: "numero", value: 48.5, decimals: true }))).toBe(48.5)
+    expect(answerFromValue(numero, response({ kind: "numero", value: 48 }))).toBe(48)
     expect(answerFromValue(numero, response({ kind: "numero", value: "64" }))).toBe(64)
   })
 

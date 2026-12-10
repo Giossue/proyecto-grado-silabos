@@ -265,3 +265,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - Causa: esa pantalla seguía dibujando la plantilla vieja (`TemplateFormPreview.tsx`). Ahora muestra el documento de Word guardado, solo para leer (`TemplateDocumentEditor` con `readOnly`: sin cinta y sin poder escribir); en blanco si no hay ninguno. `TemplateFormPreview.tsx` se borró.
   - El esqueleto de carga pasa a ser una sola hoja, también en la pestaña «Documento». La guía señala la hoja nueva.
   - Comprobado en una pestaña aparte: la hoja sale igual que en «Documento», no deja escribir y vuelve después de «Ver como docente». Pruebas RED → GREEN en `AdminTemplatePage.test.tsx`, `TemplateWordEditor.test.tsx` y `DocumentLoadingSkeleton.test.tsx`; web sin fallas nuevas.
+- L47 (2026-12-10) — «y acá no entiendo lo de fomato numero u horas , solo pon número y ahi pon si es con decimal o no, si si es con decimal se podrá poner lo que es manera oficial y normativa se utiliza la coma (,) para separar los decimales.»
+  - «Formato» (Número u Horas) se quita de todas partes: tarjeta, herramienta de respuestas, API, JSON de la plantilla (`formato` de una respuesta) y formulario nuevo (`ajustes.formato`). Nadie lo usaba: 0 casos en la base local y en el respaldo de producción del 2026-12-09.
+  - En su lugar, el interruptor «Con decimales» (apagado al empezar). Apagado: enteros de 0 a 999. Encendido: hasta 999,99. Se guarda como `decimals: true` (JSON: `con_decimales`; formulario nuevo: `ajustes.decimales`).
+  - Los decimales salen siempre con coma: al escribir (un punto se cambia por coma), en las vistas, el Word, el PDF y lo que lee la IA. El valor guardado sigue siendo un número.
+  - Los números de las tablas con diseño de la UEB no cambian.
+  - Pruebas RED → GREEN; shared 296/296, API completa y web sin fallas nuevas; probado en una pestaña aparte sin guardar.

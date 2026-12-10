@@ -38,14 +38,14 @@ describe("the Spanish notation of a linear scale, a date and a time", () => {
 })
 
 describe("the Spanish notation of a short answer and a number", () => {
-  it("writes «una_linea» and «formato» after the scale keys, and reads them back the same", () => {
+  it("writes «una_linea» and «con_decimales» after the scale keys, and reads them back the same", () => {
     const space = (attrs: PhpRecord): PhpRecord => ({ type: "paragraph", content: [{ type: "response", attrs: { options: [], ...attrs } }] })
     const document = normalizeFieldDocument(
       {
         type: "doc",
         content: [
           space({ kind: "texto", value: "", singleLine: true, required: false }),
-          space({ kind: "numero", value: 12.5, numberFormat: "horas" }),
+          space({ kind: "numero", value: 12.5, decimals: true }),
           space({ kind: "numero", value: null }),
           space({ kind: "texto", value: "", format: false }),
         ],
@@ -55,7 +55,7 @@ describe("the Spanish notation of a short answer and a number", () => {
     const written = asJson({ contenido: encodeElements(document.content as unknown[], notationNames([document])) }).contenido as PhpRecord[]
     expect(written.map((element) => (element.contenido as PhpRecord[])[0])).toEqual([
       { respuesta: "texto", obligatoria: false, una_linea: true },
-      { respuesta: "numero", valor: 12.5, formato: "horas" },
+      { respuesta: "numero", valor: 12.5, con_decimales: true },
       { respuesta: "numero" },
       { respuesta: "texto", con_formato: false },
     ])

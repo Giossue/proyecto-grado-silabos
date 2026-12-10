@@ -414,7 +414,7 @@ describe("what the teacher sees in the fields the assistant reads", () => {
       "descripcion",
       docOf(
         para(words("Aula: "), answerSpace({ singleLine: true, help: "Nombre del aula" })),
-        para(words("Horas: "), answerSpace({ kind: "numero", value: null, numberFormat: "horas" })),
+        para(words("Horas: "), answerSpace({ kind: "numero", value: null, decimals: true })),
         para(words("Grupos: "), answerSpace({ kind: "numero", value: null, required: false })),
       ),
     )
@@ -422,8 +422,8 @@ describe("what the teacher sees in the fields the assistant reads", () => {
     expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
       [
         "Aula: [espacio para escribir: Nombre del aula · En una sola línea]",
-        "Horas: [horas sin escribir] (de 0 a 999.99, con hasta 2 decimales)",
-        "Grupos: [número sin escribir] (de 0 a 999.99, con hasta 2 decimales) (ayuda: Opcional)",
+        "Horas: [número sin escribir] (número de 0 a 999,99, con hasta 2 decimales)",
+        "Grupos: [número sin escribir] (número entero de 0 a 999) (ayuda: Opcional)",
       ].join("\n"),
     )
 
@@ -433,7 +433,7 @@ describe("what the teacher sees in the fields the assistant reads", () => {
     teacherWrites(world, "descripcion", written)
 
     expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
-      ["Aula: Laboratorio 3 (ayuda: Nombre del aula · En una sola línea)", "Horas: 12.5 (de 0 a 999.99, con hasta 2 decimales)", "Grupos: [número sin escribir] (de 0 a 999.99, con hasta 2 decimales) (ayuda: Opcional)"].join("\n"),
+      ["Aula: Laboratorio 3 (ayuda: Nombre del aula · En una sola línea)", "Horas: 12,5 (número de 0 a 999,99, con hasta 2 decimales)", "Grupos: [número sin escribir] (número entero de 0 a 999) (ayuda: Opcional)"].join("\n"),
     )
   })
 

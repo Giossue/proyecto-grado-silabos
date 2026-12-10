@@ -18,7 +18,7 @@ describe("el tipo de una tarjeta se deduce de lo guardado", () => {
   it("una respuesta corta, un número, una escala, una fecha y una hora salen con su tipo", () => {
     expect(questionOf(lone({ kind: "texto", value: "", singleLine: true })).type.label).toBe("Respuesta corta")
     expect(questionOf(lone({ kind: "texto", value: "", format: false })).type.label).toBe("Párrafo")
-    expect(questionOf(lone({ kind: "numero", value: null, numberFormat: "horas" })).type.label).toBe("Número")
+    expect(questionOf(lone({ kind: "numero", value: null, decimals: true })).type.label).toBe("Número")
     expect(questionOf(lone({ kind: "escala", value: null, scaleMin: 0 })).type.label).toBe("Escala lineal")
     expect(questionOf(lone({ kind: "fecha", value: "" })).type.label).toBe("Fecha")
     expect(questionOf(lone({ kind: "hora", value: "" })).type.label).toBe("Hora")
@@ -96,9 +96,9 @@ describe("las tablas de una tarjeta", () => {
 describe("los ajustes de una tarjeta", () => {
   const set = (content: DocumentNode, settings: ResponseSettings) => answerOf(withQuestion(content, questionOf(content), { settings }))
 
-  it("el formato del número y los extremos de la escala se escriben con las reglas de la respuesta", () => {
-    expect(set(lone({ kind: "numero", value: 4 }), { numberFormat: "horas" })).toEqual({ kind: "numero", options: [], value: 4, numberFormat: "horas" })
-    expect(set(lone({ kind: "numero", value: null, numberFormat: "horas" }), { numberFormat: "numero" })).toEqual({ kind: "numero", options: [], value: null })
+  it("los decimales del número y los extremos de la escala se escriben con las reglas de la respuesta", () => {
+    expect(set(lone({ kind: "numero", value: 4 }), { decimals: true })).toEqual({ kind: "numero", options: [], value: 4, decimals: true })
+    expect(set(lone({ kind: "numero", value: null, decimals: true }), { decimals: false })).toEqual({ kind: "numero", options: [], value: null })
     expect(set(lone({ kind: "escala", value: null }), { scaleMin: 0, maxLabel: "  Mucho " })).toEqual({ kind: "escala", options: [], value: null, scaleMin: 0, maxLabel: "Mucho" })
     expect(responseAttrs({ type: "response", attrs: set(lone({ kind: "escala", value: null, scaleMax: 7 }), { scaleMax: 5 }) as never })).toEqual({ kind: "escala", options: [], value: null })
   })

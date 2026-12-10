@@ -469,18 +469,6 @@ describe("TemplateFormCard", () => {
     expect(changedFields(base, payload())).toEqual(["descripcion"])
   })
 
-  it("«Número» pide el formato, Número u Horas", async () => {
-    const { payload } = await mountForm({ template: officialTemplate() })
-
-    await chooseType("f-descripcion", "Número")
-    const format = card("f-descripcion").querySelector<HTMLSelectElement>("[data-card-number-format]")!
-    expect(card("f-descripcion").querySelector(`label[for="${format.id}"]`)!.textContent).toBe("Formato")
-    expect([format.value, [...format.options].map((item) => item.textContent)]).toEqual(["numero", ["Número", "Horas"]])
-    expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "numero", options: [], value: null })
-    await typeIn(format, "horas")
-    expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "numero", options: [], value: null, numberFormat: "horas" })
-  })
-
   it("«Escala lineal» pide desde, hasta y las etiquetas de los extremos, con los mismos controles de la herramienta de respuesta", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
 
@@ -501,7 +489,7 @@ describe("TemplateFormCard", () => {
 
     await chooseType("f-descripcion", "Fecha")
     expect(responseOf(payload(), "descripcion").attrs).toEqual({ kind: "fecha", options: [], value: "" })
-    expect(card("f-descripcion").querySelector("[data-card-number-format], [data-response-scale-min], [data-card-options]")).toBeNull()
+    expect(card("f-descripcion").querySelector("[data-card-decimals], [data-response-scale-min], [data-card-options]")).toBeNull()
     expect((await openSettings("f-descripcion")).querySelector("[data-card-format]")).toBeNull()
     await closeSettings()
     await chooseType("f-descripcion", "Hora")

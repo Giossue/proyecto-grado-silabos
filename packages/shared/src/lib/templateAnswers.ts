@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormColumn, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerProblem, DATE_KIND, TIME_KIND } from "./responseKinds"
+import { answerProblem, DATE_KIND, decimalComma, TIME_KIND } from "./responseKinds"
 import type { DocumentNode } from "./templateDocument"
 
 export type TemplateAnswers = Record<string, unknown>
@@ -14,9 +14,9 @@ const labelOf = (item: Item) => `«${nameOf(item)}»`
 const ownValue = (record: Record<string, unknown>, key: string): unknown => (Object.hasOwn(record, key) ? record[key] : undefined)
 
 const rangeText = (low: number | undefined, high: number | undefined): string => {
-  if (low !== undefined && high !== undefined) return ` del ${low} al ${high}`
-  if (low !== undefined) return ` desde ${low}`
-  return high !== undefined ? ` hasta ${high}` : ""
+  if (low !== undefined && high !== undefined) return ` del ${decimalComma(low)} al ${decimalComma(high)}`
+  if (low !== undefined) return ` desde ${decimalComma(low)}`
+  return high !== undefined ? ` hasta ${decimalComma(high)}` : ""
 }
 
 const optionsSchema = (opciones: string[], label: string, invalid: string) =>
@@ -56,13 +56,11 @@ const valueSchema = (item: Item, label = labelOf(item)): z.ZodType => {
     case "casillas":
       return optionsSchema(item.ajustes.opciones, label, invalid).nullable().optional()
     case "numero": {
-      const outOfRange = `Escriba en ${label} un número${rangeText(item.ajustes?.minimo, item.ajustes?.maximo)}`
-      return z
-        .number(outOfRange)
-        .min(item.ajustes?.minimo ?? Number.NEGATIVE_INFINITY, outOfRange)
-        .max(item.ajustes?.maximo ?? Number.POSITIVE_INFINITY, outOfRange)
-        .nullable()
-        .optional()
+      const { minimo, maximo, decimales = false } = item.ajustes ?? {}
+      const range = rangeText(minimo, maximo)
+      const expected = `Escriba en ${label} un número${decimales ? `${range}, con hasta 2 decimales` : ` entero${range}`}`
+      const fits = (value: number): boolean => value >= (minimo ?? value) && value <= (maximo ?? value) && (decimales ? Number(value.toFixed(2)) === value : Number.isInteger(value))
+      return z.number(expected).refine(fits, expected).nullable().optional()
     }
     case "escala": {
       const outOfScale = `Elija en ${label} un número${rangeText(item.ajustes.desde, item.ajustes.hasta)}`

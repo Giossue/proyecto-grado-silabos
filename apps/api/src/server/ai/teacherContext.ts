@@ -1,6 +1,5 @@
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, RESPONSE_NUMBER_SCHEMA, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { numberDigits } from "@silabos/shared/lib/blocks/types"
+import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, numberRange, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateOptionTargets } from "../academic/optionBank"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
@@ -219,14 +218,8 @@ function choiceLimits(attrs: ResponseAttrs): string {
 
 const joined = (parts: string[]): string => parts.filter((part) => part !== "").join(SAME_LINE)
 
-const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]" }
+const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]", [NUMBER_KIND]: "[número sin escribir]" }
 const ONE_LINE = "En una sola línea"
-const NUMBER_RANGE = `(de 0 a ${RESPONSE_NUMBER_SCHEMA.maximum}, con hasta ${numberDigits(RESPONSE_NUMBER_SCHEMA).decimals} decimales)`
-
-function unanswered(attrs: ResponseAttrs): string {
-  if (attrs.kind === NUMBER_KIND) return attrs.numberFormat === "horas" ? "[horas sin escribir]" : "[número sin escribir]"
-  return UNANSWERED[attrs.kind] ?? UNCHOSEN
-}
 
 function scaleText(attrs: ResponseAttrs): string {
   const { min, max, minLabel, maxLabel } = responseScale(attrs)
@@ -247,8 +240,8 @@ function responseText(attrs: ResponseAttrs): string {
   }
   const options = attrs.options.map((option) => option.title).filter((title) => title !== "")
   const below = joined([help, choiceLimits(attrs), optional])
-  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? NUMBER_RANGE : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
-  return [responseLines(attrs).join(SAME_LINE) || unanswered(attrs), detail, below === "" ? "" : `(ayuda: ${below})`]
+  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? `(número ${numberRange(attrs)})` : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
+  return [responseLines(attrs).join(SAME_LINE) || (UNANSWERED[attrs.kind] ?? UNCHOSEN), detail, below === "" ? "" : `(ayuda: ${below})`]
     .filter((part) => part !== "")
     .join(" ")
 }
