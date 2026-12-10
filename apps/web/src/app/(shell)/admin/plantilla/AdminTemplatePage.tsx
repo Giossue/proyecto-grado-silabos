@@ -2,7 +2,7 @@
 
 import { Eye, FileText, Pencil, RotateCcw } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { isCancelledError, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
@@ -66,7 +66,11 @@ export default function AdminTemplatePage() {
   }
 
   const reloadFromMutation = useCallback((): void => {
-    queryClient.fetchQuery({ queryKey: templateKeys.current(), queryFn: getTemplate, staleTime: 0 }).catch((reason: unknown) => setActionError(errorMessage(reason, "No se pudo cargar la plantilla")))
+    const queryKey = templateKeys.current()
+    void queryClient.cancelQueries({ queryKey, exact: true })
+    queryClient.fetchQuery({ queryKey, queryFn: getTemplate, staleTime: 0 }).catch((reason: unknown) => {
+      if (!isCancelledError(reason)) setActionError(errorMessage(reason, "No se pudo cargar la plantilla"))
+    })
   }, [queryClient])
 
   useEffect(() => {
@@ -139,6 +143,7 @@ export default function AdminTemplatePage() {
     </Button>
   )
 
+  const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
   const banner =
     payload?.templateChangedDuringPause || payload?.processLock ? (
       <>
@@ -151,7 +156,7 @@ export default function AdminTemplatePage() {
             hideAction
           />
         ) : null}
-        {payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : null}
+        {lockNotice}
       </>
     ) : undefined
 
@@ -231,6 +236,7 @@ export default function AdminTemplatePage() {
             <TemplateFormBuilder
               ref={cards}
               template={template}
+              loadedAt={query.dataUpdatedAt}
               processLock={payload?.processLock}
               logos={payload?.logos}
               variables={payload?.variables}
@@ -240,7 +246,7 @@ export default function AdminTemplatePage() {
               onDirty={setUnsaved}
               onLeave={closeCards}
               teacherAction={teacherToggle}
-              notice={banner}
+              notice={lockNotice}
               replacement={teacherContent ?? undefined}
             />
           ) : teacherView ? (

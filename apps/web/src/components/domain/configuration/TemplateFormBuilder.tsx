@@ -18,7 +18,7 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { templateRuntime } from "@/lib/blocks/runtime"
@@ -46,6 +46,7 @@ type TemplateFormBuilderProps = {
   blockDesigns?: TemplatePayload["blockDesigns"]
   presets?: TemplatePayload["presets"]
   onChanged?: () => void
+  loadedAt?: number
   onDirty?: (value: boolean) => void
   onLeave?: () => void
   teacherAction?: ReactNode
@@ -161,10 +162,6 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem checked={section.orientation === "landscape"} onCheckedChange={() => draft.toggleOrientation(section.id)}>
-                  Hoja horizontal
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={remove}>
                   <Trash2 aria-hidden="true" />
                   Eliminar la sección
@@ -252,7 +249,7 @@ const VIEWS: Array<{ value: BuilderView; label: string }> = [
   { value: "documento", label: "Documento" },
 ]
 
-export function TemplateFormBuilder({ template, processLock = null, logos, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, logos, variables, blockDesigns, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
   const [view, setView] = useState<BuilderView>("formulario")
   const [chosen, setChosen] = useState<Selection | null>(null)
@@ -268,6 +265,7 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
 
   const draft = useTemplateDraft({
     template,
+    loadedAt,
     locked,
     onSaved: () => {
       justSaved.current = true
@@ -424,19 +422,18 @@ export function TemplateFormBuilder({ template, processLock = null, logos, varia
     begin()
   }, [])
 
+  useEffect(() => {
+    templateEditorState.setOpen(editing || draft.awaitingReload || justSaved.current)
+  }, [editing, draft.awaitingReload])
+
   const afterSave = useEffectEvent((): void => {
     if (!justSaved.current || draft.editing || draft.awaitingReload) return
     justSaved.current = false
-    if (onLeave) onLeave()
-    else draft.start()
+    draft.start()
   })
   useEffect(() => {
     afterSave()
-  }, [template, editing])
-
-  useEffect(() => {
-    templateEditorState.setOpen(editing)
-  }, [editing])
+  }, [template, editing, draft.awaitingReload])
   useEffect(() => () => templateEditorState.setOpen(false), [])
 
   useEffect(() => {

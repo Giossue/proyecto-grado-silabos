@@ -146,7 +146,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} onValueChange={onValueChange} />
       ) : oneLine ? (
         <Input
-          className="w-full"
+          className="w-full bg-background"
           placeholder={optional ? "Escriba aquí (opcional)" : "Escriba aquí"}
           aria-label={label}
           maxLength={maxLength}
@@ -156,7 +156,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, askFor = "al co
         />
       ) : text ? (
         <Textarea
-          className="min-h-9 w-full"
+          className="min-h-9 w-full bg-background"
           placeholder={optional ? "Escriba aquí (opcional)" : "Escriba aquí"}
           aria-label={label}
           maxLength={maxLength}

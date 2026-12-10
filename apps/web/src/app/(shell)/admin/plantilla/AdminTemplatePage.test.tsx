@@ -257,19 +257,54 @@ describe("AdminTemplatePage", () => {
     link.remove()
   })
 
-  it("«Guardar» guarda el borrador y vuelve a la hoja con la plantilla guardada", async () => {
-    const saved = { ...payload, template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, title: "Resumen de la asignatura" }] } }
+  it("«Guardar» guarda el borrador y sigue en el editor con la plantilla guardada", async () => {
+    const savedField = { ...payload.template!.sections[0]!.fields[0]!, label: "Resumen" }
+    const saved = { ...payload, template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, fields: [savedField, ...payload.template!.sections[0]!.fields.slice(1)] }] } }
     vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockResolvedValue(saved)
     await mountPage()
     await startEditing()
     await rename("field-1", "Resumen")
+    await rename("field-2", "Notas")
 
     await click(buttonWithText("Guardar", topBar()))
 
     expect(importTemplateJson).toHaveBeenCalledTimes(1)
     expect((vi.mocked(importTemplateJson).mock.calls[0]![1] as TemplateDraftPayload).sections[0]!.fields[0]).toMatchObject({ key: "descripcion", label: "Resumen" })
-    expectReadOnlyView()
-    expect([...one("[data-form-preview]").querySelectorAll("[data-sheet] h3")].map((title) => title.textContent)).toEqual(["Resumen de la asignatura"])
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+    expect(one("[data-save-status]").textContent).toBe("Guardado")
+    const name = card("field-1").querySelector<HTMLInputElement>("[data-card-name]")!
+    expect(name.value).toBe("Resumen")
+    expect(name.disabled).toBe(false)
+  })
+
+  it("después de guardar, una carga anterior que sigue en curso no tapa la plantilla guardada", async () => {
+    const savedField = { ...payload.template!.sections[0]!.fields[0]!, label: "Resumen" }
+    const saved = { ...payload, template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, fields: [savedField, ...payload.template!.sections[0]!.fields.slice(1)] }] } }
+    let finishOldLoad: (value: TemplatePayload) => void = () => {}
+    const oldLoad = new Promise<TemplatePayload>((resolve) => {
+      finishOldLoad = resolve
+    })
+    vi.mocked(getTemplate).mockReset().mockResolvedValueOnce(payload).mockReturnValueOnce(oldLoad).mockResolvedValue(saved)
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+    await rename("field-2", "Notas")
+    act(() => {
+      window.dispatchEvent(new CustomEvent("silabos:template-changed"))
+    })
+
+    await click(buttonWithText("Guardar", topBar()))
+    await act(async () => finishOldLoad(payload))
+    await settle()
+
+    expect(importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(getTemplate).toHaveBeenCalledTimes(3)
+    expect(one("[data-save-status]").textContent).toBe("Guardado")
+    const name = card("field-1").querySelector<HTMLInputElement>("[data-card-name]")!
+    expect(name.value).toBe("Resumen")
+    expect(name.disabled).toBe(false)
+    expect(body().textContent).not.toContain("No se pudo cargar la plantilla")
   })
 
   it("un logo cambiado en «Diseño» de «Ajustes» se ve en la hoja al volver", async () => {
@@ -391,11 +426,16 @@ describe("AdminTemplatePage", () => {
     expect(one("[data-sheet]").parentElement).toBe(scrollRegion)
   })
 
-  it("avisa que reanudar adapta los sílabos si la plantilla cambió durante la pausa", async () => {
+  it("avisa que reanudar adapta los sílabos si la plantilla cambió durante la pausa, pero no dentro del editor", async () => {
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, templateChangedDuringPause: true })
     await mountPage()
 
     expect(body().textContent).toContain("Al reanudar el proceso, los sílabos de este período se adaptan a la plantilla")
+
+    await startEditing()
+
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+    expect(body().textContent).not.toContain("Plantilla modificada durante la pausa")
   })
 
   it("sincroniza una mutación sin desmontar la hoja", async () => {

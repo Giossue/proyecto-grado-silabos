@@ -108,7 +108,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(input.compareDocumentPosition(body().querySelector("[data-section-card]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it("una sección se renombra en un paso, pasa a «Hoja horizontal» y se elimina desde «Más», sin «Duplicar», con «Deshacer»", async () => {
+  it("una sección se renombra en un paso y se elimina desde «Más», sin «Duplicar» ni «Hoja horizontal», con «Deshacer»", async () => {
     const { payload } = await mountForm({ template })
     const base = payload()
     const title = (): HTMLInputElement => sectionCard("s1").querySelector<HTMLInputElement>("[data-section-title]")!
@@ -125,12 +125,8 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
 
     expect(sectionCard("s1").querySelector('[role="switch"]')).toBeNull()
     await openMenu(sectionCard("s1").querySelector('button[aria-label="Más opciones de la sección"]'))
-    const landscape = [...body().querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((item) => item.textContent?.trim() === "Hoja horizontal")!
-    expect(landscape.getAttribute("aria-checked")).toBe("false")
-    await pick(landscape)
-    expect(payload().sections[0]!.orientation).toBe("landscape")
-    await openMenu(sectionCard("s1").querySelector('button[aria-label="Más opciones de la sección"]'))
-    expect([...body().querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((item) => item.textContent?.trim() === "Hoja horizontal")!.getAttribute("aria-checked")).toBe("true")
+    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')].map((item) => item.textContent?.trim())).toEqual(["Subir la sección", "Bajar la sección", "Eliminar la sección"])
+    expect(payload().sections[0]!.orientation).toBe(base.sections[0]!.orientation)
     fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })
     await settle()
     expect(JSON.stringify(payload().sections[0]!.fields)).toBe(JSON.stringify(base.sections[0]!.fields))

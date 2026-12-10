@@ -22,6 +22,7 @@ export type NewField = Partial<Omit<TemplateField, "id" | "key">>
 export type TemplateSaveStatus = "unsaved" | "saving" | "saved"
 export type TemplateDraftOptions = {
   template: Template
+  loadedAt?: number
   locked?: boolean
   onEdit?: () => void
   onRestore?: (kept: { sections: Set<string>; fields: Set<string> }) => void
@@ -29,7 +30,7 @@ export type TemplateDraftOptions = {
   onSaved?: () => void
 }
 
-export function useTemplateDraft({ template, locked = false, onEdit, onRestore, onDeselect, onSaved }: TemplateDraftOptions) {
+export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved }: TemplateDraftOptions) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,13 +51,15 @@ export function useTemplateDraft({ template, locked = false, onEdit, onRestore, 
   const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
   const [problems, setProblems] = useState<DraftProblem[]>([])
   const [seenTemplate, setSeenTemplate] = useState(template)
+  const [seenLoad, setSeenLoad] = useState(loadedAt)
 
   const baseDefinition = useRef<TemplateDefinitionPayload | null>(null)
   const savedState = useRef("")
   const checkRun = useRef(0)
 
-  if (template !== seenTemplate) {
+  if (template !== seenTemplate || loadedAt !== seenLoad) {
     setSeenTemplate(template)
+    setSeenLoad(loadedAt)
     if (awaitingReload) {
       setAwaitingReload(false)
       setSections([])
@@ -305,11 +308,6 @@ export function useTemplateDraft({ template, locked = false, onEdit, onRestore, 
     updateSection(sectionId, (item) => ({ ...item, title: value }))
     touched()
   }
-  const toggleOrientation = (sectionId: string): void => {
-    record()
-    updateSection(sectionId, (section) => ({ ...section, orientation: section.orientation === "landscape" ? "portrait" : "landscape" }))
-    touched()
-  }
   const duplicateSection = (sectionId: string): string | null => {
     const index = sections.findIndex((section) => section.id === sectionId)
     const section = sections[index]
@@ -486,7 +484,7 @@ export function useTemplateDraft({ template, locked = false, onEdit, onRestore, 
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle,
-    addSection, moveSection, moveSectionTo, renameSection, toggleOrientation, duplicateSection, removeSection,
+    addSection, moveSection, moveSectionTo, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     applyTable, applySectionCode, applyTableCode, setVariables, setPresets,
   }

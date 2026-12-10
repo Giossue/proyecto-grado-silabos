@@ -7,6 +7,7 @@ import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateF
 import { NO_TABLES, draftPayload } from "@/components/domain/configuration/templateDraftState"
 import { addInSection, buttonIn, card, cardButton, changedFields, closeSettings, mountForm, officialTemplate, openMenu, openSettings, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
+import { templateEditorState } from "@/state/templateEditor"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import { createWrapper } from "@/test/render"
 import { toast } from "@/lib/toast"
@@ -272,11 +273,16 @@ describe("TemplateFormBuilder", () => {
     expect(changedFields(untouched(template), payload())).toEqual(["nombre_campus"])
   })
 
-  it("después de guardar, al llegar la plantilla guardada sale por «onLeave»; sin «onLeave» sigue editando", async () => {
-    for (const leaves of [true, false]) {
-      const template = officialTemplate()
+  const namedTemplate = () => {
+    const official = officialTemplate()
+    return { ...official, sections: official.sections.map((section) => ({ ...section, title: section.title || section.key, fields: section.fields.map((field) => ({ ...field, label: field.label || field.key })) })) }
+  }
+
+  it("después de guardar, al llegar la plantilla guardada sigue editando, tenga o no «onLeave»", async () => {
+    for (const withLeave of [true, false]) {
+      const template = namedTemplate()
       const onLeave = vi.fn()
-      const props = { template, onChanged: vi.fn(), ...(leaves ? { onLeave } : {}) }
+      const props = { template, onChanged: vi.fn(), ...(withLeave ? { onLeave } : {}) }
       const view = render(<TemplateFormBuilder {...props} />, { wrapper: createWrapper() })
       await settle()
       await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
@@ -287,12 +293,41 @@ describe("TemplateFormBuilder", () => {
       view.rerender(<TemplateFormBuilder {...props} template={{ ...template, titleBlock: { text: "GUARDADA" } }} />)
       await settle()
 
-      expect(onLeave).toHaveBeenCalledTimes(leaves ? 1 : 0)
+      expect(onLeave).not.toHaveBeenCalled()
       expect(status()).toBe("Guardado")
-      if (!leaves) expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
+      expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
       view.unmount()
       vi.mocked(templateApi.importTemplateJson).mockClear()
     }
+  })
+
+  it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla, sin mostrar el menú mientras tanto", async () => {
+    const props = { template: namedTemplate(), onChanged: vi.fn(), loadedAt: 1 }
+    const view = render(<TemplateFormBuilder {...props} />, { wrapper: createWrapper() })
+    await settle()
+    expect(templateEditorState.open.value).toBe(true)
+    await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
+    const closed: boolean[] = []
+    const stopWatching = templateEditorState.open.subscribe(() => {
+      if (!templateEditorState.open.value) closed.push(true)
+    })
+
+    await pick(buttonIn(topBar(), "Guardar")!)
+
+    expect(templateApi.importTemplateJson).toHaveBeenCalled()
+    expect(props.onChanged).toHaveBeenCalledTimes(1)
+    expect(templateEditorState.open.value).toBe(true)
+
+    view.rerender(<TemplateFormBuilder {...props} loadedAt={2} />)
+    await settle()
+
+    expect(status()).toBe("Guardado")
+    expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
+    expect(templateEditorState.open.value).toBe(true)
+    expect(closed).toEqual([])
+    stopWatching()
+    view.unmount()
+    expect(templateEditorState.open.value).toBe(false)
   })
 })
 
