@@ -107,7 +107,7 @@
 
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, escrito: replaced, tabla: field.tabla }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || field.nombre, escrito: replaced, tabla: field.tabla }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -122,7 +122,7 @@
       var text = run ? run.GetText() : ""
       var start = text.lastIndexOf(field.escrito)
       var control = Api.CreateInlineLvlSdt()
-      control.AddText(field.nombre)
+      control.AddText(field.texto)
       if (run) control.SetTextPr(run.GetTextPr())
       control.SetTag(field.clave)
       control.SetAlias(field.nombre)

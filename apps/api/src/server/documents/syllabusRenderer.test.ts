@@ -58,6 +58,15 @@ describe("the document of a sent syllabus", () => {
     expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
   })
 
+  it("marks with an X the option that the teacher chose, and none when the question is hidden", async () => {
+    const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [{ clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Sí", "N/A"] } }] }] }
+    const bytes = await template(`<w:p>SÍ ${field("formulario:becas=Sí")}</w:p><w:tbl><w:tr><w:tc><w:p>NO ${field("formulario:becas=N/A")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
+    const asked = { ...held(bytes), form, sections: [{ key: "uno", fields: [{ key: "becas", value: says(line("N/A")) }] }] }
+    expect((await rendered(bytes, { ...asked, answers: { becas: "N/A" } })).text).toBe("SÍ \nNO X\n")
+    expect((await rendered(bytes, { ...asked, answers: { becas: "Sí" } })).text).toBe("SÍ X\nNO \n")
+    expect((await rendered(bytes, { ...held(bytes), form, answers: { becas: "Sí" } })).text).toBe("SÍ \nNO \n")
+  })
+
   it("fills the tables drawn in the document with the answers of the form", async () => {
     const answer = (id: string): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id, kind: "texto", options: [], value: null } }] }] })
     const cuadricula = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [answer("autor"), answer("titulo")] }] }

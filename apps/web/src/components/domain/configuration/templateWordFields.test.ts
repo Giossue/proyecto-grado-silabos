@@ -11,6 +11,18 @@ it("ofrece los datos del sistema en orden y deja al formulario lo que solo sabe 
   ])
 })
 
+it("una marca se ve como una X en la hoja: las del sistema y una por cada opción de una pregunta", () => {
+  const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } }] }] }
+  const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [{ id: "becas", key: "becas", label: "Becas", quien_llena: "carrera", content }] }] as unknown as Parameters<typeof wordFields>[0]
+
+  expect(wordFields(sections, [{ key: "marca_unidad_basica", label: "Marca de unidad básica", sample: "" }])).toEqual([
+    { clave: "formulario:becas", nombre: "Becas" },
+    { clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", texto: "X" },
+    { clave: "formulario:becas=No", nombre: "Becas: X en «No»", texto: "X" },
+    { clave: "sistema:marca_unidad_basica", nombre: "Marca de unidad básica", texto: "X" },
+  ])
+})
+
 it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
   const cell = { type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "celda_a", kind: "texto", options: [], value: null } }] }] }
   const table = { type: "table", content: [{ type: "tableRow", content: [cell] }] }

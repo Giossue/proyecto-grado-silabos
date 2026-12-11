@@ -1,3 +1,4 @@
+import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { cellKeys } from "@silabos/shared/lib/sheetTable"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
@@ -85,7 +86,7 @@ export function docxResponse(bytes: Buffer): Response {
 
 function unknownFields(fields: DocxField[], storedForm: unknown, template: SyllabusTemplate): string[] {
   const form = templateFormSchema.safeParse(storedForm)
-  const questions = form.success ? formQuestions(form.data).flatMap(({ question }) => [question.clave, ...(question.tipo === "tabla" ? cellKeys(question.clave, question.ajustes.cuadricula) : [])].map((clave) => `formulario:${clave}`)) : []
+  const questions = form.success ? formQuestions(form.data).flatMap(({ question }) => [question.clave, ...sheetMarks(question).map(({ clave }) => clave), ...(question.tipo === "tabla" ? cellKeys(question.clave, question.ajustes.cuadricula) : [])].map((clave) => `formulario:${clave}`)) : []
   const known = new Set([...questions, ...systemVariables(template).map((variable) => `sistema:${variable.clave}`)])
   return fields.filter((field) => !known.has(`${field.origen}:${field.clave}`)).map((field) => `El campo «${field.alias}» no existe en el formulario ni en los datos del sistema`)
 }

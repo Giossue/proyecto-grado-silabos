@@ -105,9 +105,18 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(shown().at(-1)).toBe("> Nombre de la universidad")
     plugin.event_onKeyDown({ keyCode: ENTER })
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", escrito: "{{uni" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", texto: "Nombre de la universidad", escrito: "{{uni" })
     expect(plugin.callCommand).toHaveBeenCalledOnce()
     expect(calls("UnShowInputHelper")).toHaveLength(1)
+  })
+
+  it("una marca se ve como una X, con su nombre completo en el menú", () => {
+    const { plugin, scope, tell, write } = start()
+    tell({ campos: "lista", lista: [{ clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", texto: "X" }] })
+    write("{{becas")
+    expect(shown()).toEqual(["# Respuestas del formulario", "> Becas: X en «Sí»"])
+    plugin.event_onKeyDown({ keyCode: ENTER })
+    expect(scope.campo).toMatchObject({ clave: '{"clave":"formulario:becas=Sí"}', nombre: "Becas: X en «Sí»", texto: "X" })
   })
 
   it("una tabla del formulario se dibuja en la hoja, con su texto, sus celdas combinadas y un campo por cada celda que se llena", () => {
@@ -157,7 +166,7 @@ describe("el menú de campos de la hoja de Word", () => {
     write("{{")
     document.querySelectorAll(".campo")[1]!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", escrito: "{{" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", texto: "Caracterización", escrito: "{{" })
   })
 
   it("Esc lo cierra, y sin el menú abierto las teclas siguen en la hoja", () => {

@@ -1,5 +1,6 @@
+import { MARK_TEXT, marksOfAnswer } from "@silabos/shared/lib/sheetMarks"
 import { printedTable, type PrintedCopy } from "@silabos/shared/lib/sheetTable"
-import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, templateFormSchema, type FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
 import { DOMParser } from "@xmldom/xmldom"
 import JSZip from "jszip"
@@ -51,12 +52,20 @@ function answersOf(snapshot: PhpRecord): Map<string, PhpRecord[]> {
   return new Map(fields.filter(isRecord).map((field) => [String(field.key), written(field.value)]))
 }
 
-function tablesOf(snapshot: PhpRecord): Map<string, PrintedCopy[]> {
+function shownQuestions(snapshot: PhpRecord): Array<{ question: FormQuestion; answer: unknown }> {
   const form = templateFormSchema.safeParse(snapshot.form)
   const answers = isRecord(snapshot.answers) ? snapshot.answers : {}
-  const questions = form.success ? formQuestions(form.data) : []
   const shown = answersOf(snapshot)
-  return new Map(questions.flatMap(({ question }) => (question.tipo === "tabla" && shown.has(question.clave) ? [[question.clave, printedTable(question.ajustes.cuadricula, answers[question.clave])] as const] : [])))
+  return (form.success ? formQuestions(form.data) : []).flatMap(({ question }) => (shown.has(question.clave) ? [{ question, answer: answers[question.clave] }] : []))
+}
+
+function tablesOf(snapshot: PhpRecord): Map<string, PrintedCopy[]> {
+  return new Map(shownQuestions(snapshot).flatMap(({ question, answer }) => (question.tipo === "tabla" ? [[question.clave, printedTable(question.ajustes.cuadricula, answer)] as const] : [])))
+}
+
+function marksOf(snapshot: PhpRecord): Array<[string, PhpRecord[]]> {
+  const mark: PhpRecord[] = [{ type: "paragraph", content: [{ type: "text", text: MARK_TEXT }] }]
+  return shownQuestions(snapshot).flatMap(({ question, answer }) => marksOfAnswer(question, answer).map((clave): [string, PhpRecord[]] => [clave, mark]))
 }
 
 function variablesOf(snapshot: PhpRecord): Record<string, string> {
@@ -76,7 +85,7 @@ async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSour
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  return fillDocx(bytes, { answers: answersOf(snapshot), tables: tablesOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
+  return fillDocx(bytes, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {

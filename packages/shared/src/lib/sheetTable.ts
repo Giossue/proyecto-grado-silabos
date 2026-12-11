@@ -1,6 +1,7 @@
 import { RESPONSE_NODE, responseAttrs, responseLines } from "./responseKinds"
 import { AUTO_NODE, autoText, cellName, placedCells, printedCopies, repeatOf, responseId, type TableCopy, type TableLine } from "./responseTable"
 import { joinedCells } from "./tableJoins"
+import { OPTION_SEPARATOR } from "./sheetMarks"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
 export type SheetPiece = { texto: string } | { clave: string; nombre: string }
@@ -18,7 +19,7 @@ export const cellKey = (question: string, cell: string): string => `${question}$
 
 export const splitCellKey = (key: string): { question: string; cell: string } | null => {
   const at = key.indexOf(SEPARATOR)
-  return at < 0 ? null : { question: key.slice(0, at), cell: key.slice(at + 1) }
+  return at < 0 || key.slice(0, at).includes(OPTION_SEPARATOR) ? null : { question: key.slice(0, at), cell: key.slice(at + 1) }
 }
 
 const autoKey = (auto: DocumentNode, repeat: string | undefined): string => {

@@ -364,6 +364,14 @@ describe("PUT admin/template/{template}/document", () => {
     expect((await upload(await docx([sdt("Año", "formulario:libros/celda_b")]))).body.errors).toEqual({ documento: ["El campo «Año» no existe en el formulario ni en los datos del sistema"] })
   })
 
+  it("accepts one mark for each option of a question, and rejects the ones it no longer has", async () => {
+    const becas = { clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Sí", "No"] } }
+    state.formulario = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [becas] }] } as never
+
+    expect((await upload(await docx([sdt("Becas: X en «Sí»", "formulario:becas=Sí")]))).status).toBe(200)
+    expect((await upload(await docx([sdt("Becas: X en «Quizá»", "formulario:becas=Quizá")]))).body.errors).toEqual({ documento: ["El campo «Becas: X en «Quizá»» no existe en el formulario ni en los datos del sistema"] })
+  })
+
   it("rejects fields that are neither in the form nor in the system data and stores nothing", async () => {
     state.formulario = SAVED_FORM
     storeOld()
