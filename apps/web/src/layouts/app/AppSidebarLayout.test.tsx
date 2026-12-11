@@ -107,7 +107,7 @@ describe("AppSidebarLayout", () => {
     const chip = await screen.findByRole("button", { name: "Plazo: 28 días" })
     expect(header).toHaveClass("lg:grid", "lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]")
     expect(title).not.toHaveClass("absolute")
-    expect(title).toHaveClass("overflow-x-clip", "text-ellipsis", "whitespace-nowrap", "max-lg:hidden", "text-[1.875rem]")
+    expect(title).toHaveClass("overflow-x-clip", "text-ellipsis", "whitespace-nowrap", "max-lg:hidden", "text-[1.875rem]", "font-(family-name:--ueb-font-brand)")
     expect(title.parentElement).toBe(header)
     expect(title.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -140,7 +140,7 @@ describe("AppSidebarLayout", () => {
     expect(document.body.textContent).toContain("Usuarios")
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
     expect(sidebar.textContent).not.toContain("Panel")
-    expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-escudo")
+    expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-blanco")
     const current = sidebar.querySelector('a[href="/admin/periodos"]')!
     expect(current.getAttribute("data-active")).toBe("true")
     expect(current.getAttribute("aria-current")).toBe("page")

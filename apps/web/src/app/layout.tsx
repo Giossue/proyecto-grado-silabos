@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./brand.css";
 import { AppProviders } from "@/components/AppProviders";
 import { preferencesScript } from "@/lib/preferencesScript";
 
