@@ -1,8 +1,8 @@
 import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core"
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table"
+import { Table, TableCell, TableHeader, TableRow, TableView } from "@tiptap/extension-table"
 import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { cellAround, CellSelection, isInTable, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
+import { cellAround, CellSelection, columnResizing, columnResizingPluginKey, isInTable, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse } from "@/components/domain/syllabus/fieldDocumentExtensions"
@@ -381,6 +381,14 @@ const repeatAttribute = { default: null, parseHTML: () => null, renderHTML: ({ r
 const GridTable = Table.extend({
   addAttributes() {
     return { ...this.parent?.(), repeat: repeatAttribute }
+  },
+  addNodeView() {
+    return ({ node, view }) => new TableView(node, this.options.cellMinWidth, view)
+  },
+  addProseMirrorPlugins() {
+    const plugins = this.parent?.() ?? []
+    const { cellMinWidth } = this.options
+    return plugins.some((plugin) => plugin.spec.key === columnResizingPluginKey) ? plugins : [columnResizing({ cellMinWidth, defaultCellMinWidth: cellMinWidth }), ...plugins]
   },
   addKeyboardShortcuts() {
     return {

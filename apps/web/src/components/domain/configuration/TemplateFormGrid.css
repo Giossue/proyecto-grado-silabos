@@ -85,11 +85,6 @@
   cursor: pointer;
 }
 
-.template-grid[data-repeat] table {
-  outline: 2px dashed var(--primary);
-  outline-offset: 2px;
-}
-
 .template-grid .document-auto[data-formula]::before {
   content: attr(data-formula);
 }

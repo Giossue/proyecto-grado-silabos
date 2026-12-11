@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import type { Editor } from "@tiptap/core"
-import { CellSelection } from "@tiptap/pm/tables"
+import { CellSelection, columnResizingPluginKey } from "@tiptap/pm/tables"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
@@ -143,6 +143,18 @@ describe("La cuadrícula de una «Tabla»", () => {
     choose(3)
     act(() => void editor.commands.insertContent("Total"))
     expect(JSON.stringify(last())).not.toMatch(/backgroundColor|textColor|textAlign|bold|marks/)
+  })
+
+  it("si empieza bloqueada y luego se puede editar, la tabla sigue dentro de su marco y sus columnas se ajustan", () => {
+    const table = grid(["Unidad", ""])
+    const props = { table, label: "Unidades", onTableChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() }
+    const view = render(<TemplateFormGrid {...props} editable={false} />)
+    view.rerender(<TemplateFormGrid {...props} editable />)
+    view.rerender(<TemplateFormGrid {...props} editable label="Unidad" />)
+    const dom = view.container.querySelector<HTMLElement & { editor: Editor }>(".ProseMirror")!
+    act(() => dom.editor.createNodeViews())
+    expect(dom.querySelector(".tableWrapper > table")).not.toBeNull()
+    expect(columnResizingPluginKey.getState(dom.editor.state)).toBeDefined()
   })
 
   it("una tabla copiada de Word se pega sin sus colores ni su negrita", () => {

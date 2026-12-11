@@ -76,7 +76,6 @@ describe("«Tabla» en el constructor", () => {
     fireEvent.click((await repeats())!)
     await settle()
     expect(table().attrs!.repeat).toEqual({ id: expect.stringMatching(/^tabla_[a-z0-9]{8}$/) })
-    expect(card(ID).querySelector("[data-grid]")!.hasAttribute("data-repeat")).toBe(true)
     expect(card(ID).querySelectorAll("[data-grid] td")).toHaveLength(9)
 
     const item = (await repeats())!
