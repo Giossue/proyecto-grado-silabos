@@ -336,6 +336,21 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("al recargar, cada campo respondido sigue diciendo «Guardado», y el vacío no", async () => {
+    const detail = syllabus("borrador", "docente")
+    detail.sections[0]!.fields.push(field("field-2", "docente", { label: "Otro", value: null }))
+    detail.sections[0]!.fields[0]!.label = "Uno"
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...detail, fecha_entrega: "2026-12-11", fecha_entrega_seccion: "section-1" } })
+    const page = mountPage()
+    await flush()
+    const status = (id: string) => page.container.querySelector(`#field-${id}`)!.closest("[data-field-key]")?.querySelector("[data-save-status]")?.textContent
+
+    expect(status("field-1")).toBe("Guardado")
+    expect(status("field-2")).toBeUndefined()
+    expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(2)
+    expect(saveTeacherAnswer).not.toHaveBeenCalled()
+  })
+
   it("junto al campo avisa «Guardando…» mientras se guarda y «Guardado» cuando el cambio quedó guardado", async () => {
     vi.useFakeTimers()
     const detail = syllabus("borrador", "docente")
@@ -346,7 +361,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
     const status = () => page.container.querySelector('#field-field-1')?.closest("[data-field-key]")?.querySelector('[data-save-status]')?.textContent ?? null
 
-    expect(status()).toBeNull()
+    expect(status()).toBe("Guardado")
     emitDocument(page, doc("Texto nuevo"))
     expect(status()).toBe("Guardando…")
     await advance(700)

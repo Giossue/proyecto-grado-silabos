@@ -58,6 +58,7 @@ import { scrollBehavior } from "@/lib/motion"
 
 type ValidationResult = { field_id: string | null; code: string; severity: string; message: string }
 type CopySource = { id: string; parallel: string }
+type SaveStatus = "saving" | "saved"
 
 const PAUSED_MESSAGE = "El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude"
 const EDITABLE_STATES = ["borrador", "correccion_solicitada"]
@@ -119,6 +120,10 @@ const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, saved: Readon
 
 /** La fecha de entrega del punto 12 no es un campo de la plantilla: su aviso se muestra junto a su calendario. */
 const DELIVERY_FIELD = "fecha_entrega"
+const savedStatusOf = (syllabus: SyllabusDetail): Record<string, SaveStatus> =>
+  Object.fromEntries(
+    [...fieldsOf(syllabus).filter((field) => field.value && answerOf(field) !== null).map((field) => field.id), ...(syllabus.fecha_entrega ? [DELIVERY_FIELD] : [])].map((id) => [id, "saved"]),
+  )
 const withDeliveryField = (results: ValidationResult[]): ValidationResult[] =>
   results.map((result) => (result.code === "fecha_entrega_faltante" ? { ...result, field_id: DELIVERY_FIELD } : result))
 
@@ -176,7 +181,7 @@ export default function TeacherSyllabusDetailPage() {
   const [signOpen, setSignOpen] = useState(false)
   const [copySource, setCopySource] = useState<CopySource | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "saved">>({})
+  const [saveStatus, setSaveStatus] = useState<Record<string, SaveStatus>>({})
   const [editedHere, setEditedHere] = useState(false)
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [assistantOpen, setAssistantOpen] = useState(false)
@@ -256,6 +261,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const showSyllabus = (next: SyllabusDetail): void => {
     savedAnswers.current = savedAnswersOf(next)
+    setSaveStatus(savedStatusOf(next))
     setSyllabus(next)
   }
 
@@ -512,7 +518,6 @@ export default function TeacherSyllabusDetailPage() {
     dirtyFields.current.clear()
     queuedFields.current.clear()
     recovered.current = false
-    setSaveStatus({})
     setSaveFailed(false)
 
     return load()
@@ -751,6 +756,15 @@ export default function TeacherSyllabusDetailPage() {
         tools={
           <>
             {showEditor ? <SupportDocumentsButton /> : null}
+            {assistantShown ? (
+              <TeacherAssistantButton
+                ref={assistantButton}
+                syllabusId={syllabusId}
+                chat={assistantChat}
+                open={assistantOpen}
+                onClick={() => (assistantOpen ? setAssistantOpen(false) : openAssistant())}
+              />
+            ) : null}
             {syllabus && showEditor ? (
               <Button
                 type="button"
@@ -764,15 +778,6 @@ export default function TeacherSyllabusDetailPage() {
                 <Eye aria-hidden="true" />
                 <span className="max-lg:sr-only">Vista previa</span>
               </Button>
-            ) : null}
-            {assistantShown ? (
-              <TeacherAssistantButton
-                ref={assistantButton}
-                syllabusId={syllabusId}
-                chat={assistantChat}
-                open={assistantOpen}
-                onClick={() => (assistantOpen ? setAssistantOpen(false) : openAssistant())}
-              />
             ) : null}
             {syllabus?.state === "aprobado" && syllabus.approved_revision_id ? (
               <Button
