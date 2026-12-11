@@ -27,7 +27,7 @@ const BUTTONS = [
   "#slot-btn-macro-start",
   "#slot-btn-macro-pause",
 ]
-const VIEW_GROUPS = ["#slot-btn-navigation", "#slot-chk-toolbar", "#slot-chk-leftmenu", "#slot-btn-macros", "#slot-btn-macro-start"]
+const VIEW_GROUPS = ["#slot-btn-navigation", ".slot-field-zoom", ".slot-btn-ftp", "#slot-btn-zoom-100", "#slot-chk-toolbar", "#slot-chk-leftmenu", "#slot-btn-macros", "#slot-btn-macro-start"]
 const EMPTY_GROUPS = ["#slot-btn-instext", "#slot-btn-controls", "#slot-btn-watermark", "#slot-btn-colorschemas"]
 const DOWNLOADS = { docx: 65, pdf: 513 }
 
@@ -42,6 +42,7 @@ const HIDDEN_PARTS = [
   ".group:has(#slot-btn-replace)",
   ...VIEW_GROUPS.map((button) => `.group:has(${button})`),
   ".group:has(#slot-btn-navigation) + .separator",
+  ".group:has(#slot-btn-zoom-100) + .separator",
   ".separator-rulers",
   ".separator.macro",
   ...FILE_ENTRIES.map((entry) => `#fm-btn-${entry}`),
