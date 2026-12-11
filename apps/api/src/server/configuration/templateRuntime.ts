@@ -1,5 +1,6 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import { AUTO_KINDS, AUTO_NODE, cellName, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, SUM_GOALS, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
+import { keptJoins } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -63,11 +64,12 @@ const SETTINGS: Record<string, unknown> = {
   minEntries: null,
   maxEntries: null,
   table: null,
+  joinable: false,
 }
 const COMMON_SETTINGS = ["required", "help"]
 const SCALE_SETTINGS = ["scaleMin", "scaleMax", "minLabel", "maxLabel"]
 const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number" | "object"; options: boolean; checked?: boolean; error: string }> = {
-  texto: { label: "Texto", settings: ["maxLength", "format", "singleLine"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
+  texto: { label: "Texto", settings: ["maxLength", "format", "singleLine", "joinable"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
   una: { label: "Elegir una", settings: ["display"], type: "string", options: true, error: "Elija solo entre las opciones de la respuesta." },
   varias: { label: "Elegir varias", settings: ["minChoices", "maxChoices"], type: "array", options: true, error: "Elija solo entre las opciones de la respuesta." },
   escala: { label: "Escala lineal", settings: SCALE_SETTINGS, type: "number", options: false, checked: true, error: "" },
@@ -245,6 +247,7 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     if (name === "required") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta es obligatoria.")
     else if (name === "format") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta lleva formato.")
     else if (name === "singleLine") value = typeof raw === "boolean" ? raw : fail("Indique si la respuesta va en una sola línea.")
+    else if (name === "joinable") value = typeof raw === "boolean" ? raw : fail("Indique si la celda se puede unir con la de arriba.")
     else if (name === "decimals") value = typeof raw === "boolean" ? raw : fail("Indique si el número lleva decimales.")
     else if (name === "help") value = help(raw)
     else if (name === "maxLength")
@@ -396,7 +399,7 @@ function copyCells(table: unknown, answers: PhpRecord, read: ReadCell, rowsOf: R
       Object.assign(value, rowCells(row, answers, read))
       continue
     }
-    const rows = rowsOf(answers, repeat.id).map((held) => rowCells(row, held, read))
+    const rows = rowsOf(answers, repeat.id).map((held) => ({ ...rowCells(row, held, read), ...keptJoins(row as DocumentNode, held) }))
     if (rows.some(tableAnswered)) value[repeat.id] = rows
   }
   return value

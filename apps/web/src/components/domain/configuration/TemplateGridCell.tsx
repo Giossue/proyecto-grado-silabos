@@ -54,7 +54,7 @@ const asType = (type: QuestionType, current: ResponseAttrs | null): ResponseAttr
   required: current?.required,
   help: current?.help,
   ...(type.display ? { display: type.display } : {}),
-  ...(type.kind === FREE_TEXT_KIND ? { singleLine: Boolean(type.singleLine), ...(type.singleLine ? {} : { format: false }) } : {}),
+  ...(type.kind === FREE_TEXT_KIND ? { singleLine: Boolean(type.singleLine), joinable: current?.joinable, ...(type.singleLine ? {} : { format: false }) } : {}),
 })
 
 const CONTENTS = [
@@ -159,6 +159,12 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
             <Switch id={`${id}-required`} checked={responseRequired(answer)} disabled={disabled} data-grid-required onCheckedChange={(required) => change({ required })} />
             <FieldLabel htmlFor={`${id}-required`}>Obligatoria</FieldLabel>
           </Field>
+          {answer.kind === FREE_TEXT_KIND && row?.repeat ? (
+            <Field orientation="horizontal" className="w-fit">
+              <Switch id={`${id}-joinable`} checked={answer.joinable === true} disabled={disabled} data-grid-joinable onCheckedChange={(joinable) => change({ joinable })} />
+              <FieldLabel htmlFor={`${id}-joinable`}>El docente puede unirla con la de arriba</FieldLabel>
+            </Field>
+          ) : null}
           {answer.kind === NUMBER_KIND ? (
             <Field orientation="horizontal" className="w-fit">
               <Switch id={`${id}-decimals`} checked={answer.decimals === true} disabled={disabled} data-grid-decimals onCheckedChange={(decimals) => change({ decimals })} />

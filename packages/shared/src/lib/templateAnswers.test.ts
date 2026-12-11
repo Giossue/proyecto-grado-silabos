@@ -219,6 +219,9 @@ describe("ownAnswer", () => {
     expect(ownAnswer(questionOf("libros"), { titulo: "Cálculo", otra: "x".repeat(50) })).toEqual({ titulo: "Cálculo" })
     const repeated = { ...questionOf("libros"), ajustes: { cuadricula: { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell("autor", { kind: "texto" })] }] } } } as FormQuestion
     expect(ownAnswer(repeated, { fila: [{ autor: "Ana", otra: 1 }, { autor: "Luis" }], autor: "Suelto" })).toEqual({ fila: [{ autor: "Ana" }, { autor: "Luis" }] })
+    const joinable = { ...questionOf("libros"), ajustes: { cuadricula: { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell("autor", { kind: "texto", joinable: true })] }] } } } as FormQuestion
+    expect(ownAnswer(joinable, { fila: [{ autor: "Ana" }, { "+unidas": ["autor", "otra"] }] })).toEqual({ fila: [{ autor: "Ana" }, { "+unidas": ["autor"] }] })
+    expect(ownAnswer(repeated, { fila: [{ autor: "Ana" }, { "+unidas": ["autor"] }] })).toEqual({ fila: [{ autor: "Ana" }, {}] })
     expect(ownAnswer(questionOf("tema"), "Álgebra")).toBe("Álgebra")
   })
 })

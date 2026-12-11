@@ -136,6 +136,18 @@ describe("a row of the table that repeats", () => {
     expect(refusal(() => normalized({ table: books(), value: { fila_libros: [{ anio: 2.5 }] } }))).toEqual(["«Año»: Escriba un número entero desde 0."])
   })
 
+  it("keeps the cells that the teacher joins with the one above, if the template lets it", () => {
+    const table = books(undefined, cell("autor", "texto", { joinable: true }))
+    const value = { fila_libros: [{ autor: "Uno" }, { anio: 1994, "+unidas": ["autor", "anio", "otra"] }] }
+    expect(normalized({ table, value }).value).toEqual({ fila_libros: [{ autor: "Uno" }, { anio: 1994, "+unidas": ["autor"] }] })
+    expect(normalized({ table: books(), value }).value).toEqual({ fila_libros: [{ autor: "Uno" }, { anio: 1994 }] })
+    expect(normalized({ table, value: { fila_libros: [{}, { "+unidas": ["autor"] }] } }).value).toEqual({})
+    const held = space({ table, value })
+    expect(valueOf(fieldCarried(space({ table }), held, definition))).toEqual({ fila_libros: [{ autor: "Uno" }, { anio: 1994, "+unidas": ["autor"] }] })
+    expect(refusal(() => normalized({ table: books(undefined, cell("autor", "texto", { joinable: "si" })) }))).toEqual(["Indique si la celda se puede unir con la de arriba."])
+    expect(refusal(() => normalized({ table: books(undefined, cell("autor", "numero", { joinable: true })) }))).toEqual(["Una respuesta de número no lleva esa opción."])
+  })
+
   it("asks for each required cell of the first row and of the ones with something written", () => {
     const pending = (value: unknown) => pendingResponses(normalizeFieldDocument(space({ table: books({ id: "fila" }), value }), definition)).unanswered
     expect(pending({})).toBe(1)

@@ -27,6 +27,7 @@ const INDENT = 360
 const BORDERS = ["top", "left", "bottom", "right", "insideH", "insideV"]
 const RUN_ORDER = ["rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow", "emboss", "imprint", "noProof", "snapToGrid", "vanish", "webHidden", "color", "spacing", "w", "kern", "position", "sz", "szCs", "highlight", "u", "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang"]
 const PARAGRAPH_ORDER = ["pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"]
+const CELL_ORDER = ["cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark"]
 const ALIGNMENTS: Record<string, string> = { center: "center", right: "right", justify: "both" }
 
 const nodes = (value: unknown): PhpRecord[] => list(value ?? []).filter(isRecord).map(record)
@@ -366,6 +367,28 @@ function repeatedIn(fields: CellField[], copyOf: (question: string) => PrintedCo
   return null
 }
 
+function holdsOnly(cell: Element, control: Element): boolean {
+  const properties = wordChild(cell, "tcPr")
+  if (properties !== null && wordChild(properties, "vMerge") !== null) return false
+  if (controlsOf(cell).length > 1 || cell.getElementsByTagNameNS(WORD, "tbl").length > 0) return false
+  const runs = cell.getElementsByTagNameNS(WORD, "r")
+  return Array.from({ length: runs.length }, (_, index) => runs.item(index)!).every(
+    (run) =>
+      closest(run, "sdt") === control ||
+      childrenOf(run).every((node) => node.nodeType !== 1 || isWord(node, "rPr") || (isWord(node, "t") && (node.textContent ?? "").trim() === "")),
+  )
+}
+
+function joinCells(fields: CellField[], joined: Record<string, number[]>, position: number, doc: Document): void {
+  for (const { control, cell: id } of fields) {
+    const own = closest(control, "tc")
+    const isJoined = (at: number) => joined[id]?.includes(at) === true
+    if (own === null || !(isJoined(position) || isJoined(position + 1)) || !holdsOnly(own, control)) continue
+    const properties = wordChild(own, "tcPr") ?? (own.insertBefore(word(doc, "tcPr"), own.firstChild) as Element)
+    put(properties, CELL_ORDER, word(doc, "vMerge", { val: isJoined(position) ? "continue" : "restart" }))
+  }
+}
+
 function fillTable(table: Element, copyOf: (question: string) => PrintedCopy | undefined, doc: Document, values: DocxValues, page: number): void {
   const rows = childrenOf(table).filter((node): node is Element => isWord(node, "tr"))
   for (let index = 0; index < rows.length; ) {
@@ -387,6 +410,8 @@ function fillTable(table: Element, copyOf: (question: string) => PrintedCopy | u
     copyOf(owner)!.filas[repeat]!.forEach((line, position) => {
       const shown = position === 0 ? block : sample.map((row) => row.cloneNode(true) as Element)
       if (position > 0) for (const row of shown) table.insertBefore(row, after)
+      const fields = cellFields(shown[0]!, table).filter(({ question }) => question === owner)
+      if (block.length === 1) joinCells(fields, copyOf(owner)!.unidas ?? {}, position, doc)
       for (const row of shown) fillCells(cellFields(row, table), (question) => ({ ...copyOf(question)?.celdas, ...(question === owner ? line : {}) }), doc, values, page)
     })
   }

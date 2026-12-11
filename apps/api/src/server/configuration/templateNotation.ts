@@ -38,6 +38,7 @@ const RESPONSE_KEYS: Record<string, string> = {
   minEntries: "min_respuestas",
   maxEntries: "max_respuestas",
   table: "cuadricula",
+  joinable: "se_puede_unir",
   showIf: "mostrar_si",
   customOptions: "opciones_propias",
 }

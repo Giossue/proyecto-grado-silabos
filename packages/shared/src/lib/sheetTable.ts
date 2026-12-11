@@ -1,12 +1,13 @@
 import { RESPONSE_NODE, responseAttrs, responseLines } from "./responseKinds"
 import { AUTO_NODE, autoText, cellName, placedCells, printedCopies, repeatOf, responseId, type TableCopy, type TableLine } from "./responseTable"
+import { joinedCells } from "./tableJoins"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
 export type SheetPiece = { texto: string } | { clave: string; nombre: string }
 export type SheetCell = { fila: number; columna: number; filas: number; columnas: number; renglones: SheetPiece[][] }
 export type SheetTable = { columnas: number[]; filas: number; celdas: SheetCell[] }
 export type CellTexts = Record<string, string>
-export type PrintedCopy = { celdas: CellTexts; filas: Record<string, CellTexts[]> }
+export type PrintedCopy = { celdas: CellTexts; filas: Record<string, CellTexts[]>; unidas?: Record<string, number[]> }
 
 const SEPARATOR = "/"
 const USUAL_WIDTH = 100
@@ -73,6 +74,7 @@ export const printedTable = (table: DocumentNode, value: unknown): PrintedCopy[]
     const printed: PrintedCopy = { celdas: {}, filas: {} }
     for (const line of copy.lines) {
       const texts = textsOf(table, copy, line)
+      for (const id of joinedCells(line)) ((printed.unidas ??= {})[id] ??= []).push(line.index)
       if (line.repeat) (printed.filas[line.repeat.id] ??= []).push(texts)
       else Object.assign(printed.celdas, texts)
     }

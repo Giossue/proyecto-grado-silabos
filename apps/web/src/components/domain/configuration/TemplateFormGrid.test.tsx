@@ -264,6 +264,27 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(last().content![1]!.attrs?.repeat ?? null).toBeNull()
   })
 
+  it("en una fila que se repite, el docente puede unir una celda de texto con la de arriba, sin cambiar el dibujo de la tabla", () => {
+    const { choose, answerAt, last } = mount(grid(["Resultado", "Perfil"], ["", ""]))
+    choose(3)
+    pick(radio("Lo llena el docente"))
+    const JOIN = "El docente puede unirla con la de arriba"
+    expect(panelOf().queryByLabelText(JOIN)).toBeNull()
+    pick(rowOf().getByLabelText("El docente puede agregar más filas como esta"))
+    expect(panelOf().getByLabelText(JOIN).getAttribute("aria-checked")).toBe("false")
+    const drawn = () => JSON.stringify(last().content!.map((line) => line.content!.map(({ attrs }) => attrs)))
+    const before = drawn()
+    pick(panelOf().getByLabelText(JOIN))
+    expect(answerAt(3)).toMatchObject({ joinable: true })
+    expect(drawn()).toBe(before)
+
+    select("Tipo de respuesta", "Párrafo")
+    expect(answerAt(3)).toMatchObject({ kind: "texto", joinable: true })
+    select("Tipo de respuesta", "Número")
+    expect(answerAt(3)).not.toHaveProperty("joinable")
+    expect(panelOf().queryByLabelText(JOIN)).toBeNull()
+  })
+
   it("una fila combinada con la de abajo no puede repetirse, y con varias filas elegidas no se ofrece", () => {
     const { choose, editor } = mount(grid(["A", "B"], ["C", "D"], ["E", "F"]))
     choose(0, 2)

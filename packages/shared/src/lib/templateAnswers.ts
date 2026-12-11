@@ -2,6 +2,7 @@ import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
 import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, RESPONSE_TEXT_LENGTH, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
 import { answeredCells, cellName, repeatedRows, repeatOf, responseId, tableAnswered, tableAnswers } from "./responseTable"
+import { keptJoins } from "./tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export type TemplateAnswers = Record<string, unknown>
@@ -128,7 +129,7 @@ const ownCells = (node: DocumentNode, answers: unknown): Record<string, unknown>
 
 const knownCells = (node: DocumentNode, held: Record<string, unknown>): Record<string, unknown> => {
   const repeat = repeatOf(node)
-  if (repeat) return Object.hasOwn(held, repeat.id) ? { [repeat.id]: repeatedRows(held, repeat.id).map((row) => ownCells(node, row)) } : {}
+  if (repeat) return Object.hasOwn(held, repeat.id) ? { [repeat.id]: repeatedRows(held, repeat.id).map((row) => ({ ...ownCells(node, row), ...keptJoins(node, row) })) } : {}
   const id = node.type === RESPONSE_NODE ? responseId(node) : ""
   if (id) return Object.hasOwn(held, id) ? { [id]: held[id] } : {}
   return ownCells(node, held)

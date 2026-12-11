@@ -1,6 +1,7 @@
 import { decimalComma } from "./decimalComma"
 import { formulaAutos, sumCells } from "./tableFormula"
 import { AUTO_NODE, isMark, marksWith, placedCells, responseId, spanOf, SUM_GOALS, tableResponses, type PlacedCell } from "./tableGrid"
+import { joinedBelow, joinedCells, joinHead, joinId, JOINED, withoutRow } from "./tableJoins"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export { AUTO_KINDS, AUTO_NODE, isMark, isTable, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, responseId, SUM_GOALS, tableResponses, type AutoKind } from "./tableGrid"
@@ -31,11 +32,14 @@ export const repeatedRows: ReadRows = (value, id) => {
   return isRows(rows) ? rows.map(tableAnswers) : []
 }
 
-export const tableAnswered = (value: unknown): boolean => Object.values(tableAnswers(value)).some((answer) => !isRows(answer) || answer.some(tableAnswered))
+export const tableAnswered = (value: unknown): boolean => Object.entries(tableAnswers(value)).some(([id, answer]) => id !== JOINED && (!isRows(answer) || answer.some(tableAnswered)))
 
 const orBlank = (rows: TableAnswers[]): TableAnswers[] => (rows.length > 0 ? rows : [{}])
 const shownRows: ReadRows = (value, id) => orBlank(repeatedRows(value, id))
-const writtenRows: ReadRows = (value, id) => orBlank(repeatedRows(value, id).filter(tableAnswered))
+const writtenRows: ReadRows = (value, id) => {
+  const rows = repeatedRows(value, id)
+  return orBlank(rows.reduceRight((kept, row, index) => (tableAnswered(row) ? kept : withoutRow(kept, index)), rows))
+}
 
 const linesOf = (table: DocumentNode, answers: TableAnswers, read: ReadRows): Array<Omit<TableLine, "number">> => {
   const rows = table.content ?? []
@@ -82,7 +86,11 @@ const markedCells = (line: TableLine): CellAnswer[] =>
 export const requiredCells = (table: DocumentNode, value: unknown): CellAnswer[] =>
   tableCopies(table, value)
     .filter(({ index, answers }) => index === 0 || tableAnswered(answers))
-    .flatMap(({ lines }) => lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers)).flatMap(markedCells))
+    .flatMap(({ lines }) => {
+      const asked = lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers))
+      const answeredAbove = (line: TableLine, id: string): boolean => joinedCells(line).includes(id) && asked.includes(joinHead(lines, line, id))
+      return asked.flatMap((line) => markedCells(line).filter(({ response }) => !answeredAbove(line, responseId(response))))
+    })
 
 const textOf = (node: DocumentNode): string => (node.type === "text" ? (node.text ?? "") : (node.content ?? []).map(textOf).join(node.type === "paragraph" ? "" : " "))
 
@@ -167,6 +175,20 @@ const withoutRepeat = ({ attrs, ...node }: DocumentNode): DocumentNode => {
   return Object.keys(others).length > 0 ? { ...node, attrs: others } : node
 }
 
+const withJoins = (lines: TableLine[], index: number): DocumentNode => {
+  const { row } = lines[index]!
+  const joined = joinedCells(lines[index]!)
+  const cells = (row.content ?? []).filter((cell) => !joined.includes(joinId(cell)))
+  return {
+    ...row,
+    content: cells.map((cell) => {
+      const id = joinId(cell)
+      const below = id ? joinedBelow(lines, index, id) : 0
+      return below > 0 ? { ...cell, attrs: { ...cell.attrs, rowspan: below + 1 } } : cell
+    }),
+  }
+}
+
 export const printedCopies = (table: DocumentNode, value: unknown): TableCopy[] => copiesOf(table, value, writtenRows)
 
 export const filledTables = (table: DocumentNode, value: unknown): DocumentNode[] =>
@@ -174,7 +196,7 @@ export const filledTables = (table: DocumentNode, value: unknown): DocumentNode[
     ...(copy.index > 0 ? [{ type: "paragraph" }] : []),
     {
       ...withoutRepeat(table),
-      content: copy.lines.flatMap((line) => filledAutos(filled(withoutRepeat(line.row), line.answers), (auto) => autoText(table, auto, copy, line))),
+      content: copy.lines.flatMap((line, index) => filledAutos(filled(withoutRepeat(withJoins(copy.lines, index)), line.answers), (auto) => autoText(table, auto, copy, line))),
     },
   ])
 

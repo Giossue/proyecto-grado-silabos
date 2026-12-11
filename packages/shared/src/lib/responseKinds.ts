@@ -19,7 +19,7 @@ export const MARK_LABEL = 'Marcar con X';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
-    minEntries?: number; maxEntries?: number; table?: DocumentNode;
+    minEntries?: number; maxEntries?: number; table?: DocumentNode; joinable?: boolean;
 };
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
@@ -46,7 +46,7 @@ const DECIMAL_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_9
 const WHOLE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_999_999, multipleOf: 1 };
 
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
-    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine'] },
+    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine', 'joinable'] },
     una: { label: 'Elegir una', schema: choice, settings: ['display'] },
     varias: { label: 'Elegir varias', schema: { type: 'array', minItems: 0, maxItems: 100, initial: 0, items: choice }, settings: ['minChoices', 'maxChoices'] },
     [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
@@ -59,7 +59,7 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, decimals: false, minEntries: null, maxEntries: null, table: null,
+    singleLine: false, decimals: false, minEntries: null, maxEntries: null, table: null, joinable: false,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -81,7 +81,7 @@ export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): 
 };
 
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
-    if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals') return typeof value === 'boolean';
+    if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals' || name === 'joinable') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
     if (name === 'table') return isTable(value);
     if (name === 'display') return value === MARK_DISPLAY || RESPONSE_DISPLAYS.some((display) => display.value === value);

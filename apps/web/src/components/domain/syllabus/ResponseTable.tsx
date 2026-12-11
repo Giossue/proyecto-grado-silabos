@@ -1,7 +1,7 @@
 "use client"
 
-import { Plus, Trash2 } from "lucide-react"
-import { Fragment, useState } from "react"
+import { Plus, TableCellsMerge, TableCellsSplit, Trash2 } from "lucide-react"
+import { Fragment, useState, type MouseEvent } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
 import { cellProps, renderFreeText, tableColumnWidths } from "@/components/domain/syllabus/freeTextRender"
@@ -14,8 +14,9 @@ import { templateRuntime } from "@/lib/blocks/runtime"
 import { bookCells, withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
 import { parseNumber } from "@silabos/shared/lib/blocks/scope"
-import { responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { joinedBelow, joinedCells, joinedText, joinId, rowJoined, rowSeparated, withoutRow } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 type ResponseTableProps = {
@@ -36,12 +37,18 @@ type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
 const COLUMN_REM = 5.5
 const ANSWER_LOOK = "bg-background [--card:var(--answer-hover)] [--muted:var(--answer-hover)] [--answer-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)]"
 const MARK_LOOK = "relative h-11 min-w-12"
+const JOIN_LOOK = "group/cell relative cursor-text"
+const JOIN_BUTTON = "pointer-events-none absolute left-1/2 z-10 h-6 -translate-x-1/2 bg-popover px-2 text-xs opacity-0 shadow-surface group-focus-within/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-hover/cell:pointer-events-auto group-hover/cell:opacity-100"
 const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
 const cellLook = (cell: DocumentNode) => {
   const { style, ...spans } = cellProps(cell)
   return { ...spans, style: style?.backgroundColor && !style.color ? { ...style, color: "var(--document-text)" } : style }
+}
+
+const focusAnswer = ({ target, currentTarget }: MouseEvent<HTMLElement>): void => {
+  if (target === currentTarget) currentTarget.querySelector("textarea")?.focus()
 }
 
 const lettered = (node: DocumentNode): boolean => (node.type === "text" ? Boolean(node.text?.trim()) : (node.content ?? []).some(lettered))
@@ -85,13 +92,36 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
       .flatMap((block) => filledAutos(block, (auto) => autoText(table, auto, copy, line)))
       .map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)
 
+  const joinButtons = (cell: DocumentNode, { repeat, index }: TableLine, below: number) => {
+    if (!repeat || disabled) return null
+    const [response] = tableResponses(cell)
+    const rows = rowsIn(copy, repeat)
+    const name = `${[cellName(table, joinId(cell)) || label, copyName].filter(Boolean).join(", ")}, fila ${index + 1}`
+    return (
+      <>
+        {index > 0 && joinedText(rows, index, response!).length <= RESPONSE_TEXT_LENGTH ? (
+          <Button type="button" variant="outline" size="sm" className={cn(JOIN_BUTTON, "-top-3")} aria-label={`Unir con la de arriba: ${name}`} onClick={() => writeRows(repeat, rowJoined(rows, index, response!))}>
+            <TableCellsMerge data-icon="inline-start" aria-hidden="true" />
+            Unir con la de arriba
+          </Button>
+        ) : null}
+        {below > 0 ? (
+          <Button type="button" variant="outline" size="sm" className={cn(JOIN_BUTTON, "bottom-1")} aria-label={`Separar: ${name}`} onClick={() => writeRows(repeat, rowSeparated(rows, index, response!))}>
+            <TableCellsSplit data-icon="inline-start" aria-hidden="true" />
+            Separar
+          </Button>
+        ) : null}
+      </>
+    )
+  }
+
   const removeCell = ({ repeat, index }: TableLine) => {
     if (!repeat) return null
     const rows = rowsIn(copy, repeat)
     return (
       <TableCell className="w-12 px-1 text-center align-middle">
         <IconTooltip label="Quitar fila">
-          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, rows.filter((_, position) => position !== index))}>
+          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, withoutRow(rows, index))}>
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>
@@ -112,11 +142,15 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
           {copy.lines.map((line, lineIndex) => (
             <TableRow key={lineIndex} className="border-0 hover:bg-transparent">
               {(line.row.content ?? []).map((cell, cellIndex) => {
+                const id = joinId(cell)
+                if (id && joinedCells(line).includes(id)) return null
+                const below = id ? joinedBelow(copy.lines, lineIndex, id) : 0
                 const responses = tableResponses(cell)
                 const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK) : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                  <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
                     {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
+                    {id ? joinButtons(cell, line, below) : null}
                   </TableCell>
                 )
               })}

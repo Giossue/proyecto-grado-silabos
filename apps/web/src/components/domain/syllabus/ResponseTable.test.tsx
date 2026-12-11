@@ -152,6 +152,39 @@ describe("Filas que el docente agrega", () => {
     expect(button("Agregar fila").disabled).toBe(true)
   })
 
+  const levels: DocumentNode = { type: "table", content: [row(text("Resultado"), text("Perfil")), { ...row(cell("resultado"), cell("perfil", "texto", { joinable: true })), attrs: { repeat: { id: "fila" } } }] }
+
+  it("une una celda con la de arriba y la separa, sin perder lo escrito", () => {
+    const { written, container } = mount({ fila: [{ resultado: "A", perfil: "Crear" }, { resultado: "B", perfil: "Innovar" }, { resultado: "C" }] }, {}, levels)
+    expect(screen.queryByRole("button", { name: /Unir.*fila 1/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Resultado/ })).toBeNull()
+
+    fireEvent.click(button("Unir con la de arriba: Perfil, fila 2"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{ resultado: "A", perfil: "Crear\nInnovar" }, { resultado: "B", "+unidas": ["perfil"] }, { resultado: "C" }] })
+    fireEvent.click(button("Unir con la de arriba: Perfil, fila 3"))
+    const profile = screen.getByLabelText("Perfil, fila 1").closest("td")!
+    expect(profile.rowSpan).toBe(3)
+    fireEvent.click(profile)
+    expect(screen.getByLabelText("Perfil, fila 1")).toHaveFocus()
+    expect(screen.queryByLabelText("Perfil, fila 2")).toBeNull()
+    expect([...container.querySelectorAll("tr")].map((line) => line.querySelectorAll("td.border").length)).toEqual([2, 2, 1, 1])
+
+    fireEvent.click(button("Quitar fila 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{ resultado: "B", perfil: "Crear\nInnovar" }, { resultado: "C", "+unidas": ["perfil"] }] })
+    fireEvent.click(button("Separar: Perfil, fila 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{ resultado: "B", perfil: "Crear\nInnovar" }, { resultado: "C" }] })
+  })
+
+  it("no une si está apagada ni si lo escrito no cabe en una celda", () => {
+    const long = "x".repeat(2000)
+    const { unmount } = mount({ fila: [{ perfil: long }, { perfil: long }] }, {}, levels)
+    expect(screen.queryByRole("button", { name: /Unir/ })).toBeNull()
+    unmount()
+    mount({ fila: [{ perfil: "A" }, { "+unidas": ["perfil"] }, {}] }, { disabled: true }, levels)
+    expect(screen.queryByRole("button", { name: /Unir|Separar/ })).toBeNull()
+    expect(screen.getByLabelText("Perfil, fila 1").closest("td")!.rowSpan).toBe(2)
+  })
+
   it("no se tocan si está apagada", () => {
     mount({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }] }, { disabled: true }, books)
     expect([button("Agregar fila").disabled, button("Quitar fila 1").disabled]).toEqual([true, true])

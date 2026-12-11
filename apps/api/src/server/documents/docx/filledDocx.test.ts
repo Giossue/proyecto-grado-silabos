@@ -159,6 +159,38 @@ describe("a table drawn in the Word document", () => {
     expect(await drawn(body + p(run("Fin")), new Map([["unidades", copies]]))).toBe(sheet(run("1"), run("Redes"), run("1"), run("2")) + "<w:p/>" + sheet(run("2"), run("Web"), run("3")) + p(run("Fin")))
   })
 
+  describe("joins a cell with the one above", () => {
+    const start = `<w:vMerge w:val="restart"/>`
+    const more = `<w:vMerge w:val="continue"/>`
+    const line = (profile: string) => tr(tc(field("formulario:niveles/resultado")), profile)
+    const values = (...joined: number[]): DocxValues["tables"] =>
+      new Map([["niveles", [{ celdas: {}, filas: { fila: ["A", "B", "C", "D"].map((resultado, index) => ({ resultado, perfil: joined.includes(index) ? "" : `P${resultado}` })) }, unidas: { perfil: joined } }]]])
+    const printed = (...cells: Array<[string, string?]>) => tbl(...cells.map(([content, properties], index) => tr(tc(run("ABCD"[index]!)), tc(content, properties))))
+
+    it("with the look that the sheet gives to it", async () => {
+      const look = (merge: string) => `<w:tcW w:w="900" w:type="dxa"/><w:gridSpan w:val="2"/>${merge}<w:shd w:fill="DBE5F1"/><w:vAlign w:val="center"/>`
+      expect(await drawn(tbl(line(tc(field("formulario:niveles/perfil", bold), look("")))), values(1, 2))).toBe(
+        printed([run("PA", bold), look(start)], ["", look(more)], ["", look(more)], [run("PD", bold), look("")]),
+      )
+      expect(await drawn(tbl(line(tc(field("formulario:niveles/perfil")))), values(1, 3))).toBe(printed([run("PA"), start], ["", more], [run("PC"), start], ["", more]))
+    })
+
+    it("and prints it apart, as always, if the sheet puts something else in that cell", async () => {
+      const apart = async (content: string, shown: (value: string) => string, properties = "") =>
+        expect(await drawn(tbl(line(tc(content, properties))), values(1))).toBe(printed(...["PA", "", "PC", "PD"].map((value): [string, string] => [shown(value), properties])))
+      const profile = field("formulario:niveles/perfil")
+      await apart(run("Perfil: ") + profile, (value) => run("Perfil: ") + (value && run(value)))
+      await apart(profile + field("sistema:otra"), (value) => value && run(value))
+      await apart(profile, (value) => value && run(value), more)
+      await apart(profile + `<w:r><w:drawing/></w:r>`, (value) => (value && run(value)) + `<w:r><w:drawing/></w:r>`)
+    })
+
+    it("and prints it apart if the sheet uses more than one row for each answer", async () => {
+      const two = tbl(tr(tc(field("formulario:niveles/resultado"))), tr(tc(field("formulario:niveles/perfil"))))
+      expect(await drawn(two, values(1))).not.toContain("vMerge")
+    })
+  })
+
   it("takes the width of its columns from its cells, not from the grid that the editor left behind", async () => {
     const wide = (width: number, span = 1) => `<w:tcW w:w="${width}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}`
     const grid = (...widths: number[]) => `<w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>`
