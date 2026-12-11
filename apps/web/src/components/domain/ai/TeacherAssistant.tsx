@@ -144,6 +144,22 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
   const waitingAnswer = sending.isPending || busy
   const received = messages.filter((item) => item.role === "asistente" && item.status === "completado").length
   const avatar = useAvatarController({ userEngaged: engaged, awaitingModel: waitingAnswer, receivedCount: received })
+  const lastAnswer = [...messages].reverse().find((item) => item.role === "asistente")
+  const answerKey = lastAnswer ? `${lastAnswer.id}:${lastAnswer.status}` : null
+  const seenAnswer = useRef(answerKey)
+  const { setEmotion } = avatar
+
+  // The avatar smiles when an answer arrives and looks confused when it fails; answers already there on opening do not count.
+  useEffect(() => {
+    if (answerKey === seenAnswer.current) return
+    seenAnswer.current = answerKey
+    if (lastAnswer?.status === "completado") setEmotion("happy", 0.7)
+    else if (lastAnswer?.status === "fallido") setEmotion("confused", 0.7)
+  }, [answerKey, lastAnswer?.status, setEmotion])
+
+  useEffect(() => {
+    if (sendProblem) setEmotion("confused", 0.7)
+  }, [sendProblem, setEmotion])
   const canRestart = available !== null && messages.length > 0 && !waitingAnswer && !restarting.isPending
   const viewed = viewing === null ? undefined : messages.find((item) => item.id === viewing && item.sources.length > 0)
 
@@ -222,8 +238,14 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
               const retry = index === messages.length - 1 && item.role === "asistente" && item.status === "fallido" ? questionBefore(messages, index) : null
               return (
                 <Message key={item.id} from={item.role === "usuario" ? "user" : "assistant"} className={item.role === "usuario" ? "max-w-[85%] min-w-0" : "max-w-full min-w-0"}>
-                  <MessageContent className={item.role === "usuario" ? "max-w-full min-w-0" : "w-full max-w-full min-w-0"}>
-                    <p className="text-xs font-medium text-muted-foreground">{item.role === "usuario" ? "Usted" : "Asistente"}</p>
+                  <MessageContent
+                    className={
+                      item.role === "usuario"
+                        ? "max-w-full min-w-0"
+                        : "w-full max-w-full min-w-0 rounded-lg bg-[color-mix(in_oklab,var(--avatar-body)_14%,var(--card))] px-4 py-3"
+                    }
+                  >
+                    <p className="text-xs font-medium text-muted-foreground">{item.role === "usuario" ? "Yo" : "Asistente IA"}</p>
                     {item.content && item.role === "asistente" ? (
                       <div className="flex flex-col gap-2 break-words">
                         {renderChatMarkdown(item.content, {

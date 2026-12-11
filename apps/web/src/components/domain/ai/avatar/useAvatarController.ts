@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { clampIntensity, type AvatarEmotion, type AvatarMode, type AvatarState } from "./types"
 
 export type ChatLifecycleSignals = {
@@ -43,8 +43,11 @@ export function useAvatarController(signals: ChatLifecycleSignals) {
     return () => clearTimeout(timer)
   }, [feeling.emotion, feeling.token])
 
-  const setEmotion = (emotion: AvatarEmotion, intensity?: number): void =>
-    setFeeling((current) => ({ emotion, intensity: clampIntensity(intensity, current.intensity), token: current.token + 1 }))
+  const setEmotion = useCallback(
+    (emotion: AvatarEmotion, intensity?: number): void =>
+      setFeeling((current) => ({ emotion, intensity: clampIntensity(intensity, current.intensity), token: current.token + 1 })),
+    [],
+  )
 
   const state: AvatarState = { mode: speaking ? "speaking" : modeOf(signals), emotion: feeling.emotion, intensity: feeling.intensity }
 

@@ -11,7 +11,7 @@ import TeacherSyllabusDetailPage from "./TeacherSyllabusDetailPage"
 vi.mock("next/navigation", async () => ({ ...(await import("@/test/nextNavigation")), useParams: () => ({ syllabus: "syllabus-1" }) }))
 vi.mock("@/lib/unauthorized", () => ({ handleUnauthorized: vi.fn() }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
-vi.mock("@/components/domain/ai/avatar/RobotAvatar", () => ({ RobotAvatar: () => <span data-robot-avatar /> }))
+vi.mock("@/components/domain/ai/avatar/RobotAvatar", () => ({ RobotAvatar: ({ emotion }: { emotion: string }) => <span data-robot-avatar data-emotion={emotion} /> }))
 vi.mock("@/api/support-documents", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getTeacherSupportDocuments: vi.fn(async () => ({ data: [{ id: "doc-1", title: "Guía", size: 10, view: "lista", uploaded_at: "2026-09-10T00:00:00Z" }] })),
@@ -438,6 +438,34 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     page.unmount()
   })
 
+  const face = (): string | null => document.querySelector('[data-robot-avatar]')?.getAttribute("data-emotion") ?? null
+
+  it.each([
+    ["contento cuando la respuesta llega bien", answer(), "happy"],
+    ["confundido cuando la respuesta falla", answer({ status: "fallido", content: "", error: "No respondió" }), "confused"],
+  ] as const)("el avatar se pone %s", async (_name, finished, emotion) => {
+    const waiting = chat({ busy: true, messages: [question, answer({ status: "pendiente", content: "" })] })
+    vi.useFakeTimers()
+    vi.mocked(getTeacherAssistant).mockResolvedValueOnce(waiting).mockResolvedValueOnce(waiting).mockResolvedValue(chat({ messages: [question, finished] }))
+    const page = await open()
+    await openPanel(page)
+    expect(face()).toBe("neutral")
+
+    await advance(2500)
+
+    expect(face()).toBe(emotion)
+    page.unmount()
+  })
+
+  it("las respuestas que ya estaban al abrir no cambian la cara del avatar", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(answered())
+    const page = await open()
+    await openPanel(page)
+
+    expect(face()).toBe("neutral")
+    page.unmount()
+  })
+
   it("si mientras espera el servidor deja de permitir el asistente, deja de consultar y lo dice", async () => {
     const waiting = chat({ busy: true, messages: [question, answer({ status: "pendiente", content: "" })] })
     vi.useFakeTimers()
@@ -577,6 +605,22 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     expect(panel()).toBeNull()
     expect(page.container.querySelector(".edit-blocked")!.textContent).toContain("El proceso de sílabos está en pausa")
     expect(assistantButton(page)).toBeUndefined()
+    page.unmount()
+  })
+})
+
+describe("«Asistente IA»: mensajes", () => {
+  it("los mensajes dicen «Yo» y «Asistente IA», y la respuesta va en un recuadro azul como el de «Yo»", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(answered())
+    const page = await open()
+    await openPanel(page)
+
+    const labels = [...panel()!.querySelectorAll(":is(.is-user, .is-assistant) > div > p:first-child")].map((label) => label.textContent)
+    expect(labels).toEqual(["Yo", "Asistente IA"])
+    expect(panel()!.textContent).not.toContain("Usted")
+    const bubble = panel()!.querySelector(".is-assistant > div")!
+    expect(bubble.className).toContain("rounded-lg")
+    expect(bubble.className).toContain("var(--avatar-body)")
     page.unmount()
   })
 })
