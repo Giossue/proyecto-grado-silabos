@@ -1387,13 +1387,13 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("mientras carga un sílabo enviado muestra la hoja del documento", async () => {
+  it("mientras carga un sílabo enviado gira el indicador de carga", async () => {
     window.sessionStorage.setItem(SYLLABUS_PREVIEW_KEY, "syllabus-1")
     vi.mocked(getTeacherSyllabus).mockReturnValue(new Promise(() => undefined))
     const page = mountPage()
     await flush()
 
-    expect(page.container.querySelector('[data-skeleton="preview-sheet"]')).not.toBeNull()
+    expect(page.container.querySelector("[data-preview-loading]")).not.toBeNull()
     page.unmount()
   })
 

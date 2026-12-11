@@ -44,7 +44,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
-import { sheetPixels } from "@/lib/documentLayout"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { answerOf } from "@/lib/questionAnswers"
@@ -228,13 +227,6 @@ export default function TeacherSyllabusDetailPage() {
   const copySources = canEdit && (syllabus?.state === "borrador" || syllabus?.state === "sin_iniciar") ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0 || section.id === deliverySectionId)
   const activeSectionId = visibleSections.find((section) => section.id === chosenSectionId)?.id ?? visibleSections[0]?.id ?? ""
-  const documentHeaderWidth = !syllabus
-    ? previewHint
-      ? sheetPixels(null).landscape
-      : undefined
-    : startedOf(syllabus) && !showEditor
-      ? sheetPixels(syllabus.presentation.document).landscape
-      : undefined
   const loading = (!syllabus || canStart) && !error && !loadError
   const assistantQuery = useQuery({ ...teacherAssistantQuery(syllabusId), enabled: canEdit })
   const assistantChat = assistantRefused(assistantQuery.error) ? null : (assistantQuery.data ?? null)
@@ -749,7 +741,6 @@ export default function TeacherSyllabusDetailPage() {
         loading={loading}
         actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", ...assistantSkeleton, "w-24"] : []}
         headerClass="syllabus-editor-header"
-        headerWidth={documentHeaderWidth}
         eyebrow={
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />
@@ -842,7 +833,7 @@ export default function TeacherSyllabusDetailPage() {
               void load()
             }}
           /> : null}
-        {loading ? <LoadingSkeleton variant={previewHint && !syllabus ? "preview" : "syllabus"} /> : null}
+        {loading ? previewHint && !syllabus ? PREVIEW_LOADING : <LoadingSkeleton variant="syllabus" /> : null}
 
         {syllabus ? (
           <>
@@ -899,7 +890,7 @@ export default function TeacherSyllabusDetailPage() {
                 ) : (
                   <>
                     {previewing ? missingSummary : null}
-                    <div role="region" aria-label="Vista previa del sílabo" className="mx-auto w-full" style={{ maxWidth: sheetPixels(syllabus.presentation.document).landscape }}>
+                    <div role="region" aria-label="Vista previa del sílabo">
                       {savingPreview ? (
                         PREVIEW_LOADING
                       ) : (
