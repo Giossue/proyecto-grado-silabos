@@ -68,8 +68,11 @@ sed -i \
   -e "s#if(AscCommon.zJ===a||(AscCommon.AQ===a||AscCommon.C_a===a)&&this.Up())this.pI(!0),this.bra(!0),this.d6()||#AscCommon.zJ===a\&\&$FIELD\&\&this.Fa.Qa.mk().oM===this\&\&this.Fa.Qa.uH(this.ec());if(AscCommon.zJ===a||(AscCommon.AQ===a||AscCommon.C_a===a)\&\&this.Up())this.pI(!0),this.bra(!0),this.d6()||$FIELD||#" \
   -e 's#var k=!n.rJa()||n.d6();n.bra(!1)#var k=!n.rJa()||n.d6()||/"clave"/.test(n.Faa()||"");n.bra(!1)#' \
   -e 's#A&&(b.rect(A.ma,A.ka,A.Ha,A.mb),b.qy())}}b.l2(#A\&\&(b.rect(A.ma,A.ka,A.Ha,A.mb),b.qy(),!za\&\&C\&\&X.gg===qa\&\&X.mj===ya\&\&X.Faa\&\&window.silabosIcon(b.Pd,b.wf,A,X.Faa()))}}b.l2(#' \
+  -e 's#function ZQ(a,b){if(!a.ij()#function ZQ(a,b){if(Asc.editor.YR()\&\&/"clave"/.test(a.Faa()||""))return!0;if(!a.ij()#' \
+  -e 's#z.Vga=function(a){$Q(this,a.zc)?#z.Vga=function(a){$Q(this,a.zc)||ZQ(this,a.zc)?#' \
+  -e 's#d.prototype.gd=function(p,r){var t=p.Oof;#d.prototype.gd=function(p,r){if(Asc.editor\&\&Asc.editor.YR\&\&Asc.editor.YR()\&\&this.parent\&\&this.parent.AJ\&\&"logo_facultad"===this.parent.AJ.Iva)return;var t=p.Oof;#' \
   "$SHEET"
-for PATCH in 'Asc.editor.YR()?new AscCommonWord.Dy:1' 'b.Dr(C.r,C.cb,C.b,102):1' 'Asc.editor.YR()||!u||:2' 'this.Tie=!0,this.za="":1' 'Respuesta del formulario: :2' 'this.Fa.Qa.uH(this.ec());if(AscCommon.zJ===a:1' 'n.d6()||/"clave"/:1' 'window.silabosIcon(b.Pd:1'; do
+for PATCH in 'Asc.editor.YR()?new AscCommonWord.Dy:1' 'b.Dr(C.r,C.cb,C.b,102):1' 'Asc.editor.YR()||!u||:2' 'this.Tie=!0,this.za="":1' 'Respuesta del formulario: :2' 'this.Fa.Qa.uH(this.ec());if(AscCommon.zJ===a:1' 'n.d6()||/"clave"/:1' 'window.silabosIcon(b.Pd:1' 'if(Asc.editor.YR()&&/"clave"/.test(a.Faa()||""))return!0:1' '||ZQ(this,a.zc)?this.I3b(a):2' '"logo_facultad"===this.parent.AJ.Iva:1'; do
   test "$(grep -oF "${PATCH%:*}" "$SHEET" | wc -l)" = "${PATCH##*:}"
 done
 cat /tmp/iconos.js >> "$SHEET"
