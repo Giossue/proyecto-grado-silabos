@@ -155,6 +155,16 @@ describe("TemplateWordEditor", () => {
     expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule)))).toHaveLength(2)
   })
 
+  it("«Vista» conserva el tamaño, el tema y las reglas, sin lo que esconde partes de la pantalla ni los macros", () => {
+    const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<div class="elset"><span id="slot-${slot}"></span></div>`).join("")}</div>`
+    const separator = (kind = "") => `<div class="separator long ${kind}"></div>`
+    document.body.innerHTML = [group("btn-navigation"), separator(), group("btn-zoom-100", "btn-multiple-pages"), separator(), group("btn-interface-theme"), separator("separator-theme"), group("chk-toolbar", "chk-statusbar"), group("chk-leftmenu", "chk-rightmenu"), separator("separator-rulers"), group("chk-rulers"), separator("macro"), group("btn-macros"), group("btn-macro-start", "btn-macro-pause")].join("")
+    const hidden = OFFICE_STYLES.split("\n").map((rule) => rule.replace(/ \{.*$/, ""))
+    const shown = [...document.body.children].filter((part) => !hidden.some((rule) => part.matches(rule)))
+
+    expect(shown.map((part) => (part.className === "group" ? [...part.querySelectorAll("span")].map(({ id }) => id).join(" ") : "|"))).toEqual(["slot-btn-zoom-100 slot-btn-multiple-pages", "|", "slot-btn-interface-theme", "|", "slot-chk-rulers"])
+  })
+
   it("si ONLYOFFICE no abre, lo dice", async () => {
     const { view } = await mount()
     act(() => opened().config.events.onError())

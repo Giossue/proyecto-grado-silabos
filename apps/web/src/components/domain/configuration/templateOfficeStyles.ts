@@ -17,7 +17,16 @@ const BUTTONS = [
   "#slot-btn-watermark",
   "#slot-btn-pagecolor",
   "#slot-btn-colorschemas",
+  "#slot-btn-navigation",
+  "#slot-chk-toolbar",
+  "#slot-chk-statusbar",
+  "#slot-chk-leftmenu",
+  "#slot-chk-rightmenu",
+  "#slot-btn-macros",
+  "#slot-btn-macro-start",
+  "#slot-btn-macro-pause",
 ]
+const VIEW_GROUPS = ["#slot-btn-navigation", "#slot-chk-toolbar", "#slot-chk-leftmenu", "#slot-btn-macros", "#slot-btn-macro-start"]
 const EMPTY_GROUPS = ["#slot-btn-instext", "#slot-btn-controls", "#slot-btn-watermark", "#slot-btn-colorschemas"]
 const DOWNLOADS = { docx: 65, pdf: 513 }
 
@@ -28,6 +37,10 @@ const HIDDEN_PARTS = [
   ".toolbar .logo",
   ...BUTTONS,
   ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
+  ...VIEW_GROUPS.map((button) => `.group:has(${button})`),
+  ".group:has(#slot-btn-navigation) + .separator",
+  ".separator-rulers",
+  ".separator.macro",
   ...FILE_ENTRIES.map((entry) => `#fm-btn-${entry}`),
   "#file-menu-panel .devider:not(.devider-small)",
   `#panel-saveas .format-item:not(:has(${keptDownloads}))`,
