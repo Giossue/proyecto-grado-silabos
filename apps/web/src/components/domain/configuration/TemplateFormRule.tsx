@@ -2,9 +2,10 @@
 
 import { useId, type ReactNode } from "react"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
-import { FieldLabel, FieldTitle } from "@/components/ui/field"
+import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Switch } from "@/components/ui/switch"
 import { isSignatureVariable } from "@/lib/signatureVariables"
 import { isSheetMark } from "@silabos/shared/lib/sheetMarks"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
@@ -49,13 +50,10 @@ export function TemplateFormRule({ value, variables = [], disabled = false, onVa
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-card-rule>
-      <div className="flex flex-col gap-1">
-        <FieldLabel htmlFor={`${id}-who`} className={FORM_LABEL}>¿Quién responde?</FieldLabel>
-        <NativeSelect id={`${id}-who`} value={value ? "sistema" : "docente"} disabled={disabled} data-rule-who onChange={(event) => onValueChange(event.target.value === "sistema" ? NEW_RULE : undefined)}>
-          <NativeSelectOption value="docente">El docente</NativeSelectOption>
-          <NativeSelectOption value="sistema">El sistema</NativeSelectOption>
-        </NativeSelect>
-      </div>
+      <Field orientation="horizontal" className="w-fit gap-2">
+        <Switch id={`${id}-system`} checked={value !== undefined} disabled={disabled} data-rule-system onCheckedChange={(on) => onValueChange(on ? NEW_RULE : undefined)} />
+        <FieldLabel htmlFor={`${id}-system`}>Usar un dato del sistema</FieldLabel>
+      </Field>
       {value ? (
         <>
           <div className="flex flex-col gap-1">

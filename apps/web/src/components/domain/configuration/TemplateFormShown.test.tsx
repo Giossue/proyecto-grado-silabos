@@ -103,9 +103,9 @@ describe("Elegir y mostrar", () => {
     const { handle } = await mountForm({ template, variables })
     await choose("tiene", "Elegir y mostrar")
     const control = (name: string) => card("tiene").querySelector<HTMLSelectElement>(`[data-rule-${name}]`)!
-    expect([control("who").value, control("data")]).toEqual(["docente", null])
+    expect([control("system").getAttribute("aria-checked"), control("data")]).toEqual(["false", null])
 
-    await typeIn(control("who"), "sistema")
+    await pick(control("system"))
     expect(card("tiene").querySelector("[data-card-options]")).toBeNull()
     expect([...control("data").options].map((item) => item.textContent)).toEqual(["Elija un dato", "Ciclo", "Horas de prácticas (APE)"])
     expect([control("data").getAttribute("aria-invalid"), control("kind").value, control("value").value]).toEqual(["true", "diferente", "0"])
@@ -121,7 +121,7 @@ describe("Elegir y mostrar", () => {
 
     await typeIn(control("kind"), "existe")
     expect(control("value")).toBeNull()
-    await typeIn(control("who"), "docente")
+    await pick(control("system"))
     expect([...card("tiene").querySelectorAll<HTMLInputElement>("[data-card-options] input")].map((input) => input.value)).toEqual(["Sí", "No"])
     expect(nested()).toEqual([tabla, otra])
   })
@@ -131,7 +131,7 @@ describe("Elegir y mostrar", () => {
     await choose("tiene", "Elegir y mostrar")
     await pick([...card("tiene").querySelectorAll<HTMLElement>("button")].find((button) => button.textContent!.trim() === "Agregar opción")!)
     await typeIn(card("tiene").querySelectorAll("[data-card-options] input")[2], "Tal vez")
-    await typeIn(card("tiene").querySelector("[data-rule-who]"), "sistema")
+    await pick(card("tiene").querySelector<HTMLElement>("[data-rule-system]")!)
     expect(form(payload()).find(({ clave }) => clave === "tiene")).toMatchObject({ ajustes: { opciones: ["Sí", "No"] } })
   })
 
