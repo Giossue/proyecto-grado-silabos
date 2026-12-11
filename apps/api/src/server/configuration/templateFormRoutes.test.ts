@@ -355,6 +355,15 @@ describe("PUT admin/template/{template}/document", () => {
     expect(state.documento?.id).not.toBe(OLD_ID)
   })
 
+  it("accepts the cells of a table of the form, and rejects the ones it no longer has", async () => {
+    const cuadricula = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "celda_a", kind: "texto", options: [], value: null } }] }] }] }] }
+    const tabla = { clave: "libros", nombre: "Libros", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }
+    state.formulario = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [tabla] }] } as never
+
+    expect((await upload(await docx([sdt("Autor", "formulario:libros/celda_a")]))).status).toBe(200)
+    expect((await upload(await docx([sdt("Año", "formulario:libros/celda_b")]))).body.errors).toEqual({ documento: ["El campo «Año» no existe en el formulario ni en los datos del sistema"] })
+  })
+
   it("rejects fields that are neither in the form nor in the system data and stores nothing", async () => {
     state.formulario = SAVED_FORM
     storeOld()

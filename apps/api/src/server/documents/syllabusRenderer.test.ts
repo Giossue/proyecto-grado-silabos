@@ -58,6 +58,15 @@ describe("the document of a sent syllabus", () => {
     expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
   })
 
+  it("fills the tables drawn in the document with the answers of the form", async () => {
+    const answer = (id: string): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id, kind: "texto", options: [], value: null } }] }] })
+    const cuadricula = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [answer("autor"), answer("titulo")] }] }
+    const form = { secciones: [{ clave: "bibliografia", titulo: "Bibliografía", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }] }] }
+    const bytes = await template(`<w:tbl><w:tr><w:tc><w:p>${field("formulario:basica/titulo")}</w:p></w:tc><w:tc><w:p>${field("formulario:basica/autor")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
+    const { text } = await rendered(bytes, { ...held(bytes), form, answers: { basica: { fila: [{ autor: "Cervantes", titulo: "El Quijote" }, { autor: "Montalvo", titulo: "Siete tratados" }] } } })
+    expect(text).toBe("El Quijote\nCervantes\nSiete tratados\nMontalvo\n")
+  })
+
   it("is the document as it is when it has no fields", async () => {
     const bytes = await template("<w:p><w:r><w:t>Texto fijo</w:t></w:r></w:p>")
     const { xml, text, asked } = await rendered(bytes, held(bytes))

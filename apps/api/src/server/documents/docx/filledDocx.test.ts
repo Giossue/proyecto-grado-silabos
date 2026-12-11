@@ -30,7 +30,7 @@ async function zipOf(body: string, header?: string): Promise<Buffer> {
 }
 
 async function filled(body: string, answers: Record<string, PhpRecord[]> = {}, values: Partial<DocxValues> = {}, header?: string): Promise<JSZip> {
-  return JSZip.loadAsync(await fillDocx(await zipOf(body, header), { answers: new Map(Object.entries(answers)), variables: {}, logo: null, ...values }))
+  return JSZip.loadAsync(await fillDocx(await zipOf(body, header), { answers: new Map(Object.entries(answers)), tables: new Map(), variables: {}, logo: null, ...values }))
 }
 
 const plain = (xml: string) => xml.replaceAll(' xml:space="preserve"', "").replaceAll("<w:rPr/>", "").replaceAll("<w:pPr/>", "").replaceAll("<w:p></w:p>", "<w:p/>")
@@ -118,6 +118,58 @@ describe("a table in the Word document", () => {
     const xml = await bodyOf(p(field("formulario:a"), wide) + p(run("Otra hoja")), { a: [table([cell("Uno")])] })
     expect(xml).toContain(`<w:gridCol w:w="15000"/>`)
     expect(xml.replace(/<w:tbl>.*?<\/w:tbl>/gs, "[tabla]")).toBe(`[tabla]${p("", wide)}${p(run("Otra hoja"))}`)
+  })
+})
+
+describe("a table drawn in the Word document", () => {
+  const tc = (content: string, properties = "") => `<w:tc>${properties ? `<w:tcPr>${properties}</w:tcPr>` : ""}${content === "" ? "<w:p/>" : p(content)}</w:tc>`
+  const tr = (...cells: string[]) => `<w:tr>${cells.join("")}</w:tr>`
+  const tbl = (...rows: string[]) => `<w:tbl>${rows.join("")}</w:tbl>`
+  const blue = `<w:shd w:val="clear" w:fill="4F81BD"/>`
+  const bold = `<w:rPr><w:b/></w:rPr>`
+  const drawn = async (body: string, tables: DocxValues["tables"]) => plain(/<w:body>(.*)<w:sectPr>/s.exec(await (await filled(body, {}, { tables })).file("word/document.xml")!.async("string"))![1]!)
+
+  it("keeps its look and repeats its row once per answer, with the totals under them", async () => {
+    const sheet = tbl(
+      tr(tc(run("Autor", bold), blue), tc(run("Horas", bold), blue)),
+      tr(tc(field("formulario:libros/autor", bold)), tc(field("formulario:libros/horas"))),
+      tr(tc(run("Total")), tc(field("formulario:libros/suma"))),
+    )
+    const copy = { celdas: { suma: "5" }, filas: { fila: [{ autor: "Cervantes\nSaavedra", horas: "2" }, { autor: "Montalvo", horas: "" }, { autor: "", horas: "3" }] } }
+    expect(await drawn(p(run("Antes")) + sheet + p(run("Después")), new Map([["libros", [copy]]]))).toBe(
+      p(run("Antes")) +
+        tbl(
+          tr(tc(run("Autor", bold), blue), tc(run("Horas", bold), blue)),
+          tr(tc(run("Cervantes", bold) + `<w:r>${bold}<w:br/><w:t>Saavedra</w:t></w:r>`), tc(run("2"))),
+          tr(tc(run("Montalvo", bold)), tc("")),
+          tr(tc(""), tc(run("3"))),
+          tr(tc(run("Total")), tc(run("5"))),
+        ) +
+        p(run("Después")),
+    )
+  })
+
+  it("is drawn once per table that the teacher added", async () => {
+    const sheet = (number: string, name: string, ...weeks: string[]) => tbl(tr(tc(run("Unidad ") + number), tc(name)), ...weeks.map((week) => tr(tc(week))))
+    const body = sheet(field("formulario:unidades/numero_tabla"), field("formulario:unidades/nombre"), field("formulario:unidades/numero_semana"))
+    const copies = [
+      { celdas: { numero_tabla: "1", nombre: "Redes" }, filas: { semana: [{ numero_semana: "1" }, { numero_semana: "2" }] } },
+      { celdas: { numero_tabla: "2", nombre: "Web" }, filas: { semana: [{ numero_semana: "3" }] } },
+    ]
+    expect(await drawn(body + p(run("Fin")), new Map([["unidades", copies]]))).toBe(sheet(run("1"), run("Redes"), run("1"), run("2")) + "<w:p/>" + sheet(run("2"), run("Web"), run("3")) + p(run("Fin")))
+  })
+
+  it("takes the width of its columns from its cells, not from the grid that the editor left behind", async () => {
+    const wide = (width: number, span = 1) => `<w:tcW w:w="${width}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}`
+    const grid = (...widths: number[]) => `<w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>`
+    const rows = (value: string) => tr(tc(run("Horas"), wide(1000, 2)), tc(value, wide(5000))) + tr(tc(run("ACD"), wide(400)), tc(run("AA"), wide(600)), tc("", wide(5000)))
+    const copy = { celdas: { tema: "Redes" }, filas: {} }
+    expect(await drawn(tbl(grid(10, 10, 10) + rows(field("formulario:u/tema"))), new Map([["u", [copy]]]))).toBe(tbl(grid(400, 600, 5000) + rows(run("Redes"))))
+  })
+
+  it("is left blank when its question is no longer in the form, and fills its cells also out of the table", async () => {
+    expect(await drawn(tbl(tr(tc(field("formulario:borrada/autor")))), new Map())).toBe(tbl(tr(tc(""))))
+    expect(await drawn(p(run("Suma: ") + field("formulario:libros/suma")), new Map([["libros", [{ celdas: { suma: "5" }, filas: {} }]]]))).toBe(p(run("Suma: ") + run("5")))
   })
 })
 

@@ -160,8 +160,10 @@ const withoutRepeat = ({ attrs, ...node }: DocumentNode): DocumentNode => {
   return Object.keys(others).length > 0 ? { ...node, attrs: others } : node
 }
 
+export const printedCopies = (table: DocumentNode, value: unknown): TableCopy[] => copiesOf(table, value, writtenRows)
+
 export const filledTables = (table: DocumentNode, value: unknown): DocumentNode[] =>
-  copiesOf(table, value, writtenRows).flatMap((copy) => [
+  printedCopies(table, value).flatMap((copy) => [
     ...(copy.index > 0 ? [{ type: "paragraph" }] : []),
     {
       ...withoutRepeat(table),

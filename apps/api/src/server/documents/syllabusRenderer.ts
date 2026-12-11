@@ -1,3 +1,5 @@
+import { printedTable, type PrintedCopy } from "@silabos/shared/lib/sheetTable"
+import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
 import { DOMParser } from "@xmldom/xmldom"
 import JSZip from "jszip"
@@ -49,6 +51,13 @@ function answersOf(snapshot: PhpRecord): Map<string, PhpRecord[]> {
   return new Map(fields.filter(isRecord).map((field) => [String(field.key), written(field.value)]))
 }
 
+function tablesOf(snapshot: PhpRecord): Map<string, PrintedCopy[]> {
+  const form = templateFormSchema.safeParse(snapshot.form)
+  const answers = isRecord(snapshot.answers) ? snapshot.answers : {}
+  const questions = form.success ? formQuestions(form.data) : []
+  return new Map(questions.flatMap(({ question }) => (question.tipo === "tabla" ? [[question.clave, printedTable(question.ajustes.cuadricula, answers[question.clave])] as const] : [])))
+}
+
 function variablesOf(snapshot: PhpRecord): Record<string, string> {
   const variables = isRecord(snapshot.template_variables) ? snapshot.template_variables : {}
   return Object.fromEntries(Object.entries(variables).map(([key, value]) => [key, typeof value === "string" ? value : String(value ?? "")]))
@@ -66,7 +75,7 @@ async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSour
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  return fillDocx(bytes, { answers: answersOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
+  return fillDocx(bytes, { answers: answersOf(snapshot), tables: tablesOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {

@@ -1,11 +1,13 @@
+import { splitCellKey, type CellTexts, type PrintedCopy } from "@silabos/shared/lib/sheetTable"
 import { XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { isRecord, list, record, type PhpRecord } from "../../configuration/phpValues"
-import { BODY, controlsOf, fieldOf, marginParts, WORD, wordChild, xmlOf } from "../../configuration/templateDocx"
+import { BODY, controlsOf, fieldOf, marginParts, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
 import { imageInfo } from "./imageInfo"
 
 export type DocxValues = {
   answers: Map<string, PhpRecord[]>
+  tables: Map<string, PrintedCopy[]>
   variables: Record<string, string>
   logo: Buffer | null
 }
@@ -315,6 +317,13 @@ function inlineControl(control: Element, doc: Document): Element {
   return field
 }
 
+const said = (text: string): PhpRecord[] => (text === "" ? [] : [{ type: "paragraph", content: [{ type: "text", text }] }])
+
+function looseCell(values: DocxValues, key: string): PhpRecord[] {
+  const place = splitCellKey(key)
+  return place === null ? [] : said(values.tables.get(place.question)?.[0]?.celdas[place.cell] ?? "")
+}
+
 function fillControl(found: Element, doc: Document, values: DocxValues, page: number): void {
   const field = fieldOf(found)
   if (field === null || !attached(found)) return
@@ -322,7 +331,7 @@ function fillControl(found: Element, doc: Document, values: DocxValues, page: nu
   const host = closest(control, "p")!
   const firstRun = control.getElementsByTagNameNS(WORD, "r").item(0)
   const scope: Scope = { doc, run: firstRun === null ? null : wordChild(firstRun, "rPr"), paragraph: wordChild(host, "pPr"), width: widthAt(host, page) }
-  const content = field.origen === "formulario" ? (values.answers.get(field.clave) ?? []) : []
+  const content = field.origen === "formulario" ? (values.answers.get(field.clave) ?? looseCell(values, field.clave)) : []
   const [only] = content
   if (content.length > 1 || (only !== undefined && only.type !== "paragraph")) {
     splitParagraph(host, control, scope, content)
@@ -331,6 +340,109 @@ function fillControl(found: Element, doc: Document, values: DocxValues, page: nu
   const runs = only === undefined ? (field.origen === "sistema" ? textRuns(scope, values.variables[field.clave] ?? "", {}) : []) : inlineRuns(scope, nodes(only.content))
   for (const run of runs) control.parentNode!.insertBefore(run, control)
   control.parentNode!.removeChild(control)
+}
+
+type CellField = { control: Element; key: string; question: string; cell: string }
+
+function cellFields(node: Element, table: Element): CellField[] {
+  return controlsOf(node).flatMap((control) => {
+    const field = closest(control, "tbl") === table ? fieldOf(control) : null
+    const place = field?.origen === "formulario" ? splitCellKey(field.clave) : null
+    return place === null ? [] : [{ control, key: field!.clave, ...place }]
+  })
+}
+
+function fillCells(fields: CellField[], textsOf: (question: string) => CellTexts, doc: Document, values: DocxValues, page: number): void {
+  for (const { control, key, question, cell } of fields) {
+    fillControl(control, doc, { ...values, answers: new Map([[key, said(textsOf(question)[cell] ?? "")]]) }, page)
+  }
+}
+
+function repeatedIn(fields: CellField[], copyOf: (question: string) => PrintedCopy | undefined): { question: string; repeat: string } | null {
+  for (const { question, cell } of fields) {
+    const repeat = Object.entries(copyOf(question)?.filas ?? {}).find(([, lines]) => lines[0] !== undefined && Object.hasOwn(lines[0], cell))
+    if (repeat !== undefined) return { question, repeat: repeat[0] }
+  }
+  return null
+}
+
+function fillTable(table: Element, copyOf: (question: string) => PrintedCopy | undefined, doc: Document, values: DocxValues, page: number): void {
+  const rows = childrenOf(table).filter((node): node is Element => isWord(node, "tr"))
+  for (let index = 0; index < rows.length; ) {
+    const repeated = repeatedIn(cellFields(rows[index]!, table), copyOf)
+    if (repeated === null) {
+      fillCells(cellFields(rows[index]!, table), (question) => copyOf(question)?.celdas ?? {}, doc, values, page)
+      index++
+      continue
+    }
+    const { question: owner, repeat } = repeated
+    const block: Element[] = []
+    for (; index < rows.length; index++) {
+      const next = repeatedIn(cellFields(rows[index]!, table), copyOf)
+      if (next?.question !== owner || next.repeat !== repeat) break
+      block.push(rows[index]!)
+    }
+    const sample = block.map((row) => row.cloneNode(true) as Element)
+    const after = block.at(-1)!.nextSibling
+    copyOf(owner)!.filas[repeat]!.forEach((line, position) => {
+      const shown = position === 0 ? block : sample.map((row) => row.cloneNode(true) as Element)
+      if (position > 0) for (const row of shown) table.insertBefore(row, after)
+      for (const row of shown) fillCells(cellFields(row, table), (question) => ({ ...copyOf(question)?.celdas, ...(question === owner ? line : {}) }), doc, values, page)
+    })
+  }
+}
+
+function widthOf(cell: Element): { span: number; width: number } {
+  const properties = wordChild(cell, "tcPr")
+  const size = properties === null ? null : wordChild(properties, "tcW")
+  const span = properties === null ? null : wordChild(properties, "gridSpan")
+  return { span: wholeNumber(Number(wordValue(span)), 1), width: size !== null && wordValueOf(size, "type") === "dxa" ? Number(wordValueOf(size, "w")) : 0 }
+}
+
+function fitGrid(table: Element, doc: Document): void {
+  const grid = wordChild(table, "tblGrid")
+  if (grid === null) return
+  const rows = childrenOf(table).filter((node) => isWord(node, "tr"))
+  const cells = rows.flatMap((row) => {
+    let column = 0
+    return childrenOf(row).filter((node): node is Element => isWord(node, "tc")).map((cell) => {
+      const { span, width } = widthOf(cell)
+      column += span
+      return { column: column - span, span, width }
+    })
+  })
+  const widths = Array.from({ length: Math.max(0, ...cells.map(({ column, span }) => column + span)) }, () => 0)
+  for (const { column, span, width } of cells.toSorted((left, right) => left.span - right.span)) {
+    const inside = Array.from({ length: span }, (_, offset) => column + offset)
+    const unknown = inside.filter((index) => widths[index] === 0)
+    const rest = width - inside.reduce((sum, index) => sum + widths[index]!, 0)
+    if (rest > 0) for (const index of unknown) widths[index] = Math.round(rest / unknown.length)
+  }
+  if (widths.length === 0 || widths.some((width) => width <= 0)) return
+  table.replaceChild(word(doc, "tblGrid", {}, widths.map((width) => word(doc, "gridCol", { w: width }))), grid)
+}
+
+function fillTables(doc: Document, values: DocxValues, page: number): void {
+  const found = doc.getElementsByTagNameNS(WORD, "tbl")
+  const tables = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  for (const table of tables) {
+    const questions = [...new Set(cellFields(table, table).map(({ question }) => question))].filter((question) => values.tables.has(question))
+    if (questions.length === 0) continue
+    fitGrid(table, doc)
+    const copies = Math.max(...questions.map((question) => values.tables.get(question)!.length))
+    const sample = table.cloneNode(true) as Element
+    let last = table
+    for (let copy = 0; copy < copies; copy++) {
+      const shown = copy === 0 ? table : (sample.cloneNode(true) as Element)
+      if (copy > 0) {
+        const next = last.nextSibling
+        last.parentNode!.insertBefore(word(doc, "p"), next)
+        last.parentNode!.insertBefore(shown, next)
+        last = shown
+      }
+      fillTable(shown, (question) => values.tables.get(question)?.[copy], doc, values, page)
+    }
+  }
 }
 
 async function imageRelation(zip: JSZip, part: string, logo: Buffer): Promise<string> {
@@ -417,11 +529,12 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
       const sections = doc.getElementsByTagNameNS(WORD, "sectPr")
       page = sectionWidth(sections.item(sections.length - 1))
     }
-    const controls = controlsOf(doc)
-    for (const control of controls) fillControl(control, doc, values, page)
+    const filled = controlsOf(doc).length > 0
+    if (filled) fillTables(doc, values, page)
+    for (const control of controlsOf(doc)) fillControl(control, doc, values, page)
     const logo = await placeLogo(zip, part, doc, values.logo)
     const trimmed = part === BODY && dropBlankSheet(doc)
-    if (controls.length > 0 || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
+    if (filled || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })
 }

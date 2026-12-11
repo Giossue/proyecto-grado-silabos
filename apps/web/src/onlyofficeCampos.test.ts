@@ -110,6 +110,47 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(calls("UnShowInputHelper")).toHaveLength(1)
   })
 
+  it("una tabla del formulario se dibuja en la hoja, con su texto, sus celdas combinadas y un campo por cada celda que se llena", () => {
+    const tabla = {
+      columnas: [60, 40],
+      filas: 2,
+      celdas: [
+        { fila: 0, columna: 0, filas: 1, columnas: 2, renglones: [[{ texto: "Autor" }], [{ texto: "y título" }]] },
+        { fila: 1, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/autor", nombre: "Autor" }]] },
+        { fila: 1, columna: 1, filas: 1, columnas: 1, renglones: [[]] },
+      ],
+    }
+    const { plugin, tell, write } = start()
+    tell({ campos: "lista", lista: [{ clave: "formulario:libros", nombre: "Libros", tabla }] })
+    write("{{lib")
+    plugin.event_onKeyDown({ keyCode: ENTER })
+
+    const said: string[] = []
+    const note = (entry: string) => void said.push(entry)
+    const blank = (extra: Record<string, unknown>): unknown => new Proxy(extra, { get: (held, name) => held[name as string] ?? (() => undefined) })
+    const paragraph = (place: string) => blank({ AddText: (text: string) => (note(`${place} texto ${text}`), blank({})), AddInlineLvlSdt: (control: { tag: string }) => note(`${place} campo ${control.tag}`) })
+    const cell = (place: string) => blank({ place, GetContent: () => blank({ GetElement: () => paragraph(place), GetElementsCount: () => 1, Push: () => undefined }) })
+    const drawn = {
+      GetCell: (row: number, column: number) => cell(`${row}:${column}`),
+      MergeCells: (joined: Array<{ place: string }>) => (note(`une ${joined.map(({ place }) => place).join(" ")}`), cell("unida")),
+    }
+    const run = blank({ GetText: () => "{{lib", GetTextPr: () => ({}), SetText: (text: string) => note(`queda «${text}»`) })
+    vi.stubGlobal("Api", {
+      GetDocument: () => blank({ GetCurrentRun: () => run, InsertContent: ([table]: unknown[]) => note(table === dressed ? "pone la tabla" : "otra cosa") }),
+      CreateTable: (rows: number, columns: number) => (note(`tabla de ${rows} por ${columns}`), dressed),
+      CreateParagraph: () => paragraph("otro renglón"),
+      CreateInlineLvlSdt: () => {
+        const control: Record<string, unknown> = { SetTag: (tag: string) => void (control.tag = tag) }
+        return blank(control)
+      },
+    })
+    const dressed = blank(drawn)
+    ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
+    vi.unstubAllGlobals()
+
+    expect(said).toEqual(["queda «»", "tabla de 2 por 2", "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", "pone la tabla"])
+  })
+
   it("con un clic también lo pone", () => {
     const { scope, tell, write } = start()
     tell({ campos: "lista", lista: FIELDS })

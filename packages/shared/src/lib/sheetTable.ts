@@ -1,0 +1,80 @@
+import { RESPONSE_NODE, responseAttrs, responseLines } from "./responseKinds"
+import { AUTO_NODE, autoText, cellName, placedCells, printedCopies, repeatOf, responseId, type TableCopy, type TableLine } from "./responseTable"
+import { nodesOfType, type DocumentNode } from "./templateDocument"
+
+export type SheetPiece = { texto: string } | { clave: string; nombre: string }
+export type SheetCell = { fila: number; columna: number; filas: number; columnas: number; renglones: SheetPiece[][] }
+export type SheetTable = { columnas: number[]; filas: number; celdas: SheetCell[] }
+export type CellTexts = Record<string, string>
+export type PrintedCopy = { celdas: CellTexts; filas: Record<string, CellTexts[]> }
+
+const SEPARATOR = "/"
+const USUAL_WIDTH = 100
+const NUMBERS = "1, 2, 3…"
+const SUM = "Suma"
+
+export const cellKey = (question: string, cell: string): string => `${question}${SEPARATOR}${cell}`
+
+export const splitCellKey = (key: string): { question: string; cell: string } | null => {
+  const at = key.indexOf(SEPARATOR)
+  return at < 0 ? null : { question: key.slice(0, at), cell: key.slice(at + 1) }
+}
+
+const autoKey = (auto: DocumentNode, repeat: string | undefined): string => {
+  if (auto.attrs?.kind === "numero") return `numero_${repeat ?? "tabla"}`
+  return typeof auto.attrs?.id === "string" ? auto.attrs.id : ""
+}
+
+const pieceOf = (table: DocumentNode, node: DocumentNode, question: string, repeat: string | undefined): SheetPiece[] => {
+  if (node.type === "text") return node.text ? [{ texto: node.text }] : []
+  if (node.type === RESPONSE_NODE) return [{ clave: cellKey(question, responseId(node)), nombre: cellName(table, responseId(node)) || question }]
+  if (node.type !== AUTO_NODE) return (node.content ?? []).flatMap((child) => pieceOf(table, child, question, repeat))
+  const key = autoKey(node, repeat)
+  return key ? [{ clave: cellKey(question, key), nombre: node.attrs?.kind === "numero" ? NUMBERS : SUM }] : []
+}
+
+const widthsOf = (table: DocumentNode): number[] => {
+  const cells = placedCells(table)
+  const widths = Array.from({ length: Math.max(1, ...cells.map(({ column, colspan }) => column + colspan)) }, () => 0)
+  for (const { cell, column, colspan } of cells) {
+    const declared = Array.isArray(cell.attrs?.colwidth) ? (cell.attrs.colwidth as unknown[]) : []
+    for (let offset = 0; offset < colspan; offset++) {
+      const width = declared[offset]
+      if (widths[column + offset] === 0 && typeof width === "number" && width > 0) widths[column + offset] = width
+    }
+  }
+  return widths.map((width) => width || USUAL_WIDTH)
+}
+
+export const sheetTable = (question: string, table: DocumentNode): SheetTable => ({
+  columnas: widthsOf(table),
+  filas: (table.content ?? []).length,
+  celdas: placedCells(table).map(({ cell, row, column, rowspan, colspan }) => {
+    const repeat = repeatOf(table.content![row]!)?.id
+    return { fila: row, columna: column, filas: rowspan, columnas: colspan, renglones: (cell.content ?? []).map((line) => pieceOf(table, line, question, repeat)) }
+  }),
+})
+
+export const cellKeys = (question: string, table: DocumentNode): string[] => [
+  ...new Set(sheetTable(question, table).celdas.flatMap(({ renglones }) => renglones.flat().flatMap((piece) => ("clave" in piece ? [piece.clave] : [])))),
+]
+
+const textsOf = (table: DocumentNode, copy: TableCopy, line: TableLine): CellTexts =>
+  Object.fromEntries([
+    ...nodesOfType(line.row, RESPONSE_NODE).map((response) => {
+      const id = responseId(response)
+      return [id, responseLines({ ...responseAttrs(response), value: line.answers[id] ?? null }).join("\n")] as const
+    }),
+    ...nodesOfType(line.row, AUTO_NODE).map((auto) => [autoKey(auto, line.repeat?.id), autoText(table, auto, copy, line)] as const),
+  ])
+
+export const printedTable = (table: DocumentNode, value: unknown): PrintedCopy[] =>
+  printedCopies(table, value).map((copy) => {
+    const printed: PrintedCopy = { celdas: {}, filas: {} }
+    for (const line of copy.lines) {
+      const texts = textsOf(table, copy, line)
+      if (line.repeat) (printed.filas[line.repeat.id] ??= []).push(texts)
+      else Object.assign(printed.celdas, texts)
+    }
+    return printed
+  })

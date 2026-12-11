@@ -105,46 +105,117 @@
     pending = setTimeout(read, SETTLE)
   }
 
-  var insert = function (field, replaced) {
+  var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, escrito: replaced }
-    plugin.callCommand(
-      function () {
-        var field = Asc.scope.campo
-        var sheet = Api.GetDocument()
-        var run = sheet.GetCurrentRun()
-        var text = run ? run.GetText() : ""
-        var start = text.lastIndexOf(field.escrito)
-        var control = Api.CreateInlineLvlSdt()
-        control.AddText(field.nombre)
-        if (run) control.SetTextPr(run.GetTextPr())
-        control.SetTag(field.clave)
-        control.SetAlias(field.nombre)
-        control.SetLock("contentLocked")
-        if (start >= 0 && !/[\t\r\n]/.test(text)) {
-          var paragraph = run.GetParentParagraph()
-          var place = run.GetPosInParent()
-          var rest = run.Copy()
-          rest.SetText(text.slice(start + field.escrito.length))
-          run.SetText(text.slice(0, start))
-          paragraph.AddElement(control, place + 1)
-          paragraph.AddElement(rest, place + 2)
-          rest.MoveCursorToPos(0)
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, escrito: replaced, tabla: field.tabla }
+    plugin.callCommand(command, false, true, function () {
+      inserting = false
+      watching = false
+    })
+  }
+
+  var insert = function (field, replaced) {
+    send(field, replaced, function () {
+      var field = Asc.scope.campo
+      var sheet = Api.GetDocument()
+      var run = sheet.GetCurrentRun()
+      var text = run ? run.GetText() : ""
+      var start = text.lastIndexOf(field.escrito)
+      var control = Api.CreateInlineLvlSdt()
+      control.AddText(field.nombre)
+      if (run) control.SetTextPr(run.GetTextPr())
+      control.SetTag(field.clave)
+      control.SetAlias(field.nombre)
+      control.SetLock("contentLocked")
+      if (start >= 0 && !/[\t\r\n]/.test(text)) {
+        var paragraph = run.GetParentParagraph()
+        var place = run.GetPosInParent()
+        var rest = run.Copy()
+        rest.SetText(text.slice(start + field.escrito.length))
+        run.SetText(text.slice(0, start))
+        paragraph.AddElement(control, place + 1)
+        paragraph.AddElement(rest, place + 2)
+        rest.MoveCursorToPos(0)
+        return
+      }
+      sheet.MoveCursorLeft(field.escrito.length, true)
+      sheet.GetRangeBySelect().Delete()
+      var line = Api.CreateParagraph()
+      line.AddInlineLvlSdt(control)
+      sheet.InsertContent([line], true)
+    })
+  }
+
+  var insertTable = function (field, replaced) {
+    send(field, replaced, function () {
+      var design = Asc.scope.campo.tabla
+      var typed = Asc.scope.campo.escrito
+      var sheet = Api.GetDocument()
+      var run = sheet.GetCurrentRun()
+      var look = run ? run.GetTextPr() : null
+      var text = run ? run.GetText() : ""
+      var start = text.lastIndexOf(typed)
+      if (start >= 0) {
+        run.SetText(text.slice(0, start) + text.slice(start + typed.length))
+        run.MoveCursorToPos(start)
+      } else {
+        sheet.MoveCursorLeft(typed.length, true)
+        sheet.GetRangeBySelect().Delete()
+      }
+      var width = design.columnas.reduce(function (sum, column) {
+        return sum + column
+      }, 0)
+      var table = Api.CreateTable(design.filas, design.columnas.length)
+      table.SetWidth("percent", 100)
+      table.SetTableLayout("fixed")
+      ;["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function (side) {
+        table["SetTableBorder" + side]("single", 4, 0, 0, 0, 0)
+      })
+      var cells = []
+      for (var row = 0; row < design.filas; row++) {
+        cells.push(
+          design.columnas.map(function (column, place) {
+            var cell = table.GetCell(row, place)
+            cell.SetWidth("twips", Math.round((column / width) * 9000))
+            return cell
+          }),
+        )
+      }
+      var write = function (paragraph, piece) {
+        if (piece.texto !== undefined) {
+          var text = paragraph.AddText(piece.texto)
+          if (look) text.SetTextPr(look)
           return
         }
-        sheet.MoveCursorLeft(field.escrito.length, true)
-        sheet.GetRangeBySelect().Delete()
-        var line = Api.CreateParagraph()
-        line.AddInlineLvlSdt(control)
-        sheet.InsertContent([line], true)
-      },
-      false,
-      true,
-      function () {
-        inserting = false
-        watching = false
-      },
-    )
+        var control = Api.CreateInlineLvlSdt()
+        control.AddText(piece.nombre)
+        if (look) control.SetTextPr(look)
+        control.SetTag(JSON.stringify({ clave: "formulario:" + piece.clave }))
+        control.SetAlias(piece.nombre)
+        control.SetLock("contentLocked")
+        paragraph.AddInlineLvlSdt(control)
+      }
+      design.celdas.forEach(function (drawn) {
+        var content = cells[drawn.fila][drawn.columna].GetContent()
+        drawn.renglones.forEach(function (pieces, index) {
+          var paragraph = index === 0 ? content.GetElement(0) : Api.CreateParagraph()
+          paragraph.SetSpacingBefore(0)
+          paragraph.SetSpacingAfter(0)
+          pieces.forEach(function (piece) {
+            write(paragraph, piece)
+          })
+          if (index > 0) content.Push(paragraph)
+        })
+      })
+      design.celdas.slice().reverse().forEach(function (drawn) {
+        if (drawn.filas * drawn.columnas === 1) return
+        var joined = []
+        for (var down = 0; down < drawn.filas; down++) joined = joined.concat(cells[drawn.fila + down].slice(drawn.columna, drawn.columna + drawn.columnas))
+        var content = table.MergeCells(joined).GetContent()
+        for (var last = content.GetElementsCount() - 1; last >= Math.max(1, drawn.renglones.length); last--) content.RemoveElement(last)
+      })
+      sheet.InsertContent([table])
+    })
   }
 
   var accept = function () {
@@ -153,7 +224,7 @@
       return option && one.clave === option.dataset.clave
     })[0]
     hide()
-    if (field) insert(field, typed)
+    if (field) (field.tabla ? insertTable : insert)(field, typed)
   }
 
   plugin.init = function () {
