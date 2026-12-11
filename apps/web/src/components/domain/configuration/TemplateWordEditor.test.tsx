@@ -155,6 +155,11 @@ describe("TemplateWordEditor", () => {
     expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule)))).toHaveLength(2)
   })
 
+  it("deja un solo buscar, el de arriba a la derecha", () => {
+    expect(OFFICE_STYLES).toContain("#left-btn-searchbar { display: none !important; }")
+    expect(OFFICE_STYLES).not.toContain("#slot-btn-search")
+  })
+
   it("«Vista» conserva el tamaño, el tema y las reglas, sin lo que esconde partes de la pantalla ni los macros", () => {
     const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<div class="elset"><span id="slot-${slot}"></span></div>`).join("")}</div>`
     const separator = (kind = "") => `<div class="separator long ${kind}"></div>`

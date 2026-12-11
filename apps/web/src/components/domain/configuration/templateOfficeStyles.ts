@@ -35,6 +35,7 @@ const HIDDEN_PARTS = [
   ".btn-current-user",
   "#rib-doc-name",
   ".toolbar .logo",
+  "#left-btn-searchbar",
   ...BUTTONS,
   ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
   ...VIEW_GROUPS.map((button) => `.group:has(${button})`),
