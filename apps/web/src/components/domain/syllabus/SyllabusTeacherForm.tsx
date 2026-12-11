@@ -1,21 +1,19 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock, MessageSquareText } from "lucide-react"
-import { useMemo, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
-import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { CommentCard } from "@/components/domain/syllabus/CorrectionComments"
-import { FieldView } from "@/components/domain/syllabus/FieldView"
+import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
-import { LinkedListsProvider, type LinkedListField } from "@/components/domain/syllabus/LinkedListsContext"
 import { OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
+import { QuestionAnswer } from "@/components/domain/syllabus/QuestionAnswer"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { focusCellControl } from "@/lib/cellFocus"
-import { responseDocument } from "@/lib/fieldResponses"
 import { syllabusConditions } from "@/lib/responseConditions"
 import { DatePicker } from "@/components/DatePicker"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
@@ -57,8 +55,7 @@ const LOCKED_HINT = "Complete las secciones anteriores para abrir esta"
 
 const NO_ERRORS = (): string[] => []
 
-export const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined =>
-  field.template ? responseDocument(field.template, field.value) : field.value
+const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
 
 export function SyllabusTeacherForm({
   sections,
@@ -83,10 +80,6 @@ export function SyllabusTeacherForm({
   }
 
   const conditions = syllabusConditions(sections, documentOf)
-  const linkedFields = useMemo(
-    () => sections.flatMap((section) => section.fields.map((field): LinkedListField => ({ key: field.key, document: () => documentOf(field) }))),
-    [sections],
-  )
   const shownFields = (section: Section): SyllabusField[] => teacherFormFields(section.fields).filter((field) => !conditions.hidden.has(field.key))
   const deliverySectionId = deliveryDate?.sectionId
   const visibleSections = sections.filter((section) => shownFields(section).length > 0 || section.id === deliverySectionId)
@@ -150,7 +143,7 @@ export function SyllabusTeacherForm({
   }
 
   return (
-    <LinkedListsProvider fields={linkedFields}>
+    <>
       {tabbed ? (
         <Tabs value={currentId} className="w-full shrink-0" onValueChange={(id) => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)}>
           <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
@@ -255,29 +248,20 @@ export function SyllabusTeacherForm({
                             {fieldTitle(field, section)}
                           </FieldLabel>
                           <OptionFieldProvider fieldKey={field.key}>
-                            <FieldResponseEditor
-                              required={field.required}
-                              rewrite={field.teacher_edits}
-                              rowTables={(field as SyllabusField & { row_tables?: boolean[] }).row_tables}
-                              template={field.template}
-                              label={fieldTitle(field, section)}
-                              value={field.value}
+                            <QuestionAnswer
                               id={`input-${field.id}`}
+                              field={field}
+                              label={fieldTitle(field, section)}
                               describedBy={helpId}
                               disabled={disabled}
-                              answers={conditions.answers}
-                              aside={titled ? undefined : statusNode}
                               onValueChange={(value) => onValueChange?.(field, value)}
                             />
+                            {titled ? null : statusNode}
                           </OptionFieldProvider>
                         </Field>
                       ) : (
-                        <div className="flex cursor-not-allowed flex-col gap-2" data-locked-field={field.id} aria-disabled="true">
-                          <FieldView id={`field-${field.id}`} field={field} bare />
-                          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                            <Lock className="size-3.5" aria-hidden="true" />
-                            Bloqueado: Este campo no requiere cambios
-                          </p>
+                        <div id={`field-${field.id}`} data-locked-field={field.id}>
+                          <FreeTextContent value={field.document ?? field.value} />
                         </div>
                       )}
                       <FieldError errors={fieldErrors} />
@@ -336,6 +320,6 @@ export function SyllabusTeacherForm({
           ) : finalAction}
         </nav>
       ) : null}
-    </LinkedListsProvider>
+    </>
   )
 }

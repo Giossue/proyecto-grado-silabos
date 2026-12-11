@@ -1,17 +1,14 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, saveTeacherDeliveryDate, saveTeacherField, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, saveTeacherDeliveryDate, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { SYLLABUS_PREVIEW_KEY } from "@/components/domain/syllabus/syllabusPreview"
-import { setTemplateRuntime } from "@/lib/blocks/runtime"
-import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { handleUnauthorized } from "@/lib/unauthorized"
-import definition from "@silabos/shared/test/fixtures/template-definition.json"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
@@ -52,7 +49,7 @@ vi.mock("@/api/syllabi", async (importOriginal) => ({
   getTeacherSigningStatement: vi.fn(),
   getTeacherSyllabus: vi.fn(),
   saveTeacherDeliveryDate: vi.fn(),
-  saveTeacherField: vi.fn(),
+  saveTeacherAnswer: vi.fn(),
   startTeacherSyllabus: vi.fn(),
   submitTeacherSyllabus: vi.fn(),
   validateTeacherSyllabus: vi.fn(),
@@ -82,7 +79,7 @@ const appearance = {
 const doc = (text: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 const field = (id: string, quien_llena: StoredResponsible = "docente", overrides: Partial<SyllabusField> = {}): SyllabusField => ({
   id, key: `campo_${id}`, label: "Contenido", quien_llena,
-  required: true, teacher_editable: quien_llena === "docente" || quien_llena === "carrera", value: doc("Texto enviado"), ...overrides,
+  required: true, teacher_editable: quien_llena === "docente", ...(quien_llena === "docente" ? { template: { type: "doc", content: [{ type: "paragraph" }] } } : {}), value: doc("Texto enviado"), ...overrides,
 })
 
 const syllabus = (state: "sin_iniciar" | "borrador" | "en_revision" | "correccion_solicitada" | "aprobado", quien_llena: StoredResponsible = "docente"): SyllabusDetail => ({
@@ -183,7 +180,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockReset()
     vi.mocked(getTeacherSigningStatement).mockReset()
     vi.mocked(startTeacherSyllabus).mockReset()
-    vi.mocked(saveTeacherField).mockReset()
+    vi.mocked(saveTeacherAnswer).mockReset()
     vi.mocked(submitTeacherSyllabus).mockReset()
     vi.mocked(validateTeacherSyllabus).mockReset()
     vi.mocked(handleUnauthorized).mockReset()
@@ -245,14 +242,14 @@ describe("TeacherSyllabusDetailPage", () => {
   it("«Vista previa» guarda lo pendiente y muestra lo último que se escribió", async () => {
     const detail = syllabus("borrador", "docente")
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("Texto nuevo") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await flush()
 
     emitDocument(page, doc("Texto nuevo"))
     await click(buttonNamed(page, "Vista previa")!)
 
-    expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Texto nuevo"))
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Texto nuevo"))
     expect(previewSections()[0]!.fields[0]!.document).toEqual(doc("Texto nuevo"))
     page.unmount()
   })
@@ -266,7 +263,7 @@ describe("TeacherSyllabusDetailPage", () => {
       field("field-2", "docente", { key: "tecnicas", value: doc("Prácticas guiadas"), document: doc("Prácticas guiadas"), show_if: { response: "usa_lab", options: ["o1"] } }),
     ]
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("Texto nuevo") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await flush()
     expect(page.container.querySelector("#field-field-2")).toBeNull()
@@ -284,7 +281,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const detail = syllabus("borrador", "docente")
     detail.sections[0]!.fields[0]!.value = null
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -294,7 +291,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await advance(700)
     await settle()
 
-    expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, document)
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, document)
     page.unmount()
   })
 
@@ -302,8 +299,8 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.useFakeTimers()
     const detail = syllabus("borrador", "docente")
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    let finish: (value: Awaited<ReturnType<typeof saveTeacherField>>) => void = () => undefined
-    vi.mocked(saveTeacherField).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    let finish: (value: Awaited<ReturnType<typeof saveTeacherAnswer>>) => void = () => undefined
+    vi.mocked(saveTeacherAnswer).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
     const page = mountPage()
     await settle()
     const status = () => page.container.querySelector('#field-field-1')?.closest("[data-field-key]")?.querySelector('[data-save-status]')?.textContent ?? null
@@ -314,11 +311,11 @@ describe("TeacherSyllabusDetailPage", () => {
     await advance(700)
     await settle()
     expect(status()).toBe("Guardando…")
-    await act(async () => finish({ version_bloqueo: 3, guardado_en: null, document: doc("Texto nuevo") }))
+    await act(async () => finish({ version_bloqueo: 3, guardado_en: null }))
     await settle()
     expect(status()).toBe("Guardado")
 
-    vi.mocked(saveTeacherField).mockRejectedValueOnce(new Error("sin red"))
+    vi.mocked(saveTeacherAnswer).mockRejectedValueOnce(new Error("sin red"))
     emitDocument(page, doc("Otro texto"))
     await advance(700)
     await settle()
@@ -329,29 +326,13 @@ describe("TeacherSyllabusDetailPage", () => {
   it("guarda tablas libres y totales escritos sin calcularlos", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await settle()
     const document = { type: "doc", content: [{ type: "table", content: ["Semana adicional", "999"].map((text) => ({ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }] })) }] }
     emitDocument(page, document)
     await advance(700)
-    expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, document)
-    page.unmount()
-  })
-
-  it("un campo Carrera sin espacios para el docente es de solo lectura", async () => {
-    const detail = syllabus("borrador", "carrera")
-    detail.sections[0]!.fields[0]!.teacher_editable = false
-    detail.sections[0]!.fields.push(field("field-2", "carrera", { label: "Bibliografía" }))
-    detail.sections[0]!.fields.push(field("field-3", "carrera", { label: "Herramientas TIC", teacher_editable: true }))
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const page = mountPage()
-    await flush()
-    const locked = page.container.querySelector("#field-field-1")!.closest("[data-field-key]")!
-    expect(locked.querySelector('[data-locked-field="field-1"]')!.lastElementChild!.textContent).toBe("Bloqueado: Este campo no requiere cambios")
-    expect(locked.textContent).not.toMatch(/lo completa|Carrera/)
-    expect(editorIds(page)).toEqual(["input-field-2", "input-field-3"])
-    expect(page.container.textContent).not.toContain("Viene del proyecto de carrera")
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, document)
     page.unmount()
   })
 
@@ -381,26 +362,7 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("una sección sin campos del docente se ve con sus campos bloqueados y no cuenta como faltante", async () => {
-    const detail = syllabus("borrador", "institucional")
-    detail.sections[0]!.fields[0]!.value = doc("Software")
-    detail.sections[0]!.fields[0]!.document = { type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "FACULTAD: Ciencias" }] }] }] }] }] }
-    detail.sections[0]!.fields.push(field("field-2", "institucional", { key: "conducta", label: "Conducta ética", value: doc("Texto institucional") }))
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const page = mountPage()
-    await flush()
-
-    expect(editorIds(page)).toHaveLength(0)
-    expect(page.container.querySelector("#field-field-2")!.textContent).toContain("Texto institucional")
-    const locked = page.container.querySelector('[data-locked-field="field-2"]')!
-    expect(locked.textContent).toContain("Texto institucional")
-    expect(locked.lastElementChild!.textContent).toBe("Bloqueado: Este campo no requiere cambios")
-    expect(locked.lastElementChild!.querySelector("svg")).not.toBeNull()
-    expect(page.container.textContent).not.toMatch(/lo completa|Institucional|Carrera/)
-    expect(buttonNamed(page, "Enviar")!.disabled).toBe(false)
-  })
-
-  it("una sección bloqueada se abre desde su pestaña y muestra sus campos", async () => {
+  it("una parte que no llena el docente se lee en su sección", async () => {
     const detail = syllabus("borrador")
     detail.sections.push({
       id: "section-ethics",
@@ -418,8 +380,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => {
       fireEvent.mouseDown(tab, { button: 0 })
     })
-    expect(page.container.querySelector('[data-locked-field="ethics-field"]')!.textContent).toContain("Bloqueado: Este campo no requiere cambios")
-    expect(page.container.querySelector("#field-ethics-field")!.textContent).toContain("Texto institucional")
+    expect(page.container.querySelector('[data-locked-field="ethics-field"]')!.textContent).toContain("Texto institucional")
     page.unmount()
   })
 
@@ -427,7 +388,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.useFakeTimers()
     const detail = { ...syllabus("correccion_solicitada"), unchanged_since_correction: true }
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -463,122 +424,6 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
     expect(document.querySelector('[role="tooltip"]')!.textContent).toBe("Falta 1 campo por completar")
     page.unmount()
-  })
-
-  it("dos celdas de la misma fila de unidades se guardan aunque el primer guardado siga en curso", async () => {
-    vi.useFakeTimers()
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
-    const week = () => ({ contenidos: "", acd_h: "", ape_h: "", aa_h: "", acd: "", ape: "", aa: "", evaluacion: "" })
-    const units = Array.from({ length: 4 }, () => ({ nombre: "U", resultado: "R", semanas: Array.from({ length: 4 }, week) }))
-    const detail = syllabus("borrador")
-    detail.sections[0]!.fields[0]!.value = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: {}, value: { units } } }] }
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    let finishFirst: () => void = () => undefined
-    vi.mocked(saveTeacherField)
-      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = () => resolve({ version_bloqueo: 3, guardado_en: null, document: doc("") }) }))
-      .mockResolvedValue({ version_bloqueo: 4, guardado_en: null, document: doc("") })
-    const page = mountPage()
-    await settle()
-    const weekOf = (call: unknown[]) => ((call[3] as DocumentNode).content![0]!.attrs!.value as { units: Array<{ semanas: Array<Record<string, string>> }> }).units[0]!.semanas[0]!
-
-    fireEvent.change(page.container.querySelector("#input-field-1-0-units-0-semanas-0-contenidos")!, { target: { value: "Introducción" } })
-    await advance(700)
-    fireEvent.change(page.container.querySelector("#input-field-1-0-units-0-semanas-0-acd_h")!, { target: { value: "4" } })
-    await advance(700)
-    finishFirst()
-    await settle()
-    await advance(0)
-
-    const last = vi.mocked(saveTeacherField).mock.calls.at(-1)!
-    expect(last[2]).toBe(3)
-    expect(weekOf(last)).toMatchObject({ contenidos: "Introducción", acd_h: "4" })
-    page.unmount()
-  })
-
-  it("el banco de opciones de la carrera ofrece «Opciones» en la celda marcada y lo pegado se guarda solo", async () => {
-    vi.useFakeTimers()
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
-    const week = () => ({ contenidos: "", acd_h: "", ape_h: "", aa_h: "", acd: "", ape: "", aa: "", evaluacion: "" })
-    const units = Array.from({ length: 4 }, () => ({ nombre: "U", resultado: "R", semanas: Array.from({ length: 4 }, week) }))
-    const detail = syllabus("borrador")
-    detail.sections[0]!.fields[0]!.value = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: {}, value: { units } } }] }
-    detail.option_bank = [
-      { id: "o1", options: ["Introducción a los datos", "Repaso"], targets: ["contenido/units.semanas.contenidos"] },
-      { id: "o2", options: ["Para otro campo"], targets: ["otro_campo"] },
-    ]
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
-    const page = mountPage()
-    await settle()
-    const opciones = () => buttonNamed(page, "Opciones")
-
-    fireEvent.focus(page.container.querySelector("#input-field-1-0-units-0-nombre")!)
-    expect(opciones()).toBeUndefined()
-    fireEvent.blur(page.container.querySelector("#input-field-1-0-units-0-nombre")!)
-    fireEvent.focus(page.container.querySelector("#input-field-1-0-units-0-semanas-0-contenidos")!)
-    expect(opciones()).toBeDefined()
-    await click(opciones()!)
-    const options = [...document.body.querySelectorAll<HTMLButtonElement>("[data-slot=popover-content] button")]
-    expect(options.map((option) => option.textContent)).toEqual(["Introducción a los datos", "Repaso"])
-    await click(options[0]!)
-    await advance(700)
-    await settle()
-
-    const last = vi.mocked(saveTeacherField).mock.calls.at(-1)!
-    expect(((last[3] as DocumentNode).content![0]!.attrs!.value as { units: Array<{ semanas: Array<Record<string, string>> }> }).units[0]!.semanas[0]!.contenidos).toBe("Introducción a los datos")
-    page.unmount()
-  })
-
-  it("si las horas de las unidades no suman, no lo dice junto al botón: al pulsarlo lleva al error sin enviar", async () => {
-    const week = (acd: string) => ({ contenidos: "", acd_h: acd, ape_h: "", aa_h: "", acd: "", ape: "", aa: "", evaluacion: "" })
-    const units = (acd: string) => Array.from({ length: 4 }, (_, index) => ({ nombre: "U", resultado: "R", semanas: Array.from({ length: 4 }, (__, number) => week(index === 0 && number === 0 ? acd : "")) }))
-    const planning = (acd: string): DocumentNode => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: {}, value: { units: units(acd) } } }] })
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, { horas_docencia: "64", horas_practicas: "0", horas_autonomas: "0", semanas_periodo: "16" })
-
-    const wrong = syllabus("borrador")
-    wrong.sections[0]!.fields[0]!.value = planning("60")
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: wrong })
-    const first = mountPage()
-    await flush()
-    expect(buttonNamed(first, "Enviar")!.disabled).toBe(false)
-    expect(first.container.querySelector("#submit-hint")).toBeNull()
-    vi.mocked(validateTeacherSyllabus).mockClear()
-    vi.mocked(validateTeacherSyllabus).mockResolvedValue({ validation: { results: [] } } as never)
-    fireEvent.click(buttonNamed(first, "Enviar")!)
-    await flush()
-    expect(validateTeacherSyllabus).toHaveBeenCalledOnce()
-    expect(document.body.textContent).not.toContain("¿Enviar a revisión?")
-    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
-    first.unmount()
-
-    const right = syllabus("borrador")
-    right.sections[0]!.fields[0]!.value = planning("64")
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: right })
-    const second = mountPage()
-    await flush()
-    expect(buttonNamed(second, "Enviar")!.disabled).toBe(false)
-    second.unmount()
-  })
-
-  it("formación y discapacidad son documentos docentes sin controles por sección", async () => {
-    const detail = syllabus("borrador", "institucional")
-    detail.sections[0]!.fields.push(
-      field("field-2", "docente", { key: "formacion_docente", label: "Formación y experiencia académica-investigativa" }),
-      field("field-3", "docente", { key: "discapacidad", label: "Estudiantes con discapacidad" }),
-    )
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const page = mountPage()
-    await flush()
-    expect(editorIds(page)).toHaveLength(2)
-    expect(page.container.querySelector("#disability-choice")).toBeNull()
-    expect(page.container.querySelector("#field-field-2")).not.toHaveClass("border-l-2")
-    page.unmount()
-    detail.state = "en_revision"
-    const readonly = mountPage()
-    await flush()
-    expect(editorIds(readonly)).toHaveLength(0)
-    expect(preview(readonly)!.textContent).toContain("Texto enviado")
-    readonly.unmount()
   })
 
   it("muestra el comentario general de coordinación, sin observaciones por campo", async () => {
@@ -656,7 +501,7 @@ describe("TeacherSyllabusDetailPage", () => {
       field_comments: [{ section_key: "descripcion", field_key: "contenido", label: "Contenido", part: null, quote: null, text: "Amplíe la descripción", changed: false }],
     }]
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: "2026-09-30T10:00:00Z", state: "correccion_solicitada" } as never)
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: "2026-09-30T10:00:00Z", state: "correccion_solicitada" } as never)
     const page = mountPage()
     await flush()
     expect(page.container.querySelector(".review-comment")!.textContent).toContain("Revise el contenido completo")
@@ -669,7 +514,7 @@ describe("TeacherSyllabusDetailPage", () => {
   it("detiene el autoguardado y ofrece recarga ante un conflicto de versión", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("El borrador cambió", 409))
     const page = mountPage()
     await settle()
 
@@ -687,9 +532,9 @@ describe("TeacherSyllabusDetailPage", () => {
     const changed = syllabus("borrador")
     changed.version_bloqueo = 5
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
-    vi.mocked(saveTeacherField)
+    vi.mocked(saveTeacherAnswer)
       .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
-      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null, document: doc("Cambio local") })
+      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -700,7 +545,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     expect(page.container.querySelector(".feedback.error")).toBeNull()
-    expect(vi.mocked(saveTeacherField).mock.lastCall).toEqual(["syllabus-1", "field-1", 5, doc("Cambio local")])
+    expect(vi.mocked(saveTeacherAnswer).mock.lastCall).toEqual(["syllabus-1", "field-1", 5, doc("Cambio local")])
     expect(editors.props.get(editorIds(page)[0]!)!.value).toEqual(doc("Cambio local"))
     page.unmount()
   })
@@ -708,12 +553,11 @@ describe("TeacherSyllabusDetailPage", () => {
   it("ofrece recarga sin sobrescribir cuando el cambio tocó el mismo campo que se estaba escribiendo", async () => {
     vi.useFakeTimers()
     const before = syllabus("borrador")
-    before.sections[0]!.fields[0]!.document = doc("Texto enviado")
     const changed = syllabus("borrador")
     changed.version_bloqueo = 5
-    changed.sections[0]!.fields[0]!.document = doc("Texto que cambió otra persona")
+    changed.sections[0]!.fields[0]!.value = doc("Texto que cambió otra persona")
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: before }).mockResolvedValue({ syllabus: changed })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("El borrador cambió", 409))
     const page = mountPage()
     await settle()
 
@@ -724,7 +568,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     expect(page.container.querySelector(".feedback.error button")!.textContent).toBe("Recargar borrador")
-    expect(vi.mocked(saveTeacherField)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(saveTeacherAnswer)).toHaveBeenCalledTimes(1)
     expect(editors.props.get(editorIds(page)[0]!)!.value).toEqual(doc("Cambio local"))
     page.unmount()
   })
@@ -736,9 +580,9 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
     let failFirst: () => void = () => undefined
     let finishRetry: () => void = () => undefined
-    vi.mocked(saveTeacherField)
+    vi.mocked(saveTeacherAnswer)
       .mockImplementationOnce(() => new Promise((_resolve, reject) => { failFirst = () => reject(new ApiError("El borrador cambió", 409)) }))
-      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null, document: doc("Último cambio") }) }))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null }) }))
     vi.mocked(submitTeacherSyllabus).mockResolvedValue({ message: "Sílabo enviado.", syllabus: syllabus("en_revision") })
     const page = mountPage()
     await settle()
@@ -750,7 +594,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => { failFirst() })
     await settle()
 
-    expect(vi.mocked(saveTeacherField)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(saveTeacherAnswer)).toHaveBeenCalledTimes(2)
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
 
     await act(async () => { finishRetry() })
@@ -772,9 +616,9 @@ describe("TeacherSyllabusDetailPage", () => {
     const changed = syllabus("borrador")
     changed.version_bloqueo = 5
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
-    vi.mocked(saveTeacherField)
+    vi.mocked(saveTeacherAnswer)
       .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
-      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null, document: doc("Último cambio") })
+      .mockResolvedValue({ version_bloqueo: 6, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -792,17 +636,16 @@ describe("TeacherSyllabusDetailPage", () => {
   it("también recupera lo escrito mientras un guardado anterior del mismo campo seguía en curso", async () => {
     vi.useFakeTimers()
     const before = syllabus("borrador")
-    before.sections[0]!.fields[0]!.document = doc("Texto enviado")
     const afterOtherChange = syllabus("borrador")
     afterOtherChange.version_bloqueo = 4
     afterOtherChange.sections[0]!.fields[0]!.document = doc("uno")
     afterOtherChange.sections[0]!.fields[0]!.value = doc("uno")
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: before }).mockResolvedValue({ syllabus: afterOtherChange })
     let finishFirst: () => void = () => undefined
-    vi.mocked(saveTeacherField)
-      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = () => resolve({ version_bloqueo: 3, guardado_en: null, document: doc("uno") }) }))
+    vi.mocked(saveTeacherAnswer)
+      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = () => resolve({ version_bloqueo: 3, guardado_en: null }) }))
       .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
-      .mockResolvedValue({ version_bloqueo: 5, guardado_en: null, document: doc("uno dos") })
+      .mockResolvedValue({ version_bloqueo: 5, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -815,7 +658,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     expect(page.container.querySelector(".feedback.error")).toBeNull()
-    expect(vi.mocked(saveTeacherField).mock.lastCall).toEqual(["syllabus-1", "field-1", 4, doc("uno dos")])
+    expect(vi.mocked(saveTeacherAnswer).mock.lastCall).toEqual(["syllabus-1", "field-1", 4, doc("uno dos")])
     page.unmount()
   })
 
@@ -825,10 +668,10 @@ describe("TeacherSyllabusDetailPage", () => {
     changed.version_bloqueo = 5
     vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: changed })
     let finishRetry: () => void = () => undefined
-    vi.mocked(saveTeacherField)
+    vi.mocked(saveTeacherAnswer)
       .mockRejectedValueOnce(new ApiError("El borrador cambió", 409))
-      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null, document: doc("uno") }) }))
-      .mockResolvedValue({ version_bloqueo: 7, guardado_en: null, document: doc("uno dos") })
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = () => resolve({ version_bloqueo: 6, guardado_en: null }) }))
+      .mockResolvedValue({ version_bloqueo: 7, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -1058,7 +901,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
   it("un sílabo ya preparado sin iniciar se edita sin volver a prepararlo y pasa a «Borrador» con el primer cambio guardado", async () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("borrador", "docente"), state: "sin_iniciar" } })
-    vi.mocked(saveTeacherField).mockResolvedValue({ estado: "borrador", version_bloqueo: 3, guardado_en: null, document: doc("Texto nuevo") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ estado: "borrador", version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await flush()
 
@@ -1069,7 +912,7 @@ describe("TeacherSyllabusDetailPage", () => {
     emitDocument(page, doc("Texto nuevo"))
     await click(buttonNamed(page, "Vista previa")!)
 
-    expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Texto nuevo"))
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Texto nuevo"))
     expect(header()).toContain("Borrador")
     expect(header()).not.toContain("Sin iniciar")
     page.unmount()
@@ -1161,7 +1004,7 @@ describe("TeacherSyllabusDetailPage", () => {
   it("queda sin poder editar, con el mismo aspecto, si un guardado es rechazado por pausa", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("This action is unauthorized", 403))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("This action is unauthorized", 403))
     const page = mountPage()
     await settle()
 
@@ -1178,9 +1021,9 @@ describe("TeacherSyllabusDetailPage", () => {
   it("deja el campo pendiente tras un fallo y lo reenvía con Reintentar", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField)
+    vi.mocked(saveTeacherAnswer)
       .mockRejectedValueOnce(new ApiError("Error temporal", 500))
-      .mockResolvedValueOnce({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+      .mockResolvedValueOnce({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -1191,8 +1034,8 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(page.container.querySelector(".save-status")!.textContent).toContain("Sin guardar")
     await click(buttonNamed(page, "Reintentar")!)
 
-    expect(saveTeacherField).toHaveBeenCalledTimes(2)
-    expect(saveTeacherField).toHaveBeenLastCalledWith("syllabus-1", "field-1", 2, doc("Cambio local"))
+    expect(saveTeacherAnswer).toHaveBeenCalledTimes(2)
+    expect(saveTeacherAnswer).toHaveBeenLastCalledWith("syllabus-1", "field-1", 2, doc("Cambio local"))
     expect(page.container.querySelector(".save-status")).toBeNull()
     page.unmount()
   })
@@ -1200,7 +1043,7 @@ describe("TeacherSyllabusDetailPage", () => {
   it("lleva al inicio de sesión si un guardado falla por sesión caducada", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("CSRF token mismatch", 419))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("CSRF token mismatch", 419))
     const page = mountPage()
     await settle()
 
@@ -1216,7 +1059,7 @@ describe("TeacherSyllabusDetailPage", () => {
   it("guarda lo pendiente al salir de la página en lugar de descartarlo", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await settle()
 
@@ -1228,7 +1071,7 @@ describe("TeacherSyllabusDetailPage", () => {
     leaveThroughLink()
     await settle()
 
-    expect(saveTeacherField).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Antes de salir"))
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Antes de salir"))
     expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
     page.unmount()
   })
@@ -1239,7 +1082,7 @@ describe("TeacherSyllabusDetailPage", () => {
   ])("pide confirmación al fallar el guardado y permite decidir: $button", async ({ button, allowed }) => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("Error temporal", 500))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("Error temporal", 500))
     const page = mountPage()
     await settle()
 
@@ -1417,14 +1260,14 @@ describe("TeacherSyllabusDetailPage", () => {
   it("tras «Recargar borrador» sale sin preguntar por cambios sin guardar", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
-    vi.mocked(saveTeacherField).mockRejectedValue(new ApiError("El borrador cambió", 409))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("El borrador cambió", 409))
     const page = mountPage()
     await settle()
 
     await typeText(page, "Cambio local")
     await advance(700)
     await settle()
-    const savesBeforeReload = vi.mocked(saveTeacherField).mock.calls.length
+    const savesBeforeReload = vi.mocked(saveTeacherAnswer).mock.calls.length
     await click(page.container.querySelector(".feedback.error button")!)
     await settle()
     expect(page.container.querySelector(".feedback.error")).toBeNull()
@@ -1441,7 +1284,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
     expect(leaving.defaultPrevented).toBe(false)
     expect(document.body.textContent).not.toContain("Hay cambios sin guardar")
-    expect(saveTeacherField).toHaveBeenCalledTimes(savesBeforeReload)
+    expect(saveTeacherAnswer).toHaveBeenCalledTimes(savesBeforeReload)
     page.unmount()
   })
 
@@ -1505,34 +1348,6 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(document.body.textContent).toContain("¿Enviar a revisión?")
     expect(document.body.textContent).toContain("Asegúrese de haber hecho los arreglos que pidió Biblioteca")
     expect(document.body.textContent).not.toContain("Pasa directo a biblioteca")
-    page.unmount()
-  })
-
-  it("la formación es un campo más del sílabo: sin modal, y la vista previa no la repite como bloque", async () => {
-    const draft = syllabus("borrador", "carrera")
-    draft.sections[0]!.fields.push(field("field-2", "carrera", { key: "formacion_docente", label: "Formación y experiencia académica-investigativa", value: doc("Magíster en Tecnología") }))
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
-    const page = mountPage()
-    await flush()
-    expect(document.body.textContent).not.toContain("Complete su formación y experiencia")
-    expect(editorIds(page)).toHaveLength(2)
-    await click(buttonNamed(page, "Vista previa")!)
-    expect(previewSections().flatMap((section) => section.fields.map((item) => item.key))).toEqual(["contenido"])
-    expect(getTeacherSyllabus).toHaveBeenCalledTimes(1)
-    page.unmount()
-  })
-
-  it("si el docente cambió su formación, la vista previa vuelve a leer el sílabo para mostrarla en la identificación", async () => {
-    const draft = syllabus("borrador", "carrera")
-    draft.sections[0]!.fields.push(field("field-2", "carrera", { key: "formacion_docente", label: "Formación y experiencia académica-investigativa", value: doc("Magíster") }))
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("Magíster y doctor") })
-    const page = mountPage()
-    await flush()
-    act(() => editors.props.get(editorIds(page)[1]!)!.onValueChange!(doc("Magíster y doctor")))
-    await click(buttonNamed(page, "Vista previa")!)
-    expect(saveTeacherField).toHaveBeenCalled()
-    expect(getTeacherSyllabus).toHaveBeenCalledTimes(2)
     page.unmount()
   })
 
@@ -1654,205 +1469,6 @@ describe("TeacherSyllabusDetailPage", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS)) })
     await flush()
     expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
-    page.unmount()
-  })
-})
-
-describe("objetivos y resultados en lista", () => {
-  const text = (title: string, extra: Record<string, unknown> = {}) => ({ type: "string", title, maxLength: 500, multiline: true, ...extra })
-  const listBlock = (key: string, title: string, help: string, extra: Record<string, unknown> = {}) => ({
-    label: title,
-    props: {},
-    rules: [],
-    layout: [],
-    value: { [key]: { type: "array", title, minItems: 1, maxItems: 8, initial: 1, items: text(title, { help }), ...extra } },
-  })
-  const linkedDefinition = {
-    ...(definition as unknown as TemplateDefinitionPayload),
-    blocks: {
-      ...(definition as unknown as TemplateDefinitionPayload).blocks,
-      objetivos_especificos: listBlock("objetivos", "objetivo", "Escriba un objetivo específico"),
-      resultados_aprendizaje: listBlock("resultados", "resultado", "Escriba un resultado de aprendizaje", { sameCountAs: "objetivos_especificos/objetivos" }),
-      unidades_vinculadas: {
-        label: "Unidades",
-        props: {},
-        rules: [],
-        layout: [],
-        value: {
-          unidades: {
-            type: "array",
-            title: "unidad",
-            minItems: 1,
-            maxItems: 8,
-            initial: 1,
-            items: { type: "object", properties: { nombre: text("Nombre"), resultado: text("Resultados de aprendizaje", { copyFrom: "resultados_aprendizaje/resultados" }) } },
-          },
-        },
-      },
-    },
-  } as unknown as TemplateDefinitionPayload
-  const blockDoc = (kind: string, value: Record<string, unknown>): DocumentNode => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind, props: {}, value } }] })
-  const linkedSyllabus = (objetivos: string[], resultados: string[], cells: string[]): SyllabusDetail => {
-    const detail = syllabus("borrador")
-    detail.sections[0]!.fields = [
-      field("f-obj", "docente", { key: "objetivos_especificos", label: "Objetivos específicos", value: blockDoc("objetivos_especificos", { objetivos }) }),
-      field("f-res", "docente", { key: "resultados_aprendizaje", label: "Resultados de aprendizaje", value: blockDoc("resultados_aprendizaje", { resultados }) }),
-      field("f-uni", "docente", { key: "unidades", label: "Unidades", value: blockDoc("unidades_vinculadas", { unidades: cells.map((resultado, index) => ({ nombre: `U${index + 1}`, resultado })) }) }),
-    ]
-    return detail
-  }
-  const savedFields = (): string[] => vi.mocked(saveTeacherField).mock.calls.map((call) => call[1])
-  const lastSaved = (fieldId: string): DocumentNode => vi.mocked(saveTeacherField).mock.calls.filter((call) => call[1] === fieldId).at(-1)![3] as DocumentNode
-  const unitCells = (document: DocumentNode): string[] => (document.content![0]!.attrs!.value as { unidades: Array<{ resultado: string }> }).unidades.map((row) => row.resultado)
-  const type = (page: Page, selector: string, value: string): void => {
-    fireEvent.change(page.container.querySelector(selector)!, { target: { value } })
-  }
-
-  beforeEach(() => {
-    vi.useRealTimers()
-    vi.mocked(getTeacherSyllabus).mockReset()
-    vi.mocked(saveTeacherField).mockReset()
-    vi.mocked(saveTeacherField).mockResolvedValue({ version_bloqueo: 3, guardado_en: null, document: doc("") })
-    editors.props.clear()
-    navigation.reset("/docente/mis-silabos/syllabus-1")
-    setTemplateRuntime(linkedDefinition, {})
-  })
-
-  it("el resultado N se copia a la unidad N si estaba vacía o igual al anterior, sin tocar lo que el docente cambió, y se guarda", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["Viejo 1", "Viejo 2", "Viejo 3"], ["", "Viejo 2", "Propio"]) })
-    const page = mountPage()
-    await settle()
-
-    type(page, "#input-f-res-0-resultados-0", "Nuevo 1")
-    type(page, "#input-f-res-0-resultados-1", "Nuevo 2")
-    type(page, "#input-f-res-0-resultados-2", "Nuevo 3")
-    await advance(700)
-    await settle()
-
-    expect(unitCells(lastSaved("f-uni"))).toEqual(["Nuevo 1", "Nuevo 2", "Propio"])
-    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-uni-0-unidades-0-resultado")!.value).toBe("Nuevo 1")
-    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-uni-0-unidades-2-resultado")!.value).toBe("Propio")
-    page.unmount()
-  })
-
-  const savedResults = (): string[] => (lastSaved("f-res").content![0]!.attrs!.value as { resultados: string[] }).resultados
-
-  it("agregar un objetivo agrega un resultado vacío en la misma posición y lo guarda, sin agregar unidades", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2"], ["R1", "R2"]) })
-    const page = mountPage()
-    await settle()
-
-    await click(buttonNamed(page, "Agregar objetivo")!)
-    await advance(700)
-    await settle()
-
-    expect(savedResults()).toEqual(["R1", "R2", ""])
-    expect(page.container.querySelector("#input-f-res-0-resultados-2")).not.toBeNull()
-    expect(savedFields()).not.toContain("f-uni")
-    expect(page.container.querySelector("#input-f-uni-0-unidades-2-resultado")).toBeNull()
-    page.unmount()
-  })
-
-  it("quitar el objetivo N quita el resultado N y las unidades siguen a los resultados", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["R1", "R2", "R3"], ["R1", "R2", "Propio"]) })
-    const page = mountPage()
-    await settle()
-
-    await click(buttonNamed(page, "Quitar objetivo 2")!)
-    await advance(700)
-    await settle()
-
-    expect(savedResults()).toEqual(["R1", "R3"])
-    expect(unitCells(lastSaved("f-uni"))).toEqual(["R1", "R3", "Propio"])
-    page.unmount()
-  })
-
-  it("la lista de resultados no tiene «Agregar resultado» ni papeleras; la de objetivos sí", async () => {
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2"], ["R1", "R2"]) })
-    const page = mountPage()
-    await flush()
-
-    expect(buttonNamed(page, "Agregar resultado")).toBeUndefined()
-    expect(buttonNamed(page, "Quitar resultado 1")).toBeUndefined()
-    expect(buttonNamed(page, "Quitar resultado 2")).toBeUndefined()
-    expect(buttonNamed(page, "Agregar objetivo")).toBeDefined()
-    expect(buttonNamed(page, "Quitar objetivo 2")).toBeDefined()
-    page.unmount()
-  })
-
-  it("al abrir con menos resultados que objetivos los completa con entradas vacías y lo guarda", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2", "O3"], ["R1"], ["R1"]) })
-    const page = mountPage()
-    await settle()
-
-    expect(page.container.querySelector("#input-f-res-0-resultados-2")).not.toBeNull()
-    await advance(700)
-    await settle()
-
-    expect(savedResults()).toEqual(["R1", "", ""])
-    expect(page.container.textContent).not.toContain("deben ser la misma cantidad")
-    page.unmount()
-  })
-
-  it("un campo del que nada se copia guarda solo ese campo", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1"], ["R1"], ["R1"]) })
-    const page = mountPage()
-    await settle()
-
-    type(page, "#input-f-obj-0-objetivos-0", "O1 cambiado")
-    type(page, "#input-f-uni-0-unidades-0-resultado", "Mi resultado")
-    await advance(700)
-    await settle()
-
-    expect(savedFields().sort()).toEqual(["f-obj", "f-uni"])
-    expect(unitCells(lastSaved("f-uni"))).toEqual(["Mi resultado"])
-  })
-
-  it("cada objetivo ofrece «Opciones» del banco de la carrera y lo elegido se guarda", async () => {
-    vi.useFakeTimers()
-    const detail = linkedSyllabus(["", ""], ["", ""], ["", ""])
-    detail.option_bank = [{ id: "o1", options: ["Analizar datos"], targets: ["objetivos_especificos/objetivos"] }]
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const page = mountPage()
-    await settle()
-
-    fireEvent.focus(page.container.querySelector("#input-f-res-0-resultados-0")!)
-    expect(buttonNamed(page, "Opciones")).toBeUndefined()
-    fireEvent.blur(page.container.querySelector("#input-f-res-0-resultados-0")!)
-    fireEvent.focus(page.container.querySelector("#input-f-obj-0-objetivos-1")!)
-    await click(buttonNamed(page, "Opciones")!)
-    await click([...document.body.querySelectorAll<HTMLButtonElement>("[data-slot=popover-content] button")].find((button) => button.textContent === "Analizar datos")!)
-    await advance(700)
-    await settle()
-
-    expect((lastSaved("f-obj").content![0]!.attrs!.value as { objetivos: string[] }).objetivos).toEqual(["", "Analizar datos"])
-    page.unmount()
-  })
-
-  it("las entradas no muestran «Objetivo N» encima (queda como nombre accesible), llevan la ayuda dentro, y los resultados que sobran (dato anterior) tienen papelera y aviso", async () => {
-    vi.useFakeTimers()
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: linkedSyllabus(["O1", "O2"], ["R1", "R2", "R3"], ["R1", "R2"]) })
-    const page = mountPage()
-    await settle()
-
-    expect(page.container.textContent).not.toContain("Objetivo 2")
-    expect(page.container.querySelector("#input-f-obj-0-objetivos-1")!.getAttribute("aria-label")).toBe("Objetivo 2")
-    expect(page.container.querySelector<HTMLTextAreaElement>("#input-f-obj-0-objetivos-0")!.placeholder).toBe("Escriba un objetivo específico")
-    expect(page.container.textContent).toContain("Hay 3 resultados y 2 objetivos; quite los que sobran.")
-    expect(buttonNamed(page, "Quitar resultado 2")).toBeUndefined()
-
-    await click(buttonNamed(page, "Quitar resultado 3")!)
-    await advance(700)
-    await settle()
-
-    expect(savedResults()).toEqual(["R1", "R2"])
-    expect(buttonNamed(page, "Quitar resultado 3")).toBeUndefined()
-    expect(page.container.textContent).not.toContain("quite los que sobran")
     page.unmount()
   })
 })

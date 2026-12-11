@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { getTeacherSyllabus, saveTeacherField, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { getTeacherSyllabus, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { getTeacherAssistant, sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage, type TeacherAssistantSource } from "@/api/teacherAssistant"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { navigation } from "@/test/nextNavigation"
@@ -19,7 +19,7 @@ vi.mock("@/api/support-documents", async (importOriginal) => ({
 vi.mock("@/api/syllabi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/syllabi")>()),
   getTeacherSyllabus: vi.fn(),
-  saveTeacherField: vi.fn(),
+  saveTeacherAnswer: vi.fn(),
   startTeacherSyllabus: vi.fn(),
   submitTeacherSyllabus: vi.fn(),
   validateTeacherSyllabus: vi.fn(),
@@ -35,7 +35,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const doc = (text: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 
 const field = (id: string, overrides: Partial<SyllabusField> = {}): SyllabusField => ({
-  id, key: `campo_${id}`, label: `Rótulo ${id}`, quien_llena: "docente", required: true, teacher_editable: true, value: doc(`Texto de ${id}`), ...overrides,
+  id, key: `campo_${id}`, label: `Rótulo ${id}`, quien_llena: "docente", required: true, teacher_editable: true, template: { type: "doc", content: [{ type: "paragraph" }] }, value: doc(`Texto de ${id}`), ...overrides,
 })
 
 const syllabus = (overrides: Partial<SyllabusDetail> = {}): SyllabusDetail => ({
@@ -77,7 +77,7 @@ const deferred = <T,>() => {
   return { promise, resolve, reject }
 }
 
-const saved = (version: number, document: DocumentNode = doc("guardado")) => ({ version_bloqueo: version, guardado_en: null, document })
+const saved = (version: number) => ({ version_bloqueo: version, guardado_en: null })
 
 const mountPage = (queryClient = createTestQueryClient()) => renderWithProviders(<TeacherSyllabusDetailPage />, { queryClient })
 type Page = ReturnType<typeof mountPage>
@@ -157,7 +157,7 @@ const lastCall = (mock: { mock: { invocationCallOrder: number[] } }): number => 
 beforeEach(() => {
   vi.useRealTimers()
   vi.mocked(getTeacherSyllabus).mockReset()
-  vi.mocked(saveTeacherField).mockReset().mockResolvedValue(saved(3))
+  vi.mocked(saveTeacherAnswer).mockReset().mockResolvedValue(saved(3))
   vi.mocked(startTeacherSyllabus).mockReset()
   vi.mocked(submitTeacherSyllabus).mockReset()
   vi.mocked(validateTeacherSyllabus).mockReset()
@@ -180,7 +180,7 @@ describe("«Asistente IA» en el sílabo del docente: disponibilidad", () => {
     expect(page.container.textContent).not.toContain("Asistente")
     expect(getTeacherAssistant).toHaveBeenCalledTimes(1)
     expect(getTeacherAssistant).toHaveBeenCalledWith("syllabus-1")
-    for (const other of [sendTeacherAssistantMessage, saveTeacherField]) expect(other).not.toHaveBeenCalled()
+    for (const other of [sendTeacherAssistantMessage, saveTeacherAnswer]) expect(other).not.toHaveBeenCalled()
     page.unmount()
   })
 
@@ -249,19 +249,19 @@ describe("«Asistente IA» en el sílabo del docente: disponibilidad", () => {
 
 describe("«Asistente IA» disponible: lo que la pantalla ya hacía sigue igual", () => {
   it("el autoguardado espera 700 ms, la vista previa guarda antes y «Enviar» pide confirmación y envía con la versión vigente", async () => {
-    vi.mocked(saveTeacherField).mockReset().mockResolvedValueOnce(saved(3)).mockResolvedValueOnce(saved(4))
+    vi.mocked(saveTeacherAnswer).mockReset().mockResolvedValueOnce(saved(3)).mockResolvedValueOnce(saved(4))
     vi.mocked(submitTeacherSyllabus).mockResolvedValue({ message: "Enviado", syllabus: syllabus({ state: "en_revision" }) })
     const page = await open()
     await editorShown("field-1")
     vi.useFakeTimers()
     await write("field-1", " uno")
     await advance(699)
-    expect(saveTeacherField).not.toHaveBeenCalled()
+    expect(saveTeacherAnswer).not.toHaveBeenCalled()
     await advance(1)
-    expect(saveTeacherField).toHaveBeenCalledTimes(1)
+    expect(saveTeacherAnswer).toHaveBeenCalledTimes(1)
     await write("field-1", " dos")
     await click(pageButton(page, "Vista previa")!)
-    expect(vi.mocked(saveTeacherField).mock.calls.map((call) => [call[2], textOf(call[3])])).toEqual([[2, "Texto de field-1 uno"], [3, "Texto de field-1 uno dos"]])
+    expect(vi.mocked(saveTeacherAnswer).mock.calls.map((call) => [call[2], textOf(call[3])])).toEqual([[2, "Texto de field-1 uno"], [3, "Texto de field-1 uno dos"]])
     expect(page.container.querySelector('[aria-label="Vista previa del sílabo"]')).not.toBeNull()
     vi.useRealTimers()
 
@@ -306,7 +306,7 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     vi.useFakeTimers()
     await write("field-1", " a la vez")
     await advance(700)
-    expect(textOf(vi.mocked(saveTeacherField).mock.calls[0]![3])).toBe("Texto de field-1 a la vez")
+    expect(textOf(vi.mocked(saveTeacherAnswer).mock.calls[0]![3])).toBe("Texto de field-1 a la vez")
     expect(panel()).not.toBeNull()
     page.unmount()
   })
@@ -399,9 +399,9 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     await submitMessage()
 
     expect(sendTeacherAssistantMessage).toHaveBeenCalledWith("syllabus-1", "Deme ideas", expect.stringMatching(UUID))
-    expect(saveTeacherField).toHaveBeenCalledTimes(1)
-    expect(textOf(vi.mocked(saveTeacherField).mock.calls[0]![3])).toBe("Texto de field-1 nuevo")
-    expect(lastCall(vi.mocked(saveTeacherField))).toBeLessThan(lastCall(vi.mocked(sendTeacherAssistantMessage)))
+    expect(saveTeacherAnswer).toHaveBeenCalledTimes(1)
+    expect(textOf(vi.mocked(saveTeacherAnswer).mock.calls[0]![3])).toBe("Texto de field-1 nuevo")
+    expect(lastCall(vi.mocked(saveTeacherAnswer))).toBeLessThan(lastCall(vi.mocked(sendTeacherAssistantMessage)))
     expect(composer().value).toBe("")
     expect(panel()!.textContent).toContain("Preparando la respuesta")
     expect(panel()!.textContent).not.toMatch(/pedidos? hoy/)
@@ -424,12 +424,12 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     const page = await open()
     await openPanel(page)
     await write("field-1", " nuevo")
-    vi.mocked(saveTeacherField).mockRejectedValue(new Error("sin red"))
+    vi.mocked(saveTeacherAnswer).mockRejectedValue(new Error("sin red"))
 
     compose("Deme ideas")
     await submitMessage()
 
-    expect(saveTeacherField).toHaveBeenCalled()
+    expect(saveTeacherAnswer).toHaveBeenCalled()
     expect(sendTeacherAssistantMessage).not.toHaveBeenCalled()
     expect(panel()!.textContent).toContain("No se pudo guardar su último cambio, así que el asistente leería una versión anterior. Revise su conexión e inténtelo de nuevo")
     expect(composer().value).toBe("Deme ideas")

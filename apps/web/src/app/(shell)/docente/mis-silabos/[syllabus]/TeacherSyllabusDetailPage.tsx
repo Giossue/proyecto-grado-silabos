@@ -11,8 +11,8 @@ import { ApiError } from "@/api/client"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
+  saveTeacherAnswer,
   saveTeacherDeliveryDate,
-  saveTeacherField,
   startTeacherSyllabus,
   submitTeacherSyllabus,
   validateTeacherSyllabus,
@@ -33,7 +33,7 @@ import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDo
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
-import { documentOf, isFieldEmpty, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import { isFieldEmpty, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -41,19 +41,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Spinner } from "@/components/ui/spinner"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { attemptKey } from "@/lib/attemptKey"
-import { linkedDocuments, paddedDocuments } from "@silabos/shared/lib/blocks/linkedLists"
-import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
-import { blockAttrs, blockDefinition, templateRuntime } from "@/lib/blocks/runtime"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { sheetPixels } from "@/lib/documentLayout"
-import { responseDocument } from "@/lib/fieldResponses"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
+import { answerOf } from "@/lib/questionAnswers"
 import { syllabusConditions, visibleSections as withoutHiddenParts } from "@/lib/responseConditions"
 import { paths } from "@/lib/routes"
 import { isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
-import { drawnInDocument, shownInCard } from "@silabos/shared/lib/teacherFormation"
-import { nodesOfType, type DocumentNode } from "@silabos/shared/lib/templateDocument"
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { toast } from "@/lib/toast"
 import { handleUnauthorized } from "@/lib/unauthorized"
 import { teacherSyllabusQuery } from "@/queries/teacher"
@@ -105,29 +101,18 @@ const withField = (syllabus: SyllabusDetail, fieldId: string, patch: Partial<Syl
   ),
 })
 
-const blockSchemaOf = (kind: string) => blockDefinition(kind)?.value ?? null
-
-const linkedFieldsOf = (fields: SyllabusField[]) => fields.map((field) => ({ key: field.key, document: documentOf(field) }))
-
-/** A list that keeps the count of another one is padded with empty entries when it opens shorter. */
-const withPaddedLists = (syllabus: SyllabusDetail): { syllabus: SyllabusDetail; changed: string[] } => {
-  const editable = fieldsOf(syllabus).filter(isTeacherField)
-  const targets = paddedDocuments(linkedFieldsOf(editable), blockSchemaOf).flatMap((padded) =>
-    editable.filter((field) => field.key === padded.key).map((field) => ({ id: field.id, value: padded.document })),
-  )
-  return { syllabus: targets.reduce((next, target) => withField(next, target.id, { value: target.value }), syllabus), changed: targets.map((target) => target.id) }
-}
-
 const stable = (value: unknown): string =>
   JSON.stringify(value ?? null, (_key, item: unknown) =>
     item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => left.localeCompare(right))) : item,
   )
 
-const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, fieldIds: string[]): SyllabusDetail | null =>
+const savedAnswersOf = (syllabus: SyllabusDetail): Map<string, string> => new Map(fieldsOf(syllabus).map((field) => [field.id, stable(answerOf(field))]))
+
+const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, saved: ReadonlyMap<string, string>, fieldIds: string[]): SyllabusDetail | null =>
   fieldIds.reduce<SyllabusDetail | null>((merged, fieldId) => {
     const mine = fieldsOf(local).find((field) => field.id === fieldId)
     const theirs = fieldsOf(fresh).find((field) => field.id === fieldId)
-    if (!merged || !mine || !theirs || stable(mine.document) !== stable(theirs.document) || stable(mine.template) !== stable(theirs.template)) return null
+    if (!merged || !mine || !theirs || saved.get(fieldId) !== stable(answerOf(theirs)) || stable(mine.template) !== stable(theirs.template)) return null
 
     return withField(merged, fieldId, { value: mine.value })
   }, fresh)
@@ -152,19 +137,6 @@ const blockingOf = (results: ValidationResult[]): ValidationResult[] => {
 
 const missingTitle = (count: number): string => (count === 1 ? "Falta 1 cosa por completar" : `Faltan ${count} cosas por completar`)
 
-
-const blockIssueOf = (fields: SyllabusField[]): string => {
-  for (const field of fields.filter(isTeacherField)) {
-    for (const node of field.value ? nodesOfType(field.value, "documentBlock") : []) {
-      const attrs = blockAttrs(node)
-      const definition = blockDefinition(attrs.kind)
-      const failure = definition ? ruleFailures(definition.rules, attrs.value, templateRuntime().variables, "submit")[0] : undefined
-      if (failure) return failure.message
-    }
-  }
-
-  return ""
-}
 
 const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo"
 
@@ -204,7 +176,7 @@ export default function TeacherSyllabusDetailPage() {
   const recovered = useRef(false)
   const recoveries = useRef(0)
   const recoveriesBeforeSending = useRef(0)
-  const cardFieldEdited = useRef(false)
+  const savedAnswers = useRef<Map<string, string>>(new Map())
   const pendingSave = useRef<Promise<void>>(Promise.resolve())
   const inFlight = useRef(0)
 
@@ -235,15 +207,14 @@ export default function TeacherSyllabusDetailPage() {
   const deliverySectionId = canEdit ? (syllabus?.fecha_entrega_seccion ?? undefined) : undefined
   const deliveryDateMissing = deliverySectionId !== undefined && !syllabus?.fecha_entrega
   const emptyParts = allFields.filter((field) => field.required && isTeacherField(field)).filter(isFieldEmpty).length + (deliveryDateMissing ? 1 : 0)
-  const blockIssue = blockIssueOf(allFields)
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
   const copySources = canEdit && (syllabus?.state === "borrador" || syllabus?.state === "sin_iniciar") ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0 || section.id === deliverySectionId)
   const activeSectionId = visibleSections.find((section) => section.id === chosenSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const previewSections = useMemo(() => {
-    const sections = (syllabus?.sections ?? []).map((section) => ({ ...section, fields: section.fields.filter(drawnInDocument) }))
+    const sections = (syllabus?.sections ?? []).map((section) => ({ ...section, fields: section.fields.map((field) => (field.template ? { ...field, document: field.value ?? field.template } : field)) }))
 
-    return withoutHiddenParts(sections, syllabusConditions(sections, (field) => (field.template ? responseDocument(field.template, field.value) : field.value)))
+    return withoutHiddenParts(sections, syllabusConditions(sections, (field) => field.value ?? field.template))
   }, [syllabus])
   const documentHeaderWidth = !syllabus
     ? previewHint
@@ -279,11 +250,9 @@ export default function TeacherSyllabusDetailPage() {
     if (failure) toast.error(failure)
   }
 
-  /** Shows a syllabus from the server; padding added to keep linked lists the same length is saved like an edit. */
   const showSyllabus = (next: SyllabusDetail): void => {
-    const padded = withPaddedLists(next)
-    setSyllabus(padded.syllabus)
-    for (const fieldId of padded.changed) scheduleSave(fieldId)
+    savedAnswers.current = savedAnswersOf(next)
+    setSyllabus(next)
   }
 
   const start = async (): Promise<void> => {
@@ -335,9 +304,10 @@ export default function TeacherSyllabusDetailPage() {
       const fresh = (await queryClient.fetchQuery({ ...teacherSyllabusQuery(syllabusId), staleTime: 0 })).syllabus
       const local = syllabusRef.current
       const unsaved = [...new Set([...dirtyFields.current, ...queuedFields.current])]
-      const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, unsaved) : null
+      const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, savedAnswers.current, unsaved) : null
       if (!merged) return false
       recoveries.current += 1
+      savedAnswers.current = savedAnswersOf(fresh)
       setSyllabus(merged)
       applyValidation(merged.validation?.results ?? NO_RESULTS)
       for (const fieldId of unsaved) saveField(fieldId)
@@ -408,15 +378,14 @@ export default function TeacherSyllabusDetailPage() {
       async () => {
         const current = syllabusRef.current
         if (!current) return
-        const value = fieldsOf(current).find((field) => field.id === fieldId)?.value ?? null
+        const field = fieldsOf(current).find((candidate) => candidate.id === fieldId)
+        const answer = field ? answerOf(field) : null
         inFlight.current += 1
         try {
-          const saved = await saveTeacherField(current.id, fieldId, current.version_bloqueo, value)
+          const saved = await saveTeacherAnswer(current.id, fieldId, current.version_bloqueo, answer)
+          savedAnswers.current.set(fieldId, stable(answer))
           const latest = syllabusRef.current
-          if (latest) {
-            const versioned = { ...latest, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? latest.state }
-            setSyllabus(withField(versioned, fieldId, { document: saved.document }))
-          }
+          if (latest) setSyllabus({ ...latest, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? latest.state })
           queuedFields.current.delete(fieldId)
           if (!dirtyFields.current.has(fieldId) && !queuedFields.current.has(fieldId)) markSaveStatus(fieldId, "saved")
           recovered.current = false
@@ -426,26 +395,6 @@ export default function TeacherSyllabusDetailPage() {
         }
       },
     )
-  }
-
-  /** La vista previa del punto 12 imprime la fecha: trae de nuevo sus textos fijos, sin tocar lo que escribe el docente. */
-  const refreshDeliverySection = async (): Promise<void> => {
-    const sectionId = syllabusRef.current?.fecha_entrega_seccion
-    if (!sectionId) return
-    try {
-      const fresh = (await queryClient.fetchQuery({ ...teacherSyllabusQuery(syllabusId), staleTime: 0 })).syllabus
-      const documents = new Map((fresh.sections.find((section) => section.id === sectionId)?.fields ?? []).filter((field) => !isTeacherField(field)).map((field) => [field.id, field.document]))
-      const current = syllabusRef.current
-      if (!current || documents.size === 0) return
-      setSyllabus({
-        ...current,
-        sections: current.sections.map((section) =>
-          section.id === sectionId ? { ...section, fields: section.fields.map((field) => (documents.has(field.id) ? { ...field, document: documents.get(field.id) } : field)) } : section,
-        ),
-      })
-    } catch {
-      // La fecha ya quedó guardada; la vista previa se pone al día al volver a abrir el sílabo.
-    }
   }
 
   const chooseDeliveryDate = (date: string): void => {
@@ -466,7 +415,6 @@ export default function TeacherSyllabusDetailPage() {
           const after = syllabusRef.current
           if (after) setSyllabus({ ...after, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? after.state, fecha_entrega: saved.fecha_entrega })
           markSaveStatus(DELIVERY_FIELD, "saved")
-          void refreshDeliverySection()
         } finally {
           inFlight.current -= 1
         }
@@ -489,19 +437,11 @@ export default function TeacherSyllabusDetailPage() {
   const updateValue = (field: SyllabusField, value: DocumentNode): void => {
     const current = syllabusRef.current
     if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current) return
-    const editable = fieldsOf(current).filter(isTeacherField)
-    const previous = editable.find((candidate) => candidate.id === field.id)
-    const copies = linkedDocuments(linkedFieldsOf(editable), blockSchemaOf, [{ key: field.key, before: previous ? documentOf(previous) : null, after: value }]).flatMap((copy) =>
-      editable.filter((candidate) => candidate.key === copy.key).map((target) => ({ target, value: copy.document })),
-    )
-    setSyllabus(copies.reduce((next, copy) => withField(next, copy.target.id, { value: copy.value }), withField(current, field.id, { value })))
+    setSyllabus(withField(current, field.id, { value }))
     setEditedHere(true)
-    setEditedKeys((keys) => new Set([...keys, field.key, ...copies.map((copy) => copy.target.key)]))
-    for (const changed of [field, ...copies.map((copy) => copy.target)]) {
-      if (shownInCard(changed)) cardFieldEdited.current = true
-      clearFieldValidation(changed.id)
-      scheduleSave(changed.id)
-    }
+    setEditedKeys((keys) => new Set([...keys, field.key]))
+    clearFieldValidation(field.id)
+    scheduleSave(field.id)
   }
 
   const settleSaves = async (): Promise<void> => {
@@ -551,10 +491,7 @@ export default function TeacherSyllabusDetailPage() {
   })
 
   const openPreview = async (): Promise<void> => {
-    if ((await flushAutosave()) && cardFieldEdited.current) {
-      cardFieldEdited.current = false
-      await load()
-    }
+    await flushAutosave()
     setPreviewing(true)
   }
 
@@ -686,7 +623,7 @@ export default function TeacherSyllabusDetailPage() {
       setSignOpen(true)
       return
     }
-    if (blockIssue !== "" || emptyParts > 0) {
+    if (emptyParts > 0) {
       void showFailingBlock()
       return
     }

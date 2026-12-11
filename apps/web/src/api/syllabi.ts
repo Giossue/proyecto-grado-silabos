@@ -134,17 +134,17 @@ export const startTeacherSyllabus = (syllabusId: string) =>
     `/teacher/syllabi/${syllabusId}/start`,
     { method: "POST" },
   ).then(rememberBlocks);
-export const saveTeacherField = (
+export const saveTeacherAnswer = (
   syllabusId: string,
-  fieldId: string,
+  clave: string,
   version: number,
-  value: unknown,
+  valor: unknown,
 ) =>
-  api<{ estado?: SyllabusDetail["state"]; version_bloqueo: number; guardado_en: string | null; document: DocumentNode }>(
-    `/teacher/syllabi/${syllabusId}/fields/${fieldId}`,
+  api<{ estado?: SyllabusDetail["state"]; version_bloqueo: number; guardado_en: string | null }>(
+    `/teacher/syllabi/${syllabusId}/answers/${encodeURIComponent(clave)}`,
     {
-      method: "PATCH",
-      body: JSON.stringify({ version_bloqueo: version, value }),
+      method: "PUT",
+      body: JSON.stringify({ version_bloqueo: version, valor }),
     },
   );
 /** Guarda la fecha de entrega que el docente elige en el punto 12. */

@@ -18,31 +18,6 @@ const field = (patch: Partial<SyllabusField> = {}): SyllabusField => ({
 const sections = (item: SyllabusField): SyllabusDetail["sections"] => [{ id: "s1", key: "etica", title: "10. Ética", description: null, orientation: "portrait", fields: [item] }]
 const button = (name: string) => screen.queryByRole("button", { name })
 
-describe("el docente y un texto que puede editar", () => {
-  it("lo recibe en un editor", async () => {
-    render(<SyllabusTeacherForm sections={sections(field())} />)
-    await flush()
-    await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Conducta" }).textContent).toContain("Texto de Coordinación"))
-  })
-
-  it("con el texto ya cambiado no muestra avisos ni botones bajo el editor", async () => {
-    render(<SyllabusTeacherForm sections={sections(field({ value: doc("Mi texto") }))} />)
-    await flush()
-    expect(button("Restaurar texto original")).toBeNull()
-    expect(button("Usar texto nuevo")).toBeNull()
-  })
-})
-
-describe("las opciones antiguas de «Insertar opción» en el editor del docente", () => {
-  it("un campo que todavía llega con opciones no muestra «Insertar opción» y se escribe como cualquier texto", async () => {
-    const old = { ...field({ value: doc("Enfoque: ") }), teacher_options: { kind: "una", options: ["Aula invertida", "Estudio de casos"] } } as SyllabusField
-    render(<SyllabusTeacherForm sections={sections(old)} />)
-    await flush()
-    await vi.waitFor(() => expect(screen.getByRole("textbox", { name: "Conducta" }).textContent).toContain("Enfoque:"))
-    expect(button("Insertar opción")).toBeNull()
-  })
-})
-
 describe("las marcas antiguas del proyecto de carrera", () => {
   it("acompañan al texto guardado, no llegan al editor y la de editar se quita al agregar un espacio", () => {
     const current: DocumentNode = { ...doc("Texto"), attrs: { teacherEdits: true } }
