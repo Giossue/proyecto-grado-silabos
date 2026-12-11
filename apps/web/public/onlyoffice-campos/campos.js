@@ -123,7 +123,7 @@
 
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, imagen: field.imagen }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, aviso: field.aviso, imagen: field.imagen }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -231,7 +231,19 @@
         var content = table.MergeCells(joined).GetContent()
         for (var last = content.GetElementsCount() - 1; last >= Math.max(1, drawn.renglones.length); last--) content.RemoveElement(last)
       })
-      sheet.InsertContent([table])
+      var notice = Asc.scope.campo.aviso
+      if (!notice) return sheet.InsertContent([table])
+      var line = Api.CreateParagraph()
+      line.SetSpacingBefore(0)
+      line.SetSpacingAfter(0)
+      line.SetKeepNext(true)
+      var sign = Api.CreateInlineLvlSdt()
+      sign.AddText(Asc.scope.campo.espacio + notice.texto)
+      sign.SetTag(JSON.stringify({ clave: notice.clave }))
+      sign.SetAlias(notice.texto)
+      sign.SetLock("contentLocked")
+      line.AddInlineLvlSdt(sign)
+      sheet.InsertContent([line, table])
     })
   }
 

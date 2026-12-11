@@ -1,7 +1,7 @@
 import { formQuestions, type FormQuestion, type SystemRule, type TemplateForm } from "../schemas/templateForm"
 import { tableResponses } from "./responseTable"
 
-const numberOf = (text: string): number | null => {
+export const numberOf = (text: string): number | null => {
   const written = text.trim().replace(",", ".")
   return written === "" || Number.isNaN(Number(written)) ? null : Number(written)
 }

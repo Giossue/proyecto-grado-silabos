@@ -15,7 +15,7 @@ import type { StorageWriter } from "../http/storageWriter"
 import { answerErrors } from "../syllabus/teacherAnswers"
 import { formTemplate } from "./formTemplate"
 import { isRecord, phpString } from "./phpValues"
-import { docxFields, NOT_A_DOCX, withoutIconRoom, type DocxField } from "./templateDocx"
+import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
@@ -76,7 +76,7 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   const upload = (await multipartInput(request)).files.documento
   const problem = uploadProblem(upload)
   if (problem !== null) return validationError({ documento: [problem] })
-  const { bytes } = upload as UploadedFile
+  const bytes = await withoutNotices((upload as UploadedFile).bytes)
   const campos = await docxFields(bytes)
   return { bytes: await withoutIconRoom(bytes), campos }
 }

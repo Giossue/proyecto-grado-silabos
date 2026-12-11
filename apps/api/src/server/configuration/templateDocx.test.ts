@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields, inSpanishOfSpain, withFieldsShown, withoutIconRoom } from "./templateDocx"
+import { docxFields, inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom, withoutNotices } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -134,5 +134,41 @@ describe("withFieldsShown", () => {
     expect(await withFieldsShown(bytes)).toBe(bytes)
     const other = Buffer.from("documento anterior")
     expect(await withFieldsShown(other)).toBe(other)
+  })
+})
+
+describe("withNotices", () => {
+  const text = (value: string) => `<w:p><w:r><w:rPr><w:rFonts w:ascii="Times New Roman"/></w:rPr><w:t>${value}</w:t></w:r></w:p>`
+  const table = (caption: string | null, content: string) => `<w:tbl>${caption === null ? "" : `<w:tblPr><w:tblCaption w:val="${attribute(JSON.stringify({ clave: caption }))}"/></w:tblPr>`}<w:tr><w:tc>${content}</w:tc></w:tr></w:tbl>`
+  const page = (...blocks: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:document ${WORD}><w:body>${blocks.join("")}</w:body></w:document>`
+  const blocks = [text("8. Evaluación"), table("formulario:con", text("2.5")), text("y"), table(null, `<w:p>${field("Nota", { clave: "formulario:sin/nota" })}</w:p>`), table("formulario:otra", text("A"))]
+  const notices = new Map([
+    ["con", { clave: "sistema:aviso:con", texto: "Si hay horas" }],
+    ["sin", { clave: "sistema:aviso:sin", texto: "Si no hay horas" }],
+  ])
+  const written = async (bytes: Buffer) => (await (await JSZip.loadAsync(bytes)).file("word/document.xml")!.async("string")) ?? ""
+  const order = (xml: string) => [...xml.matchAll(/<w:t>([^<]*)<\/w:t>/g)].map(([, value]) => value)
+
+  it("says above each table when it comes out, and takes it away before saving", async () => {
+    const bytes = await docx({ "word/document.xml": page(...blocks) })
+    const noted = await withNotices(bytes, notices)
+
+    expect(order(await written(noted))).toEqual(["8. Evaluación", "Si hay horas", "2.5", "y", "Si no hay horas", "Nota", "A"])
+    expect((await docxFields(noted)).map(({ origen, clave }) => `${origen}:${clave}`)).toContain("sistema:aviso:con")
+    expect(await written(noted)).toContain('<w:rPr><w:rFonts w:ascii="Times New Roman"/><w:sz w:val="18"/></w:rPr><w:t>Si hay horas</w:t>')
+    expect(await written(await withoutNotices(noted))).toBe(page(...blocks))
+  })
+
+  it("keeps what was written next to a notice", async () => {
+    const noted = await written(await withNotices(await docx({ "word/document.xml": page(...blocks) }), notices))
+    const bytes = await docx({ "word/document.xml": noted.replace("</w:sdt></w:p>", "</w:sdt><w:r><w:t>Escrito</w:t></w:r></w:p>") })
+
+    expect(order(await written(await withoutNotices(bytes)))).toEqual(["8. Evaluación", "Escrito", "2.5", "y", "Nota", "A"])
+  })
+
+  it("leaves the same bytes without notices", async () => {
+    const bytes = await docx({ "word/document.xml": page(...blocks) })
+    expect(await withNotices(bytes, new Map())).toBe(bytes)
+    expect(await withoutNotices(bytes)).toBe(bytes)
   })
 })

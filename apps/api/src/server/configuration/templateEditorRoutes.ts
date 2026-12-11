@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
+import { tableNotices, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
 import { isUuid } from "../academic/structure"
 import type { AppSession } from "../auth/types"
 import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
@@ -9,10 +10,12 @@ import { modelNotFound } from "../http/router"
 import { publicPath } from "../http/storage"
 import type { ProfileRepository } from "../identity/session"
 import { frontendUrl } from "../mail/config"
+import type { TemplateStore } from "../shared/templateStore"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
-import { inSpanishOfSpain, withFieldsShown, withoutIconRoom } from "./templateDocx"
+import { phpString } from "./phpValues"
+import { inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
-import type { SyllabusTemplate } from "./templatePresentation"
+import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 
 export const EDITOR_UNAVAILABLE = "El editor de Word no está disponible"
 export const INVALID_DOCUMENT_LINK = "El enlace del documento no es válido o ya venció."
@@ -27,7 +30,13 @@ const PDF_NAME = "documento-plantilla.pdf"
 
 export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now"> & { profiles: ProfileRepository }
 
-export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now">
+export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now"> & { templates: TemplateStore }
+
+async function sheetNotices(templates: TemplateStore): Promise<Map<string, SheetNotice>> {
+  const template = await templates.template()
+  if (template?.form === undefined) return new Map()
+  return tableNotices(template.form, Object.fromEntries(variableCatalog(template.definition).map(({ key, label }) => [key, phpString(label) || key])))
+}
 
 export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
   const { secret, documentUrl } = onlyofficeSettings()
@@ -67,7 +76,7 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   if (parts === null) return modelNotFound(MODELS.template, templateId)
   if (parts.documento === null) return docxResponse(await readFile(publicPath(BLANK_DOCUMENT)))
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(await withFieldsShown(bytes)))
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, await sheetNotices(deps.templates)))))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {

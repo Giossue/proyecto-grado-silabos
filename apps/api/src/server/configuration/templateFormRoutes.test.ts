@@ -27,6 +27,7 @@ import type { StorageWriter } from "../http/storageWriter"
 import type { StoredObjectInput } from "../academic/supportDocumentWrites"
 import { signJwt } from "./onlyoffice"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 
 const COOKIE = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
@@ -537,6 +538,29 @@ describe("GET onlyoffice/documento", () => {
 
     expect(await (await JSZip.loadAsync(answer.body as Buffer)).file("word/styles.xml")?.async("string")).toBe('<w:lang w:val="es-ES"/>')
     expect(state.writes).toEqual([])
+  })
+
+  it("says above a table when it comes out, and saving the document takes that away", async () => {
+    const word = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
+    const zip = new JSZip()
+    zip.file("word/document.xml", `<w:document ${word}><w:body><w:p/><w:tbl><w:tblPr><w:tblCaption w:val="{&quot;clave&quot;:&quot;formulario:con&quot;}"/></w:tblPr></w:tbl></w:body></w:document>`)
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await zip.generateAsync({ type: "nodebuffer" }))
+    const common = { obligatoria: true, ia_puede_leer: false }
+    const preguntas = [
+      { ...common, clave: "tiene", nombre: "¿Tiene?", tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } },
+      { ...common, clave: "con", nombre: "Indicadores", tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } }, mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },
+    ]
+    state.templates.template = { ...goldenTemplate(), form: { secciones: [{ clave: "s", titulo: "S", preguntas }] } as unknown as TemplateForm }
+    const xmlOf = async (bytes: Buffer) => (await JSZip.loadAsync(bytes)).file("word/document.xml")!.async("string")
+
+    const opened = (await binary(fromServer(`?token=${documentToken()}`))).body as Buffer
+
+    expect(await xmlOf(opened)).toMatch(/sistema:aviso:con.*Si hay .*<\/w:p><w:tbl>/)
+    const saved = await upload(opened)
+    expect([saved.status, saved.body.campos]).toEqual([200, []])
+    const [written] = [...state.files.entries()].filter(([name]) => name !== `private:${OLD_DOCUMENT.path}`)
+    expect(await xmlOf(written![1] as Buffer)).not.toContain("aviso")
   })
 
   it("answers 404 instead of a blank page when the stored file is gone, so that saving does not replace it", async () => {

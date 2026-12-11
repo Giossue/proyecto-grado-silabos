@@ -122,7 +122,10 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(scope.campo).toMatchObject({ clave: '{"clave":"formulario:becas=Sí"}', nombre: "Becas: X en «Sí»", texto: "X" })
   })
 
-  it("una tabla del formulario se dibuja en la hoja, con su texto, sus celdas combinadas y un campo por cada celda que se llena", () => {
+  it.each([
+    ["sola", undefined],
+    ["con un letrero que dice cuándo sale", { clave: "sistema:aviso:libros", texto: "Si hay libros" }],
+  ])("una tabla del formulario se dibuja en la hoja %s, con su texto, sus celdas combinadas y un campo por cada celda que se llena", (_name, aviso) => {
     const tabla = {
       columnas: [60, 40],
       filas: 2,
@@ -133,7 +136,7 @@ describe("el menú de campos de la hoja de Word", () => {
       ],
     }
     const { plugin, tell, write } = start()
-    tell({ campos: "lista", lista: [{ clave: "formulario:libros", nombre: "Libros", tabla }] })
+    tell({ campos: "lista", lista: [{ clave: "formulario:libros", nombre: "Libros", tabla, aviso }] })
     write("{{lib")
     plugin.event_onKeyDown({ keyCode: ENTER })
 
@@ -149,7 +152,7 @@ describe("el menú de campos de la hoja de Word", () => {
     }
     const run = blank({ GetText: () => "{{lib", GetTextPr: () => ({}), GetParentParagraph: () => blank({ GetAllDrawingObjects: () => [] }), SetText: (text: string) => note(`queda «${text}»`) })
     vi.stubGlobal("Api", {
-      GetDocument: () => blank({ GetCurrentRun: () => run, InsertContent: ([table]: unknown[]) => note(table === dressed ? "pone la tabla" : "otra cosa") }),
+      GetDocument: () => blank({ GetCurrentRun: () => run, InsertContent: (blocks: unknown[]) => note(blocks.map((placed) => (placed === dressed ? "pone la tabla" : "pone el letrero")).join(" y ")) }),
       CreateTable: (rows: number, columns: number) => (note(`tabla de ${rows} por ${columns}`), dressed),
       CreateParagraph: () => paragraph("otro renglón"),
       CreateInlineLvlSdt: () => {
@@ -161,7 +164,7 @@ describe("el menú de campos de la hoja de Word", () => {
     ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
     vi.unstubAllGlobals()
 
-    expect(said).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", "pone la tabla"])
+    expect(said).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", ...(aviso ? ['otro renglón campo {"clave":"sistema:aviso:libros"}', "pone el letrero y pone la tabla"] : ["pone la tabla"])])
   })
 
   describe("el logo de la facultad", () => {

@@ -1,4 +1,6 @@
 import { isSheetMark, MARK_TEXT } from "@silabos/shared/lib/sheetMarks"
+import { isNotice, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
+import { splitCellKey } from "@silabos/shared/lib/sheetTable"
 import { DOMParser, XMLSerializer, type Document, type Element } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { HttpFailure } from "../http/failures"
@@ -12,6 +14,7 @@ export const NOT_A_DOCX = "El documento debe ser un archivo de Word (.docx)."
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 export const BODY = "word/document.xml"
 const OTHER_SPANISH = /(<w:lang\b[^>]*?\bw:val=")es(?:-(?!ES")[\w-]*)?"/g
+const NOTICE_SIZE = "18"
 const ICON_ROOM = "\u00a0".repeat(4)
 const MARGIN = /^word\/(header|footer)(\d*)\.xml$/
 
@@ -153,22 +156,82 @@ function fieldWritten(control: Element, document: Document, textOf: FieldText): 
   return true
 }
 
-async function withFieldText(bytes: Buffer, textOf: FieldText): Promise<Buffer> {
+async function rewritten(bytes: Buffer, rewrite: (xml: Document) => boolean): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)
   if (zip === null || zip.file(BODY) === null) return bytes
   let changed = false
   for (const part of [BODY, ...marginParts(zip)]) {
     const xml = xmlOf(await zip.file(part)!.async("string"))
-    if (xml === null || controlsOf(xml).filter((control) => fieldWritten(control, xml, textOf)).length === 0) continue
+    if (xml === null || !rewrite(xml)) continue
     zip.file(part, new XMLSerializer().serializeToString(xml))
     changed = true
   }
   return changed ? zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) : bytes
 }
 
+const withFieldText = (bytes: Buffer, textOf: FieldText): Promise<Buffer> => rewritten(bytes, (xml) => controlsOf(xml).filter((control) => fieldWritten(control, xml, textOf)).length > 0)
+
 export const withFieldsShown = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + now.trimStart()))
 
 export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
+
+function elementsOf(node: Document | Element, name: string): Element[] {
+  const found = node.getElementsByTagNameNS(WORD, name)
+  return Array.from({ length: found.length }, (_, index) => found.item(index)!)
+}
+
+function questionIn(table: Element): string | null {
+  const cells = controlsOf(table).map(fieldOf).flatMap((field) => (field?.origen === "formulario" ? (splitCellKey(field.clave)?.question ?? []) : []))
+  return tableQuestion(table) ?? cells[0] ?? null
+}
+
+function noticeLine(xml: Document, { clave, texto }: SheetNotice, look: Element | null): Element {
+  const add = (parent: Element, name: string, values: Record<string, string> = {}): Element => {
+    const child = parent.appendChild(xml.createElementNS(WORD, `w:${name}`)) as Element
+    for (const [key, value] of Object.entries(values)) child.setAttributeNS(WORD, `w:${key}`, value)
+    return child
+  }
+  const line = xml.createElementNS(WORD, "w:p") as Element
+  const layout = add(line, "pPr")
+  add(layout, "keepNext")
+  add(layout, "spacing", { before: "0", after: "0" })
+  const control = add(line, "sdt")
+  const properties = add(control, "sdtPr")
+  add(properties, "alias", { val: texto })
+  add(properties, "tag", { val: JSON.stringify({ clave }) })
+  add(properties, "lock", { val: "contentLocked" })
+  const run = add(add(control, "sdtContent"), "r")
+  const letter = add(run, "rPr")
+  if (look !== null) letter.appendChild(look.cloneNode(true))
+  add(letter, "sz", { val: NOTICE_SIZE })
+  add(run, "t").appendChild(xml.createTextNode(texto))
+  return line
+}
+
+export const withNotices = (bytes: Buffer, notices: ReadonlyMap<string, SheetNotice>): Promise<Buffer> =>
+  rewritten(bytes, (xml) => {
+    const noted = elementsOf(xml, "tbl").flatMap((table) => {
+      const notice = notices.get(questionIn(table) ?? "")
+      return notice === undefined ? [] : [[table, notice] as const]
+    })
+    for (const [table, notice] of noted) table.parentNode!.insertBefore(noticeLine(xml, notice, elementsOf(table, "rFonts")[0] ?? null), table)
+    return noted.length > 0
+  })
+
+function saysNothing(line: Element): boolean {
+  return (line.textContent ?? "").trim() === "" && ["drawing", "pict", "object", "br", "sectPr", "sdt"].every((name) => elementsOf(line, name).length === 0)
+}
+
+export const withoutNotices = (bytes: Buffer): Promise<Buffer> =>
+  rewritten(bytes, (xml) => {
+    const found = controlsOf(xml).filter((control) => isNotice(fieldOf(control)?.clave ?? ""))
+    for (const control of found) {
+      const line = control.parentNode as Element
+      line.removeChild(control)
+      if (line.localName === "p" && saysNothing(line)) line.parentNode?.removeChild(line)
+    }
+    return found.length > 0
+  })
 
 export async function inSpanishOfSpain(bytes: Buffer): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)

@@ -41,6 +41,16 @@ it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
   ])
 })
 
+it("una «Tabla» que sale según un dato del sistema lleva el letrero que lo dice", () => {
+  const doc = (attrs: object) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs }] }] })
+  const table = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "text", text: "2.5" }] }] }] }] }
+  const asks = { id: "tiene", key: "tiene", label: "¿Tiene?", quien_llena: "carrera", segun: { dato: "horas_practicas", regla: "diferente", valor: "0" }, content: doc({ kind: "una", id: "tiene", options: [{ const: "Sí", title: "Sí" }, { const: "No", title: "No" }], value: null }) }
+  const shown = { id: "con", key: "con", label: "Indicadores", quien_llena: "carrera", show_if: { response: "tiene", options: ["Sí"] }, content: doc({ kind: "tabla", options: [], value: {}, table }) }
+  const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [asks, shown] }] as unknown as Parameters<typeof wordFields>[0]
+
+  expect(wordFields(sections, [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }])[0]).toMatchObject({ clave: "formulario:con", aviso: { clave: "sistema:aviso:con", texto: "Si hay horas de prácticas (APE)" } })
+})
+
 it("una pregunta que responde el sistema no se pone en la hoja", () => {
   const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } }] }] }
   const field = { id: "practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera", content, segun: { dato: "horas_practicas", regla: "existe" } }

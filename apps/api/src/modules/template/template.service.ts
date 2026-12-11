@@ -109,7 +109,7 @@ export class TemplateService {
   }
 
   onlyofficeDocument(request: Request): Promise<Response> {
-    return onlyofficeDocument(request, this.documentDeps())
+    return onlyofficeDocument(request, { ...this.documentDeps(), templates: this.templates })
   }
 
   schema(request: Request): Promise<Response> {
