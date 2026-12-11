@@ -39,6 +39,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
   const showsSidebar = useShowsSidebar()
   const templateEditorOpen = useSignal(templateEditorState.open)
+  const documentOpen = useSignal(templateEditorState.documentOpen)
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
   const editorOpen = templateEditorOpen
   const sidebarVisible = showsSidebar && !curriculumEditorOpen
@@ -63,7 +64,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
                 </ScrollArea>
                 <div ref={setAssistantDock} data-assistant-dock className="contents" />
               </div>
-              {!teacherSyllabus ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
+              {!teacherSyllabus && !documentOpen ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
               {!editorOpen ? <SetupChecklist /> : null}
               {!editorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
             </AppContent>

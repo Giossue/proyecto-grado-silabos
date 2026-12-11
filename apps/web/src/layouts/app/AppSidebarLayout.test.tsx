@@ -8,6 +8,7 @@ import { AppSidebarLayout } from "@/layouts/app/AppSidebarLayout"
 import { curriculumEditorState } from "@/state/curriculumEditor"
 import { screenHelpState } from "@/state/screenHelp"
 import { sessionState } from "@/state/session"
+import { templateEditorState } from "@/state/templateEditor"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
 import { navigateTo } from "@/lib/pageReload"
 import { navigation } from "@/test/nextNavigation"
@@ -264,6 +265,18 @@ describe("AppSidebarLayout", () => {
     expect(accessibility).toHaveLength(1)
     expect(accessibility[0]!.closest("header")).not.toBeNull()
     expect(accessibility[0]).not.toHaveAttribute("data-floating-tool")
+  })
+
+  it("al editar el documento de la plantilla quita la ayuda, que tapaba la barra de abajo de la hoja", async () => {
+    vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
+    await act(() => screenHelpState.load())
+    await mountShell()
+    expect(screen.getByRole("button", { name: "Ayuda de esta pantalla" })).toBeInTheDocument()
+
+    act(() => templateEditorState.setDocumentOpen(true))
+    expect(screen.queryByRole("button", { name: "Ayuda de esta pantalla" })).toBeNull()
+    act(() => templateEditorState.setDocumentOpen(false))
+    expect(screen.getByRole("button", { name: "Ayuda de esta pantalla" })).toBeInTheDocument()
   })
 
   it("el menú de usuario no repite la entrada de accesibilidad", async () => {

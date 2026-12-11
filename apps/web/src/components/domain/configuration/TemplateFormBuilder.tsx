@@ -434,6 +434,10 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
   const documentShown = view === "documento" && !replacement
   const fullScreen = documentShown && !notice && !draft.error && !problems.length && sheetBack !== "broken"
+  useEffect(() => {
+    templateEditorState.setDocumentOpen(documentShown)
+    return () => templateEditorState.setDocumentOpen(false)
+  }, [documentShown])
   const showView = (next: BuilderView): void => {
     setView(next)
     if (next === "documento") setDocumentOpened(true)

@@ -265,8 +265,10 @@ describe("TemplateFormBuilder", () => {
     expect(topBar()).toBeNull()
     expect(documentView.classList.contains("fixed")).toBe(true)
     expect(documentView.classList.contains("inset-0")).toBe(true)
+    expect(templateEditorState.documentOpen.value).toBe(true)
 
     await backFromDocument()
+    expect(templateEditorState.documentOpen.value).toBe(false)
     expect(onLeave).not.toHaveBeenCalled()
     expect(documentView.hasAttribute("inert")).toBe(true)
     expect(buttonIn(topBar(), "Editar documento")).toBeTruthy()
