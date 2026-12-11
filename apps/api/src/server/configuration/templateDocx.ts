@@ -1,4 +1,5 @@
-import { DOMParser, type Document, type Element } from "@xmldom/xmldom"
+import { isSheetMark, MARK_TEXT } from "@silabos/shared/lib/sheetMarks"
+import { DOMParser, XMLSerializer, type Document, type Element } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { HttpFailure } from "../http/failures"
 import { validationError } from "../http/responses"
@@ -113,6 +114,33 @@ export async function docxFields(bytes: Uint8Array): Promise<DocxField[]> {
     }
   }
   return [...fields.values()]
+}
+
+function markShown(control: Element, document: Document): boolean {
+  const field = fieldOf(control)
+  if (field === null || !isSheetMark(field.origen, field.clave) || control.textContent === MARK_TEXT) return false
+  const found = control.getElementsByTagNameNS(WORD, "r")
+  const [first, ...others] = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  if (first === undefined) return false
+  const look = wordChild(first, "rPr")
+  while (first.firstChild !== null) first.removeChild(first.firstChild)
+  if (look !== null) first.appendChild(look)
+  first.appendChild(document.createElementNS(WORD, "w:t")).appendChild(document.createTextNode(MARK_TEXT))
+  for (const run of others) run.parentNode?.removeChild(run)
+  return true
+}
+
+export async function withMarks(bytes: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(bytes).catch(() => null)
+  if (zip === null || zip.file(BODY) === null) return bytes
+  let changed = false
+  for (const part of [BODY, ...marginParts(zip)]) {
+    const xml = xmlOf(await zip.file(part)!.async("string"))
+    if (xml === null || controlsOf(xml).filter((control) => markShown(control, xml)).length === 0) continue
+    zip.file(part, new XMLSerializer().serializeToString(xml))
+    changed = true
+  }
+  return changed ? zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) : bytes
 }
 
 export async function inSpanishOfSpain(bytes: Buffer): Promise<Buffer> {

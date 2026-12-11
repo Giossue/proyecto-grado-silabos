@@ -10,7 +10,7 @@ import { publicPath } from "../http/storage"
 import type { ProfileRepository } from "../identity/session"
 import { frontendUrl } from "../mail/config"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
-import { inSpanishOfSpain } from "./templateDocx"
+import { inSpanishOfSpain, withMarks } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import type { SyllabusTemplate } from "./templatePresentation"
 
@@ -67,7 +67,7 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   if (parts === null) return modelNotFound(MODELS.template, templateId)
   if (parts.documento === null) return docxResponse(await readFile(publicPath(BLANK_DOCUMENT)))
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(bytes))
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(await withMarks(bytes)))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {
