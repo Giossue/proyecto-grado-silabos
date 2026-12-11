@@ -50,8 +50,8 @@ describe('screenTours', () => {
     expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
-  it('en la plantilla se explican «Formulario y Documento» y «Ver como docente»', () => {
-    expect(stepOf('/admin/plantilla', '[data-builder-views]')?.description).toContain('«{{»');
+  it('en la plantilla se explican «Editar documento» y «Ver como docente»', () => {
+    expect(stepOf('/admin/plantilla', '[data-tour="template-document"]')?.description).toContain('«{{»');
     expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
@@ -87,10 +87,10 @@ describe('screenTours', () => {
     expect(steps.find((item) => item.title === 'Asistente IA')?.description).toContain('ventana a la derecha');
   });
 
-  it('la guía de la plantilla no señala ningún asistente: después de «Ver como docente» sigue «Guardar»', () => {
+  it('la guía de la plantilla no señala ningún asistente: después de «Ver como docente» siguen «Editar documento» y «Guardar»', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     const titles = steps.map((item) => item.title);
-    expect(titles.indexOf('Guardar')).toBe(titles.indexOf('Ver como docente') + 1);
+    expect(titles.slice(titles.indexOf('Ver como docente'))).toEqual(['Ver como docente', 'Editar documento', 'Guardar']);
     expect(titles.filter((title) => /asistente/i.test(title))).toEqual([]);
     expect(steps.filter((item) => /asistente|template-assistant/i.test(`${item.selector} ${item.description}`))).toEqual([]);
   });
@@ -124,7 +124,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
+      'Editar', 'La hoja', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Ver como docente', 'Editar documento', 'Guardar',
     ]);
   });
 

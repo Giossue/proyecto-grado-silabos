@@ -172,6 +172,23 @@ describe("TemplateWordEditor", () => {
     expect(OFFICE_STYLES).toContain(".save-style-container { display: none !important; }")
   })
 
+  it("abre en la fila de pestañas de la hoja un lugar para «Volver», antes de «Archivo», en cuanto aparece, y lo cierra al salir", async () => {
+    const onBack = vi.fn()
+    const { view } = await mount({ onBack })
+    const frame = view.container.querySelector("iframe")!
+    frame.dispatchEvent(new Event("load"))
+    expect(onBack).not.toHaveBeenCalled()
+
+    const page = frame.contentDocument!
+    page.body.innerHTML = '<div class="toolbar"><div class="box-tabs"><section class="tabs"><ul><li class="ribtab"></li></ul></section></div></div>'
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce())
+    const sections = [...page.querySelectorAll(".box-tabs > section")]
+    expect([sections[0].contains(onBack.mock.calls[0][0] as HTMLElement), sections[1].querySelector(".ribtab") !== null]).toEqual([true, true])
+
+    view.unmount()
+    expect(onBack).toHaveBeenLastCalledWith(null)
+  })
+
   it("«Vista» conserva el tema y las reglas, sin lo que ya está abajo, lo que esconde partes de la pantalla ni los macros", () => {
     const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<div class="elset"><span id="slot-${slot}"></span></div>`).join("")}</div>`
     const separator = (kind = "") => `<div class="separator long ${kind}"></div>`

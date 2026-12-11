@@ -16,7 +16,7 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; disabled?: boolean; onChange: () => void; onSave?: () => void } }))
+const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; disabled?: boolean; onChange: () => void; onSave?: () => void; onBack?: (place: HTMLElement | "broken" | null) => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
   default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
     wordEditor.props = props
@@ -35,6 +35,21 @@ const keysOf = (payload: TemplateDraftPayload, section: string): string[] => pay
 const typeOf = (id: string): string => card(id).querySelector("[data-card-type]")?.textContent!.trim() ?? card(id).getAttribute("data-card-kind")!
 const shownFields = (template: Template) => template.sections.flatMap((section) => section.fields).filter((field) => field.quien_llena !== "institucional")
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
+const openDocument = async (): Promise<void> => {
+  await pick(buttonIn(topBar(), "Editar documento")!)
+  await settle()
+}
+const backFromDocument = async (): Promise<void> => {
+  const frame = document.createElement("iframe")
+  body().append(frame)
+  const place = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement("ul"))
+  act(() => wordEditor.props!.onBack!(place))
+  expect(place.textContent).toBe("Volver")
+  fireEvent.click(place.querySelector("a")!)
+  await settle()
+  act(() => wordEditor.props!.onBack!(null))
+  frame.remove()
+}
 const status = (): string => body().querySelector("[data-save-status]")!.textContent!.trim()
 const menuItem = (text: string): HTMLElement | undefined =>
   [...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]')].find((item) => item.textContent?.trim() === text)
@@ -218,11 +233,10 @@ describe("TemplateFormBuilder", () => {
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} teacherAction={<button type="button">Ver como docente</button>} />, { wrapper: createWrapper() })
     const names = (): string[] => [...topBar().querySelectorAll<HTMLElement>('[role="group"] button')].map((button) => button.textContent!.trim())
     await settle()
-    expect(names()).toEqual(["Ver como docente", "Guardar"])
+    expect(names()).toEqual(["Ver como docente", "Editar documento", "Guardar"])
 
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
-    await settle()
-    expect(names()).toEqual([])
+    await openDocument()
+    expect(topBar()).toBeNull()
     const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
     const double = body().querySelector("[data-word-double]")
     expect(documentView.hasAttribute("inert")).toBe(false)
@@ -233,10 +247,43 @@ describe("TemplateFormBuilder", () => {
     await settle()
     expect(names()).toEqual(["Guardar"])
 
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
+    await pick(buttonIn(topBar(), "Volver")!)
     expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
     expect(documentView.hasAttribute("inert")).toBe(true)
     expect(body().querySelector("[data-word-double]")).toBe(double)
+    view.unmount()
+  })
+
+  it("«Editar documento» abre la hoja a pantalla completa, sin la barra; «Volver», dentro de ella, regresa al formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    const onLeave = vi.fn()
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} />, { wrapper: createWrapper() })
+    await settle()
+    await openDocument()
+    const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
+    expect(topBar()).toBeNull()
+    expect(documentView.classList.contains("fixed")).toBe(true)
+    expect(documentView.classList.contains("inset-0")).toBe(true)
+
+    await backFromDocument()
+    expect(onLeave).not.toHaveBeenCalled()
+    expect(documentView.hasAttribute("inert")).toBe(true)
+    expect(buttonIn(topBar(), "Editar documento")).toBeTruthy()
+    view.unmount()
+  })
+
+  it("si la hoja no abre, queda la barra con «Volver» al formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    const onLeave = vi.fn()
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} startView="documento" />, { wrapper: createWrapper() })
+    await settle()
+    act(() => wordEditor.props!.onBack!("broken"))
+
+    await pick(buttonIn(topBar(), "Volver")!)
+    expect(onLeave).not.toHaveBeenCalled()
+    expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
     view.unmount()
   })
 
@@ -291,11 +338,9 @@ describe("TemplateFormBuilder", () => {
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
     await settle()
 
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
-    await settle()
+    await openDocument()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
-    expect(topBar().querySelector('[role="tablist"]')).not.toBeNull()
     expect(wordEditor.props!.templateId).toBe("oficial")
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
       { clave: "formulario:descripcion", nombre: "Descripción" },
@@ -366,9 +411,9 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     for (const gone of ["Ajustes", "Datos", "Diseño"]) expect(buttonIn(topBar(), gone), gone).toBeUndefined()
     expect(topBar().querySelector('[aria-label="Más"], [data-tour="template-more"]')).toBeNull()
     const left = [...topBar().querySelectorAll<HTMLButtonElement>("button")].filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Formulario", "Documento"])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
     for (const label of ["Deshacer", "Rehacer"]) expect(cardButton(topBar(), label), label).toBeNull()
-    const saveStatus = topBar().querySelector<HTMLElement>("[data-save-status]")!
+    const saveStatus = body().querySelector<HTMLElement>("[data-save-status]")!
     expect(saveStatus.className.split(" ")).toContain("sr-only")
     expect(saveStatus.getAttribute("aria-live")).toBe("polite")
   })
@@ -382,12 +427,11 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
     const typed = JSON.stringify(payload())
 
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="documento"]')!)
-    await settle()
+    await openDocument()
     await undoShortcut()
     expect(JSON.stringify(payload())).toBe(typed)
 
-    await pick(body().querySelector<HTMLElement>('[data-builder-view="formulario"]')!)
+    await backFromDocument()
     await undoShortcut()
     expect(JSON.stringify(payload())).toBe(before)
     unmount()

@@ -49,7 +49,6 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="template-edit"]', 'Editar', 'Abre la plantilla en tarjetas para cambiarla. Si hay un proceso de sílabos abierto, primero páuselo', 'left'),
     step('[data-template-view]', 'La hoja', 'Así se verá el sílabo en Word', 'left'),
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
-    step('[data-builder-views]', 'Formulario y Documento', 'En «Formulario» arma lo que responde el docente. En «Documento» arma la hoja como en Word y coloca esas respuestas escribiendo «{{»', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una para cambiar su nombre, su ayuda o si es obligatoria', 'top'),
     step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
     step('[data-move-buttons]', 'Mover', 'Con las flechas sube o baja una sección o una pregunta', 'right'),
@@ -57,6 +56,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-card-settings-open]', 'Ajustes', 'Si es obligatoria, si la IA la lee y la ayuda para el docente', 'top'),
     step('[data-section-add]', 'Agregar', 'Agrega una pregunta al final de la sección', 'right'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
+    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
   '/admin/configuracion/sistema': [

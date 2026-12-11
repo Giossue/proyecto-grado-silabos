@@ -43,6 +43,15 @@ describe("AdminTemplatePage mientras carga", () => {
     expect(templateEditorState.open.value).toBe(false)
   })
 
+  it("al recargar en «Documento» el esqueleto es el de la hoja, sin la barra del constructor ni las tarjetas", async () => {
+    navigation.reset("/admin/plantilla?editar=1&parte=documento")
+    renderWithProviders(<AdminTemplatePage />)
+
+    expect(body().querySelector('[data-skeleton="template-builder-document"]')).not.toBeNull()
+    expect(body().querySelector('[data-skeleton="template-builder-topbar"], [data-skeleton="template-builder-section"]')).toBeNull()
+    expect(templateEditorState.open.value).toBe(true)
+  })
+
   it("sin «?editar=1» sigue el esqueleto de la hoja, con el menú lateral", async () => {
     navigation.reset("/admin/plantilla")
     renderWithProviders(<AdminTemplatePage />)

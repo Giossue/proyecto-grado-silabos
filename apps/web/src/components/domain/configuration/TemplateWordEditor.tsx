@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObjec
 import { useQuery } from "@tanstack/react-query"
 import { getTemplateEditor } from "@/api/template"
 import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
+import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -28,6 +29,7 @@ type TemplateWordEditorProps = {
   disabled?: boolean
   onChange: () => void
   onSave?: () => void
+  onBack?: (place: OfficeBack) => void
   handleRef?: RefObject<WordEditorHandle | null>
 }
 
@@ -38,7 +40,7 @@ const dress = (frame: HTMLIFrameElement): void => {
   const page = frame.contentDocument
   if (!page) return
   const style = page.createElement("style")
-  style.textContent = OFFICE_STYLES
+  style.textContent = `${OFFICE_STYLES}\n${OFFICE_BAR_STYLES}`
   page.head.append(style)
   keepToolbar(page)
   if (frame.contentWindow) passReloadKey(frame.contentWindow)
@@ -57,7 +59,7 @@ const loadOffice = (source: string): Promise<Office> =>
     document.head.append(script)
   })
 
-export default function TemplateWordEditor({ templateId, fields, disabled = false, onChange, onSave, handleRef }: TemplateWordEditorProps) {
+export default function TemplateWordEditor({ templateId, fields, disabled = false, onChange, onSave, onBack, handleRef }: TemplateWordEditorProps) {
   const place = useRef<HTMLDivElement>(null)
   const editor = useRef<OfficeEditor | null>(null)
   const plugin = useRef<Window | null>(null)
@@ -76,12 +78,15 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
     else onSave?.()
   })
 
+  const backPlaced = useEffectEvent((place: OfficeBack): void => onBack?.(place))
+
   useEffect(() => {
     const holder = place.current
     const opening = setup.data
     if (!holder || !opening) return
     let gone = false
     let opened: OfficeEditor | null = null
+    let stopLooking = (): void => undefined
     loadOffice(opening.script).then(
       (office) => {
         if (gone) return
@@ -103,7 +108,11 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
           },
         })
         const page = holder.querySelector("iframe")
-        page?.addEventListener("load", () => dress(page))
+        page?.addEventListener("load", () => {
+          dress(page)
+          stopLooking()
+          if (page.contentDocument) stopLooking = whenBackFits(page.contentDocument, (place) => backPlaced(place))
+        })
       },
       () => {
         if (!gone) setBroken(true)
@@ -111,6 +120,8 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
     )
     return () => {
       gone = true
+      stopLooking()
+      backPlaced(null)
       editor.current = null
       plugin.current = null
       opened?.destroyEditor()
@@ -162,7 +173,12 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
     }
   }, [exportDocument, handleRef])
 
-  if (setup.isError || broken) {
+  const failed = setup.isError || broken
+  useEffect(() => {
+    if (failed) backPlaced("broken")
+  }, [failed])
+
+  if (failed) {
     return (
       <Alert variant="destructive">
         <AlertDescription>No se pudo abrir el editor del documento. Recargue la página</AlertDescription>
@@ -171,7 +187,7 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
   }
   return (
     <div className="h-full" inert={disabled} data-word-editor>
-      {setup.data ? null : <LoadingSkeleton variant="template" />}
+      {setup.data ? null : <div className="p-4 sm:p-6"><LoadingSkeleton variant="template" /></div>}
       <div ref={place} className="h-full" />
     </div>
   )

@@ -1,5 +1,5 @@
 import { act, fireEvent } from "@testing-library/react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
 import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
@@ -30,7 +30,13 @@ vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOr
   const actual = await importOriginal<typeof import("@/components/domain/configuration/TemplateFormBuilder")>()
   return { ...actual, TemplateFormBuilder: vi.fn(actual.TemplateFormBuilder) }
 })
-vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({ default: () => <div data-word-double /> }))
+vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
+  default: function WordEditorDouble({ onBack }: { onBack: (place: HTMLElement | null) => void }) {
+    const place = useRef<HTMLUListElement>(null)
+    useEffect(() => onBack(place.current), [])
+    return <ul ref={place} data-word-double />
+  },
+}))
 vi.mock("@/components/domain/configuration/TemplateDocumentPdf", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/domain/configuration/TemplateDocumentPdf")>()),
   TemplateDocumentPdf: ({ templateId }: { templateId: string }) => <div data-pdf-double>{templateId}</div>,
@@ -164,22 +170,21 @@ describe("AdminTemplatePage", () => {
   })
 
   it("la parte abierta queda en la dirección, para que al recargar siga en «Documento»", async () => {
-    const tab = (name: string): HTMLElement => one(`[data-form-topbar] [data-builder-view="${name}"]`)
     await mountPage()
     await startEditing()
-    expect(tab("formulario").getAttribute("aria-selected")).toBe("true")
 
-    await click(tab("documento"))
+    await click(buttonWithText("Editar documento", topBar()))
     expect(navigation.fullPath).toBe("/admin/plantilla?editar=1&parte=documento")
-    await click(tab("formulario"))
+    await click(one("[data-word-double] a"))
     expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+    expect(buttonWithText("Editar documento", topBar())).toBeDefined()
   })
 
   it("con «parte=documento» en la dirección abre directamente «Documento»", async () => {
     navigation.reset("/admin/plantilla?editar=1&parte=documento")
     await mountPage()
 
-    expect(one('[data-builder-view="documento"]').getAttribute("aria-selected")).toBe("true")
+    expect(body().querySelector("[data-form-topbar]")).toBeNull()
     expect(one("[data-document-view]").hasAttribute("inert")).toBe(false)
     expect(body().querySelector("[data-field-card]")).toBeNull()
   })
@@ -202,7 +207,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver, al centro «Formulario» y «Documento», y a la derecha «Ver como docente» («Vista previa» va en «Documento»), sin «Ajustes», «Más» ni tema", async () => {
+  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver y a la derecha «Ver como docente», «Editar documento» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -211,9 +216,9 @@ describe("AdminTemplatePage", () => {
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
     expect(topBar().className).toContain("top-0")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
-    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
+    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Editar documento", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Formulario", "Documento"])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
     expect(buttonWithText("Más", topBar())).toBeUndefined()
     expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
     expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()
@@ -566,7 +571,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Formulario y Documento", "Tarjetas", "Contraer", "Mover", "Tipo de respuesta", "Ajustes", "Agregar", "Ver como docente", "Guardar"])
+    expect(editing).toEqual(["Volver", "Tarjetas", "Contraer", "Mover", "Tipo de respuesta", "Ajustes", "Agregar", "Ver como docente", "Editar documento", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

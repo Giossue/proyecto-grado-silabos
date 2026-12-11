@@ -197,7 +197,7 @@ describe("useTemplateDraft", () => {
 
     expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
     expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
-    expect(result.current.error).toBe("No se pudo leer el documento de Word. Abra «Documento» y vuelva a guardar")
+    expect(result.current.error).toBe("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
     expect(result.current.editing).toBe(true)
   })
 

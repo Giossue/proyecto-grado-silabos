@@ -219,7 +219,7 @@ export default function AdminTemplatePage() {
     <>
       {loading && editRequested ? (
         <PageFrame title="Plantilla de sílabo" size="wide" headerClass="hidden" className="max-w-none">
-          <TemplateBuilderLoadingSkeleton />
+          <TemplateBuilderLoadingSkeleton document={searchParams.get(VIEW_PARAM) === "documento"} />
         </PageFrame>
       ) : loading ? (
         <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={SHEET_WIDTH} loading actionsSkeleton={["w-44", "w-22"]}>

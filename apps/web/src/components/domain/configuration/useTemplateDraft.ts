@@ -191,7 +191,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       if (documentChanged && exportDocument) {
         const file = await exportDocument()
         if (!file) {
-          setError("No se pudo leer el documento de Word. Abra «Documento» y vuelva a guardar")
+          setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
           return
         }
         await saveTemplateDocument(template.id, file)
