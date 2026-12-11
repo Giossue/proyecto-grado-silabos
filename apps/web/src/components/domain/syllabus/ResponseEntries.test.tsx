@@ -1,6 +1,7 @@
-import { fireEvent, render, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
+import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import type { ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 
@@ -35,6 +36,17 @@ const mount = (extra: Partial<ResponseAttrs> = {}, disabled = false) => {
     help: (): string | null => view.container.querySelector("[data-response-help]")?.textContent ?? null,
   }
 }
+
+describe("Alto de «Varias respuestas»", () => {
+  it("cada renglón mide lo mismo que un campo de una línea, con su número y «Quitar» a la misma altura", () => {
+    render(<ResponseEntries value={["Uno"]} label="Objetivos" max={5} onValueChange={vi.fn()} />)
+    const field = screen.getByLabelText("Objetivos, respuesta 1")
+
+    expect(field).toHaveClass("min-h-(--control-height)", "bg-control")
+    expect(field).not.toHaveClass("bg-background")
+    expect(screen.getByText("1.")).toHaveClass("h-(--control-height)")
+  })
+})
 
 describe("Varias respuestas", () => {
   it("empieza con un recuadro vacío, numerado, y Enter o «Agregar» ponen el siguiente", () => {

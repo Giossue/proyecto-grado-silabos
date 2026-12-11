@@ -34,12 +34,15 @@ type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
 }
 
 const COLUMN_REM = 5.5
+const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
 const cellLook = (cell: DocumentNode) => {
   const { style, ...spans } = cellProps(cell)
   return { ...spans, style: style?.backgroundColor && !style.color ? { ...style, color: "var(--document-text)" } : style }
 }
+
+const lettered = (node: DocumentNode): boolean => (node.type === "text" ? Boolean(node.text?.trim()) : (node.content ?? []).some(lettered))
 
 const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 
@@ -76,8 +79,12 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
       .flatMap((block) => filledAutos(block, (auto) => autoText(table, auto, copy, line)))
       .map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)
 
-  const removeCell = ({ repeat, index }: TableLine) => {
-    if (!repeat) return <TableCell className="w-12 border" data-sticky-end="" />
+  const removeCell = ({ repeat, index }: TableLine, lineIndex: number) => {
+    if (!repeat) {
+      if (lineIndex > 0 && !copy.lines[lineIndex - 1]!.repeat) return null
+      const next = copy.lines.findIndex((line, position) => position > lineIndex && line.repeat)
+      return <TableCell className="w-12 border" rowSpan={(next === -1 ? copy.lines.length : next) - lineIndex} />
+    }
     const rows = rowsIn(copy, repeat)
     return (
       <TableCell className="w-12 border px-1 text-center align-middle" data-sticky-end="">
@@ -92,7 +99,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-table-copy>
-      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} className="table-fixed" style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
+      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} className="border-hidden" style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
         <colgroup>
           {widths.map((width, index) => (
             <col key={index} style={{ width: `${(width / total) * 100}%` }} />
@@ -106,12 +113,12 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
                 const responses = tableResponses(cell)
                 const written = responses.length > 0 && responses.every((response) => WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} className="border px-2 py-2 align-middle" data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? "bg-background" : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
                     {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
                   </TableCell>
                 )
               })}
-              {repeats.length > 0 ? removeCell(line) : null}
+              {repeats.length > 0 ? removeCell(line, lineIndex) : null}
             </TableRow>
           ))}
         </TableBody>

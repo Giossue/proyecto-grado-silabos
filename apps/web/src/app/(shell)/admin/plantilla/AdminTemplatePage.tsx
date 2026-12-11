@@ -187,7 +187,7 @@ export default function AdminTemplatePage() {
     ) : undefined
 
   const teacherContent = teacherView ? (
-    <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-6", editing && "[--hours-top:5rem]")}>
+    <div className={cn("mx-auto flex w-full max-w-screen-2xl flex-col gap-6", editing && "[--hours-top:5rem]")}>
       {teacherError ? (
         <Alert variant="destructive">
           <AlertDescription>{teacherError}</AlertDescription>

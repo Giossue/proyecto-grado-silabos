@@ -26,6 +26,14 @@ describe("Formulario del docente", () => {
     expect(container.querySelector('[class*="uppercase"]')).toBeNull()
   })
 
+  it("todos los campos llevan el mismo fondo gris, también el párrafo con formato", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
+    await flush()
+    const form = container.querySelector("section.teacher-form")!
+    expect(form.className).toContain("[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)]")
+    expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-input")
+  })
+
   it("no muestra el nombre del campo que la plantilla no muestra en el documento, ni el que repite el título de la sección", async () => {
     const hidden = sections("conducta_etica", "Conducta y comportamiento ético")
     hidden[0]!.fields[0] = { ...hidden[0]!.fields[0]!, label_in_document: false }

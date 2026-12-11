@@ -75,9 +75,9 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
       <ol ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
           <li key={index} className="flex min-w-0 items-start gap-2">
-            <span className="w-6 shrink-0 pt-2 text-right text-base text-muted-foreground" aria-hidden="true">{index + 1}.</span>
+            <span className="flex h-(--control-height) w-6 shrink-0 items-center justify-end text-base text-muted-foreground" aria-hidden="true">{index + 1}.</span>
             <Textarea
-              className="min-h-9 min-w-0 flex-1 resize-none bg-background"
+              className="min-h-(--control-height) min-w-0 flex-1 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
               rows={1}
               value={row}
               aria-label={`${label}, respuesta ${index + 1}`}
@@ -87,7 +87,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
               onKeyDown={(event) => keyDown(event, index)}
               onPaste={(event) => paste(event, index)}
             />
-            <Button type="button" variant="ghost" size="sm" className="mt-1.5" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
+            <Button type="button" variant="ghost" size="sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
               <X data-icon="inline-start" aria-hidden="true" />
               Quitar
             </Button>

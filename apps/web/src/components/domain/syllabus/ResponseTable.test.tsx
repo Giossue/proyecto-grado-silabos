@@ -50,6 +50,19 @@ describe("Responder una tabla", () => {
     expect(container.querySelectorAll("[data-answer-cell]")).toHaveLength(5)
   })
 
+  it("lo que se llena va en el gris de los campos y los títulos como en las tablas de la web; la columna de quitar no repite celdas vacías", () => {
+    const repeated: DocumentNode = { ...table, content: table.content!.map((line, index) => (index === 3 ? { ...line, attrs: { repeat: { id: "filas" } } } : line)) }
+    const { container } = mount({}, {}, repeated)
+
+    for (const answered of container.querySelectorAll("[data-answer-cell]")) expect(answered).toHaveClass("bg-background")
+    const [title] = container.querySelectorAll("td")
+    expect(title).toHaveClass("font-medium", "break-normal")
+    expect(title).not.toHaveClass("bg-background")
+    expect(container.querySelector("table")).toHaveClass("border-hidden")
+    const blank = [...container.querySelectorAll("td")].filter((cell) => cell.textContent === "" && !cell.querySelector("input, textarea, button"))
+    expect(blank.map((cell) => cell.rowSpan)).toEqual([3])
+  })
+
   it("cada celda se llena según su tipo y se guarda por su clave", () => {
     const { written } = mount()
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Fundamentos" } })
@@ -175,8 +188,8 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
   it("numera, suma y sigue la cuenta de una tabla a la otra", () => {
     const { container } = mount(two, {}, units)
     expect(tables(container)).toEqual([
-      [["Unidad No.", "1", "Uno", ""], ["Semana", "ACD", "APE", ""], ["1", "1,5", "", ""], ["2", "2", "", ""], ["Total", "3,5", "", ""]],
-      [["Unidad No.", "2", "Dos", ""], ["Semana", "ACD", "APE", ""], ["3", "4", "", ""], ["Total", "4", "", ""]],
+      [["Unidad No.", "1", "Uno", ""], ["Semana", "ACD", "APE"], ["1", "1,5", "", ""], ["2", "2", "", ""], ["Total", "3,5", "", ""]],
+      [["Unidad No.", "2", "Dos", ""], ["Semana", "ACD", "APE"], ["3", "4", "", ""], ["Total", "4", "", ""]],
     ])
   })
 

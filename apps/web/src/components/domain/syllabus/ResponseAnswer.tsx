@@ -43,7 +43,7 @@ type ResponseAnswerProps = {
   onValueChange: (value: unknown) => void
 }
 
-const IN_CELL = "rounded-none border-transparent bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0"
+const IN_CELL = "rounded-none border-transparent bg-transparent px-2 shadow-none focus-visible:border-transparent focus-visible:ring-0"
 
 const isKey = (value: unknown): value is string => typeof value === "string" && value !== ""
 
@@ -148,7 +148,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (
         <Input
-          className="w-full bg-background"
+          className="w-full"
           placeholder={placeholder}
           aria-label={label}
           maxLength={maxLength}
@@ -158,7 +158,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
         />
       ) : text ? (
         <Textarea
-          className={cn("min-h-9 w-full", inCell ? IN_CELL : "bg-background")}
+          className={cn("min-h-9 w-full", inCell && IN_CELL)}
           placeholder={placeholder}
           aria-label={label}
           maxLength={maxLength}

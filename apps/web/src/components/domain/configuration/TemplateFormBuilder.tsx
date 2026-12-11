@@ -454,7 +454,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
       {fullScreen ? null : (
         <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
-          <div className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3", replacement ? "max-w-4xl" : "max-w-5xl")}>
+          <div className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3", replacement ? "max-w-screen-2xl" : "max-w-5xl")}>
             <div className="flex flex-col items-start gap-2">
               <Button type="button" variant="link" size="sm" className="h-auto px-0" data-tour="template-back" onClick={documentShown ? () => showView("formulario") : leave}>
                 <ArrowLeft aria-hidden="true" />
