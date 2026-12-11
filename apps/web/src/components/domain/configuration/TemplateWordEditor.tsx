@@ -7,6 +7,7 @@ import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeS
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { passReloadKey } from "@/composables/useReloadKey"
 
 export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
 
@@ -38,6 +39,7 @@ const dress = (frame: HTMLIFrameElement): void => {
   const style = page.createElement("style")
   style.textContent = OFFICE_STYLES
   page.head.append(style)
+  if (frame.contentWindow) passReloadKey(frame.contentWindow)
 }
 
 const loadOffice = (source: string): Promise<Office> =>

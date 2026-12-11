@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
 import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
+import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
@@ -11,6 +12,7 @@ import AdminTemplatePage from "./AdminTemplatePage"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
+vi.mock("@/lib/reloadPage", () => ({ reloadPage: vi.fn() }))
 vi.mock("@/api/template", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/template")>()),
   getTemplate: vi.fn(),
@@ -270,6 +272,45 @@ describe("AdminTemplatePage", () => {
     await click(buttonWithText("Salir y descartar cambios", dialog))
     expect(navigation.push).toHaveBeenCalledWith("/admin/usuarios")
     link.remove()
+  })
+
+  it.each([
+    ["F5", { key: "F5" }],
+    ["Ctrl+R", { key: "r", ctrlKey: true }],
+  ])("%s con cambios sin guardar pregunta con el aviso del sistema, no con el del navegador", async (_name, keys) => {
+    vi.mocked(reloadPage).mockReset()
+    await mountPage()
+    await startEditing()
+    expect(fireEvent.keyDown(document.body, keys)).toBe(true)
+    await rename("field-1", "Otro nombre")
+    await rename("field-2", "Notas")
+
+    expect(fireEvent.keyDown(document.body, keys)).toBe(false)
+    await settle()
+    expect(one('[role="dialog"]').textContent).toContain("¿Recargar la página?")
+    await click(buttonWithText("Cancelar", one('[role="dialog"]')))
+    expect(reloadPage).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document.body, keys)
+    await settle()
+    await click(buttonWithText("Recargar sin guardar", one('[role="dialog"]')))
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    expect(importTemplateJson).not.toHaveBeenCalled()
+  })
+
+  it("«Guardar y recargar» recarga solo cuando ya guardó", async () => {
+    vi.mocked(reloadPage).mockReset()
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Otro nombre")
+    await rename("field-2", "Notas")
+    fireEvent.keyDown(document.body, { key: "F5" })
+    await settle()
+    await click(buttonWithText("Guardar y recargar", one('[role="dialog"]')))
+    await settle(12)
+
+    expect(importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(reloadPage).toHaveBeenCalledTimes(1)
   })
 
   it("«Guardar» guarda el borrador y sigue en el editor con la plantilla guardada", async () => {

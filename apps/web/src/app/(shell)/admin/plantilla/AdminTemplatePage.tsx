@@ -12,6 +12,7 @@ import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/Temp
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
+import { ReloadDialog } from "@/components/domain/ReloadDialog"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateFormBuilder, type BuilderView, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
@@ -20,6 +21,8 @@ import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
+import { useReloadKey } from "@/composables/useReloadKey"
+import { reloadPage } from "@/lib/reloadPage"
 import { paths } from "@/lib/routes"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
@@ -53,9 +56,32 @@ export default function AdminTemplatePage() {
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
 
+  const [reloadAsked, setReloadAsked] = useState(false)
+  const reloadOnceSaved = useRef(false)
+
   useEffect(() => {
     unsavedRef.current = unsaved
+    if (!unsaved && reloadOnceSaved.current) reloadPage()
   }, [unsaved])
+
+  useReloadKey(() => {
+    if (unsavedRef.current) setReloadAsked(true)
+    return unsavedRef.current
+  })
+
+  const keepEditing = (): void => {
+    reloadOnceSaved.current = false
+    setReloadAsked(false)
+  }
+  const reloadUnsaved = (): void => {
+    unsavedRef.current = false
+    reloadPage()
+  }
+  const saveAndReload = (): void => {
+    reloadOnceSaved.current = true
+    setReloadAsked(false)
+    cards.current?.save()
+  }
 
   useEffect(() => {
     if (query.data === null) router.replace(paths.dashboard)
@@ -258,6 +284,7 @@ export default function AdminTemplatePage() {
               <TemplateDocumentPdf templateId={template.id} />
             </div>
           )}
+          <ReloadDialog open={reloadAsked} onCancel={keepEditing} onDiscard={reloadUnsaved} onSave={saveAndReload} />
           <UnsavedChangesDialog
             open={discardOpen}
             title="Hay cambios sin guardar"

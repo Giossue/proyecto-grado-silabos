@@ -35,6 +35,7 @@ export type TemplateFormBuilderHandle = {
   askEdit: () => void
   leave: () => void
   payload: () => TemplateDraftPayload
+  save: () => void
 }
 
 type TemplateFormBuilderProps = {
@@ -360,7 +361,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setTimeout(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" }), 0)
   }
 
-  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload }))
+  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, save: () => void draft.save() }))
 
   const begin = useEffectEvent((): void => {
     if (!locked && !draft.editing) draft.start()
