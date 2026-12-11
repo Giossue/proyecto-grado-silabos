@@ -1,6 +1,6 @@
 const HIDDEN_TABS = ["draw", "review", "protect"]
 const FILE_ENTRIES = ["print", "protect", "info", "settings", "suggest"]
-const BUTTONS = ["#slot-btn-copystyle", "#slot-btn-instext", "#slot-btn-instextart", "#slot-btn-dropcap", ".slot-insertdatetime", "#slot-btn-text-from-file", ".slot-insertfield", "#slot-btn-insequation", "#slot-btn-controls"]
+const BUTTONS = ["#slot-btn-copystyle", "#slot-btn-direction", "#slot-btn-instext", "#slot-btn-instextart", "#slot-btn-dropcap", ".slot-insertdatetime", "#slot-btn-text-from-file", ".slot-insertfield", "#slot-btn-insequation", "#slot-btn-controls"]
 const EMPTY_GROUPS = ["#slot-btn-instext", "#slot-btn-controls"]
 const DOWNLOADS = { docx: 65, pdf: 513 }
 
