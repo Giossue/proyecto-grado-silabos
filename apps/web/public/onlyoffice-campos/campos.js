@@ -7,10 +7,15 @@
   ]
   var WIDTH = 320
   var MAX_HEIGHT = 260
+  var PADDING = 6
+  var SETTLE = 40
   var fields = []
   var typed = ""
+  var watching = false
+  var dismissed = false
   var shown = false
   var inserting = false
+  var pending = 0
   var chosen = 0
 
   var plain = function (text) {
@@ -61,42 +66,85 @@
     choose(0)
   }
 
-  var suggest = function () {
-    var open = typed.lastIndexOf("{{")
-    if (open < 0) return hide()
-    var wanted = plain(typed.slice(open + 2))
-    var found = fields.filter(function (field) {
-      return plain(field.nombre).indexOf(wanted) >= 0
+  var height = function () {
+    var last = document.getElementById("lista").lastElementChild
+    return Math.min(last.offsetTop + last.offsetHeight + PADDING, MAX_HEIGHT)
+  }
+
+  var matching = function (wanted) {
+    var words = plain(wanted).split(/\s+/)
+    return fields.filter(function (field) {
+      var name = plain(field.nombre)
+      return words.every(function (word) {
+        return name.indexOf(word) >= 0
+      })
     })
+  }
+
+  var suggest = function (written) {
+    var open = written.lastIndexOf("{{")
+    watching = open >= 0
+    if (!watching) dismissed = false
+    typed = watching ? written.slice(open) : ""
+    var found = watching && !dismissed ? matching(typed.slice(2)) : []
     if (!found.length) return hide()
     draw(found)
     shown = true
-    plugin.executeMethod("ShowInputHelper", [plugin.guid, WIDTH, Math.min(document.getElementById("lista").scrollHeight + 2, MAX_HEIGHT), false])
+    plugin.executeMethod("ShowInputHelper", [plugin.guid, WIDTH, height(), false])
+  }
+
+  var read = function () {
+    if (inserting) return
+    plugin.executeMethod("GetCurrentSentence", ["beforeCursor"], function (written) {
+      if (!inserting) suggest(written || "")
+    })
+  }
+
+  var readSoon = function () {
+    clearTimeout(pending)
+    pending = setTimeout(read, SETTLE)
   }
 
   var insert = function (field, replaced) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre }
-    plugin.executeMethod("InputText", ["", replaced], function () {
-      plugin.callCommand(
-        function () {
-          var control = Api.CreateInlineLvlSdt()
-          control.AddText(Asc.scope.campo.nombre)
-          control.SetTag(Asc.scope.campo.clave)
-          control.SetAlias(Asc.scope.campo.nombre)
-          control.SetLock("contentLocked")
-          var line = Api.CreateParagraph()
-          line.AddInlineLvlSdt(control)
-          Api.GetDocument().InsertContent([line], true)
-        },
-        false,
-        true,
-        function () {
-          inserting = false
-          typed = ""
-        },
-      )
-    })
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, escrito: replaced }
+    plugin.callCommand(
+      function () {
+        var field = Asc.scope.campo
+        var sheet = Api.GetDocument()
+        var run = sheet.GetCurrentRun()
+        var text = run ? run.GetText() : ""
+        var start = text.lastIndexOf(field.escrito)
+        var control = Api.CreateInlineLvlSdt()
+        control.AddText(field.nombre)
+        if (run) control.SetTextPr(run.GetTextPr())
+        control.SetTag(field.clave)
+        control.SetAlias(field.nombre)
+        control.SetLock("contentLocked")
+        if (start >= 0 && !/[\t\r\n]/.test(text)) {
+          var paragraph = run.GetParentParagraph()
+          var place = run.GetPosInParent()
+          var rest = run.Copy()
+          rest.SetText(text.slice(start + field.escrito.length))
+          run.SetText(text.slice(0, start))
+          paragraph.AddElement(control, place + 1)
+          paragraph.AddElement(rest, place + 2)
+          rest.MoveCursorToPos(0)
+          return
+        }
+        sheet.MoveCursorLeft(field.escrito.length, true)
+        sheet.GetRangeBySelect().Delete()
+        var line = Api.CreateParagraph()
+        line.AddInlineLvlSdt(control)
+        sheet.InsertContent([line], true)
+      },
+      false,
+      true,
+      function () {
+        inserting = false
+        watching = false
+      },
+    )
   }
 
   var accept = function () {
@@ -104,10 +152,8 @@
     var field = fields.filter(function (one) {
       return option && one.clave === option.dataset.clave
     })[0]
-    var replaced = typed.slice(typed.lastIndexOf("{{"))
     hide()
-    typed = ""
-    if (field) insert(field, replaced)
+    if (field) insert(field, typed)
   }
 
   plugin.init = function () {
@@ -117,22 +163,23 @@
   plugin.button = function () {}
 
   plugin.event_onInputHelperClear = function () {
-    typed = ""
-    hide()
+    if (watching) readSoon()
   }
 
   plugin.event_onInputHelperInput = function (data) {
-    if (inserting) return
-    typed = data.add ? typed + data.text : data.text
-    suggest()
+    if (data.text === "{{") dismissed = false
+    if (watching || data.text.indexOf("{{") >= 0) readSoon()
   }
 
   plugin.event_onKeyDown = function (data) {
-    if (!shown) return
-    if (data.keyCode === 27) hide()
-    else if (data.keyCode === 13 || data.keyCode === 9) accept()
+    if (!shown) return watching && readSoon()
+    if (data.keyCode === 27) {
+      dismissed = true
+      hide()
+    } else if (data.keyCode === 13 || data.keyCode === 9) accept()
     else if (data.keyCode === 38) choose(chosen - 1)
     else if (data.keyCode === 40) choose(chosen + 1)
+    else readSoon()
   }
 
   window.addEventListener("mousedown", function (event) {
