@@ -404,3 +404,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L102 (2026-12-10) — «Referencias»: «no sirve?» y «ok». Se quita la pestaña entera. Sigue «Vista».
 - L103 (2026-12-10) — «Vista»: «no quiero que quites las barras de ambos lados, si sirven» y «borra lo que dices, menos el de multiples pagnas». Se quitan Macros, Grabar macro, Pausar la grabación, Títulos, y lo que esconde la barra de herramientas, la de estado y los paneles de los lados, que quedan siempre a la vista. Se quedan el tamaño, Múltiples páginas, el tema y las reglas.
 - L104 (2026-12-10) — «Veo que hay dos buscar, borra el de arriba izquierda». Se quita la lupa de la barra izquierda; queda la de arriba a la derecha.
+- L105 (2026-12-10) — «perdona, era el de la derecha que no quería». Corrige L104: vuelve la lupa de la barra izquierda y se quita la de arriba a la derecha.

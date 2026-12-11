@@ -155,9 +155,9 @@ describe("TemplateWordEditor", () => {
     expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule)))).toHaveLength(2)
   })
 
-  it("deja un solo buscar, el de arriba a la derecha", () => {
-    expect(OFFICE_STYLES).toContain("#left-btn-searchbar { display: none !important; }")
-    expect(OFFICE_STYLES).not.toContain("#slot-btn-search")
+  it("deja un solo buscar, el de la barra izquierda", () => {
+    expect(OFFICE_STYLES).toContain("#slot-btn-search { display: none !important; }")
+    expect(OFFICE_STYLES).not.toContain("#left-btn-searchbar")
   })
 
   it("«Vista» conserva el tamaño, el tema y las reglas, sin lo que esconde partes de la pantalla ni los macros", () => {
