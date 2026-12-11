@@ -13,6 +13,7 @@ type DocumentPdfProps = {
   load: () => Promise<Blob>
   title: string
   missing?: ReactNode
+  loading?: ReactNode
   keep?: boolean
 }
 
@@ -24,7 +25,7 @@ const openInWindow = (pdf: Blob): void => {
   window.setTimeout(() => URL.revokeObjectURL(address), 60_000)
 }
 
-export function DocumentPdf({ queryKey, load, title, missing, keep = true }: DocumentPdfProps) {
+export function DocumentPdf({ queryKey, load, title, missing, loading, keep = true }: DocumentPdfProps) {
   const pdf = useQuery({ queryKey, queryFn: load, staleTime: Infinity, gcTime: keep ? undefined : 0, refetchOnWindowFocus: false, retry: false })
   const frame = useRef<HTMLIFrameElement>(null)
   useEffect(() => {
@@ -42,7 +43,7 @@ export function DocumentPdf({ queryKey, load, title, missing, keep = true }: Doc
       </Alert>
     )
   }
-  if (!pdf.data) return <LoadingSkeleton variant="template" />
+  if (!pdf.data) return loading ?? <LoadingSkeleton variant="template" />
   if (navigator.pdfViewerEnabled === false) {
     return (
       <div className="flex justify-center rounded-lg border bg-card py-10">

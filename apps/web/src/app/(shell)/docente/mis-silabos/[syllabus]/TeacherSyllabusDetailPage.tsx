@@ -143,6 +143,12 @@ const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo
 
 const SECTION_PARAM = "seccion"
 
+const PREVIEW_LOADING = (
+  <div className="flex min-h-[50dvh] items-center justify-center text-muted-foreground" data-preview-loading>
+    <Spinner className="size-10" />
+  </div>
+)
+
 const keepInAddress = (sectionId: string): void => {
   const address = new URL(window.location.href)
   address.searchParams.set(SECTION_PARAM, sectionId)
@@ -161,6 +167,7 @@ export default function TeacherSyllabusDetailPage() {
   const [localBlockReason, setLocalBlockReason, localBlockRef] = useTracked<string | null>(null)
   const [conflict, setConflict, conflictRef] = useTracked(false)
   const [previewing, setPreviewing] = useState(false)
+  const [savingPreview, setSavingPreview] = useState(false)
   const [openingPdf, setOpeningPdf] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -496,8 +503,10 @@ export default function TeacherSyllabusDetailPage() {
   })
 
   const openPreview = async (): Promise<void> => {
-    await flushAutosave()
     setPreviewing(true)
+    setSavingPreview(true)
+    await flushAutosave()
+    setSavingPreview(false)
   }
 
   const openAssistant = (): void => {
@@ -891,13 +900,18 @@ export default function TeacherSyllabusDetailPage() {
                   <>
                     {previewing ? missingSummary : null}
                     <div role="region" aria-label="Vista previa del sílabo" className="mx-auto w-full" style={{ maxWidth: sheetPixels(syllabus.presentation.document).landscape }}>
-                      <DocumentPdf
-                        queryKey={teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo)}
-                        load={() => getTeacherSyllabusPdf(syllabusId)}
-                        title="Documento del sílabo"
-                        keep={false}
-                        missing={showEditor ? undefined : <SyllabusDocumentPreview presentation={syllabus.presentation} sections={syllabus.sections} />}
-                      />
+                      {savingPreview ? (
+                        PREVIEW_LOADING
+                      ) : (
+                        <DocumentPdf
+                          queryKey={teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo)}
+                          load={() => getTeacherSyllabusPdf(syllabusId)}
+                          title="Documento del sílabo"
+                          keep={false}
+                          loading={PREVIEW_LOADING}
+                          missing={showEditor ? undefined : <SyllabusDocumentPreview presentation={syllabus.presentation} sections={syllabus.sections} />}
+                        />
+                      )}
                     </div>
                   </>
                 )}

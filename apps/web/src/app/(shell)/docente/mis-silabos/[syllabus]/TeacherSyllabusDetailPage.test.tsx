@@ -275,6 +275,32 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("al abrir «Vista previa» gira un indicador mientras se guarda y se prepara el documento", async () => {
+    let saved!: (value: { version_bloqueo: number; guardado_en: null }) => void
+    let prepared!: (value: Blob) => void
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador", "docente") })
+    vi.mocked(saveTeacherAnswer).mockReturnValue(new Promise((resolve) => (saved = resolve)))
+    vi.mocked(getTeacherSyllabusPdf).mockReturnValueOnce(new Promise((resolve) => (prepared = resolve)))
+    const page = mountPage()
+    await flush()
+    const spinning = () => preview(page)!.querySelector('[data-preview-loading] [role="status"]')
+
+    emitDocument(page, doc("Texto nuevo"))
+    await click(buttonNamed(page, "Vista previa")!)
+    expect(spinning()).not.toBeNull()
+    expect(getTeacherSyllabusPdf).not.toHaveBeenCalled()
+
+    await act(async () => saved({ version_bloqueo: 3, guardado_en: null }))
+    await settle()
+    expect(getTeacherSyllabusPdf).toHaveBeenCalledOnce()
+    expect(spinning()).not.toBeNull()
+
+    await act(async () => prepared(new Blob(["%PDF-"])))
+    await settle()
+    expect(spinning()).toBeNull()
+    expect(documentFrame(page)).not.toBeNull()
+  })
+
   it("«Vista previa» guarda lo pendiente y muestra lo último que se escribió", async () => {
     const detail = syllabus("borrador", "docente")
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
