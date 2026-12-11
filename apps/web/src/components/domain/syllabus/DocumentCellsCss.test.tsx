@@ -15,4 +15,11 @@ describe("celdas de las tablas", () => {
     expect(css).toContain(".dark :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:has(:disabled) { background-color: color-mix(in oklab, var(--input) 80%, transparent); }")
     expect(css).toContain(":is(.teacher-form, [data-slot='table']) td[data-editable-cell] :disabled { background-color: transparent !important; }")
   })
+
+  it("los campos del formulario se marcan al pasar y al hacer clic igual que una celda", () => {
+    expect(css).toContain("td[data-editable-cell]:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }")
+    expect(css).toContain(".teacher-form :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='popover-trigger'], .free-text-editor):not(td *, .free-text-editor *) {")
+    expect(css).toContain("&:is(:focus-visible, [aria-expanded='true'], .free-text-editor:focus-within) { background-color: var(--control); outline: 2px solid var(--ring); outline-offset: -2px; }")
+    expect(css).toContain("&:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) { background-color: var(--control-hover); }")
+  })
 })

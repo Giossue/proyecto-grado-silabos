@@ -1401,6 +1401,21 @@
     box-shadow: 0 0 0 1px var(--border);
 }
 
+.teacher-form :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='popover-trigger'], .free-text-editor):not(td *, .free-text-editor *) {
+    transition: background-color var(--motion-duration-control) var(--motion-ease-standard);
+    &:is(:focus-visible, [aria-expanded='true'], .free-text-editor:focus-within) {
+        background-color: var(--control);
+        outline: 2px solid var(--ring);
+        outline-offset: -2px;
+    }
+    &:is(:focus-visible, [aria-expanded='true']):not([aria-invalid='true']) {
+        box-shadow: none;
+    }
+    &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+        background-color: var(--control-hover);
+    }
+}
+
 .teacher-form .free-text-editor__area {
     min-height: 0;
     padding: 0;
