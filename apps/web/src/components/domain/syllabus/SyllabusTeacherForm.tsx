@@ -60,6 +60,17 @@ const NO_ERRORS = (): string[] => []
 
 const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
 
+function RequiredMark() {
+  return (
+    <>
+      {"\u00a0"}
+      <span className="ml-0.5 text-destructive-text" aria-hidden="true" data-required-mark="">
+        *
+      </span>
+    </>
+  )
+}
+
 export function SyllabusTeacherForm({
   sections,
   disabled = false,
@@ -197,13 +208,11 @@ export function SyllabusTeacherForm({
           className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", GRAY_FIELDS)}
         >
           <header className="flex flex-col gap-1">
-            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+            <h2 className="text-lg font-semibold">
               {section.title}
               {/* A required field shown without its name takes its mark here. */}
               {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field, section)) ? (
-                <span className="text-destructive-text" aria-hidden="true" data-required-mark="">
-                  *
-                </span>
+                <RequiredMark />
               ) : null}
             </h2>
             {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
@@ -221,12 +230,10 @@ export function SyllabusTeacherForm({
                       <div className="flex flex-col gap-1">
                         {titled ? (
                           <div className="flex flex-wrap items-center gap-3">
-                            <h3 className="flex flex-wrap items-center gap-2">
+                            <h3>
                               <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
                               {isTeacherField(field) && field.required ? (
-                                <span className="text-destructive-text" aria-hidden="true">
-                                  *
-                                </span>
+                                <RequiredMark />
                               ) : null}
                             </h3>
                             {statusNode}
@@ -275,11 +282,9 @@ export function SyllabusTeacherForm({
               {deliveryDate && section.id === deliverySectionId ? (
                 <div data-field-key="fecha_entrega" className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="flex flex-wrap items-center gap-2">
+                    <h3>
                       <span className="text-base font-semibold">Fecha de entrega</span>
-                      <span className="text-destructive-text" aria-hidden="true">
-                        *
-                      </span>
+                      <RequiredMark />
                     </h3>
                     {saveStatusNode(deliveryDate.status)}
                   </div>

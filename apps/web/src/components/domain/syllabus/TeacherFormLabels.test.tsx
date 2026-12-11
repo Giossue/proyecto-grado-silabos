@@ -26,12 +26,20 @@ describe("Formulario del docente", () => {
     expect(container.querySelector('[class*="uppercase"]')).toBeNull()
   })
 
+  it("el asterisco va pegado a la última palabra: si el nombre ocupa dos renglones, no baja solo a otro", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("herramientas", "7.4 Herramientas pedagógicas")} />)
+    await flush()
+    const name = container.querySelector('[data-field-key="herramientas"] h3')!
+    expect(name.textContent).toBe("7.4 Herramientas pedagógicas\u00a0*")
+    expect(name.className).not.toContain("flex")
+  })
+
   it("todos los campos llevan el mismo fondo gris, también el párrafo con formato", async () => {
     const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
     await flush()
     const form = container.querySelector("section.teacher-form")!
     expect(form.className).toContain("[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)]")
-    expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-input")
+    expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-border")
   })
 
   it("no muestra el nombre del campo que la plantilla no muestra en el documento, ni el que repite el título de la sección", async () => {

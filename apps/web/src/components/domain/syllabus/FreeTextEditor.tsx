@@ -363,7 +363,7 @@ export function FreeTextEditor({
 
   return (
     <div
-      className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-lg border border-input bg-control", offered && "relative")}
+      className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-border bg-control", offered && "relative")}
       data-disabled={disabled || undefined}
       {...(offered ? focusProps : {})}
     >
