@@ -45,3 +45,10 @@ TEMPLATE=web-apps/apps/documenteditor/main/app/template/Toolbar.template
 sed -i -e '/id="slot-btn-select-all"/d' -e 's#^\( *\)<span class="btn-slot" id="slot-btn-print"></span>#&\n\1<span class="btn-slot" id="slot-btn-select-all"></span>#' "$TEMPLATE"
 test "$(grep -A1 'slot-btn-print' "$TEMPLATE" | grep -c 'slot-btn-select-all')" = 1
 chown ds:ds "$TEMPLATE"
+
+LEFT_MENU=web-apps/apps/documenteditor/main/app/controller/LeftMenu.js
+sed -i "/} else if (s === 'search') {\$/,/return false;/d" "$LEFT_MENU"
+test "$(grep -c "s === 'search') {" "$LEFT_MENU")" = 0
+grep -q "case 'search':" "$LEFT_MENU"
+gzip -9kf "$LEFT_MENU"
+chown -R ds:ds "$LEFT_MENU" "$LEFT_MENU.gz"

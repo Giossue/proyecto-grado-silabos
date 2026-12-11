@@ -2,6 +2,7 @@ import { act, render, waitFor } from "@testing-library/react"
 import { createRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import TemplateWordEditor, { type WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
+import { OFFICE_KEYS } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import { createWrapper } from "@/test/render"
 
@@ -42,6 +43,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
   delete window.DocsAPI
+  localStorage.clear()
 })
 
 describe("TemplateWordEditor", () => {
@@ -178,6 +180,35 @@ describe("TemplateWordEditor", () => {
     const shown = [...document.body.children].filter((part) => !hidden.some((rule) => part.matches(rule)))
 
     expect(shown.map((part) => (part.className === "group" ? [...part.querySelectorAll("span")].map(({ id }) => id).join(" ") : "|"))).toEqual(["slot-btn-interface-theme", "|", "slot-chk-rulers"])
+  })
+
+  it("abre la hoja sin los atajos de lo que se quitó, con los de Word para el tamaño de letra y sin barras escondidas", async () => {
+    for (const panel of ["de-compact-toolbar", "de-hidden-status", "de-hidden-leftmenu", "de-hidden-rightmenu"]) localStorage.setItem(panel, "1")
+    localStorage.setItem("de-shortcuts", JSON.stringify({ 7: [] }))
+    await mount()
+
+    const keys = JSON.parse(localStorage.getItem("de-shortcuts")!) as Record<string, { type: string; isHidden: boolean }[]>
+    expect(keys).toEqual(OFFICE_KEYS)
+    const named = (hidden: boolean) => Object.entries(keys).filter(([, list]) => list.every(({ isHidden }) => isHidden === hidden)).map(([action, [{ type }]]) => `${action} ${type}`)
+    expect(named(true)).toEqual(["59 CopyFormat", "60 PasteFormat", "120 InsertEndnoteNow", "121 InsertFootnoteNow", "133 InsertEquation"])
+    expect(named(false)).toEqual(["93 IncreaseFontSize", "94 DecreaseFontSize"])
+    expect(Object.keys(localStorage).filter((key) => /^de-(compact|hidden)/.test(key))).toEqual([])
+  })
+
+  it("el doble clic en una pestaña no esconde la barra; en lo demás sigue igual", async () => {
+    const { view } = await mount()
+    const frame = view.container.querySelector("iframe")!
+    const page = frame.contentDocument!
+    page.body.innerHTML = '<ul><li class="ribtab"><a data-tab="home"></a></li><li class="otro"><a></a></li></ul>'
+    frame.dispatchEvent(new Event("load"))
+    const heard = vi.fn()
+    page.querySelector("ul")!.addEventListener("dblclick", heard)
+    const double = (part: string) => page.querySelector(part)!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))
+
+    double(".ribtab a")
+    expect(heard).not.toHaveBeenCalled()
+    double(".otro a")
+    expect(heard).toHaveBeenCalledOnce()
   })
 
   it("si ONLYOFFICE no abre, lo dice", async () => {

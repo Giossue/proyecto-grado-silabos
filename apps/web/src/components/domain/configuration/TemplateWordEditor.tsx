@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { getTemplateEditor } from "@/api/template"
+import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -39,6 +40,7 @@ const dress = (frame: HTMLIFrameElement): void => {
   const style = page.createElement("style")
   style.textContent = OFFICE_STYLES
   page.head.append(style)
+  keepToolbar(page)
   if (frame.contentWindow) passReloadKey(frame.contentWindow)
 }
 
@@ -86,6 +88,7 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
         const frame = document.createElement("div")
         frame.id = HOLDER
         holder.replaceChildren(frame)
+        prepareOffice()
         opened = new office.DocEditor(HOLDER, {
           ...opening.configuracion,
           width: "100%",
