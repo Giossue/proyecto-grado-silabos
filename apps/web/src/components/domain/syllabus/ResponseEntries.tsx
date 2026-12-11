@@ -23,7 +23,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const [rows, setRows] = useState(() => rowsOf(incoming))
   const [synced, setSynced] = useState(incomingKey)
   const [crowded, setCrowded] = useState(false)
-  const list = useRef<HTMLOListElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
 
   if (synced !== incomingKey) {
@@ -72,10 +72,9 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2" role="group" aria-label={label} data-response-entries>
-      <ol ref={list} className="flex flex-col gap-2">
+      <ul ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
           <li key={index} className="flex min-w-0 items-start gap-2">
-            <span className="flex h-(--control-height) w-6 shrink-0 items-center justify-end text-base text-muted-foreground" aria-hidden="true">{index + 1}.</span>
             <Textarea
               className="min-h-(--control-height) min-w-0 flex-1 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
               rows={1}
@@ -93,9 +92,9 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
             </Button>
           </li>
         ))}
-      </ol>
-      {crowded ? <p className="ml-8 text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "No cupo todo: se admite 1 respuesta" : `No cupo todo: se admiten ${max} respuestas`}</p> : null}
-      <Button type="button" variant="outline" size="sm" className="ml-8 self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+      </ul>
+      {crowded ? <p className="text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "No cupo todo: se admite 1 respuesta" : `No cupo todo: se admiten ${max} respuestas`}</p> : null}
+      <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar
       </Button>

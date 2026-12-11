@@ -38,18 +38,18 @@ const mount = (extra: Partial<ResponseAttrs> = {}, disabled = false) => {
 }
 
 describe("Alto de «Varias respuestas»", () => {
-  it("cada renglón mide lo mismo que un campo de una línea, con su número y «Quitar» a la misma altura", () => {
+  it("cada renglón mide lo mismo que un campo de una línea y no lleva número", () => {
     render(<ResponseEntries value={["Uno"]} label="Objetivos" max={5} onValueChange={vi.fn()} />)
     const field = screen.getByLabelText("Objetivos, respuesta 1")
 
     expect(field).toHaveClass("min-h-(--control-height)", "bg-control")
     expect(field).not.toHaveClass("bg-background")
-    expect(screen.getByText("1.")).toHaveClass("h-(--control-height)")
+    expect(screen.queryByText("1.")).toBeNull()
   })
 })
 
 describe("Varias respuestas", () => {
-  it("empieza con un recuadro vacío, numerado, y Enter o «Agregar» ponen el siguiente", () => {
+  it("empieza con un recuadro vacío, y Enter o «Agregar» ponen el siguiente", () => {
     const { entries, texts, write, press, button, last, container } = mount()
     expect(within(container).getByRole("group", { name: "Objetivos" })).toBeTruthy()
     expect(texts()).toEqual([""])
@@ -103,9 +103,9 @@ describe("Varias respuestas", () => {
     expect(texts()).toEqual(["Otra", "Más"])
   })
 
-  it("dice cuántas escribir y no deja pasar del máximo", () => {
+  it("no deja pasar del máximo, sin decir cuántas escribir", () => {
     const { texts, press, button, help } = mount({ value: ["Uno"], minEntries: 1, maxEntries: 2 })
-    expect(help()).toBe("Escriba de 1 a 2 respuestas")
+    expect(help()).toBeNull()
     press(0, "Enter")
     expect(texts()).toEqual(["Uno", ""])
     expect(button("Agregar").disabled).toBe(true)

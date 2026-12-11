@@ -19,7 +19,6 @@ import { numberDigits, numberText } from "@silabos/shared/lib/blocks/types"
 import {
   DATE_KIND,
   decimalComma,
-  entriesHint,
   FREE_TEXT_KIND,
   LIST_KIND,
   LIST_MAX_ENTRIES,
@@ -51,7 +50,6 @@ const isKey = (value: unknown): value is string => typeof value === "string" && 
 const plural = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 const limitsOf = (attrs: ResponseAttrs): string => {
-  if (attrs.kind === LIST_KIND) return entriesHint(attrs)
   if (!responseMany(attrs.kind)) return ""
   const min = attrs.minChoices
   const max = attrs.maxChoices
