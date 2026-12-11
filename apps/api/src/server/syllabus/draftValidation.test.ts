@@ -115,8 +115,8 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
         blocking_errors: 2,
         warnings: 0,
         results: [
-          { field_id: METHODS.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${METHODS.label}» está vacío. Complétalo antes de enviar.` },
-          { field_id: TECHNIQUES.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${TECHNIQUES.label}» está vacío. Complétalo antes de enviar.` },
+          { field_id: METHODS.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${METHODS.label}» está vacío. Complételo antes de enviar.` },
+          { field_id: TECHNIQUES.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${TECHNIQUES.label}» está vacío. Complételo antes de enviar.` },
         ],
       },
     })
@@ -178,7 +178,7 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
       [TECHNIQUES.id, doc("Debate")],
     ])
     expect((await validate()).json!.validation.results).toEqual([
-      { field_id: FORMATION_FIELD_ID, code: "campo_obligatorio_faltante", severity: "error", message: "«Formación y experiencia académica-investigativa» está vacío. Complétalo antes de enviar." },
+      { field_id: FORMATION_FIELD_ID, code: "campo_obligatorio_faltante", severity: "error", message: "«Formación y experiencia académica-investigativa» está vacío. Complételo antes de enviar." },
     ])
     values.set(FORMATION_FIELD_ID, doc("Magíster en Redes"))
     expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
@@ -222,7 +222,7 @@ describe("validar la tabla de identificación", () => {
   it("nombra la pregunta que falta y no la sección entera", async () => {
     fields = [IDENTIFICATION]
     expect((await validate()).json!.validation.results).toEqual([
-      { field_id: IDENTIFICATION.id, code: "campo_obligatorio_faltante", severity: "error", message: "«Estudiantes con discapacidad» está vacío. Complétalo antes de enviar." },
+      { field_id: IDENTIFICATION.id, code: "campo_obligatorio_faltante", severity: "error", message: "«Estudiantes con discapacidad» está vacío. Complételo antes de enviar." },
     ])
     values = new Map([[IDENTIFICATION.id, identification({ disability: { answer: "no" } })]])
     expect((await validate()).json!.validation.results).toEqual([])
@@ -370,7 +370,7 @@ describe("validar un campo que llena solo el docente", () => {
     const answered = teacherOnlyAnswer({ kind: "tabla", value: {}, table })
     const issues = async () => ((await validate()).json!.validation.results as { code: string; message: string }[]).map((issue) => [issue.code, issue.message])
     subject = { name: "Redes", hours_ac: "48.00", hours_pae: "0.00" }
-    expect(await issues()).toEqual([["campo_obligatorio_faltante", "«Conducta y comportamiento ético» está vacío. Complétalo antes de enviar."]])
+    expect(await issues()).toEqual([["campo_obligatorio_faltante", "«Conducta y comportamiento ético» está vacío. Complételo antes de enviar."]])
     values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 10 }] }, { fila: [{ acd: 10 }] }] })]])
     expect(await issues()).toEqual([["horas_no_coinciden", "«Conducta y comportamiento ético»: las horas no son las de la asignatura: ACD 40,5 de 48."]])
     values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 17.5 }] }, { fila: [{ acd: 10 }] }] })]])

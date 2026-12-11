@@ -737,7 +737,7 @@ describe("TeacherSyllabusDetailPage", () => {
         field_id: "field-1",
         code: "campo_obligatorio_faltante",
         severity: "error",
-        message: "«Descripción de la asignatura» está vacío. Complétalo antes de enviar",
+        message: "«Descripción de la asignatura» está vacío. Complételo antes de enviar",
       }],
     }
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
@@ -1130,7 +1130,7 @@ describe("TeacherSyllabusDetailPage", () => {
         version_bloqueo: 2,
         blocking_errors: 1,
         warnings: 0,
-        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complétalo antes de enviar." }],
+        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complételo antes de enviar." }],
       },
     })
     const page = mountPage()
@@ -1173,7 +1173,7 @@ describe("TeacherSyllabusDetailPage", () => {
         version_bloqueo: 2,
         blocking_errors: 1,
         warnings: 0,
-        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complétalo antes de enviar." }],
+        results: [{ field_id: "field-1", code: "campo_obligatorio_faltante", severity: "error", message: "«Contenido» está vacío. Complételo antes de enviar." }],
       },
     })
     const page = mountPage()
@@ -1187,7 +1187,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
     expect(preview(page)).not.toBeNull()
     expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
-    expect(summary()!.textContent).toContain("«Contenido» está vacío. Complétalo antes de enviar.")
+    expect(summary()!.textContent).toContain("«Contenido» está vacío. Complételo antes de enviar.")
     expect(summary()!.compareDocumentPosition(preview(page)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(scrolled.mock.contexts).toContain(summary())
     const link = [...summary()!.querySelectorAll("button")].find((button) => button.textContent?.includes("«Contenido» está vacío"))!
