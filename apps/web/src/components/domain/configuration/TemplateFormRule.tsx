@@ -1,11 +1,8 @@
 "use client"
 
-import { useId, type ReactNode } from "react"
-import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
-import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
+import type { ReactNode } from "react"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Switch } from "@/components/ui/switch"
 import { isSignatureVariable } from "@/lib/signatureVariables"
 import { isSheetMark } from "@silabos/shared/lib/sheetMarks"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
@@ -13,10 +10,10 @@ import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
 type TemplateFormRuleProps = {
-  value?: SystemRule
+  value: SystemRule
   variables?: TemplateVariable[]
   disabled?: boolean
-  onValueChange: (value: SystemRule | undefined) => void
+  onValueChange: (value: SystemRule) => void
   met: ReactNode
   unmet: ReactNode
 }
@@ -28,7 +25,7 @@ const RULES: Array<[SystemRule["regla"], string]> = [
   ["mayor", "es mayor que"],
   ["menor", "es menor que"],
 ]
-const NEW_RULE: SystemRule = { dato: "", regla: "diferente", valor: "0" }
+export const NEW_RULE: SystemRule = { dato: "", regla: "diferente", valor: "0" }
 
 const ruleData = (variables: TemplateVariable[]): TemplateVariable[] =>
   variables
@@ -45,37 +42,25 @@ function Branch({ name, title, children }: { name: string; title: string; childr
 }
 
 export function TemplateFormRule({ value, variables = [], disabled = false, onValueChange, met, unmet }: TemplateFormRuleProps) {
-  const id = useId()
-  const write = (change: Partial<SystemRule>): void => value && onValueChange({ ...value, ...change })
+  const write = (change: Partial<SystemRule>): void => onValueChange({ ...value, ...change })
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-card-rule>
-      <Field orientation="horizontal" className="w-fit gap-2">
-        <Switch id={`${id}-system`} checked={value !== undefined} disabled={disabled} data-rule-system onCheckedChange={(on) => onValueChange(on ? NEW_RULE : undefined)} />
-        <FieldLabel htmlFor={`${id}-system`}>Usar un dato del sistema</FieldLabel>
-      </Field>
-      {value ? (
-        <>
-          <div className="flex flex-col gap-1">
-            <FieldTitle className={FORM_LABEL}>Condición</FieldTitle>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-sm">Si</span>
-              <NativeSelect value={value.dato} disabled={disabled} aria-label="Dato del sistema" aria-invalid={value.dato === "" || undefined} data-rule-data onChange={(event) => write({ dato: event.target.value })}>
-                <NativeSelectOption value="" disabled>Elija un dato</NativeSelectOption>
-                {ruleData(variables).map(({ key, label }) => <NativeSelectOption key={key} value={key}>{label}</NativeSelectOption>)}
-              </NativeSelect>
-              <NativeSelect value={value.regla} disabled={disabled} aria-label="Comparación" data-rule-kind onChange={(event) => write({ regla: event.target.value as SystemRule["regla"] })}>
-                {RULES.map(([regla, label]) => <NativeSelectOption key={regla} value={regla}>{label}</NativeSelectOption>)}
-              </NativeSelect>
-              {value.regla === "existe" ? null : (
-                <Input value={value.valor ?? ""} disabled={disabled} aria-label="Valor" aria-invalid={!value.valor?.trim() || undefined} autoComplete="off" className="w-32" data-rule-value onChange={(event) => write({ valor: event.target.value })} />
-              )}
-            </div>
-          </div>
-          <Branch name="si" title="Si se cumple">{met}</Branch>
-          <Branch name="no" title="Si no se cumple">{unmet}</Branch>
-        </>
-      ) : null}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="text-sm">Si</span>
+        <NativeSelect value={value.dato} disabled={disabled} aria-label="Dato del sistema" aria-invalid={value.dato === "" || undefined} data-rule-data onChange={(event) => write({ dato: event.target.value })}>
+          <NativeSelectOption value="" disabled>Elija un dato</NativeSelectOption>
+          {ruleData(variables).map(({ key, label }) => <NativeSelectOption key={key} value={key}>{label}</NativeSelectOption>)}
+        </NativeSelect>
+        <NativeSelect value={value.regla} disabled={disabled} aria-label="Comparación" data-rule-kind onChange={(event) => write({ regla: event.target.value as SystemRule["regla"] })}>
+          {RULES.map(([regla, label]) => <NativeSelectOption key={regla} value={regla}>{label}</NativeSelectOption>)}
+        </NativeSelect>
+        {value.regla === "existe" ? null : (
+          <Input value={value.valor ?? ""} disabled={disabled} aria-label="Valor" aria-invalid={!value.valor?.trim() || undefined} autoComplete="off" className="w-32" data-rule-value onChange={(event) => write({ valor: event.target.value })} />
+        )}
+      </div>
+      <Branch name="si" title="Si se cumple">{met}</Branch>
+      <Branch name="no" title="Si no se cumple">{unmet}</Branch>
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
-import { TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
+import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
@@ -165,6 +165,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const moreSettings = kind === LIST_KIND || formPresets(draft, presets).length > 0
   const helpShown = helpOpen || Boolean(field.help)
   const takesRule = question.type.id === "opciones"
+  const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
 
@@ -188,7 +189,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
     if (!shown && field.texto_inicial) draft.setFieldInitialText(field.id, undefined)
   }
   const shows = (option: ResponseOption | undefined): ReactNode => (option ? <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : null)
-  const setRule = (rule: SystemRule | undefined): void => draft.setFieldRule(field.id, rule, rule && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
+  const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
   const duplicate = (): void => {
     const created = draft.duplicateField(field.id)
     if (created) onCreated(created)
@@ -267,14 +268,23 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </IconTooltip>
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuGroup>
-              <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion({ required })}>
-                Obligatoria
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem checked={fieldFiller(field) === "docente"} data-teacher-edits onCheckedChange={(on) => draft.setFieldFiller(field.id, on ? "docente" : "institucional")}>
-                El docente puede modificarlo
-              </DropdownMenuCheckboxItem>
-              <AiReadMenuItem draft={draft} field={field} />
-              <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
+              {takesRule ? (
+                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={(on) => setRule(on ? NEW_RULE : undefined)}>
+                  Responde el sistema
+                </DropdownMenuCheckboxItem>
+              ) : null}
+              {rule ? null : (
+                <>
+                  <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion({ required })}>
+                    Obligatoria
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={fieldFiller(field) === "docente"} data-teacher-edits onCheckedChange={(on) => draft.setFieldFiller(field.id, on ? "docente" : "institucional")}>
+                    El docente puede modificarlo
+                  </DropdownMenuCheckboxItem>
+                  <AiReadMenuItem draft={draft} field={field} />
+                  <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
+                </>
+              )}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (
                 <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>
@@ -344,9 +354,9 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
         </div>
 
-        {takesRule ? <TemplateFormRule value={field.segun} variables={variables} disabled={!editable} onValueChange={setRule} met={shows(question.options[0])} unmet={shows(question.options[1])} /> : null}
+        {rule ? <TemplateFormRule value={rule} variables={variables} disabled={!editable} onValueChange={setRule} met={shows(question.options[0])} unmet={shows(question.options[1])} /> : null}
 
-        {takesRule && field.segun ? null : MARKERS[question.type.id] ? (
+        {rule ? null : MARKERS[question.type.id] ? (
           <TemplateFormOptions
             value={question.options}
             marker={MARKERS[question.type.id]!}
