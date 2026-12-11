@@ -15,7 +15,7 @@ import { bookCells, withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
 import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { autoText, cellName, filledAutos, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 type ResponseTableProps = {
@@ -35,6 +35,7 @@ type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
 
 const COLUMN_REM = 5.5
 const ANSWER_LOOK = "bg-background [--card:var(--answer-hover)] [--muted:var(--answer-hover)] [--answer-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)]"
+const MARK_LOOK = "relative h-11 min-w-12"
 const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
@@ -48,6 +49,8 @@ const lettered = (node: DocumentNode): boolean => (node.type === "text" ? Boolea
 const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 
 const rowsIn = (copy: TableCopy, repeat: Repeat): TableAnswers[] => copy.lines.filter((line) => line.repeat?.id === repeat.id).map((line) => line.answers)
+
+const without = (answers: TableAnswers, ids: string[]): TableAnswers => Object.fromEntries(Object.entries(answers).filter(([id]) => !ids.includes(id)))
 
 const withAnswer = (answers: TableAnswers, cell: ResponseAttrs, id: string, next: unknown): TableAnswers => {
   const { [id]: _previous, ...others } = answers
@@ -64,13 +67,15 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
 
   const writeRows = (repeat: Repeat, rows: TableAnswers[]): void => onAnswersChange({ ...copy.answers, [repeat.id]: rows })
 
-  const answer = (response: DocumentNode, { answers, repeat, index }: TableLine) => {
+  const answer = (response: DocumentNode, { row, answers, repeat, index }: TableLine) => {
     const id = responseId(response)
     const cell: ResponseAttrs = { ...responseAttrs(response), value: answers[id] ?? null }
     const name = [cellName(table, id) || label, copyName, repeat ? `fila ${index + 1}` : ""].filter(Boolean).join(", ")
+    const others = isMark(response) ? marksWith(row, id).filter((mark) => mark !== id) : []
+    const written = (held: TableAnswers, next: unknown): TableAnswers => withAnswer(without(held, others), cell, id, next)
     const write = (next: unknown): void => {
-      if (repeat) writeRows(repeat, rowsIn(copy, repeat).map((row, position) => (position === index ? withAnswer(row, cell, id, next) : row)))
-      else onAnswersChange(withAnswer(copy.answers, cell, id, next))
+      if (repeat) writeRows(repeat, rowsIn(copy, repeat).map((held, position) => (position === index ? written(held, next) : held)))
+      else onAnswersChange(written(copy.answers, next))
     }
     return <ResponseAnswer key={id} attrs={cell} label={name} inCell disabled={disabled} askFor={askFor} onValueChange={write} />
   }
@@ -108,9 +113,9 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
             <TableRow key={lineIndex} className="border-0 hover:bg-transparent">
               {(line.row.content ?? []).map((cell, cellIndex) => {
                 const responses = tableResponses(cell)
-                const written = responses.length > 0 && responses.every((response) => WRITTEN.has(String(response.attrs?.kind)))
+                const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? ANSWER_LOOK : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK) : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
                     {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
                   </TableCell>
                 )

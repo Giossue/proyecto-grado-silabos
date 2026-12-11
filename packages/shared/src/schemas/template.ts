@@ -221,7 +221,7 @@ export function responseToolSchema(context: ResponseToolContext) {
       help: z.string(),
       minChoices: z.string(),
       maxChoices: z.string(),
-      display: z.enum(["lista", "desplegable"]),
+      display: z.enum(["lista", "desplegable", "marca"]),
       scaleMin: z.string().optional(),
       scaleMax: z.string().optional(),
       minLabel: z.string().optional(),

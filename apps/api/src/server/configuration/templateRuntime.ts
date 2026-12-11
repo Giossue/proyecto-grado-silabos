@@ -1,5 +1,5 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, cellName, filledTables, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, SUM_GOALS, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, cellName, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, SUM_GOALS, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
@@ -253,7 +253,7 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     else if (name === "minEntries" || name === "maxEntries") value = entryLimit(raw)
     else if (name === "table") value = tableDesign(raw)
     else if (SCALE_SETTINGS.includes(name)) value = scaleSetting(name as keyof ResponseSettings, raw)
-    else value = typeof raw === "string" && DISPLAYS.includes(raw) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
+    else value = typeof raw === "string" && (DISPLAYS.includes(raw) || raw === MARK_DISPLAY) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
     if (value !== SETTINGS[name]) settings[name] = value
   }
   if (typeof settings.minChoices === "number" && typeof settings.maxChoices === "number" && settings.minChoices > settings.maxChoices) {

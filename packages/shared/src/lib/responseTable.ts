@@ -1,9 +1,9 @@
 import { decimalComma } from "./decimalComma"
 import { formulaAutos, sumCells } from "./tableFormula"
-import { AUTO_NODE, placedCells, responseId, spanOf, SUM_GOALS, tableResponses, type PlacedCell } from "./tableGrid"
+import { AUTO_NODE, isMark, marksWith, placedCells, responseId, spanOf, SUM_GOALS, tableResponses, type PlacedCell } from "./tableGrid"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
-export { AUTO_KINDS, AUTO_NODE, isTable, placedCells, responseId, SUM_GOALS, tableResponses, type AutoKind } from "./tableGrid"
+export { AUTO_KINDS, AUTO_NODE, isMark, isTable, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, responseId, SUM_GOALS, tableResponses, type AutoKind } from "./tableGrid"
 
 export const MAX_ROWS = 100
 export const MAX_TABLES = 30
@@ -72,10 +72,17 @@ const cellsOf = (lines: TableLine[]): CellAnswer[] => lines.flatMap(({ row, answ
 
 export const answeredCells = (table: DocumentNode, value: unknown): CellAnswer[] => copiesOf(table, value, repeatedRows).flatMap(({ lines }) => cellsOf(lines))
 
+const markedCells = (line: TableLine): CellAnswer[] =>
+  cellsOf([line]).map((cell) => {
+    if (!isMark(cell.response)) return cell
+    const marked = marksWith(line.row, responseId(cell.response)).map((id) => line.answers[id] ?? null)
+    return { ...cell, answer: marked.find((answer) => answer !== null) ?? null }
+  })
+
 export const requiredCells = (table: DocumentNode, value: unknown): CellAnswer[] =>
   tableCopies(table, value)
     .filter(({ index, answers }) => index === 0 || tableAnswered(answers))
-    .flatMap(({ lines }) => cellsOf(lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers))))
+    .flatMap(({ lines }) => lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers)).flatMap(markedCells))
 
 const textOf = (node: DocumentNode): string => (node.type === "text" ? (node.text ?? "") : (node.content ?? []).map(textOf).join(node.type === "paragraph" ? "" : " "))
 

@@ -64,6 +64,22 @@ describe("Responder una tabla", () => {
     for (const line of container.querySelectorAll("tr")) expect(line).toHaveClass("border-0")
   })
 
+  it("en las celdas de marcar con X se marca una sola por fila, y se quita volviendo a pulsar", () => {
+    const mark = (id: string) => cell(id, "una", { options: [{ const: "x", title: "X" }], display: "marca" })
+    const levels: DocumentNode = { type: "table", content: [row(text("Resultado"), text("ALTA"), text("MEDIA")), { ...row(cell("resultado"), mark("alta"), mark("media")), attrs: { repeat: { id: "fila" } } }] }
+    const { written } = mount({}, {}, levels)
+    const box = (name: string) => screen.getByRole("checkbox", { name })
+
+    fireEvent.click(box("ALTA, fila 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{ alta: "x" }] })
+    expect(box("ALTA, fila 1").textContent).toBe("X")
+    fireEvent.click(box("MEDIA, fila 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{ media: "x" }] })
+    expect(box("ALTA, fila 1")).not.toBeChecked()
+    fireEvent.click(box("MEDIA, fila 1"))
+    expect(written).toHaveBeenLastCalledWith({ fila: [{}] })
+  })
+
   it("cada celda se llena según su tipo y se guarda por su clave", () => {
     const { written } = mount()
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Fundamentos" } })

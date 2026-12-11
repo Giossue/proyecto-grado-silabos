@@ -12,8 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
-import { FREE_TEXT_KIND, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { SUM_GOALS, type Repeat } from "@silabos/shared/lib/responseTable"
+import { FREE_TEXT_KIND, MARK_LABEL, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs, type ResponseOption } from "@silabos/shared/lib/responseKinds"
+import { MARK_DISPLAY, MARK_OPTION, SUM_GOALS, type Repeat } from "@silabos/shared/lib/responseTable"
 
 type TemplateGridCellProps = {
   answer: ResponseAttrs | null
@@ -31,17 +31,25 @@ type TemplateGridCellProps = {
   onRepeat: (repeat: Repeat | null) => void
 }
 
-const TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "fecha"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+const MARK: QuestionType = { id: "marca", label: MARK_LABEL, group: 1, kind: "una", display: MARK_DISPLAY }
+const TYPES = [...["corta", "parrafo", "lista", "desplegable", "casillas"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!), MARK, ...["numero", "fecha"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)]
 const MARKERS: Record<string, OptionMarker> = { desplegable: "radio", casillas: "check" }
 
 const typeOf = (answer: ResponseAttrs): QuestionType => {
+  if (answer.display === MARK_DISPLAY) return MARK
   const id = questionTypeOf(answer)?.id
   return TYPES.find((type) => type.id === (id === "opciones" ? "desplegable" : id)) ?? TYPES[0]!
 }
 
+const optionsFor = (type: QuestionType, current: ResponseAttrs | null): ResponseOption[] => {
+  if (!hasOptions(type)) return []
+  if (type === MARK) return [MARK_OPTION]
+  return current?.options.length && current.display !== MARK_DISPLAY ? current.options : [NEW_OPTION]
+}
+
 const asType = (type: QuestionType, current: ResponseAttrs | null): ResponseAttrs => ({
   kind: type.kind!,
-  options: !hasOptions(type) ? [] : current?.options.length ? current.options : [NEW_OPTION],
+  options: optionsFor(type, current),
   value: null,
   required: current?.required,
   help: current?.help,
@@ -140,6 +148,9 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
             <Choice id={`${id}-type`} value={type.id} options={TYPES.map((item) => [item.id, item.label])} disabled={disabled} onValueChange={(value) => onAnswer((current) => asType(TYPES.find((item) => item.id === value)!, current))} />
           </Field>
           {MARKERS[type.id] ? <TemplateFormOptions value={answer.options} marker={MARKERS[type.id]!} disabled={disabled} onValueChange={(options) => change({ options })} /> : null}
+          {type === MARK ? (
+            <p className="text-sm text-muted-foreground">Póngalo en dos o más celdas seguidas: el docente marca solo una por fila</p>
+          ) : null}
           <Field>
             <FieldLabel htmlFor={`${id}-help`}>Ayuda para el docente</FieldLabel>
             <Input id={`${id}-help`} value={answer.help ?? ""} maxLength={RESPONSE_HELP_LENGTH} disabled={disabled} autoComplete="off" data-grid-help onChange={(event) => change({ help: event.target.value })} />

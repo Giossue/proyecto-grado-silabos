@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, columnName, filledTables, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
+import { cellName, columnName, filledTables, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -20,6 +20,35 @@ const unit: DocumentNode = {
   ],
 }
 const question = (value: unknown, extra: Record<string, unknown> = {}) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: unit as never, ...extra } })
+
+describe("celdas que se marcan con X", () => {
+  const mark = (id: string) => answer(id, "una", { options: [MARK_OPTION], display: MARK_DISPLAY })
+  const level: DocumentNode = {
+    type: "table",
+    content: [row(text("Resultado"), text("ALTA"), text("MEDIA"), text("Perfil"), text("SÍ")), { ...row(answer("resultado"), mark("alta"), mark("media"), answer("perfil"), mark("si")), attrs: { repeat: { id: "fila" } } }],
+  }
+  const marked = (value: unknown) => responseAttrs({ type: "response", attrs: { kind: TABLE_KIND, options: [], value: value as never, table: level as never } })
+
+  it("las que van seguidas en una fila son una sola elección", () => {
+    const line = level.content![1]!
+    expect(marksWith(line, "alta")).toEqual(["alta", "media"])
+    expect(marksWith(line, "media")).toEqual(["alta", "media"])
+    expect(marksWith(line, "si")).toEqual(["si"])
+    expect(marksWith(line, "resultado")).toEqual([])
+  })
+
+  it("con una marcada ya no falta ninguna de ese grupo", () => {
+    const missing = (line: Record<string, unknown>) => pendingCells(marked({ fila: [line] })).map(({ id }) => id)
+    expect(missing({ resultado: "Comprende", perfil: "Crear", si: "x" })).toEqual(["alta", "media"])
+    expect(missing({ resultado: "Comprende", perfil: "Crear", media: "x" })).toEqual(["si"])
+    expect(missing({ resultado: "Comprende", perfil: "Crear", media: "x", si: "x" })).toEqual([])
+  })
+
+  it("se imprime la X en su columna", () => {
+    expect(responseLines(marked({ fila: [{ resultado: "Comprende", media: "x", perfil: "Crear" }] }))).toEqual(["Resultado | ALTA | MEDIA | Perfil | SÍ", "Comprende | X | Crear"])
+    expect(responseAttrs(level.content![1]!.content![1]!.content![0]!.content![0]!).display).toBe(MARK_DISPLAY)
+  })
+})
 
 describe("una respuesta «Tabla»", () => {
   it("es un tipo más, con su cuadrícula como ajuste y sin nada contestado al empezar", () => {

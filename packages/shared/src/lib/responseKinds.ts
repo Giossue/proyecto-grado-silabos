@@ -1,7 +1,7 @@
 import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
 import { decimalComma } from './decimalComma';
-import { isTable, requiredCells, tableAnswered, tableLines } from './responseTable';
+import { isTable, MARK_DISPLAY, requiredCells, tableAnswered, tableLines } from './responseTable';
 import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
 
 export { RESPONSE_NODE };
@@ -14,7 +14,8 @@ export const RESPONSE_OPTION_LENGTH = 120;
 export const RESPONSE_HELP_LENGTH = 200;
 
 export type ResponseOption = { const: string; title: string };
-export type ResponseDisplay = 'lista' | 'desplegable';
+export type ResponseDisplay = 'lista' | 'desplegable' | typeof MARK_DISPLAY;
+export const MARK_LABEL = 'Marcar con X';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
@@ -83,7 +84,7 @@ const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
     if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
     if (name === 'table') return isTable(value);
-    if (name === 'display') return RESPONSE_DISPLAYS.some((display) => display.value === value);
+    if (name === 'display') return value === MARK_DISPLAY || RESPONSE_DISPLAYS.some((display) => display.value === value);
     if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
     return typeof value === 'number' && Number.isInteger(value) && value >= 1;
 };
@@ -262,6 +263,7 @@ export const responseLines = (attrs: ResponseAttrs): string[] => {
 };
 
 export const responseLabel = (attrs: ResponseAttrs): string => {
+    if (attrs.display === MARK_DISPLAY) return MARK_LABEL;
     const name = attrs.kind === FREE_TEXT_KIND && attrs.singleLine === true ? SHORT_TEXT_LABEL : RESPONSE_KINDS[attrs.kind]?.label ?? 'Respuesta';
     const label = `${name}${responseRequired(attrs) ? '' : ' (opcional)'}`;
     if (attrs.kind === SCALE_KIND) return `${label}: de ${responseScale(attrs).min} a ${responseScale(attrs).max}`;

@@ -9,6 +9,9 @@ export const SUM_GOALS: Record<string, { label: string; name: string }> = {
   horas_autonomas: { label: "AA", name: "Horas de aprendizaje autónomo (AA)" },
 }
 
+export const MARK_DISPLAY = "marca"
+export const MARK_OPTION = { const: "x", title: "X" }
+
 export type PlacedCell = { cell: DocumentNode; row: number; column: number; rowspan: number; colspan: number }
 
 export const spanOf = (cell: DocumentNode, name: "rowspan" | "colspan"): number => {
@@ -22,6 +25,19 @@ export const isTable = (value: unknown): value is DocumentNode =>
 export const tableResponses = (table: DocumentNode): DocumentNode[] => nodesOfType(table, RESPONSE_NODE)
 
 export const responseId = (response: DocumentNode): string => (typeof response.attrs?.id === "string" ? response.attrs.id : "")
+
+export const isMark = (response: DocumentNode): boolean => response.attrs?.display === MARK_DISPLAY
+
+export const marksWith = (row: DocumentNode, id: string): string[] => {
+  const marks = (row.content ?? []).map((cell) => tableResponses(cell).filter(isMark).map(responseId))
+  const own = marks.findIndex((ids) => ids.includes(id))
+  if (own < 0) return []
+  let first = own
+  let last = own
+  while (first > 0 && marks[first - 1]!.length > 0) first--
+  while (last < marks.length - 1 && marks[last + 1]!.length > 0) last++
+  return marks.slice(first, last + 1).flat()
+}
 
 export const placedCells = (table: DocumentNode): PlacedCell[] => {
   const taken = new Set<string>()

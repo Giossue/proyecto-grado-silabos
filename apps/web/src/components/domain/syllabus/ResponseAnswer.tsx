@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { parseNumber } from "@silabos/shared/lib/blocks/scope"
+import { MARK_DISPLAY, MARK_OPTION } from "@silabos/shared/lib/responseTable"
 import { numberDigits, numberText } from "@silabos/shared/lib/blocks/types"
 import {
   DATE_KIND,
@@ -166,6 +167,18 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
           disabled={disabled}
           onChange={(event) => onValueChange(oneLine ? event.target.value.replace(/\s*[\r\n]+\s*/g, " ") : event.target.value)}
         />
+      ) : attrs.display === MARK_DISPLAY ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={chosen.length > 0}
+          aria-label={label}
+          disabled={disabled}
+          className="absolute inset-0 text-center text-base font-semibold outline-none disabled:cursor-not-allowed"
+          onClick={() => onValueChange(chosen.length > 0 ? null : MARK_OPTION.const)}
+        >
+          {chosen.length > 0 ? MARK_OPTION.title : null}
+        </button>
       ) : attrs.options.length === 0 ? (
         <p className="text-sm text-muted-foreground">No hay opciones para elegir: pídalas {askFor}</p>
       ) : !many ? (

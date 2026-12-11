@@ -211,6 +211,21 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(panel.queryByLabelText("Con decimales")).toBeNull()
   })
 
+  it("«Marcar con X» deja la X como única opción, sin lista que escribir, y al volver a «Elegir una» empieza de nuevo", () => {
+    const { choose, answerAt, container } = mount(grid(["", "", ""]))
+    choose(0, 1)
+    pick(radio("Lo llena el docente"))
+    select("Tipo de respuesta", "Marcar con X")
+    for (const index of [0, 1]) expect(answerAt(index)).toMatchObject({ kind: "una", display: "marca", options: [{ const: "x", title: "X" }] })
+    expect(answerAt(0)!.id).not.toBe(answerAt(1)!.id)
+    expect(container.querySelector(".document-response")!.textContent).toBe("Marcar con X")
+    expect(panelOf().getByText("Póngalo en dos o más celdas seguidas: el docente marca solo una por fila")).toBeTruthy()
+    expect(panelOf().queryByRole("textbox", { name: /Opción/ })).toBeNull()
+
+    select("Tipo de respuesta", "Elegir una")
+    expect(answerAt(0)).toMatchObject({ kind: "una", display: "desplegable", options: [{ const: "o1", title: "Opción 1" }] })
+  })
+
   it("varias celdas elegidas cambian a la vez, cada una con su clave", () => {
     const { choose, answerAt } = mount(grid(["", "", ""]))
     choose(0, 2)
