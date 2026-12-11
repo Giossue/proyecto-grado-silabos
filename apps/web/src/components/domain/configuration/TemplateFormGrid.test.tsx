@@ -130,12 +130,27 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(screen.getByRole("menuitem", { name: "Quitar" }).getAttribute("aria-disabled")).toBe("true")
   })
 
-  it("«Color» y «Alinear» cambian las celdas elegidas", async () => {
-    const { choose, cells } = mount()
-    choose(0, 1)
-    await menu("Color", "Celeste")
-    await menu("Alinear", "Centro")
-    expect(cells().map((item) => [item.attrs!.backgroundColor, item.attrs!.bold, item.attrs!.textAlign])).toEqual([["#C3D4EA", null, "center"], ["#C3D4EA", null, "center"], [null, null, null], [null, null, null]])
+  it("solo arma la tabla: sin negrita, cursiva, alinear ni color, aunque la tabla guardada los traiga", () => {
+    const painted = grid(["Unidad", ""], ["Horas", ""])
+    const [first] = painted.content![0]!.content!
+    Object.assign(first!.attrs!, { backgroundColor: "#C3D4EA", textColor: "#365F91", textAlign: "center", bold: true })
+    Object.assign(first!.content![0]!, { attrs: { textAlign: "center" }, content: [{ type: "text", text: "Unidad", marks: [{ type: "bold" }] }] })
+    const { editor, dom, choose, last } = mount(painted)
+    for (const name of ["Negrita", "Cursiva", "Alinear", "Color"]) expect(screen.queryByRole("button", { name })).toBeNull()
+    expect(dom.querySelector("td")!.getAttribute("style") ?? "").not.toMatch(/background|color|align|bold/)
+    expect(dom.querySelector("strong")).toBeNull()
+    expect(dom.textContent).toContain("Unidad")
+    choose(3)
+    act(() => void editor.commands.insertContent("Total"))
+    expect(JSON.stringify(last())).not.toMatch(/backgroundColor|textColor|textAlign|bold|marks/)
+  })
+
+  it("una tabla copiada de Word se pega sin sus colores ni su negrita", () => {
+    const { editor, dom, choose } = mount(grid(["", ""], ["", ""]))
+    choose(0)
+    act(() => void editor.view.pasteHTML('<table><tr><td style="background:#C3D4EA;text-align:center"><p style="text-align:center"><b>Autor</b></p></td><td>Título</td></tr></table>', new Event("paste") as ClipboardEvent))
+    expect(dom.textContent).toContain("Autor")
+    expect(JSON.stringify(editor.getJSON())).not.toMatch(/backgroundColor|textAlign|marks/)
   })
 
   it("al elegir una celda sale el botón «Opciones», que abre qué lleva, y se va al salir de la tabla", () => {

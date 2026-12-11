@@ -3,20 +3,17 @@
 import type { ChainedCommands } from "@tiptap/core"
 import { isInTable, selectedRect } from "@tiptap/pm/tables"
 import { EditorContent, useEditor } from "@tiptap/react"
-import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Columns3, Italic, PaintBucket, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
+import { ChevronDown, Columns3, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
 import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
-import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat } from "@/components/domain/configuration/templateGrid"
-import { IconTooltip } from "@/components/domain/IconTooltip"
+import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat } from "@/components/domain/configuration/templateGrid"
 import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
-import { DOCUMENT_COLORS, paintCell, type DocumentCellColor } from "@/lib/documentPalette"
 import { bookCells } from "@/lib/tableBooks"
-import { cn } from "@/lib/utils"
 import { repeatOf } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import "./TemplateFormGrid.css"
@@ -31,17 +28,10 @@ type TemplateFormGridProps = {
 }
 
 type Command = (chain: ChainedCommands) => ChainedCommands
-type MenuItem = { label: string; apply: Command; disabled?: boolean; icon?: ReactNode; separated?: boolean }
+type MenuItem = { label: string; apply: Command; disabled?: boolean }
 
-const CELL_COLORS: Array<{ label: string; value: string | null; text: string | null; bold: boolean | null }> = [
-  { label: "Sin color", value: null, text: null, bold: null },
-  { label: "Celeste claro", value: DOCUMENT_COLORS.lightBlue, text: null, bold: null },
-  { label: "Celeste", value: DOCUMENT_COLORS.headerBlue, text: null, bold: null },
-  { label: "Azul con letra blanca", value: DOCUMENT_COLORS.tableHeader, text: DOCUMENT_COLORS.paper, bold: null },
-]
 const keepFocus = (event: MouseEvent): void => event.preventDefault()
-const alignment = (value: string): Command => (chain) => chain.setCellAttribute("textAlign", value)
-const documentOf = (table: DocumentNode): DocumentNode => ({ type: "doc", content: [table] })
+const documentOf = (table: DocumentNode): DocumentNode => ({ type: "doc", content: [plainTable(table)] })
 
 function GridMenu({ label, icon: Icon, items, disabled, onChoose }: { label: string; icon: LucideIcon; items: MenuItem[]; disabled: boolean; onChoose: (command: Command) => void }) {
   return (
@@ -57,7 +47,6 @@ function GridMenu({ label, icon: Icon, items, disabled, onChoose }: { label: str
         <DropdownMenuGroup>
           {items.map((item) => (
             <DropdownMenuItem key={item.label} disabled={item.disabled} onSelect={() => onChoose(item.apply)}>
-              {item.icon}
               {item.label}
             </DropdownMenuItem>
           ))}
@@ -93,7 +82,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
   }, [editor, editable])
 
   useEffect(() => {
-    if (!editor || editor.isDestroyed || JSON.stringify(gridTable(editor)) === JSON.stringify(table)) return
+    if (!editor || editor.isDestroyed || JSON.stringify(gridTable(editor)) === JSON.stringify(plainTable(table))) return
     editor.commands.setContent(documentOf(table), { emitUpdate: false })
   }, [editor, table])
 
@@ -132,20 +121,6 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
     { label: "Agregar a la derecha", apply: (chain) => chain.addColumnAfter(), disabled: size.columns >= GRID_COLUMNS },
     { label: "Quitar", apply: (chain) => chain.deleteColumn(), disabled: size.columns <= 1 },
   ]
-  const alignments: MenuItem[] = [
-    { label: "Izquierda", apply: alignment("left"), icon: <AlignLeft aria-hidden="true" /> },
-    { label: "Centro", apply: alignment("center"), icon: <AlignCenter aria-hidden="true" /> },
-    { label: "Derecha", apply: alignment("right"), icon: <AlignRight aria-hidden="true" /> },
-  ]
-  const colors: MenuItem[] = CELL_COLORS.map((color) => ({
-    label: color.label,
-    apply: (chain) => paintCell(chain, color as DocumentCellColor),
-    icon: <span className="size-4 rounded-sm border" style={{ backgroundColor: color.value ?? undefined }} aria-hidden="true" />,
-  }))
-  const marks = [
-    { name: "bold", label: "Negrita", icon: Bold, apply: (chain: ChainedCommands) => chain.toggleBold() },
-    { name: "italic", label: "Cursiva", icon: Italic, apply: (chain: ChainedCommands) => chain.toggleItalic() },
-  ]
 
   return (
     <div className="template-grid flex min-w-0 flex-col gap-3" data-grid data-touched={touched || undefined} data-repeat={repeatOf(table) !== null || undefined} {...focusProps} onFocusCapture={() => setTouched(true)} onKeyDownCapture={pressKey}>
@@ -161,16 +136,6 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         <Divider />
         <GridMenu label="Fila" icon={Rows3} items={rows} disabled={!ready} onChoose={run} />
         <GridMenu label="Columna" icon={Columns3} items={columns} disabled={!ready} onChoose={run} />
-        <Divider />
-        {marks.map((mark) => (
-          <IconTooltip key={mark.name} label={mark.label}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={mark.label} aria-pressed={ready && editor.isActive(mark.name)} disabled={!ready} className={cn(ready && editor.isActive(mark.name) && "bg-accent text-accent-foreground")} onMouseDown={keepFocus} onClick={() => run(mark.apply)}>
-              <mark.icon aria-hidden="true" />
-            </Button>
-          </IconTooltip>
-        ))}
-        <GridMenu label="Alinear" icon={AlignLeft} items={alignments} disabled={!ready} onChoose={run} />
-        <GridMenu label="Color" icon={PaintBucket} items={colors} disabled={!ready} onChoose={run} />
         {formula.typing ? <p className="ml-auto text-sm text-muted-foreground" data-grid-formula-typing>Pulse las celdas que quiere sumar y luego Enter</p> : null}
       </div>
       <div ref={sheet} className="template-grid__sheet">

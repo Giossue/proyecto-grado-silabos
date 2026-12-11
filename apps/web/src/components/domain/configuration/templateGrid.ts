@@ -1,11 +1,11 @@
 import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core"
-import { Table, TableRow } from "@tiptap/extension-table"
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table"
 import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { cellAround, CellSelection, isInTable, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import StarterKit from "@tiptap/starter-kit"
-import { DocumentResponse, DocumentTableCell, DocumentTableHeader } from "@/components/domain/syllabus/fieldDocumentExtensions"
+import { DocumentResponse } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { AUTO_KINDS, AUTO_NODE, placedCells, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
@@ -174,6 +174,14 @@ export const gridSize = (state: EditorState): { rows: number; columns: number } 
   if (!isInTable(state)) return { rows: 0, columns: 0 }
   const { map } = selectedRect(state)
   return { rows: map.height, columns: map.width }
+}
+
+const LOOK = new Set(["backgroundColor", "textColor", "textAlign", "bold", "italic", "borderStyle"])
+
+export const plainTable = ({ marks: _marks, attrs, content, ...node }: DocumentNode): DocumentNode => {
+  void _marks
+  const kept = Object.fromEntries(Object.entries(attrs ?? {}).filter(([name]) => !LOOK.has(name)))
+  return { ...node, ...(Object.keys(kept).length > 0 ? { attrs: kept as DocumentNode["attrs"] } : {}), ...(content ? { content: content.map(plainTable) } : {}) }
 }
 
 export const gridTable = (editor: Editor): DocumentNode => {
@@ -368,20 +376,6 @@ const GridRules = Extension.create({
   ],
 })
 
-const hexColor = (color: string): string | null => {
-  const parts = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(color)
-  if (parts) return parts[4] !== undefined && Number(parts[4]) === 0 ? null : `#${parts.slice(1, 4).map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`.toUpperCase()
-  return /^#[0-9a-f]{6}$/i.test(color) ? color.toUpperCase() : null
-}
-
-const ALIGNMENTS = ["left", "center", "right", "justify"]
-const pastedLook = (parent: Record<string, unknown>) => ({
-  ...parent,
-  backgroundColor: { ...(parent.backgroundColor as object), parseHTML: (element: HTMLElement) => hexColor(element.style.backgroundColor) },
-  textColor: { ...(parent.textColor as object), parseHTML: (element: HTMLElement) => hexColor(element.style.color) },
-  textAlign: { ...(parent.textAlign as object), parseHTML: (element: HTMLElement) => (ALIGNMENTS.includes(element.style.textAlign) ? element.style.textAlign : null) },
-})
-
 const GridDocument = Node.create({ name: "doc", topNode: true, content: "table" })
 const repeatAttribute = { default: null, parseHTML: () => null, renderHTML: ({ repeat }: { repeat?: Repeat | null }) => (repeat ? { "data-repeat": "" } : {}) }
 const GridTable = Table.extend({
@@ -395,8 +389,8 @@ const GridTable = Table.extend({
     }
   },
 })
-const GridCell = DocumentTableCell.extend({ content: "paragraph+", addAttributes() { return pastedLook(this.parent?.() ?? {}) } })
-const GridHeader = DocumentTableHeader.extend({ content: "paragraph+", addAttributes() { return pastedLook(this.parent?.() ?? {}) } })
+const GridCell = TableCell.extend({ content: "paragraph+" })
+const GridHeader = TableHeader.extend({ content: "paragraph+" })
 
 const GridResponse = DocumentResponse.extend({
   renderHTML({ node, HTMLAttributes }) {
@@ -434,7 +428,7 @@ const GridRow = TableRow.extend({
 })
 
 export const gridExtensions = () => [
-  StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, trailingNode: false, undoRedo: false, dropcursor: false, gapcursor: false }),
+  StarterKit.configure({ document: false, bold: false, italic: false, underline: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, trailingNode: false, undoRedo: false, dropcursor: false, gapcursor: false }),
   GridDocument,
   GridTable.configure({ resizable: true, cellMinWidth: 40 }),
   GridRow,
