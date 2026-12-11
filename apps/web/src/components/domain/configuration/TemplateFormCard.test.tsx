@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, click, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, changedFields, mountCard, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, changedFields, confirmRemove, mountCard, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { toast } from "@/lib/toast"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -105,6 +105,8 @@ describe("TemplateFormCard", () => {
     await undoShortcut()
 
     await click(buttonIn(card("f-correquisitos_asignatura"), "Eliminar"))
+    expect(changedFields(base, payload())).toEqual([])
+    await confirmRemove()
     expect(changedFields(base, payload())).toEqual(["correquisitos_asignatura"])
     expect(keys()).not.toContain("correquisitos_asignatura")
     expect(vi.mocked(toast.success).mock.calls.at(-1)![0]).toBe("Pregunta eliminada")

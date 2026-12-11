@@ -4,7 +4,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload } from "@/api/template"
 import { body, chooseMenuItem, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { addQuestion, card, chooseInCardMenu, mountCard, mountForm, openCardMenu, pick } from "@/components/domain/configuration/templateFormTesting"
+import { addQuestion, card, chooseInCardMenu, confirmRemove, mountCard, mountForm, openCardMenu, pick } from "@/components/domain/configuration/templateFormTesting"
 import { toast } from "@/lib/toast"
 import type { FieldResponsible } from "@/types/configuration"
 import { emptyResponse } from "@silabos/shared/lib/responseKinds"
@@ -107,6 +107,7 @@ describe("«La IA puede leerlo» en la tarjeta", () => {
     expect(payload()).not.toHaveProperty("new_fields")
 
     await chooseInCardMenu("f4", "Eliminar")
+    await confirmRemove()
     await pick(card("f2"))
     await addQuestion("s1")
 

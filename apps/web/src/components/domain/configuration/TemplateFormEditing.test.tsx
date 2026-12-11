@@ -4,7 +4,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
-import { buttonIn, card, chooseInCardMenu, mountForm, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, chooseInCardMenu, confirmRemove, mountForm, openMenu, pick, removeDialog, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
 import { templateEditorState } from "@/state/templateEditor"
@@ -111,6 +111,9 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     await openMenu(sectionCard("s2").querySelector('button[aria-label="Más opciones de la sección"]'))
     expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Eliminar la sección"])
     await pick([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === "Eliminar la sección")!)
+    expect(removeDialog()!.textContent).toContain("¿Eliminar la sección «Dos»?")
+    expect(payload().sections.map((item) => item.key)).toContain("dos")
+    await confirmRemove()
     expect(payload().sections.map((item) => item.key)).not.toContain("dos")
     const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!
     expect(message).toBe("Sección eliminada")

@@ -120,6 +120,8 @@ export const chooseInCardMenu = async (cardId: string, text: string): Promise<vo
   await openCardMenu(cardId)
   await chooseMenuItem(text)
 }
+export const removeDialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>("[data-remove-dialog]")
+export const confirmRemove = async (): Promise<void> => pick(buttonIn(removeDialog()!, "Eliminar")!)
 export const openSettings = async (cardId: string): Promise<HTMLElement> => {
   await chooseInCardMenu(cardId, "Más ajustes…")
   const panel = settingsOf()

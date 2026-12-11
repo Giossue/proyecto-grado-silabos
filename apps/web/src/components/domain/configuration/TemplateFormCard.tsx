@@ -12,6 +12,7 @@ import { TemplateFormOptions, type OptionMarker } from "@/components/domain/conf
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
+import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import {
@@ -116,19 +117,20 @@ function CardFrame({ field, index, problems, selected, handle, onSelect, kind, l
 
 function EarlierCard({ draft, field, onRemoved, ...frame }: TemplateFormCardProps) {
   const card = cardOf(field)
+  const [removing, setRemoving] = useState(false)
   const remove = (): void => {
     draft.removeField(field.id)
     onRemoved()
   }
 
   return (
-    <CardFrame {...frame} field={field} kind={card.kind} label={cardLabel(card)}>
+    <CardFrame {...frame} field={field} kind={card.kind} label={cardLabel(card)} dialogs={<TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} onConfirm={remove} />}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="font-medium break-words">{field.label.trim() || "Sin nombre"}</p>
           <p className="text-sm text-muted-foreground">Es del formato anterior. Elimínela y créela de nuevo</p>
         </div>
-        <Button type="button" variant="outline" size="sm" className="self-start sm:self-center" disabled={!draft.editable} data-card-remove onClick={remove}>
+        <Button type="button" variant="outline" size="sm" className="self-start sm:self-center" disabled={!draft.editable} data-card-remove onClick={() => setRemoving(true)}>
           <Trash2 data-icon="inline-start" aria-hidden="true" />
           Eliminar
         </Button>
@@ -147,6 +149,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
   const [helpOpen, setHelpOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const kind = question.type.kind
   const gridTable = kind === TABLE_KIND ? (question.attrs?.table ?? null) : null
   const editable = draft.editable
@@ -199,6 +202,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
             format={kind === FREE_TEXT_KIND && !question.type.singleLine ? { checked: question.format, onChange: (format) => writeQuestion({ format }) } : null}
             presets={presets}
           />
+          <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} onConfirm={remove} />
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -271,7 +275,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
                 <Copy aria-hidden="true" />
                 Duplicar
               </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={remove}>
+              <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
                 <Trash2 aria-hidden="true" />
                 Eliminar
               </DropdownMenuItem>

@@ -6,7 +6,7 @@ import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { buttonIn, card, cardButton, changedFields, chooseInCardMenu, mountForm, officialTemplate, openCardMenu, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, cardButton, changedFields, chooseInCardMenu, confirmRemove, mountForm, officialTemplate, openCardMenu, openMenu, pick, removeDialog, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { templateEditorState } from "@/state/templateEditor"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -141,6 +141,12 @@ describe("TemplateFormBuilder", () => {
     expect(changedFields(base, after).sort()).toEqual(["descripcion", keysOf(after, "metodologia")[1]].sort())
 
     await chooseInCardMenu("f-recursos_medios", "Eliminar")
+    expect(removeDialog()!.textContent).toContain("¿Eliminar la pregunta «7.3 Recursos y medios didácticos»?")
+    await pick(buttonIn(removeDialog()!, "Cancelar")!)
+    expect(removeDialog()).toBeNull()
+    expect(fieldOf(payload(), "recursos_medios")).toBeDefined()
+    await chooseInCardMenu("f-recursos_medios", "Eliminar")
+    await confirmRemove()
     expect(fieldOf(payload(), "recursos_medios")).toBeUndefined()
     expect(changedFields(after, payload())).toEqual(["recursos_medios"])
     const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!

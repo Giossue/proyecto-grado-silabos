@@ -12,6 +12,7 @@ import { TemplateFormMoveButtons } from "@/components/domain/configuration/Templ
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
+import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { changedSections } from "@/components/domain/configuration/templateFormModel"
 import { useStableCallback } from "@/components/domain/configuration/useStableCallback"
@@ -96,6 +97,7 @@ type SectionCardProps = {
 const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, onToggle, onSelect, onRemoved, onAddSection }: SectionCardProps) {
   const editable = draft.editable
   const titleId = useId()
+  const [removing, setRemoving] = useState(false)
   const choose = (): void => onSelect({ kind: "section", id: section.id })
   const remove = (): void => {
     draft.removeSection(section.id)
@@ -142,7 +144,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                 </DropdownMenuTrigger>
               </IconTooltip>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem variant="destructive" onSelect={remove}>
+                <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
                   <Trash2 aria-hidden="true" />
                   Eliminar la sección
                 </DropdownMenuItem>
@@ -152,6 +154,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         </div>
         <ProblemList problems={problems} target={section.id} />
       </section>
+      <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} onConfirm={remove} />
       {selected ? (
         <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
