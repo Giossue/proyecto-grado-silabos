@@ -106,6 +106,26 @@ describe("SyllabusSnapshot::build", () => {
     expect(note.value).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [] }] })
   })
 
+  it("leaves out the questions that are shown only for another answer", async () => {
+    const form = {
+      secciones: [
+        {
+          clave: "datos",
+          titulo: "Datos",
+          preguntas: [question("tiene", "Tiene", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }), question("cual", "Cuál", { tipo: "corta", mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } })],
+        },
+      ],
+    }
+    const keys = async (stored: Record<string, unknown>) => {
+      answers = stored
+      const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => formTemplate(goldenTemplate(), storedForm(form)), templateForm: async () => form })
+      return (snapshot.sections as { fields: PhpRecord[] }[]).flatMap(({ fields }) => fields.map(({ key }) => key))
+    }
+    expect(await keys({ tiene: "Sí", cual: "Visual" })).toEqual(["tiene", "cual"])
+    expect(await keys({ tiene: "No", cual: "Visual" })).toEqual(["tiene"])
+    expect(await keys({})).toEqual(["tiene"])
+  })
+
   it("freezes only the answers the form accepts, by question key", async () => {
     answers = { ...answers, retirada: "Algo", nota: 5 }
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())

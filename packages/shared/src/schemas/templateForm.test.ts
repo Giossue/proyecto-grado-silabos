@@ -92,6 +92,20 @@ describe("formulario de la plantilla", () => {
     expect(templateFormSchema.safeParse({ secciones: [{ clave: "x", titulo: "X", preguntas: [question({ clave: "x" })] }] }).success).toBe(true)
   })
 
+  it("shows a question only for options of an earlier question", async () => {
+    const choice = question({ clave: "tiene", nombre: "Tiene", tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } })
+    const shown = (mostrar_si: unknown) => question({ clave: "cual", nombre: "Cuál", mostrar_si })
+    const form = (...preguntas: unknown[]) => ({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] })
+    const problems = async (...preguntas: unknown[]) => Object.values((await schemaErrors(templateFormSchema, form(...preguntas))) ?? {}).flat()
+
+    expect(await problems(choice, shown({ pregunta: "tiene", opciones: ["Sí"] }))).toEqual([])
+    expect(await problems(choice, shown({ pregunta: "tiene", opciones: ["Tal vez"] }))).toEqual(["«Cuál» se muestra según una opción que ya no existe"])
+    const gone = ["«Cuál» se muestra según una pregunta con opciones que ya no está antes"]
+    expect(await problems(shown({ pregunta: "tiene", opciones: ["Sí"] }), choice)).toEqual(gone)
+    expect(await problems(question({ clave: "tiene" }), shown({ pregunta: "tiene", opciones: ["Sí"] }))).toEqual(gone)
+    expect(await problems(choice, shown({ pregunta: "tiene", opciones: [] }))).toEqual(["Elija cuándo se muestra la pregunta"])
+  })
+
   it("accepts only the known types", async () => {
     expect(await errorsOf(question({ tipo: "archivo" }))).toEqual({ "secciones.0.preguntas.0.tipo": ["Elija un tipo de pregunta válido"] })
   })

@@ -46,6 +46,8 @@ La plantilla pasa a dos partes: el formulario (lo que responde el docente, guard
   - En «Formulario» la tabla solo se arma, sin formato; en «Documento» `{{` la dibuja de verdad, con un campo por celda, y ahí se le da el formato.
   - Al imprimir, la fila que se repite sale una vez por cada fila del docente, y la tabla que se repite, una vez por cada tabla. Reemplaza de S12 «`{{` pone la tabla entera ya dibujada».
 
+- S14 (2026-12-10) — «Debemos agregar como otro tipo de pregunta, como tipo si selecciono esto me sale esto o algo así, porque tener esto no se ve bien» (captura: discapacidad, con «Tipo» y «Breve descripción» siempre a la vista).
+
 ## Tasks
 
 Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de mis archivos y sin push. Las 4 tablas se quitan al final: primero se agregan las columnas y el código nuevo, y la app sigue funcionando mientras tanto.
@@ -93,6 +95,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - se van las pantallas muertas del proyecto de carrera por materia y el código viejo (entre él, `TemplateFieldContent.tsx`, que ya solo usan sus pruebas);
   - se actualiza `docs/sistema.md`.
 - [x] T13 (S13) — «Documento»: la tabla del formulario se dibuja en la hoja. En línea. Web: el complemento dibuja la tabla; compartido: `sheetTable.ts`; API: `filledDocx.ts` llena y repite.
+- [x] T14 (S14) — Tipo de pregunta «Elegir y mostrar», y «Mostrar solo si…» vuelve a funcionar (parte de T8b). En línea.
 - [ ] T11 (S5) — Producción: decidir con el usuario cómo migrar, ensayar con el respaldo y aplicar con su confirmación.
 
 ## Log
@@ -386,3 +389,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L87 (2026-12-10) — «Creo que acá podemos quita lo de color, alineacion, negrita y cursiva, para eso lo haremos en documento» y «si tya no sale pero sigue de colores». En el formulario, la tabla solo se arma: se quitaron esos botones y sus atajos, la cuadrícula no muestra ni guarda formato, pegar desde Word tampoco lo trae, y las tablas de la plantilla local quedaron sin colores. Cambia lo decidido en L53. Pendiente: en «Documento» la tabla todavía es un solo campo `{{`, que sale con bordes y sin color; falta poder darle formato ahí.
 - L88 (2026-12-10) — «Sí y acá sale con unas cosas raras en los bordes» (captura: línea entrecortada alrededor de la tabla, que además se salía de la tarjeta). La tabla quedaba fuera de su marco cuando la pregunta se abría antes de poder editarse, y en ese caso tampoco se ajustaba el ancho de las columnas; se quitó también la línea entrecortada de las tablas que se repiten. El «Sí» aprueba dibujar la tabla en «Documento» (T13).
 - L89 (2026-12-10) — «pero acá veo también» (las líneas entrecortadas de la fila que se repite): se quitaron. T13 hecha: probada en ONLYOFFICE con las tablas 6, 9 y 11 de la plantilla local (celdas combinadas y anchos) y en el PDF con dos unidades y cinco semanas. ONLYOFFICE guarda mal la medida inicial de las columnas y el PDF las sacaba todas iguales; ahora se toman de las celdas. El campo entero de una tabla (`formulario:unidades`) ya no se puede poner, pero si un documento lo tiene, se sigue imprimiendo.
+- L90 (2026-12-10) — S14 hecha. La pregunta guarda `mostrar_si: { pregunta, opciones }` y `formTemplate` la pasa a las condiciones que ya entendían el docente, el envío, la IA y la instantánea. En la plantilla local, «Estudiantes con discapacidad» es «Elegir y mostrar» y sus otras dos preguntas, ahora obligatorias, salen con «Sí». Las tablas de una pregunta oculta tampoco se imprimen.

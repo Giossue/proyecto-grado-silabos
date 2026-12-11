@@ -55,7 +55,8 @@ function tablesOf(snapshot: PhpRecord): Map<string, PrintedCopy[]> {
   const form = templateFormSchema.safeParse(snapshot.form)
   const answers = isRecord(snapshot.answers) ? snapshot.answers : {}
   const questions = form.success ? formQuestions(form.data) : []
-  return new Map(questions.flatMap(({ question }) => (question.tipo === "tabla" ? [[question.clave, printedTable(question.ajustes.cuadricula, answers[question.clave])] as const] : [])))
+  const shown = answersOf(snapshot)
+  return new Map(questions.flatMap(({ question }) => (question.tipo === "tabla" && shown.has(question.clave) ? [[question.clave, printedTable(question.ajustes.cuadricula, answers[question.clave])] as const] : [])))
 }
 
 function variablesOf(snapshot: PhpRecord): Record<string, string> {

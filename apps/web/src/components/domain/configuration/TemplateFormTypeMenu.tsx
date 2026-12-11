@@ -12,14 +12,12 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
-const shownId = (id: string): string => (id === "opciones" ? "desplegable" : id)
+const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
 
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const trigger = useRef<HTMLButtonElement | null>(null)
   const chosen = useRef<QuestionType | null>(null)
   const choose = (id: string): void => {
-    if (shownId(value.id) === id) return
     const type = QUESTION_TYPES.find((item) => item.id === id)
     if (!type || type.id === value.id) return
     chosen.current = type
@@ -44,11 +42,11 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={focusOptions}>
-        <DropdownMenuRadioGroup value={shownId(value.id)} onValueChange={choose}>
+        <DropdownMenuRadioGroup value={value.id} onValueChange={choose}>
           {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>
               {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuRadioItem value={shownId(type.id)}>{type.label}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={type.id}>{type.label}</DropdownMenuRadioItem>
             </Fragment>
           ))}
         </DropdownMenuRadioGroup>

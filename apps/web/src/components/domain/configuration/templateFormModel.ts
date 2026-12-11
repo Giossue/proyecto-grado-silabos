@@ -32,7 +32,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
   { id: "parrafo", label: "Párrafo", group: 0, kind: FREE_TEXT_KIND },
   { id: "lista", label: LIST_LABEL, group: 0, kind: LIST_KIND },
-  { id: "opciones", label: "Elegir una", group: 1, kind: "una", display: "lista" },
+  { id: "opciones", label: "Elegir y mostrar", group: 1, kind: "una", display: "lista" },
   { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },
@@ -45,6 +45,7 @@ export const QUESTION_TYPES: QuestionType[] = [
 const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
 
 export const NEW_OPTION: ResponseOption = { const: "o1", title: "Opción 1" }
+const YES_NO: ResponseOption[] = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
 
 export type Question = { type: QuestionType; required: boolean; format: boolean; options: ResponseOption[]; attrs: ResponseAttrs | null }
 export type FormCard = { kind: "pregunta"; question: Question } | { kind: "anterior" }
@@ -147,6 +148,7 @@ export const withQuestion = (source: DocumentNode, question: Question, { setting
 }
 
 export const changeType = (question: Question, type: QuestionType): QuestionChange => {
+  if (type.id === "opciones" && untouchedOptions(question.options)) return { type, options: YES_NO }
   const keeps = hasOptions(type) && hasOptions(question.type)
   return { type, options: keeps ? question.options : hasOptions(type) ? [NEW_OPTION] : [] }
 }

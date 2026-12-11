@@ -52,6 +52,16 @@ describe("formFromSections", () => {
     expect(inicio).not.toHaveProperty("ajustes")
   })
 
+  it("una pregunta que se muestra según otra guarda cuál y con qué opciones", () => {
+    const yesNo = answer({ kind: "una", id: "r_tiene", options: [option("o1", "Sí"), option("o2", "No")] })
+    const shown = (show_if: TemplateField["show_if"]) => field("cual", "Cuál", answer({ kind: "texto", singleLine: true }), { show_if })
+    const saved = (show_if: TemplateField["show_if"]) => formFromSections([section("s", "S", [field("tiene", "Tiene", yesNo), shown(show_if)])], () => false).secciones[0]!.preguntas
+
+    expect(saved({ response: "r_tiene", options: ["o1"] })).toMatchObject([{ tipo: "opciones" }, { mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } }])
+    expect(saved({ response: "otra", options: ["o1"] })[1]).not.toHaveProperty("mostrar_si")
+    expect(saved(null)[1]).not.toHaveProperty("mostrar_si")
+  })
+
   it("deja fuera el texto fijo, que va al documento, y conserva la sección aunque quede sin preguntas", () => {
     const fixed: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto institucional" }] }] }
     const sections = [section("intro", "Introducción", [field("aviso", "Aviso", fixed, { quien_llena: "institucional" })])]

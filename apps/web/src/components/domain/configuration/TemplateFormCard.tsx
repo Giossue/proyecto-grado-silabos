@@ -8,6 +8,7 @@ import { TemplateFormGrid } from "@/components/domain/configuration/TemplateForm
 import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
+import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
@@ -296,7 +297,13 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
         </div>
 
         {MARKERS[question.type.id] ? (
-          <TemplateFormOptions value={question.options} marker={MARKERS[question.type.id]!} disabled={!editable} onValueChange={(options) => writeQuestion({ options })} />
+          <TemplateFormOptions
+            value={question.options}
+            marker={MARKERS[question.type.id]!}
+            disabled={!editable}
+            onValueChange={(options) => writeQuestion({ options })}
+            below={question.type.id === "opciones" ? (option) => <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : undefined}
+          />
         ) : kind === NUMBER_KIND ? (
           <Field orientation="horizontal" className="w-fit gap-2">
             <Switch

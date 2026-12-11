@@ -515,7 +515,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 />
                 <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                   {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
-                    <div key={field.id} className="relative min-w-0">
+                    <div key={field.id} className={cn("relative min-w-0", field.show_if && "sm:ml-8")}>
                       <FieldCard
                         draft={steady}
                         section={section}

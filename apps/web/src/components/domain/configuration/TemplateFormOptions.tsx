@@ -1,7 +1,7 @@
 "use client"
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RESPONSE_MAX_OPTIONS, RESPONSE_OPTION_LENGTH, nextOptionKey, type ResponseOption } from "@silabos/shared/lib/responseKinds"
@@ -13,6 +13,7 @@ type TemplateFormOptionsProps = {
   marker: OptionMarker
   disabled?: boolean
   onValueChange: (value: ResponseOption[]) => void
+  below?: (option: ResponseOption) => ReactNode
 }
 
 const tidy = (title: string): string => title.replace(/\s+/g, " ").trim()
@@ -30,7 +31,7 @@ function Marker({ marker }: { marker: OptionMarker }) {
   return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 }
 
-export function TemplateFormOptions({ value, marker, disabled = false, onValueChange }: TemplateFormOptionsProps) {
+export function TemplateFormOptions({ value, marker, disabled = false, onValueChange, below }: TemplateFormOptionsProps) {
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
   const [synced, setSynced] = useState(() => JSON.stringify(value))
   const [dragged, setDragged] = useState<number | null>(null)
@@ -107,38 +108,41 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
         {rows.map((row, index) => (
           <li
             key={row.const}
-            className="group/option flex items-center gap-2"
+            className="group/option flex flex-col gap-1"
             data-dragging={dragged === index || undefined}
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => drop(event, index)}
           >
-            <span
-              draggable={!disabled}
-              className="cursor-grab text-muted-foreground opacity-0 group-hover/option:opacity-100 group-focus-within/option:opacity-100"
-              aria-hidden="true"
-              onDragStart={() => setDragged(index)}
-              onDragEnd={() => setDragged(null)}
-            >
-              <GripVertical className="size-4" />
-            </span>
-            <Marker marker={marker} />
-            <Input
-              value={row.title}
-              aria-label={`Opción ${index + 1}`}
-              placeholder={`Opción ${index + 1}`}
-              maxLength={RESPONSE_OPTION_LENGTH}
-              disabled={disabled}
-              aria-invalid={repeats(rows, index) || undefined}
-              autoComplete="off"
-              className="h-8"
-              onChange={(event) => write(index, event.target.value)}
-              onKeyDown={(event) => keyDown(event, index)}
-              onPaste={(event) => paste(event, index)}
-            />
-            <Button type="button" variant="ghost" size="sm" disabled={disabled || (rows.length === 1 && row.title === "")} onClick={() => remove(index)}>
-              <X data-icon="inline-start" aria-hidden="true" />
-              Quitar
-            </Button>
+            <div className="flex items-center gap-2">
+              <span
+                draggable={!disabled}
+                className="cursor-grab text-muted-foreground opacity-0 group-hover/option:opacity-100 group-focus-within/option:opacity-100"
+                aria-hidden="true"
+                onDragStart={() => setDragged(index)}
+                onDragEnd={() => setDragged(null)}
+              >
+                <GripVertical className="size-4" />
+              </span>
+              <Marker marker={marker} />
+              <Input
+                value={row.title}
+                aria-label={`Opción ${index + 1}`}
+                placeholder={`Opción ${index + 1}`}
+                maxLength={RESPONSE_OPTION_LENGTH}
+                disabled={disabled}
+                aria-invalid={repeats(rows, index) || undefined}
+                autoComplete="off"
+                className="h-8"
+                onChange={(event) => write(index, event.target.value)}
+                onKeyDown={(event) => keyDown(event, index)}
+                onPaste={(event) => paste(event, index)}
+              />
+              <Button type="button" variant="ghost" size="sm" disabled={disabled || (rows.length === 1 && row.title === "")} onClick={() => remove(index)}>
+                <X data-icon="inline-start" aria-hidden="true" />
+                Quitar
+              </Button>
+            </div>
+            {below && value.some((option) => option.const === row.const) ? below(row) : null}
           </li>
         ))}
       </ul>

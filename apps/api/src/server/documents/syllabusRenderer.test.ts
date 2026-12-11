@@ -63,8 +63,11 @@ describe("the document of a sent syllabus", () => {
     const cuadricula = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [answer("autor"), answer("titulo")] }] }
     const form = { secciones: [{ clave: "bibliografia", titulo: "Bibliografía", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }] }] }
     const bytes = await template(`<w:tbl><w:tr><w:tc><w:p>${field("formulario:basica/titulo")}</w:p></w:tc><w:tc><w:p>${field("formulario:basica/autor")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
-    const { text } = await rendered(bytes, { ...held(bytes), form, answers: { basica: { fila: [{ autor: "Cervantes", titulo: "El Quijote" }, { autor: "Montalvo", titulo: "Siete tratados" }] } } })
+    const { text } = await rendered(bytes, { ...held(bytes), sections: [{ key: "bibliografia", fields: [{ key: "basica", value: says(line("")) }] }], form, answers: { basica: { fila: [{ autor: "Cervantes", titulo: "El Quijote" }, { autor: "Montalvo", titulo: "Siete tratados" }] } } })
     expect(text).toBe("El Quijote\nCervantes\nSiete tratados\nMontalvo\n")
+
+    const hidden = await rendered(bytes, { ...held(bytes), form, answers: { basica: { fila: [{ autor: "Cervantes", titulo: "El Quijote" }] } } })
+    expect(hidden.text).toBe("")
   })
 
   it("is the document as it is when it has no fields", async () => {

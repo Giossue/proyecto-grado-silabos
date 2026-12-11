@@ -56,12 +56,16 @@ const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: sca
 const tableSettings = z.object({ cuadricula: documentNodeSchema.refine(isTable, { ...settingsError, abort: true }) }, { error: "Dibuje la tabla antes de guardarla" })
 const noSettings = z.never({ error: "Este tipo de pregunta no lleva ajustes" }).optional()
 
+const conditionError = { error: "Elija cuándo se muestra la pregunta" }
+const conditionSchema = z.object({ pregunta: keySchema("de la pregunta"), opciones: z.array(z.string(conditionError), conditionError).min(1, conditionError) }, conditionError)
+
 const questionBase = {
   clave: keySchema("de la pregunta"),
   nombre: textSchema("Escriba el nombre de la pregunta", `El nombre admite hasta ${TITLE_MAX} caracteres`),
   obligatoria: z.boolean({ error: "Indique si la pregunta es obligatoria" }),
   ayuda: z.string({ error: "Escriba la ayuda o quítela" }).trim().min(1, "Escriba la ayuda o quítela").optional(),
   ia_puede_leer: z.boolean({ error: "Indique si la IA puede leer la pregunta" }),
+  mostrar_si: conditionSchema.optional(),
 }
 
 type Problem = { path: PropertyKey[]; message: string }
@@ -141,18 +145,28 @@ export const formSectionSchema = z.object({
   preguntas: z.array(formQuestionSchema, { error: "Las preguntas de la sección no son válidas" }),
 })
 
+const conditionProblem = ({ nombre, mostrar_si }: FormQuestion, earlier: Map<string, FormQuestion>): string | null => {
+  if (mostrar_si === undefined) return null
+  const source = earlier.get(mostrar_si.pregunta)
+  const options = source !== undefined && "ajustes" in source && source.ajustes !== undefined && "opciones" in source.ajustes ? source.ajustes.opciones : null
+  if (options === null) return `«${nombre}» se muestra según una pregunta con opciones que ya no está antes`
+  return mostrar_si.opciones.every((opcion) => options.includes(opcion)) ? null : `«${nombre}» se muestra según una opción que ya no existe`
+}
+
 export const templateFormSchema = z
   .object({ secciones: z.array(formSectionSchema, { error: "Las secciones del formulario no son válidas" }) }, { error: "El formulario no es válido" })
   .superRefine((form, context) => {
     const repeated = (path: PropertyKey[], clave: string) => context.addIssue({ code: "custom", path, message: `La clave «${clave}» está repetida` })
     const sections = new Set<string>()
-    const questions = new Set<string>()
+    const questions = new Map<string, FormQuestion>()
     form.secciones.forEach((section, sectionIndex) => {
       if (sections.has(section.clave)) repeated(["secciones", sectionIndex, "clave"], section.clave)
       sections.add(section.clave)
       section.preguntas.forEach((question, questionIndex) => {
         if (questions.has(question.clave)) repeated(["secciones", sectionIndex, "preguntas", questionIndex, "clave"], question.clave)
-        questions.add(question.clave)
+        const problem = conditionProblem(question, questions)
+        if (problem !== null) context.addIssue({ code: "custom", path: ["secciones", sectionIndex, "preguntas", questionIndex, "mostrar_si"], message: problem })
+        questions.set(question.clave, question)
       })
     })
   })

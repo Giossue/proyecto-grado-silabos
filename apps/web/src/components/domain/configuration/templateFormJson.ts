@@ -24,14 +24,32 @@ const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
 
 const convertible = (question: Question): boolean => SIMPLE_TYPES.has(question.type.id) || CHOICE_TYPES.has(question.type.id) || question.type.id === "escala"
 
-type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help">
+type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if">
 type SourceSection = { key: string; title: string; fields: SourceField[] }
 
-export const formFromSections = (sections: SourceSection[], readable: (key: string) => boolean): TemplateForm => ({
-  secciones: sections.map((section) => ({
-    clave: section.key,
-    titulo: section.title,
-    preguntas: section.fields.flatMap((field): FormQuestion[] => {
+type Source = { key: string; titles: Map<string, string> }
+
+const sourcesOf = (sections: SourceSection[]): Map<string, Source> =>
+  new Map(
+    sections.flatMap((section) =>
+      section.fields.flatMap((field) => {
+        const card = cardOf({ id: field.key, ...field })
+        const id = card.kind === "pregunta" ? card.question.attrs?.id : undefined
+        return card.kind === "pregunta" && id && CHOICE_TYPES.has(card.question.type.id) ? [[id, { key: field.key, titles: new Map(card.question.options.map((option) => [option.const, option.title])) }] as const] : []
+      }),
+    ),
+  )
+
+const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>): Pick<FormQuestion, "mostrar_si"> => {
+  const source = show_if ? sources.get(show_if.response) : undefined
+  const opciones = source ? show_if!.options.flatMap((option) => source.titles.get(option) ?? []) : []
+  return source && opciones.length > 0 ? { mostrar_si: { pregunta: source.key, opciones } } : {}
+}
+
+export const formFromSections = (sections: SourceSection[], readable: (key: string) => boolean): TemplateForm => {
+  const sources = sourcesOf(sections)
+  const questionsOf = (section: SourceSection): FormQuestion[] =>
+    section.fields.flatMap((field): FormQuestion[] => {
       if (field.quien_llena === "institucional") return []
       const card = cardOf({ id: field.key, ...field })
       if (card.kind !== "pregunta" || !convertible(card.question)) return []
@@ -44,7 +62,8 @@ export const formFromSections = (sections: SourceSection[], readable: (key: stri
         ...(help ? { ayuda: help } : {}),
         ia_puede_leer: readable(field.key),
         ...settingsOf(card.question),
+        ...conditionOfField(field, sources),
       } as FormQuestion]
-    }),
-  })),
-})
+    })
+  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, preguntas: questionsOf(section) })) }
+}

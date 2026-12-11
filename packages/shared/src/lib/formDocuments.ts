@@ -54,13 +54,18 @@ const responseOf = (question: FormQuestion): QuestionResponse | null => {
   }
 }
 
+const ID_LENGTH = 41
+
+export const responseKey = (clave: string): string => clave.slice(0, ID_LENGTH)
+
 const inlineDocument = (node: DocumentNode): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [node] }] })
 
 export const questionDocument = (question: FormQuestion): DocumentNode => {
   const response = responseOf(question)
   if (response === null) return { type: "doc", content: [{ type: "paragraph" }] }
   const options = (response.options ?? []).map((option) => ({ const: option, title: option }))
-  return inlineDocument(emptyResponse(response.kind, options, { ...response.settings, required: question.obligatoria }))
+  const logic = CHOICE_TYPES.has(question.tipo) ? { id: responseKey(question.clave) } : {}
+  return inlineDocument(emptyResponse(response.kind, options, { ...response.settings, required: question.obligatoria }, logic))
 }
 
 const soleResponse = (document: DocumentNode): ResponseAttrs | null => {
@@ -77,6 +82,9 @@ export const answerDocument = (question: FormQuestion, answer: unknown): Documen
   if (isEmptyAnswer(question, answer)) return questionDocument(question)
   return question.tipo === "parrafo" ? (answer as DocumentNode) : answered(questionDocument(question), answer)
 }
+
+export const formConditions = (form: TemplateForm): Record<string, { response: string; options: string[] }> =>
+  Object.fromEntries(formQuestions(form).flatMap(({ question }) => (question.mostrar_si === undefined ? [] : [[question.clave, { response: responseKey(question.mostrar_si.pregunta), options: question.mostrar_si.opciones }]])))
 
 export const answerDocuments = (form: TemplateForm, answers: TemplateAnswers): Map<string, DocumentNode> => {
   const accepted = acceptedAnswers(form, answers)
