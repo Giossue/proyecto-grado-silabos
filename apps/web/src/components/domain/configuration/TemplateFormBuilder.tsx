@@ -453,33 +453,36 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
       <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
       {fullScreen ? null : (
-        <div data-form-topbar className="sticky top-0 z-30 -mx-4 -mt-4 grid grid-cols-[1fr_auto] items-center gap-2 border-b bg-background px-4 py-2 sm:-mx-6 sm:-mt-6 sm:px-6">
-          <div className="flex items-center gap-1">
-            <Button type="button" variant="ghost" size="sm" data-tour="template-back" onClick={documentShown ? () => showView("formulario") : leave}>
-              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-              Volver
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Acciones de la plantilla">
-            {problems.length ? (
-              <Button type="button" variant="ghost" size="sm" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
-                <CircleAlert data-icon="inline-start" aria-hidden="true" />
-                {problemCount(problems.length)}
+        <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
+          <div className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3", replacement ? "max-w-4xl" : "max-w-5xl")}>
+            <div className="flex flex-col items-start gap-2">
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" data-tour="template-back" onClick={documentShown ? () => showView("formulario") : leave}>
+                <ArrowLeft aria-hidden="true" />
+                Volver
               </Button>
-            ) : null}
-            {view === "documento" ? null : teacherAction}
-            {view === "documento" || replacement ? null : (
-              <Button type="button" variant="outline" size="sm" data-tour="template-document" onClick={() => showView("documento")}>
-                <FileText data-icon="inline-start" aria-hidden="true" />
-                Editar documento
-              </Button>
-            )}
-            {view === "documento" && !draft.error ? null : (
-              <Button type="button" size="sm" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
-                {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-                Guardar
-              </Button>
-            )}
+              <h1 className="text-xl font-semibold text-balance">Plantilla de sílabo</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Acciones de la plantilla">
+              {problems.length ? (
+                <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
+                  <CircleAlert data-icon="inline-start" aria-hidden="true" />
+                  {problemCount(problems.length)}
+                </Button>
+              ) : null}
+              {view === "documento" ? null : teacherAction}
+              {view === "documento" || replacement ? null : (
+                <Button type="button" variant="outline" data-tour="template-document" onClick={() => showView("documento")}>
+                  <FileText data-icon="inline-start" aria-hidden="true" />
+                  Editar documento
+                </Button>
+              )}
+              {view === "documento" && !draft.error ? null : (
+                <Button type="button" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
+                  {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+                  Guardar
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}

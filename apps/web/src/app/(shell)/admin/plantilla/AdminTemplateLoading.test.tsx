@@ -50,6 +50,7 @@ describe("AdminTemplatePage mientras carga", () => {
     expect(body().querySelector('[data-skeleton="template-builder-document"]')).not.toBeNull()
     expect(body().querySelector('[data-skeleton="template-builder-topbar"], [data-skeleton="template-builder-section"]')).toBeNull()
     expect(templateEditorState.open.value).toBe(true)
+    expect(templateEditorState.documentOpen.value).toBe(true)
   })
 
   it("sin «?editar=1» sigue el esqueleto de la hoja, con el menú lateral", async () => {

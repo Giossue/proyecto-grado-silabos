@@ -207,14 +207,14 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar no hay título ni barra de encabezado: la barra lleva a la izquierda solo volver y a la derecha «Ver como docente», «Editar documento» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
+  it("al editar va la cabecera de siempre: a la izquierda volver y el título, y a la derecha «Ver como docente», «Editar documento» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
     await startEditing()
 
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
-    expect(topBar().className).toContain("top-0")
+    expect(topBar().querySelector("h1")!.textContent).toBe("Plantilla de sílabo")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
     expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Editar documento", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))

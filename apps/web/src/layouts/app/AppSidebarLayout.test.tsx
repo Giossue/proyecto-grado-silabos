@@ -279,6 +279,23 @@ describe("AppSidebarLayout", () => {
     expect(screen.getByRole("button", { name: "Ayuda de esta pantalla" })).toBeInTheDocument()
   })
 
+  it("al editar la plantilla deja la barra superior y quita el menú lateral; con el documento abierto, quita las dos", async () => {
+    await mountShell()
+    const header = (): Element | null => document.querySelector("header[data-app-header]")
+    const sidebar = (): Element | null => document.querySelector('[data-sidebar="sidebar"]')
+
+    act(() => templateEditorState.setOpen(true))
+    expect([header() !== null, sidebar()]).toEqual([true, null])
+    act(() => templateEditorState.setDocumentOpen(true))
+    expect([header(), sidebar()]).toEqual([null, null])
+
+    act(() => {
+      templateEditorState.setDocumentOpen(false)
+      templateEditorState.setOpen(false)
+    })
+    expect([header() !== null, sidebar() !== null]).toEqual([true, true])
+  })
+
   it("el menú de usuario no repite la entrada de accesibilidad", async () => {
     const user = userEvent.setup()
     await mountShell()

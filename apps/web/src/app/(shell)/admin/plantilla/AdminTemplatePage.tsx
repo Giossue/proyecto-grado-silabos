@@ -160,7 +160,6 @@ export default function AdminTemplatePage() {
     <Button
       type="button"
       variant="outline"
-      size={editing ? "sm" : "default"}
       data-tour="template-teacher-view"
       data-draft-teacher-view={editing || undefined}
       onClick={() => void toggleTeacherView()}
@@ -188,7 +187,7 @@ export default function AdminTemplatePage() {
     ) : undefined
 
   const teacherContent = teacherView ? (
-    <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-6", editing && "[--hours-top:3rem]")}>
+    <div className={cn("mx-auto flex w-full max-w-4xl flex-col gap-6", editing && "[--hours-top:5rem]")}>
       {teacherError ? (
         <Alert variant="destructive">
           <AlertDescription>{teacherError}</AlertDescription>

@@ -27,7 +27,7 @@ type TemplateDocumentEditorProps = {
 export function TemplateDocumentEditor({ templateId, sections, variables = NO_SYSTEM, fullHeight = false, disabled = false, onChange, onSave, onBack, editorRef }: TemplateDocumentEditorProps) {
   const fields = useMemo(() => wordFields(sections, variables), [sections, variables])
   return (
-    <div className={fullHeight ? "h-full" : "h-[calc(100dvh-45px)] min-h-120"} data-template-document>
+    <div className={fullHeight ? "h-full" : "h-[calc(100dvh-6rem)] min-h-120"} data-template-document>
       <TemplateWordEditor templateId={templateId} fields={fields} disabled={disabled} onChange={onChange} onSave={onSave} onBack={onBack} handleRef={editorRef} />
     </div>
   )

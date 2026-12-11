@@ -41,8 +41,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
   const templateEditorOpen = useSignal(templateEditorState.open)
   const documentOpen = useSignal(templateEditorState.documentOpen)
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
-  const editorOpen = templateEditorOpen
-  const sidebarVisible = showsSidebar && !curriculumEditorOpen
+  const sidebarVisible = showsSidebar && !curriculumEditorOpen && !templateEditorOpen
   const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
 
   return (
@@ -50,10 +49,10 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
       <PageTitleContext.Provider value={pageTitleState}>
         <AssistantDock.Provider value={assistantDock}>
           <AppShell variant="sidebar" className="h-dvh min-h-0 max-sm:h-auto max-sm:min-h-dvh">
-            {!editorOpen && sidebarVisible ? <AppSidebar /> : null}
-            <AppContent variant="sidebar" className={editorOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
-              {!editorOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
-              {!editorOpen ? (
+            {sidebarVisible ? <AppSidebar /> : null}
+            <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
+              {!documentOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
+              {!documentOpen ? (
                 <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
                   <RoleDeadlineBanner />
                 </div>
@@ -64,9 +63,9 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
                 </ScrollArea>
                 <div ref={setAssistantDock} data-assistant-dock className="contents" />
               </div>
-              {!teacherSyllabus && !documentOpen ? <ScreenHelpButton anchored editorMode={editorOpen} /> : null}
-              {!editorOpen ? <SetupChecklist /> : null}
-              {!editorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
+              {!teacherSyllabus && !documentOpen ? <ScreenHelpButton anchored editorMode={templateEditorOpen} /> : null}
+              {!templateEditorOpen ? <SetupChecklist /> : null}
+              {!templateEditorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
             </AppContent>
           </AppShell>
         </AssistantDock.Provider>
