@@ -1,4 +1,4 @@
-const HIDDEN_TABS = ["draw", "review", "protect"]
+const HIDDEN_TABS = ["draw", "links", "review", "protect"]
 const FILE_ENTRIES = ["print", "protect", "info", "settings", "suggest"]
 const BUTTONS = [
   "#slot-btn-copystyle",
