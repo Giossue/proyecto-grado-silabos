@@ -13,7 +13,8 @@ type TemplateRemoveDialogProps = {
 }
 
 export function TemplateRemoveDialog({ open, what, name, questions = 0, onOpenChange, onConfirm }: TemplateRemoveDialogProps) {
-  const lost = questions === 0 ? "" : questions === 1 ? "También se eliminará su pregunta. " : `También se eliminarán sus ${questions} preguntas. `
+  const which = what === "la sección" ? ["su pregunta", `sus ${questions} preguntas`] : ["la pregunta que muestra", `las ${questions} preguntas que muestra`]
+  const lost = questions === 0 ? "" : questions === 1 ? `También se eliminará ${which[0]}. ` : `También se eliminarán ${which[1]}. `
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

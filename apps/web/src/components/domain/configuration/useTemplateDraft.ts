@@ -9,6 +9,7 @@ import { formFromSections } from "@/components/domain/configuration/templateForm
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
+import { blockEnd, movedBlock, shownBy } from "@/components/domain/configuration/templateFormNesting"
 import { newResponseId, responseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateData"
 import { toast } from "@/lib/toast"
@@ -316,9 +317,11 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     return created.id
   }
   const moveField = (sectionId: string, index: number, direction: -1 | 1): void => {
-    if (!sections.some((section) => section.id === sectionId)) return
+    const section = sections.find((item) => item.id === sectionId)
+    const next = section?.fields[index] ? movedBlock(section.fields, index, direction) : null
+    if (!next) return
     record()
-    updateSection(sectionId, (section) => ({ ...section, fields: moved(section.fields, index, direction) }))
+    updateSection(sectionId, (item) => ({ ...item, fields: next }))
     touched()
   }
   const moveFieldTo = (fieldId: string, sectionId: string, index: number): void => {
@@ -326,13 +329,13 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     const to = sections.find((section) => section.id === sectionId)
     if (!from || !to || locked || busy) return
     const position = from.fields.findIndex((field) => field.id === fieldId)
-    const target = from === to && position < index ? index - 1 : index
+    const block = from.fields.slice(position, blockEnd(from.fields, position))
+    const target = from === to && position < index ? index - block.length : index
     if (from === to && target === position) return
     record()
-    const field = from.fields[position]!
     update((current) => current.map((section) => {
-      const fields = section.id === from.id ? section.fields.filter((item) => item.id !== fieldId) : section.fields
-      return section.id === to.id ? { ...section, fields: inserted(fields, target, field) } : { ...section, fields }
+      const fields = section.id === from.id ? section.fields.filter((item) => !block.some(({ id }) => id === item.id)) : section.fields
+      return section.id === to.id ? { ...section, fields: [...fields.slice(0, target), ...block, ...fields.slice(target)] } : { ...section, fields }
     }))
     touched()
   }
@@ -349,7 +352,8 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const removeField = (fieldId: string): void => {
     record()
-    update((current) => current.map((section) => ({ ...section, fields: section.fields.filter((field) => field.id !== fieldId) })))
+    const removed = new Set([fieldId, ...shownBy(sections.flatMap((section) => section.fields), fieldId).map(({ id }) => id)])
+    update((current) => current.map((section) => ({ ...section, fields: section.fields.filter((field) => !removed.has(field.id)) })))
     touched()
   }
   const setField = (sectionId: string, fieldId: string, value: TemplateField): void => {

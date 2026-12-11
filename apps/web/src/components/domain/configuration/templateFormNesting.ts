@@ -1,0 +1,43 @@
+import type { TemplateField } from "@/api/template"
+import { conditionSources } from "@/lib/responseConditions"
+
+type Nested = Pick<TemplateField, "id" | "label" | "content" | "show_if">
+
+const shows = (field: Nested, other: Nested): boolean => Boolean(other.show_if) && conditionSources([field]).some(({ id }) => id !== null && id === other.show_if!.response)
+
+const parentOf = <F extends Nested>(fields: F[], field: F): F | undefined => fields.slice(0, fields.indexOf(field)).find((item) => shows(item, field))
+
+const isUnder = <F extends Nested>(fields: F[], field: F, ancestor: F): boolean => {
+  for (let parent = parentOf(fields, field); parent; parent = parentOf(fields, parent)) if (parent === ancestor) return true
+  return false
+}
+
+export const blockEnd = <F extends Nested>(fields: F[], index: number): number => {
+  let end = index + 1
+  while (fields[end] && isUnder(fields, fields[end]!, fields[index]!)) end++
+  return end
+}
+
+const nestedIn = <F extends Nested>(fields: F[], index: number): F | undefined => {
+  const parent = parentOf(fields, fields[index]!)
+  return parent && index < blockEnd(fields, fields.indexOf(parent)) ? parent : undefined
+}
+
+export const nestingOf = <F extends Nested>(fields: F[], index: number): number => {
+  const parent = nestedIn(fields, index)
+  return parent ? nestingOf(fields, fields.indexOf(parent)) + 1 : 0
+}
+
+export const movedBlock = <F extends Nested>(fields: F[], index: number, direction: -1 | 1): F[] | null => {
+  const parent = nestedIn(fields, index)
+  const start = direction === 1 ? index : fields.findLastIndex((_, place) => place < index && blockEnd(fields, place) === index && nestedIn(fields, place) === parent)
+  const middle = direction === 1 ? blockEnd(fields, index) : index
+  if (start < 0 || !fields[middle] || nestedIn(fields, middle) !== parent) return null
+  const end = blockEnd(fields, middle)
+  return [...fields.slice(0, start), ...fields.slice(middle, end), ...fields.slice(start, middle), ...fields.slice(end)]
+}
+
+export const shownBy = <F extends Nested>(fields: F[], id: string): F[] => {
+  const field = fields.find((item) => item.id === id)
+  return field ? fields.filter((item) => isUnder(fields, item, field)) : []
+}

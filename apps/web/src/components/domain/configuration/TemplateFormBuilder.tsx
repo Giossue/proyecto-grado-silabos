@@ -8,6 +8,7 @@ import type { WordEditorHandle } from "@/components/domain/configuration/Templat
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
+import { movedBlock, nestingOf } from "@/components/domain/configuration/templateFormNesting"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -192,6 +193,7 @@ type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "
 // Memoized with id-based callbacks and a steady draft: a card renders again only when something it shows changes.
 const FieldCard = memo(function FieldCard({ draft, section, field, index, sections, onSelect, onCreated, ...props }: FieldCardProps) {
   const label = field.label.trim()
+  const nested = nestingOf(section.fields, index) > 0
   return (
     <TemplateFormCard
       {...props}
@@ -204,10 +206,10 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
           name={label ? `«${label}»` : "esta pregunta"}
           disabled={!draft.editable}
           inverted={props.selected}
-          first={index === 0}
-          last={index === section.fields.length - 1}
+          first={movedBlock(section.fields, index, -1) === null}
+          last={movedBlock(section.fields, index, 1) === null}
           onMove={(direction) => draft.moveField(section.id, index, direction)}
-          sections={sections.filter((item) => item.id !== section.id)}
+          sections={nested ? [] : sections.filter((item) => item.id !== section.id)}
           onMoveTo={(target) => draft.moveFieldTo(field.id, target.id, target.fields.length)}
         />
       }
@@ -216,6 +218,17 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
     />
   )
 })
+
+function NestedField({ depth, children }: { depth: number; children: ReactNode }) {
+  return (
+    <div className="relative min-w-0 [--nest:--spacing(4)] sm:[--nest:--spacing(8)]" style={depth > 0 ? { marginLeft: `calc(${depth} * var(--nest))` } : undefined} data-nested={depth || undefined}>
+      {Array.from({ length: depth }, (_, level) => (
+        <span key={level} aria-hidden="true" className="absolute -top-3 bottom-0 w-0.5 bg-primary/40" style={{ left: `calc(${level - depth} * var(--nest))` }} data-nest-line />
+      ))}
+      {children}
+    </div>
+  )
+}
 
 const sameValue = (left: unknown, right: unknown): boolean =>
   Object.is(left, right) ||
@@ -521,7 +534,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 />
                 <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                   {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
-                    <div key={field.id} className={cn("relative min-w-0", field.show_if && "sm:ml-8")}>
+                    <NestedField key={field.id} depth={nestingOf(section.fields, index)}>
                       <FieldCard
                         draft={steady}
                         section={section}
@@ -536,7 +549,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                         onCreated={focusOn}
                         onRemoved={removedCard}
                       />
-                    </div>
+                    </NestedField>
                   ))}
                   <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
                 </TemplateFormFold>

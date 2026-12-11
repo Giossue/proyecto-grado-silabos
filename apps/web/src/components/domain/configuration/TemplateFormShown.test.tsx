@@ -1,10 +1,9 @@
-import { act, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body } from "@/components/domain/configuration/templateBuilderTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
-import { card, mountForm, openMenu, pick } from "@/components/domain/configuration/templateFormTesting"
+import { card, chooseInCardMenu, confirmRemove, mountForm, openMenu, pick, removeDialog, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 
@@ -33,10 +32,12 @@ const choose = async (id: string, type: string): Promise<void> => {
   await pick(menuItem(type))
 }
 const row = (option: string): HTMLElement => card("tiene").querySelector<HTMLElement>(`[data-option-shows="${option}"]`)!
-const openOptions = (option: string) => openMenu(row(option).querySelector("button"))
-const closeMenu = async (): Promise<void> => {
-  fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
-  await settle()
+const nested = (): string[] => [...body().querySelectorAll("[data-nested]:has([data-nest-line]) [data-field-card]")].map((item) => item.getAttribute("data-field-card")!)
+const addTo = async (option: string, name: string): Promise<string> => {
+  await pick(row(option).querySelector("button")!)
+  const created = document.activeElement!.closest("[data-field-card]")!.getAttribute("data-field-card")!
+  await typeIn(card(created).querySelector("[data-card-name]"), name)
+  return created
 }
 const form = (payload: TemplateDraftPayload) => templateFormSchema.parse(formFromSections(payload.sections, () => false)).secciones[0]!.preguntas
 const tag = (id: string) => card(id).querySelector("[data-condition-tag]")?.textContent?.trim()
@@ -52,45 +53,47 @@ describe("Elegir y mostrar", () => {
     vi.useRealTimers()
   })
 
-  it("empieza con «Sí» y «No», y cada opción elige qué preguntas muestra, solo de las que siguen", async () => {
+  it("empieza con «Sí» y «No», y cada opción agrega sus propias preguntas, debajo y con una línea que las une", async () => {
     const { payload } = await mountForm({ template })
     await choose("tiene", "Elegir y mostrar")
     expect([...card("tiene").querySelectorAll<HTMLInputElement>("[data-card-options] input")].map((input) => input.value)).toEqual(["Sí", "No"])
 
-    await openOptions("o1")
-    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Tipo", "Detalle", "Nueva pregunta"])
-    await act(async () => void fireEvent.click(menuItem("Tipo")))
-    await settle()
-    await act(async () => void fireEvent.click(menuItem("Detalle")))
-    await settle()
-    await closeMenu()
+    const tipo = await addTo("o1", "Cuál")
+    const detalle = await addTo("o1", "Detalle de cuál")
+    const otra = await addTo("o2", "Por qué no")
 
-    expect(row("o1").textContent).toContain("Muestra «Tipo», «Detalle»")
-    expect(row("o2").textContent).not.toContain("Muestra")
-    expect([tag("tipo"), tag("detalle"), tag("antes")]).toEqual(["Se muestra si: «Discapacidad» es «Sí»", "Se muestra si: «Discapacidad» es «Sí»", undefined])
-    expect(form(payload()).map(({ clave, mostrar_si }) => [clave, mostrar_si])).toEqual([
-      ["antes", undefined],
-      ["tiene", undefined],
-      ["tipo", { pregunta: "tiene", opciones: ["Sí"] }],
-      ["detalle", { pregunta: "tiene", opciones: ["Sí"] }],
+    expect(row("o1").textContent).toContain("Muestra «Cuál», «Detalle de cuál»")
+    expect(row("o2").textContent).toContain("Muestra «Por qué no»")
+    expect(nested()).toEqual([tipo, detalle, otra])
+    expect([tag(tipo), tag(otra), tag("antes")]).toEqual(["Se muestra si: «Discapacidad» es «Sí»", "Se muestra si: «Discapacidad» es «No»", undefined])
+    expect(form(payload()).map(({ nombre, mostrar_si }) => [nombre, mostrar_si?.opciones])).toEqual([
+      ["Antes", undefined],
+      ["Discapacidad", undefined],
+      ["Cuál", ["Sí"]],
+      ["Detalle de cuál", ["Sí"]],
+      ["Por qué no", ["No"]],
+      ["Tipo", undefined],
+      ["Detalle", undefined],
     ])
-
-    await openOptions("o1")
-    await act(async () => void fireEvent.click(menuItem("Detalle")))
-    await settle()
-    expect(form(payload())[3]).not.toHaveProperty("mostrar_si")
   })
 
-  it("«Nueva pregunta» la agrega debajo, ya con su condición", async () => {
+  it("sus preguntas se mueven con ella, no salen de ella y se eliminan con ella", async () => {
     const { payload } = await mountForm({ template })
     await choose("tiene", "Elegir y mostrar")
-    await openOptions("o2")
-    await pick(menuItem("Nueva pregunta"))
+    const cual = await addTo("o1", "Cuál")
+    const names = () => payload().sections[0]!.fields.map(({ label }) => label)
 
-    const fields = payload().sections[0]!.fields
-    expect(fields.map(({ key }) => key)).toEqual(["antes", "tiene", expect.stringMatching(/^campo/), "tipo", "detalle"])
-    expect(fields[2]!.show_if).toEqual({ response: expect.stringMatching(/^r_/), options: ["o2"] })
-    expect(row("o2").textContent).toContain("Muestra «Pregunta sin nombre»")
+    expect(card(cual).querySelector<HTMLButtonElement>("[data-move-up]")!.disabled).toBe(true)
+    expect(card(cual).querySelector<HTMLButtonElement>("[data-move-down]")!.disabled).toBe(true)
+    await pick(card("tiene").querySelector<HTMLElement>("[data-move-up]")!)
+    expect(names()).toEqual(["Discapacidad", "Cuál", "Antes", "Tipo", "Detalle"])
+    await pick(card("antes").querySelector<HTMLElement>("[data-move-up]")!)
+    expect(names()).toEqual(["Antes", "Discapacidad", "Cuál", "Tipo", "Detalle"])
+
+    await chooseInCardMenu("tiene", "Eliminar")
+    expect(removeDialog()!.textContent).toContain("También se eliminará la pregunta que muestra")
+    await confirmRemove()
+    expect(names()).toEqual(["Antes", "Tipo", "Detalle"])
   })
 
   it("los demás tipos con opciones no muestran esos botones", async () => {

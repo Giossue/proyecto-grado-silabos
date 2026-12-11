@@ -110,8 +110,11 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(tag.textContent!.trim()).toBe("Se muestra si: «Laboratorio» es «Sí»")
     expect(card("f2").querySelector("[data-condition-remove]")).toBeNull()
 
-    act(() => view.draft().removeField("f1"))
-    await settle()
+    view.unmount()
+
+    const [section] = conditional.sections
+    const stale = { ...conditional, sections: [{ ...section!, fields: section!.fields.map((field) => (field.id === "f2" ? { ...field, show_if: { response: "otra", options: ["o1"] } } : field)) }] }
+    await mountCard({ template: stale, fieldId: "f2" })
     expect(card("f2").querySelector("[data-condition-tag]")!.textContent!.trim()).toBe("La pregunta de la condición ya no está antes de esta")
     await pick(card("f2").querySelector<HTMLElement>("[data-condition-remove]")!)
     expect(card("f2").querySelector("[data-condition-tag]")).toBeNull()

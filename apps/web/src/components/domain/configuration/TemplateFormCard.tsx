@@ -14,6 +14,7 @@ import { TemplateFormShown } from "@/components/domain/configuration/TemplateFor
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
+import { shownBy } from "@/components/domain/configuration/templateFormNesting"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import {
   cardLabel,
@@ -202,7 +203,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
             format={kind === FREE_TEXT_KIND && !question.type.singleLine ? { checked: question.format, onChange: (format) => writeQuestion({ format }) } : null}
             presets={presets}
           />
-          <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} onConfirm={remove} />
+          <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} questions={shownBy(draft.sections.flatMap((item) => item.fields), field.id).length} onConfirm={remove} />
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>
