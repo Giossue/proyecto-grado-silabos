@@ -399,3 +399,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L97 (2026-12-10) — «Quita el nombre del archivo» (arriba, en la hoja): se oculta.
 - L98 (2026-12-10) — «Insertar»: «SOlo quita: Cuadro de texto, Galería de texto, Letras capitulares, Fecha y hora, Texto de archivo, Campo, Ecuación, Controles de contenido y el boton de copiar estilos». Forma, SmartArt, Diagrama y Enlace se quedan. Sigue «Diseño».
 - L99 (2026-12-10) — «y lo de dirección de texto?», «ok borralo» y «pero solo ese»: se quita «Dirección del texto» de «Inicio»; «Caracteres no imprimibles» (¶) se queda, y lo propuesto de «Diseño» todavía no se toca.
+- L100 (2026-12-10) — «Diseño»: se quitan Guiones, Fusionar formas, Marca de agua, Color de página y Colores. Numeración de líneas se queda por ahora («y QUé tiene de malo?»). Sigue «Referencias».
