@@ -6,7 +6,7 @@ import { InProgressWork } from "./inProgressWork"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000101"
 const FRESH = "0195e7a0-0000-7000-8000-000000000102"
-const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
 const FORM = {
   secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Azul"] } }), question("resumen", { tipo: "parrafo" })] }],
 }

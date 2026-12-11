@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Post, Put } from "@nestjs/common"
+import { Controller, Get, Inject, Post, Put } from "@nestjs/common"
 import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiProduces, ApiServiceUnavailableResponse, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
@@ -6,12 +6,10 @@ import { Roles } from "../../common/decorators/roles.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { AppSession } from "../../server/auth/types"
 import type { TemplateTarget } from "../../server/configuration/templateReads"
-import type { PhpArray } from "../../server/http/input"
-import { AiReadPermissionDto } from "./dto/ai-read-permission.dto"
 import { TemplateFormBodyDto } from "./dto/template-form.dto"
 import { TemplatePreloader } from "./template.preloader"
 import { TemplateService } from "./template.service"
-import { PhpInput, WebRequest } from "./web-request.decorator"
+import { WebRequest } from "./web-request.decorator"
 
 const ADMIN = "administrador"
 const SESSION = { verified: true, activeRole: "required" } as const
@@ -51,26 +49,6 @@ export class TemplateController {
   @ApiNotFoundResponse(MISSING)
   show(@WebRequest() request: Request, @Preloaded() target: TemplateTarget) {
     return this.templates.show(request, target)
-  }
-
-  @Get(":template/ai-permissions")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiOkResponse({ description: "Por cada campo, si la IA del docente puede leerlo y, si está bloqueado, el motivo." })
-  @ApiNotFoundResponse(MISSING)
-  aiReadPermissions(@CurrentSession() session: AppSession, @Preloaded() target: TemplateTarget) {
-    return this.templates.aiReadPermissions(session, target)
-  }
-
-  @Put(":template/ai-permissions/:field")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiBody({ type: AiReadPermissionDto })
-  @ApiOkResponse({ description: "Activa o desactiva la lectura de la IA en un campo, también con un proceso de sílabos abierto." })
-  @ApiUnprocessableEntityResponse({ description: "Valor no válido, o se intenta activar un campo bloqueado." })
-  @ApiNotFoundResponse(MISSING)
-  saveAiReadPermission(@CurrentSession() session: AppSession, @PhpInput() input: PhpArray, @Preloaded() target: TemplateTarget, @Param("field") field: string) {
-    return this.templates.saveAiReadPermission(session, input, target, field)
   }
 
   @Get(":template/form")

@@ -22,7 +22,7 @@ function recordingDb(reply: (sql: string) => unknown[] = () => []) {
 }
 
 const FORM = {
-  secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false }] }],
+  secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true }] }],
 }
 
 describe("teacher answers store", () => {

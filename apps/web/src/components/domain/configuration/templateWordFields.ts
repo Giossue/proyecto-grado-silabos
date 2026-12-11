@@ -14,7 +14,7 @@ export type WordField = { clave: string; nombre: string; seccion?: string; texto
 const FACULTY_LOGO: WordField = { clave: "sistema:logo_facultad", nombre: "Logo de la facultad", imagen: { origen: "/plantilla/logo-facultad.png", marca: "logo_facultad", ancho: 5, alto: 1.5 } }
 
 export const wordFields = (sections: DraftSections, system: TemplateVariable[]): WordField[] => {
-  const form = formFromSections(sections, () => false)
+  const form = formFromSections(sections)
   const notices = tableNotices(form, Object.fromEntries(system.map(({ key, label }) => [key, label])))
   return [
     ...formQuestions(form).filter(({ question }) => systemRule(question) === null).flatMap(({ section, question }): WordField[] => [

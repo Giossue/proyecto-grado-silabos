@@ -59,7 +59,7 @@ describe("the document of a sent syllabus", () => {
   })
 
   it("leaves out the table of a question that this syllabus does not show", async () => {
-    const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false })
+    const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true })
     const titled = (clave: string, text: string) => `<w:tbl><w:tblPr><w:tblCaption w:val='{"clave":"formulario:${clave}"}'/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`
     const bytes = await template(titled("metodos", "Con prácticas") + titled("otros", "Sin prácticas") + "<w:p/>")
     const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [asked("metodos"), asked("otros")] }] }
@@ -68,7 +68,7 @@ describe("the document of a sent syllabus", () => {
   })
 
   it("marks with an X the option that the teacher chose, and none when the question is hidden", async () => {
-    const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [{ clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Sí", "N/A"] } }] }] }
+    const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [{ clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ajustes: { opciones: ["Sí", "N/A"] } }] }] }
     const bytes = await template(`<w:p>SÍ ${field("formulario:becas=Sí")}</w:p><w:tbl><w:tr><w:tc><w:p>NO ${field("formulario:becas=N/A")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
     const asked = { ...held(bytes), form, sections: [{ key: "uno", fields: [{ key: "becas", value: says(line("N/A")) }] }] }
     expect((await rendered(bytes, { ...asked, answers: { becas: "N/A" } })).text).toBe("SÍ \nNO X\n")
@@ -79,7 +79,7 @@ describe("the document of a sent syllabus", () => {
   it("fills the tables drawn in the document with the answers of the form", async () => {
     const answer = (id: string): PhpRecord => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id, kind: "texto", options: [], value: null } }] }] })
     const cuadricula = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [answer("autor"), answer("titulo")] }] }
-    const form = { secciones: [{ clave: "bibliografia", titulo: "Bibliografía", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }] }] }
+    const form = { secciones: [{ clave: "bibliografia", titulo: "Bibliografía", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ajustes: { cuadricula } }] }] }
     const bytes = await template(`<w:tbl><w:tr><w:tc><w:p>${field("formulario:basica/titulo")}</w:p></w:tc><w:tc><w:p>${field("formulario:basica/autor")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
     const { text } = await rendered(bytes, { ...held(bytes), sections: [{ key: "bibliografia", fields: [{ key: "basica", value: says(line("")) }] }], form, answers: { basica: { fila: [{ autor: "Cervantes", titulo: "El Quijote" }, { autor: "Montalvo", titulo: "Siete tratados" }] } } })
     expect(text).toBe("El Quijote\nCervantes\nSiete tratados\nMontalvo\n")

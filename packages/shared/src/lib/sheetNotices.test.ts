@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { TemplateForm } from "../schemas/templateForm"
 import { isNotice, tableNotices } from "./sheetNotices"
 
-const base = { obligatoria: true, ia_puede_leer: false }
+const base = { obligatoria: true }
 const asked = (clave: string, rest: object) => ({ ...base, clave, nombre: `Pregunta ${clave}`, ...rest })
 const table = (clave: string, opciones: string[]) => asked(clave, { tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } }, mostrar_si: { pregunta: "tiene", opciones } })
 const notices = (segun: object | null, ...shown: string[][]) => {

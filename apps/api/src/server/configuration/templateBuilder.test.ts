@@ -70,7 +70,7 @@ describe("GET admin/template and admin/template/{template}", () => {
   })
 
   it("sends the form as it is stored", async () => {
-    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tabla", nombre: "Tabla", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula: { type: "table", attrs: {}, content: [] } } }] }] }
+    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tabla", nombre: "Tabla", tipo: "tabla", obligatoria: true, ajustes: { cuadricula: { type: "table", attrs: {}, content: [] } } }] }] }
     templates.template = { ...goldenTemplate(), form: form as unknown as TemplateForm }
     expect(((await json(await show())).body.template as PhpRecord).formulario).toEqual(form)
   })

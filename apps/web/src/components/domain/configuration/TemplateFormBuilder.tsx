@@ -26,7 +26,7 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -150,6 +150,10 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                 </DropdownMenuTrigger>
               </IconTooltip>
               <DropdownMenuContent align="end">
+                <DropdownMenuCheckboxItem checked={section.ai_reads !== false} data-section-ai onCheckedChange={(reads) => draft.setSectionAiReads(section.id, reads)}>
+                  La IA puede leerla
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
                   <Trash2 aria-hidden="true" />
                   Eliminar la sección
@@ -381,7 +385,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setTimeout(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" }), 0)
   }
 
-  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, form: () => formFromSections(draft.shownSections, () => false), save: () => void draft.save() }))
+  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, form: () => formFromSections(draft.shownSections), save: () => void draft.save() }))
 
   const begin = useEffectEvent((): void => {
     if (!locked && !draft.editing) draft.start()

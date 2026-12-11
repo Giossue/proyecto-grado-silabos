@@ -164,7 +164,7 @@ beforeEach(() => {
 
 describe("option targets of the form", () => {
   it("are the questions answered with free text, under the name of the section and of the question", () => {
-    const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ia_puede_leer: false, ...rest })
+    const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ...rest })
     const form = templateFormSchema.parse({
       secciones: [
         {

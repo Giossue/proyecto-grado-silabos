@@ -86,7 +86,7 @@ describe("reviewDecisionTx stage", () => {
 
 describe("teacherEditableKeys", () => {
   it("are the keys of the questions of the form", async () => {
-    const question = (clave: string) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false, ia_puede_leer: false })
+    const question = (clave: string) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false })
     const form = JSON.stringify({ secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema"), question("resumen")] }, { clave: "cierre", titulo: "Cierre", preguntas: [question("firma")] }] })
 
     expect([...(await teacherEditableKeys(fakeDb(() => [{ id: PROCESS, modifiedAt: null, definition: "{}", form }]).db))]).toEqual(["tema", "resumen", "firma"])

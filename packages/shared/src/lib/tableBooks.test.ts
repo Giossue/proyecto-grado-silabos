@@ -23,7 +23,7 @@ describe("bookCells", () => {
 })
 
 describe("librarySections", () => {
-  const question = (clave: string, rest: object) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+  const question = (clave: string, rest: object) => ({ clave, nombre: clave, obligatoria: true, ...rest })
   const table = (clave: string, repeat: { id: string; library?: boolean }) => question(clave, { tipo: "tabla", ajustes: { cuadricula: tableWith(repeat) } })
   const form = (...secciones: Array<[string, object[]]>) => ({ secciones: secciones.map(([clave, preguntas]) => ({ clave, titulo: clave, preguntas })) }) as TemplateForm
 

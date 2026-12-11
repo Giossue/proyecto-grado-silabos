@@ -29,7 +29,7 @@ const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma as
 type Row = DetailSyllabus & { answers: Record<string, unknown> }
 type ResponseBody = { message?: string; syllabus?: Record<string, unknown>; errors?: Record<string, string[]> }
 
-const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
 const FORM = {
   secciones: [
     { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Azul"] } })] },

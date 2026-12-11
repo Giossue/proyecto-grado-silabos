@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { getTemplateForm, getTemplateFormImpact, saveTemplateDocument, saveTemplateForm } from "@/api/template"
+import { getTemplateFormImpact, saveTemplateDocument, saveTemplateForm } from "@/api/template"
 import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { conditionProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
@@ -15,7 +15,7 @@ import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateD
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions, type SystemRule, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import type { SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type FieldPlace = { section: TemplateSectionPayload; field: TemplateField; index: number }
@@ -179,12 +179,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     touched()
   }
 
-  const currentForm = async (): Promise<TemplateForm> => {
-    const saved = await getTemplateForm(template.id)
-    const readable = new Set(formQuestions(saved?.formulario ?? { secciones: [] }).flatMap(({ question }) => (question.ia_puede_leer ? [question.clave] : [])))
-    return formFromSections(sections, (key) => readable.has(key))
-  }
-
   const persist = async (form: TemplateForm): Promise<void> => {
     try {
       await saveTemplateForm(template.id, form)
@@ -217,14 +211,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     }
     setBusy(true)
     setError(null)
-    let form: TemplateForm
-    try {
-      form = await currentForm()
-    } catch (reason) {
-      setError(apiMessage(reason, "No se pudo guardar la plantilla"))
-      setBusy(false)
-      return
-    }
+    const form = formFromSections(sections)
     let result: TemplateDraftImpact | undefined
     try {
       result = await getTemplateFormImpact(template.id, form)
@@ -273,6 +260,11 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const renameSection = (sectionId: string, value: string): void => {
     record(`section-title:${sectionId}`)
     updateSection(sectionId, (item) => ({ ...item, title: value }))
+    touched()
+  }
+  const setSectionAiReads = (sectionId: string, reads: boolean): void => {
+    record()
+    updateSection(sectionId, (item) => ({ ...item, ai_reads: reads }))
     touched()
   }
   const duplicateSection = (sectionId: string): string | null => {
@@ -405,7 +397,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
-    addSection, moveSection, renameSection, duplicateSection, removeSection,
+    addSection, moveSection, renameSection, setSectionAiReads, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     setVariables, setPresets,
   }

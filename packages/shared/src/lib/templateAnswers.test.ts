@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { templateFormSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
 import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, ownAnswer, validateAnswers } from "./templateAnswers"
 
-const base = { obligatoria: true, ia_puede_leer: false }
+const base = { obligatoria: true }
 const cell = (text: string, attrs?: Record<string, unknown>) => ({ type: "tableCell", content: [{ type: "paragraph", content: attrs ? [{ type: "response", attrs: { options: [], value: null, id: text, ...attrs } }] : [{ type: "text", text }] }] })
 const preguntas = [
   { ...base, clave: "tema", nombre: "Tema", tipo: "corta" },

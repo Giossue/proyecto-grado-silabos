@@ -26,7 +26,7 @@ const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<For
 const convertible = (question: Question): boolean => SIMPLE_TYPES.has(question.type.id) || CHOICE_TYPES.has(question.type.id) || question.type.id === "escala"
 
 type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if" | "texto_inicial" | "segun">
-type SourceSection = { key: string; title: string; fields: SourceField[] }
+type SourceSection = { key: string; title: string; ai_reads?: boolean; fields: SourceField[] }
 
 type Source = { key: string; titles: Map<string, string> }
 
@@ -50,7 +50,7 @@ const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>
 const textOfField = ({ texto_inicial }: SourceField, question: Question): Pick<FormQuestion, "ajustes"> =>
   question.type.id === "parrafo" && texto_inicial && !isBlank(texto_inicial) ? ({ ajustes: { texto_inicial } } as Pick<FormQuestion, "ajustes">) : {}
 
-export const formFromSections = (sections: SourceSection[], readable: (key: string) => boolean): TemplateForm => {
+export const formFromSections = (sections: SourceSection[]): TemplateForm => {
   const sources = sourcesOf(sections)
   const questionsOf = (section: SourceSection): FormQuestion[] =>
     section.fields.flatMap((field): FormQuestion[] => {
@@ -64,11 +64,10 @@ export const formFromSections = (sections: SourceSection[], readable: (key: stri
         tipo: card.question.type.id,
         obligatoria: card.question.required,
         ...(help ? { ayuda: help } : {}),
-        ia_puede_leer: readable(field.key),
         ...settingsOf(card.question, field.segun),
         ...textOfField(field, card.question),
         ...conditionOfField(field, sources),
       } as FormQuestion]
     })
-  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, preguntas: questionsOf(section) })) }
+  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, ia_puede_leer: section.ai_reads !== false, preguntas: questionsOf(section) })) }
 }

@@ -1,6 +1,5 @@
 import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from "@nestjs/common"
 import { PhpInputMiddleware } from "../../common/middleware/php-input.middleware"
-import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
 import { TemplateAssetsController } from "./template-assets.controller"
 import { TemplateFormRepository } from "./template-form.repository"
@@ -21,7 +20,6 @@ import { TEMPLATE_TOKEN_PROVIDERS } from "./template.tokens"
     TemplateLocksRepository,
     TemplateProvisionRepository,
     TemplateRehearsalRepository,
-    AiPermissionsRepository,
     TemplateFormRepository,
     LogosRepository,
     TemplateService,

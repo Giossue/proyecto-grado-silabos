@@ -3,7 +3,7 @@ import type { DocumentNode } from "./templateDocument"
 import { templateFormSchema, type FormQuestion } from "../schemas/templateForm"
 import { answerDocument, answerDocuments, answerOf, documentQuestion, questionDocument } from "./formDocuments"
 
-const base = { nombre: "Pregunta", obligatoria: true, ia_puede_leer: false }
+const base = { nombre: "Pregunta", obligatoria: true }
 const question = (clave: string, rest: Record<string, unknown>): FormQuestion => ({ ...base, clave, ...rest }) as FormQuestion
 
 const COLORS = [

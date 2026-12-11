@@ -26,9 +26,6 @@ import { WebResponseExpressAdapter } from "../../common/http/web-response.adapte
 import { PrismaService } from "../../prisma/prisma.service"
 import { AuthModule } from "../auth/auth.module"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../auth/auth.tokens"
-import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED } from "../../server/ai/readableFields"
-import type { AiReadPermissionStore } from "../../server/ai/readPermissionStore"
-import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { FallbackModule } from "../fallback/fallback.module"
 import { dispatchOracle, type OracleHandler, type OracleParams, type OracleRoute } from "../../common/testing/oracle-router"
 import { LogosRepository } from "./logos.repository"
@@ -49,7 +46,7 @@ const POST_LIMIT = 4096
 const HEADERS = ["content-type", "content-length", "cache-control", "allow", "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after", "x-ratelimit-reset", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy", "cross-origin-resource-policy", "last-modified", "accept-ranges"]
 const logoFile = (name: string) => readFileSync(path.join(__dirname, "..", "..", "server", "files", "__fixtures__", "logos", name))
 
-const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false })
+const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true })
 const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [asked("tema"), asked("nivel")] }] }
 
 type State = {
@@ -63,7 +60,6 @@ type State = {
   faculties: StoredFaculty[]
   writes: string[]
   sequence: number
-  permissions: Set<string>
   limiter: RateLimiter
   bridge: BridgeDeps
   storage: StorageWriter
@@ -102,7 +98,6 @@ function freshState(): State {
     faculties: [{ id: FACULTY, logo: null }],
     writes: [],
     sequence: 0,
-    permissions: new Set(),
     limiter: createRateLimiter(),
     bridge: fakeDeps(adminWorld()),
     storage: createStorageWriter(root),
@@ -134,20 +129,6 @@ const provision: TemplateProvisionStore = {
     state.writes.push(`insert-template:${id}`)
     return true
   },
-}
-
-const permissionStore: AiReadPermissionStore = {
-  allowedKeys: async () => new Set(state.permissions),
-  transaction: (work) =>
-    work({
-      lockTemplate: async (id) => (state.writes.push(`lock:${id}`), state.templates.template?.id === id ? structuredClone(state.templates.template) : null),
-      allowedKeys: async () => new Set(state.permissions),
-      save: async (templateId, key, allowed) => {
-        state.writes.push(`ai-permission:${templateId}:${key}:${allowed}`)
-        if (allowed) state.permissions.add(key)
-        else state.permissions.delete(key)
-      },
-    }),
 }
 
 const rehearsal: RehearsalStore = {
@@ -318,8 +299,6 @@ beforeAll(async () => {
     .useValue(locks)
     .overrideProvider(TemplateProvisionRepository)
     .useValue({ store: provision })
-    .overrideProvider(AiPermissionsRepository)
-    .useValue({ store: permissionStore })
     .overrideProvider(TemplateRehearsalRepository)
     .useValue(rehearsal)
     .overrideProvider(LogosRepository)
@@ -457,7 +436,7 @@ describe("the template and the impact of a form", () => {
     expect(await impact([asked("nivel")])).toEqual(none)
 
     started({ paused: "5c5c5c5c-0000-4000-8000-000000000001" })
-    expect(await impact([{ ...asked("tema"), ia_puede_leer: true }, asked("nivel")])).toEqual(none)
+    expect(await impact([{ ...asked("tema") }, asked("nivel")])).toEqual(none)
     expect(await impact([asked("tema")])).toMatchObject({ affected: true, in_progress: 1, keep: 1, lose: 0 })
     expect(await impact([asked("nivel")])).toMatchObject({ affected: true, in_progress: 1, keep: 0, lose: 1, careers: [{ name: "Software", lose: 1 }] })
     expect((await send("POST", `${BASE}/form/impact`, { formulario: { secciones: "no" } })).status).toBe(422)
@@ -466,100 +445,5 @@ describe("the template and the impact of a form", () => {
   it.each(["json", "format", "draft/check", "draft/impact", "draft/preview", "structure", "structure/sections", "teacher-preview"])("no longer answers …/%s", async (suffix) => {
     started({})
     expect((await nest({ method: "POST", path: `${BASE}/${suffix}`, body: {} })).status).toBe(404)
-  })
-})
-
-describe("AI read permission routes", () => {
-  type Entry = { id: string; key: string; readable: boolean; blocked_reason: string | null }
-  const path = `${BASE}/ai-permissions`
-  const idOf = (key: string) => goldenTemplate().sections.flatMap((section) => section.blocks).find((block) => block.key === key)!.fields[0].id
-  const put = (key: string, readable: unknown, extra: Partial<Call> = {}): Call => ({ method: "PUT", path: `${path}/${idOf(key)}`, body: { readable }, ...extra })
-  const send = async (call: Call) => {
-    const answer = await nest(call)
-    return { status: answer.status, body: JSON.parse(answer.body) as Record<string, unknown> }
-  }
-  const list = async () => (await send({ method: "GET", path })).body.fields as Entry[]
-  const entry = async (key: string) => (await list()).find((item) => item.key === key)
-
-  beforeEach(() => {
-    state = freshState()
-  })
-
-  it("lists every field with whether the AI reads it and why a field is blocked", async () => {
-    state.permissions = new Set(["descripcion", "asignatura", "firmas"])
-
-    const fields = await list()
-
-    expect(fields.map((item) => item.key)).toEqual(goldenTemplate().sections.flatMap((section) => section.blocks.map((block) => block.key)))
-    expect(fields.find((item) => item.key === "descripcion")).toEqual({ id: idOf("descripcion"), key: "descripcion", readable: true, blocked_reason: null })
-    expect(fields.find((item) => item.key === "unidades")).toMatchObject({ readable: false, blocked_reason: null })
-    expect(fields.find((item) => item.key === "asignatura")).toMatchObject({ readable: false, blocked_reason: AI_BLOCKED_PROTECTED })
-    expect(fields.find((item) => item.key === "firmas")).toMatchObject({ readable: false, blocked_reason: AI_BLOCKED_NOBODY })
-  })
-
-  it("turns a permission on and off while a period is open, without writing the template", async () => {
-    state.openProcess = true
-    state.lock = { period: "2026-1", deliveryOn: "2026-12-01" }
-
-    const on = await send(put("descripcion", true))
-    expect(on).toEqual({ status: 200, body: { message: "La IA ya puede leer este campo.", field: { id: idOf("descripcion"), key: "descripcion", readable: true, blocked_reason: null } } })
-    expect((await entry("descripcion"))?.readable).toBe(true)
-
-    const off = await send(put("descripcion", false))
-    expect(off.body).toMatchObject({ message: "La IA ya no lee este campo.", field: { readable: false } })
-    expect((await entry("descripcion"))?.readable).toBe(false)
-
-    expect(state.writes.filter((write) => !write.startsWith("lock:"))).toEqual([
-      `ai-permission:${TEMPLATE_ID}:descripcion:true`,
-      `ai-permission:${TEMPLATE_ID}:descripcion:false`,
-    ])
-  })
-
-  it.each([
-    ["asignatura", AI_BLOCKED_PROTECTED],
-    ["firmas", AI_BLOCKED_NOBODY],
-  ])("refuses to turn on the blocked field %s and still lets it be turned off", async (key, reason) => {
-    expect(await send(put(key, true))).toEqual({ status: 422, body: { message: reason, errors: { readable: [reason] } } })
-    expect(state.permissions.size).toBe(0)
-
-    expect((await send(put(key, false))).status).toBe(200)
-    expect(state.permissions.size).toBe(0)
-  })
-
-  it("rejects a value that is not true or false and writes nothing", async () => {
-    for (const value of [undefined, null, "si", [true]]) {
-      const answer = await send(put("descripcion", value))
-      expect(answer.status, String(value)).toBe(422)
-      expect(Object.keys(answer.body.errors as object)).toEqual(["readable"])
-    }
-    expect(state.writes).toEqual([])
-  })
-
-  it("answers 404 for an unknown template and for a field that is no longer in the template", async () => {
-    expect((await send({ method: "GET", path: `/api/v1/admin/template/${MISSING}/ai-permissions` })).status).toBe(404)
-    for (const field of [MISSING, "no-es-uuid"]) expect((await send({ method: "PUT", path: `${path}/${field}`, body: { readable: true } })).status).toBe(404)
-    expect(state.permissions.size).toBe(0)
-  })
-
-  it("belongs to Administration only", async () => {
-    const calls = [{ method: "GET", path }, put("descripcion", true)]
-    for (const call of calls) expect((await send({ ...call, cookie: false })).status).toBe(401)
-    for (const role of ["docente", "coordinador", "bibliotecario"]) {
-      state = { ...state, bridge: fakeDeps(adminWorld({ assignments: [makeAssignment({ id: ADMIN_ROLE, role })] })) }
-      for (const call of calls) expect((await send(call)).status, role).toBe(403)
-    }
-    state = { ...state, bridge: fakeDeps(adminWorld({ users: [makeUser({ active: false })] })) }
-    expect([(await send(calls[0])).status, (await send(calls[1])).status]).toEqual([403, 401])
-    expect(state.permissions.size).toBe(0)
-  })
-
-  it.each([
-    ["POST", "ai-permissions"],
-    ["DELETE", "ai-permissions"],
-    ["GET", `ai-permissions/${MISSING}`],
-    ["PATCH", `ai-permissions/${MISSING}`],
-  ])("answers %s …/%s with the router answer of the contract", async (method, suffix) => {
-    const answer = await nest({ method, path: `${BASE}/${suffix}`, cookie: false })
-    expect(answer.status).toBe(405)
   })
 })

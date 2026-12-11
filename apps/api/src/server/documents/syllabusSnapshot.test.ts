@@ -17,7 +17,7 @@ const FACULTY = "f0000000-0000-4000-8000-000000000001"
 let root: string
 let answers: Record<string, unknown>
 
-const question = (clave: string, nombre: string, rest: Record<string, unknown>) => ({ clave, nombre, obligatoria: true, ia_puede_leer: false, ...rest })
+const question = (clave: string, nombre: string, rest: Record<string, unknown>) => ({ clave, nombre, obligatoria: true, ...rest })
 const FORM = {
   secciones: [
     {
@@ -90,7 +90,7 @@ describe("SyllabusSnapshot::build", () => {
     expect(snapshot.template_definition).toEqual(template().definition)
     expect(snapshot.logos).toEqual({ institution: Buffer.from("universidad").toString("base64"), faculty: Buffer.from("facultad").toString("base64") })
     expect((snapshot.identification as Record<string, string>).shift).toBe("Matutina")
-    expect(snapshot.form).toEqual(FORM)
+    expect(snapshot.form).toEqual({ secciones: FORM.secciones.map((section) => ({ ...section, ia_puede_leer: true })) })
   })
 
   it("freezes every question of the form with its answer, also the ones the identification card shows", async () => {

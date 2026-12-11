@@ -42,7 +42,7 @@ function fieldView(readable: ReadableField): PhpRecord {
 const readFields: TeacherTool = {
   spec: {
     name: "leer_campos",
-    description: "Muestra uno o varios campos del sílabo como los ve el docente: su ayuda, su contenido actual con sus espacios y opciones, y las opciones que puede pegar.",
+    description: "Muestra uno o varios campos del sílabo como los ve el docente: su ayuda, lo que lleva escrito, lo que falta con sus opciones y límites, sus tablas fila por fila y las opciones de Coordinación.",
     parameters: object({ claves: { type: "array", items: { type: "string" }, description: "Claves tal como aparecen en la lista del pedido." } }),
   },
   run(args, session) {

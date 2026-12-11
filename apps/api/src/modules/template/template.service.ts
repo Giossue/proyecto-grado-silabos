@@ -1,6 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/configuration/logoRoutes"
-import { saveAiReadPermissionOf, showAiReadPermissionsOf } from "../../server/ai/readPermissionRoutes"
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf } from "../../server/configuration/templateEditorRoutes"
@@ -9,13 +8,11 @@ import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { createTemplateOf } from "../../server/configuration/templateProvisioner"
 import { templateSchema, type TemplateTarget } from "../../server/configuration/templateReads"
 import { requestBody } from "../../server/files/uploads"
-import type { PhpArray } from "../../server/http/input"
 import type { StorageWriter } from "../../server/http/storageWriter"
 import { uuid7 } from "../../server/http/uuid7"
 import type { ProfileRepository } from "../../server/identity/session"
 import { AUTH_BRIDGE } from "../auth/auth.tokens"
 import { PROFILE_REPOSITORY } from "../auth/identity.tokens"
-import { AiPermissionsRepository } from "./ai-permissions.repository"
 import { LogosRepository } from "./logos.repository"
 import { TemplateFormRepository } from "./template-form.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
@@ -32,7 +29,6 @@ export class TemplateService {
     @Inject(TemplateProvisionRepository) private readonly provision: TemplateProvisionRepository,
     @Inject(TemplateRehearsalRepository) private readonly rehearsal: TemplateRehearsalRepository,
     @Inject(LogosRepository) private readonly logos: LogosRepository,
-    @Inject(AiPermissionsRepository) private readonly aiPermissions: AiPermissionsRepository,
     @Inject(TemplateFormRepository) private readonly forms: TemplateFormRepository,
     @Inject(TEMPLATE_IDS) private readonly ids: TemplateIds,
     @Inject(TEMPLATE_STORAGE) private readonly storage: StorageWriter,
@@ -62,14 +58,6 @@ export class TemplateService {
 
   async uploadLogo(request: Request): Promise<Response> {
     return uploadTemplateLogoOf(request, await requestBody(request.clone()), { storage: this.storage })
-  }
-
-  aiReadPermissions(session: AppSession, target: TemplateTarget): Promise<Response> {
-    return showAiReadPermissionsOf(session, target.template, this.aiPermissions.store)
-  }
-
-  saveAiReadPermission(session: AppSession, input: PhpArray, target: TemplateTarget, fieldId: string): Promise<Response> {
-    return saveAiReadPermissionOf(session, input, target.template, fieldId, this.aiPermissions.store)
   }
 
   templateForm(target: TemplateTarget): Promise<Response> {

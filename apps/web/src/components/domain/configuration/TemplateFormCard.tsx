@@ -9,7 +9,7 @@ import { TemplateFormGrid } from "@/components/domain/configuration/TemplateForm
 import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
-import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
+import { TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
@@ -281,7 +281,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                   <DropdownMenuCheckboxItem checked={fieldFiller(field) === "docente"} data-teacher-edits onCheckedChange={(on) => draft.setFieldFiller(field.id, on ? "docente" : "institucional")}>
                     El docente puede modificarlo
                   </DropdownMenuCheckboxItem>
-                  <AiReadMenuItem draft={draft} field={field} />
                   <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
                 </>
               )}

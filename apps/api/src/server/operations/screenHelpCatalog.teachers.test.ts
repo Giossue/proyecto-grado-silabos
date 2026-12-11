@@ -36,10 +36,10 @@ describe("screen help about the options", () => {
 })
 
 describe("screen help about what the teacher assistant may read", () => {
-  it("explains the per-field switch, that changing it needs the period paused and what is never read", () => {
+  it("explains the switch of each section, that changing it needs the period paused and what is never read", () => {
     const text = catalog["/admin/plantilla"].content
     expect(text).not.toContain("«Lo que lee la IA»")
-    for (const part of ["«La IA puede leerlo»", "o para cambiar lo que lee la IA, pause el proceso de sílabos", "se guarda al instante", "estudiantes con discapacidad", "Un campo nuevo empieza apagado"]) expect(text).toContain(part)
+    for (const part of ["«Más opciones de la sección»", "«La IA puede leerla»", "o para cambiar lo que lee la IA, pause el proceso de sílabos", "estudiantes con discapacidad"]) expect(text).toContain(part)
   })
 
   it("names the general switch of the teacher assistant on the system settings screen", () => {

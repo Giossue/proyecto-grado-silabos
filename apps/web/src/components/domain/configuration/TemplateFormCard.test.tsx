@@ -41,7 +41,6 @@ describe("TemplateFormCard", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()

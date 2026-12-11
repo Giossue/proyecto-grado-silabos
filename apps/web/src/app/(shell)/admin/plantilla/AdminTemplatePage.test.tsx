@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { createTemplate, getTemplate, getTemplateAiPermissions, getTemplateFormImpact, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
+import { createTemplate, getTemplate, getTemplateFormImpact, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
@@ -21,7 +21,6 @@ vi.mock("@/api/template", async (importOriginal) => ({
   previewTemplateForm: vi.fn(),
   getTemplateFormImpact: vi.fn(),
   getTemplateForm: vi.fn(),
-  getTemplateAiPermissions: vi.fn(),
   saveTemplateForm: vi.fn(),
 }))
 vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOriginal) => {
@@ -129,7 +128,6 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockResolvedValue(payload)
     vi.mocked(getTemplateFormImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true })
-    vi.mocked(getTemplateAiPermissions).mockReset().mockResolvedValue({ fields: [] })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()
   })

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { formQuestions, templateFormSchema, type TemplateForm } from "../schemas/templateForm"
 import { ruleHolds, syllabusForm } from "./systemRules"
 
-const base = { obligatoria: true, ia_puede_leer: false }
+const base = { obligatoria: true }
 const asked = (clave: string, rest: Record<string, unknown>) => ({ ...base, clave, nombre: clave, ...rest })
 const practices = { dato: "horas_practicas", regla: "diferente", valor: "0" }
 const formOf = (...preguntas: unknown[]): TemplateForm => templateFormSchema.parse({ secciones: [{ clave: "evaluacion", titulo: "Evaluación", preguntas }] })

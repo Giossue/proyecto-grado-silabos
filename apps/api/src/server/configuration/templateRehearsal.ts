@@ -74,7 +74,7 @@ function byteOrder(left: string, right: string): number {
 function sameForTeachers(current: TemplateForm, next: TemplateForm): boolean {
   const asked = (form: TemplateForm) => ({
     secciones: form.secciones.map(({ clave, titulo }) => ({ clave, titulo })),
-    preguntas: formQuestions(form).map(({ section, question }) => ({ ...question, seccion: section.clave, ia_puede_leer: false })),
+    preguntas: formQuestions(form).map(({ section, question }) => ({ ...question, seccion: section.clave })),
   })
   return isDeepStrictEqual(asked(current), asked(next))
 }

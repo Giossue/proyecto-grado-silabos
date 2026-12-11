@@ -43,9 +43,10 @@ const FORM = {
     {
       clave: "datos",
       titulo: "  Datos generales ",
+      ia_puede_leer: false,
       preguntas: [
-        { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: true },
-        { clave: "modalidad", nombre: "Modalidad", tipo: "opciones", obligatoria: false, ia_puede_leer: false, ajustes: { opciones: ["Presencial", "En línea"] } },
+        { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true },
+        { clave: "modalidad", nombre: "Modalidad", tipo: "opciones", obligatoria: false, ajustes: { opciones: ["Presencial", "En línea"] } },
       ],
     },
   ],
@@ -302,7 +303,7 @@ describe("PUT admin/template/{template}/form", () => {
 describe("POST admin/template/{template}/form/preview", () => {
   const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
   const choice = (valor: string) => ({ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun: { dato: "nombre_asignatura", regla: "igual", valor } } })
-  const under = (clave: string, opcion: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false, mostrar_si: { pregunta: "modalidad", opciones: [opcion] } })
+  const under = (clave: string, opcion: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, mostrar_si: { pregunta: "modalidad", opciones: [opcion] } })
   const formWith = (valor: string) => ({ secciones: [{ ...FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: text("Respeto") } }, choice(valor), under("con", "Sí"), under("sin", "No")] }] })
 
   it("shows the form as the teacher sees it, with the sample data, and saves nothing", async () => {
@@ -395,7 +396,7 @@ describe("PUT admin/template/{template}/document", () => {
 
   it("accepts the cells of a table of the form, and rejects the ones it no longer has", async () => {
     const cuadricula = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "celda_a", kind: "texto", options: [], value: null } }] }] }] }] }
-    const tabla = { clave: "libros", nombre: "Libros", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }
+    const tabla = { clave: "libros", nombre: "Libros", tipo: "tabla", obligatoria: true, ajustes: { cuadricula } }
     state.formulario = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [tabla] }] } as never
 
     expect((await upload(await docx([sdt("Autor", "formulario:libros/celda_a")]))).status).toBe(200)
@@ -403,7 +404,7 @@ describe("PUT admin/template/{template}/document", () => {
   })
 
   it("accepts one mark for each option of a question, and rejects the ones it no longer has", async () => {
-    const becas = { clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Sí", "No"] } }
+    const becas = { clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ajustes: { opciones: ["Sí", "No"] } }
     state.formulario = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [becas] }] } as never
 
     expect((await upload(await docx([sdt("Becas: X en «Sí»", "formulario:becas=Sí")]))).status).toBe(200)
@@ -546,7 +547,7 @@ describe("GET onlyoffice/documento", () => {
     zip.file("word/document.xml", `<w:document ${word}><w:body><w:p/><w:tbl><w:tblPr><w:tblCaption w:val="{&quot;clave&quot;:&quot;formulario:con&quot;}"/></w:tblPr></w:tbl></w:body></w:document>`)
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await zip.generateAsync({ type: "nodebuffer" }))
-    const common = { obligatoria: true, ia_puede_leer: false }
+    const common = { obligatoria: true }
     const preguntas = [
       { ...common, clave: "tiene", nombre: "¿Tiene?", tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } },
       { ...common, clave: "con", nombre: "Indicadores", tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } }, mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },

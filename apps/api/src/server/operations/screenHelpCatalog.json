@@ -9,7 +9,7 @@
     },
     "/admin/configuracion/sistema": {
         "title": "Sistema",
-        "content": "Aquí se configuran el resumen diario por correo, el asistente del docente y la conexión con la biblioteca.\n\n«Asistente del docente» activa o apaga la ayuda con IA en el sílabo del docente; empieza apagado. Lo que puede leer se elige campo por campo en la plantilla del sílabo. En «Páginas confiables» escriba las páginas donde puede buscar en internet (por ejemplo scielo.org); sin páginas, no busca en internet.\n\nAbra cada parte para cambiarla. La biblioteca pide su contraseña antes de guardar."
+        "content": "Aquí se configuran el resumen diario por correo, el asistente del docente y la conexión con la biblioteca.\n\n«Asistente del docente» activa o apaga la ayuda con IA en el sílabo del docente; empieza apagado. Lo que puede leer se elige en cada sección de la plantilla del sílabo. En «Páginas confiables» escriba las páginas donde puede buscar en internet (por ejemplo scielo.org); sin páginas, no busca en internet.\n\nAbra cada parte para cambiarla. La biblioteca pide su contraseña antes de guardar."
     },
     "/admin/periodos": {
         "title": "Periodos académicos",
@@ -45,7 +45,7 @@
     },
     "/admin/plantilla": {
         "title": "Plantilla del sílabo",
-        "content": "«Editar» abre la plantilla del sílabo, que tiene dos partes:\n• «Formulario»: las preguntas que responde el docente.\n• «Documento»: la hoja, como en Word. Escriba «{{» para colocar una respuesta o un dato del sistema.\n\nEn «Ajustes» de cada pregunta, «La IA puede leerlo» se guarda al instante. Un campo nuevo empieza apagado. Los datos de estudiantes con discapacidad no se activan.\n\nCon un proceso de sílabos abierto la plantilla está bloqueada: para cambiarla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudar, los sílabos enviados o aprobados vuelven a borrador."
+        "content": "«Editar» abre la plantilla del sílabo, que tiene dos partes:\n• «Formulario»: las preguntas que responde el docente.\n• «Documento»: la hoja, como en Word. Escriba «{{» para colocar una respuesta o un dato del sistema.\n\nEn «Más opciones de la sección», «La IA puede leerla» decide si el asistente lee esa sección. Los datos de estudiantes con discapacidad nunca los lee.\n\nCon un proceso de sílabos abierto la plantilla está bloqueada: para cambiarla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudar, los sílabos enviados o aprobados vuelven a borrador."
     },
     "/admin/usuarios": {
         "title": "Usuarios y roles",

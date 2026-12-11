@@ -12,7 +12,7 @@ const section = (key: string, title: string, fields: TemplateField[]): TemplateS
 
 describe("sectionsFromForm", () => {
   it("arma las tarjetas de cada tipo de pregunta y, al guardarlas sin cambios, sale el mismo formulario", () => {
-    const base = (clave: string) => ({ clave, nombre: `Pregunta ${clave}`, obligatoria: true, ia_puede_leer: false })
+    const base = (clave: string) => ({ clave, nombre: `Pregunta ${clave}`, obligatoria: true })
     const text = (value: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
     const cell = (content: DocumentNode[]): DocumentNode => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph", content }] })
     const cuadricula: DocumentNode = { type: "table", content: [{ type: "tableRow", content: [cell([{ type: "text", text: "Tema" }]), cell([{ type: "response", attrs: { kind: "texto", id: "tema", options: [], value: "", required: true, singleLine: true } as never }])] }] }
@@ -23,7 +23,7 @@ describe("sectionsFromForm", () => {
           titulo: "Datos",
           preguntas: [
             { ...base("corta"), tipo: "corta", ayuda: "Una línea" },
-            { ...base("parrafo"), tipo: "parrafo", ia_puede_leer: true, ajustes: { texto_inicial: text("El código de ética") } },
+            { ...base("parrafo"), tipo: "parrafo", ajustes: { texto_inicial: text("El código de ética") } },
             { ...base("parrafo_opcional"), tipo: "parrafo", obligatoria: false },
             { ...base("lista"), tipo: "lista", ajustes: { minimo: 1, maximo: 4 } },
             { ...base("tiene"), tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } },
@@ -42,19 +42,19 @@ describe("sectionsFromForm", () => {
             { ...base("tabla"), tipo: "tabla", ajustes: { cuadricula } },
           ],
         },
-        { clave: "vacia", titulo: "Vacía", preguntas: [] },
+        { clave: "vacia", titulo: "Vacía", ia_puede_leer: false, preguntas: [] },
       ],
     })
 
     const sections = sectionsFromForm(form)
 
     expect(sections.map(({ id, key, title }) => [id, key, title])).toEqual([["datos", "datos", "Datos"], ["mas", "mas", "Más"], ["vacia", "vacia", "Vacía"]])
-    expect(templateFormSchema.parse(formFromSections(sections, (key) => key === "parrafo"))).toEqual(form)
+    expect(templateFormSchema.parse(formFromSections(sections))).toEqual(form)
   })
 })
 
 describe("formFromSections", () => {
-  it("pasa cada pregunta con su clave, nombre, tipo, obligatoria, ayuda y permiso de la IA", () => {
+  it("pasa cada pregunta con su clave, nombre, tipo, obligatoria, ayuda y, por sección, si la IA puede leerla", () => {
     const sections = [
       section("datos", "Datos generales", [
         field("descripcion", "Descripción", answer({ kind: "texto" }), { help: "Escriba un resumen" }),
@@ -62,16 +62,17 @@ describe("formFromSections", () => {
       ]),
     ]
 
-    const form = formFromSections(sections, (key) => key === "descripcion")
+    const form = formFromSections(sections)
 
     expect(form).toEqual({
       secciones: [
         {
           clave: "datos",
           titulo: "Datos generales",
+          ia_puede_leer: true,
           preguntas: [
-            { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ayuda: "Escriba un resumen", ia_puede_leer: true },
-            { clave: "codigo", nombre: "Código", tipo: "corta", obligatoria: false, ia_puede_leer: false },
+            { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ayuda: "Escriba un resumen" },
+            { clave: "codigo", nombre: "Código", tipo: "corta", obligatoria: false },
           ],
         },
       ],
@@ -88,7 +89,7 @@ describe("formFromSections", () => {
       ]),
     ]
 
-    const [modalidad, nivel, inicio] = formFromSections(sections, () => false).secciones[0]!.preguntas
+    const [modalidad, nivel, inicio] = formFromSections(sections).secciones[0]!.preguntas
 
     expect(modalidad).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } })
     expect(nivel).toMatchObject({ tipo: "escala", ajustes: { desde: 1, hasta: 4, etiqueta_desde: "Bajo", etiqueta_hasta: "Alto" } })
@@ -99,7 +100,7 @@ describe("formFromSections", () => {
   it("solo un párrafo lleva su texto inicial, y no si quedó en blanco", () => {
     const texto_inicial: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }
     const empty: DocumentNode = { type: "doc", content: [{ type: "paragraph" }] }
-    const saved = (extra: Partial<TemplateField>, attrs: Record<string, unknown> = {}) => formFromSections([section("s", "S", [field("etica", "Ética", answer({ kind: "texto", ...attrs }), extra)])], () => false)
+    const saved = (extra: Partial<TemplateField>, attrs: Record<string, unknown> = {}) => formFromSections([section("s", "S", [field("etica", "Ética", answer({ kind: "texto", ...attrs }), extra)])])
 
     expect(saved({ texto_inicial }).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "parrafo", ajustes: { texto_inicial } })
     expect(templateFormSchema.safeParse(saved({ texto_inicial })).success).toBe(true)
@@ -110,7 +111,7 @@ describe("formFromSections", () => {
   it("«Elegir y mostrar» lleva la condición que responde el sistema, y los demás tipos no", () => {
     const segun = { dato: "horas_practicas", regla: "diferente", valor: "0" } as const
     const yesNo = [option("o1", "Sí"), option("o2", "No")]
-    const saved = (attrs: Record<string, unknown>) => formFromSections([section("s", "S", [field("practicas", "Prácticas", answer({ kind: "una", options: yesNo, ...attrs }), { segun })])], () => false)
+    const saved = (attrs: Record<string, unknown>) => formFromSections([section("s", "S", [field("practicas", "Prácticas", answer({ kind: "una", options: yesNo, ...attrs }), { segun })])])
 
     expect(saved({}).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun } })
     expect(templateFormSchema.safeParse(saved({})).success).toBe(true)
@@ -120,7 +121,7 @@ describe("formFromSections", () => {
   it("una pregunta que se muestra según otra guarda cuál y con qué opciones", () => {
     const yesNo = answer({ kind: "una", id: "r_tiene", options: [option("o1", "Sí"), option("o2", "No")] })
     const shown = (show_if: TemplateField["show_if"]) => field("cual", "Cuál", answer({ kind: "texto", singleLine: true }), { show_if })
-    const saved = (show_if: TemplateField["show_if"]) => formFromSections([section("s", "S", [field("tiene", "Tiene", yesNo), shown(show_if)])], () => false).secciones[0]!.preguntas
+    const saved = (show_if: TemplateField["show_if"]) => formFromSections([section("s", "S", [field("tiene", "Tiene", yesNo), shown(show_if)])]).secciones[0]!.preguntas
 
     expect(saved({ response: "r_tiene", options: ["o1"] })).toMatchObject([{ tipo: "opciones" }, { mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } }])
     expect(saved({ response: "otra", options: ["o1"] })[1]).not.toHaveProperty("mostrar_si")
@@ -131,12 +132,12 @@ describe("formFromSections", () => {
     const fixed: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto institucional" }] }] }
     const sections = [section("intro", "Introducción", [field("aviso", "Aviso", fixed, { quien_llena: "institucional" })])]
 
-    expect(formFromSections(sections, () => false)).toEqual({ secciones: [{ clave: "intro", titulo: "Introducción", preguntas: [] }] })
+    expect(formFromSections(sections)).toEqual({ secciones: [{ clave: "intro", titulo: "Introducción", ia_puede_leer: true, preguntas: [] }] })
   })
 
   it("una ayuda con solo espacios no se pasa", () => {
     const sections = [section("s", "S", [field("p", "P", answer({ kind: "texto" }), { help: "   " })])]
 
-    expect(formFromSections(sections, () => false).secciones[0]!.preguntas[0]).not.toHaveProperty("ayuda")
+    expect(formFromSections(sections).secciones[0]!.preguntas[0]).not.toHaveProperty("ayuda")
   })
 })

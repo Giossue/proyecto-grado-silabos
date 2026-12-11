@@ -235,7 +235,7 @@ export default function AdminSystemSettingsPage() {
                     Activar el asistente del docente
                   </FieldLabel>
                   <FieldDescription id="settings-teacher-assistant-help">
-                    Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige campo por campo en la plantilla del sílabo
+                    Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige en cada sección de la plantilla del sílabo
                   </FieldDescription>
                 </FieldContent>
               </Field>

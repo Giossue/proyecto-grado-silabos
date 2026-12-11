@@ -414,28 +414,6 @@
       "GET",
       "HEAD"
     ],
-    "uri": "api/v1/admin/template/{template}/ai-permissions",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PUT"
-    ],
-    "uri": "api/v1/admin/template/{template}/ai-permissions/{field}",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate",
-      "field": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\FieldDefinition"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
     "uri": "api/v1/admin/template/{template}/form",
     "wheres": {},
     "bindings": {

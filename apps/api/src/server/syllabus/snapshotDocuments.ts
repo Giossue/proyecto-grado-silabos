@@ -1,5 +1,5 @@
 import { isPhpArray, list, phpString, record, type PhpRecord } from "../configuration/phpValues"
-import { resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
+import { resolveVariables } from "../configuration/templatePresentation"
 import { officialDefinition } from "../configuration/officialTemplate"
 import { resolveDocument, trustedDefinition, type TemplateDefinition } from "../configuration/templateRuntime"
 import { documentFromLegacyMapping } from "../configuration/templateStyle"

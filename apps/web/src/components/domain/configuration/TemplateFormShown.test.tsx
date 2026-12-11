@@ -9,8 +9,6 @@ import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
-  getTemplateAiPermissions: vi.fn(),
-  setTemplateAiPermission: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
@@ -37,14 +35,13 @@ const addTo = async (option: string, name: string): Promise<string> => {
   await typeIn(card(created).querySelector("[data-card-name]"), name)
   return created
 }
-const form = (payload: TemplateDraftPayload) => templateFormSchema.parse(formFromSections(payload.sections, () => false)).secciones[0]!.preguntas
+const form = (payload: TemplateDraftPayload) => templateFormSchema.parse(formFromSections(payload.sections)).secciones[0]!.preguntas
 const tag = (id: string) => card(id).querySelector("[data-condition-tag]")?.textContent?.trim()
 
 describe("Elegir y mostrar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()

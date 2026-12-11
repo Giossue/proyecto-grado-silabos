@@ -108,8 +108,8 @@ describe("draft field store", () => {
   })
   it("shows in the identification card what the teacher answered, and nothing for what is missing", async () => {
     const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [
-      { clave: "nombre_campus", nombre: "Campus", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Matriz"] } },
-      { clave: "formacion_docente", nombre: "Formación", tipo: "parrafo", obligatoria: true, ia_puede_leer: false },
+      { clave: "nombre_campus", nombre: "Campus", tipo: "opciones", obligatoria: true, ajustes: { opciones: ["Matriz"] } },
+      { clave: "formacion_docente", nombre: "Formación", tipo: "parrafo", obligatoria: true },
     ] }] }
     const answers = { nombre_campus: "Matriz", formacion_docente: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Magíster" }] }] }, correquisitos_asignatura: "MAT-201" }
     const { db, queries } = recordingDb((query) => (query.text.includes("formulario_plantilla") ? [{ form: JSON.stringify(form) }] : query.text.includes("respuestas_silabo") ? [{ answers: JSON.stringify(answers) }] : []))

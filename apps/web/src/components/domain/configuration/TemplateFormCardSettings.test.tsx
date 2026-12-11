@@ -12,8 +12,6 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
-  getTemplateAiPermissions: vi.fn(),
-  setTemplateAiPermission: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
@@ -40,7 +38,7 @@ const conditional: Template = {
   ] }],
 }
 
-const HIDDEN_FROM_CARD = ["El docente puede modificarlo", "La IA puede leerlo", "Contenido predefinido", "Con formato", "Mostrar solo si…"]
+const HIDDEN_FROM_CARD = ["El docente puede modificarlo", "Contenido predefinido", "Con formato", "Mostrar solo si…"]
 const settingsPanel = (): HTMLElement | null => body().querySelector<HTMLElement>("[data-card-settings]")
 const items = (): HTMLElement[] => [...settingsPanel()!.querySelectorAll<HTMLElement>("[data-setting]")]
 const titles = (): string[] => items().map((item) => item.querySelector("[data-setting-title]")!.textContent!.trim())
@@ -50,9 +48,6 @@ describe("«Ajustes» de la tarjeta", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.mocked(templateApi.getTemplateAiPermissions).mockImplementation(async () => ({
-      fields: officialFields.map((field) => ({ id: field.id, key: field.key, readable: false, blocked_reason: field.quien_llena === "institucional" ? "Nadie lo llena: la IA no lo lee." : null })),
-    }))
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -91,7 +86,7 @@ describe("«Ajustes» de la tarjeta", () => {
 
     const shown = card("f-descripcion")
     for (const text of HIDDEN_FROM_CARD) expect(shown.textContent, text).not.toContain(text)
-    expect(shown.querySelector("[data-card-settings], [data-teacher-edits], [data-card-ai], [data-preset-tool], [data-condition-badge]")).toBeNull()
+    expect(shown.querySelector("[data-card-settings], [data-teacher-edits], [data-preset-tool], [data-condition-badge]")).toBeNull()
     const open = shown.querySelector<HTMLButtonElement>("[data-card-settings-open]")!
     expect(open.textContent!.trim()).toBe("")
     expect(open.getAttribute("aria-label")).toBe("Ajustes")
@@ -99,7 +94,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "La IA puede leerlo", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
     expect(settingsPanel()).toBeNull()
   })
 
@@ -157,7 +152,6 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(JSON.stringify(view.payload())).toBe(untouched)
     expect(view.draft().canUndo).toBe(false)
     expect(view.draft().dirty).toBe(false)
-    expect(templateApi.setTemplateAiPermission).not.toHaveBeenCalled()
     view.unmount()
   })
 })

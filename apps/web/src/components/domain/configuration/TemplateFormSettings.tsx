@@ -2,13 +2,11 @@
 
 import { useId, type ReactNode } from "react"
 import type { TemplateField, TemplatePayload } from "@/api/template"
-import { useAiReadPermission } from "@/components/domain/configuration/TemplateAiReadSwitch"
 import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSelectionTools"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { LIST_MAX_ENTRIES, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
@@ -100,15 +98,5 @@ export function TemplateFormSettings({ open, onOpenChange, draft, field, name, e
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** «La IA puede leerlo» as a checkbox in the card's settings menu; it saves at once through its own API. */
-export function AiReadMenuItem({ draft, field }: { draft: TemplateDraft; field: TemplateField }) {
-  const { reason, checked, waiting, toggle } = useAiReadPermission({ templateId: draft.templateId, field, saved: draft.savedField(field.id) })
-  return (
-    <DropdownMenuCheckboxItem checked={checked} disabled={reason !== null || waiting} title={reason ?? undefined} data-card-ai onCheckedChange={toggle} onSelect={(event) => event.preventDefault()}>
-      La IA puede leerlo
-    </DropdownMenuCheckboxItem>
   )
 }

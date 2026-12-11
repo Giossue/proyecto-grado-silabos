@@ -5,7 +5,7 @@ import { templateFields, type TemplateField } from "../configuration/templatePre
 import { defineBlock } from "../configuration/blockDefinition"
 import { buildTable, designWithKeys } from "../configuration/repeatableTable"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
-import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, aiReadableQuestions, holdsDisabilityData } from "./readableFields"
+import { aiReadableFields, aiReadableQuestions, holdsDisabilityData } from "./readableFields"
 import { officialTemplate } from "./testing"
 
 const template = officialTemplate()
@@ -30,7 +30,6 @@ describe("AI-readable fields", () => {
   it("never reads the field that holds the identification table, even with a permission", () => {
     expect(holdsDisabilityData(byKey("asignatura").content, definition)).toBe(true)
     expect(keys(aiReadableFields(definition, fields, everyKey))).not.toContain("asignatura")
-    expect(aiBlockReason(byKey("asignatura"), definition)).toBe(AI_BLOCKED_PROTECTED)
   })
 
   it("stops reading an enabled field as soon as its content gains the identification table, also inside a table", () => {
@@ -51,7 +50,6 @@ describe("AI-readable fields", () => {
     const field = { ...byKey("descripcion"), content: holding }
 
     expect(asking.value).toMatchObject({ preguntas: { type: "object" } })
-    expect(aiBlockReason(field, { ...definition, blocks: { ...definition.blocks, apoyos: asking } } as TemplateDefinition)).toBe(AI_BLOCKED_PROTECTED)
     expect(aiReadableFields({ ...definition, blocks: { ...definition.blocks, apoyos: asking } } as TemplateDefinition, [field], new Set(["descripcion"]))).toEqual([])
     expect(holdsDisabilityData(holding, { ...definition, blocks: { ...definition.blocks, apoyos: plain } } as TemplateDefinition)).toBe(false)
   })
@@ -75,17 +73,17 @@ describe("AI-readable fields", () => {
 
     expect(fixed.responsible).toBe("institucional")
     expect(aiReadableFields(definition, [fixed], everyKey)).toEqual([])
-    expect(aiBlockReason(fixed, definition)).toBe(AI_BLOCKED_NOBODY)
-    expect(aiBlockReason(byKey("descripcion"), definition)).toBeNull()
   })
 })
 
 describe("the questions of the form the AI may read", () => {
-  const question = (clave: string, rest: object = {}) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false, ia_puede_leer: true, ...rest })
-  const readable = (...preguntas: object[]) => [...aiReadableQuestions(templateFormSchema.parse({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] }))]
+  const question = (clave: string, rest: object = {}) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false, ...rest })
+  const section = (clave: string, preguntas: object[], rest: object = {}) => ({ clave, titulo: "Datos", preguntas, ...rest })
+  const readableIn = (...secciones: object[]) => [...aiReadableQuestions(templateFormSchema.parse({ secciones }))]
+  const readable = (...preguntas: object[]) => readableIn(section("datos", preguntas))
 
-  it("are only the ones Administration allowed", () => {
-    expect(readable(question("tema"), question("privado", { ia_puede_leer: false }))).toEqual(["tema"])
+  it("are all of a section, unless Administration turned the section off", () => {
+    expect(readableIn(section("datos", [question("tema")]), section("notas", [question("privado")], { ia_puede_leer: false }), section("cierre", [question("resumen")], { ia_puede_leer: true }))).toEqual(["tema", "resumen"])
   })
 
   it("never include one that asks about disability in its key, its name, its help, its options or its table", () => {
@@ -104,5 +102,20 @@ describe("the questions of the form the AI may read", () => {
         question("tema"),
       ),
     ).toEqual(["tema"])
+  })
+
+  it("never include one that is only shown because of the answer about disability", () => {
+    const shown = (pregunta: string) => ({ mostrar_si: { pregunta, opciones: ["Sí"] } })
+    const choice = { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }
+
+    expect(
+      readable(
+        question("discapacidad", choice),
+        question("detalle", { nombre: "Breve descripción", ...choice, ...shown("discapacidad") }),
+        question("apoyo", { nombre: "Apoyo que recibe", ...shown("detalle") }),
+        question("practicas", choice),
+        question("laboratorio", shown("practicas")),
+      ),
+    ).toEqual(["practicas", "laboratorio"])
   })
 })

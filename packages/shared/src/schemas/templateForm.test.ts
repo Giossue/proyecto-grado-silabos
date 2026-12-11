@@ -3,7 +3,7 @@ import type { DocumentNode } from "../lib/templateDocument"
 import { schemaErrors } from "./issues"
 import { QUESTION_TYPES, VARIABLE_NODE, documentVariables, formQuestions, templateDocumentSchema, templateFormSchema, validateDocument, type TemplateForm } from "./templateForm"
 
-const question = (overrides: Record<string, unknown> = {}) => ({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false, ...overrides })
+const question = (overrides: Record<string, unknown> = {}) => ({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ...overrides })
 const formOf = (...preguntas: unknown[]) => ({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] })
 const errorsOf = (...preguntas: unknown[]) => schemaErrors(templateFormSchema, formOf(...preguntas))
 const answer = (id?: string) => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", ...(id ? { id } : {}) } }] }] })
@@ -48,7 +48,7 @@ describe("formulario de la plantilla", () => {
     expect(result.success).toBe(true)
     const form = result.data as TemplateForm
     expect(form.secciones[0].titulo).toBe("Datos")
-    expect(form.secciones[0].preguntas[0]).toEqual({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ayuda: "Escriba el tema", ia_puede_leer: false })
+    expect(form.secciones[0].preguntas[0]).toEqual({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ayuda: "Escriba el tema" })
     expect(form.secciones[0].preguntas[3].ajustes).toEqual({ opciones: ["Presencial", "En línea"] })
     expect(form.secciones[1].preguntas[3].ajustes).toEqual({ desde: 0, hasta: 10, etiqueta_desde: "Bajo", etiqueta_hasta: "Alto" })
     expect(formQuestions(form).map(({ section, question }) => `${section.clave}.${question.clave}`)).toEqual([

@@ -68,7 +68,7 @@ const REVISION = "70000000-0000-4000-8000-000000000001"
 const LATER_REVISION = "70000000-0000-4000-8000-000000000002"
 const ARTIFACT = "80000000-0000-4000-8000-000000000001"
 const KEY = "90000000-0000-4000-8000-000000000001"
-const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false }] }] }
+const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true }] }] }
 const HEADERS = ["content-type", "content-disposition", "cache-control", "allow", "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy", "cross-origin-resource-policy", "set-cookie"]
 
 type Lock = { state: string; processState: string; version: number }

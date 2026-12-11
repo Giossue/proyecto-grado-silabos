@@ -19,7 +19,7 @@ const fieldOf = (payload: TemplateDraftPayload) => payload.sections.flatMap((sec
 const answerOf = (payload: TemplateDraftPayload): DocumentNode => fieldOf(payload).content.content![0]!.content![0]!
 const titlesOf = (payload: TemplateDraftPayload): string[] => (answerOf(payload).attrs!.options as Array<{ title: string }>).map((option) => option.title)
 const savedQuestion = (payload: TemplateDraftPayload) => {
-  const form = templateFormSchema.parse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }], () => false))
+  const form = templateFormSchema.parse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }]))
   return form.secciones[0]!.preguntas[0]
 }
 const typeOf = (): string => card(ID).querySelector("[data-card-type]")!.textContent!.trim()
@@ -43,7 +43,6 @@ describe("Elegir una y Elegir varias", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()

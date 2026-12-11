@@ -3,7 +3,7 @@ import type { FormQuestion } from "../schemas/templateForm"
 import { isSheetMark, marksOfAnswer, sheetMarks } from "./sheetMarks"
 import { splitCellKey } from "./sheetTable"
 
-const question = (tipo: string, opciones: string[]) => ({ clave: "becas", nombre: "¿Tiene beca?", tipo, obligatoria: true, ia_puede_leer: false, ajustes: { opciones } }) as FormQuestion
+const question = (tipo: string, opciones: string[]) => ({ clave: "becas", nombre: "¿Tiene beca?", tipo, obligatoria: true, ajustes: { opciones } }) as FormQuestion
 
 describe("una X por cada opción, en la hoja de Word", () => {
   it("cada opción de una pregunta tiene la suya", () => {
@@ -13,7 +13,7 @@ describe("una X por cada opción, en la hoja de Word", () => {
         { clave: "becas=No", nombre: "¿Tiene beca?: X en «No»", opcion: "No" },
       ])
     }
-    expect(sheetMarks({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false } as FormQuestion)).toEqual([])
+    expect(sheetMarks({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true } as FormQuestion)).toEqual([])
   })
 
   it("se marcan las que el docente eligió", () => {

@@ -19,8 +19,6 @@ vi.mock("@/api/template", async (original) => ({
   getTemplateForm: vi.fn(),
   saveTemplateForm: vi.fn(),
   getTemplateFormImpact: vi.fn(),
-  getTemplateAiPermissions: vi.fn(),
-  setTemplateAiPermission: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
@@ -35,7 +33,6 @@ const presets: TemplatePreset[] = officialJson.contenidos_predefinidos.map((pres
 const serialized = (value: unknown): string => JSON.stringify(value)
 const sentBodies = (mock: unknown): string[] => (mock as Mock).mock.calls.map((call) => serialized(call[1]))
 const settings = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-card-settings="${id}"]`)
-const aiItem = (): HTMLElement => body().querySelector<HTMLElement>('[role="menu"] [data-card-ai]')!
 const directPayload = async (fieldId: string, change: (draft: ReturnType<Awaited<ReturnType<typeof mountCard>>["draft"]>) => void): Promise<string> => {
   const direct = await mountCard({ template: official, fieldId })
   act(() => change(direct.draft()))
@@ -51,13 +48,6 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockImplementation(async () => ({
-      fields: officialFields.map((field) => ({ id: field.id, key: field.key, readable: false, blocked_reason: field.quien_llena === "institucional" ? "Nadie lo llena: la IA no lo lee." : null })),
-    }))
-    vi.mocked(templateApi.setTemplateAiPermission).mockImplementation(async (_templateId, fieldId, readable) => ({
-      message: readable ? "La IA ya puede leer este campo." : "La IA ya no lee este campo.",
-      field: { id: fieldId, key: officialFields.find((field) => field.id === fieldId)!.key, readable, blocked_reason: null },
-    }))
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -77,31 +67,6 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     expect(serialized(cards.payload())).toBe(untouched)
     expect(cards.draft().canUndo).toBe(false)
     cards.unmount()
-  })
-
-  it("«La IA puede leerlo» guarda al instante por su propia ruta, sin cambiar la plantilla", async () => {
-    const cards = await mountCard({ template: official, fieldId: "f-descripcion" })
-    const untouched = serialized(cards.payload())
-    await openCardMenu("f-descripcion")
-    expect([aiItem().getAttribute("aria-checked"), aiItem().getAttribute("aria-disabled")]).toEqual(["false", null])
-    await click(aiItem())
-
-    expect(vi.mocked(templateApi.setTemplateAiPermission).mock.calls).toEqual([["oficial", "f-descripcion", true]])
-    expect(aiItem().getAttribute("aria-checked")).toBe("true")
-    expect(toast.success).toHaveBeenLastCalledWith("La IA ya puede leer este campo.")
-    expect(serialized(cards.payload())).toBe(untouched)
-    expect(cards.draft().dirty).toBe(false)
-    cards.unmount()
-  })
-
-  it("una tarjeta nueva pide guardar la plantilla antes de activar «La IA puede leerlo»", async () => {
-    await mountForm({ template: official })
-    await chooseInCardMenu("f-descripcion", "Duplicar")
-    const created = [...body().querySelectorAll<HTMLElement>("[data-field-card]")].map((item) => item.dataset.fieldCard!).find((id) => !id.startsWith("f-"))
-    expect(created).toBeTruthy()
-    await openCardMenu(created!)
-
-    expect([aiItem().getAttribute("aria-disabled"), aiItem().getAttribute("title")]).toEqual(["true", "Guarde la plantilla para activarlo"])
   })
 
   it("en el constructor, la tarjeta elegida recibe los contenidos predefinidos de la página", async () => {
@@ -151,10 +116,9 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     await act(() => cards.draft().save())
 
     expect(serialized(cards.payload())).toBe(expected)
-    const form = serialized(formFromSections(official.sections, () => false))
+    const form = serialized(formFromSections(official.sections))
     expect(sentBodies(templateApi.getTemplateFormImpact)).toEqual([form])
     expect(sentBodies(templateApi.saveTemplateForm)).toEqual([form])
-    expect(templateApi.setTemplateAiPermission).not.toHaveBeenCalled()
     cards.unmount()
   })
 })

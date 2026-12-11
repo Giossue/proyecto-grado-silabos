@@ -74,7 +74,6 @@ const questionBase = {
   nombre: textSchema("Escriba el nombre de la pregunta", `El nombre admite hasta ${TITLE_MAX} caracteres`),
   obligatoria: z.boolean({ error: "Indique si la pregunta es obligatoria" }),
   ayuda: z.string({ error: "Escriba la ayuda o quítela" }).trim().min(1, "Escriba la ayuda o quítela").optional(),
-  ia_puede_leer: z.boolean({ error: "Indique si la IA puede leer la pregunta" }),
   mostrar_si: conditionSchema.optional(),
 }
 
@@ -166,6 +165,7 @@ export const formQuestionSchema = z
 export const formSectionSchema = z.object({
   clave: keySchema("de la sección"),
   titulo: textSchema("Escriba el título de la sección", `El título admite hasta ${TITLE_MAX} caracteres`),
+  ia_puede_leer: z.boolean({ error: "Indique si la IA puede leer la sección" }).default(true),
   preguntas: z.array(formQuestionSchema, { error: "Las preguntas de la sección no son válidas" }),
 })
 

@@ -382,7 +382,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
   })
 
   describe("a draft of the form", () => {
-    const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave.toUpperCase(), obligatoria: true, ia_puede_leer: false, ...rest })
+    const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave.toUpperCase(), obligatoria: true, ...rest })
     const FORM = storedForm({
       secciones: [
         { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta", ayuda: "Una línea" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } })] },

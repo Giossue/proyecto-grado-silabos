@@ -5,7 +5,7 @@ import { institutionalTemplateProblem, templateHasDocument } from "./convocation
 import { TEMPLATE_WITHOUT_DOCUMENT, TEMPLATE_WITHOUT_QUESTIONS } from "./processes"
 
 const TEMPLATE = "0195e7a0-0000-7000-8000-0000000000aa"
-const QUESTION = { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false }
+const QUESTION = { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true }
 
 function stored(preguntas: unknown[], document: boolean) {
   const form = JSON.stringify({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] })

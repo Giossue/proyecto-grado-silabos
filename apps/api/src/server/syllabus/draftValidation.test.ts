@@ -412,7 +412,7 @@ describe("validar que los resultados de aprendizaje sean tantos como los objetiv
 })
 
 describe("validar el formulario de la plantilla", () => {
-  const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+  const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
   const FORM = storedForm({
     secciones: [
       { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("resumen", { tipo: "parrafo" }), question("nota", { tipo: "parrafo", obligatoria: false }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } })] },

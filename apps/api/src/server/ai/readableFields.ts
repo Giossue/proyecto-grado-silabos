@@ -3,9 +3,6 @@ import { isRecord, record, type PhpRecord } from "../configuration/phpValues"
 import type { TemplateField } from "../configuration/templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "../configuration/templateRuntime"
 
-export const AI_BLOCKED_PROTECTED = "Tiene datos de estudiantes con discapacidad."
-export const AI_BLOCKED_NOBODY = "Nadie lo llena: la IA no lo lee."
-
 const IDENTIFICATION_BLOCK = "identificacion"
 const DISABILITY_VALUE = "disability"
 const DISABILITY_SCHEMA = /disabilit|discapacidad/i
@@ -24,16 +21,18 @@ export function holdsDisabilityData(document: unknown, definition: TemplateDefin
   return holdsDisabilityData(document.content ?? null, definition)
 }
 
-export function aiBlockReason(field: Pick<TemplateField, "responsible" | "content">, definition: TemplateDefinition): string | null {
-  if (holdsDisabilityData(field.content, definition)) return AI_BLOCKED_PROTECTED
-  return field.responsible === INSTITUTIONAL ? AI_BLOCKED_NOBODY : null
-}
-
 export function aiReadableFields(definition: TemplateDefinition, fields: TemplateField[], allowedKeys: ReadonlySet<string>): TemplateField[] {
-  return fields.filter((field) => allowedKeys.has(field.key) && aiBlockReason(field, definition) === null)
+  return fields.filter((field) => allowedKeys.has(field.key) && field.responsible !== INSTITUTIONAL && !holdsDisabilityData(field.content, definition))
 }
 
 export function aiReadableQuestions(form: TemplateForm): Set<string> {
-  const readable = formQuestions(form).filter(({ section, question: { clave, nombre, ayuda, ajustes, ia_puede_leer } }) => ia_puede_leer && !DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes])))
-  return new Set(readable.map(({ question }) => question.clave))
+  const personal = new Set<string>()
+  const readable = new Set<string>()
+  for (const { section, question } of formQuestions(form)) {
+    const { clave, nombre, ayuda, ajustes, mostrar_si } = question
+    const asksDisability = DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes]))
+    if (asksDisability || (mostrar_si !== undefined && personal.has(mostrar_si.pregunta))) personal.add(clave)
+    else if (section.ia_puede_leer) readable.add(clave)
+  }
+  return readable
 }

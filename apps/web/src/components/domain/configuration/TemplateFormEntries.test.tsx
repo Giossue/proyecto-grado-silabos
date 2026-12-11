@@ -18,7 +18,7 @@ const ID = "f-descripcion"
 const fieldOf = (payload: TemplateDraftPayload) => payload.sections.flatMap((section) => section.fields).find((field) => field.key === "descripcion")!
 const answerOf = (payload: TemplateDraftPayload): DocumentNode => fieldOf(payload).content.content![0]!.content![0]!
 const savedQuestion = (payload: TemplateDraftPayload) =>
-  templateFormSchema.parse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }], () => false)).secciones[0]!.preguntas[0]
+  templateFormSchema.parse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }])).secciones[0]!.preguntas[0]
 const chooseType = async (label: string): Promise<void> => {
   await openMenu(card(ID).querySelector("[data-card-type]"))
   const item = [...body().querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((entry) => entry.textContent?.trim() === label)
@@ -38,7 +38,6 @@ describe("Varias respuestas en el constructor", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -52,7 +51,7 @@ describe("Varias respuestas en el constructor", () => {
     expect(body().querySelector('[role="alertdialog"]')).toBeNull()
     expect(card(ID).querySelector("[data-card-table], [data-card-options]")).toBeNull()
     expect(answerOf(payload()).attrs).toEqual({ kind: "lista", options: [], value: [] })
-    expect(savedQuestion(payload())).toEqual({ clave: "descripcion", nombre: fieldOf(payload()).label, tipo: "lista", obligatoria: true, ia_puede_leer: false })
+    expect(savedQuestion(payload())).toEqual({ clave: "descripcion", nombre: fieldOf(payload()).label, tipo: "lista", obligatoria: true })
 
     await chooseType("Párrafo")
     expect(card(ID).querySelector("[data-card-type]")!.textContent!.trim()).toBe("Párrafo")

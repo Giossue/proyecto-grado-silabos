@@ -29,8 +29,8 @@ const FORM = {
       clave: "datos",
       titulo: "Datos",
       preguntas: [
-        { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false },
-        { clave: "temas", nombre: "Temas", tipo: "lista", obligatoria: false, ia_puede_leer: true },
+        { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true },
+        { clave: "temas", nombre: "Temas", tipo: "lista", obligatoria: false },
       ],
     },
   ],

@@ -24,6 +24,7 @@ import { buildIdentification, identificationOf, type IdentificationSource } from
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
+import { teacherTableText, type PlannedHours } from "./teacherTables"
 
 export const SYSTEM_DATA = "[dato del sistema]"
 export const OMITTED = "[contenido omitido]"
@@ -85,7 +86,7 @@ export type ReadableField = {
 }
 export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[]; firstIncomplete: string | null }
 
-type Rendering = { definition: TemplateDefinition; answers: Answers }
+type Rendering = { definition: TemplateDefinition; answers: Answers; hours: PlannedHours }
 
 export function sendable(text: string, definition: TemplateDefinition): string {
   return holdsDisabilityData(text, definition) ? OMITTED : text
@@ -198,7 +199,7 @@ function innerText(node: PhpRecord, rendering: Rendering): string {
   if (type === "text") return phpString(node.text ?? "")
   if (type === "hardBreak") return "\n"
   if (type === "variable") return SYSTEM_DATA
-  if (type === RESPONSE_NODE) return responseVisible(node.attrs, rendering.answers) ? responseText(responseAttrs(node as unknown as DocumentNode)) : ""
+  if (type === RESPONSE_NODE) return responseVisible(node.attrs, rendering.answers) ? responseText(responseAttrs(node as unknown as DocumentNode), rendering.hours) : ""
   if (type === "documentBlock") return blockText(node, rendering.definition)
   const parts = childrenOf(node).map((child) => innerText(child, rendering))
   if (type === "tableRow") return parts.join(" | ")
@@ -220,7 +221,7 @@ function choiceLimits(attrs: ResponseAttrs): string {
 
 const joined = (parts: string[]): string => parts.filter((part) => part !== "").join(SAME_LINE)
 
-const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]", [NUMBER_KIND]: "[número sin escribir]", [TABLE_KIND]: "[tabla sin llenar]" }
+const UNANSWERED: Record<string, string> = { [DATE_KIND]: "[fecha sin elegir]", [TIME_KIND]: "[hora sin escribir]", [LIST_KIND]: "[respuestas sin escribir]", [NUMBER_KIND]: "[número sin escribir]" }
 const ONE_LINE = "En una sola línea"
 
 function scaleText(attrs: ResponseAttrs): string {
@@ -228,7 +229,7 @@ function scaleText(attrs: ResponseAttrs): string {
   return `(${[`escala de ${min} a ${max}`, minLabel === "" ? "" : `${min}: ${minLabel}`, maxLabel === "" ? "" : `${max}: ${maxLabel}`].filter((part) => part !== "").join("; ")})`
 }
 
-function responseText(attrs: ResponseAttrs): string {
+function responseText(attrs: ResponseAttrs, hours: PlannedHours): string {
   const help = inline(attrs.help ?? "")
   const optional = responseRequired(attrs) ? "" : OPTIONAL
   if (attrs.kind === "texto") {
@@ -240,6 +241,7 @@ function responseText(attrs: ResponseAttrs): string {
     }
     return below === "" ? written : `${written} (ayuda: ${below})`
   }
+  if (attrs.kind === TABLE_KIND && attrs.table) return [teacherTableText(attrs.table, attrs.value, hours), joined([help, optional])].filter((part) => part !== "").join("\n")
   const options = attrs.options.map((option) => option.title).filter((title) => title !== "")
   const below = joined([help, choiceLimits(attrs), optional])
   const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? attrs.decimals ? "(número con hasta 2 decimales)" : "(número entero)" : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
@@ -298,6 +300,8 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
   const readable = new Set(aiReadableFields(definition, templateFields(template), allowedKeys).map((field) => field.id))
   const sectionIndex = (field: TemplateField) => template.sections.findIndex((section) => section.id === fieldSection(template, field)?.id)
+  const subject = subjectData(source.academicContext, source.curriculum, definition)
+  const hours = { horas_docencia: subject.horas_docencia, horas_practicas: subject.horas_practicas, horas_autonomas: subject.horas_autonomas }
   const empty: Pending[] = []
   const shown: { field: TemplateField; build: () => Omit<ReadableField, "empty" | "locked"> | null; empty: boolean }[] = []
   for (const field of templateFields(template)) {
@@ -320,7 +324,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
           field,
           sectionTitle,
           label: sendable(field.label.trim(), definition) || sectionTitle,
-          text: sendable(tidy(innerText(current, { definition, answers: conditions.answers })), definition),
+          text: sendable(tidy(innerText(current, { definition, answers: conditions.answers, hours })), definition),
           help: help === "" ? null : sendable(help, definition),
           rules: documentBlocks(current).flatMap((node) => blockRules(node, definition)).map((rule) => sendable(rule, definition)),
           options: careerOptions(source, field),
@@ -335,7 +339,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
   })
   return {
     ...source,
-    subject: subjectData(source.academicContext, source.curriculum, definition),
+    subject,
     fields,
     firstIncomplete: first < 0 ? null : sendable(template.sections[first]?.title ?? "", definition),
   }

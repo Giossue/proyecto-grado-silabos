@@ -18,7 +18,7 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 const ID = "f-descripcion"
 const fieldOf = (payload: TemplateDraftPayload) => payload.sections.flatMap((section) => section.fields).find((field) => field.key === "descripcion")!
 const answerOf = (payload: TemplateDraftPayload): DocumentNode => fieldOf(payload).content.content![0]!.content![0]!
-const saved = (payload: TemplateDraftPayload) => templateFormSchema.safeParse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }], () => false))
+const saved = (payload: TemplateDraftPayload) => templateFormSchema.safeParse(formFromSections([{ key: "descripcion_asignatura", title: "Descripción", fields: [fieldOf(payload)] }]))
 const typeShown = (): string => card(ID).querySelector("[data-card-type]")!.textContent!.trim()
 const alert = (): HTMLElement | null => body().querySelector<HTMLElement>('[role="alertdialog"]')
 const editorOf = (): Editor => (card(ID).querySelector("[data-grid] .ProseMirror") as HTMLElement & { editor: Editor }).editor
@@ -45,7 +45,6 @@ describe("«Tabla» en el constructor", () => {
     Range.prototype.getBoundingClientRect = () => new DOMRect()
     Object.defineProperty(Text.prototype, "getClientRects", { value: () => [], configurable: true })
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {
     vi.useRealTimers()

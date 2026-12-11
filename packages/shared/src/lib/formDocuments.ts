@@ -175,6 +175,6 @@ export const documentQuestion = (clave: string, nombre: string, document: Docume
   const response = soleResponse(document)
   if (response === null && !blank(document)) return null
   const type = response === null ? { tipo: "parrafo" } : questionType(response)
-  const question = formQuestionSchema.safeParse({ clave, nombre, obligatoria: response === null || responseRequired(response), ia_puede_leer: false, ...type })
+  const question = formQuestionSchema.safeParse({ clave, nombre, obligatoria: response === null || responseRequired(response), ...type })
   return question.success ? question.data : null
 }

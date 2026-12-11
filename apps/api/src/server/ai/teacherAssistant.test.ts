@@ -308,23 +308,25 @@ describe("what the teacher assistant knows about each field", () => {
     expect(description).not.toHaveProperty("opciones_para_insertar")
   })
 
-  it("tells the model how lists are linked, to follow the help, to use the options the teacher sees and to suggest choices by name", async () => {
+  it("tells the model how fields relate, to follow the help, to use the options the teacher sees and to suggest choices by name", async () => {
     script([answer("Hola.")])
 
     await run()
 
     const system = gateway.requests[0]!.system
     for (const rule of [
-      "el resultado N se redacta a partir del objetivo N y se copia solo a la unidad N",
-      "de 1 a 8 entradas de hasta 1000 caracteres",
+      "redacta cada resultado a partir del objetivo del mismo número",
+      "Nada se copia solo de un campo a otro",
+      "«Escriba de 1 a 8 respuestas»",
+      "cada casilla como «columna: contenido»",
+      "dile en una frase que no puedes verlo",
       "Si un campo o un espacio trae «ayuda», síguela",
       "vienen de Coordinación",
-      "el ejemplo que se ve en cada recuadro vacío",
-      "Primera sección incompleta",
+      "cuál es la primera sección incompleta",
       "el docente lo pegará cuando la abra",
-      "con el nombre exacto de una de las opciones que muestra el campo",
+      "recomienda la opción con su nombre exacto",
     ]) expect(system, rule).toContain(rule)
-    for (const gone of ["correquisitos, campus", "propuesta", "destino", "fundamento", "Insertar opción", "opciones_para_insertar"]) expect(system, gone).not.toContain(gone)
+    for (const gone of ["se copia solo a la unidad", "de hasta 1000 caracteres", "correquisitos, campus", "propuesta", "destino", "fundamento", "Insertar opción", "opciones_para_insertar"]) expect(system, gone).not.toContain(gone)
   })
 })
 
@@ -392,7 +394,7 @@ describe("the answer", () => {
       "Deja una línea en blanco entre grupos y entre párrafos",
       "como máximo, con una frase corta",
       "trata al docente de usted",
-      "No tienes catálogo de biblioteca. No inventes libros, autores, enlaces, normas ni datos de la universidad",
+      "No ves el catálogo de la biblioteca. No inventes libros, autores, enlaces, normas ni datos de la universidad",
       "No uses cursivas",
       "cada subtema en su propia línea, con dos espacios antes de «- »",
       "No expliques los números entre corchetes",

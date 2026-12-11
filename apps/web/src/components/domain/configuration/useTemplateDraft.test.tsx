@@ -123,7 +123,7 @@ describe("useTemplateDraft", () => {
     const onSaved = vi.fn()
     const { result } = await mount({ onSaved })
     act(() => result.current.renameField("f-descripcion", "Resumen"))
-    const body = formFromSections(result.current.sections, () => false)
+    const body = formFromSections(result.current.sections)
 
     await act(() => result.current.save())
 
@@ -135,25 +135,24 @@ describe("useTemplateDraft", () => {
     expect(result.current.status).toBe("saved")
   })
 
-  it("al guardar conserva el permiso de la IA de cada clave", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [{ clave: "x", titulo: "X", preguntas: [{ clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: true }] }] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "Formulario guardado.", formulario: { secciones: [] } })
+  it("«La IA puede leerla» es de la sección: se guarda con la plantilla y se deshace en un paso", async () => {
     const { result } = await mount()
-    act(() => result.current.renameField("f-descripcion", "Resumen"))
+    const reads = () => result.current.sections.map((section) => section.ai_reads !== false)
+    expect(reads()).not.toContain(false)
+
+    act(() => result.current.setSectionAiReads(result.current.sections[0]!.id, false))
+    expect(reads()[0]).toBe(false)
+    act(() => result.current.undo())
+    expect(reads()).not.toContain(false)
+    act(() => result.current.redo())
 
     await act(() => result.current.save())
-
-    const [id, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
-    expect(id).toBe("oficial")
-    const questions = form.secciones.flatMap((section) => section.preguntas)
-    expect(questions.find((question) => question.clave === "descripcion")).toMatchObject({ nombre: "Resumen", tipo: "parrafo", ia_puede_leer: true })
-    expect(result.current.status).toBe("saved")
+    const [, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
+    expect(form.secciones.map((section) => section.ia_puede_leer)).toEqual(form.secciones.map((_, index) => index !== 0))
   })
 
   it("el texto inicial de una pregunta se guarda en el formulario", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     const { result } = await mount()
     const texto_inicial: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }
@@ -168,7 +167,6 @@ describe("useTemplateDraft", () => {
 
   it("la condición que responde el sistema se guarda en el formulario", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     const { result } = await mount()
     const segun = { dato: "horas_practicas", regla: "existe" } as const
@@ -183,7 +181,6 @@ describe("useTemplateDraft", () => {
 
   it("si el formulario no se puede guardar, sigue editando y muestra el motivo", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("El formulario no es válido.", 422, { "formulario.secciones.0.preguntas.0.nombre": ["Escriba el nombre de la pregunta"] }))
     const { result } = await mount()
     act(() => result.current.renameField("f-descripcion", "Resumen"))
@@ -196,7 +193,6 @@ describe("useTemplateDraft", () => {
 
   it("un cambio en el documento de Word marca cambios y al guardar se exporta y se sube después del formulario", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
     const file = new Blob(["docx"])
@@ -215,7 +211,6 @@ describe("useTemplateDraft", () => {
 
   it("si el documento de Word no se puede exportar, avisa y sigue editando", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     const { result } = await mount({ exportDocument: vi.fn(async () => null) })
     act(() => result.current.markDocumentChanged())
@@ -229,7 +224,6 @@ describe("useTemplateDraft", () => {
 
   it("sin cambios en el documento no lo exporta ni lo sube", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     const exportDocument = vi.fn(async () => new Blob(["docx"]))
     const { result } = await mount({ exportDocument })
@@ -247,7 +241,7 @@ describe("useTemplateDraft", () => {
     vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(affected)
     const { result } = await mount()
     act(() => result.current.renameField("f-descripcion", "Resumen"))
-    const body = formFromSections(result.current.sections, () => false)
+    const body = formFromSections(result.current.sections)
 
     await act(() => result.current.save())
     expect(result.current.impact).toEqual(affected)
@@ -257,19 +251,6 @@ describe("useTemplateDraft", () => {
     await settle()
     expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("oficial", body)
     expect(result.current.impact).toBeNull()
-  })
-
-  it("si no se puede leer el formulario guardado, avisa y no guarda", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockRejectedValue(new Error("sin red"))
-    const { result } = await mount()
-    act(() => result.current.renameField("f-descripcion", "Resumen"))
-
-    await act(() => result.current.save())
-
-    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
-    expect(result.current.error).toBe("No se pudo guardar la plantilla")
-    expect(result.current.editing).toBe(true)
   })
 
   it("la vista previa no pide nada al servidor", async () => {
