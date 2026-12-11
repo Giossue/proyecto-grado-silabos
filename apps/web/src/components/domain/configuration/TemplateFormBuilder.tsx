@@ -9,6 +9,7 @@ import type { WordEditorHandle } from "@/components/domain/configuration/Templat
 import { TemplateOfficeBack } from "@/components/domain/configuration/TemplateOfficeBack"
 import type { OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
@@ -32,6 +33,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { templateEditorState } from "@/state/templateEditor"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type Selection = { kind: "section" | "field"; id: string }
@@ -42,6 +44,7 @@ export type TemplateFormBuilderHandle = {
   askEdit: () => void
   leave: () => void
   payload: () => TemplateDraftPayload
+  form: () => TemplateForm
   save: () => void
 }
 
@@ -381,7 +384,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setTimeout(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" }), 0)
   }
 
-  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, save: () => void draft.save() }))
+  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, form: () => formFromSections(draft.shownSections, () => false), save: () => void draft.save() }))
 
   const begin = useEffectEvent((): void => {
     if (!locked && !draft.editing) draft.start()

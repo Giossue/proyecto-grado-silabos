@@ -5,7 +5,7 @@ import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import { checkTemplateDraftOf, previewTemplateDraftOf, templateDraftImpactOf } from "../../server/configuration/templateDrafts"
 import { onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf } from "../../server/configuration/templateEditorRoutes"
-import { saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
+import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { clearTemplateOf, createTemplateOf, formatTemplateOf, importTemplateJsonOf, type ProvisionWriteDeps } from "../../server/configuration/templateProvisioner"
 import { exportTemplateJsonOf, teacherPreviewOf, templateSchema } from "../../server/configuration/templateReads"
@@ -165,6 +165,10 @@ export class TemplateService {
 
   saveTemplateForm(request: Request, target: StructureTarget): Promise<Response> {
     return saveTemplateFormOf(request, target.template, this.formDeps())
+  }
+
+  previewTemplateForm(request: Request, target: StructureTarget): Promise<Response> {
+    return previewTemplateFormOf(request, target.template)
   }
 
   templateDocument(target: StructureTarget): Promise<Response> {

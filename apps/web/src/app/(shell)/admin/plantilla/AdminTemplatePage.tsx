@@ -6,7 +6,7 @@ import { isCancelledError, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
-import { getTemplate, getTemplateTeacherPreview, previewTemplateDraft } from "@/api/template"
+import { getTemplate, getTemplateForm, previewTemplateForm } from "@/api/template"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/TemplateBuilderLoadingSkeleton"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -121,8 +121,8 @@ export default function AdminTemplatePage() {
     setTeacherSections(null)
     setTeacherError(null)
     try {
-      const draft = editing ? cards.current?.payload() : undefined
-      const sections = draft ? (await previewTemplateDraft(template.id, draft)).sections : (await getTemplateTeacherPreview(template.id)).sections
+      const form = (editing ? cards.current?.form() : undefined) ?? (await getTemplateForm(template.id)).formulario
+      const { sections } = await previewTemplateForm(template.id, form)
       setTeacherSections(sections)
     } catch (reason) {
       setTeacherError(reason instanceof ApiError ? reason.message : "No se pudo armar la vista del docente")

@@ -13,11 +13,13 @@ import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import type { StorageWriter } from "../http/storageWriter"
 import { answerErrors } from "../syllabus/teacherAnswers"
+import { formTemplate } from "./formTemplate"
 import { isRecord, phpString } from "./phpValues"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
+import { teacherPreviewOf } from "./templateReads"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
 
@@ -125,6 +127,11 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
   const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, data.formulario))
   if (saved === null) return modelNotFound(MODELS.template, template.id)
   return apiJson({ message: FORM_SAVED, formulario: saved })
+}
+
+export async function previewTemplateFormOf(request: Request, template: SyllabusTemplate): Promise<Response> {
+  const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
+  return errors !== null ? validationError(errors) : teacherPreviewOf(formTemplate(template, data.formulario))
 }
 
 export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {

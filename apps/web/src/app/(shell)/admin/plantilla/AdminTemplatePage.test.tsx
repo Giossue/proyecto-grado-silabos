@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, getTemplateTeacherPreview, importTemplateJson, saveTemplateForm, previewTemplateDraft, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, saveTemplateForm, previewTemplateForm, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
@@ -17,8 +17,7 @@ vi.mock("@/api/template", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/template")>()),
   getTemplate: vi.fn(),
   createTemplate: vi.fn(),
-  getTemplateTeacherPreview: vi.fn(),
-  previewTemplateDraft: vi.fn(),
+  previewTemplateForm: vi.fn(),
   checkTemplateDraft: vi.fn(),
   getTemplateDraftImpact: vi.fn(),
   importTemplateJson: vi.fn(),
@@ -230,7 +229,7 @@ describe("AdminTemplatePage", () => {
 
   it("«Volver» sin cambios vuelve a la hoja sin guardar nada; la revisión solo lee la plantilla tal cual", async () => {
     vi.mocked(checkTemplateDraft).mockClear()
-    vi.mocked(previewTemplateDraft).mockClear()
+    vi.mocked(previewTemplateForm).mockClear()
     await mountPage()
     await startEditing()
     await new Promise((resolve) => setTimeout(resolve, 1200))
@@ -239,7 +238,7 @@ describe("AdminTemplatePage", () => {
     await click(buttonWithText("Volver", topBar()))
 
     expectReadOnlyView()
-    for (const [name, request] of Object.entries({ previewTemplateDraft, getTemplateDraftImpact, importTemplateJson })) expect(request, name).not.toHaveBeenCalled()
+    for (const [name, request] of Object.entries({ previewTemplateForm, getTemplateDraftImpact, importTemplateJson })) expect(request, name).not.toHaveBeenCalled()
     const fieldsOf = (sections: { fields: { key: string; label: string; content: unknown }[] }[]) => sections.flatMap((section) => section.fields.map(({ key, label, content }) => ({ key, label, content })))
     for (const [, sent] of vi.mocked(checkTemplateDraft).mock.calls) expect(fieldsOf((sent as TemplateDraftPayload).sections)).toEqual(fieldsOf(payload.template!.sections))
   })
@@ -370,8 +369,7 @@ describe("AdminTemplatePage", () => {
 
   it("al editar, «Ver como docente» muestra el formulario del borrador sin guardar", async () => {
     const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
-    vi.mocked(previewTemplateDraft).mockResolvedValue({
-      sheets: [],
+    vi.mocked(previewTemplateForm).mockResolvedValue({
       sections: [
         {
           id: "nuevo",
@@ -383,17 +381,14 @@ describe("AdminTemplatePage", () => {
         },
       ],
     } as never)
-    vi.mocked(getTemplateTeacherPreview).mockClear()
+    vi.mocked(getTemplateForm).mockClear()
     await mountPage()
     await startEditing()
 
     await click(buttonWithText("Ver como docente"))
 
-    expect(getTemplateTeacherPreview).not.toHaveBeenCalled()
-    expect(previewTemplateDraft).toHaveBeenCalledWith(
-      "template-1",
-      expect.objectContaining({ version: 1, title: "PROGRAMA DE ASIGNATURA (SÍLABO)", sections: [expect.objectContaining({ key: "descripcion" })] }),
-    )
+    expect(getTemplateForm).not.toHaveBeenCalled()
+    expect(previewTemplateForm).toHaveBeenCalledWith("template-1", { secciones: [expect.objectContaining({ clave: "descripcion", preguntas: [expect.objectContaining({ nombre: "Descripción", tipo: "parrafo" }), expect.anything()] })] })
     expect(body().textContent).toContain("Vista de prueba del borrador sin guardar")
     expect(one("section.teacher-form").textContent).toContain("Descripción del borrador")
     expect(body().querySelector("[data-field-card]")).toBeNull()
@@ -406,7 +401,9 @@ describe("AdminTemplatePage", () => {
 
   it("«Ver como docente» cambia la hoja por el formulario del docente con la plantilla guardada, y se puede volver", async () => {
     const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
-    vi.mocked(getTemplateTeacherPreview).mockResolvedValue({
+    const formulario = { secciones: [] }
+    vi.mocked(getTemplateForm).mockResolvedValue({ formulario, variables_sistema: [], tiene_documento: false })
+    vi.mocked(previewTemplateForm).mockResolvedValue({
       sections: [
         {
           id: "section-1",
@@ -421,7 +418,8 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     await click(buttonWithText("Ver como docente"))
-    expect(getTemplateTeacherPreview).toHaveBeenCalledWith("template-1")
+    expect(getTemplateForm).toHaveBeenCalledWith("template-1")
+    expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
     expect(body().textContent).toContain("Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda")
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(buttonWithText("Editar")).toBeUndefined()

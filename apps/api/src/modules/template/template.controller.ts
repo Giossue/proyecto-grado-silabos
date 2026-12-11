@@ -124,6 +124,17 @@ export class TemplateController {
     return this.templates.saveTemplateForm(request, target)
   }
 
+  @Post(":template/form/preview")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiBody({ type: TemplateFormBodyDto })
+  @ApiOkResponse({ description: "Secciones del formulario enviado como las ve el docente, con datos de ejemplo y sin guardarlo." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiNotFoundResponse(MISSING)
+  previewTemplateForm(@WebRequest() request: Request, @Preloaded() target: StructureTarget) {
+    return this.templates.previewTemplateForm(request, target)
+  }
+
   @Get(":template/document")
   @Authenticated(BOUND)
   @Roles(ADMIN)

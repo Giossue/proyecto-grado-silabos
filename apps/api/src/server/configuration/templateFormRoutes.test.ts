@@ -298,6 +298,31 @@ describe("PUT admin/template/{template}/form", () => {
   })
 })
 
+describe("POST admin/template/{template}/form/preview", () => {
+  const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+  const choice = (valor: string) => ({ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun: { dato: "nombre_asignatura", regla: "igual", valor } } })
+  const under = (clave: string, opcion: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false, mostrar_si: { pregunta: "modalidad", opciones: [opcion] } })
+  const formWith = (valor: string) => ({ secciones: [{ ...FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: text("Respeto") } }, choice(valor), under("con", "Sí"), under("sin", "No")] }] })
+
+  it("shows the form as the teacher sees it, with the sample data, and saves nothing", async () => {
+    const shown = async (valor: string) => {
+      const answer = await call("post", `${BASE}/form/preview`, { formulario: formWith(valor) })
+      expect(answer.status).toBe(200)
+      return answer.body.sections.flatMap((section: { fields: { key: string }[] }) => section.fields)
+    }
+    const [description, con, ...others] = await shown("Asignatura de ejemplo")
+    expect(JSON.stringify(description.value)).toContain("Respeto")
+    expect([description.key, con.key, con.teacher_editable, others]).toEqual(["descripcion", "con", true, []])
+    expect((await shown("Otra")).map(({ key }: { key: string }) => key)).toEqual(["descripcion", "sin"])
+    expect(state.writes).toEqual([])
+  })
+
+  it("says what is missing in the form", async () => {
+    const answer = await call("post", `${BASE}/form/preview`, { formulario: { secciones: [{ ...FORM.secciones[0], titulo: "" }] } })
+    expect([answer.status, answer.body.message]).toEqual([422, "Escriba el título de la sección"])
+  })
+})
+
 describe("GET admin/template/{template}/document", () => {
   it("answers 404 while there is no Word document", async () => {
     const answer = await call("get", `${BASE}/document`)
@@ -684,7 +709,7 @@ describe("form and document routes", () => {
   it("belong to Administration only", async () => {
     stubGotenberg()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
-    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
+    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
     for (const send of calls) expect((await send()).status).toBe(200)
     state.writes = []
     const files = [...state.files.keys()]

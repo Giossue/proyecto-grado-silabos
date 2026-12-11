@@ -13,7 +13,6 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
   checkTemplateDraft: vi.fn(),
-  previewTemplateDraft: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   setTemplateAiPermission: vi.fn(),
 }))

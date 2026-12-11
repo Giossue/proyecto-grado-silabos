@@ -16,10 +16,6 @@ export type TemplateAppearance = { font_family: string; body_font_size: number; 
 export type TemplateSectionPayload = { id: string; key: string; title: string; orientation: 'portrait' | 'landscape'; fields: TemplateField[] };
 export type TemplatePayload = { processLock: string | null; processLockDetail?: LockDetail | null; templateChangedDuringPause?: boolean; variables?: TemplateVariable[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };
 export type TemplatePreset = { key: string; field_key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode };
-/** El formulario que verá el docente con la plantilla guardada (datos de muestra; nada se guarda). */
-export const getTemplateTeacherPreview = (templateId: string) =>
-    api<{ sections: SyllabusDetail['sections'] }>(`/admin/template/${templateId}/teacher-preview`);
-
 export const getTemplate = () => api<TemplatePayload>('/admin/template').then((payload) => {
     setTemplateRuntime(payload.definition, Object.fromEntries((payload.variables ?? []).map((variable) => [variable.key, Object.hasOwn(SUM_GOALS, variable.key) ? variable.sample : ''])));
 
@@ -31,6 +27,9 @@ export type TemplateFormParts = { formulario: TemplateForm; variables_sistema: A
 export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
 export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
+/** El formulario como lo verá el docente (datos de muestra; nada se guarda). */
+export const previewTemplateForm = (id: string, formulario: TemplateForm) =>
+  api<{ sections: SyllabusDetail['sections'] }>(`/admin/template/${id}/form/preview`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id}/document`);
 export const getTemplateEditor = (id: string) => api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`);
 export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
@@ -58,8 +57,6 @@ export type TemplateDraftImpactCounts = { in_progress: number; keep: number; los
 export type TemplateDraftImpact = TemplateDraftImpactCounts & { affected: boolean; counted?: boolean; message?: string; careers: Array<TemplateDraftImpactCounts & { name: string }> };
 export type TemplateDraftProblem = { path: string; message: string; blocking: boolean };
 export type TemplateDraftCheck = { problems: TemplateDraftProblem[] };
-export const previewTemplateDraft = (templateId: string, body: TemplateDraftPayload) =>
-    api<{ sections: SyllabusDetail['sections']; sheets: TemplateSectionPayload[] }>(`/admin/template/${templateId}/draft/preview`, { method: 'POST', body: JSON.stringify(body) });
 export const getTemplateDraftImpact = (templateId: string, body: TemplateDraftPayload | Record<string, unknown>) =>
     api<TemplateDraftImpact>(`/admin/template/${templateId}/draft/impact`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
 export const checkTemplateDraft = (templateId: string, body: TemplateDraftPayload) =>

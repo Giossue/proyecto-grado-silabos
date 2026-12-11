@@ -274,9 +274,9 @@ describe("useTemplateDraft", () => {
     expect(result.current.problems).toEqual([{ path: "sections.1.fields.0.label", message: "Falta el nombre", blocking: true, target: "field", id: "f-descripcion" }])
 
     act(() => result.current.togglePreview())
-    expect(templateApi.previewTemplateDraft).not.toHaveBeenCalled()
     expect(result.current.previewing).toBe(true)
     expect(result.current.editable).toBe(false)
+    expect(templateApi.previewTemplateForm).not.toHaveBeenCalled()
     act(() => result.current.togglePreview())
     expect(result.current.previewing).toBe(false)
   })

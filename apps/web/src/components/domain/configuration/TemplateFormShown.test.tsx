@@ -10,7 +10,6 @@ import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
   checkTemplateDraft: vi.fn(),
-  previewTemplateDraft: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   setTemplateAiPermission: vi.fn(),
 }))
