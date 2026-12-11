@@ -377,7 +377,7 @@ const GridRules = Extension.create({
 })
 
 const GridDocument = Node.create({ name: "doc", topNode: true, content: "table" })
-const repeatAttribute = { default: null, parseHTML: () => null, renderHTML: ({ repeat }: { repeat?: Repeat | null }) => (repeat ? { "data-repeat": "" } : {}) }
+const repeatAttribute = { default: null, parseHTML: () => null, rendered: false }
 const GridTable = Table.extend({
   addAttributes() {
     return { ...this.parent?.(), repeat: repeatAttribute }

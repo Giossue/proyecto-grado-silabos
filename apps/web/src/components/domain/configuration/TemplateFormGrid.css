@@ -70,10 +70,6 @@
   cursor: pointer;
 }
 
-.template-grid tr[data-repeat] > :is(td, th) {
-  border-block: 2px dashed var(--primary);
-}
-
 .template-grid .document-auto {
   display: inline-block;
   max-width: 100%;

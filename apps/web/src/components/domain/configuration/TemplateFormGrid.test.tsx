@@ -236,14 +236,13 @@ describe("La cuadrícula de una «Tabla»", () => {
   })
 
   it("una fila puede repetirse: un solo interruptor, que guarda su propia clave", () => {
-    const { choose, last, container } = mount(grid(["Autor", "Año"], ["", ""]))
+    const { choose, last } = mount(grid(["Autor", "Año"], ["", ""]))
     choose(2)
     const row = rowOf()
     pick(row.getByLabelText("El docente puede agregar más filas como esta"))
     const repeat = () => last().content![1]!.attrs!.repeat as { id: string }
     expect(repeat()).toEqual({ id: expect.stringMatching(/^fila_[a-z0-9]{8}$/) })
     expect(last().content![0]!.attrs?.repeat ?? null).toBeNull()
-    expect(container.querySelectorAll("tr[data-repeat]")).toHaveLength(1)
     expect(inPanel("[data-grid-row] input")).toBeNull()
 
     pick(row.getByLabelText("El docente puede agregar más filas como esta"))
