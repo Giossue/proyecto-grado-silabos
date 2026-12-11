@@ -54,3 +54,20 @@ sed -i "s#'ctrl+h': #'ctrl+h,ctrl+l': #" "$LEFT_MENU"
 grep -q "'ctrl+h,ctrl+l': _.bind(this.onShortcut, this, 'replace')" "$LEFT_MENU"
 gzip -9kf "$LEFT_MENU"
 chown -R ds:ds "$LEFT_MENU" "$LEFT_MENU.gz"
+
+SHEET=sdkjs/word/sdk-all.js
+FIELD='/"clave"/.test(this.Faa()||"")'
+KIND='(/sistema:/.test(this.Faa())?"Dato del sistema: ":"Respuesta del formulario: ")'
+sed -i \
+  -e 's#C=q&&this.Qa.Qzh&&this.Qa.kj.aga.ARa?this.Qa.kj.aga.va:null#C=q\&\&this.Qa.Qzh\&\&!Asc.editor.YR()?new AscCommonWord.Dy(255,208,66):null#' \
+  -e 's#b.Dr(C.r,C.cb,C.b,255),Q.Cid(C)#b.Dr(C.r,C.cb,C.b,102),Q.Cid(C)#' \
+  -e 's#this.dxi=function(x,u){if(!(!u||#this.dxi=function(x,u){if(!(Asc.editor.YR()||!u||#' \
+  -e 's#this.cxi=function(x,u){if(!u||#this.cxi=function(x,u){if(Asc.editor.YR()||!u||#' \
+  -e 's#this.parent.document.Hd.kf.Vo&&(this.Tie=!0)#this.Ts.Faa\&\&/"clave"/.test(this.Ts.Faa()||"")?(this.Tie=!0,this.za=""):&#' \
+  -e "s#AscCommon.UP.pma===a&&this.lg()&&(e=this.LO().Iya)&&#AscCommon.UP.pma===a\&\&(e=this.lg()?this.LO().Iya:$FIELD\&\&!Asc.editor.YR()?$KIND+this.jXa():\"\")\&\&#" \
+  "$SHEET"
+for PATCH in 'Asc.editor.YR()?new AscCommonWord.Dy:1' 'b.Dr(C.r,C.cb,C.b,102):1' 'Asc.editor.YR()||!u||:2' 'this.Tie=!0,this.za="":1' 'Respuesta del formulario: :2'; do
+  test "$(grep -oF "${PATCH%:*}" "$SHEET" | wc -l)" = "${PATCH##*:}"
+done
+gzip -9kf "$SHEET"
+chown -R ds:ds "$SHEET" "$SHEET.gz"
