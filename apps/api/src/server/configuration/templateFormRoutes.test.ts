@@ -247,7 +247,7 @@ describe("GET admin/template/{template}/form", () => {
     expect(Object.keys(answer.body)).toEqual(["formulario", "variables_sistema", "tiene_documento"])
     expect(answer.body.formulario).toEqual(SAVED_FORM)
     expect(answer.body.tiene_documento).toBe(false)
-    expect(answer.body.variables_sistema.map((item: { clave: string }) => item.clave)).toEqual(Object.keys(goldenTemplate().definition.variables))
+    expect(answer.body.variables_sistema.map((item: { clave: string }) => item.clave)).toEqual(Object.keys(goldenTemplate().definition.variables).filter((key) => !["nombre_campus", "correquisitos_asignatura", "formacion_docente"].includes(key)))
     expect(answer.body.variables_sistema.slice(0, 2)).toEqual([
       { clave: "nombre_facultad", nombre: "Nombre de la facultad" },
       { clave: "nombre_carrera", nombre: "Nombre de la carrera" },

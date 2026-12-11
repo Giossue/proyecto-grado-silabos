@@ -1,3 +1,4 @@
+import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
 import { z } from "zod"
@@ -40,7 +41,9 @@ type UploadedDocument = { bytes: Buffer; campos: DocxField[] }
 type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null }
 
 export function systemVariables(template: SyllabusTemplate): SystemVariable[] {
-  return variableCatalog(template.definition).map(({ key, label }) => ({ clave: key, nombre: phpString(label) || key }))
+  return variableCatalog(template.definition)
+    .filter((variable) => !shownInCard(variable))
+    .map(({ key, label }) => ({ clave: key, nombre: phpString(label) || key }))
 }
 
 async function jsonInput(request: Request): Promise<Record<string, unknown>> {
