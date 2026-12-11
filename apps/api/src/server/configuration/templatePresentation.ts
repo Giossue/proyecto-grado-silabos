@@ -16,7 +16,7 @@ import {
   type TemplateDefinition,
 } from "./templateRuntime"
 
-export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown }
+export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown }
 export type TemplateBlock = { id: string; key: string; title: string; position: number; fields: TemplateField[] }
 export type TemplateSection = { id: string; key: string; title: string; orientation: string; position: number; blocks: TemplateBlock[] }
 export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[] }
@@ -191,6 +191,7 @@ export function presentSections(template: SyllabusTemplate, definition: Template
         label: field.label,
         quien_llena: field.responsible,
         content: field.content,
+        ...(field.initialText === undefined ? {} : { texto_inicial: field.initialText }),
         ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
         ...conditionOf(definition, field),
         ...labelInDocument(definition, field.key),

@@ -70,7 +70,7 @@ export function teacherPreviewOf(template: SyllabusTemplate): Response {
     return apiJson(
       phpShape({
         sections: template.sections.map((section) =>
-          syllabusSectionPayload(section, (field) => field.content, { identification: IDENTIFICATION_SAMPLE }, definition),
+          syllabusSectionPayload(section, (field) => field.initialText ?? field.content, { identification: IDENTIFICATION_SAMPLE }, definition),
         ),
       }),
     )

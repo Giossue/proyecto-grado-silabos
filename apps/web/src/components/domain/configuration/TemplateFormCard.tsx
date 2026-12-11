@@ -30,6 +30,7 @@ import {
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { InfoTooltip } from "@/components/domain/InfoTooltip"
+import { FreeTextEditor } from "@/components/domain/syllabus/FreeTextEditor"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -148,6 +149,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
 function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, presets, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(false)
+  const [textOpen, setTextOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -156,6 +158,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const editable = draft.editable
   const moreSettings = kind === LIST_KIND || formPresets(draft, presets).length > 0
   const helpShown = helpOpen || Boolean(field.help)
+  const takesText = question.type.id === "parrafo"
+  const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
 
   const writeQuestion = (change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, question, change))
   const setScale = (name: ScaleSettingName, value: string): void => writeQuestion({ settings: { [name]: SCALE_NUMBERS.includes(name) ? Number(value) : value } })
@@ -171,6 +175,10 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const toggleHelp = (shown: boolean): void => {
     setHelpOpen(shown)
     if (!shown && field.help) draft.setFieldHelp(field.id, "")
+  }
+  const toggleText = (shown: boolean): void => {
+    setTextOpen(shown)
+    if (!shown && field.texto_inicial) draft.setFieldInitialText(field.id, undefined)
   }
   const duplicate = (): void => {
     const created = draft.duplicateField(field.id)
@@ -258,6 +266,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
               </DropdownMenuCheckboxItem>
               <AiReadMenuItem draft={draft} field={field} />
               <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
+              {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (
                 <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>
                   El docente puede agregar más tablas como esta
@@ -300,6 +309,24 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
               className="min-w-0"
               data-card-help
               onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+            />
+          </div>
+        ) : null}
+
+        {textShown ? (
+          <div className="flex min-w-0 flex-col gap-1" data-card-text>
+            <div className="flex items-center gap-1">
+              <FieldTitle className={FORM_LABEL}>Texto inicial</FieldTitle>
+              <InfoTooltip text="El docente empieza con este texto y lo cambia solo en su sílabo" />
+            </div>
+            <FreeTextEditor
+              id={`${id}-text`}
+              label="Texto inicial"
+              plainPaste
+              allowTables={false}
+              value={field.texto_inicial ?? null}
+              disabled={!editable}
+              onValueChange={(text) => draft.setFieldInitialText(field.id, text)}
             />
           </div>
         ) : null}

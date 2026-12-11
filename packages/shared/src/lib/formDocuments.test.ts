@@ -197,6 +197,19 @@ describe("answerDocuments", () => {
     expect([...documents.keys()]).toEqual(["tema"])
     expect(documents.get("tema")).toEqual(inline({ kind: "texto", options: [], value: "Redes", singleLine: true }))
   })
+
+  it("starts a paragraph with its initial text until the teacher writes another one", () => {
+    const written = (text: string): DocumentNode => ({ type: "doc", content: [paragraph(text)] })
+    const started = (texto_inicial: DocumentNode, obligatoria = true) =>
+      templateFormSchema.parse({ secciones: [{ clave: "etica", titulo: "Ética", preguntas: [question("conducta", { tipo: "parrafo", obligatoria, ajustes: { texto_inicial } })] }] })
+    const official = written("Se aplicará el código de ética")
+
+    expect(answerDocuments(started(official), {}).get("conducta")).toEqual(official)
+    expect(answerDocuments(started(official, false), {}).get("conducta")).toEqual(official)
+    expect(answerDocuments(started(official), { conducta: written("Lo cambió el docente") }).get("conducta")).toEqual(written("Lo cambió el docente"))
+    expect(answerDocuments(started(official), { conducta: written("  ") }).get("conducta")).toEqual(official)
+    expect([...answerDocuments(started({ type: "doc", content: [{ type: "paragraph" }] }), {})]).toEqual([])
+  })
 })
 
 const QUESTIONS = [...BLANK_DOCUMENTS.map(([, rest]) => rest), { tipo: "parrafo", obligatoria: false }, { tipo: "opciones", obligatoria: false, ajustes: { opciones: ["Rojo"] } }]

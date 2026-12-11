@@ -1,4 +1,5 @@
 import type { TemplateField } from "@/api/template"
+import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import { cardOf, type Question } from "@/components/domain/configuration/templateFormModel"
 import { responseScale } from "@silabos/shared/lib/responseKinds"
 import type { FormQuestion, TemplateForm } from "@silabos/shared/schemas/templateForm"
@@ -24,7 +25,7 @@ const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
 
 const convertible = (question: Question): boolean => SIMPLE_TYPES.has(question.type.id) || CHOICE_TYPES.has(question.type.id) || question.type.id === "escala"
 
-type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if">
+type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if" | "texto_inicial">
 type SourceSection = { key: string; title: string; fields: SourceField[] }
 
 type Source = { key: string; titles: Map<string, string> }
@@ -46,6 +47,9 @@ const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>
   return source && opciones.length > 0 ? { mostrar_si: { pregunta: source.key, opciones } } : {}
 }
 
+const textOfField = ({ texto_inicial }: SourceField, question: Question): Pick<FormQuestion, "ajustes"> =>
+  question.type.id === "parrafo" && texto_inicial && !isBlank(texto_inicial) ? ({ ajustes: { texto_inicial } } as Pick<FormQuestion, "ajustes">) : {}
+
 export const formFromSections = (sections: SourceSection[], readable: (key: string) => boolean): TemplateForm => {
   const sources = sourcesOf(sections)
   const questionsOf = (section: SourceSection): FormQuestion[] =>
@@ -62,6 +66,7 @@ export const formFromSections = (sections: SourceSection[], readable: (key: stri
         ...(help ? { ayuda: help } : {}),
         ia_puede_leer: readable(field.key),
         ...settingsOf(card.question),
+        ...textOfField(field, card.question),
         ...conditionOfField(field, sources),
       } as FormQuestion]
     })

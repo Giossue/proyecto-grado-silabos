@@ -1,7 +1,8 @@
+import { initialText } from "@silabos/shared/lib/formDocuments"
 import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { cellKeys } from "@silabos/shared/lib/sheetTable"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
-import { formQuestions, templateFormSchema } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
 import { z } from "zod"
 import type { AppSession } from "../auth/types"
@@ -11,6 +12,7 @@ import { apiJson, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import type { StorageWriter } from "../http/storageWriter"
+import { answerErrors } from "../syllabus/teacherAnswers"
 import { isRecord, phpString } from "./phpValues"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
@@ -106,9 +108,18 @@ export async function templateFormOf(template: SyllabusTemplate, forms: Template
   return apiJson({ formulario: parts.formulario, variables_sistema: systemVariables(template), tiene_documento: parts.documento !== null })
 }
 
+function initialTextProblems(form: TemplateForm): string[] {
+  return formQuestions(form).flatMap(({ question }) => {
+    const text = initialText(question)
+    return text === null ? [] : Object.values(answerErrors(question, text) ?? {}).flat().map((problem) => `El texto inicial de «${question.nombre}» no es válido. ${problem}`)
+  })
+}
+
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
   const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
   if (errors !== null) return validationError(errors)
+  const problems = initialTextProblems(data.formulario)
+  if (problems.length > 0) return validationError({ formulario: problems })
   const locked = await processLock(deps)
   if (locked !== null) return locked
   const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, data.formulario))

@@ -110,9 +110,21 @@ describe("formulario de la plantilla", () => {
     expect(await errorsOf(question({ tipo: "archivo" }))).toEqual({ "secciones.0.preguntas.0.tipo": ["Elija un tipo de pregunta válido"] })
   })
 
-  it("takes no settings for short text, paragraph, date and time", async () => {
-    for (const tipo of ["corta", "parrafo", "fecha", "hora"]) {
+  it("takes no settings for short text, date and time", async () => {
+    for (const tipo of ["corta", "fecha", "hora"]) {
       expect(await errorsOf(question({ tipo, ajustes: { minimo: 1 } }))).toEqual({ "secciones.0.preguntas.0.ajustes": ["Este tipo de pregunta no lleva ajustes"] })
+    }
+  })
+
+  it("lets a paragraph start with a written text, and only with text", async () => {
+    const start = (...content: unknown[]) => question({ tipo: "parrafo", ajustes: { texto_inicial: { type: "doc", content } } })
+    const bold = { type: "paragraph", content: [{ type: "text", text: "Respeto", marks: [{ type: "bold" }] }] }
+    const result = templateFormSchema.safeParse(formOf(start(bold)))
+
+    expect(result.data?.secciones[0]!.preguntas[0]!.ajustes).toEqual({ texto_inicial: { type: "doc", content: [bold] } })
+    expect(await errorsOf(question({ tipo: "parrafo", ajustes: { texto_inicial: "Respeto" } }))).toEqual({ "secciones.0.preguntas.0.ajustes.texto_inicial": ["El documento no es válido"] })
+    for (const node of [{ type: "response", attrs: { kind: "texto" } }, { type: "variable", attrs: { origen: "sistema", clave: "materia" } }]) {
+      expect(await errorsOf(start({ type: "paragraph", content: [node] }))).toEqual({ "secciones.0.preguntas.0.ajustes.texto_inicial": ["El texto inicial solo lleva texto"] })
     }
   })
 

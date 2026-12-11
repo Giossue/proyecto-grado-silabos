@@ -83,12 +83,22 @@ export const answerDocument = (question: FormQuestion, answer: unknown): Documen
   return question.tipo === "parrafo" ? (answer as DocumentNode) : answered(questionDocument(question), answer)
 }
 
+export const initialText = (question: FormQuestion): DocumentNode | null => {
+  const text = question.tipo === "parrafo" ? question.ajustes?.texto_inicial : undefined
+  return text === undefined || isEmptyAnswer(question, text) ? null : text
+}
+
 export const formConditions = (form: TemplateForm): Record<string, { response: string; options: string[] }> =>
   Object.fromEntries(formQuestions(form).flatMap(({ question }) => (question.mostrar_si === undefined ? [] : [[question.clave, { response: responseKey(question.mostrar_si.pregunta), options: question.mostrar_si.opciones }]])))
 
 export const answerDocuments = (form: TemplateForm, answers: TemplateAnswers): Map<string, DocumentNode> => {
   const accepted = acceptedAnswers(form, answers)
-  return new Map(formQuestions(form).flatMap(({ question }) => (Object.hasOwn(accepted, question.clave) ? [[question.clave, answerDocument(question, accepted[question.clave])] as const] : [])))
+  return new Map(
+    formQuestions(form).flatMap(({ question }) => {
+      const document = Object.hasOwn(accepted, question.clave) ? answerDocument(question, accepted[question.clave]) : initialText(question)
+      return document === null ? [] : [[question.clave, document] as const]
+    }),
+  )
 }
 
 const tidy = (node: DocumentNode): DocumentNode => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
+import { presentSections } from "../configuration/templatePresentation"
 import { fakeDb } from "./testing"
 import { createTemplateStore, loadBuilderTemplate } from "./templateStore"
 
@@ -56,6 +57,18 @@ describe("loadBuilderTemplate", () => {
     expect(queries[0].text).not.toMatch(/for update/)
     expect(queries[1].text).toMatch(/order by posicion_seccion_plantilla asc, clave_seccion_plantilla asc$/)
     expect(queries[2].text).toMatch(/order by posicion_campo_plantilla asc, clave_campo_plantilla asc$/)
+  })
+
+  it("gives each field the initial text its question has in the form", async () => {
+    const texto_inicial = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }
+    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "nombre", nombre: "Nombre", tipo: "parrafo", obligatoria: true, ia_puede_leer: false, ajustes: { texto_inicial } }] }] }
+    const rows = (query: Prisma.Sql) => (query.text.includes("from plantilla_silabo") ? [{ id: TEMPLATE, modifiedAt: null, definition: JSON.stringify(DEFINITION), form: JSON.stringify(form) }] : templateRows(query))
+    const template = await loadBuilderTemplate(fakeDb(rows).db)
+
+    expect(template?.sections[0]!.blocks[0]!.fields.map((field) => field.initialText)).toEqual([texto_inicial, undefined])
+    expect(presentSections(template!, template!.definition)[0]!.fields).toMatchObject([{ key: "nombre", texto_inicial }, { key: "" }])
+    const drawn = await createTemplateStore(fakeDb(rows).db).template()
+    expect(drawn?.sections[0]!.blocks[0]!.fields[0]).toMatchObject({ initialText: texto_inicial, content: { type: "doc", content: [{ type: "paragraph" }] } })
   })
 
   it("locks the template row when asked", async () => {

@@ -1,14 +1,14 @@
 import { z } from "zod"
 import { RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS } from "../lib/responseKinds"
 import { isTable, responseId, tableResponses } from "../lib/responseTable"
-import { nodesOfType, type DocumentNode } from "../lib/templateDocument"
+import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "../lib/templateDocument"
 import { KEY_PATTERN, TITLE_MAX } from "./template"
 
 export const QUESTION_TYPES = ["corta", "parrafo", "lista", "opciones", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"] as const
 export type QuestionType = (typeof QUESTION_TYPES)[number]
 export const FORM_KEY_MAX = 120
 
-const PLAIN_TYPES = ["corta", "parrafo", "fecha", "hora"] as const
+const PLAIN_TYPES = ["corta", "fecha", "hora"] as const
 const CHOICE_TYPES = ["opciones", "casillas", "desplegable"] as const
 
 const keySchema = (owner: string) =>
@@ -46,6 +46,10 @@ export const documentNodeSchema: z.ZodType<DocumentNode> = z
     }
   })
 
+export const templateDocumentSchema = z.looseObject({ type: z.literal("doc", nodeError), content: z.array(documentNodeSchema, nodeError) }, nodeError)
+
+export type TemplateDocument = z.output<typeof templateDocumentSchema>
+
 const settingsError = { error: "Los ajustes de la pregunta no son válidos" }
 const limit = z.number(settingsError)
 const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optional() }, settingsError).optional()
@@ -54,6 +58,8 @@ const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim
 const scaleLabel = z.string(settingsError).trim().optional()
 const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: scaleLabel, etiqueta_hasta: scaleLabel }, settingsError)
 const tableSettings = z.object({ cuadricula: documentNodeSchema.refine(isTable, { ...settingsError, abort: true }) }, { error: "Dibuje la tabla antes de guardarla" })
+const onlyText = (text: DocumentNode) => [RESPONSE_NODE, VARIABLE_NODE].every((type) => nodesOfType(text, type).length === 0)
+const textSettings = z.object({ texto_inicial: templateDocumentSchema.refine(onlyText, "El texto inicial solo lleva texto").optional() }, settingsError).optional()
 const noSettings = z.never({ error: "Este tipo de pregunta no lleva ajustes" }).optional()
 
 const conditionError = { error: "Elija cuándo se muestra la pregunta" }
@@ -127,6 +133,7 @@ export const formQuestionSchema = z
     "tipo",
     [
       z.object({ ...questionBase, tipo: z.enum(PLAIN_TYPES), ajustes: noSettings }),
+      z.object({ ...questionBase, tipo: z.literal("parrafo"), ajustes: textSettings }),
       z.object({ ...questionBase, tipo: z.literal("lista"), ajustes: rangeSettings }),
       z.object({ ...questionBase, tipo: z.enum(CHOICE_TYPES), ajustes: choiceSettings }),
       z.object({ ...questionBase, tipo: z.literal("numero"), ajustes: numberSettings }),
@@ -177,10 +184,6 @@ export type FormQuestion = z.output<typeof formQuestionSchema>
 
 export const formQuestions = (form: TemplateForm): { section: FormSection; question: FormQuestion }[] =>
   form.secciones.flatMap((section) => section.preguntas.map((question) => ({ section, question })))
-
-export const templateDocumentSchema = z.looseObject({ type: z.literal("doc", nodeError), content: z.array(documentNodeSchema, nodeError) }, nodeError)
-
-export type TemplateDocument = z.output<typeof templateDocumentSchema>
 
 export const documentVariables = (doc: DocumentNode): DocumentVariable[] => {
   const variables: DocumentVariable[] = []

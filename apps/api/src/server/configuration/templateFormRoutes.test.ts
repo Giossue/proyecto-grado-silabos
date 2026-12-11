@@ -284,6 +284,18 @@ describe("PUT admin/template/{template}/form", () => {
     expect(state.documento).toBeNull()
     expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
   })
+
+  it("saves the initial text of a paragraph, and rejects one that a teacher could not write", async () => {
+    const withText = (...content: unknown[]) => ({ secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: { type: "doc", content } } }] }] })
+    const good = withText({ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Respeto", marks: [{ type: "bold" }] }] }] }] })
+
+    expect((await call("put", `${BASE}/form`, { formulario: good })).body).toEqual({ message: "Formulario guardado.", formulario: good })
+    state.writes = []
+    const bad = await call("put", `${BASE}/form`, { formulario: withText({ type: "video" }) })
+    expect([bad.status, Object.keys(bad.body.errors)]).toEqual([422, ["formulario"]])
+    expect(bad.body.errors.formulario[0]).toContain("«Descripción»")
+    expect(state.writes).toEqual([])
+  })
 })
 
 describe("GET admin/template/{template}/document", () => {

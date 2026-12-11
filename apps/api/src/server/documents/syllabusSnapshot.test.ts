@@ -126,6 +126,17 @@ describe("SyllabusSnapshot::build", () => {
     expect(await keys({})).toEqual(["tiene"])
   })
 
+  it("freezes the initial text of a question the teacher left as it was", async () => {
+    const form = { secciones: [{ clave: "etica", titulo: "Ética", preguntas: [question("conducta", "Conducta", { tipo: "parrafo", ajustes: { texto_inicial: text("El código de ética") } })] }] }
+    const value = async (stored: Record<string, unknown>) => {
+      answers = stored
+      const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => formTemplate(goldenTemplate(), storedForm(form)), templateForm: async () => form })
+      return JSON.stringify((snapshot.sections as { fields: PhpRecord[] }[])[0]!.fields[0]!.value)
+    }
+    expect(await value({})).toContain("El código de ética")
+    expect(await value({ conducta: text("Lo del docente") })).not.toContain("El código de ética")
+  })
+
   it("freezes only the answers the form accepts, by question key", async () => {
     answers = { ...answers, retirada: "Algo", nota: 5 }
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())

@@ -52,6 +52,17 @@ describe("formFromSections", () => {
     expect(inicio).not.toHaveProperty("ajustes")
   })
 
+  it("solo un párrafo lleva su texto inicial, y no si quedó en blanco", () => {
+    const texto_inicial: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }
+    const empty: DocumentNode = { type: "doc", content: [{ type: "paragraph" }] }
+    const saved = (extra: Partial<TemplateField>, attrs: Record<string, unknown> = {}) => formFromSections([section("s", "S", [field("etica", "Ética", answer({ kind: "texto", ...attrs }), extra)])], () => false)
+
+    expect(saved({ texto_inicial }).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "parrafo", ajustes: { texto_inicial } })
+    expect(templateFormSchema.safeParse(saved({ texto_inicial })).success).toBe(true)
+    expect(saved({ texto_inicial: empty }).secciones[0]!.preguntas[0]).not.toHaveProperty("ajustes")
+    expect(saved({ texto_inicial }, { singleLine: true }).secciones[0]!.preguntas[0]).not.toHaveProperty("ajustes")
+  })
+
   it("una pregunta que se muestra según otra guarda cuál y con qué opciones", () => {
     const yesNo = answer({ kind: "una", id: "r_tiene", options: [option("o1", "Sí"), option("o2", "No")] })
     const shown = (show_if: TemplateField["show_if"]) => field("cual", "Cuál", answer({ kind: "texto", singleLine: true }), { show_if })

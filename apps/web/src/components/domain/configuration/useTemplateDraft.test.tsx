@@ -152,6 +152,22 @@ describe("useTemplateDraft", () => {
     expect(result.current.status).toBe("saved")
   })
 
+  it("el texto inicial de una pregunta se guarda solo en el formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    const { result } = await mount()
+    const texto_inicial: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }
+    act(() => result.current.setFieldInitialText("f-descripcion", texto_inicial))
+    expect(result.current.status).toBe("unsaved")
+
+    await act(() => result.current.save())
+
+    const [, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
+    expect(form.secciones.flatMap((section) => section.preguntas).find((question) => question.clave === "descripcion")).toMatchObject({ ajustes: { texto_inicial } })
+    expect(JSON.stringify(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1])).not.toContain("texto_inicial")
+  })
+
   it("si el formulario nuevo no se puede guardar, no guarda la plantilla y muestra el motivo", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })

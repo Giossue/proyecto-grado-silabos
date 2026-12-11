@@ -185,9 +185,14 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     return (key) => inForm.get(key) ?? allowed.has(key)
   }
 
+  const formSections = (body: TemplateDraftPayload) => {
+    const texts = new Map(sections.flatMap((section) => section.fields).map((field) => [field.key, field.texto_inicial]))
+    return body.sections.map((section) => ({ ...section, fields: section.fields.map((field) => ({ ...field, texto_inicial: texts.get(field.key) })) }))
+  }
+
   const persist = async (body: TemplateDraftPayload): Promise<void> => {
     try {
-      await saveTemplateForm(template.id, formFromSections(body.sections, await readableKeys()))
+      await saveTemplateForm(template.id, formFromSections(formSections(body), await readableKeys()))
       if (documentChanged && exportDocument) {
         const file = await exportDocument()
         if (!file) {
@@ -365,7 +370,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setError("Esa plantilla ya está en el sílabo")
       return
     }
-    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : undefined)
+    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : value.texto_inicial !== current.texto_inicial ? `field-text:${fieldId}` : undefined)
     updateSection(sectionId, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? value : field)) }))
     touched()
   }
@@ -376,6 +381,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const renameField = (fieldId: string, label: string): void => patchField(fieldId, { label })
   const setFieldContent = (fieldId: string, content: DocumentNode): void => patchField(fieldId, { content })
   const setFieldHelp = (fieldId: string, help: string): void => patchField(fieldId, { help: help === "" ? undefined : help })
+  const setFieldInitialText = (fieldId: string, text: DocumentNode | undefined): void => patchField(fieldId, { texto_inicial: text })
   const setFieldFiller = (fieldId: string, filler: FieldFiller): void => {
     if (filler === "institucional") patchField(fieldId, { quien_llena: filler, teacher_only: undefined })
     else patchField(fieldId, { quien_llena: "carrera", teacher_only: true })
@@ -419,7 +425,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     setVariables, setPresets,
   }
 }

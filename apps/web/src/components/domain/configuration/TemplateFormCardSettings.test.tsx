@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { act } from "@testing-library/react"
+import type { Editor } from "@tiptap/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplatePayload, TemplatePreset } from "@/api/template"
 import { body, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
-import { buttonIn, card, mountCard, mountForm, officialTemplate, openCardMenu, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, card, chooseInCardMenu, mountCard, mountForm, officialTemplate, openCardMenu, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template", async (original) => ({
@@ -60,6 +61,33 @@ describe("«Ajustes» de la tarjeta", () => {
     vi.useRealTimers()
   })
 
+  it("«Texto inicial» abre un editor para escribir con qué empieza la respuesta del docente, y solo en «Párrafo»", async () => {
+    const { draft } = await mountCard({ template: official, fieldId: "f-descripcion" })
+    const shown = (): HTMLElement | null => card("f-descripcion").querySelector("[data-card-text]")
+    expect(shown()).toBeNull()
+
+    await chooseInCardMenu("f-descripcion", "Texto inicial")
+    expect(shown()!.textContent).toContain("Texto inicial")
+    expect(shown()!.querySelector('[aria-label="Negrita"]')).not.toBeNull()
+    expect(shown()!.querySelector('[aria-label="Insertar tabla"]')).toBeNull()
+    const editor = (shown()!.querySelector(".ProseMirror") as unknown as { editor: Editor }).editor
+    await act(async () => {
+      editor.commands.setContent({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "El código de ética" }] }] }, { emitUpdate: true })
+    })
+    const field = () => draft().sections.flatMap((section) => section.fields).find(({ id }) => id === "f-descripcion")!
+    expect(JSON.stringify(field().texto_inicial)).toContain("El código de ética")
+
+    await chooseInCardMenu("f-descripcion", "Texto inicial")
+    expect(shown()).toBeNull()
+    expect(field().texto_inicial).toBeUndefined()
+  })
+
+  it("«Texto inicial» no sale en las demás preguntas", async () => {
+    await mountCard({ template: conditional, fieldId: "f1" })
+    const menu = await openCardMenu("f1")
+    expect(menu.textContent).not.toContain("Texto inicial")
+  })
+
   it("la tarjeta elegida no muestra sus ajustes en el cuerpo: van en el menú «Ajustes», un icono junto al tipo de pregunta", async () => {
     await mountForm({ template: official, presets })
     await pick(card("f-descripcion"))
@@ -74,7 +102,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "La IA puede leerlo", "Ayuda para el docente", "Más ajustes…", "Duplicar", "Eliminar"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "La IA puede leerlo", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
     expect(settingsPanel()).toBeNull()
   })
 

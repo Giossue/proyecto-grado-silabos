@@ -1,6 +1,6 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { formTemplate, storedForm } from "../configuration/formTemplate"
+import { formTemplate, initialTexts, storedForm } from "../configuration/formTemplate"
 import { isRecord, phpCount, phpJsonDecode } from "../configuration/phpValues"
 import { officialDefinition } from "../configuration/officialTemplate"
 import type { SyllabusTemplate, TemplateBlock, TemplateField, TemplateSection } from "../configuration/templatePresentation"
@@ -50,10 +50,11 @@ export async function loadBuilderTemplate(db: Db, lock = false): Promise<Syllabu
     from definiciones_campo d
     left join campos_plantilla c on c.campo_plantilla_id = d.campo_plantilla_id
     where d.plantilla_id = ${row.id}::uuid and d.vigente_en_plantilla = true`
+  const texts = initialTexts(storedForm(JSON.parse(row.form)))
   const fieldsByBlock = new Map<string, TemplateField[]>()
   for (const field of fields) {
     const list = fieldsByBlock.get(field.block_id) ?? []
-    list.push({ id: field.id, blockId: field.block_id, key: field.clave ?? "", label: field.titulo ?? "", responsible: field.quien_llena, content: phpJsonDecode(field.contenido) })
+    list.push({ id: field.id, blockId: field.block_id, key: field.clave ?? "", label: field.titulo ?? "", responsible: field.quien_llena, content: phpJsonDecode(field.contenido), ...texts.get(field.clave ?? "") })
     fieldsByBlock.set(field.block_id, list)
   }
   const blocksBySection = new Map<string, TemplateBlock[]>()

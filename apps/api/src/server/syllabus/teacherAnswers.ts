@@ -32,7 +32,7 @@ async function jsonInput(request: Request): Promise<Record<string, unknown>> {
 
 const answerBody = (question: FormQuestion) => lockVersionSchema.extend({ valor: answerSchemaFor(question) })
 
-function answerErrors(question: FormQuestion, valor: unknown): Record<string, string[]> | null {
+export function answerErrors(question: FormQuestion, valor: unknown): Record<string, string[]> | null {
   const asked = { ...question, obligatoria: true }
   try {
     assertAnswerLimits(fieldResponseNormalize(questionDocument(asked), answerDocument(asked, valor), ONLY_ANSWERS))
