@@ -1,11 +1,15 @@
 const HIDDEN_TABS = ["draw", "review", "protect"]
 const FILE_ENTRIES = ["print", "protect", "info", "settings", "suggest"]
+const BUTTONS = ["#slot-btn-copystyle", "#slot-btn-instext", "#slot-btn-instextart", "#slot-btn-dropcap", ".slot-insertdatetime", "#slot-btn-text-from-file", ".slot-insertfield", "#slot-btn-insequation", "#slot-btn-controls"]
+const EMPTY_GROUPS = ["#slot-btn-instext", "#slot-btn-controls"]
 const DOWNLOADS = { docx: 65, pdf: 513 }
 
 const keptDownloads = Object.values(DOWNLOADS).map((format) => `[format="${format}"]`).join(", ")
 const HIDDEN_PARTS = [
   ".btn-current-user",
   "#rib-doc-name",
+  ...BUTTONS,
+  ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
   ...FILE_ENTRIES.map((entry) => `#fm-btn-${entry}`),
   "#file-menu-panel .devider:not(.devider-small)",
   `#panel-saveas .format-item:not(:has(${keptDownloads}))`,

@@ -144,6 +144,17 @@ describe("TemplateWordEditor", () => {
     expect(shown(".devider, .divider")).toHaveLength(1)
   })
 
+  it("«Insertar» pierde los botones que no se usan, sin dejar grupos vacíos", () => {
+    const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<span class="btn-slot" ${slot.startsWith("#") ? `id="${slot.slice(1)}"` : `data-slot="${slot}"`}></span>`).join("")}</div>`
+    const separator = '<div class="separator long"></div>'
+    document.body.innerHTML = [group("tabla"), separator, group("#slot-btn-instext", "#slot-btn-dropcap"), separator, group("#slot-btn-insequation", "simbolo"), separator, group("#slot-btn-controls")].join("")
+    const hidden = OFFICE_STYLES.split("\n").map((rule) => rule.replace(/ \{.*$/, ""))
+    const shown = [...document.body.children].filter((part) => !hidden.some((rule) => part.matches(rule)))
+
+    expect(shown.map((part) => part.className)).toEqual(["group", "separator long", "group"])
+    expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule)))).toHaveLength(2)
+  })
+
   it("si ONLYOFFICE no abre, lo dice", async () => {
     const { view } = await mount()
     act(() => opened().config.events.onError())
