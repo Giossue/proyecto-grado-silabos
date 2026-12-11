@@ -34,7 +34,6 @@ export interface DraftStartTx extends Pick<AnswersTx, "templateForm" | "storedAn
   logos: LogoStore
   lockSyllabus(id: string): Promise<LockedDraft | null>
   previousPeriodSource(syllabusId: string, subjectId: string, userId: string): Promise<string | null>
-  withCarriedAnswers(syllabusId: string, form: TemplateForm, held: TemplateAnswers): Promise<TemplateAnswers>
   start(syllabusId: string, now: number): Promise<void>
   copied(syllabusId: string, version: number, now: number): Promise<void>
 }
@@ -131,8 +130,7 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
         if (locked.state !== "sin_iniciar") throw new Rejected(validationError({ syllabus: ["El borrador ya fue iniciado o no está editable."] }))
         if (locked.started === true) return payloadWithin(tx, request, session, locked.id, deps)
         const form = await formOf(tx)
-        const held = { ...(await tx.storedAnswers(locked.id)), ...(await previousPeriodAnswers(tx, form, locked, session.user.id)) }
-        await tx.saveAnswers(locked.id, await tx.withCarriedAnswers(locked.id, form, held))
+        await tx.saveAnswers(locked.id, { ...(await tx.storedAnswers(locked.id)), ...(await previousPeriodAnswers(tx, form, locked, session.user.id)) })
         const now = deps.now()
         await tx.start(locked.id, now)
         return payloadWithin(tx, request, session, locked.id, deps)

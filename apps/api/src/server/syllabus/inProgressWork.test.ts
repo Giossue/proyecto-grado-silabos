@@ -118,19 +118,13 @@ describe("InProgressWork locking", () => {
 })
 
 describe("InProgressWork generation", () => {
-  it("carries the paragraphs the teacher wrote before and leaves the formation for the teacher to write", async () => {
-    const written = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Aprendizaje activo" }] }] }
-    const question = (clave: string, tipo: string) => ({ clave, nombre: clave, tipo, obligatoria: true, ia_puede_leer: false })
-    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("metodologia", "parrafo"), question("tema", "corta"), question("formacion_docente", "parrafo")] }] }
+  it("creates the syllabus without answers, whatever the teacher wrote in another subject", async () => {
     const writes: Prisma.Sql[] = []
     const reply = (text: string): unknown[] => {
       if (text.startsWith("select convocatoria.carrera_id::text as career_id")) return [{ career_id: CAREER, period_id: PERIOD }]
       if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, subject_id: CAREER, code: "A", shift: "matutina", subject: "Cálculo", campus: null, modality: "presencial", teachers: 1 }]
       if (text.startsWith("select asignatura.asignatura_id::text as id")) return [{ id: CAREER, code: "C1", name: "Cálculo", cycle: 1, position: 1, unit: null, credits: "2.00", hours_ac: "1.00", hours_pae: "1.00", hours_aa: "1.00", career_id: CAREER, career_code: "SW", career_name: "Software", cycle_count: 8, faculty_id: null, faculty: null, faculty_logo: null }]
       if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1", weeks: 16 }]
-      if (text.startsWith("select formulario_plantilla")) return [{ form: JSON.stringify(form) }]
-      if (text.includes("order by silabos.guardado_en desc")) return [{ value: JSON.stringify(written) }]
-      if (text.startsWith("select docentes_vigentes_silabo.usuario_id")) return [{ id: "t1" }]
       return []
     }
     const db = {
@@ -141,8 +135,8 @@ describe("InProgressWork generation", () => {
     const id = await work.generateForParallel(CONVOCATION, PARALLEL)
 
     const statements = writes.map((query) => query.text.replace(/\s+/g, " ").trim())
-    expect(statements).toEqual([expect.stringMatching(/^insert into silabos /), "update silabos set respuestas_silabo = $1::jsonb where silabos.silabo_id = $2::uuid"])
-    expect(writes[1].values).toEqual([JSON.stringify({ metodologia: written }), id])
+    expect(statements).toEqual([expect.stringMatching(/^insert into silabos /)])
+    expect(writes[0].values).toContain(id)
   })
 })
 

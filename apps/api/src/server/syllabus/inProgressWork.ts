@@ -19,7 +19,6 @@ import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
-import { withCarriedAnswers } from "./teacherFields"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -596,8 +595,6 @@ export class InProgressWork {
     const id = uuid7()
     await this.executor.$executeRaw(Prisma.sql`insert into silabos (silabo_id, convocatoria_carrera_id, paralelo_id, datos_academicos_silabo, estado_silabo)
       values (${id}::uuid, ${convocationId}::uuid, ${parallel.id}::uuid, ${JSON.stringify(phpShape(context))}::jsonb, 'sin_iniciar')`)
-    const carried = await withCarriedAnswers(this.executor, id, await this.templateForm(), {})
-    if (Object.keys(carried).length > 0) await this.answers.saveAnswers(id, carried)
     return id
   }
 

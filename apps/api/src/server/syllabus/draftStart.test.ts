@@ -44,7 +44,6 @@ let templates: FakeTemplateWorld
 let rows: Map<string, Row>
 let log: string[]
 let previousSource: string | null
-let carried: Record<string, unknown>
 let transactionOpen: boolean
 
 function globalClient<T extends object>(name: string, target: T): T {
@@ -135,10 +134,6 @@ function tx(): DraftStartTx {
       log.push("save")
       rows.get(syllabusId)!.answers = answers
     },
-    async withCarriedAnswers(syllabusId, form, held) {
-      log.push(`carry:${syllabusId}:${form.secciones.length}`)
-      return { ...carried, ...held }
-    },
     async start(syllabusId, now) {
       log.push("start")
       Object.assign(rows.get(syllabusId)!, { startedAt: iso(now), savedAt: iso(now), version: 1 })
@@ -213,25 +208,23 @@ beforeEach(() => {
   rows = new Map([[TARGET, row()]])
   log = []
   previousSource = null
-  carried = {}
   transactionOpen = false
 })
 
 describe("POST teacher/syllabi/{syllabus}/start", () => {
-  it("starts the draft from the form, carries the teacher's paragraphs and returns the syllabus", async () => {
-    carried = { perfil: text("Ingeniera") }
+  it("starts the draft from the form, without answers when the teacher has no previous syllabus of the subject, and returns it", async () => {
     const response = await start()
 
     expect(response.status).toBe(200)
     expect(Object.keys(response.json!)).toEqual(["message", "syllabus"])
     expect(response.json!.message).toBe("Sílabo preparado con la plantilla y los datos maestros fijados.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: NOW_ISO, version_bloqueo: 1, guardado_en: NOW_ISO })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:2`, "save", "start", "commit"])
-    expect(rows.get(TARGET)!.answers).toEqual({ perfil: text("Ingeniera") })
+    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "start", "commit"])
+    expect(rows.get(TARGET)!.answers).toEqual({})
   })
 
   it("returns each question by its key, with its blank document and what it already answers", async () => {
-    carried = { perfil: text("Ingeniera") }
+    rows.get(TARGET)!.answers = { perfil: text("Ingeniera") }
     const { sections } = (await start()).json!.syllabus as { sections: { id: string; fields: Record<string, unknown>[] }[] }
 
     expect(sections.map((section) => [section.id, section.fields.map((field) => field.id)])).toEqual([["datos", ["tema", "color"]], ["docente", ["perfil", "formacion_docente"]]])
@@ -274,7 +267,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     const response = await start()
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, iniciado_en: NOW_ISO, version_bloqueo: 1, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:2`, "save", "start", `logo:${FACULTY}`, "commit"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "start", `logo:${FACULTY}`, "commit"])
 
     log = []
     const again = await start()

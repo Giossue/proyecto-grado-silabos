@@ -8,7 +8,6 @@ import type { DraftStartTx } from "./draftStart"
 import { draftTx } from "./draftFieldStore"
 import { syllabusDetailStoreOn } from "./syllabusDetailQueries"
 import { authoredBySql, SYLLABUS_EXISTS } from "./syllabusSql"
-import { withCarriedAnswers } from "./teacherFields"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export function draftStartTx(executor: Executor): DraftStartTx {
@@ -31,11 +30,10 @@ export function draftStartTx(executor: Executor): DraftStartTx {
               and cerrada.estado_convocatoria_carrera = 'cerrado'
               and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = cerrada.convocatoria_universidad_id))
             and ${authoredBySql(userId)} and ${SYLLABUS_EXISTS}
-          order by silabos.iniciado_en desc limit 1`,
+          order by silabos.paralelo_id = (select propio.paralelo_id from silabos propio where propio.silabo_id = ${syllabusId}::uuid) desc, silabos.iniciado_en desc limit 1`,
       )
       return row?.id ?? null
     },
-    withCarriedAnswers: (syllabusId, form, held) => withCarriedAnswers(executor, syllabusId, form, held),
     async start(syllabusId, now) {
       await executor.$executeRaw`update silabos set iniciado_en = ${fromEpoch(now)}, guardado_en = ${fromEpoch(now)}, version_borrador = 1
         where silabos.silabo_id = ${syllabusId}::uuid`

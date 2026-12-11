@@ -44,12 +44,12 @@ describe("draft field store", () => {
     expect(facts).not.toContain("not exists (select 1 from revisiones_silabo cualquiera")
   })
 
-  it("picks the previous period's syllabus the teacher wrote", async () => {
+  it("picks the previous period's syllabus the teacher wrote, the one of the same parallel first", async () => {
     const { db, queries } = recordingDb(() => [{ id: "previo" }])
     expect(await draftStartTx(db).previousPeriodSource(SYLLABUS, "asignatura", "docente")).toBe("previo")
     const sql = text(queries[0])
     expect(sql).toMatch(/^select silabos\.silabo_id::text as id from silabos /)
-    expect(sql).toContain("order by silabos.iniciado_en desc limit 1")
+    expect(sql).toMatch(/order by silabos\.paralelo_id = \(select propio\.paralelo_id from silabos propio where propio\.silabo_id = \$\d+::uuid\) desc, silabos\.iniciado_en desc limit 1$/)
     expect(sql).toContain("ultima.enviado_por = $")
     expect(sql).toContain("ultima.numero_revision = (select max(otra.numero_revision) from revisiones_silabo otra where otra.silabo_id = silabos.silabo_id)")
     expect(sql).toContain("(silabos.guardado_en is null or silabos.guardado_en <= ultima.enviado_en)")
