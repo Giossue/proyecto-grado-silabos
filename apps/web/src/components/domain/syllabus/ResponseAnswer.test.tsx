@@ -1,14 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
-import { FieldResponseEditor } from "@/components/domain/syllabus/FieldResponseEditor"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
-import { setTemplateRuntime } from "@/lib/blocks/runtime"
-import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
-import { responseEmpty } from "@/lib/fieldResponses"
 import type { ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import definition from "@silabos/shared/test/fixtures/template-definition.json"
 import { flush } from "@/test/render"
 
 const options = [{ const: "o1", title: "Clase magistral" }, { const: "o2", title: "Taller" }, { const: "o3", title: "Seminario" }]
@@ -19,15 +13,6 @@ const answer = (attrs: ResponseAttrs, disabled = false) => {
 
   return { ...view, onValueChange, rerender, last: (): unknown => onValueChange.mock.calls.at(-1)![0] }
 }
-const response = (kind: string, value: unknown, list = options): DocumentNode => ({ type: "response", attrs: { kind, options: kind === "texto" ? [] : list, value: value as never } })
-const cellOf = (type: "tableCell" | "tableHeader", content: DocumentNode[]): DocumentNode => ({ type, attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content }] })
-const template: DocumentNode = { type: "doc", content: [
-  { type: "paragraph", content: [{ type: "text", text: "Horas de tutoría: " }, response("texto", "")] },
-  { type: "table", content: [
-    { type: "tableRow", content: [cellOf("tableHeader", [{ type: "text", text: "Técnica" }]), cellOf("tableHeader", [{ type: "text", text: "Detalle" }])] },
-    { type: "tableRow", content: [cellOf("tableCell", [response("una", null)]), cellOf("tableCell", [])] },
-  ] },
-] }
 const checks = (container: HTMLElement): Array<{ name: string; checked: string | null; disabled: boolean }> =>
   within(container).queryAllByRole("checkbox").map((item) => ({ name: container.querySelector(`label[for="${item.id}"]`)!.textContent!, checked: item.getAttribute("aria-checked"), disabled: (item as HTMLButtonElement).disabled }))
 
@@ -133,42 +118,3 @@ describe("Ajustes de la respuesta para el docente", () => {
   })
 })
 
-describe("El editor del docente con tipos de respuesta", () => {
-  it("responde en el párrafo y en la celda sin poder escribir sobre la respuesta", async () => {
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    const onValueChange = vi.fn()
-    const { container, rerender } = render(<FieldResponseEditor id="campo" label="Estrategias" template={template} value={null} onValueChange={onValueChange} />)
-    expect(container.textContent).toContain("Horas de tutoría:")
-    expect(container.querySelector("input")).toBeNull()
-    expect(container.querySelectorAll("textarea")).toHaveLength(2)
-
-    fireEvent.change(container.querySelectorAll("textarea")[0]!, { target: { value: "8" } })
-    let value = onValueChange.mock.calls.at(-1)![0] as DocumentNode
-    expect(value.content![0]!.content![1]!.attrs!.value).toBe("8")
-    rerender(<FieldResponseEditor id="campo" label="Estrategias" template={template} value={value} onValueChange={onValueChange} />)
-
-    const actor = userEvent.setup()
-    await actor.click(within(container).getByRole("combobox", { name: "Elegir en Técnica, fila 1" }))
-    await actor.click(await screen.findByRole("option", { name: "Taller" }))
-    await flush()
-    value = onValueChange.mock.calls.at(-1)![0] as DocumentNode
-    expect(value.content![1]!.content![1]!.content![0]!.content![0]!.content![0]).toEqual(response("una", "o2"))
-    expect(value.content![0]!.content![1]!.attrs!.value).toBe("8")
-    expect(responseEmpty(template, value)).toBe(false)
-    expect(responseEmpty(template, template)).toBe(true)
-  })
-
-  it("una tabla con respuestas sigue creciendo por filas y cada fila nueva llega sin contestar", () => {
-    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    const answered: DocumentNode = JSON.parse(JSON.stringify(template))
-    answered.content![1]!.content![1]!.content![0]!.content![0]!.content![0]!.attrs!.value = "o1"
-    const onValueChange = vi.fn()
-    const { container } = render(<FieldResponseEditor id="campo" label="Estrategias" template={template} value={answered} onValueChange={onValueChange} />)
-
-    fireEvent.click([...container.querySelectorAll("button")].find((item) => item.textContent === "Agregar fila")!)
-    const value = onValueChange.mock.calls.at(-1)![0] as DocumentNode
-    expect(value.content![1]!.content).toHaveLength(3)
-    expect(value.content![1]!.content![1]!.content![0]!.content![0]!.content![0]!.attrs!.value).toBe("o1")
-    expect(value.content![1]!.content![2]!.content![0]!.content![0]!.content![0]).toEqual(response("una", null))
-  })
-})

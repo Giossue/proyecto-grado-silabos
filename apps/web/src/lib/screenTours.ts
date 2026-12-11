@@ -140,11 +140,11 @@ export const screenTours: Record<string, TourStep[]> = {
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
     step('[data-review-comment]', 'Comentario', 'Corrija el campo. «Cambiado» indica que ya no es igual al enviado', 'top'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
-    step('.teacher-form', 'Su parte', 'Llene los campos con asterisco; lo demás ya viene escrito. Donde vea «Elegir varias», marque las que correspondan. Las tablas se llenan celda por celda. Cada resultado de aprendizaje se copia solo a su unidad. Todo se guarda solo y junto a cada campo verá «Guardado»', 'top'),
+    step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),
     step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
-    step('[aria-label="Vista previa"]', 'Vista previa', 'Vea cómo queda el sílabo terminado', 'bottom'),
+    step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Revise las respuestas y no escriba datos personales', 'bottom'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Antes de enviar, elija la «Fecha de entrega» en el punto 12. Si falta algo, arriba sale la lista: pulse cada aviso para ir al campo. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo', 'top'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo', 'top'),
   ],
   '/docente/historial': [
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),
@@ -158,16 +158,8 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
 };
 
-screenTours['/coordinacion/proyecto-carrera/:malla/:subject'] = [
-  step('[aria-label="Cambiar de materia"]', 'Materia', 'Cambie de materia sin volver atrás', 'bottom'),
-  step('[aria-label="Secciones del proyecto de carrera"]', 'Secciones', 'Elija qué sección escribir', 'right'),
-  step('[data-tour="career-teacher-choice"]', 'Lo que hace el docente', '«El docente puede editar» viene encendido. Apáguelo si solo debe leer: si un docente ya escribió, le pide confirmar. Si deja opciones, el docente las pega en su texto', 'bottom'),
-  step('[data-tour="career-preview"]', 'Vista previa', 'Así lo verá el docente', 'bottom'),
-  step('[data-tour="career-save"]', 'Guardar información', 'Guarde antes de salir', 'bottom'),
-];
-
 screenTours['/admin/estructura-academica/:section'] = screenTours['/admin/estructura-academica']!;
-for (const screen of ['malla', 'materias-asignaciones', 'docentes', 'proyecto-carrera/:malla/:subject']) {
+for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
   screenTours[`/admin/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [

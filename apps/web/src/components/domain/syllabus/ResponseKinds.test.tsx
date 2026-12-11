@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
-import { responseEmpty } from "@/lib/fieldResponses"
+import { answerOf } from "@/lib/questionAnswers"
 import type { ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { flush, renderWithProviders } from "@/test/render"
@@ -156,8 +156,8 @@ describe("La vista de lectura de las respuestas nuevas", () => {
   })
 
   it("una fecha, una hora o una escala vacías cuentan como sin responder", () => {
-    expect(responseEmpty(response("fecha", ""), response("fecha", ""))).toBe(true)
-    expect(responseEmpty(response("escala", null), response("escala", null))).toBe(true)
-    expect(responseEmpty(response("escala", null), response("escala", 0))).toBe(false)
+    expect(answerOf({ template: response("fecha", ""), value: response("fecha", "") })).toBeNull()
+    expect(answerOf({ template: response("escala", null), value: response("escala", null) })).toBeNull()
+    expect(answerOf({ template: response("escala", null), value: response("escala", 0) })).toBe(0)
   })
 })

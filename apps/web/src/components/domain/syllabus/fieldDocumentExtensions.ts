@@ -1,8 +1,5 @@
 import { mergeAttributes, Node, type Editor } from "@tiptap/core"
-import Document from "@tiptap/extension-document"
 import { TableCell, TableHeader } from "@tiptap/extension-table"
-import { ReactNodeViewRenderer } from "@tiptap/react"
-import { DocumentBlockView } from "@/components/domain/syllabus/DocumentBlockView"
 import { RESPONSE_KINDS, RESPONSE_NODE, RESPONSE_SETTING_DEFAULTS, responseAttrs, responseHasOptions, responseLabel, responseMany } from "@silabos/shared/lib/responseKinds"
 
 export const variableNode = (variable: { key: string; label: string }) => ({ type: "variable", attrs: { id: variable.key, label: variable.label } })
@@ -109,21 +106,3 @@ export const DocumentTableHeader = TableHeader.extend({
     return ["th", mergeAttributes(HTMLAttributes, { style: cellStyle(node.attrs) }), 0]
   },
 })
-
-export const DocumentBlock = Node.create<{ mode: "configure" | "fill" }>({
-  name: "documentBlock",
-  atom: true,
-  selectable: true,
-  draggable: false,
-  addOptions: () => ({ mode: "fill" }),
-  addAttributes: () => ({
-    kind: { default: "" },
-    props: { default: () => ({}) },
-    value: { default: () => ({}) },
-  }),
-  parseHTML: () => [{ tag: "div[data-block]" }],
-  renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-block": "" })],
-  addNodeView: () => ReactNodeViewRenderer(DocumentBlockView),
-})
-
-export const DocumentWithBlocks = Document.extend({ content: "(block | documentBlock)+" })

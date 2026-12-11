@@ -41,8 +41,6 @@ export const paths = {
     careerSchedule: (career: string): string => `/admin/carreras/${codeSegment(career)}/materias-asignaciones`,
     careerTeachers: (career: string): string => `/admin/carreras/${codeSegment(career)}/docentes`,
     careerProject: (career: string): string => `/admin/carreras/${codeSegment(career)}/proyecto-carrera`,
-    careerProjectSubject: (career: string, malla: string, subject: string): string =>
-      `/admin/carreras/${codeSegment(career)}/proyecto-carrera/${codeSegment(malla)}/${codeSegment(subject)}`,
   },
   coordination: {
     root: '/coordinacion',
@@ -59,8 +57,6 @@ export const paths = {
     curriculum: '/coordinacion/malla',
     scheduledSubjects: '/coordinacion/materias-asignaciones',
     careerProject: '/coordinacion/proyecto-carrera',
-    careerProjectSubject: (malla: string, subject: string): string =>
-      `/coordinacion/proyecto-carrera/${codeSegment(malla)}/${codeSegment(subject)}`,
     teachers: '/coordinacion/docentes',
     documents: (revision: string): string =>
       `/coordinacion/revisiones/${segment(revision)}/documentos`,
@@ -219,7 +215,6 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-career-schedule', path: '/admin/carreras/:career/materias-asignaciones', component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Paralelos de la carrera', ...admin },
   { name: 'admin-career-teachers', path: '/admin/carreras/:career/docentes', component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes de la carrera', ...admin },
   { name: 'admin-career-project', path: '/admin/carreras/:career/proyecto-carrera', component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de la carrera', ...admin },
-  { name: 'admin-career-project-subject', path: '/admin/carreras/:career/proyecto-carrera/:malla/:subject', component: 'CoordinationSubjectProfilePage', breadcrumb: 'Proyecto de carrera de una materia', ...admin },
 
   { name: 'coordination-notifications', path: paths.coordination.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...coordinator },
   { name: 'coordination-profile', path: paths.coordination.profile, component: 'ProfilePage', shortcut: 'profile', ...coordinator },
@@ -231,7 +226,6 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'coordination-history', path: '/coordinacion/revisiones/:revision/historial', component: 'CoordinationReviewHistoryPage', breadcrumb: 'Historial de versiones', layout: 'syllabus-editor', ...coordinator },
   { name: 'coordination-curriculum', path: paths.coordination.curriculum, component: 'CoordinationAcademicStructurePage', states: ['curriculum'], breadcrumb: 'Malla', ...coordinator },
   { name: 'coordination-career-project', path: paths.coordination.careerProject, component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de carrera', ...coordinator },
-  { name: 'coordination-career-project-subject', path: '/coordinacion/proyecto-carrera/:malla/:subject', component: 'CoordinationSubjectProfilePage', breadcrumb: 'Proyecto de carrera de una materia', ...coordinator },
   { name: 'coordination-scheduled-subjects', path: paths.coordination.scheduledSubjects, component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Materias y asignaciones', ...coordinator },
   { name: 'coordination-teachers', path: paths.coordination.teachers, component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes', ...coordinator },
   { name: 'coordination-documents', path: '/coordinacion/revisiones/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...coordinator },

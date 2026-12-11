@@ -23,10 +23,6 @@ vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPa
   ...(await importOriginal<typeof import("@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPage")>()),
   default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`project ${adminCareer.id} ${adminCareer.code}`}</p>,
 }))
-vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/[malla]/[subject]/CoordinationSubjectProfilePage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/(shell)/coordinacion/proyecto-carrera/[malla]/[subject]/CoordinationSubjectProfilePage")>()),
-  default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`subject ${adminCareer.id} ${adminCareer.code}`}</p>,
-}))
 
 const governance = (careers: Array<{ id: string; code: string }>) => ({ catalogs: { careers } }) as unknown as AcademicGovernance
 const mount = (work: AdminCareerWork, queryClient = createTestQueryClient()) =>
@@ -41,7 +37,7 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it.each(["curriculum", "schedule", "teachers", "project", "subject"] as const)("%s recibe el identificador de la carrera del código", async (work) => {
+  it.each(["curriculum", "schedule", "teachers", "project"] as const)("%s recibe el identificador de la carrera del código", async (work) => {
     mount(work)
     await flush()
     expect(screen.getByTestId("work").textContent).toBe(`${work} career-9 SW`)
@@ -67,7 +63,6 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
     ["schedule", '[data-skeleton="scheduled-subjects"]'],
     ["teachers", '[data-skeleton="teachers"]'],
     ["project", '[data-skeleton="option-bank"]'],
-    ["subject", '[data-skeleton="form-editor"]'],
   ] as const)("%s: mientras busca el código muestra su esqueleto, sin 404", async (work, selector) => {
     vi.mocked(getAcademicGovernance).mockImplementation(() => new Promise(() => undefined))
     const { container } = mount(work)

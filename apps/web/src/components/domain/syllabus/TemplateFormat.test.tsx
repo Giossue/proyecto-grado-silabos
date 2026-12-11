@@ -1,7 +1,5 @@
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { BlockForm } from "@/components/domain/syllabus/BlockForm"
-import { DocumentBlockContent } from "@/components/domain/syllabus/DocumentBlockContent"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { BlockDefinition, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -86,28 +84,4 @@ describe("formato de la plantilla", () => {
     expect(container.textContent).toContain("Tema(s):Subtemas")
   })
 
-  it("en la hoja del editor de plantilla también se ve una sola unidad con la nota", () => {
-    const { container } = render(<DocumentBlockContent kind="unidades_formato" blockProps={{}} value={value} mode="configure" />)
-
-    expect(container.querySelectorAll("table")).toHaveLength(1)
-    expect(container.textContent).toContain(NOTE)
-  })
-
-  it("al llenar en pantalla se ven todas las unidades con la letra de la pantalla", () => {
-    const { container } = render(<DocumentBlockContent kind="unidades_formato" blockProps={{}} value={value} mode="fill" />)
-
-    expect(container.querySelectorAll("table")).toHaveLength(2)
-    expect(container.textContent).not.toContain(NOTE)
-    expect(screen.getAllByText("Unidad")[0]!.getAttribute("style") ?? "").not.toContain("font-size")
-    expect(screen.getAllByLabelText(/Contenidos temáticos/)[0]!.getAttribute("placeholder")).toBe("Tema(s):\nSubtemas")
-  })
-
-  it("el formulario del docente muestra la ayuda como texto de ejemplo, sin escribirla en el dato", () => {
-    render(<BlockForm id="formato" kind="unidades_formato" blockProps={{}} value={value} />)
-
-    const contents = screen.getAllByLabelText(/Contenidos temáticos/)
-    expect(contents.length).toBeGreaterThan(0)
-    expect(contents.map((input) => input.getAttribute("placeholder"))).toEqual(contents.map(() => "Tema(s):\nSubtemas"))
-    expect((contents[0] as HTMLTextAreaElement).value).toBe("")
-  })
 })

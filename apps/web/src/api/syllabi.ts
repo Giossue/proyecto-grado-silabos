@@ -2,7 +2,6 @@ import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank";
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument";
 import { api } from "@/api/client";
 import type { TemplateAppearance } from "@/api/template";
 import type { DocumentField } from "@/types/configuration";

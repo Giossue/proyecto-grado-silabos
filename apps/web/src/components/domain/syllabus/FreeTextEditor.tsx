@@ -14,7 +14,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNo
 import { TemplateResponseTool } from "@/components/domain/configuration/TemplateResponseTool"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
-import { DocumentBlock, DocumentResponse, DocumentTableCell, DocumentTableHeader, DocumentVariable, DocumentWithBlocks, variableNode } from "@/components/domain/syllabus/fieldDocumentExtensions"
+import { DocumentResponse, DocumentTableCell, DocumentTableHeader, DocumentVariable, variableNode } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { pageSpacersPlugin } from "@/lib/editorPageSpacers"
@@ -40,7 +40,6 @@ type FreeTextEditorProps = {
   variables?: TemplateVariable[]
   bare?: boolean
   toolbar?: boolean
-  blocks?: "configure" | "fill"
   allowTables?: boolean
   align?: boolean
   spaces?: boolean
@@ -139,12 +138,12 @@ const SlashKeys = Extension.create<unknown, SlashStorage>({
 const storageOf = (editor: Editor): { slashKeys: SlashStorage } =>
   editor.storage as unknown as { slashKeys: SlashStorage }
 
-type ExtensionOptions = { bare: boolean; align: boolean; spaces: boolean; lockTables: boolean; blocks: "configure" | "fill"; labels: Record<string, string> }
+type ExtensionOptions = { bare: boolean; align: boolean; spaces: boolean; lockTables: boolean; labels: Record<string, string> }
 
-const editorExtensions = ({ bare, align, spaces, lockTables, blocks, labels }: ExtensionOptions) => [
+const editorExtensions = ({ bare, align, spaces, lockTables, labels }: ExtensionOptions) => [
   ...(spaces ? [OneSpace] : []),
   ...(spaces || lockTables ? [ProtectedTables] : []),
-  StarterKit.configure({ document: false, heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, trailingNode: bare ? false : { notAfter: ["bulletList", "orderedList"] } }),
+  StarterKit.configure({ heading: false, blockquote: false, code: false, codeBlock: false, horizontalRule: false, link: false, strike: false, trailingNode: bare ? false : { notAfter: ["bulletList", "orderedList"] } }),
   ...(align ? [TextAlign.configure({ types: ["paragraph"], alignments: ["left", "center", "right", "justify"] })] : []),
   TextStyle,
   Color,
@@ -152,11 +151,9 @@ const editorExtensions = ({ bare, align, spaces, lockTables, blocks, labels }: E
   TableRow,
   DocumentTableHeader,
   DocumentTableCell,
-  DocumentWithBlocks,
   PageSpacers,
   CellClick,
   SlashKeys,
-  DocumentBlock.configure({ mode: blocks }),
   DocumentVariable.configure({ labels }),
   DocumentResponse.configure({ checks: spaces }),
 ]
@@ -197,7 +194,6 @@ export function FreeTextEditor({
   variables = NO_VARIABLES,
   bare = false,
   toolbar = true,
-  blocks = "fill",
   allowTables = true,
   align = false,
   spaces = false,
@@ -243,7 +239,7 @@ export function FreeTextEditor({
       },
       attributes: { id, "aria-label": label, role: "textbox", "aria-multiline": "true", spellcheck: "true", lang: "es", class: "free-text-editor__content" },
     },
-    extensions: editorExtensions({ bare, align, spaces, lockTables, blocks, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
+    extensions: editorExtensions({ bare, align, spaces, lockTables, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
   }))
 
   const editorProps = useMemo(

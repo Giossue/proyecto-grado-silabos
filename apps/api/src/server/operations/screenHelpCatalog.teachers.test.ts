@@ -2,14 +2,6 @@
 import { describe, expect, it } from "vitest"
 import catalog from "./screenHelpCatalog.json"
 
-describe("screen help about the career project of a subject", () => {
-  it("names the preview and save buttons as the screen does", () => {
-    const text = JSON.stringify(catalog)
-    expect(text).toContain("Pulse «Guardar información» antes de salir")
-    expect(text).not.toMatch(/El ojo muestra cómo recibirá|Guardar proyecto de carrera/)
-  })
-})
-
 describe("screen help about career teachers", () => {
   it("explains deactivating and reactivating, never removing from the career", () => {
     const texts = [...JSON.stringify(catalog).matchAll(/Pulse un docente[^"]*/g)].map(([text]) => text)
@@ -25,8 +17,6 @@ describe("screen help about career teachers", () => {
 const CAREER_PROJECT_SCREENS = [
   "/coordinacion/proyecto-carrera",
   "/admin/carreras/:career/proyecto-carrera",
-  "/coordinacion/proyecto-carrera/:malla/:subject",
-  "/admin/carreras/:career/proyecto-carrera/:malla/:subject",
 ] as const
 
 describe("screen help about who fills each field", () => {
@@ -35,27 +25,9 @@ describe("screen help about who fills each field", () => {
       expect(JSON.stringify(catalog[path])).not.toMatch(/editable|Se puede editar|Acciones masivas|Restaurar texto original|El docente puede editar este texto|El docente llena esta tabla|Usar el texto de la plantilla|Que lo escriba el docente|«Elegir una» o/i)
     }
   })
-
-  it("describes the two choices of «¿Quién lo llena?» on the template screen", () => {
-    const text = JSON.stringify(catalog["/admin/plantilla"])
-    for (const name of ["«¿Quién lo llena?»", "«Nadie (texto fijo)»", "«Docente»"]) expect(text).toContain(name)
-  })
 })
 
-describe("screen help about «El docente puede editar» and the options", () => {
-  it("explains the switch and the options on the career project of a subject, without undecided fields or spaces", () => {
-    for (const path of ["/coordinacion/proyecto-carrera/:malla/:subject", "/admin/carreras/:career/proyecto-carrera/:malla/:subject"] as const) {
-      const text = catalog[path].content
-      for (const part of ["«El docente puede editar»", "«Elegir una»", "«Elegir varias»"]) expect(text, part).toContain(part)
-    }
-    for (const path of CAREER_PROJECT_SCREENS) expect(JSON.stringify(catalog[path])).not.toMatch(/Sin definir|Texto libre|tuerca|estén todos definidos|Todo debe estar completo|Complete todo/)
-  })
-
-  it("tells the teacher that objectives and outcomes go one per entry, as many outcomes as objectives, copied to the units", () => {
-    const text = catalog["/docente/mis-silabos/:syllabus"].content
-    for (const part of ["uno por entrada", "tantos resultados como objetivos", "punto 6"]) expect(text, part).toContain(part)
-  })
-
+describe("screen help about the options", () => {
   it("tells the teacher how to paste an option with «Opciones», not the removed «Insertar opción»", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
     expect(text).toContain("pulse «Opciones»")
@@ -94,6 +66,6 @@ describe("screen help about the assistant on the teacher syllabus", () => {
 
   it("keeps what the screen already explained", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
-    for (const part of ["Los campos con asterisco son suyos", "Todo se guarda solo mientras escribe", "pulse «Enviar»"]) expect(text, part).toContain(part)
+    for (const part of ["las que llevan asterisco son obligatorias", "Todo se guarda solo mientras escribe", "pulse «Enviar»"]) expect(text, part).toContain(part)
   })
 })

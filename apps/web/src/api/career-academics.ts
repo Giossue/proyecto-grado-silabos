@@ -1,9 +1,4 @@
-import { setTemplateRuntime } from "@/lib/blocks/runtime";
-import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
 import type { LockDetail } from '@/api/locks';
-import type { DocumentPresentation } from '@/api/syllabi';
-import type { PreviewSection } from '@/components/domain/syllabus/previewSection';
-import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 import { api, ApiError } from "@/api/client";
 import { careerAcademicPath } from "@/api/careerScope";
 import { askPurge, ownTextLossOf, PurgeCancelled, purgeMessageOf } from "@/lib/purgeNotice";
@@ -115,39 +110,6 @@ export type ScheduledSubjects = {
       profile_total?: number;
     }>;
   };
-};
-
-export type SubjectProfileField = { id: string; key: string; label: string; section: string | null; quien_llena: 'carrera'; content: DocumentNode; template?: DocumentNode; position?: number };
-
-export type SubjectProfile = {
-  fields: SubjectProfileField[];
-  values: Record<string, DocumentNode | null>;
-  complete: boolean;
-  definition?: TemplateDefinitionPayload;
-  variables?: Record<string, string>;
-  lock_reason?: string | null;
-};
-
-const rememberDefinition = (profile: SubjectProfile): SubjectProfile => {
-  setTemplateRuntime(profile.definition, profile.variables);
-  return profile;
-};
-
-export const getSubjectProfile = (subjectId: string) =>
-  api<SubjectProfile>(`/academic/asignaturas/${subjectId}/ficha`).then(rememberDefinition);
-
-/** Cómo se verá el sílabo de la materia con los datos de la malla y lo guardado en el proyecto de carrera. */
-export type SubjectProfilePreview = { presentation: DocumentPresentation; sections: PreviewSection[] };
-
-export const getSubjectProfilePreview = (subjectId: string) =>
-  api<SubjectProfilePreview>(`/academic/asignaturas/${subjectId}/ficha/vista-previa`);
-
-export const saveSubjectProfile = (subjectId: string, values: Record<string, DocumentNode | null>, confirmed = false) => {
-  const send = (confirmPurge: boolean) => api<SubjectProfile>(`/academic/asignaturas/${subjectId}/ficha`, {
-    method: "PUT",
-    body: jsonBody({ values }, confirmPurge),
-  });
-  return confirmed ? send(true) : withPurgeConfirmation(send);
 };
 
 export type TeacherAssignments = {

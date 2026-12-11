@@ -88,8 +88,6 @@ describe('contrato de rutas', () => {
     expect(paths.admin.careerSchedule('SW')).toBe('/admin/carreras/sw/materias-asignaciones');
     expect(paths.admin.careerTeachers('SW')).toBe('/admin/carreras/sw/docentes');
     expect(paths.admin.careerProject('SW')).toBe('/admin/carreras/sw/proyecto-carrera');
-    expect(paths.admin.careerProjectSubject('SW', 'SW-9', 'SW-101')).toBe('/admin/carreras/sw/proyecto-carrera/sw-9/sw-101');
-    expect(paths.coordination.careerProjectSubject('SW-9', 'SW-101')).toBe('/coordinacion/proyecto-carrera/sw-9/sw-101');
     expect(paths.teacher.historyCareer('SW')).toBe('/docente/historial/sw');
     const adminCareer = routeRegistry.filter((route) => route.path.startsWith('/admin/carreras/'));
     expect(adminCareer.map((route) => [route.path, route.component])).toEqual([
@@ -97,7 +95,6 @@ describe('contrato de rutas', () => {
       ['/admin/carreras/:career/materias-asignaciones', 'CoordinationAcademicStructurePage'],
       ['/admin/carreras/:career/docentes', 'CoordinationAcademicStructurePage'],
       ['/admin/carreras/:career/proyecto-carrera', 'CoordinationCareerProjectPage'],
-      ['/admin/carreras/:career/proyecto-carrera/:malla/:subject', 'CoordinationSubjectProfilePage'],
     ]);
     expect(adminCareer.every((route) => route.roles?.join() === 'administrador')).toBe(true);
   });
@@ -108,8 +105,6 @@ describe('contrato de rutas', () => {
       ['/admin/carreras/sw/materias-asignaciones', '(shell)/admin/carreras/[career]/materias-asignaciones', 'administrador'],
       ['/admin/carreras/sw/docentes', '(shell)/admin/carreras/[career]/docentes', 'administrador'],
       ['/admin/carreras/sw/proyecto-carrera', '(shell)/admin/carreras/[career]/proyecto-carrera', 'administrador'],
-      ['/admin/carreras/sw/proyecto-carrera/sw-9/sw-101', '(shell)/admin/carreras/[career]/proyecto-carrera/[malla]/[subject]', 'administrador'],
-      ['/coordinacion/proyecto-carrera/SW-9/SW-101', '(shell)/coordinacion/proyecto-carrera/[malla]/[subject]', 'coordinador'],
       ['/docente/historial/SW', '(shell)/docente/historial/[career]', 'docente'],
     ];
     for (const [path, folder, role] of screens) {

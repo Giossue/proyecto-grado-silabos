@@ -24,7 +24,7 @@ describe("screen help about seeing one malla at a time", () => {
     expect(catalog["/admin/carreras/:career/proyecto-carrera"].content).not.toContain("apoyo")
   })
 
-  it.each(["/coordinacion/proyecto-carrera", "/admin/carreras/:career/proyecto-carrera", "/coordinacion/proyecto-carrera/:malla/:subject", "/admin/carreras/:career/proyecto-carrera/:malla/:subject"] as const)("%s keeps its help short", (path) => {
+  it.each(["/coordinacion/proyecto-carrera", "/admin/carreras/:career/proyecto-carrera"] as const)("%s keeps its help short", (path) => {
     expect(catalog[path].content.length).toBeLessThan(400)
   })
 })

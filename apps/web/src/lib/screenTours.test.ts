@@ -26,15 +26,6 @@ describe('screenTours', () => {
     expect([...new Set(wanted)].filter((name) => !new RegExp(`(data-tour|tour)["']?[=:] ?["'{]*["']?${name}["']`).test(sources))).toEqual([]);
   });
 
-  it('en el proyecto de una materia se explica «El docente puede editar» y las opciones, sin la tuerca', () => {
-    for (const screen of ['/coordinacion/proyecto-carrera/:malla/:subject', '/admin/carreras/:career/proyecto-carrera/:malla/:subject']) {
-      expect(stepOf(screen, '[data-tour="career-teacher-choice"]')?.description, screen).toContain('«El docente puede editar»');
-      expect(stepOf(screen, '[data-tour="career-teacher-choice"]')?.description, screen).toContain('opciones');
-      expect(stepOf(screen, '[aria-label="Configurar campo"]'), screen).toBeUndefined();
-      expect(screenTours[screen]?.at(-1)?.title, screen).toBe('Guardar información');
-    }
-  });
-
   it('en el proyecto de una carrera visto por Administración no se habla de documentos de apoyo', () => {
     expect(JSON.stringify(screenTours['/admin/carreras/:career/proyecto-carrera'])).not.toContain('apoyo');
   });
@@ -64,8 +55,7 @@ describe('screenTours', () => {
     expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
-  it('el docente ve en la guía cómo elegir opciones y usar el asistente', () => {
-    expect(stepOf('/docente/mis-silabos/:syllabus', '.teacher-form')?.description).toContain('«Elegir varias»');
+  it('el docente ve en la guía cómo responder y usar el asistente', () => {
     const assistant = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="teacher-assistant"]')?.description;
     expect(assistant).toContain('no escriba datos personales');
     expect(assistant).not.toMatch(/DeepSeek|IA externa/i);

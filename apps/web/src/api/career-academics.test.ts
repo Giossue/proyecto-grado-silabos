@@ -8,7 +8,7 @@ vi.mock('@/api/client', async (importOriginal) => ({
 }));
 
 import { ApiError } from '@/api/client';
-import { createParallels, replaceParallelTeacher, deleteCurriculumSubject, getSubjectProfile, saveSubjectProfile, updateCurriculumConfiguration } from '@/api/career-academics';
+import { createParallels, replaceParallelTeacher, deleteCurriculumSubject, updateCurriculumConfiguration } from '@/api/career-academics';
 import { updateManagedUser } from '@/api/admin-users';
 import { answerPurge, isPurgeCancelled } from '@/lib/purgeNotice';
 import { toast } from '@/lib/toast';
@@ -131,36 +131,5 @@ describe('career academics API purge, asking first', () => {
     expect(api).toHaveBeenLastCalledWith('/coordination/academic/parallels/p1/teacher', { method: 'PUT', body: JSON.stringify({ user_id: 'u2', confirm_purge: true }) });
     await settle();
     expect(purgeQuestion.value).toBeNull();
-  });
-});
-
-describe('subject profile API', () => {
-  beforeEach(() => {
-    api.mockReset();
-    vi.mocked(toast.info).mockReset();
-  });
-
-  it('reads and saves the profile values through the versioned API', async () => {
-    const values = { 'field-1': { type: 'doc', content: [{ type: 'paragraph' }] } };
-    api.mockResolvedValue({ fields: [], values, complete: false });
-    await getSubjectProfile('subject-1');
-    await saveSubjectProfile('subject-1', values);
-    expect(api).toHaveBeenNthCalledWith(1, '/academic/asignaturas/subject-1/ficha');
-    expect(api).toHaveBeenNthCalledWith(2, '/academic/asignaturas/subject-1/ficha', {
-      method: 'PUT', body: JSON.stringify({ values }),
-    });
-  });
-
-  it('does not resend a change that removes teachers\' own text: the screen asks first, then sends it confirmed', async () => {
-    const values = { 'field-1': { type: 'doc', content: [{ type: 'paragraph' }] } };
-    const loss = new ApiError('Pierde texto', 422, { purge_required: ['Este cambio quitará el texto propio del docente en 1 sílabo.'], purge_mode: ['texto_propio'] });
-    api.mockRejectedValueOnce(loss);
-    await expect(saveSubjectProfile('subject-1', values)).rejects.toBe(loss);
-    expect(api).toHaveBeenCalledTimes(1);
-    expect(purgeQuestion.value).toBeNull();
-
-    api.mockResolvedValueOnce({ fields: [], values, complete: true });
-    await saveSubjectProfile('subject-1', values, true);
-    expect(api).toHaveBeenLastCalledWith('/academic/asignaturas/subject-1/ficha', { method: 'PUT', body: JSON.stringify({ values, confirm_purge: true }) });
   });
 });

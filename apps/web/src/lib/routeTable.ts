@@ -56,7 +56,6 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/carreras/:career/materias-asignaciones', meta: { ...admin, title: 'Paralelos de la carrera' } },
   { path: '/admin/carreras/:career/docentes', meta: { ...admin, title: 'Docentes de la carrera' } },
   { path: '/admin/carreras/:career/proyecto-carrera', meta: { ...admin, title: 'Proyecto de la carrera' } },
-  { path: '/admin/carreras/:career/proyecto-carrera/:malla/:subject', meta: { ...admin, title: 'Proyecto de carrera' } },
 
   { path: '/coordinacion/puesta-en-marcha', meta: {}, redirect: '/coordinacion/revisiones' },
   { path: '/coordinacion/notificaciones', meta: { ...coordinator, title: 'Notificaciones' } },
@@ -69,7 +68,6 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/coordinacion/revisiones/:revision', meta: { ...coordinator, title: 'Detalle de revisión' } },
   { path: '/coordinacion/revisiones/:revision/historial', meta: { ...coordinator, title: 'Historial de versiones', layout: 'syllabus-editor' } },
   { path: '/coordinacion/proyecto-carrera', meta: { ...coordinator, title: 'Proyecto de carrera' } },
-  { path: '/coordinacion/proyecto-carrera/:malla/:subject', meta: { ...coordinator, title: 'Proyecto de carrera' } },
   { path: '/coordinacion/documentos-apoyo', meta: {}, redirect: '/coordinacion/proyecto-carrera?tab=documentos' },
   { path: '/coordinacion/malla', meta: { ...coordinator, title: 'Malla' } },
   { path: '/coordinacion/materias-asignaciones', meta: { ...coordinator, title: 'Materias y asignaciones' } },
