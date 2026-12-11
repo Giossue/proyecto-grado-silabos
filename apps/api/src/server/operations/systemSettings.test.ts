@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
@@ -50,7 +51,8 @@ describe("system settings", () => {
     expect(response.text).toBe(
       '{"notifications":{"emails":{"value":true,"source":"entorno"},"digest_time":{"value":"08:00","source":"entorno"}},' +
         '"library":{"driver":{"value":"koha","source":"entorno"},"base_url":{"value":"https://biblioteca.ueb.edu.ec","source":"entorno"}},' +
-        '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"},"trusted_sites":{"value":[],"source":"entorno"}}}',
+        '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"},"trusted_sites":{"value":[],"source":"entorno"},' +
+        `"instructions":{"value":${JSON.stringify(DEFAULT_INSTRUCTIONS)},"source":"entorno"}}}`,
     )
     expect(response.text).not.toContain("4c2e")
   })
@@ -65,7 +67,7 @@ describe("system settings", () => {
     expect(JSON.parse((await show()).text)).toEqual({
       notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
       library: { driver: { value: "disabled", source: "entorno" }, base_url: { value: null, source: "entorno" } },
-      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" } },
+      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } },
     })
   })
 

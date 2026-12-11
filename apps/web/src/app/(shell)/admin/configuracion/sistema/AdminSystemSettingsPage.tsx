@@ -1,8 +1,9 @@
 "use client"
 
-import { Bell, GraduationCap, Library, PlugZap, Plus, Save, Trash2 } from "lucide-react"
+import { Bell, GraduationCap, Library, PlugZap, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type KeyboardEvent } from "react"
+import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { ApiError } from "@/api/client"
 import { testSystemConnection, updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
@@ -13,11 +14,12 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
 import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { SettingsLayout } from "@/layouts/settings/Layout"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
@@ -26,7 +28,7 @@ import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
 type LibraryForm = { driver: string; base_url: string }
-type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[] }
+type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[]; instructions: AssistantInstructions }
 type Forms = { notifications: NotificationsForm; library: LibraryForm; teacherAssistant: TeacherAssistantForm }
 type Snapshot = { notifications: string; library: string; teacherAssistant: string }
 
@@ -38,7 +40,11 @@ const formsFrom = (value: SystemSettings): Forms => ({
     digest_time: value.notifications.digest_time.value ?? "08:00",
   },
   library: { driver: value.library.driver.value ?? "disabled", base_url: value.library.base_url.value ?? "" },
-  teacherAssistant: { enabled: value.teacher_assistant.enabled.value === true, trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value) },
+  teacherAssistant: {
+    enabled: value.teacher_assistant.enabled.value === true,
+    trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value),
+    instructions: assistantInstructionsFrom(value.teacher_assistant.instructions?.value),
+  },
 })
 
 const snapshot = ({ notifications, library, teacherAssistant }: Forms): Snapshot => ({
@@ -65,7 +71,7 @@ export default function AdminSystemSettingsPage() {
   const [openSection, setOpenSection] = useState("notificaciones")
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
   const [library, setLibrary] = useState<LibraryForm>({ driver: "disabled", base_url: "" })
-  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [] })
+  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
   const [siteDraft, setSiteDraft] = useState("")
   const [siteError, setSiteError] = useState<string | null>(null)
   const siteInput = useRef<HTMLInputElement>(null)
@@ -141,6 +147,9 @@ export default function AdminSystemSettingsPage() {
   }
 
   const siteMessage = siteError ?? errors.trusted_sites
+
+  const writeInstruction = (clave: keyof AssistantInstructions, text: string): void =>
+    setTeacherAssistant((previous) => ({ ...previous, instructions: { ...previous.instructions, [clave]: text } }))
 
   const openConfirm = (): void => {
     setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== "current_password")))
@@ -279,6 +288,40 @@ export default function AdminSystemSettingsPage() {
                 </div>
                 {siteMessage ? <FieldError errors={[siteMessage]} /> : null}
               </Field>
+              <FieldSet>
+                <FieldLegend variant="label" className="mb-0">
+                  Instrucciones del asistente
+                </FieldLegend>
+                <FieldDescription>Lo que la IA sigue al responder. Una parte vacía no se envía</FieldDescription>
+                {INSTRUCTION_PARTS.map(({ clave, nombre }) => (
+                  <Field key={clave}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="-me-2.5"
+                        aria-label={`Restaurar el original de «${nombre}»`}
+                        disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}
+                        onClick={() => writeInstruction(clave, DEFAULT_INSTRUCTIONS[clave])}
+                      >
+                        <RotateCcw data-icon="inline-start" aria-hidden="true" />
+                        Restaurar el original
+                      </Button>
+                    </div>
+                    <Textarea
+                      id={`settings-instruction-${clave}`}
+                      value={teacherAssistant.instructions[clave]}
+                      onChange={(event) => writeInstruction(clave, event.target.value)}
+                      maxLength={INSTRUCTION_MAX}
+                      spellCheck={false}
+                      className="max-h-80"
+                    />
+                  </Field>
+                ))}
+                {errors.instructions ? <FieldError errors={[errors.instructions]} /> : null}
+              </FieldSet>
               <div>
                 <Button type="button" disabled={saving !== null || !dirty["asistente-docente"]} onClick={() => void save("asistente-docente")}>
                   {saveIcon("asistente-docente")}

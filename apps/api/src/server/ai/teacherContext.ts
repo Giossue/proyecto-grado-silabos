@@ -1,3 +1,4 @@
+import type { AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -60,6 +61,7 @@ export type SnapshotSource = {
   curriculum: Curriculum | null
   documents: SupportDocuments | null
   optionBank?: OptionBankEntry[]
+  instructions?: AssistantInstructions
 }
 
 export type SyllabusReading = {
@@ -70,6 +72,7 @@ export type SyllabusReading = {
   curriculum(syllabusId: string): Promise<Curriculum | null>
   documents(syllabusId: string): Promise<SupportDocuments | null>
   allowedKeys(): Promise<Set<string>>
+  instructions?(): Promise<AssistantInstructions>
 }
 
 export type CareerOptions = { label: string; options: string[] }
@@ -358,6 +361,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     curriculum: await reading.curriculum(syllabus.id),
     documents: await reading.documents(syllabus.id),
     optionBank,
+    ...(reading.instructions === undefined ? {} : { instructions: await reading.instructions() }),
   })
 }
 

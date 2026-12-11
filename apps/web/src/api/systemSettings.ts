@@ -6,7 +6,7 @@ type Field<T> = { value: T; source: SettingSource };
 export type SystemSettings = {
   notifications: { emails: Field<boolean | null>; digest_time: Field<string | null> };
   library: { driver: Field<string | null>; base_url: Field<string | null> };
-  teacher_assistant: { enabled: Field<boolean | null>; trusted_sites?: Field<string[]> };
+  teacher_assistant: { enabled: Field<boolean | null>; trusted_sites?: Field<string[]>; instructions?: Field<Record<string, string>> };
 };
 
 export type SettingsSection = 'notificaciones' | 'biblioteca' | 'asistente-docente';

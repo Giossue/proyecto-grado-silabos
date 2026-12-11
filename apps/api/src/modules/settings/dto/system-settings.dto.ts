@@ -1,4 +1,5 @@
 import { librarySettingsBody, notificationSettingsBody, teacherAssistantSettingsBody } from "@silabos/shared/schemas/operationsApi"
+import { INSTRUCTION_MAX, INSTRUCTION_PARTS } from "@silabos/shared/lib/assistantInstructions"
 import { TRUSTED_SITES_MAX } from "@silabos/shared/schemas/operations"
 import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
@@ -13,4 +14,9 @@ const trustedSites = z
   .optional()
   .describe("Páginas donde el asistente busca en internet (dominios como scielo.org, incluyen sus subdominios). Si falta, se conserva la lista guardada.")
 
-export class TeacherAssistantSettingsDto extends createZodDto(teacherAssistantSettingsBody.extend({ trusted_sites: trustedSites })) {}
+const instructions = z
+  .object(Object.fromEntries(INSTRUCTION_PARTS.map(({ clave, nombre }) => [clave, z.string().max(INSTRUCTION_MAX).optional().describe(nombre)])))
+  .optional()
+  .describe("Instrucciones del asistente, por parte. Una parte que falta conserva lo guardado; se guarda solo lo que difiere del texto original.")
+
+export class TeacherAssistantSettingsDto extends createZodDto(teacherAssistantSettingsBody.extend({ trusted_sites: trustedSites, instructions })) {}

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { is, nullableField, requiredField, sometimesField } from "./fields"
 import { phpLooseEquals } from "./php"
+import { instructionFailures } from "../lib/assistantInstructions"
 
 export const SCREEN_PATTERN = /^\/[a-z0-9/:_-]*$/
 
@@ -65,6 +66,7 @@ function trustedSitesFailures(value: unknown): string[] {
 export const teacherAssistantSettingsSchema = z.object({
   enabled: requiredField("asistente del docente", [is.boolean()]),
   trusted_sites: sometimesField("páginas confiables", [is.array(), is.refined((value) => trustedSitesFailures(value))]),
+  instructions: sometimesField("instrucciones", [is.refined((value) => instructionFailures(value))]),
 })
 
 export function librarySettingsSchema({ driver, passwordMatches }: { driver: unknown; passwordMatches: boolean }) {

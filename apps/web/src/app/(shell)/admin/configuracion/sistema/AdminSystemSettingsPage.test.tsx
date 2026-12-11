@@ -1,6 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { ApiError } from "@/api/client"
 import { getSystemSettings, testSystemConnection, updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import AdminSystemSettingsPage from "./AdminSystemSettingsPage"
@@ -129,7 +130,7 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [] })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
     expect(toggle().getAttribute("aria-checked")).toBe("true")
@@ -162,7 +163,7 @@ describe("Configuración › Sistema", () => {
 
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"] })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], instructions: DEFAULT_INSTRUCTIONS })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
   })
 
@@ -196,6 +197,62 @@ describe("Configuración › Sistema", () => {
     await add("redalyc.org")
     expect(document.body.textContent).toContain("Puede guardar hasta 30 páginas")
     expect(sites()).toHaveLength(30)
+  })
+
+  it("las instrucciones del asistente se editan por partes, se restauran al original y se guardan con el asistente", async () => {
+    const formato = "Responda en una línea."
+    vi.mocked(getSystemSettings).mockResolvedValue({
+      ...settings(),
+      teacher_assistant: { ...settings().teacher_assistant, instructions: { value: { ...DEFAULT_INSTRUCTIONS, formato }, source: "pantalla" } },
+    })
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+
+    const part = (clave: string): HTMLTextAreaElement => document.body.querySelector<HTMLTextAreaElement>(`#settings-instruction-${clave}`)!
+    const restore = (nombre: string): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>(`button[aria-label="Restaurar el original de «${nombre}»"]`)!
+    expect(document.body.querySelector('[data-slot="field-legend"]')!.textContent).toBe("Instrucciones del asistente")
+    expect(document.body.textContent).toContain("Lo que la IA sigue al responder. Una parte vacía no se envía")
+    expect([...document.body.querySelectorAll('label[for^="settings-instruction-"]')].map((label) => label.textContent)).toEqual([
+      "Quién es",
+      "Cómo es el sílabo",
+      "Cómo trabajar",
+      "Qué recomendar",
+      "Formato de la respuesta",
+      "Límites",
+    ])
+    expect(part("rol").value).toBe(DEFAULT_INSTRUCTIONS.rol)
+    expect(part("formato").value).toBe(formato)
+    expect(button("Restaurar el original").map((item) => item.disabled)).toEqual([true, true, true, true, false, true])
+    expect(saveIn("Asistente del docente").disabled).toBe(true)
+
+    fireEvent.click(restore("Formato de la respuesta"))
+    await flush()
+    expect(part("formato").value).toBe(DEFAULT_INSTRUCTIONS.formato)
+    expect(restore("Formato de la respuesta").disabled).toBe(true)
+    await setInput("settings-instruction-rol", "Eres un tutor de la UEB.")
+    await setInput("settings-instruction-limites", "")
+    expect(restore("Quién es").disabled).toBe(false)
+
+    fireEvent.click(saveIn("Asistente del docente"))
+    await flush()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", {
+      enabled: false,
+      trusted_sites: [],
+      instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" },
+    })
+  })
+
+  it("muestra bajo las instrucciones el error que devuelve el servidor", async () => {
+    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { instructions: ["«Quién es» admite hasta 12000 caracteres."] }))
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+    await setInput("settings-instruction-rol", "Eres un tutor.")
+    fireEvent.click(saveIn("Asistente del docente"))
+    await flush()
+
+    expect(document.body.querySelector('fieldset [data-slot="field-error"]')!.textContent).toBe("«Quién es» admite hasta 12000 caracteres")
   })
 
   it("muestra bajo la lista el error que devuelve el servidor", async () => {

@@ -8,6 +8,7 @@ import { createTemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { identificationSource, syllabusFacts } from "../syllabus/draftFieldStore"
 import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
+import { assistantInstructionsOn } from "../operations/systemSettings"
 import { aiReadableQuestions } from "./readableFields"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn } from "./teacherAssistant"
@@ -124,6 +125,7 @@ function readingOn(db: Db): SyllabusReading {
     curriculum: (syllabusId) => curriculumOn(db, syllabusId),
     documents: (syllabusId) => supportDocumentsOn(db, syllabusId),
     allowedKeys: async () => aiReadableQuestions(storedForm(await answersTxOn(db).templateForm())),
+    instructions: () => assistantInstructionsOn(db),
   }
 }
 

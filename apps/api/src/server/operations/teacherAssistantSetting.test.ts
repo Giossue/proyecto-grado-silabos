@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { Db } from "../../prisma/db"
-import { teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
+import { assistantInstructionsOn, teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
 
 function dbWith(rows: [string, unknown][]) {
   const queries: string[] = []
@@ -47,5 +48,13 @@ describe("trustedSitesOn", () => {
   it("is empty when the saved value is not a list or the settings cannot be read", async () => {
     for (const value of ["scielo.org", null, { sitio: 1 }, true]) expect(await trustedSitesOn(dbWith([["teacher_assistant.trusted_sites", value]]).db), JSON.stringify(value)).toEqual([])
     expect(await trustedSitesOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual([])
+  })
+})
+
+describe("assistantInstructionsOn", () => {
+  it("reads what Administration changed on every call, and the original text in the rest", async () => {
+    expect(await assistantInstructionsOn(dbWith([["teacher_assistant.instructions", { rol: "Eres un tutor." }]]).db)).toEqual({ ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor." })
+    expect(await assistantInstructionsOn(dbWith([]).db)).toEqual(DEFAULT_INSTRUCTIONS)
+    expect(await assistantInstructionsOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual(DEFAULT_INSTRUCTIONS)
   })
 })

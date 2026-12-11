@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import settingsGolden from "./__fixtures__/system-settings-golden.json"
@@ -118,12 +119,12 @@ describe("PUT admin/system-settings/{section}", () => {
     stored.set("teacher_assistant.trusted_sites", ["scielo.org"])
     const on = await update("asistente-docente", { enabled: true })
     expect(on.status).toBe(200)
-    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } })
+    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW }])
 
     writes = []
     const off = await update("asistente-docente", { enabled: "0" })
-    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } })
+    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: false, actorId: golden.userId, at: NOW }])
   })
 
@@ -134,11 +135,26 @@ describe("PUT admin/system-settings/{section}", () => {
       { field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW },
       { field: "teacher_assistant.trusted_sites", value: ["scielo.org", "repositorio.ueb.edu.ec"], actorId: golden.userId, at: NOW },
     ])
-    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" } })
+    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
 
     writes = []
     expect((await update("asistente-docente", { enabled: true, trusted_sites: [] })).status).toBe(200)
     expect(writes.at(-1)).toEqual({ field: "teacher_assistant.trusted_sites", value: [], actorId: golden.userId, at: NOW })
+  })
+
+  it("saves the instructions of the assistant, keeping only the parts that differ from the original", async () => {
+    const saved = await update("asistente-docente", { enabled: true, instructions: { ...DEFAULT_INSTRUCTIONS, formato: "Responda en una línea.", limites: "" } })
+    expect(saved.status).toBe(200)
+    expect(writes.at(-1)).toEqual({ field: "teacher_assistant.instructions", value: { formato: "Responda en una línea.", limites: "" }, actorId: golden.userId, at: NOW })
+    expect((saved.json.teacher_assistant as { instructions: unknown }).instructions).toEqual({ value: { ...DEFAULT_INSTRUCTIONS, formato: "Responda en una línea.", limites: "" }, source: "pantalla" })
+
+    writes = []
+    await update("asistente-docente", { enabled: true })
+    expect(writes.map((write) => write.field)).toEqual(["teacher_assistant.enabled"])
+    writes = []
+    const tooLong = await update("asistente-docente", { enabled: true, instructions: { rol: "x".repeat(12001) } })
+    expect([tooLong.status, tooLong.json.errors]).toEqual([422, { instructions: ["«Quién es» admite hasta 12000 caracteres."] }])
+    expect(writes).toEqual([])
   })
 
   it("rejects the trusted pages naming the position of each invalid one, and saves nothing", async () => {

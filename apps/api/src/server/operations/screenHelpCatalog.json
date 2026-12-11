@@ -9,7 +9,7 @@
     },
     "/admin/configuracion/sistema": {
         "title": "Sistema",
-        "content": "Aquí se configuran el resumen diario por correo, el asistente del docente y la conexión con la biblioteca.\n\n«Asistente del docente» activa o apaga la ayuda con IA en el sílabo del docente; empieza apagado. Lo que puede leer se elige en cada sección de la plantilla del sílabo. En «Páginas confiables» escriba las páginas donde puede buscar en internet (por ejemplo scielo.org); sin páginas, no busca en internet.\n\nAbra cada parte para cambiarla. La biblioteca pide su contraseña antes de guardar."
+        "content": "Aquí se configuran el resumen diario por correo, el asistente del docente y la conexión con la biblioteca.\n\n«Asistente del docente» activa o apaga la ayuda con IA en el sílabo del docente; empieza apagado. Lo que puede leer se elige en cada sección de la plantilla del sílabo. En «Páginas confiables» escriba las páginas donde puede buscar en internet (por ejemplo scielo.org); sin páginas, no busca en internet. En «Instrucciones del asistente» puede cambiar, por partes, lo que la IA sigue al responder; «Restaurar el original» devuelve el texto de fábrica de esa parte, y una parte vacía no se envía.\n\nAbra cada parte para cambiarla. La biblioteca pide su contraseña antes de guardar."
     },
     "/admin/periodos": {
         "title": "Periodos académicos",

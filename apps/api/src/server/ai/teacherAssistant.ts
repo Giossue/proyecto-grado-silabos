@@ -149,7 +149,7 @@ export async function runTeacherAssistant(
     if (deps.permitted !== undefined && !(await deps.permitted())) return failed(NOT_ALLOWED, step - 1)
     let answer: AiAgentStep
     try {
-      answer = await deps.gateway.step({ system: teacherSystemPrompt(), messages: [...messages], tools: step === deps.config.maxSteps ? lastTools : tools, userTag: tag })
+      answer = await deps.gateway.step({ system: teacherSystemPrompt(snapshot.instructions), messages: [...messages], tools: step === deps.config.maxSteps ? lastTools : tools, userTag: tag })
     } catch (error) {
       if (error instanceof AiContractException) {
         record(step, "(respuesta inválida)", false)

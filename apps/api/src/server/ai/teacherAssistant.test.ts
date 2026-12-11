@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { createHmac } from "node:crypto"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
@@ -55,6 +56,17 @@ describe("what the teacher assistant sends first", () => {
     expect(request.tools.at(-1)!.parameters).toMatchObject({ properties: { mensaje: { type: "string" } }, required: ["mensaje"], additionalProperties: false })
     expect(Object.keys(request.tools.at(-1)!.parameters.properties as PhpRecord)).toEqual(["mensaje"])
     expect(request.userTag).toBe("doc-seudonimo")
+  })
+
+  it("uses the instructions Administration saved, leaving out an emptied part", async () => {
+    script([answer("Hola.")])
+
+    await runTeacherAssistant({ gateway, config, now: () => clock }, { ...(await snapshotOf(world)), instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" } }, "Hola", [], "doc-seudonimo")
+
+    const { system } = gateway.requests[0]!
+    expect(system.startsWith("Eres un tutor de la UEB.\n\nCómo es el sílabo")).toBe(true)
+    expect(system.endsWith(DEFAULT_INSTRUCTIONS.formato)).toBe(true)
+    expect(system).not.toContain("Límites:")
   })
 
   it("opens with the subject data, the list of readable fields and the request, without any field content", async () => {

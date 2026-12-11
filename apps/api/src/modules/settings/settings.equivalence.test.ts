@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../../server/http/__fixtures__/laravel-golden.json"
@@ -184,7 +185,7 @@ describe("system settings served by Nest answer exactly like the route handlers 
   it("saves and rejects the teacher assistant switch the same way", async () => {
     const answers = await expectSame({ method: "PUT", path: `${BASE}/asistente-docente`, body: { enabled: true } }, { method: "PUT", path: `${BASE}/asistente-docente`, body: {} }, { method: "GET", path: BASE })
     expect(statuses(answers)).toEqual([200, 422, 200])
-    expect(JSON.parse(answers[2].body).teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: [], source: "entorno" } })
+    expect(JSON.parse(answers[2].body).teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: [], source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     scenario = (current) => void (current.world = freshWorld("docente"))
     expect(statuses(await expectSame({ method: "PUT", path: `${BASE}/asistente-docente`, body: { enabled: true } }))).toEqual([403])
   })
