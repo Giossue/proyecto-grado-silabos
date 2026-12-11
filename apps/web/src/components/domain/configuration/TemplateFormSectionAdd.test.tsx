@@ -54,7 +54,8 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
   it("cada sección abierta, también una vacía, muestra «Agregar» bajo su última tarjeta; las plegadas no", async () => {
     await mountForm({ template: withEmptyFirst() })
 
-    expect(isOpen("s-vacia")).toBe(true)
+    expect(isOpen("s-vacia")).toBe(false)
+    await pick(toggleOf("s-vacia"))
     expect(sectionAdd("s-vacia")).not.toBeNull()
     expect(sectionAdd("s-vacia")!.closest("[hidden]")).toBeNull()
     expect(sectionAdd("s-vacia")!.textContent?.trim()).toBe("Agregar")

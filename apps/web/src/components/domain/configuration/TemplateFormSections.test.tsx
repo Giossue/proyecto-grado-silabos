@@ -34,10 +34,10 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     vi.useRealTimers()
   })
 
-  it("al entrar solo la primera sección está abierta; «Contraer» y «Desplegar» la cierran y la abren", async () => {
+  it("al entrar todas las secciones están plegadas; «Desplegar» y «Contraer» las abren y las cierran", async () => {
     await mountForm({ template: officialTemplate() })
 
-    expect(openSections()).toEqual(["s-identificacion"])
+    expect(openSections()).toEqual([])
     const content = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
     expect(content("s-descripcion").hidden).toBe(true)
     expect(content("s-descripcion").contains(card("f-descripcion"))).toBe(true)
@@ -52,29 +52,28 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(toggleOf("s-descripcion").textContent?.trim()).toBe("")
     expect(toggleOf("s-descripcion").getAttribute("aria-label")).toBe("Contraer")
     expect(toggleOf("s-descripcion").querySelector("svg")!.getAttribute("class")).toContain("rotate-180")
-    expect(openSections()).toEqual(["s-identificacion", "s-descripcion"])
+    expect(openSections()).toEqual(["s-descripcion"])
 
     await pick(toggleOf("s-identificacion"))
-    expect(openSections()).toEqual(["s-descripcion"])
-    expect(content("s-identificacion").hidden).toBe(true)
+    await pick(toggleOf("s-descripcion"))
+    expect(openSections()).toEqual(["s-identificacion"])
+    expect(content("s-descripcion").hidden).toBe(true)
   })
 
-  it("al plegar y desplegar, la sección se desliza con todo su contenido; al entrar aparece ya abierta, sin deslizarse", async () => {
+  it("al plegar y desplegar, la sección se desliza con todo su contenido", async () => {
     await mountForm({ template: officialTemplate() })
     const content = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
     const adder = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-form-section="${id}"] [data-section-add]`)
 
-    expect(content("s-identificacion").getAttribute("data-fold")).toBe("still")
-    expect(content("s-descripcion").getAttribute("data-fold")).toBe("sliding")
-    expect(adder("s-descripcion")!.closest("[hidden]")).toBe(content("s-descripcion"))
-
-    await pick(toggleOf("s-identificacion"))
     expect(content("s-identificacion").getAttribute("data-fold")).toBe("sliding")
     expect(adder("s-identificacion")!.closest("[hidden]")).toBe(content("s-identificacion"))
 
     await pick(toggleOf("s-identificacion"))
     expect(content("s-identificacion").getAttribute("data-fold")).toBe("sliding")
     expect(adder("s-identificacion")!.closest("[hidden]")).toBeNull()
+
+    await pick(toggleOf("s-identificacion"))
+    expect(adder("s-identificacion")!.closest("[hidden]")).toBe(content("s-identificacion"))
   })
 
   it("una pregunta no se contrae: no lleva flecha y lo suyo está siempre a la vista", async () => {
@@ -235,7 +234,6 @@ describe("TemplateFormBuilder: secciones plegables", () => {
 
     await undoShortcut()
     expect(payload().sections[1]!.fields[0]!.label).toBe("Descripción")
-    expect(isOpen("s-descripcion")).toBe(true)
-    expect(openSections()).toEqual(["s-identificacion", "s-descripcion"])
+    expect(openSections()).toEqual(["s-descripcion"])
   })
 })

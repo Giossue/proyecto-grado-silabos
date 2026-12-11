@@ -576,6 +576,7 @@ describe("AdminTemplatePage", () => {
     await mountPage()
     const viewing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
     await startEditing()
+    await click(one("[data-section-toggle]"))
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar formulario", "Editar documento", "Ver como docente", "Ver formato"])

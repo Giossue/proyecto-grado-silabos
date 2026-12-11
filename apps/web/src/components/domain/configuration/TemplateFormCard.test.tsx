@@ -155,6 +155,7 @@ describe("TemplateFormCard", () => {
 
   it("en las opciones, Enter agrega la siguiente, Retroceso borra una vacía y pegar varias líneas agrega una por línea, sin botón «Pegar varias»", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
+    await pick(card("f-nombre_campus"))
     const before = optionTitles("f-nombre_campus")
     expect(before).toHaveLength(5)
 

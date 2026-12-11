@@ -262,7 +262,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(template.sections.slice(0, 1).map((section) => section.id)))
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set())
   const contentPrefix = `form-section-${useId().replace(/[^\w-]/g, "")}`
   const justSaved = useRef(false)
   const queryClient = useQueryClient()
