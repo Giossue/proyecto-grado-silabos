@@ -66,9 +66,20 @@ export function fieldOf(control: Element): DocxField | null {
   if (properties === null) return null
   const key = tagKey(wordValue(wordChild(properties, "tag")))
   if (key === null) return null
-  const separator = key.indexOf(":")
   const alias = wordValue(wordChild(properties, "alias")).trim()
-  return { clave: separator < 0 ? key : key.slice(separator + 1), origen: separator < 0 ? "" : key.slice(0, separator), alias: alias === "" ? key : alias }
+  return { ...keyParts(key), alias: alias === "" ? key : alias }
+}
+
+function keyParts(key: string): Pick<DocxField, "clave" | "origen"> {
+  const separator = key.indexOf(":")
+  return { clave: separator < 0 ? key : key.slice(separator + 1), origen: separator < 0 ? "" : key.slice(0, separator) }
+}
+
+export function tableQuestion(table: Element): string | null {
+  const properties = wordChild(table, "tblPr")
+  const key = properties === null ? null : tagKey(wordValue(wordChild(properties, "tblCaption")))
+  const field = key === null ? null : keyParts(key)
+  return field?.origen === "formulario" ? field.clave : null
 }
 
 export function marginParts(zip: JSZip): string[] {

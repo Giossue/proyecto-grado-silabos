@@ -97,6 +97,44 @@ describe("Elegir y mostrar", () => {
     expect(names()).toEqual(["Antes", "Tipo", "Detalle"])
   })
 
+  it("puede responderla el sistema: se elige el dato y cómo se compara, y cada caso muestra sus preguntas", async () => {
+    const variable = (key: string, label: string) => ({ key, label, sample: "" })
+    const variables = [variable("horas_practicas", "Horas de prácticas (APE)"), variable("ciclo_asignatura", "Ciclo"), variable("firma_docente", "Firma"), variable("marca_unidad_basica", "Marca")]
+    const { handle } = await mountForm({ template, variables })
+    await choose("tiene", "Elegir y mostrar")
+    const control = (name: string) => card("tiene").querySelector<HTMLSelectElement>(`[data-rule-${name}]`)!
+    expect([control("who").value, control("data")]).toEqual(["docente", null])
+
+    await typeIn(control("who"), "sistema")
+    expect(card("tiene").querySelector("[data-card-options]")).toBeNull()
+    expect([...control("data").options].map((item) => item.textContent)).toEqual(["Elija un dato", "Ciclo", "Horas de prácticas (APE)"])
+    expect([control("data").getAttribute("aria-invalid"), control("kind").value, control("value").value]).toEqual(["true", "diferente", "0"])
+
+    await typeIn(control("data"), "horas_practicas")
+    expect(control("data").value).toBe("horas_practicas")
+    const branch = (name: string) => card("tiene").querySelector<HTMLElement>(`[data-rule-branch="${name}"]`)!
+    const tabla = await addTo("o1", "Con prácticas")
+    const otra = await addTo("o2", "Sin prácticas")
+    expect([branch("si").textContent, branch("no").textContent]).toEqual(["Si se cumpleMuestra «Con prácticas»Agregar pregunta", "Si no se cumpleMuestra «Sin prácticas»Agregar pregunta"])
+    expect(nested()).toEqual([tabla, otra])
+    expect(handle.current).toBeTruthy()
+
+    await typeIn(control("kind"), "existe")
+    expect(control("value")).toBeNull()
+    await typeIn(control("who"), "docente")
+    expect([...card("tiene").querySelectorAll<HTMLInputElement>("[data-card-options] input")].map((input) => input.value)).toEqual(["Sí", "No"])
+    expect(nested()).toEqual([tabla, otra])
+  })
+
+  it("con más de dos opciones, al pasar al sistema quedan «Sí» y «No»", async () => {
+    const { payload } = await mountForm({ template, variables: [] })
+    await choose("tiene", "Elegir y mostrar")
+    await pick([...card("tiene").querySelectorAll<HTMLElement>("button")].find((button) => button.textContent!.trim() === "Agregar opción")!)
+    await typeIn(card("tiene").querySelectorAll("[data-card-options] input")[2], "Tal vez")
+    await typeIn(card("tiene").querySelector("[data-rule-who]"), "sistema")
+    expect(form(payload()).find(({ clave }) => clave === "tiene")).toMatchObject({ ajustes: { opciones: ["Sí", "No"] } })
+  })
+
   it("los demás tipos con opciones no muestran esos botones", async () => {
     await mountForm({ template })
     await choose("tiene", "Elegir una")

@@ -45,7 +45,7 @@ export const QUESTION_TYPES: QuestionType[] = [
 const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
 
 export const NEW_OPTION: ResponseOption = { const: "o1", title: "Opción 1" }
-const YES_NO: ResponseOption[] = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
+export const YES_NO: ResponseOption[] = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
 
 export type Question = { type: QuestionType; required: boolean; format: boolean; options: ResponseOption[]; attrs: ResponseAttrs | null }
 export type FormCard = { kind: "pregunta"; question: Question } | { kind: "anterior" }

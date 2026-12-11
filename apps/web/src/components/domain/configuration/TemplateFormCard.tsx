@@ -10,6 +10,7 @@ import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
+import { TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
@@ -23,6 +24,7 @@ import {
   losesOptions,
   losesTable,
   withQuestion,
+  YES_NO,
   type Question,
   type QuestionChange,
   type QuestionType,
@@ -55,8 +57,11 @@ import {
   SCALE_KIND,
   TABLE_KIND,
   responseScale,
+  type ResponseOption,
 } from "@silabos/shared/lib/responseKinds"
 import { repeatOf } from "@silabos/shared/lib/responseTable"
+import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
+import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
 type TemplateFormCardProps = {
   draft: TemplateDraft
@@ -68,6 +73,7 @@ type TemplateFormCardProps = {
   autoFocus: boolean
   handle?: ReactNode
   presets?: TemplatePreset[]
+  variables?: TemplateVariable[]
   onSelect: () => void
   onCreated: (id: string) => void
   onRemoved: () => void
@@ -146,7 +152,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
   return card.kind === "pregunta" ? <QuestionCard {...props} question={card.question} /> : <EarlierCard {...props} />
 }
 
-function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, presets, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
+function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, presets, variables, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(false)
   const [textOpen, setTextOpen] = useState(false)
@@ -158,6 +164,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const editable = draft.editable
   const moreSettings = kind === LIST_KIND || formPresets(draft, presets).length > 0
   const helpShown = helpOpen || Boolean(field.help)
+  const takesRule = question.type.id === "opciones"
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
 
@@ -180,6 +187,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
     setTextOpen(shown)
     if (!shown && field.texto_inicial) draft.setFieldInitialText(field.id, undefined)
   }
+  const shows = (option: ResponseOption | undefined): ReactNode => (option ? <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : null)
+  const setRule = (rule: SystemRule | undefined): void => draft.setFieldRule(field.id, rule, rule && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
   const duplicate = (): void => {
     const created = draft.duplicateField(field.id)
     if (created) onCreated(created)
@@ -335,13 +344,15 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
         </div>
 
-        {MARKERS[question.type.id] ? (
+        {takesRule ? <TemplateFormRule value={field.segun} variables={variables} disabled={!editable} onValueChange={setRule} met={shows(question.options[0])} unmet={shows(question.options[1])} /> : null}
+
+        {takesRule && field.segun ? null : MARKERS[question.type.id] ? (
           <TemplateFormOptions
             value={question.options}
             marker={MARKERS[question.type.id]!}
             disabled={!editable}
             onValueChange={(options) => writeQuestion({ options })}
-            below={question.type.id === "opciones" ? (option) => <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : undefined}
+            below={takesRule ? shows : undefined}
           />
         ) : kind === NUMBER_KIND ? (
           <Field orientation="horizontal" className="w-fit gap-2">

@@ -182,6 +182,7 @@
         return sum + column
       }, 0)
       var table = Api.CreateTable(design.filas, design.columnas.length)
+      table.SetTableTitle(Asc.scope.campo.clave)
       table.SetWidth("percent", 100)
       table.SetTableLayout("fixed")
       ;["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function (side) {

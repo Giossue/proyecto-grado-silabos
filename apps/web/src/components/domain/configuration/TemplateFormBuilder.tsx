@@ -546,6 +546,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                         selected={selection?.kind === "field" && selection.id === field.id}
                         autoFocus={focusId === field.id}
                         presets={presets}
+                        variables={variables}
                         onSelect={select}
                         onCreated={focusOn}
                         onRemoved={removedCard}

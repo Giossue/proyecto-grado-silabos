@@ -246,3 +246,25 @@ describe("the logo of the faculty", () => {
     expect(await zip.file("word/header1.xml")!.async("string")).toContain('r:embed="rId1"')
   })
 })
+
+describe("the tables of a question that is not shown", () => {
+  const titled = (clave: string, content: string) => `<w:tbl><w:tblPr><w:tblCaption w:val='{"clave":"formulario:${clave}"}'/></w:tblPr><w:tr><w:tc>${content}</w:tc></w:tr></w:tbl>`
+  const untitled = (content: string) => `<w:tbl><w:tr><w:tc>${content}</w:tc></w:tr></w:tbl>`
+  const printed = async (body: string, ...hidden: string[]) => {
+    const xml = await (await filled(body, {}, { hidden: new Set(hidden) })).file("word/document.xml")!.async("string")
+    return plain(/<w:body>(.*)<w:sectPr>/s.exec(xml)![1]!).replace(/<w:tblPr>.*?<\/w:tblPr>/gs, "").replace(/<[^>]+>/g, (tag) => (tag.startsWith("<w:tbl>") ? "[" : tag === "</w:tbl>" ? "]" : tag === "</w:p>" ? "/" : tag === "<w:p/>" ? "_/" : ""))
+  }
+
+  it("goes with the blank line after it, whether it only has text or also has fields", async () => {
+    const both = p(run("8.")) + titled("con", p(run("2.5"))) + p("") + titled("sin", p(run("3.5"))) + p(run("Escala"))
+    expect(await printed(both)).toBe("8./[2.5/]_/[3.5/]Escala/")
+    expect(await printed(both, "con")).toBe("8./[3.5/]Escala/")
+    expect(await printed(both, "sin")).toBe("8./[2.5/]_/Escala/")
+    expect(await printed(p(run("9.")) + untitled(p(field("formulario:perfil/nivel"))) + p(run("Fin")), "perfil")).toBe("9./Fin/")
+  })
+
+  it("stays when another question of the form still shows in it, and its cell always keeps a line", async () => {
+    expect(await printed(untitled(p(field("formulario:uno/a")) + p(field("formulario:dos/b"))) + p(run("Fin")), "uno")).toBe("[_/_/]Fin/")
+    expect(await printed(untitled(titled("con", p(run("2.5")))) + p(run("Fin")), "con")).toBe("[_/]Fin/")
+  })
+})

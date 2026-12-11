@@ -1,3 +1,4 @@
+import type { SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, optionalText, teacherDefault, teacherEdits, teacherLocked, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
 import {
@@ -16,10 +17,10 @@ import {
   type TemplateDefinition,
 } from "./templateRuntime"
 
-export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown }
+export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown; rule?: SystemRule }
 export type TemplateBlock = { id: string; key: string; title: string; position: number; fields: TemplateField[] }
 export type TemplateSection = { id: string; key: string; title: string; orientation: string; position: number; blocks: TemplateBlock[] }
-export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[] }
+export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[]; form?: TemplateForm }
 
 export function presentDefinition(definition: TemplateDefinition): PhpRecord {
   return {
@@ -192,6 +193,7 @@ export function presentSections(template: SyllabusTemplate, definition: Template
         quien_llena: field.responsible,
         content: field.content,
         ...(field.initialText === undefined ? {} : { texto_inicial: field.initialText }),
+        ...(field.rule === undefined ? {} : { segun: field.rule }),
         ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
         ...conditionOf(definition, field),
         ...labelInDocument(definition, field.key),

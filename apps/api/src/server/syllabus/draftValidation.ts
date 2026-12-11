@@ -11,6 +11,7 @@ import { isUuid } from "../academic/structure"
 import { aborted, apiJson } from "../http/responses"
 import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpValues"
 import { clearHidden, shownResponses, syllabusConditions, type Answers } from "../configuration/responseConditions"
+import { templateFor } from "../configuration/formTemplate"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { documentIsEmpty, fieldResponseNormalize } from "../configuration/templateRehearsal"
 import { resolveVariables, teacherEditable, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
@@ -217,11 +218,12 @@ function validationFields(template: SyllabusTemplate): ValidationField[] {
 async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const locked = await tx.lockSyllabus(syllabusId)
   if (locked === null) throw new Missing(MODELS.syllabus, syllabusId)
-  const template = await tx.templateStore.template()
-  if (template === null) throw new Missing(MODELS.template)
-  const definition = template.definition
+  const stored = await tx.templateStore.template()
+  if (stored === null) throw new Missing(MODELS.template)
   const values = await tx.values(locked.id)
-  const variables = resolveVariables(definition, { identification: identificationOf(await tx.identification(locked.id)) })
+  const variables = resolveVariables(stored.definition, { identification: identificationOf(await tx.identification(locked.id)) })
+  const template = templateFor(stored, variables)
+  const definition = template.definition
   const templates = profileTemplates({ template, definition })
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
   const issues: ValidationIssue[] = []

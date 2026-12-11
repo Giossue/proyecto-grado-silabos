@@ -54,7 +54,11 @@ const settingsError = { error: "Los ajustes de la pregunta no son válidos" }
 const limit = z.number(settingsError)
 const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optional() }, settingsError).optional()
 const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), decimales: z.boolean(settingsError).optional() }, settingsError).optional()
-const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]) }, settingsError).default({ opciones: [] })
+export const SYSTEM_RULES = ["existe", "igual", "diferente", "mayor", "menor"] as const
+const missingData = "Elija el dato del sistema"
+const ruleSchema = z.object({ dato: z.string(missingData).min(1, missingData).max(FORM_KEY_MAX, missingData), regla: z.enum(SYSTEM_RULES, "Elija cómo se compara el dato"), valor: z.string(settingsError).trim().optional() }, settingsError)
+export type SystemRule = z.output<typeof ruleSchema>
+const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]), segun: ruleSchema.optional() }, settingsError).default({ opciones: [] })
 const scaleLabel = z.string(settingsError).trim().optional()
 const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: scaleLabel, etiqueta_hasta: scaleLabel }, settingsError)
 const tableSettings = z.object({ cuadricula: documentNodeSchema.refine(isTable, { ...settingsError, abort: true }) }, { error: "Dibuje la tabla antes de guardarla" })
@@ -101,11 +105,24 @@ const scaleProblems = (desde: number, hasta: number, label: string): Problem[] =
     : [{ path: ["ajustes", "hasta"], message: `La escala de ${label} termina en un número del ${RESPONSE_SCALE_ENDS.from} al ${RESPONSE_SCALE_ENDS.to}` }]),
 ]
 
+const ruleProblems = (rule: SystemRule | undefined, opciones: string[], tipo: string, label: string): Problem[] => {
+  if (rule === undefined) return []
+  const problem = (key: string, message: string): Problem[] => [{ path: ["ajustes", "segun", key], message }]
+  if (tipo !== "opciones") return problem("dato", "Solo «Elegir y mostrar» puede usar un dato del sistema")
+  if (opciones.length !== 2) return problem("dato", `La condición de ${label} necesita dos opciones`)
+  if (rule.regla === "existe") return []
+  if (!rule.valor) return problem("valor", `Escriba con qué se compara el dato en ${label}`)
+  const compared = rule.regla === "mayor" || rule.regla === "menor"
+  return compared && Number.isNaN(Number(rule.valor.replace(",", "."))) ? problem("valor", `Escriba un número para comparar el dato en ${label}`) : []
+}
+
+const written = (table: DocumentNode): boolean => nodesOfType(table, "text").some(({ text }) => (text ?? "").trim() !== "")
+
 const tableProblems = (table: DocumentNode, label: string): Problem[] => {
   const cells = tableResponses(table)
   const keys = cells.map(responseId)
   const problem = (message: string): Problem[] => [{ path: ["ajustes", "cuadricula"], message }]
-  if (cells.length === 0) return problem(`Elija al menos una celda que llene el docente en ${label}`)
+  if (cells.length === 0) return written(table) ? [] : problem(`Elija al menos una celda que llene el docente en ${label}`)
   return keys.some((key) => key === "") || new Set(keys).size < keys.length ? problem(`Cada celda que llena el docente en ${label} lleva su propia clave`) : []
 }
 
@@ -118,7 +135,7 @@ const settingsProblems = (item: FormQuestion, label: string): Problem[] => {
     case "opciones":
     case "casillas":
     case "desplegable":
-      return choiceProblems(item.ajustes.opciones, label)
+      return [...choiceProblems(item.ajustes.opciones, label), ...ruleProblems(item.ajustes.segun, item.ajustes.opciones, item.tipo, label)]
     case "escala":
       return scaleProblems(item.ajustes.desde, item.ajustes.hasta, label)
     case "tabla":

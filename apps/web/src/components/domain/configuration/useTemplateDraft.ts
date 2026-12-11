@@ -15,7 +15,7 @@ import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateD
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, type SystemRule } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type FieldPlace = { section: TemplateSectionPayload; field: TemplateField; index: number }
@@ -186,8 +186,8 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   const formSections = (body: TemplateDraftPayload) => {
-    const texts = new Map(sections.flatMap((section) => section.fields).map((field) => [field.key, field.texto_inicial]))
-    return body.sections.map((section) => ({ ...section, fields: section.fields.map((field) => ({ ...field, texto_inicial: texts.get(field.key) })) }))
+    const extras = new Map(sections.flatMap((section) => section.fields).map(({ key, texto_inicial, segun }) => [key, { texto_inicial, segun }]))
+    return body.sections.map((section) => ({ ...section, fields: section.fields.map((field) => ({ ...field, ...extras.get(field.key) })) }))
   }
 
   const persist = async (body: TemplateDraftPayload): Promise<void> => {
@@ -370,7 +370,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setError("Esa plantilla ya está en el sílabo")
       return
     }
-    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : value.texto_inicial !== current.texto_inicial ? `field-text:${fieldId}` : undefined)
+    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : value.texto_inicial !== current.texto_inicial ? `field-text:${fieldId}` : value.segun !== current.segun ? `field-rule:${fieldId}` : undefined)
     updateSection(sectionId, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? value : field)) }))
     touched()
   }
@@ -382,6 +382,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const setFieldContent = (fieldId: string, content: DocumentNode): void => patchField(fieldId, { content })
   const setFieldHelp = (fieldId: string, help: string): void => patchField(fieldId, { help: help === "" ? undefined : help })
   const setFieldInitialText = (fieldId: string, text: DocumentNode | undefined): void => patchField(fieldId, { texto_inicial: text })
+  const setFieldRule = (fieldId: string, segun: SystemRule | undefined, content?: DocumentNode): void => patchField(fieldId, { segun, ...(content ? { content } : {}) })
   const setFieldFiller = (fieldId: string, filler: FieldFiller): void => {
     if (filler === "institucional") patchField(fieldId, { quien_llena: filler, teacher_only: undefined })
     else patchField(fieldId, { quien_llena: "carrera", teacher_only: true })
@@ -425,7 +426,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
     setVariables, setPresets,
   }
 }

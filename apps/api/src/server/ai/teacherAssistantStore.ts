@@ -6,7 +6,7 @@ import { storedForm } from "../configuration/formTemplate"
 import { phpJsonDecode, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
-import { syllabusFacts } from "../syllabus/draftFieldStore"
+import { identificationSource, syllabusFacts } from "../syllabus/draftFieldStore"
 import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
 import { aiReadableQuestions } from "./readableFields"
 import { openSessionSql } from "./sessionStore"
@@ -116,6 +116,7 @@ function readingOn(db: Db): SyllabusReading {
   return {
     templates: createTemplateStore(db),
     values: (syllabusId) => answeredDocuments(answersTxOn(db), syllabusId),
+    identification: (syllabusId) => identificationSource(db, syllabusId),
     async academicContext(syllabusId) {
       const [row] = await db.$queryRaw<{ context: string | null }[]>`select datos_academicos_silabo::text as context from silabos where silabo_id = ${syllabusId}::uuid`
       return phpJsonDecode(row?.context ?? null)

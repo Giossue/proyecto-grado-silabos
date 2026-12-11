@@ -2,7 +2,7 @@ import { splitCellKey, type CellTexts, type PrintedCopy } from "@silabos/shared/
 import { XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { isRecord, list, record, type PhpRecord } from "../../configuration/phpValues"
-import { BODY, controlsOf, fieldOf, marginParts, shownRun, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
+import { BODY, controlsOf, fieldOf, marginParts, shownRun, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
 import { imageInfo } from "./imageInfo"
 
 export type DocxValues = {
@@ -10,6 +10,7 @@ export type DocxValues = {
   tables: Map<string, PrintedCopy[]>
   variables: Record<string, string>
   logo: Buffer | null
+  hidden?: ReadonlySet<string>
 }
 
 type Style = { bold?: boolean; italic?: boolean; underline?: boolean; color?: string; font?: string }
@@ -267,15 +268,16 @@ function wordValueOf(element: Element, name: string): string {
 const EMPTY = new Set(["bookmarkStart", "bookmarkEnd", "proofErr"])
 const hasContent = (siblings: Node[]): boolean => siblings.some((node) => node.nodeType === 1 && !EMPTY.has((node as Element).localName ?? "") && ((node.textContent ?? "").trim() !== "" || /<w:(br|tab|drawing|pict|sdt|fldChar)[ />]/.test(new XMLSerializer().serializeToString(node))))
 
+function siblingOf(node: Node, step: "nextSibling" | "previousSibling"): Node | null {
+  let found = node[step]
+  while (found !== null && found.nodeType !== 1) found = found[step]
+  return found
+}
+
 function separateTables(table: Element, doc: Document): void {
-  const next = (node: Node | null, step: "nextSibling" | "previousSibling"): Node | null => {
-    let found = node
-    while (found !== null && found.nodeType !== 1) found = found[step]
-    return found
-  }
-  const after = next(table.nextSibling, "nextSibling")
+  const after = siblingOf(table, "nextSibling")
   if (after === null || isWord(after, "tbl") || isWord(after, "sectPr")) table.parentNode?.insertBefore(word(doc, "p"), after)
-  const before = next(table.previousSibling, "previousSibling")
+  const before = siblingOf(table, "previousSibling")
   if (isWord(before, "tbl")) table.parentNode?.insertBefore(word(doc, "p"), table)
 }
 
@@ -524,6 +526,31 @@ async function placeLogo(zip: JSZip, part: string, doc: Document, logo: Buffer |
   return true
 }
 
+function blankLine(node: Node | null): node is Element {
+  if (!isWord(node, "p") || hasContent(childrenOf(node).filter((child) => !isWord(child, "pPr")))) return false
+  const properties = wordChild(node, "pPr")
+  return properties === null || wordChild(properties, "sectPr") === null
+}
+
+function dropHiddenTables(doc: Document, hidden: ReadonlySet<string>): boolean {
+  const found = doc.getElementsByTagNameNS(WORD, "tbl")
+  const tables = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  let dropped = false
+  for (const table of tables) {
+    const titled = tableQuestion(table)
+    const questions = [...(titled === null ? [] : [titled]), ...cellFields(table, table).map(({ question }) => question)]
+    if (!attached(table) || questions.length === 0 || questions.some((question) => !hidden.has(question))) continue
+    const parent = table.parentNode!
+    const next = siblingOf(table, "nextSibling")
+    const follows = next === null ? null : siblingOf(next, "nextSibling")
+    if (blankLine(next) && follows !== null && !isWord(follows, "sectPr")) parent.removeChild(next)
+    parent.removeChild(table)
+    if (isWord(parent, "tc") && !childrenOf(parent).some((node) => isWord(node, "p"))) parent.appendChild(word(doc, "p"))
+    dropped = true
+  }
+  return dropped
+}
+
 function dropBlankSheet(doc: Document): boolean {
   const body = doc.getElementsByTagNameNS(WORD, "body").item(0)
   const blocks = body === null ? [] : childrenOf(body).filter((node) => node.nodeType === 1)
@@ -554,12 +581,13 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
       const sections = doc.getElementsByTagNameNS(WORD, "sectPr")
       page = sectionWidth(sections.item(sections.length - 1))
     }
+    const dropped = values.hidden !== undefined && values.hidden.size > 0 && dropHiddenTables(doc, values.hidden)
     const filled = controlsOf(doc).length > 0
     if (filled) fillTables(doc, values, page)
     for (const control of controlsOf(doc)) fillControl(control, doc, values, page)
     const logo = await placeLogo(zip, part, doc, values.logo)
     const trimmed = part === BODY && dropBlankSheet(doc)
-    if (filled || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
+    if (dropped || filled || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })
 }

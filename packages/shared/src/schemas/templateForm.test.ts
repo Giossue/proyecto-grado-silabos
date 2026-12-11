@@ -128,6 +128,25 @@ describe("formulario de la plantilla", () => {
     }
   })
 
+  it("lets the system answer «Elegir y mostrar» with one of its data", async () => {
+    const choice = (segun: unknown, opciones = ["Sí", "No"], tipo = "opciones") => question({ tipo, ajustes: { opciones, segun } })
+    const problem = async (...given: Parameters<typeof choice>) => Object.values(await errorsOf(choice(...given)) ?? {}).flat()
+
+    expect(templateFormSchema.parse(formOf(choice({ dato: "horas_practicas", regla: "diferente", valor: " 0 " }))).secciones[0]!.preguntas[0]!.ajustes).toEqual({ opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } })
+    expect(templateFormSchema.safeParse(formOf(choice({ dato: "horas_practicas", regla: "existe" }))).success).toBe(true)
+    expect(await problem({ dato: "", regla: "existe" })).toEqual(["Elija el dato del sistema"])
+    expect(await problem({ dato: "horas_practicas", regla: "parecido" })).toEqual(["Elija cómo se compara el dato"])
+    expect(await problem({ dato: "horas_practicas", regla: "igual", valor: "" })).toEqual(["Escriba con qué se compara el dato en «Tema»"])
+    expect(await problem({ dato: "horas_practicas", regla: "mayor", valor: "diez" })).toEqual(["Escriba un número para comparar el dato en «Tema»"])
+    expect(await problem({ dato: "horas_practicas", regla: "existe" }, ["Sí"])).toEqual(["La condición de «Tema» necesita dos opciones"])
+    expect(await problem({ dato: "horas_practicas", regla: "existe" }, ["Sí", "No"], "casillas")).toEqual(["Solo «Elegir y mostrar» puede usar un dato del sistema"])
+  })
+
+  it("accepts a table that only has text", async () => {
+    const fixed = { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "2.5 PUNTOS" }] }] }
+    expect(templateFormSchema.safeParse(formOf(table({ cuadricula: grid(fixed) }))).success).toBe(true)
+  })
+
   it("bounds a list with whole numbers and a minimum not above the maximum", async () => {
     const list = (ajustes: unknown) => question({ tipo: "lista", ajustes })
 

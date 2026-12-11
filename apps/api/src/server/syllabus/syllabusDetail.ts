@@ -9,6 +9,7 @@ import { aborted, apiJson, validationError } from "../http/responses"
 import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
+import { templateFor } from "../configuration/formTemplate"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { presentDefinition, resolveVariables, syllabusSectionPayload, templateFields, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
 import { INSTITUTIONAL, normalizeFieldDocument, responseWithin, TemplateValidationError, unanswered, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
@@ -142,9 +143,8 @@ export async function syllabusPayload(
   syllabus: DetailSyllabus,
   deps: SyllabusDetailDeps,
 ): Promise<PhpRecord> {
-  const template = await deps.templates.template()
-  if (template === null) failModelNotFound(MODELS.template)
-  const current = template.definition
+  const storedTemplate = await deps.templates.template()
+  if (storedTemplate === null) failModelNotFound(MODELS.template)
   const revisions = (await deps.store.revisions(syllabus.id)).sort((left, right) => left.number - right.number)
   const latest = latestRevision(revisions)
   const identification = identificationOf(await deps.store.identification(syllabus.id))
@@ -160,11 +160,13 @@ export async function syllabusPayload(
   const unsentForm = snapshot !== null && !REVIEWED_STATES.includes(syllabus.state)
   let frozen = snapshot === null ? null : presentSnapshot(snapshot)
   if (unsentForm && frozen !== null) frozen = { ...frozen, sections: readOnlyForm(frozen.sections) }
-  const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
-  const setups = frozen === null ? profileTemplates({ template, definition: current }) : {}
   const submittedOn = chosenDate(syllabus.deliveryDate)
   const draftData = submittedOn === null ? { identification } : { identification, approval: { submitted_on: submittedOn } }
-  const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(current, draftData)
+  const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(storedTemplate.definition, draftData)
+  const template = frozen === null ? templateFor(storedTemplate, variables as Record<string, string>) : storedTemplate
+  const current = template.definition
+  const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
+  const setups = frozen === null ? profileTemplates({ template, definition: current }) : {}
   const editable = editability(session, syllabus, deps.today())
   const values = frozen === null ? await deps.store.values(syllabus.id) : new Map<string, unknown>()
   const stored = (field: TemplateField) => values.get(field.id) ?? null

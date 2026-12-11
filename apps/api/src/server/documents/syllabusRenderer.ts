@@ -68,6 +68,12 @@ function marksOf(snapshot: PhpRecord): Array<[string, PhpRecord[]]> {
   return shownQuestions(snapshot).flatMap(({ question, answer }) => marksOfAnswer(question, answer).map((clave): [string, PhpRecord[]] => [clave, mark]))
 }
 
+function hiddenIn(snapshot: PhpRecord): Set<string> {
+  const form = templateFormSchema.safeParse(snapshot.form)
+  const shown = answersOf(snapshot)
+  return new Set((form.success ? formQuestions(form.data) : []).map(({ question }) => question.clave).filter((clave) => !shown.has(clave)))
+}
+
 function variablesOf(snapshot: PhpRecord): Record<string, string> {
   const variables = isRecord(snapshot.template_variables) ? snapshot.template_variables : {}
   return Object.fromEntries(Object.entries(variables).map(([key, value]) => [key, typeof value === "string" ? value : String(value ?? "")]))
@@ -85,7 +91,7 @@ async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSour
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  return fillDocx(bytes, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), logo: await facultyLogo(snapshot, logos) })
+  return fillDocx(bytes, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo: await facultyLogo(snapshot, logos) })
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {

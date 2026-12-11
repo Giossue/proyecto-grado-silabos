@@ -168,6 +168,22 @@ describe("useTemplateDraft", () => {
     expect(JSON.stringify(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1])).not.toContain("texto_inicial")
   })
 
+  it("la condición que responde el sistema se guarda solo en el formulario", async () => {
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
+    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    const { result } = await mount()
+    const segun = { dato: "horas_practicas", regla: "existe" } as const
+    const options = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
+    act(() => result.current.setFieldRule("f-descripcion", segun, { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options, value: null } }] }] }))
+
+    await act(() => result.current.save())
+
+    const [, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
+    expect(form.secciones.flatMap((section) => section.preguntas).find((question) => question.clave === "descripcion")).toMatchObject({ tipo: "opciones", ajustes: { segun } })
+    expect(JSON.stringify(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1])).not.toContain("segun")
+  })
+
   it("si el formulario nuevo no se puede guardar, no guarda la plantilla y muestra el motivo", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })

@@ -1,4 +1,4 @@
-import { storedForm } from "../configuration/formTemplate"
+import { storedForm, templateFor } from "../configuration/formTemplate"
 import { embeddedLogos } from "../configuration/institutionalLogos"
 import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpCount, record, type PhpRecord } from "../configuration/phpValues"
@@ -103,16 +103,17 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
 }
 
 export async function buildSyllabusSnapshot(syllabusId: string, source: SnapshotSource): Promise<PhpRecord> {
-  const template = await source.template()
-  if (template === null) failModelNotFound(MODELS.template)
-  const definition = template.definition
+  const stored = await source.template()
+  if (stored === null) failModelNotFound(MODELS.template)
   const form = storedForm(await source.templateForm())
   const answers = acceptedAnswers(form, await source.storedAnswers(syllabusId))
   const card = await source.identification(syllabusId)
   const identification = identificationOf(card)
   const deliveryDate = (await source.deliveryDate?.(syllabusId)) ?? null
   const submittedOn = chosenDate(deliveryDate)
-  const variables = resolveVariables(definition, { identification, academic_context: card.context, ...(submittedOn === null ? {} : { approval: { submitted_on: submittedOn } }) })
+  const variables = resolveVariables(stored.definition, { identification, academic_context: card.context, ...(submittedOn === null ? {} : { approval: { submitted_on: submittedOn } }) })
+  const template = templateFor(stored, variables)
+  const definition = template.definition
   const wordDocument = (await source.wordDocument?.(template.id)) ?? null
   const facultyId = dataGet(card.context, "career.faculty_id")
   const structure = templateSections(template, answerDocuments(form, answers), definition)

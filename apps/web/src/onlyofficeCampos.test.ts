@@ -144,6 +144,7 @@ describe("el menú de campos de la hoja de Word", () => {
     const cell = (place: string) => blank({ place, GetContent: () => blank({ GetElement: () => paragraph(place), GetElementsCount: () => 1, Push: () => undefined }) })
     const drawn = {
       GetCell: (row: number, column: number) => cell(`${row}:${column}`),
+      SetTableTitle: (title: string) => note(`se llama ${title}`),
       MergeCells: (joined: Array<{ place: string }>) => (note(`une ${joined.map(({ place }) => place).join(" ")}`), cell("unida")),
     }
     const run = blank({ GetText: () => "{{lib", GetTextPr: () => ({}), SetText: (text: string) => note(`queda «${text}»`) })
@@ -160,7 +161,7 @@ describe("el menú de campos de la hoja de Word", () => {
     ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
     vi.unstubAllGlobals()
 
-    expect(said).toEqual(["queda «»", "tabla de 2 por 2", "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", "pone la tabla"])
+    expect(said).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", "pone la tabla"])
   })
 
   it("con un clic también lo pone", () => {

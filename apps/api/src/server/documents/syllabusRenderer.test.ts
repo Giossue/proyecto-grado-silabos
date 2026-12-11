@@ -58,6 +58,15 @@ describe("the document of a sent syllabus", () => {
     expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
   })
 
+  it("leaves out the table of a question that this syllabus does not show", async () => {
+    const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false })
+    const titled = (clave: string, text: string) => `<w:tbl><w:tblPr><w:tblCaption w:val='{"clave":"formulario:${clave}"}'/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`
+    const bytes = await template(titled("metodos", "Con prácticas") + titled("otros", "Sin prácticas") + "<w:p/>")
+    const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [asked("metodos"), asked("otros")] }] }
+    expect((await rendered(bytes, { ...held(bytes), form })).text).toBe("Con prácticas\n")
+    expect((await rendered(bytes, held(bytes))).text).toBe("Con prácticas\nSin prácticas\n")
+  })
+
   it("marks with an X the option that the teacher chose, and none when the question is hidden", async () => {
     const form = { secciones: [{ clave: "uno", titulo: "Uno", preguntas: [{ clave: "becas", nombre: "Becas", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Sí", "N/A"] } }] }] }
     const bytes = await template(`<w:p>SÍ ${field("formulario:becas=Sí")}</w:p><w:tbl><w:tr><w:tc><w:p>NO ${field("formulario:becas=N/A")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)

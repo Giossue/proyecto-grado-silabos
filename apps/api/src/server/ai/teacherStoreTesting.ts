@@ -51,6 +51,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
   const reading: SyllabusReading = {
     templates: { template: async () => copy(world.template) },
     values: async () => copy(world.values),
+    identification: async () => ({ context: copy(world.context), parallelCode: "A", parallelShift: "matutina", teachers: [], formation: null, campus: null, corequisites: null }),
     academicContext: async () => copy(world.context),
     curriculum: async () => copy(world.curriculum),
     documents: async () => world.documents,

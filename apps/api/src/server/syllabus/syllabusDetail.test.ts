@@ -425,6 +425,27 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       expect((await show()).json!.syllabus.fecha_entrega_seccion).toBe("cierre")
     })
 
+    it("shows what a system datum decides: never the question, and a table with only text to read", async () => {
+      const cuadricula = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "2.5 PUNTOS" }] }] }] }] }
+      const under = (clave: string, opcion: string, rest: Record<string, unknown>) => question(clave, { ...rest, mostrar_si: { pregunta: "practicas", opciones: [opcion] } })
+      const fields = async (valor: string) => {
+        const form = storedForm({
+          secciones: [{ clave: "evaluacion", titulo: "Evaluación", preguntas: [question("practicas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "materia", regla: "igual", valor } } }), under("con", "Sí", { tipo: "tabla", ajustes: { cuadricula } }), under("sin", "No", { tipo: "corta" })] }],
+        })
+        const golden = goldenTemplate()
+        const definition = { ...golden.definition, variables: { ...golden.definition.variables, materia: { source: "identification.subject" } } }
+        templateWorld = { template: formTemplate({ ...golden, definition }, form) }
+        return (await sectionsOf()).flatMap((section) => section.fields)
+      }
+      const subject = String((identificationSource().context as { subject: { name: string } }).subject.name)
+      const [con, ...others] = await fields(subject)
+      expect(con).toMatchObject({ key: "con", teacher_editable: false, required: false })
+      expect(con).not.toHaveProperty("show_if")
+      expect(JSON.stringify(con!.document)).toContain("2.5 PUNTOS")
+      expect(others).toEqual([])
+      expect((await fields("Otra")).map(({ key, teacher_editable, required }) => [key, teacher_editable, required])).toEqual([["sin", true, true]])
+    })
+
     it("shows a syllabus closed without sending as a read only form, with each blank question taken from what was frozen", async () => {
       answered({ color: "Rojo" })
       const frozen = { sections: [{ key: "datos", title: "Datos", fields: [{ definition_id: "color", key: "color", label: "COLOR", quien_llena: "docente", document: values.get("color") }, { definition_id: "resumen", key: "resumen", label: "RESUMEN", quien_llena: "docente", document: written }] }] }

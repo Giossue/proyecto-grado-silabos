@@ -6,12 +6,13 @@ import { isUuid } from "../academic/structure"
 import { requestRoot } from "../http/request"
 import { apiJson, validationError } from "../http/responses"
 import { canonicalJson } from "../documents/canonicalJson"
+import { templateFor } from "./formTemplate"
 import { list, phpShape, record, type PhpRecord } from "./phpValues"
 import { encodeElements, notationNames } from "./templateNotation"
 import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 import { fieldConditions, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
-import { helpOf, IDENTIFICATION_SAMPLE, labelInDocument, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
+import { helpOf, IDENTIFICATION_SAMPLE, labelInDocument, resolveVariables, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
 import { modelNotFound } from "../http/router"
@@ -65,12 +66,13 @@ export async function teacherPreview(request: Request, templateId: string, deps:
 }
 
 export function teacherPreviewOf(template: SyllabusTemplate): Response {
-  const definition = template.definition
+  const context = { identification: IDENTIFICATION_SAMPLE }
+  const { definition, sections } = templateFor(template, resolveVariables(template.definition, context))
   try {
     return apiJson(
       phpShape({
-        sections: template.sections.map((section) =>
-          syllabusSectionPayload(section, (field) => field.initialText ?? field.content, { identification: IDENTIFICATION_SAMPLE }, definition),
+        sections: sections.map((section) =>
+          syllabusSectionPayload(section, (field) => field.initialText ?? field.content, context, definition),
         ),
       }),
     )

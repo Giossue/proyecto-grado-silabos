@@ -35,3 +35,11 @@ it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
     { clave: "formulario:descripcion", nombre: "descripcion", seccion: "S" },
   ])
 })
+
+it("una pregunta que responde el sistema no se pone en la hoja", () => {
+  const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } }] }] }
+  const field = { id: "practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera", content, segun: { dato: "horas_practicas", regla: "existe" } }
+  const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [field] }] as unknown as Parameters<typeof wordFields>[0]
+
+  expect(wordFields(sections, [])).toEqual([])
+})
