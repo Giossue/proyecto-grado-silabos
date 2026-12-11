@@ -147,7 +147,7 @@ describe("el menú de campos de la hoja de Word", () => {
       SetTableTitle: (title: string) => note(`se llama ${title}`),
       MergeCells: (joined: Array<{ place: string }>) => (note(`une ${joined.map(({ place }) => place).join(" ")}`), cell("unida")),
     }
-    const run = blank({ GetText: () => "{{lib", GetTextPr: () => ({}), SetText: (text: string) => note(`queda «${text}»`) })
+    const run = blank({ GetText: () => "{{lib", GetTextPr: () => ({}), GetParentParagraph: () => blank({ GetAllDrawingObjects: () => [] }), SetText: (text: string) => note(`queda «${text}»`) })
     vi.stubGlobal("Api", {
       GetDocument: () => blank({ GetCurrentRun: () => run, InsertContent: ([table]: unknown[]) => note(table === dressed ? "pone la tabla" : "otra cosa") }),
       CreateTable: (rows: number, columns: number) => (note(`tabla de ${rows} por ${columns}`), dressed),
@@ -162,6 +162,50 @@ describe("el menú de campos de la hoja de Word", () => {
     vi.unstubAllGlobals()
 
     expect(said).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", "pone la tabla"])
+  })
+
+  describe("el logo de la facultad", () => {
+    const LOGO = { clave: "sistema:logo_facultad", nombre: "Logo de la facultad", imagen: { origen: "/plantilla/logo-facultad.png", marca: "logo_facultad", ancho: 5, alto: 1.5 } }
+    const blank = (extra: Record<string, unknown>): unknown => new Proxy(extra, { get: (held, name) => held[name as string] ?? (() => undefined) })
+    const inserted = async ({ drawings = 0, inCell = false }) => {
+      vi.useRealTimers()
+      vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new Blob(["png"], { type: "image/png" }) })))
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      const { plugin, scope, tell, write } = start()
+      tell({ campos: "lista", lista: [LOGO] })
+      write("{{logo")
+      plugin.event_onKeyDown({ keyCode: ENTER })
+      vi.useRealTimers()
+      await vi.waitFor(() => expect(plugin.callCommand).toHaveBeenCalledOnce())
+
+      const said: string[] = []
+      const note = (entry: string) => void said.push(entry)
+      const image = blank({ SetDescription: (mark: string) => note(`marca ${mark}`), SetWrappingStyle: (style: string) => note(`va ${style}`), SetHorAlign: (from: string, side: string) => note(`${from} ${side}`) })
+      const paragraph = blank({ GetAllDrawingObjects: () => Array.from({ length: drawings }), GetParentTableCell: () => (inCell ? {} : null), AddElement: () => note("parte el renglón") })
+      const run = blank({ GetText: () => "Antes {{logo", GetParentParagraph: () => paragraph, GetPosInParent: () => 0, Copy: () => blank({}), SetText: (text: string) => note(`queda «${text}»`) })
+      vi.stubGlobal("Api", {
+        GetDocument: () => blank({ GetCurrentRun: () => run, MoveCursorLeft: (count: number) => note(`borra ${count}`), GetRangeBySelect: () => blank({}), InsertContent: () => note("pone la imagen") }),
+        CreateImage: (source: string, width: number, height: number) => (note(`imagen ${source.slice(0, 15)} de ${width / 360000} por ${height / 360000}`), image),
+        CreateRun: () => blank({}),
+        CreateParagraph: () => blank({}),
+      })
+      ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
+      vi.unstubAllGlobals()
+      expect(scope.campo).toMatchObject({ escrito: "{{logo", nombre: "Logo de la facultad" })
+      return said
+    }
+
+    it("pone la imagen de muestra, marcada y suelta a la derecha, para moverla", async () => {
+      expect(await inserted({})).toEqual(["imagen data:image/png; de 5 por 1.5", "marca logo_facultad", "va inFront", "margin right", "queda «Antes »", "parte el renglón", "parte el renglón"])
+    })
+
+    it("en una celda va dentro de ella", async () => {
+      expect(await inserted({ inCell: true })).toEqual(["imagen data:image/png; de 5 por 1.5", "marca logo_facultad", "queda «Antes »", "parte el renglón", "parte el renglón"])
+    })
+
+    it("si el renglón ya tiene una imagen, no reescribe su texto, para no borrarla", async () => {
+      expect(await inserted({ drawings: 1 })).toEqual(["imagen data:image/png; de 5 por 1.5", "marca logo_facultad", "va inFront", "margin right", "borra 6", "pone la imagen"])
+    })
   })
 
   it("con un clic también lo pone", () => {

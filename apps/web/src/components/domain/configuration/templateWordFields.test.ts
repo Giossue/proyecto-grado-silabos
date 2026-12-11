@@ -1,12 +1,15 @@
 import { expect, it } from "vitest"
 import { wordFields } from "@/components/domain/configuration/templateWordFields"
 
+const LOGO = { clave: "sistema:logo_facultad", nombre: "Logo de la facultad", imagen: { origen: "/plantilla/logo-facultad.png", marca: "logo_facultad", ancho: 5, alto: 1.5 } }
+
 it("ofrece los datos del sistema en orden y deja al formulario lo que solo sabe el docente", () => {
   const variable = (key: string, label: string) => ({ key, label, sample: "" })
   const system = [variable("nombre_facultad", "Nombre de la facultad"), variable("formacion_docente", "Formación"), variable("ciclo_asignatura", "Ciclo"), variable("nombre_campus", "Campus"), variable("correquisitos_asignatura", "Correquisitos")]
 
   expect(wordFields([], system)).toEqual([
     { clave: "sistema:ciclo_asignatura", nombre: "Ciclo" },
+    LOGO,
     { clave: "sistema:nombre_facultad", nombre: "Nombre de la facultad" },
   ])
 })
@@ -19,6 +22,7 @@ it("una marca se ve como una X en la hoja: las del sistema y una por cada opció
     { clave: "formulario:becas", nombre: "Becas", seccion: "S" },
     { clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", seccion: "S", texto: "X" },
     { clave: "formulario:becas=No", nombre: "Becas: X en «No»", seccion: "S", texto: "X" },
+    LOGO,
     { clave: "sistema:marca_unidad_basica", nombre: "Marca de unidad básica", texto: "X" },
   ])
 })
@@ -33,6 +37,7 @@ it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
   expect(wordFields(sections, [])).toEqual([
     { clave: "formulario:libros", nombre: "libros", seccion: "S", tabla: { columnas: [100], filas: 1, celdas: [{ fila: 0, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/celda_a", nombre: "libros" }]] }] } },
     { clave: "formulario:descripcion", nombre: "descripcion", seccion: "S" },
+    LOGO,
   ])
 })
 
@@ -41,5 +46,5 @@ it("una pregunta que responde el sistema no se pone en la hoja", () => {
   const field = { id: "practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera", content, segun: { dato: "horas_practicas", regla: "existe" } }
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [field] }] as unknown as Parameters<typeof wordFields>[0]
 
-  expect(wordFields(sections, [])).toEqual([])
+  expect(wordFields(sections, [])).toEqual([LOGO])
 })

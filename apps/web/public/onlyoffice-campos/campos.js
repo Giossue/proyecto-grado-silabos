@@ -123,7 +123,7 @@
 
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, imagen: field.imagen }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -143,8 +143,8 @@
       control.SetTag(field.clave)
       control.SetAlias(field.nombre)
       control.SetLock("contentLocked")
-      if (start >= 0 && !/[\t\r\n]/.test(text)) {
-        var paragraph = run.GetParentParagraph()
+      var paragraph = run ? run.GetParentParagraph() : null
+      if (start >= 0 && !/[\t\r\n]/.test(text) && !paragraph.GetAllDrawingObjects().length) {
         var place = run.GetPosInParent()
         var rest = run.Copy()
         rest.SetText(text.slice(start + field.escrito.length))
@@ -171,7 +171,7 @@
       var look = run ? run.GetTextPr() : null
       var text = run ? run.GetText() : ""
       var start = text.lastIndexOf(typed)
-      if (start >= 0) {
+      if (start >= 0 && !run.GetParentParagraph().GetAllDrawingObjects().length) {
         run.SetText(text.slice(0, start) + text.slice(start + typed.length))
         run.MoveCursorToPos(start)
       } else {
@@ -235,13 +235,68 @@
     })
   }
 
+  var dataOf = function (address, done) {
+    fetch(address)
+      .then(function (response) {
+        return response.blob()
+      })
+      .then(function (file) {
+        var reader = new FileReader()
+        reader.onload = function () {
+          done(reader.result)
+        }
+        reader.readAsDataURL(file)
+      })
+  }
+
+  var insertImage = function (field, replaced) {
+    dataOf(field.imagen.origen, function (origen) {
+      var imagen = Object.assign({}, field.imagen, { origen: origen })
+      send(Object.assign({}, field, { imagen: imagen }), replaced, function () {
+        var EMU_PER_CM = 360000
+        var field = Asc.scope.campo
+        var sheet = Api.GetDocument()
+        var run = sheet.GetCurrentRun()
+        var text = run ? run.GetText() : ""
+        var paragraph = run ? run.GetParentParagraph() : null
+        var image = Api.CreateImage(field.imagen.origen, field.imagen.ancho * EMU_PER_CM, field.imagen.alto * EMU_PER_CM)
+        image.SetName(field.nombre)
+        image.SetDescription(field.imagen.marca)
+        image.SetLockAspect(true)
+        if (!paragraph || !paragraph.GetParentTableCell()) {
+          image.SetWrappingStyle("inFront")
+          image.SetHorAlign("margin", "right")
+          image.SetVerPosition("paragraph", 0)
+        }
+        var start = text.lastIndexOf(field.escrito)
+        if (start >= 0 && !/[\t\r\n]/.test(text) && !paragraph.GetAllDrawingObjects().length) {
+          var place = run.GetPosInParent()
+          var rest = run.Copy()
+          var holder = Api.CreateRun()
+          rest.SetText(text.slice(start + field.escrito.length))
+          run.SetText(text.slice(0, start))
+          holder.AddDrawing(image)
+          paragraph.AddElement(holder, place + 1)
+          paragraph.AddElement(rest, place + 2)
+          rest.MoveCursorToPos(0)
+          return
+        }
+        sheet.MoveCursorLeft(field.escrito.length, true)
+        sheet.GetRangeBySelect().Delete()
+        var line = Api.CreateParagraph()
+        line.AddDrawing(image)
+        sheet.InsertContent([line], true)
+      })
+    })
+  }
+
   var accept = function () {
     var option = options()[chosen]
     var field = fields.filter(function (one) {
       return option && one.clave === option.dataset.clave
     })[0]
     hide()
-    if (field) (field.tabla ? insertTable : insert)(field, typed)
+    if (field) (field.tabla ? insertTable : field.imagen ? insertImage : insert)(field, typed)
   }
 
   plugin.init = function () {
