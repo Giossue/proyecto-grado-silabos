@@ -8,6 +8,7 @@ import { NavUser } from "@/components/NavUser"
 import { NotificationsPopover } from "@/components/NotificationsPopover"
 import { RoleDeadlineChip } from "@/components/domain/RoleDeadlineBanner"
 import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
+import { SetupChecklist } from "@/components/domain/SetupChecklist"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { matchRoute } from "@/lib/routeTable"
@@ -44,6 +45,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
         {!teacherSyllabus ? <ScreenHelpButton navBar /> : null}
         <AccessibilityToolbar />
+        <SetupChecklist />
         <NotificationsPopover />
         <NavUser />
       </div>

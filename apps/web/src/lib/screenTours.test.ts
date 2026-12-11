@@ -61,8 +61,8 @@ describe('screenTours', () => {
     expect(assistant).not.toMatch(/DeepSeek|IA externa/i);
   });
 
-  it('el paso de accesibilidad abre hacia la derecha, porque su botón está abajo a la izquierda', () => {
-    expect(stepOf('/docente/mis-silabos', '[aria-label="Abrir preferencias de accesibilidad"]')?.side).toBe('right');
+  it('el paso de accesibilidad abre hacia abajo, porque su botón está en la barra superior', () => {
+    expect(stepOf('/docente/mis-silabos', '[aria-label="Abrir preferencias de accesibilidad"]')?.side).toBe('bottom');
   });
 
   it('perfil, seguridad y avisos tienen guía en todos los roles', () => {

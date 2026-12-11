@@ -5,6 +5,7 @@ import { setSessionCookie } from "better-auth/cookies"
 import { z } from "zod"
 import { controllerJson } from "../../server/auth/controllerResponse"
 import { withSetCookies } from "../../server/auth/cookieQueue"
+import { normalizeName } from "../../server/identity/accountRules"
 import type { InstitutionalAccess } from "../../server/identity/keycloakAccess"
 import { answerFor } from "../../server/identity/authentication"
 import { IdentityDeps } from "../auth/identity.deps"
@@ -88,7 +89,8 @@ export class KeycloakService {
       // D_Nivelacion o Administrativos). Si lo es, se registra en `usuarios` sin rol (si no existía); si su cuenta
       // está desactivada, no entra. Los roles los asigna el sistema.
       const normalizedEmail = email.trim().toLowerCase()
-      const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name || normalizedEmail, groups })
+      // Names are stored in capitals, as when Administración creates the account.
+      const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name ? normalizeName(name) : normalizedEmail, groups })
       if (userId === null) throw new NoAccount()
       // Abre la sesión del sistema (cookie httpOnly). Desde aquí mandan nuestros roles, no Keycloak.
       const session = await this.signIn(userId, web)

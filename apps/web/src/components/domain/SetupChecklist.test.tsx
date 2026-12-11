@@ -21,6 +21,9 @@ vi.mock("@/state/setupChecklist", async (importOriginal) => ({
 }))
 
 const card = () => document.querySelector(".driver-checklist.setup-checklist")
+const button = () => document.querySelector<HTMLButtonElement>("button[data-setup-checklist]")
+const dot = () => button()?.querySelector('[data-slot="badge"]') ?? null
+const panelOpen = () => document.querySelector<HTMLElement>(".setup-checklist .driver-checklist-panel")?.hidden === false
 
 const mount = async () => {
   navigation.reset("/coordinacion/revisiones")
@@ -50,23 +53,42 @@ describe("SetupChecklist", () => {
     view.unmount()
   })
 
-  it("con todos los pasos completos no aparece", async () => {
-    checklist.stepDone = true
+  it("es un botón de la barra superior con punto rojo mientras hay pasos pendientes, como Notificaciones", async () => {
+    localStorage.setItem("setup-checklist-seen:undefined:undefined", "1")
     const view = await mount()
+    expect(button()?.getAttribute("aria-label")).toBe("Antes de empezar: hay pasos sin completar")
+    expect(dot()).not.toBeNull()
+    expect(document.querySelector(".driver-checklist-launcher")).toBeNull()
+    expect(panelOpen()).toBe(false)
 
-    expect(card()).toBeNull()
+    button()!.click()
+    await flush()
+    expect(panelOpen()).toBe(true)
+    button()!.click()
+    await flush()
+    expect(panelOpen()).toBe(false)
     view.unmount()
   })
 
-  it("se quita al completar el último paso", async () => {
+  it("al completar el último paso el botón sigue, sin el punto rojo", async () => {
     const view = await mount()
-    expect(card()).not.toBeNull()
+    expect(dot()).not.toBeNull()
 
     checklist.stepDone = true
     view.rerender(<SetupChecklist />)
     await flush()
 
-    expect(card()).toBeNull()
+    expect(button()).not.toBeNull()
+    expect(button()?.getAttribute("aria-label")).toBe("Antes de empezar")
+    expect(dot()).toBeNull()
+    view.unmount()
+  })
+
+  it("con todos los pasos completos no se abre sola", async () => {
+    checklist.stepDone = true
+    const view = await mount()
+
+    expect(panelOpen()).toBe(false)
     view.unmount()
   })
 
@@ -96,7 +118,7 @@ describe("SetupChecklist", () => {
     await flush()
 
     expect(info).toHaveBeenCalledExactlyOnceWith("Complete la plantilla para abrir el proceso de sílabos.")
-    expect(card()).toBeNull()
+    expect(panelOpen()).toBe(false)
     view.unmount()
   })
 

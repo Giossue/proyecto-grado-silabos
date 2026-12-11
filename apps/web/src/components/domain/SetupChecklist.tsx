@@ -1,10 +1,13 @@
 "use client"
 
 import { checklist, type Checklist } from "driver.js/checklist"
+import { ListChecks } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
-import { useScrollDirection } from "@/composables/useScrollDirection"
 import { setupRoutes } from "@/lib/setupRoutes"
 import { toast } from "@/lib/toast"
 import { deadlineState } from "@/state/deadline"
@@ -20,15 +23,14 @@ const seenKey = (): string => {
   return `setup-checklist-seen:${session?.user?.id}:${session?.active_role?.id}`
 }
 
+/** Header button for the setup checklist; a red dot marks pending steps, like unread notifications. */
 export function SetupChecklist() {
   const router = useRouter()
   const fullPath = useCurrentFullPath()
   const { session } = useSession()
   const role = session?.active_role?.code ?? ""
   const { setup, steps, start, openRequests } = useSetupChecklist()
-  const { hidden } = useScrollDirection()
   const panel = useRef<Checklist | null>(null)
-  const titleGuard = useRef<MutationObserver | null>(null)
   const handledRequests = useRef(openRequests)
 
   const pending = steps.some((step) => !step.done)
@@ -37,10 +39,6 @@ export function SetupChecklist() {
   const before = role === "coordinador" ? "Prepare su carrera; Administración abre el proceso de sílabos" : "Revise estos pasos antes de abrir el proceso de sílabos"
   const signature = JSON.stringify({ setup, role })
 
-  const syncScrollHidden = (value: boolean): void => {
-    document.querySelector(".driver-checklist.setup-checklist")?.toggleAttribute("data-scroll-hidden", value)
-  }
-
   useEffect(() => {
     const point = (key: string): void => {
       const target = setupRoutes[role]?.[key]
@@ -48,28 +46,18 @@ export function SetupChecklist() {
       if (target) router.push(target)
     }
 
-    const guardTooltip = (): void => {
-      titleGuard.current?.disconnect()
-      const launcher = document.querySelector<HTMLElement>(".setup-checklist .driver-checklist-launcher")
-      if (!launcher) return
-      launcher.dataset.tip = launcher.querySelector(".driver-checklist-launcher-text")?.textContent?.trim() || label
-      launcher.removeAttribute("title")
-      titleGuard.current = new MutationObserver(() => launcher.removeAttribute("title"))
-      titleGuard.current.observe(launcher, { attributes: true, attributeFilter: ["title"] })
-    }
-
     const wasOpen = panel.current?.isOpen() ?? false
     panel.current?.hide()
     panel.current = null
-    if (!pending) return
+    if (steps.length === 0) return
     panel.current = checklist({
       id: `setup-${role}`,
       title: started ? label : setup?.title,
       description: started ? "Esta lista no pausa el proceso de sílabos" : before,
-      launcherText: label,
       progressText: "{{done}} de {{total}}",
-      launcherProgressText: "{{done}}/{{total}}",
-      className: "setup-checklist setup-pending",
+      launcher: false,
+      position: "top-right",
+      className: "setup-checklist",
       completed: steps.filter((step) => step.done).map((step) => step.key),
       items: steps.map((step) => ({
         id: step.key,
@@ -82,21 +70,16 @@ export function SetupChecklist() {
     panel.current.show()
     // The library names its close button in English and has no option to change it.
     document.querySelector(".setup-checklist .driver-checklist-close-btn")?.setAttribute("aria-label", "Cerrar la lista")
-    guardTooltip()
-    const firstTime = !localStorage.getItem(seenKey())
+    const firstTime = pending && !localStorage.getItem(seenKey())
     if (firstTime) localStorage.setItem(seenKey(), "1")
     if (firstTime || wasOpen) panel.current.open()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature])
 
   useEffect(() => {
-    syncScrollHidden(hidden)
-  }, [hidden, signature])
-
-  useEffect(() => {
     if (openRequests === handledRequests.current) return
     handledRequests.current = openRequests
-    if (panel.current) panel.current.open()
+    if (pending && panel.current) panel.current.open()
     else if (start && !start.done) toast.info(start.hint)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequests])
@@ -107,9 +90,37 @@ export function SetupChecklist() {
   }, [fullPath])
 
   useEffect(() => () => {
-    titleGuard.current?.disconnect()
     panel.current?.hide()
   }, [])
 
-  return <span hidden data-setup-checklist />
+  if (steps.length === 0) return null
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="relative sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
+            aria-label={pending ? `${label}: hay pasos sin completar` : label}
+            data-setup-checklist=""
+            onClick={() => panel.current?.toggle()}
+          >
+            <ListChecks aria-hidden="true" />
+            <span className="text-xs font-medium sm:hidden" aria-hidden="true">Pendientes</span>
+            {pending ? (
+              <Badge
+                variant="destructive"
+                className="absolute top-1 right-1 size-1.5 border-0 p-0 ring-1 ring-background max-sm:top-1.5 max-sm:right-4"
+                aria-hidden="true"
+              />
+            ) : null}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
 }

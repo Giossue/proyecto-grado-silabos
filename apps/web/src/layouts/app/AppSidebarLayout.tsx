@@ -9,7 +9,6 @@ import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
-import { SetupChecklist } from "@/components/domain/SetupChecklist"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { BreadcrumbsContext, PageTitleContext } from "@/composables/usePageBreadcrumbs"
 import { useShowsSidebar } from "@/composables/useShowsSidebar"
@@ -58,7 +57,6 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
                 </ScrollArea>
                 <div ref={setAssistantDock} data-assistant-dock className="contents" />
               </div>
-              {!templateEditorOpen ? <SetupChecklist /> : null}
             </AppContent>
           </AppShell>
         </AssistantDock.Provider>

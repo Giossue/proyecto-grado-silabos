@@ -21,7 +21,7 @@ type Catalogs = AcademicStructureProps["catalogs"]
 
 const renderTable = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} onChanged={vi.fn()} />)
 const cellsOf = (row: HTMLElement): HTMLTableCellElement[] => [...row.querySelectorAll("td")]
-// [career, faculty] of every body row
+// [faculty, career] of every body row
 const table = (): string[][] =>
   screen
     .getAllByRole("row")
@@ -31,38 +31,17 @@ const facultyField = (id: string) => document.body.querySelector<HTMLInputElemen
 const careerField = () => document.body.querySelector<HTMLInputElement>("#edit-code-c1")
 
 describe("CatalogSection", () => {
-  it("una sola tabla muestra cada carrera con su facultad, y las facultades sin carreras con «Sin carreras»", () => {
+  it("la tabla muestra solo las carreras, cada una después de su facultad", () => {
     renderTable()
 
-    expect(table()).toEqual([["Ciencias", "Software"], ["Salud", "Sin carreras"]])
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Facultad", "Carrera", "Trabajo de la carrera"])
+    expect(table()).toEqual([["Ciencias", "Software"]])
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Facultad", "Carrera", "Estado", "Trabajo de la carrera"])
     expect(screen.queryByRole("combobox", { name: "Modalidad" })).toBeNull()
-    const alone = cellsOf(screen.getAllByRole("row")[2]!)
-    expect(alone[0]!.textContent).toContain("Inactiva")
-    expect(alone).toHaveLength(3)
+    expect(document.body.textContent).not.toContain("Salud")
+    expect(cellsOf(screen.getAllByRole("row")[1]!)).toHaveLength(4)
+    expect(cellsOf(screen.getAllByRole("row")[1]!)[1]!.textContent).toBe("Software")
+    expect(cellsOf(screen.getAllByRole("row")[1]!)[2]!.textContent).toBe("Activa")
     expect(document.body.textContent).not.toMatch(/campus/i)
-  })
-
-  it("el nombre de la facultad abre su ficha, una sola aunque tenga varias carreras", async () => {
-    const twice = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0]!, id: "c2", code: "RD", name: "Redes" }] } as Catalogs
-    renderTable(twice)
-
-    fireEvent.click(screen.getAllByRole("button", { name: "Ciencias" })[0]!)
-    await flush()
-
-    expect(screen.getAllByRole("dialog")).toHaveLength(1)
-    expect(facultyField("f1")!.value).toBe("Ciencias")
-    expect(careerField()).toBeNull()
-  })
-
-  it("la fila de una facultad sin carreras abre la ficha de la facultad", async () => {
-    renderTable()
-
-    fireEvent.click(screen.getByText("Sin carreras").closest("tr")!)
-    await flush()
-
-    expect(screen.getByRole("dialog").textContent).toContain("Datos registrados")
-    expect(facultyField("f2")!.value).toBe("Salud")
   })
 
   it("la fila de una carrera abre la ficha de la carrera, no la de su facultad", async () => {
@@ -81,9 +60,13 @@ describe("CatalogSection", () => {
     renderTable()
     const search = screen.getByLabelText("Buscar facultad o carrera")
 
+    fireEvent.change(search, { target: { value: "cien" } })
+    await flush()
+    expect(table()).toEqual([["Ciencias", "Software"]])
+
     fireEvent.change(search, { target: { value: "sal" } })
     await flush()
-    expect(table()).toEqual([["Salud", "Sin carreras"]])
+    expect(document.querySelector("tbody")?.textContent).toBe("Ninguna carrera coincide con la búsqueda")
 
     fireEvent.change(search, { target: { value: "soft" } })
     await flush()
@@ -91,7 +74,7 @@ describe("CatalogSection", () => {
 
   })
 
-  it("ordena al pulsar los encabezados, marca aria-sort y deja al final las filas sin carrera al ordenar por carrera", () => {
+  it("ordena al pulsar los encabezados y marca aria-sort", () => {
     const more = {
       ...catalogs,
       careers: [...catalogs.careers, { ...catalogs.careers[0]!, id: "c2", faculty_id: "f3", code: "EN", name: "Enfermería" }],
@@ -100,12 +83,12 @@ describe("CatalogSection", () => {
     renderTable(more)
 
     fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([, career]) => career)).toEqual(["Enfermería", "Software", "Sin carreras"])
+    expect(table().map(([, career]) => career)).toEqual(["Enfermería", "Software"])
     fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([, career]) => career)).toEqual(["Software", "Enfermería", "Sin carreras"])
+    expect(table().map(([, career]) => career)).toEqual(["Software", "Enfermería"])
 
     fireEvent.click(screen.getByRole("button", { name: "Facultad" }))
-    expect(table().map(([faculty]) => faculty)).toEqual(["Ciencias", "Salud", "Zootecnia"])
+    expect(table().map(([faculty]) => faculty)).toEqual(["Ciencias", "Zootecnia"])
     expect(screen.getByRole("columnheader", { name: "Facultad" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Carrera" }).hasAttribute("aria-sort")).toBe(false)
   })
@@ -113,19 +96,11 @@ describe("CatalogSection", () => {
   it("cada carrera activa ofrece un solo botón que abre su trabajo en la pestaña Malla", () => {
     const withInactive = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", active: false }] } as AcademicStructureProps["catalogs"]
     renderWithProviders(<CatalogSection catalogs={withInactive} onChanged={vi.fn()} />)
+    expect(screen.getByRole("button", { name: "Redes" }).closest("tr")!.querySelectorAll("td")[2]!.textContent).toBe("Inactiva")
+    expect(screen.getByRole("button", { name: "Redes" }).closest("td")!.textContent).toBe("Redes")
 
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Abrir carrera Software"])
     expect(screen.getByRole("link", { name: "Abrir carrera Software" }).getAttribute("href")).toBe(`/admin/carreras/${catalogs.careers[0]!.code.toLowerCase()}/malla`)
-  })
-
-  it("pulsar en cualquier parte de la celda de la facultad abre la ficha de la facultad", async () => {
-    renderTable()
-
-    fireEvent.click(cellsOf(screen.getAllByRole("row")[1]!)[0]!)
-    await flush()
-
-    expect(facultyField("f1")!.value).toBe("Ciencias")
-    expect(careerField()).toBeNull()
   })
 
   it("un clic dentro de los diálogos de una carrera no llega a su fila", () => {
@@ -139,6 +114,6 @@ describe("CatalogSection", () => {
     const link = screen.getByRole("link", { name: "Abrir carrera Software" })
 
     expect(link.querySelector(".lucide-chevron-right")).not.toBeNull()
-    expect(screen.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row-arrow"))).toEqual(["none", "none"])
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row-arrow"))).toEqual(["none"])
   })
 })

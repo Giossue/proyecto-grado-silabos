@@ -1479,19 +1479,20 @@
     z-index: 41;
     margin-right: var(--removed-body-scroll-bar-size, 0px);
     --driver-checklist-offset-x: 1rem;
-    --driver-checklist-offset-y: 1rem;
+    --driver-checklist-offset-y: calc(var(--app-header-height) + 0.5rem);
 }
 .driver-active .driver-checklist.setup-checklist {
     display: flex;
 }
 @media (width < 40rem) {
     .driver-checklist.setup-checklist {
+        top: auto;
+        bottom: calc(var(--mobile-nav-height) + 0.5rem + env(safe-area-inset-bottom));
         left: calc(1rem + env(safe-area-inset-left));
         right: calc(1rem + env(safe-area-inset-right));
         max-width: none;
-        align-items: flex-start;
+        align-items: flex-end;
         pointer-events: none;
-        --driver-checklist-offset-y: calc(var(--page-mobile-actions-bottom) + 3.75rem);
     }
     .driver-checklist.setup-checklist > * {
         pointer-events: auto;
@@ -1499,46 +1500,6 @@
     .driver-checklist.setup-checklist .driver-checklist-panel {
         width: min(100%, 22rem);
     }
-    .driver-checklist.setup-checklist .driver-checklist-launcher {
-        transition: translate 200ms ease-out, opacity 200ms ease-out;
-    }
-    .driver-checklist.setup-checklist[data-scroll-hidden]:not(:has(.driver-checklist-panel:not([hidden]))) .driver-checklist-launcher {
-        translate: 0 6rem;
-        opacity: 0;
-        pointer-events: none;
-    }
-}
-.setup-checklist .driver-checklist-launcher {
-    position: relative;
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    justify-content: center;
-    border-radius: 9999px;
-    background-color: var(--primary);
-    border-color: var(--primary);
-    color: var(--primary-foreground);
-    box-shadow: var(--shadow-menu-value);
-}
-.setup-checklist .driver-checklist-launcher::before {
-    content: "";
-    width: 1.5rem;
-    height: 1.5rem;
-    background-color: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.setup-checklist .driver-checklist-launcher > * {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-.setup-checklist.setup-pending .driver-checklist-launcher {
-    background-color: var(--destructive);
-    border-color: var(--destructive);
-    color: var(--destructive-foreground);
 }
 .setup-checklist .driver-checklist-panel {
     background-color: var(--card);
@@ -1560,26 +1521,6 @@
 }
 .setup-checklist .driver-checklist-item:has(button.driver-checklist-item-trigger:hover, a.driver-checklist-item-trigger:hover, button.driver-checklist-check + div.driver-checklist-item-trigger:hover, .driver-checklist-item-trigger:focus-visible) {
     background-color: var(--accent);
-}
-.setup-checklist .driver-checklist-launcher::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: 50%;
-    right: calc(100% + 0.5rem);
-    transform: translateY(-50%);
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-md);
-    background-color: var(--foreground);
-    color: var(--background);
-    font-size: 0.75rem;
-    line-height: 1rem;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease-out;
-}
-.setup-checklist .driver-checklist-launcher:is(:hover, :focus-visible)::after {
-    opacity: 1;
 }
 .setup-checklist .driver-checklist-progress-bar {
     background-color: var(--border);
@@ -1722,10 +1663,6 @@ html[data-motion='none'] :is(.transition, [class*='transition-all'], [class*='tr
 
 html[data-motion='none'] :is([class*='transition-transform'], [class*='transition-surface'], [class*='transition-layout'], .curriculum-canvas :is(.vue-flow__node-subject, .react-flow__node-subject, .vue-flow__handle, .react-flow__handle)) {
     transition-duration: 0s !important;
-}
-
-html[data-motion='none'] .driver-checklist.setup-checklist .driver-checklist-launcher {
-    transition-property: opacity !important;
 }
 
 html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], [class*='animate-pulse'], [data-slot='skeleton']) {

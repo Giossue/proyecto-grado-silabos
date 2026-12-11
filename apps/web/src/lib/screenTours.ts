@@ -12,18 +12,18 @@ const TABS = '[role="tablist"]';
 const METRICS = '[data-tour="metrics"]';
 const DEADLINE = '[data-tour="deadline"]';
 const SHEET = '[aria-label="Vista previa del sílabo"]';
-const CHECKLIST = '.driver-checklist-launcher';
+const CHECKLIST = 'button[data-setup-checklist]';
 const MALLA = '[data-tour="malla-selector"]';
 
 const shell = {
   menu: step('[data-sidebar="sidebar"]', 'Menú', 'Aquí están todas sus pantallas. El botón de arriba a la izquierda lo esconde o lo muestra', 'right'),
   notifications: step('[aria-label^="Notificaciones"]', 'Avisos', 'Aquí le llegan los avisos. Pulse uno para ir a donde corresponde', 'bottom'),
   user: step('[data-user-menu]', 'Su cuenta', 'Cambie de carrera o de rol, vea su perfil, use el tema claro u oscuro o cierre la sesión', 'bottom'),
-  accessibility: step('[aria-label="Abrir preferencias de accesibilidad"]', 'Accesibilidad', 'Cambie el tamaño del texto y los colores, o active la lectura en voz alta. Alt + J abre este panel', 'right'),
+  accessibility: step('[aria-label="Abrir preferencias de accesibilidad"]', 'Accesibilidad', 'Cambie el tamaño del texto y los colores, o active la lectura en voz alta. Alt + J abre este panel', 'bottom'),
 };
 const basics = [shell.menu, shell.notifications, shell.accessibility, shell.user];
 
-const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar. Pulse un paso y le mostramos dónde se hace', 'left');
+const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar. El punto rojo indica pasos pendientes. Pulse un paso y le mostramos dónde se hace', 'bottom');
 
 /** Guía por pantalla, con la ruta del frontend como clave. Después de estos pasos, la guía cierra sola. */
 export const screenTours: Record<string, TourStep[]> = {
@@ -36,9 +36,11 @@ export const screenTours: Record<string, TourStep[]> = {
     ...basics,
   ],
   '/admin/estructura-academica': [
-    step(ACTIONS, 'Crear', 'Cree una carrera. Si su facultad todavía no existe, regístrela desde el mismo formulario. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
-    step(FILTERS, 'Buscar', 'Busque por carrera o por facultad', 'bottom'),
-    step(TABLE, 'Lista', 'Pulse la carrera o la facultad para editarla. La flecha abre la carrera. Nada se borra: lo que ya no se usa se desactiva', 'top'),
+    step(TABS, 'Pestañas', 'En «Facultades» ve cada facultad con su logo. En «Carreras», la tabla de carreras', 'bottom'),
+    step(ACTIONS, 'Crear', 'Cree una facultad o, en «Carreras», una carrera. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
+    step('[aria-label="Facultades"]', 'Facultades', 'Pulse una tarjeta para cambiar el nombre o el logo de la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
+    step(FILTERS, 'Buscar', 'Busque por facultad o por carrera', 'bottom'),
+    step(TABLE, 'Carreras', 'Pulse una carrera para editarla. La flecha abre la carrera', 'top'),
   ],
   '/admin/usuarios': [
     step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),

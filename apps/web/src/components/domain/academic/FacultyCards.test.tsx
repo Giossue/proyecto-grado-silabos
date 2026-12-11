@@ -1,0 +1,50 @@
+import { fireEvent, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { FacultyCards } from "@/components/domain/academic/FacultyCards"
+import { flush, renderWithProviders } from "@/test/render"
+import type { AcademicStructureProps } from "@/types/academic"
+
+vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn(), setAcademicRecordStatus: vi.fn(), deleteAcademicRecord: vi.fn() }))
+
+const catalogs = {
+  faculties: [
+    { id: "f2", nombre: "Salud", activo: false, logo_url: null },
+    { id: "f1", nombre: "Ciencias", activo: true, logo_url: "/logos/f1.png" },
+  ],
+  careers: [
+    { id: "c1", faculty_id: "f1", coordinator: null, code: "SW", name: "Software", cycle_count: 9, active: true },
+    { id: "c2", faculty_id: "f1", coordinator: null, code: "RD", name: "Redes", cycle_count: 9, active: true },
+  ],
+  periods: [],
+} as AcademicStructureProps["catalogs"]
+
+const cards = (): HTMLElement[] => within(screen.getByRole("list", { name: "Facultades" })).getAllByRole("listitem")
+
+describe("FacultyCards", () => {
+  it("muestra una tarjeta por facultad, por nombre, con su logo, cuántas carreras tiene y si está inactiva", () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+
+    expect(cards().map((card) => card.querySelector(".font-medium")?.textContent)).toEqual(["Ciencias", "Salud"])
+    expect(cards()[0]!.querySelector("img")?.getAttribute("src")).toBe("/logos/f1.png")
+    expect(cards()[0]!.textContent).toContain("2 carreras")
+    expect(cards()[1]!.querySelector("img")).toBeNull()
+    expect(cards()[1]!.textContent).toContain("Sin carreras")
+    expect(cards()[1]!.textContent).toContain("Inactiva")
+  })
+
+  it("pulsar una tarjeta abre la ficha de esa facultad", async () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir la facultad Ciencias" }))
+    await flush()
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1)
+    expect(document.body.querySelector<HTMLInputElement>("#edit-name-f1")?.value).toBe("Ciencias")
+  })
+
+  it("sin facultades lo dice", () => {
+    renderWithProviders(<FacultyCards catalogs={{ ...catalogs, faculties: [], careers: [] }} onChanged={vi.fn()} />)
+
+    expect(document.body.textContent).toContain("No existen facultades registradas")
+  })
+})
