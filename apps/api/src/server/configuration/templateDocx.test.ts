@@ -112,7 +112,7 @@ describe("withMarks", () => {
 
   it("shows an X in the fields that mark an option, with their look, and leaves the others as they were", async () => {
     const bytes = await docx({
-      "word/document.xml": body(control("formulario:becas=Sí", "Becas: ", "X en «Sí»"), control("formulario:becas", "Becas")),
+      "word/document.xml": body(control("formulario:becas=Sí", "Becas: ", "X en «Sí»").replace("<w:sdtContent>", "<w:sdtContent><w:r><w:rPr/></w:r>"), control("formulario:becas", "Becas")),
       "word/footer1.xml": footer(control("sistema:marca_unidad_basica", "Marca de unidad básica"), control("sistema:nombre_docente", "Nombre")),
     })
 

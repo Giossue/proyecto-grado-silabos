@@ -116,17 +116,23 @@ export async function docxFields(bytes: Uint8Array): Promise<DocxField[]> {
   return [...fields.values()]
 }
 
+export function shownRun(control: Element): Element | null {
+  const found = control.getElementsByTagNameNS(WORD, "r")
+  const runs = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  return runs.find((run) => run.textContent !== "") ?? runs[0] ?? null
+}
+
 function markShown(control: Element, document: Document): boolean {
   const field = fieldOf(control)
   if (field === null || !isSheetMark(field.origen, field.clave) || control.textContent === MARK_TEXT) return false
+  const run = shownRun(control)
+  if (run === null) return false
+  const look = wordChild(run, "rPr")
+  while (run.firstChild !== null) run.removeChild(run.firstChild)
+  if (look !== null) run.appendChild(look)
+  run.appendChild(document.createElementNS(WORD, "w:t")).appendChild(document.createTextNode(MARK_TEXT))
   const found = control.getElementsByTagNameNS(WORD, "r")
-  const [first, ...others] = Array.from({ length: found.length }, (_, index) => found.item(index)!)
-  if (first === undefined) return false
-  const look = wordChild(first, "rPr")
-  while (first.firstChild !== null) first.removeChild(first.firstChild)
-  if (look !== null) first.appendChild(look)
-  first.appendChild(document.createElementNS(WORD, "w:t")).appendChild(document.createTextNode(MARK_TEXT))
-  for (const run of others) run.parentNode?.removeChild(run)
+  for (const other of Array.from({ length: found.length }, (_, index) => found.item(index)!)) if (other !== run) other.parentNode?.removeChild(other)
   return true
 }
 

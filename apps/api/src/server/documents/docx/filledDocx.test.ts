@@ -48,6 +48,12 @@ describe("the fields of the Word document", () => {
     expect(await bodyOf(p(field("formulario:otra") + field("sistema:otra") + run("fin")))).toBe(p(run("fin")))
   })
 
+  it("take the look of what is seen in the sheet, not of an empty text before it", async () => {
+    const [plainLook, seen] = [`<w:rPr><w:b w:val="0"/></w:rPr>`, `<w:rPr><w:b/><w:sz w:val="28"/></w:rPr>`]
+    const formatted = field("formulario:tema", seen).replace("<w:sdtContent>", `<w:sdtContent><w:r>${plainLook}</w:r>`)
+    expect(await bodyOf(p(formatted), { tema: said("Redes") })).toBe(p(run("Redes", seen)))
+  })
+
   it("keep the marks of the answer and its line breaks", async () => {
     const answer = [paragraph(text("Uno ", { type: "bold" }), text("dos", { type: "textStyle", attrs: { color: "#C00000" } }), { type: "hardBreak" }, text("tres", { type: "underline" }))]
     expect(await bodyOf(p(field("formulario:a")), { a: answer })).toBe(

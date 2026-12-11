@@ -2,7 +2,7 @@ import { splitCellKey, type CellTexts, type PrintedCopy } from "@silabos/shared/
 import { XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { isRecord, list, record, type PhpRecord } from "../../configuration/phpValues"
-import { BODY, controlsOf, fieldOf, marginParts, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
+import { BODY, controlsOf, fieldOf, marginParts, shownRun, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
 import { imageInfo } from "./imageInfo"
 
 export type DocxValues = {
@@ -330,7 +330,7 @@ function fillControl(found: Element, doc: Document, values: DocxValues, page: nu
   if (field === null || !attached(found)) return
   const control = inlineControl(found, doc)
   const host = closest(control, "p")!
-  const firstRun = control.getElementsByTagNameNS(WORD, "r").item(0)
+  const firstRun = shownRun(control)
   const scope: Scope = { doc, run: firstRun === null ? null : wordChild(firstRun, "rPr"), paragraph: wordChild(host, "pPr"), width: widthAt(host, page) }
   const content = field.origen === "formulario" ? (values.answers.get(field.clave) ?? looseCell(values, field.clave)) : []
   const [only] = content
