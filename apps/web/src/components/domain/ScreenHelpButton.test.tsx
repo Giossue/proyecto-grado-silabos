@@ -13,7 +13,7 @@ vi.mock("@/api/screen-help", () => ({ listAvailableScreenHelp: vi.fn() }))
 const help = { screen: "/admin/usuarios", title: "Usuarios y roles", content: "Primer párrafo.\n\nSegundo párrafo." }
 const signIn = (): void => act(() => sessionState.replace({ user: { id: "u1" }, active_role: { code: "administrador" } } as never))
 const visible = (element: Element) => Object.defineProperty(element, "getClientRects", { value: () => [{}] })
-const button = (): HTMLElement => screen.getByRole("button", { name: "Ayuda de esta pantalla" })
+const button = (): HTMLElement => screen.getByRole("button", { name: "Tutorial de pantalla" })
 
 const openedPopover = (): Promise<Element> => vi.waitFor(() => {
   const popover = document.body.querySelector(".driver-popover")
@@ -29,17 +29,6 @@ describe("ScreenHelpButton", () => {
     navigation.reset("/admin/usuarios")
     vi.mocked(listAvailableScreenHelp).mockReset()
     sessionState.clear()
-  })
-
-  it("sin menú lateral queda fijo abajo a la derecha de la ventana", async () => {
-    vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
-    signIn()
-    renderWithProviders(<main><ScreenHelpButton editorMode /></main>)
-    await flush()
-
-    expect(button()).toHaveClass("fixed", "left-4", "sm:bottom-4")
-    expect(button()).not.toHaveClass("sm:absolute")
-    expect(button()).toHaveClass("sm:right-4", "sm:left-auto")
   })
 
   it("sin elementos que señalar, la guía muestra el texto completo de la pantalla", async () => {
@@ -81,48 +70,32 @@ describe("ScreenHelpButton", () => {
     renderWithProviders(<main><ScreenHelpButton /></main>)
     await flush()
 
-    expect(screen.queryByRole("button", { name: "Ayuda de esta pantalla" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tutorial de pantalla" })).toBeNull()
   })
 
-  it("queda fijo arriba del botón de accesibilidad, sin poder moverse", async () => {
+  it("es un botón del header con icono de mapa y el tooltip «Tutorial de pantalla»", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
-    renderWithProviders(<main><ScreenHelpButton /></main>)
+    const user = userEvent.setup()
+    renderWithProviders(<header><ScreenHelpButton /></header>)
     await flush()
 
-    expect(button()).toHaveClass("fixed", "sm:bottom-20", "left-4")
-    expect(button()).toHaveClass("sm:right-4", "sm:left-auto")
+    expect(button().closest("header")).not.toBeNull()
+    expect(button()).not.toHaveClass("fixed")
+    expect(button()).not.toHaveAttribute("data-floating-tool")
+    expect(button().querySelector("svg.lucide-map")).not.toBeNull()
+    expect(button().textContent).toBe("")
+    await user.hover(button())
+    expect((await screen.findAllByText("Tutorial de pantalla")).length).toBeGreaterThan(0)
   })
 
-  it("en el editor de la plantilla queda en su posición habitual", async () => {
+  it("en la barra de abajo del celular lleva la palabra «Tutorial»", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
-    renderWithProviders(<main><ScreenHelpButton anchored editorMode /></main>)
+    renderWithProviders(<header><ScreenHelpButton navBar /></header>)
     await flush()
 
-    expect(button()).toHaveClass("left-4", "sm:bottom-4", "max-sm:bottom-20")
-    expect(button()).toHaveClass("sm:right-4", "sm:left-auto")
-  })
-
-  it("en móvil se esconde al bajar y reaparece al subir, como los botones principales", async () => {
-    vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
-    signIn()
-    document.body.innerHTML = '<div data-app-scroll><div data-slot="scroll-area-viewport"></div></div>'
-    const viewport = document.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 0 })
-    renderWithProviders(<main><ScreenHelpButton /></main>)
-    await flush()
-
-    expect(button()).not.toHaveClass("max-sm:translate-y-24")
-    viewport.scrollTop = 400
-    act(() => { viewport.dispatchEvent(new Event("scroll")) })
-    await flush()
-    expect(button()).toHaveClass("max-sm:translate-y-24", "max-sm:opacity-0")
-
-    viewport.scrollTop = 300
-    act(() => { viewport.dispatchEvent(new Event("scroll")) })
-    await flush()
-    expect(button()).not.toHaveClass("max-sm:translate-y-24")
-    vi.unstubAllGlobals()
+    expect(button().textContent).toBe("Tutorial")
+    expect(button()).toHaveClass("max-sm:flex-col", "max-sm:h-12")
   })
 })

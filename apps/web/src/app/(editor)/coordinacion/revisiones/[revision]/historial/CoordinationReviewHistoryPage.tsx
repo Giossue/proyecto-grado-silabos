@@ -13,6 +13,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { Badge } from "@/components/ui/badge"
+import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -183,6 +184,7 @@ export default function CoordinationReviewHistoryPage() {
           </div>
         )}
         <span className="flex-1" />
+        <ScreenHelpButton />
         {firstLoad ? (
           <Skeleton className="size-(--control-height)" />
         ) : (

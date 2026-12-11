@@ -34,11 +34,11 @@ describe("CatalogSection", () => {
   it("una sola tabla muestra cada carrera con su facultad, y las facultades sin carreras con «Sin carreras»", () => {
     renderTable()
 
-    expect(table()).toEqual([["Software", "Ciencias"], ["Sin carreras", "Salud"]])
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Trabajo de la carrera"])
+    expect(table()).toEqual([["Ciencias", "Software"], ["Salud", "Sin carreras"]])
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Facultad", "Carrera", "Trabajo de la carrera"])
     expect(screen.queryByRole("combobox", { name: "Modalidad" })).toBeNull()
     const alone = cellsOf(screen.getAllByRole("row")[2]!)
-    expect(alone[1]!.textContent).toContain("Inactiva")
+    expect(alone[0]!.textContent).toContain("Inactiva")
     expect(alone).toHaveLength(3)
     expect(document.body.textContent).not.toMatch(/campus/i)
   })
@@ -79,15 +79,15 @@ describe("CatalogSection", () => {
 
   it("busca por carrera o por facultad", async () => {
     renderTable()
-    const search = screen.getByLabelText("Buscar carrera o facultad")
+    const search = screen.getByLabelText("Buscar facultad o carrera")
 
     fireEvent.change(search, { target: { value: "sal" } })
     await flush()
-    expect(table()).toEqual([["Sin carreras", "Salud"]])
+    expect(table()).toEqual([["Salud", "Sin carreras"]])
 
     fireEvent.change(search, { target: { value: "soft" } })
     await flush()
-    expect(table()).toEqual([["Software", "Ciencias"]])
+    expect(table()).toEqual([["Ciencias", "Software"]])
 
   })
 
@@ -100,12 +100,12 @@ describe("CatalogSection", () => {
     renderTable(more)
 
     fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([career]) => career)).toEqual(["Enfermería", "Software", "Sin carreras"])
+    expect(table().map(([, career]) => career)).toEqual(["Enfermería", "Software", "Sin carreras"])
     fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([career]) => career)).toEqual(["Software", "Enfermería", "Sin carreras"])
+    expect(table().map(([, career]) => career)).toEqual(["Software", "Enfermería", "Sin carreras"])
 
     fireEvent.click(screen.getByRole("button", { name: "Facultad" }))
-    expect(table().map(([, faculty]) => faculty)).toEqual(["Ciencias", "Salud", "Zootecnia"])
+    expect(table().map(([faculty]) => faculty)).toEqual(["Ciencias", "Salud", "Zootecnia"])
     expect(screen.getByRole("columnheader", { name: "Facultad" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Carrera" }).hasAttribute("aria-sort")).toBe(false)
   })
@@ -121,7 +121,7 @@ describe("CatalogSection", () => {
   it("pulsar en cualquier parte de la celda de la facultad abre la ficha de la facultad", async () => {
     renderTable()
 
-    fireEvent.click(cellsOf(screen.getAllByRole("row")[1]!)[1]!)
+    fireEvent.click(cellsOf(screen.getAllByRole("row")[1]!)[0]!)
     await flush()
 
     expect(facultyField("f1")!.value).toBe("Ciencias")

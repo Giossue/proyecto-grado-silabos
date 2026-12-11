@@ -1,8 +1,6 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { usePathname } from "next/navigation"
-import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
 import { AppSidebar } from "@/components/AppSidebar"
@@ -11,13 +9,11 @@ import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
-import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { SetupChecklist } from "@/components/domain/SetupChecklist"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { BreadcrumbsContext, PageTitleContext } from "@/composables/usePageBreadcrumbs"
 import { useShowsSidebar } from "@/composables/useShowsSidebar"
 import { useSignal } from "@/lib/signal"
-import { matchRoute } from "@/lib/routeTable"
 import { curriculumEditorState } from "@/state/curriculumEditor"
 import { templateEditorState } from "@/state/templateEditor"
 import type { BreadcrumbItem } from "@/types"
@@ -34,7 +30,6 @@ const publishBannerHeight = (banner: HTMLDivElement | null) => {
 }
 
 export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?: BreadcrumbItem[]; children: ReactNode }) {
-  const teacherSyllabus = matchRoute(usePathname()).record.path === "/docente/mis-silabos/:syllabus"
   const [pageTitle, setPageTitle] = useState("")
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
   const showsSidebar = useShowsSidebar()
@@ -63,9 +58,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
                 </ScrollArea>
                 <div ref={setAssistantDock} data-assistant-dock className="contents" />
               </div>
-              {!teacherSyllabus && !documentOpen ? <ScreenHelpButton anchored editorMode={templateEditorOpen} /> : null}
               {!templateEditorOpen ? <SetupChecklist /> : null}
-              {!templateEditorOpen && !teacherSyllabus ? <AccessibilityToolbar /> : null}
             </AppContent>
           </AppShell>
         </AssistantDock.Provider>

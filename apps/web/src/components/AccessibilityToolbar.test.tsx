@@ -29,10 +29,11 @@ describe("panel de accesibilidad", () => {
     vi.unstubAllGlobals()
   })
 
-  it("usa un botón flotante redondo de 48 px", () => {
+  it("es un botón redondo de la barra superior, con «Accesibilidad» en la barra de abajo del celular", () => {
     renderWithProviders(<AccessibilityToolbar />)
-    expect(trigger()).toHaveClass("size-12", "rounded-full")
-    expect(trigger()).toHaveAttribute("data-floating-tool")
+    expect(trigger()).toHaveClass("sm:rounded-full", "max-sm:flex-col")
+    expect(trigger()).not.toHaveAttribute("data-floating-tool")
+    expect(trigger().textContent).toBe("Accesibilidad")
     expect(trigger()).toHaveAttribute("aria-keyshortcuts", "Alt+J")
   })
 

@@ -200,39 +200,29 @@ describe("AppSidebarLayout", () => {
     expect(sessionState.current.value?.active_role).toBeNull()
   })
 
-  it("la ayuda y la accesibilidad flotan abajo a la derecha del contenido, apiladas sobre los otros botones", async () => {
+  it("el tutorial de pantalla y la accesibilidad van en la barra superior, sin botones flotantes", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
-    const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
-    const accessibility = document.querySelector<HTMLElement>('#contenido button.size-12[aria-label="Abrir preferencias de accesibilidad"]')!
+    const help = screen.getByRole("button", { name: "Tutorial de pantalla" })
+    const accessibility = screen.getAllByRole("button", { name: /accesibilidad/i })
 
-    expect(help.closest("#contenido")).not.toBeNull()
-    expect(help).toHaveClass("sm:absolute", "left-4")
-    expect(help).toHaveClass("sm:right-4", "sm:left-auto")
-    expect(help).toHaveAttribute("data-floating-tool")
-    expect(accessibility).toHaveClass("absolute", "right-4")
-    expect(accessibility).toHaveAttribute("data-floating-tool")
-    expect(accessibility).not.toHaveClass("fixed")
-    expect(accessibility).toHaveClass("max-sm:fixed", "max-sm:left-4", "max-sm:bottom-[calc(var(--page-mobile-actions-bottom)+3.75rem)]")
-    expect(accessibility).not.toHaveClass("max-sm:hidden")
-    expect(screen.getAllByRole("button", { name: /accesibilidad/i })).toHaveLength(1)
+    expect(help.closest("header[data-app-header]")).not.toBeNull()
+    expect(accessibility).toHaveLength(1)
+    expect(accessibility[0]!.closest("header[data-app-header]")).not.toBeNull()
+    expect(document.querySelector("[data-floating-tool]")).toBeNull()
   })
 
-  it("sin el asistente abierto el contenido ocupa todo el ancho y la ayuda y la accesibilidad siguen en su lugar", async () => {
+  it("sin el asistente abierto el contenido ocupa todo el ancho", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
     const body = document.querySelector<HTMLElement>("#contenido [data-app-body]")!
-    const help = screen.getByRole("button", { name: "Ayuda de esta pantalla" })
-    const accessibility = document.querySelector<HTMLElement>('#contenido button.size-12[aria-label="Abrir preferencias de accesibilidad"]')!
 
     expect(body.className.split(" ")).toEqual(expect.arrayContaining(["contents", "xl:flex"]))
     expect(body.querySelector("[data-app-scroll]")?.textContent).toContain("Contenido")
     expect(body.querySelector("[data-assistant-dock]")!.childElementCount).toBe(0)
     expect(document.querySelector("[data-assistant-window], [data-floating-anchor]")).toBeNull()
-    expect(help).toHaveClass("sm:absolute", "sm:right-4", "sm:bottom-20")
-    expect(accessibility).toHaveClass("absolute", "right-4", "bottom-4")
   })
 
   it("el asistente abierto se ubica a la derecha del contenido, con su propio espacio", async () => {
@@ -260,23 +250,23 @@ describe("AppSidebarLayout", () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/docente/mis-silabos/:syllabus", title: "Sílabo", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
-    expect(screen.queryByRole("button", { name: "Ayuda de esta pantalla" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tutorial de pantalla" })).toBeNull()
     const accessibility = screen.getAllByRole("button", { name: "Abrir preferencias de accesibilidad" })
     expect(accessibility).toHaveLength(1)
     expect(accessibility[0]!.closest("header")).not.toBeNull()
     expect(accessibility[0]).not.toHaveAttribute("data-floating-tool")
   })
 
-  it("al editar el documento de la plantilla quita la ayuda, que tapaba la barra de abajo de la hoja", async () => {
+  it("al editar el documento de la plantilla quita el tutorial junto con la barra superior", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
-    expect(screen.getByRole("button", { name: "Ayuda de esta pantalla" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Tutorial de pantalla" })).toBeInTheDocument()
 
     act(() => templateEditorState.setDocumentOpen(true))
-    expect(screen.queryByRole("button", { name: "Ayuda de esta pantalla" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Tutorial de pantalla" })).toBeNull()
     act(() => templateEditorState.setDocumentOpen(false))
-    expect(screen.getByRole("button", { name: "Ayuda de esta pantalla" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Tutorial de pantalla" })).toBeInTheDocument()
   })
 
   it("al editar la plantilla deja la barra superior y quita el menú lateral; con el documento abierto, quita las dos", async () => {

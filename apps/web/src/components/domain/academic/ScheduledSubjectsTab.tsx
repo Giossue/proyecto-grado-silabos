@@ -96,6 +96,8 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   }
   const selectableItems = filter.items.filter(canPlan)
   const selectedRows = rows.filter((item) => subjectState(item) !== false)
+  // A subject's parallel checkboxes appear only once that subject is selected, to fine-tune which parallels apply.
+  const showsParallelChecks = (item: ScheduledRow): boolean => canPlan(item) && subjectState(item) !== false
   const states = selectableItems.map(subjectState)
   const fullCount = states.filter((state) => state === true).length
   const someCount = states.filter((state) => state !== false).length
@@ -233,13 +235,13 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
                         <li key={parallel.id} className="flex min-h-11 flex-1 items-center justify-center gap-2 border-border px-5 py-2 not-first:border-t">
-                          {canPlan(item) && parallel.editable !== false ? (
+                          {showsParallelChecks(item) && parallel.editable !== false ? (
                             <Checkbox
                               checked={selectedParallels.includes(parallel.id)}
                               aria-label={parallelSelectLabel(item, parallel.code)}
                               onCheckedChange={(checked) => toggleParallel(parallel.id, checked)}
                             />
-                          ) : canPlan(item) ? (
+                          ) : showsParallelChecks(item) ? (
                             <span className="size-4 shrink-0" aria-hidden="true" />
                           ) : null}
                           <span className="min-w-0 break-all">{parallel.code}</span>
@@ -286,7 +288,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                       {item.parallels.map((parallel) => (
                         <li key={parallel.id} className="flex flex-col gap-0.5 px-3 py-2">
                           <span className="flex items-center gap-2">
-                            {canPlan(item) && parallel.editable !== false ? (
+                            {showsParallelChecks(item) && parallel.editable !== false ? (
                               <Checkbox
                                 checked={selectedParallels.includes(parallel.id)}
                                 aria-label={parallelSelectLabel(item, parallel.code)}

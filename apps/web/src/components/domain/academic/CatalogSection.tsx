@@ -37,10 +37,10 @@ const catalogRows = ({ faculties, careers }: AcademicStructureProps["catalogs"])
   ]
 }
 
-const rowSearch = (row: CatalogRow) => [row.career?.name ?? "", row.facultyName]
+const rowSearch = (row: CatalogRow) => [row.facultyName, row.career?.name ?? ""]
 const rowColumns = {
-  name: { label: "Carrera", value: (row: CatalogRow) => row.career?.name ?? null },
   faculty: { label: "Facultad", value: (row: CatalogRow) => row.facultyName },
+  name: { label: "Carrera", value: (row: CatalogRow) => row.career?.name ?? null },
 } satisfies SortColumns<CatalogRow>
 
 
@@ -68,15 +68,15 @@ export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
       <ClientFilterBar
         filter={filter}
         inputId="careers-search"
-        label="Buscar carrera o facultad"
-        placeholder="Buscar por carrera o facultad"
+        label="Buscar facultad o carrera"
+        placeholder="Buscar por facultad o carrera"
         sort={sort}
       />
       <Table label="Listado académico">
         <TableHeader>
           <TableRow>
-            <SortableHead sort={sort} column="name">Carrera</SortableHead>
             <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
+            <SortableHead sort={sort} column="name">Carrera</SortableHead>
             <TableHead className="w-12">
               <span className="sr-only">Trabajo de la carrera</span>
             </TableHead>
@@ -93,16 +93,6 @@ export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
                 data-row-arrow="none"
                 onClick={(event) => activateRow(event.nativeEvent, () => editRecord(id))}
               >
-                <TableCell>
-                  {career ? (
-                    <>
-                      <button type="button" className={rowButtonClass} onClick={() => editRecord(career.id)}>{career.name}</button>
-                      {!career.active ? inactiveBadge : null}
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">Sin carreras</span>
-                  )}
-                </TableCell>
                 <TableCell
                   className={faculty ? "[&:hover>button]:underline" : undefined}
                   onClick={faculty ? (event) => {
@@ -117,6 +107,16 @@ export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
                     </>
                   ) : (
                     facultyName
+                  )}
+                </TableCell>
+                <TableCell>
+                  {career ? (
+                    <>
+                      <button type="button" className={rowButtonClass} onClick={() => editRecord(career.id)}>{career.name}</button>
+                      {!career.active ? inactiveBadge : null}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">Sin carreras</span>
                   )}
                 </TableCell>
                 <TableCell className="relative" onClick={(event) => event.stopPropagation()}>{career?.active ? <CareerWorkLinks careerCode={career.code} careerName={career.name} /> : null}</TableCell>

@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/react"
 import { TableCardLine } from "@/components/domain/TableCardLine"
+import { Badge } from "@/components/ui/badge"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
@@ -70,6 +71,36 @@ describe("TableRow", () => {
     )
 
     expect(container.querySelectorAll("tbody td")[1]).toHaveAttribute("data-card-wide", "false")
+  })
+
+  it("un título corto con su distintivo no se parte y uno largo sí", () => {
+    const { container } = render(
+      <Table label="Carreras">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Carrera</TableHead>
+            <TableHead>Facultad</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              Carrera E2E HABPG
+              <Badge>Inactiva</Badge>
+            </TableCell>
+            <TableCell>Facultad E2E HABPG Norte</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>Ingeniería en Sistemas Computacionales</TableCell>
+            <TableCell>Ciencias</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+
+    const titles = container.querySelectorAll('tbody td[data-card-role="title"]')
+    expect(titles[0]).toHaveAttribute("data-card-wide", "false")
+    expect(titles[1]).toHaveAttribute("data-card-wide", "true")
   })
 
   it("una celda marcada no lleva etiqueta en la tarjeta y las demás conservan su encabezado", () => {

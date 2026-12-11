@@ -850,11 +850,11 @@
             white-space: nowrap;
         }
 
-        table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role='data'] {
+        table[data-slot='table'][data-cards='true'] > tbody > tr > td:is([data-card-role='data'], [data-card-role='title']) {
             white-space: nowrap;
         }
 
-        table[data-slot='table'][data-cards='true'] > tbody > tr > td[data-card-role='data'][data-card-wide='true'] {
+        table[data-slot='table'][data-cards='true'] > tbody > tr > td:is([data-card-role='data'], [data-card-role='title'])[data-card-wide='true'] {
             min-width: 16rem;
             white-space: normal;
         }
@@ -1475,30 +1475,6 @@
     --driver-popover-font-family: var(--font-sans, inherit);
     color: var(--card-foreground);
 }
-@media (width >= 40rem) {
-    body:has(.setup-checklist .driver-checklist-launcher) [data-floating-tool] {
-        translate: 0 -4rem;
-    }
-}
-
-@media (width >= 80rem) {
-    body:has([data-assistant-window]) [data-floating-tool] {
-        right: calc(var(--layout-assistant-width) + 1rem);
-    }
-}
-
-@media (width < 80rem) {
-    body:has([data-assistant-window]) [data-floating-tool] {
-        visibility: hidden;
-    }
-}
-
-@media (width < 40rem) {
-    body:has(.setup-checklist .driver-checklist-launcher) [data-accessibility-trigger] {
-        translate: 0 -3.75rem;
-    }
-}
-
 .driver-checklist.setup-checklist {
     z-index: 41;
     margin-right: var(--removed-body-scroll-bar-size, 0px);

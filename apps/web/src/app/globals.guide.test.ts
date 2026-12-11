@@ -48,10 +48,6 @@ describe("tipografía y formas de la guía de la UEB", () => {
     expect(css).toContain("--shadow-color: color-mix(in oklab, oklch(0.391 0.06 248) 10%, transparent);")
   })
 
-  it("en celular el botón de accesibilidad sube sobre «Antes de empezar» para no taparlo", () => {
-    expect(css).toMatch(/@media \(width < 40rem\) \{\s*body:has\(\.setup-checklist \.driver-checklist-launcher\) \[data-accessibility-trigger\]\s*\{\s*translate: 0 -3\.75rem;/)
-  })
-
   it("en las tablas del editor la selección no deja el texto en blanco y las celdas elegidas se marcan", () => {
     expect(css).toMatch(/\.ProseMirror-hideselection \*::selection\s*\{[^}]*color: inherit;/)
     expect(css).toMatch(/\.ProseMirror :is\(td, th\)\.selectedCell::after\s*\{[^}]*background-color: color-mix\(in oklab, var\(--selection-background\)/)

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 export function SyllabusEditorLayout({ children }: { children: ReactNode }) {
@@ -9,7 +8,6 @@ export function SyllabusEditorLayout({ children }: { children: ReactNode }) {
         <main id="contenido" tabIndex={-1} className="min-h-dvh w-full outline-hidden">
           {children}
         </main>
-        <ScreenHelpButton editorMode />
       </TooltipProvider>
     </div>
   )

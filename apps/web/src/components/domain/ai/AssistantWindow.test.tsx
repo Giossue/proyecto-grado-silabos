@@ -1,10 +1,7 @@
 import { fireEvent, render } from "@testing-library/react"
-import { readFileSync } from "node:fs"
-import path from "node:path"
 import { describe, expect, it, vi } from "vitest"
 import { AssistantButton, AssistantDock, AssistantWindow } from "./AssistantWindow"
 
-const css = readFileSync(path.join(__dirname, "../../../app/globals.css"), "utf8")
 
 const assistantWindow = (): HTMLElement | null => document.querySelector<HTMLElement>('aside[aria-label="Asistente IA"]')
 const buttonWithText = (text: string, root: ParentNode = document.body): HTMLButtonElement | undefined =>
@@ -88,22 +85,5 @@ describe("ventana del asistente", () => {
     expect(button.getAttribute("aria-controls")).toBe("assistant")
     expect(button.querySelector('[role="status"]')).not.toBeNull()
     view.unmount()
-  })
-})
-
-describe("botones flotantes junto a la ventana del asistente", () => {
-  it("sin la ventana, la ayuda y la accesibilidad quedan donde estaban y ya no se apartan de un botón flotante del asistente", () => {
-    expect(css).not.toContain("data-floating-anchor")
-    expect(css).not.toContain("data-assistant-panel")
-    expect(css).toMatch(/body:has\(\.setup-checklist \.driver-checklist-launcher\) \[data-floating-tool\] \{\s*translate: 0 -4rem;/)
-    for (const rule of css.match(/^.*\[data-floating-tool\] \{$/gm) ?? []) {
-      if (!rule.includes(".setup-checklist")) expect(rule).toContain("body:has([data-assistant-window])")
-    }
-  })
-
-  it("con la ventana abierta no la tapan: van a su izquierda en pantallas anchas y se ocultan cuando cubre la pantalla", () => {
-    expect(css).toMatch(/--layout-assistant-width: [^;]+;/)
-    expect(css).toMatch(/@media \(width >= 80rem\) \{\s*body:has\(\[data-assistant-window\]\) \[data-floating-tool\] \{\s*right: calc\(var\(--layout-assistant-width\) \+ 1rem\);/)
-    expect(css).toMatch(/@media \(width < 80rem\) \{\s*body:has\(\[data-assistant-window\]\) \[data-floating-tool\] \{\s*visibility: hidden;/)
   })
 })

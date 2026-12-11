@@ -170,6 +170,18 @@ describe("ScheduledSubjectsTab", () => {
 
     expect(screen.getByRole("region", { name: "Acciones masivas de materias" }).textContent).toContain("1 materia y 1 paralelo seleccionado")
   })
+
+  it("los checks de los paralelos salen solo al marcar su materia", async () => {
+    mountTab()
+    expect(screen.queryAllByRole("checkbox", { name: /^Seleccionar el paralelo / })).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Bases de Datos" }))
+    await flush()
+
+    const checks = screen.getAllByRole("checkbox", { name: /^Seleccionar el paralelo / })
+    expect(checks.length).toBeGreaterThan(0)
+    expect(checks.every((check) => check.getAttribute("aria-label")?.startsWith("Seleccionar el paralelo B de "))).toBe(true)
+  })
 })
 
 describe("ScheduledSubjectsTab, una malla a la vez", () => {

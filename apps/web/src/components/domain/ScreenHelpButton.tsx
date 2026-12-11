@@ -1,13 +1,12 @@
 "use client"
 
 import type { Driver, DriveStep } from "driver.js"
-import { CircleHelp } from "lucide-react"
+import { Map as MapIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
-import { useScrollDirection } from "@/composables/useScrollDirection"
 import { helpScreens } from "@/lib/helpScreens"
 import { scrollBehavior } from "@/lib/motion"
 import { matchRoute } from "@/lib/routeTable"
@@ -29,10 +28,10 @@ const visible = (selector: string): HTMLElement | null => {
   return element && element.getClientRects().length > 0 ? element : null
 }
 
-export function ScreenHelpButton({ editorMode = false, anchored = false }: { editorMode?: boolean; anchored?: boolean }) {
+/** Screen tutorial button for a header. `navBar` adds the labelled style of the phone bottom bar. */
+export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
   const pathname = usePathname()
   const fullPath = useCurrentFullPath()
-  const { hidden } = useScrollDirection()
   const button = useRef<HTMLButtonElement | null>(null)
   const tour = useRef<Driver | null>(null)
   const screen = matchRoute(pathname).record.path
@@ -94,24 +93,17 @@ export function ScreenHelpButton({ editorMode = false, anchored = false }: { edi
           <Button
             ref={button}
             type="button"
-            size="icon"
-            variant="secondary"
-            className={cn(
-              "fixed scroll-lock-offset z-40 size-12 rounded-full bg-ring text-background shadow-menu hover:bg-ring/90 [&_svg]:size-5",
-              anchored && "sm:absolute",
-              "left-4 sm:right-4 sm:left-auto", editorMode ? "max-sm:bottom-20" : "max-sm:bottom-(--page-mobile-actions-bottom)",
-              editorMode ? "sm:bottom-4" : "sm:bottom-20",
-              "max-sm:transition-all max-sm:duration-200 max-sm:ease-out",
-              hidden && "max-sm:pointer-events-none max-sm:translate-y-24 max-sm:opacity-0",
-            )}
-            aria-label="Ayuda de esta pantalla"
-            data-floating-tool=""
+            variant="ghost"
+            size="icon-sm"
+            className={cn("sm:rounded-full", navBar && "max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5")}
+            aria-label="Tutorial de pantalla"
             onClick={() => void start()}
           >
-            <CircleHelp aria-hidden="true" />
+            <MapIcon aria-hidden="true" />
+            {navBar ? <span className="text-xs font-medium sm:hidden" aria-hidden="true">Tutorial</span> : null}
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="left">Ayuda de esta pantalla</TooltipContent>
+        <TooltipContent>Tutorial de pantalla</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )
