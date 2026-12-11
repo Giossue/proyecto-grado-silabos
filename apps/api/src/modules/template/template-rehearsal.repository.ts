@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
-import { phpJsonDecode } from "../../server/configuration/phpValues"
 import type { RehearsalReads, RehearsalStore } from "../../server/configuration/templateRehearsal"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { sqlState } from "../../prisma/errors"
-import { createTemplateStore, loadTemplate } from "../../server/shared/templateStore"
+import { loadBuilderTemplate } from "../../server/shared/templateStore"
+import { answersTxOn } from "../../server/syllabus/teacherAnswersStore"
 import { allowedAiKeysOn } from "../../server/ai/readPermissionStore"
 import { liveStateOn } from "./template-provision.repository"
 
@@ -19,11 +19,14 @@ class RolledBack extends Error {
 }
 
 export function rehearsalReadsOn(db: Db): RehearsalReads {
+  const { templateForm, storedAnswers } = answersTxOn(db)
   return {
+    templateForm,
+    storedAnswers,
     async lockTemplate(templateId) {
       await db.$queryRaw`select plantilla_id::text as id from plantilla_silabo where plantilla_id = ${templateId}::uuid limit 1 for update`
     },
-    currentTemplate: () => loadTemplate(db),
+    currentTemplate: () => loadBuilderTemplate(db),
     async storedState(templateId) {
       const live = await liveStateOn(db, templateId)
       return { readable: await allowedAiKeysOn(db, templateId), blocks: live.blocks, fields: live.fields }
@@ -39,20 +42,6 @@ export function rehearsalReadsOn(db: Db): RehearsalReads {
       })
       return found.map((row) => ({ id: row.silabo_id, state: row.estado_silabo, subjectId: row.paralelos.asignatura_id, career: row.convocatorias_carreras.carreras.nombre_carrera }))
     },
-    async syllabusValues(syllabusId) {
-      const found = await db.$queryRaw<{ fieldId: string; value: string | null }[]>`
-        select definicion_campo_id::text as "fieldId", valor_campo::text as value from valores_campo where silabo_id = ${syllabusId}::uuid`
-      return found.map((row) => ({ fieldId: row.fieldId, value: phpJsonDecode(row.value) }))
-    },
-    async fieldKeys(fieldIds) {
-      if (fieldIds.length === 0) return new Map()
-      const found = await db.definiciones_campo.findMany({
-        where: { definicion_campo_id: { in: fieldIds } },
-        select: { definicion_campo_id: true, campos_plantilla: { select: { clave_campo_plantilla: true } } },
-      })
-      return new Map(found.map((row) => [row.definicion_campo_id, row.campos_plantilla.clave_campo_plantilla]))
-    },
-    store: createTemplateStore(db),
   }
 }
 

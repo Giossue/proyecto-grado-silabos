@@ -5,7 +5,6 @@ import { markTeacherChoice } from "../configuration/teacherText"
 import { assistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import {
   answerSpace,
-  coordinationWrites,
   docOf,
   fieldByKey,
   line,
@@ -85,16 +84,6 @@ describe("the fields the teacher assistant reads", () => {
     const world = teacherWorld(["asignatura", "descripcion", "objetivo_general", "indicadores_evaluacion"])
 
     expect(keys(await snapshotOf(world))).toEqual(["descripcion", "objetivo_general"])
-  })
-
-  it("ignore an old value Coordination saved for the subject, which no longer exists", async () => {
-    const world = teacherWorld(["objetivo_general"])
-    coordinationWrites(world, "objetivo_general", { ...docOf(line("Texto cerrado.")), attrs: { teacherLocked: true } })
-
-    const snapshot = await snapshotOf(world)
-
-    expect(keys(snapshot)).toEqual(["objetivo_general"])
-    expect(readableOf(snapshot, "objetivo_general").text).not.toContain("Texto cerrado.")
   })
 
   it("leave out a field a condition hides from the teacher", async () => {

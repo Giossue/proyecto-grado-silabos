@@ -1,3 +1,5 @@
+import { acceptedAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { HttpFailure, Missing, reportedServerError } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { defaultBridgeDeps } from "../auth/requireSession"
@@ -9,12 +11,10 @@ import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import type { LogoStore } from "../shared/logoStore"
-import { isPhpArray, isRecord, list, phpShape, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
-import { profileTemplates } from "../configuration/subjectProfileFields"
+import { storedForm } from "../configuration/formTemplate"
+import { phpShape, type PhpRecord } from "../configuration/phpValues"
 import { phpIntCast, toRuntime } from "../configuration/templateDraft"
-import { type SyllabusTemplate, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
-import { fieldResponseNormalize } from "../configuration/templateRehearsal"
-import { fieldCarried, INSTITUTIONAL, responseWithin, TemplateValidationError } from "../configuration/templateRuntime"
+import { TemplateValidationError } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
 import { mayEdit, mayStart, mayView } from "./policy"
@@ -23,25 +23,18 @@ import { createDraftStartStore } from "./draftStartStore"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
-import { fieldFingerprint, FORMATION_FIELD } from "./teacherFields"
+import { FORMATION_FIELD } from "./teacherFields"
+import type { AnswersTx } from "./teacherAnswersStore"
 
 export type LockedDraft = { id: string; state: string; version: number; subjectId: string; started?: boolean }
-export type TeacherField = { id: string; key: string; responsible: string; content: unknown }
-export type PreviousSource = { id: string; templateUnchanged: boolean }
-export type PreviousValue = { fieldId: string; key: string; live: boolean; value: unknown; fingerprint: string | null; definition: unknown }
 
-export interface DraftStartTx {
+export interface DraftStartTx extends Pick<AnswersTx, "templateForm" | "storedAnswers" | "saveAnswers"> {
   detail: SyllabusDetailStore
   templateStore: TemplateStore
   logos: LogoStore
   lockSyllabus(id: string): Promise<LockedDraft | null>
-  previousPeriodSource(syllabusId: string, subjectId: string, userId: string, templateModifiedAt: string | null): Promise<PreviousSource | null>
-  teacherFields(templateId: string): Promise<TeacherField[]>
-  previousValues(syllabusId: string): Promise<PreviousValue[]>
-  values(syllabusId: string, fieldIds: string[]): Promise<{ fieldId: string; value: unknown }[]>
-  deleteValues(syllabusId: string, fieldIds: string[]): Promise<void>
-  insertValue(syllabusId: string, fieldId: string, document: PhpRecord, fingerprint: string): Promise<void>
-  carryTeacherFields(syllabusId: string, template: SyllabusTemplate): Promise<void>
+  previousPeriodSource(syllabusId: string, subjectId: string, userId: string): Promise<string | null>
+  withCarriedAnswers(syllabusId: string, form: TemplateForm, held: TemplateAnswers): Promise<TemplateAnswers>
   start(syllabusId: string, now: number): Promise<void>
   copied(syllabusId: string, version: number, now: number): Promise<void>
 }
@@ -108,74 +101,18 @@ async function run(original: Request, work: () => Promise<Response>): Promise<Re
   }
 }
 
-function documentBlocks(node: unknown): PhpRecord[] {
-  if (!isPhpArray(node)) return []
-  const found = record(node).type === "documentBlock" ? [record(record(node).attrs)] : []
-  return [...found, ...list(record(node).content).flatMap(documentBlocks)]
+async function formOf(tx: DraftStartTx): Promise<TemplateForm> {
+  const form = await tx.templateForm()
+  if (form === null) throw new Missing(MODELS.template)
+  return storedForm(form)
 }
 
-function kept(written: unknown, carried: unknown): boolean {
-  if (isPhpArray(written)) return Object.entries(written).every(([key, item]) => kept(item, isPhpArray(carried) ? (carried as Record<string, unknown>)[key] : undefined))
-  if (written === null || written === undefined || (typeof written === "string" && phpTrim(written) === "")) return true
-  return !isPhpArray(carried) && carried !== null && carried !== undefined && phpTrim(String(carried)) === phpTrim(String(written))
-}
-
-function keepsTables(written: unknown, carried: unknown): boolean {
-  const before = documentBlocks(written)
-  const after = documentBlocks(carried)
-  return before.every((block, index) => {
-    const next = after[index]
-    if (next === undefined) return kept({ props: block.props, value: block.value }, undefined)
-    return block.kind === next.kind && kept(isRecord(block.props) ? block.props : {}, next.props) && kept(block.value, next.value)
-  })
-}
-
-function carriedDocument(setup: unknown, content: unknown, value: unknown, definition: SyllabusTemplate["definition"]): PhpRecord | null {
-  try {
-    const document = setup === undefined && !responseWithin(value) ? fieldResponseNormalize(content, value, definition) : fieldCarried(setup ?? content, value, definition, content)
-    return document as PhpRecord
-  } catch (error) {
-    if (error instanceof TemplateValidationError) return null
-    throw error
-  }
-}
-
-function withoutStartingRows(node: unknown): unknown {
-  if (!isPhpArray(node)) return node
-  const found = record(node)
-  if (found.type === "documentBlock") return { ...found, attrs: { ...record(found.attrs), value: [] } }
-  return Array.isArray(found.content) ? { ...found, content: found.content.map(withoutStartingRows) } : node
-}
-
-function sameDefinition(field: TeacherField, value: PreviousValue): boolean {
-  if (value.fingerprint === null) return false
-  if (value.fingerprint === fieldFingerprint(field.content)) return true
-  return fieldFingerprint(value.definition) === value.fingerprint && fieldFingerprint(withoutStartingRows(value.definition)) === fieldFingerprint(withoutStartingRows(field.content))
-}
-
-function previousOf(field: TeacherField, previous: PreviousValue[], source: PreviousSource): PreviousValue | null {
-  if (source.templateUnchanged) return previous.find((value) => value.fieldId === field.id) ?? null
-  const found = previous.find((value) => value.key === field.key)
-  return found !== undefined && sameDefinition(field, found) ? found : null
-}
-
-async function inheritPreviousPeriod(tx: DraftStartTx, template: SyllabusTemplate, syllabusId: string, subjectId: string, source: PreviousSource): Promise<void> {
-  const definition = template.definition
-  const setups = await profileTemplates({ template, definition, store: tx.templateStore })
-  const fields = (await tx.teacherFields(template.id)).filter((field) => teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, setups))
-  const previous = await tx.previousValues(source.id)
-  const inherited: { field: TeacherField; document: PhpRecord }[] = []
-  for (const field of fields) {
-    // The teacher writes the formation in each syllabus; it is never inherited.
-    if (field.key === FORMATION_FIELD) continue
-    const value = previousOf(field, previous, source)
-    if (value === null) continue
-    const document = carriedDocument(setups[field.id], field.content, value.value, definition)
-    if (document === null || (!source.templateUnchanged && !keepsTables(value.value, document))) continue
-    inherited.push({ field, document })
-  }
-  await tx.deleteValues(syllabusId, inherited.map(({ field }) => field.id))
-  for (const { field, document } of inherited) await tx.insertValue(syllabusId, field.id, document, fieldFingerprint(field.content))
+async function previousPeriodAnswers(tx: DraftStartTx, form: TemplateForm, syllabus: LockedDraft, userId: string): Promise<TemplateAnswers> {
+  const source = await tx.previousPeriodSource(syllabus.id, syllabus.subjectId, userId)
+  if (source === null) return {}
+  const { [FORMATION_FIELD]: _formation, ...inherited } = acceptedAnswers(form, await tx.storedAnswers(source))
+  void _formation
+  return inherited
 }
 
 export async function startDraft(request: Request, syllabusId: string, deps: DraftStartDeps): Promise<Response> {
@@ -193,11 +130,9 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
         if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
         if (locked.state !== "sin_iniciar") throw new Rejected(validationError({ syllabus: ["El borrador ya fue iniciado o no está editable."] }))
         if (locked.started === true) return payloadWithin(tx, request, session, locked.id, deps)
-        const template = await tx.templateStore.template()
-        if (template === null) throw new Missing(MODELS.template)
-        const source = await tx.previousPeriodSource(locked.id, locked.subjectId, session.user.id, template.modifiedAt)
-        if (source !== null) await inheritPreviousPeriod(tx, template, locked.id, locked.subjectId, source)
-        await tx.carryTeacherFields(locked.id, template)
+        const form = await formOf(tx)
+        const held = { ...(await tx.storedAnswers(locked.id)), ...(await previousPeriodAnswers(tx, form, locked, session.user.id)) }
+        await tx.saveAnswers(locked.id, await tx.withCarriedAnswers(locked.id, form, held))
         const now = deps.now()
         await tx.start(locked.id, now)
         return payloadWithin(tx, request, session, locked.id, deps)
@@ -240,20 +175,7 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
           throw new Rejected(validationError({ syllabus: ["Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."] }))
         }
         if (locked.version !== lockVersion) throw new Rejected(conflict(original, locked.version))
-        const template = await tx.templateStore.template()
-        if (template === null) throw new Missing(MODELS.template)
-        const definition = template.definition
-        const setups = await profileTemplates({ template, definition, store: tx.templateStore })
-        const fields = (await tx.teacherFields(template.id)).filter(
-          (field) => field.responsible !== INSTITUTIONAL && teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, setups),
-        )
-        const contents = new Map(fields.map((field) => [field.id, field.content]))
-        const fieldIds = fields.map((field) => field.id)
-        const copied = await tx.values(source.id, fieldIds)
-        await tx.deleteValues(locked.id, fieldIds)
-        for (const value of copied) {
-          await tx.insertValue(locked.id, value.fieldId, fieldResponseNormalize(setups[value.fieldId] ?? contents.get(value.fieldId), value.value, definition, "value", contents.get(value.fieldId)), fieldFingerprint(contents.get(value.fieldId)))
-        }
+        await tx.saveAnswers(locked.id, acceptedAnswers(await formOf(tx), await tx.storedAnswers(source.id)))
         const version = locked.version + 1
         const now = deps.now()
         await tx.copied(locked.id, version, now)

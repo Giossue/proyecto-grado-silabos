@@ -1,16 +1,19 @@
-import { formQuestions, templateFormSchema, type FormQuestion } from "@silabos/shared/schemas/templateForm"
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+import { answerDocuments } from "@silabos/shared/lib/formDocuments"
+import { formQuestions, type FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { Prisma } from "../../generated/prisma/client"
 import { jsonbValue } from "../../prisma/sql"
+import { storedForm } from "../configuration/formTemplate"
 import { isRecord } from "../configuration/phpValues"
-import { answerFromValue } from "./answersFromValues"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export interface AnswersTx {
   templateForm(): Promise<unknown>
   storedAnswers(syllabusId: string): Promise<Record<string, unknown>>
   saveAnswer(syllabusId: string, clave: string, value: unknown): Promise<void>
+  saveAnswers(syllabusId: string, answers: Record<string, unknown>): Promise<void>
 }
+
+export type StoredAnswers = Pick<AnswersTx, "templateForm" | "storedAnswers">
 
 export function answersTxOn(executor: Executor): AnswersTx {
   return {
@@ -34,17 +37,16 @@ export function answersTxOn(executor: Executor): AnswersTx {
       await executor.$executeRaw`update silabos set respuestas_silabo = jsonb_set(respuestas_silabo, array[${clave}::text], ${jsonbValue(JSON.stringify(value))})
         where silabos.silabo_id = ${syllabusId}::uuid`
     },
+    async saveAnswers(syllabusId, answers) {
+      await executor.$executeRaw`update silabos set respuestas_silabo = ${jsonbValue(JSON.stringify(answers))} where silabos.silabo_id = ${syllabusId}::uuid`
+    },
   }
 }
 
 export function formQuestion(form: unknown, clave: string): FormQuestion | null {
-  const parsed = templateFormSchema.safeParse(form)
-  if (!parsed.success) return null
-  return formQuestions(parsed.data).find(({ question }) => question.clave === clave)?.question ?? null
+  return formQuestions(storedForm(form)).find(({ question }) => question.clave === clave)?.question ?? null
 }
 
-export async function syncFieldAnswer(tx: Partial<AnswersTx>, syllabusId: string, clave: string, saved: DocumentNode): Promise<void> {
-  if (tx.templateForm === undefined || tx.saveAnswer === undefined) return
-  const question = formQuestion(await tx.templateForm(), clave)
-  if (question !== null) await tx.saveAnswer(syllabusId, clave, answerFromValue(question, saved))
+export async function answeredDocuments(stored: StoredAnswers, syllabusId: string): Promise<Map<string, unknown>> {
+  return answerDocuments(storedForm(await stored.templateForm()), await stored.storedAnswers(syllabusId))
 }

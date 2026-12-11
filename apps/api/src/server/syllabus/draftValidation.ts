@@ -13,7 +13,7 @@ import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpVa
 import { clearHidden, shownResponses, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { documentIsEmpty, fieldResponseNormalize } from "../configuration/templateRehearsal"
-import { resolveVariables, teacherEditable, type TemplateField } from "../configuration/templatePresentation"
+import { resolveVariables, teacherEditable, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import {
   asksForAnswer,
   awaitsRows,
@@ -45,19 +45,17 @@ import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { deliveryDateSection } from "./snapshotDocuments"
 
-export type ValidationField = { id: string; key: string; responsible: string; content: unknown; displayName: string }
+export type ValidationField = TemplateField & { displayName: string }
 export type ValidationIssue = { field_id: string | null; code: string; severity: string; message: string }
 
 export interface DraftValidationTx {
   lockSyllabus(id: string): Promise<LockedSyllabus | null>
   templateStore: TemplateStore
-  documentFields(id: string): Promise<ValidationField[]>
   values(id: string): Promise<Map<string, unknown>>
   identification(id: string): Promise<IdentificationSource>
   /** Fecha de entrega que eligió el docente en el punto 12, o null. */
   deliveryDate(id: string): Promise<string | null>
-  /** Guarda respuestas de una plantilla anterior: el formulario solo muestra esos campos y no el punto 12. */
-  archived(id: string): Promise<boolean>
+  wordVariables(): Promise<ReadonlySet<string>>
 }
 
 export const DELIVERY_DATE_MISSING = "Elige la «Fecha de entrega» en el punto 12 antes de enviar."
@@ -213,6 +211,10 @@ function countIssues(field: ValidationField, fields: ValidationField[], held: Ma
   )
 }
 
+function validationFields(template: SyllabusTemplate): ValidationField[] {
+  return template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => ({ ...field, displayName: field.label.trim() || section.title.trim() }))))
+}
+
 async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const locked = await tx.lockSyllabus(syllabusId)
   if (locked === null) throw new Missing(MODELS.syllabus, syllabusId)
@@ -221,18 +223,18 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const definition = template.definition
   const values = await tx.values(locked.id)
   const variables = resolveVariables(definition, { identification: identificationOf(await tx.identification(locked.id)) })
-  const templates = await profileTemplates({ template, definition, store: tx.templateStore })
+  const templates = profileTemplates({ template, definition })
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
   const issues: ValidationIssue[] = []
-  const fields = await tx.documentFields(locked.id)
+  const fields = validationFields(template)
   const held = new Map(fields.map((field) => [field.id, writtenValue(templates[field.id] ?? field.content, values.get(field.id) ?? null)]))
   for (const field of fields) {
-    if (!teacherEditable({ id: field.id, responsible: field.responsible } as TemplateField, templates) || conditions.hidden.has(field.id)) continue
+    if (!teacherEditable(field, templates) || conditions.hidden.has(field.id)) continue
     const source = templates[field.id] ?? field.content
     issues.push(...fieldIssues(field, openShape(source), held.get(field.id), conditions.answers, variables, definition))
     issues.push(...countIssues(field, fields, held, definition))
   }
-  const asksDeliveryDate = deliveryDateSection(template) !== null && !(await tx.archived(locked.id))
+  const asksDeliveryDate = deliveryDateSection(template, await tx.wordVariables()) !== null
   if (asksDeliveryDate && (await tx.deliveryDate(locked.id)) === null) issues.push({ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING })
   return { version: locked.version, issues }
 }

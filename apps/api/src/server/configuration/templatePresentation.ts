@@ -224,7 +224,7 @@ export function syllabusSectionPayload(
         const template = normalizeFieldDocument(opened, definition)
         const held = field.responsible === INSTITUTIONAL ? field.content : writtenValue(source, stored(field))
         const modified = rewritable && hasOwnText(held)
-        const document = (rewritable && !modified) || teacherLocked(source) ? template : normalizeFieldDocument(held, definition)
+        const document = held === null || (rewritable && !modified) || teacherLocked(source) ? template : normalizeFieldDocument(held, definition)
         const admitsRows = rewritable ? rowTables(field.content, definition, true) : []
         return {
           id: field.id,
@@ -237,7 +237,7 @@ export function syllabusSectionPayload(
           teacher_editable: editable,
           // The same rule the server applies on submit (draftValidation): a field with only optional answers is not required.
           required: field.responsible !== INSTITUTIONAL && !optionalText(opened) && (rewritable || !responsesEnabled(definition) || asksForAnswer(responseTemplate(template))),
-          value: document,
+          value: held === null ? null : document,
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),
           ...labelInDocument(definition, field.key),

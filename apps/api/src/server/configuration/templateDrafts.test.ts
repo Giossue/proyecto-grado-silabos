@@ -4,7 +4,7 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import draftGolden from "./__fixtures__/draft-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { createRateLimiter, type RateLimiter } from "../http/throttle"
-import { fakeTemplateStore, fieldId, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
+import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import { checkTemplateDraft, previewTemplateDraft, templateDraftImpact, type TemplateDraftDeps } from "./templateDrafts"
 import { buildDraftTemplate, type RehearsalReads, type RehearsalStore } from "./templateRehearsal"
 import { DraftRequest, prepareDraft, toRuntime, validatedSections } from "./templateDraft"
@@ -20,13 +20,15 @@ const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 const cases = draftGolden as Record<string, { payload: unknown; problems: string; preview: { status: number; body: string }; impact: { status: number; body: string } }>
 
+const FORM = { secciones: [{ clave: "descripcion", titulo: "Descripción", preguntas: [{ clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true, ia_puede_leer: false }] }] }
+
 let world: FakeWorld
 let templates: FakeTemplateWorld
 let limiter: RateLimiter
 let rehearsals: string[]
 let paused: string | null
 let readable: Set<string>
-let syllabi: { id: string; state: string; subjectId: string; career: string | null; values: { fieldId: string; value: unknown }[] }[]
+let syllabi: { id: string; state: string; subjectId: string; career: string | null; answers: Record<string, unknown> }[]
 
 const rehearsal = (): RehearsalStore => ({
   pausedProcess: async () => paused,
@@ -36,9 +38,8 @@ const rehearsal = (): RehearsalStore => ({
       lockTemplate: async (id) => void rehearsals.push(`lock ${id}`),
       currentTemplate: async () => templates.template,
       syllabi: async (processId) => (processId === paused ? syllabi.map(({ id, state, subjectId, career }) => ({ id, state, subjectId, career })) : []),
-      syllabusValues: async (id) => syllabi.find((syllabus) => syllabus.id === id)?.values ?? [],
-      fieldKeys: async (ids) => new Map(goldenTemplate().sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).filter((field) => ids.includes(field.id)).map((field) => [field.id, field.key])),
-      store: fakeTemplateStore(templates),
+      templateForm: async () => FORM,
+      storedAnswers: async (id) => syllabi.find((syllabus) => syllabus.id === id)?.answers ?? {},
       storedState: async () => {
         const blocks = templates.template?.sections.flatMap((section) => section.blocks) ?? []
         return { readable: new Set(readable), blocks: blocks.length, fields: blocks.flatMap((block) => block.fields).length }
@@ -94,7 +95,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "administrador", careerId: null })],
   }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   limiter = createRateLimiter()
   rehearsals = []
   paused = null
@@ -178,8 +179,8 @@ describe("POST admin/template/{template}/draft/impact", () => {
     paused = "01a1c5ba-3333-7000-8000-000000000001"
     const written = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Escrito por el docente" }] }] }
     syllabi = [
-      { id: "01a1c5ba-4444-7000-8000-000000000001", state: "borrador", subjectId: "01a1c5ba-5555-7000-8000-000000000001", career: "Software", values: [{ fieldId: fieldId(1), value: written }] },
-      { id: "01a1c5ba-4444-7000-8000-000000000002", state: "en_revision", subjectId: "01a1c5ba-5555-7000-8000-000000000002", career: "Agro", values: [] },
+      { id: "01a1c5ba-4444-7000-8000-000000000001", state: "borrador", subjectId: "01a1c5ba-5555-7000-8000-000000000001", career: "Software", answers: { descripcion: written } },
+      { id: "01a1c5ba-4444-7000-8000-000000000002", state: "en_revision", subjectId: "01a1c5ba-5555-7000-8000-000000000002", career: "Agro", answers: {} },
     ]
   }
 
@@ -223,7 +224,15 @@ describe("POST admin/template/{template}/draft/impact", () => {
       '{"affected":true,"counted":true,"in_progress":2,"keep":2,"lose":0,"back_to_draft":1,"careers":[' +
         '{"name":"Agro","in_progress":1,"keep":1,"lose":0,"back_to_draft":1},{"name":"Software","in_progress":1,"keep":1,"lose":0,"back_to_draft":0}]}',
     )
-    expect(rehearsals).toEqual(["begin", `lock ${TEMPLATE_ID}`, "rollback"])
+    expect(rehearsals).toEqual(["begin", "rollback"])
+  })
+
+  it("counts a syllabus as losing text when the question changes to a kind that does not accept what the teacher wrote", async () => {
+    pausedWithTwoSyllabi()
+    const draft = currentDraft()
+    const number = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "numero", options: [], value: null } }] }] }
+    draft.sections = draft.sections.map((section) => (section.key === "descripcion" ? { ...section, fields: section.fields.map((field) => (field.key === "descripcion" ? { ...field, content: number as never } : field)) } : section))
+    expect(JSON.parse((await send("impact", draft)).text)).toMatchObject({ keep: 1, lose: 1, back_to_draft: 1 })
   })
 
   it("counts a syllabus as losing text when the draft removes the field the teacher wrote", async () => {

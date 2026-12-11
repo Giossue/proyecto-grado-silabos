@@ -1,9 +1,7 @@
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { fakeTemplateStore } from "../configuration/testing"
 import type { PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
-import type { StoredValue } from "../shared/templateStore"
 import { assistantSnapshot, type AssistantSnapshot } from "./teacherContext"
 import type { Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
@@ -73,7 +71,6 @@ export const answerSpace = (extra: PhpRecord = {}): PhpRecord => ({ type: "respo
 
 export type TeacherWorld = {
   template: SyllabusTemplate
-  subjectValues: StoredValue[]
   values: Map<string, unknown>
   allowed: Set<string>
   context: unknown
@@ -83,7 +80,7 @@ export type TeacherWorld = {
 }
 
 export function teacherWorld(allowed: string[] = []): TeacherWorld {
-  return { template: officialTemplate(), subjectValues: [], values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext), curriculum: structuredClone(curriculum), documents: null }
+  return { template: officialTemplate(), values: new Map(), allowed: new Set(allowed), context: structuredClone(academicContext), curriculum: structuredClone(curriculum), documents: null }
 }
 
 export function fieldByKey(template: SyllabusTemplate, key: string): TemplateField {
@@ -92,20 +89,14 @@ export function fieldByKey(template: SyllabusTemplate, key: string): TemplateFie
   return found
 }
 
-export function coordinationWrites(world: TeacherWorld, key: string, value: PhpRecord): void {
-  const fieldId = fieldByKey(world.template, key).id
-  world.subjectValues = [...world.subjectValues.filter((item) => item.fieldId !== fieldId), { fieldId, subjectId: SUBJECT_ID, value }]
-}
-
 export function teacherWrites(world: TeacherWorld, key: string, value: unknown): void {
   world.values.set(fieldByKey(world.template, key).id, value)
 }
 
-export function templatesOf(world: TeacherWorld): Promise<Record<string, PhpRecord>> {
-  const store = fakeTemplateStore({ template: world.template, values: world.subjectValues })
-  return profileTemplates({ template: world.template, definition: world.template.definition, store })
+export function templatesOf(world: TeacherWorld): Record<string, PhpRecord> {
+  return profileTemplates({ template: world.template, definition: world.template.definition })
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
-  return assistantSnapshot({ template: world.template, templates: await templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents, optionBank: world.optionBank })
+  return assistantSnapshot({ template: world.template, templates: templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents, optionBank: world.optionBank })
 }

@@ -131,7 +131,7 @@ beforeEach(() => {
   vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
   state = {
     world: signedIn("administrador"),
-    templates: { template: goldenTemplate(), values: [] },
+    templates: { template: goldenTemplate() },
     locked: false,
     formulario: { secciones: [] },
     documento: null,

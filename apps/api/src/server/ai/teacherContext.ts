@@ -66,7 +66,7 @@ export type SyllabusReading = {
   academicContext(syllabusId: string): Promise<unknown>
   curriculum(syllabusId: string): Promise<Curriculum | null>
   documents(syllabusId: string): Promise<SupportDocuments | null>
-  allowedKeys(templateId: string): Promise<Set<string>>
+  allowedKeys(): Promise<Set<string>>
 }
 
 export type CareerOptions = { label: string; options: string[] }
@@ -344,9 +344,9 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
   if (template === null) return null
   return assistantSnapshot({
     template,
-    templates: await profileTemplates({ template, definition: template.definition, store: reading.templates }),
+    templates: profileTemplates({ template, definition: template.definition }),
     values: await reading.values(syllabus.id),
-    allowedKeys: await reading.allowedKeys(template.id),
+    allowedKeys: await reading.allowedKeys(),
     academicContext: await reading.academicContext(syllabus.id),
     curriculum: await reading.curriculum(syllabus.id),
     documents: await reading.documents(syllabus.id),

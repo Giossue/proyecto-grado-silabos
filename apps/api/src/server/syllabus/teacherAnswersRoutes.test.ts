@@ -6,7 +6,6 @@ import request from "supertest"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import { createRateLimiter } from "../http/throttle"
 import { configureApi } from "../../bootstrap"
 import { WebResponseExpressAdapter } from "../../common/http/web-response.adapter"
@@ -69,26 +68,18 @@ const syllabus = async (id: string) => (id === SYLLABUS ? facts : null)
 
 const fields = live<DraftFieldDeps>(() => ({
   bridge: liveBridge,
-  templates: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
   today: () => "2026-11-27",
   now: () => 1_800_000_000,
-  newId: () => "01a1c5ba-eeee-7000-8000-000000000001",
   store: {
     syllabus,
-    field: async () => null,
-    storedValue: async () => null,
-    identification: async () => ({ context: {}, parallelCode: null, parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
     transaction: async (work) =>
       work({
         lockSyllabus: async (id) => ({ id, state: "borrador", version: 3, subjectId: facts.subjectId }),
-        templateStore: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
-        values: async () => new Map(),
-        valueExists: async () => false,
-        saveValue: async () => undefined,
         saveDeliveryDate: async () => undefined,
         saveDraft: async () => undefined,
         templateForm: async () => FORM,
         storedAnswers: async () => ({ ...answers }),
+        saveAnswers: async () => undefined,
         saveAnswer: async (_id, clave, value) => {
           if (value === undefined) delete answers[clave]
           else answers[clave] = value

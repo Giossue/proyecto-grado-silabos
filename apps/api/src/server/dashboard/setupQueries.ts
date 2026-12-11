@@ -1,6 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { hasRows } from "../../prisma/sql"
+import { templateHasDocument } from "../syllabus/convocationWriteStore"
 import { openCurriculum } from "../syllabus/syllabusSql"
 import type { CareerReadinessFacts, SetupRepository } from "./setupChecklist"
 
@@ -43,11 +44,7 @@ export function setupRepositoryOn(db: Db): SetupRepository {
           limit 1`,
       ),
     processExists: () => hasRows(db.$queryRaw`select convocatorias_universidad.convocatoria_universidad_id from convocatorias_universidad limit 1`),
-    templateHasFields: (templateId) =>
-      hasRows(
-        db.$queryRaw`select definiciones_campo.definicion_campo_id from definiciones_campo
-          where definiciones_campo.plantilla_id = ${templateId}::uuid and definiciones_campo.vigente_en_plantilla = true limit 1`,
-      ),
+    templateHasDocument: () => templateHasDocument(db),
     async processSyllabusCounts(processId) {
       const [row] = await db.$queryRaw<{ total: number; approved: number; notStarted: number }[]>`select count(*)::int as total,
           (count(*) filter (where silabos.estado_silabo = 'aprobado'))::int as approved,

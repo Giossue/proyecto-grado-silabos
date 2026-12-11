@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
-import { changeRequestSchema, deadlineExtensionSchema, draftFieldSchema, listingFiltersSchema, submissionSchema, teacherAssistantRequestSchema, TEACHER_ASSISTANT_MESSAGE_MAX, lockVersionSchema } from "./syllabus"
+import { changeRequestSchema, deadlineExtensionSchema, listingFiltersSchema, submissionSchema, teacherAssistantRequestSchema, TEACHER_ASSISTANT_MESSAGE_MAX, lockVersionSchema } from "./syllabus"
 
 describe("syllabus schemas", () => {
   it("validate listing filters", async () => {
@@ -32,8 +32,8 @@ describe("syllabus schemas", () => {
   })
 
   it("validate drafts and submissions", async () => {
-    expect(await schemaErrors(draftFieldSchema, { version_bloqueo: "dos" })).toEqual({ version_bloqueo: ["El campo versión de edición debe ser un número entero."], value: ["El campo valor debe estar presente."] })
-    expect(await schemaErrors(draftFieldSchema, { version_bloqueo: 0, value: null })).toEqual({})
+    expect(await schemaErrors(lockVersionSchema, { version_bloqueo: "dos" })).toEqual({ version_bloqueo: ["El campo versión de edición debe ser un número entero."] })
+    expect(await schemaErrors(lockVersionSchema, { version_bloqueo: 0 })).toEqual({})
     expect(await schemaErrors(submissionSchema, { version_bloqueo: -1, idempotency_key: "x", signature: "x" })).toEqual({
       version_bloqueo: ["El campo versión de edición debe ser al menos 0."],
       idempotency_key: ["El campo identificador de la solicitud debe ser un UUID válido."],

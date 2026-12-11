@@ -1532,17 +1532,6 @@
   },
   {
     "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/teacher/syllabi/{syllabus}/fields/{field}",
-    "wheres": {},
-    "bindings": {
-      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus",
-      "field": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\FieldDefinition"
-    }
-  },
-  {
-    "methods": [
       "GET",
       "HEAD"
     ],

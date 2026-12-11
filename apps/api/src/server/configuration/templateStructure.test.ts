@@ -165,7 +165,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "administrador", careerId: null })],
   }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   openProcess = false
   log = []
   syncs = []

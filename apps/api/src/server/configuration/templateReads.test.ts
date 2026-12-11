@@ -65,7 +65,7 @@ beforeEach(() => {
     assignments: [],
   }
   asRole("administrador")
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
 })
 
 describe("GET admin/template/{template}/teacher-preview", () => {

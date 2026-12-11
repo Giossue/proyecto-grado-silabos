@@ -1,7 +1,6 @@
 import { teacherAssistantBinder, type TeacherAssistantRouteDeps } from "../../server/ai/teacherAssistantRoutes"
 import { convocationBinder, type ConvocationDeps } from "../../server/syllabus/convocations"
 import { comparisonBinder, type CoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
-import { draftFieldBinder, type DraftFieldDeps } from "../../server/syllabus/draftField"
 import { draftStartBinder, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { draftValidationBinder, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { approvalRevisionBinder, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
@@ -13,7 +12,6 @@ import { bindingPreloader } from "./binding.preloader"
 import {
   CONVOCATION_DEPS,
   COORDINATION_REVIEW_DEPS,
-  DRAFT_FIELD_DEPS,
   DRAFT_START_DEPS,
   DRAFT_VALIDATION_DEPS,
   REVIEW_APPROVAL_DEPS,
@@ -33,7 +31,6 @@ export const ApprovalRevisionPreloader = bindingPreloader<ReviewApprovalDeps>(RE
 export const SyllabusDetailPreloader = bindingPreloader<SyllabusDetailDeps>(SYLLABUS_DETAIL_DEPS, (deps, params) => syllabusDetailBinder(params.syllabus, deps))
 export const DraftStartPreloader = bindingPreloader<DraftStartDeps>(DRAFT_START_DEPS, (deps, params) => draftStartBinder(params.syllabus, null, deps))
 export const DraftCopyPreloader = bindingPreloader<DraftStartDeps>(DRAFT_START_DEPS, (deps, params) => draftStartBinder(params.syllabus, params.source, deps))
-export const DraftFieldPreloader = bindingPreloader<DraftFieldDeps>(DRAFT_FIELD_DEPS, (deps, params) => draftFieldBinder(params.syllabus, params.field, deps))
 export const DraftValidationPreloader = bindingPreloader<DraftValidationDeps>(DRAFT_VALIDATION_DEPS, (deps, params) => draftValidationBinder(params.syllabus, deps))
 export const SubmissionPreloader = bindingPreloader<SubmissionDeps>(SUBMISSION_DEPS, (deps, params) => submissionBinder(params.syllabus, deps))
 
@@ -49,7 +46,6 @@ export const SYLLABUS_PRELOADERS = [
   SyllabusDetailPreloader,
   DraftStartPreloader,
   DraftCopyPreloader,
-  DraftFieldPreloader,
   DraftValidationPreloader,
   SubmissionPreloader,
   TeacherAssistantPreloader,

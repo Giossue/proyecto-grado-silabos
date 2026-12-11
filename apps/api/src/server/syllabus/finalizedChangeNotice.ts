@@ -135,16 +135,12 @@ export class FinalizedChangeNotice {
     const subjects = subjectIds === null ? Prisma.empty : Prisma.sql`and exists (select 1 from paralelos materia where materia.paralelo_id = silabos.paralelo_id and ${idsIn(Prisma.sql`materia.asignatura_id`, subjectIds)})`
     const syllabi = await this.work.syllabi(Prisma.sql`silabos.convocatoria_carrera_id in (${uuidList(convocationIds)}) ${subjects} and ${SYLLABUS_ALIVE}`, { ordered: true })
     const reaching: PhpRecord = {}
-    const profiles = new Map<string, PhpRecord>()
     for (const syllabus of syllabi) {
       const periodId = periods.get(syllabus.convocationId)
       if (periodId === undefined) continue
       const built = await this.work.contextOf(syllabus.parallelId, periodId)
       if (built === null) continue
       const { parallel, context } = built
-      if (!profiles.has(parallel.subject_id)) {
-        profiles.set(parallel.subject_id, Object.fromEntries((await this.work.profilesFor([parallel.subject_id])).get(parallel.subject_id) ?? new Map()))
-      }
       const [facts] = await rowsOf<{ teacher: string | null; generates: boolean }>(
         this.executor,
         Prisma.sql`select (select asignacion.asignacion_paralelo_id::text from asignaciones_paralelo asignacion where asignacion.paralelo_id = ${parallel.id}::uuid
@@ -154,7 +150,6 @@ export class FinalizedChangeNotice {
       )
       reaching[syllabus.id] = {
         context: [...DOCUMENT_PATHS, ...REOPEN_PATHS].map((path) => dataGet(context, path)),
-        profile: profiles.get(parallel.subject_id),
         teacher: facts?.teacher ?? null,
         generates: facts?.generates === true,
       }
@@ -191,9 +186,7 @@ export class FinalizedChangeNotice {
 }
 
 export async function keepContent<T>(work: InProgressWork, confirmed: boolean, careerId: string, change: () => Promise<T>, subjectIds: string[] | null = null): Promise<T> {
-  const subjects = await work.subjectsInProgress(careerId, subjectIds)
-  const before = await work.profilesFor(subjects)
   const result = await new FinalizedChangeNotice(work, work.notifications?.now ?? Math.floor(Date.now() / 1000)).guard(confirmed, careerId, change)
-  await work.sync(confirmed, careerId, subjectIds, before)
+  await work.sync(confirmed, careerId, subjectIds)
   return result
 }

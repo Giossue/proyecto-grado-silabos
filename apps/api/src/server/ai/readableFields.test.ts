@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
+import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import { templateFields, type TemplateField } from "../configuration/templatePresentation"
 import { officialDefinition, officialSections } from "../configuration/officialTemplate"
 import { defineBlock } from "../configuration/blockDefinition"
 import { buildTable, designWithKeys } from "../configuration/repeatableTable"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
-import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, holdsDisabilityData, initialAiReadableKeys } from "./readableFields"
+import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, aiReadableQuestions, holdsDisabilityData, initialAiReadableKeys } from "./readableFields"
 import { officialTemplate } from "./testing"
 
 const template = officialTemplate()
@@ -99,5 +100,32 @@ describe("AI-readable fields", () => {
       "bibliografia",
       "bibliografia_complementaria",
     ])
+  })
+})
+
+describe("the questions of the form the AI may read", () => {
+  const question = (clave: string, rest: object = {}) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false, ia_puede_leer: true, ...rest })
+  const readable = (...preguntas: object[]) => [...aiReadableQuestions(templateFormSchema.parse({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] }))]
+
+  it("are only the ones Administration allowed", () => {
+    expect(readable(question("tema"), question("privado", { ia_puede_leer: false }))).toEqual(["tema"])
+  })
+
+  it("never include one that asks about disability in its key, its name, its help, its options or its table", () => {
+    const table = { type: "table", content: [{ type: "tableRow", content: [
+      { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "Estudiantes con DISCAPACIDAD" }] }] },
+      { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", id: "r_1" } }] }] },
+    ] }] }
+
+    expect(
+      readable(
+        question("discapacidad"),
+        question("apoyo", { nombre: "Estudiantes con discapacidad" }),
+        question("ajuste", { ayuda: "Apoyos para estudiantes con discapacidad" }),
+        question("grupo", { tipo: "opciones", ajustes: { opciones: ["Ninguno", "Con discapacidad"] } }),
+        question("cuadro", { tipo: "tabla", ajustes: { cuadricula: table } }),
+        question("tema"),
+      ),
+    ).toEqual(["tema"])
   })
 })

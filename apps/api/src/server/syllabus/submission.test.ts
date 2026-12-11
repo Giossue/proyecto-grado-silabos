@@ -8,6 +8,7 @@ import { canonicalHash } from "../documents/canonicalJson"
 import type { SignatureRow } from "../signatures/signDecision"
 import { Missing } from "../http/failures"
 import { MODELS } from "../http/models"
+import { TemplateValidationError } from "../configuration/templateRuntime"
 import type { DetailSyllabus } from "./syllabusDetail"
 import { submissionStatement, submitSyllabus, type LibrarySubmissionRow, type RevisionRow, type SubmissionDeps, type SubmissionSchedule } from "./submission"
 
@@ -283,6 +284,14 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     snapshot = () => structuredClone(built++ === 0 ? SNAPSHOT : WITHOUT_DOCUMENT)
     expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).status).toBe(422)
     expect(log).not.toContain("commit")
+    expect(revisions).toEqual([])
+  })
+
+  it("answers a validation error when the form has a question that cannot be shown", async () => {
+    snapshot = () => {
+      throw new TemplateValidationError({ template: ["Las opciones de la respuesta no son válidas."] })
+    }
+    expect(await submit({ version_bloqueo: 7, idempotency_key: KEY })).toMatchObject({ status: 422, json: { errors: { template: ["Las opciones de la respuesta no son válidas."] } } })
     expect(revisions).toEqual([])
   })
 

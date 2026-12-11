@@ -125,7 +125,7 @@ export function SyllabusDocumentPreview({ presentation, sections, changed, origi
                     {section.title}
                   </h3>
                   <ol className="flex flex-col gap-3">
-                    {section.fields.filter(drawnInDocument).map((field) => {
+                    {section.fields.filter((field) => field.id === field.key || drawnInDocument(field)).map((field) => {
                       const fieldChanged = isChanged(section.id, field)
                       const label = field.label.trim()
 

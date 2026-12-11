@@ -5,6 +5,8 @@ import path from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
+import { answerDocuments } from "@silabos/shared/lib/formDocuments"
+import { formTemplate, storedForm } from "../configuration/formTemplate"
 import { fakeTemplateStore, fieldId, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import { normalizeFieldDocument, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
 import { phpShape, type PhpRecord } from "../configuration/phpValues"
@@ -13,7 +15,6 @@ import { profileTemplates } from "../configuration/subjectProfileFields"
 import { identificationOf } from "./identificationCard"
 import { teacherSyllabusDetail, type CopySource, type DetailRevision, type DetailSyllabus, type ReviewComment, type SyllabusDetailStore } from "./syllabusDetail"
 import type { SignatureRecord } from "./snapshotDocuments"
-import type { ArchivedField } from "./syllabusDetailQueries"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -35,7 +36,7 @@ let comments: ReviewComment[]
 let signatures: SignatureRecord[]
 let sources: CopySource[]
 let values: Map<string, unknown>
-let archived: ArchivedField[] | null
+let wordVariables: Set<string>
 let optionBank: Map<string, Array<{ id: string; options: string[]; targets: string[] }>>
 let today: string
 
@@ -53,8 +54,7 @@ const store = (): SyllabusDetailStore => ({
   syllabus: async (id) => (syllabus !== null && syllabus.id === id.toLowerCase() ? syllabus : null),
   teachers: async () => ["Ana Pérez", "Ana Pérez"],
   values: async () => values,
-  hasArchivedValues: async () => archived !== null,
-  archivedFields: async () => archived,
+  wordVariables: async () => wordVariables,
   revisions: async () => revisions,
   revisionSnapshot: async (id) => snapshots.get(id) ?? null,
   signedFacts: async () => ({ coordination: null, verification: null }),
@@ -62,7 +62,6 @@ const store = (): SyllabusDetailStore => ({
   signatures: async () => signatures,
   copySources: async () => sources,
   identification: async () => identificationSource(),
-  fieldContents: async () => new Map(),
   optionBank: async (careerId) => optionBank.get(careerId) ?? [],
 })
 
@@ -135,7 +134,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ careerId: CAREER })],
   }
-  templateWorld = { template: goldenTemplate(), values: [] }
+  templateWorld = { template: goldenTemplate() }
   syllabus = draft()
   revisions = []
   snapshots = new Map()
@@ -143,7 +142,7 @@ beforeEach(() => {
   signatures = []
   sources = [{ id: SOURCE, parallel: "B", state: "borrador" }]
   values = new Map()
-  archived = null
+  wordVariables = new Set()
   optionBank = new Map()
   today = "2026-11-23"
 })
@@ -208,9 +207,9 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect((payload.presentation as PhpRecord).appearance).toMatchObject({ font_family: "Arial", margin_cm: 1.5, accent_color: "#2F5496", title_alignment: "center" })
     expect(payload.template_variables).toEqual(phpShape(resolveVariables(definition, { identification })))
     expect(payload.definition).toEqual(phpShape(presentDefinition(definition)))
-    const setups = await profileTemplates({ template, definition, store: fakeTemplateStore(templateWorld) })
+    const setups = profileTemplates({ template, definition })
     const expected = template.sections.map((section) =>
-      syllabusSectionPayload(section, (field) => values.get(field.id) ?? field.content, { identification }, definition, setups),
+      syllabusSectionPayload(section, (field) => values.get(field.id) ?? null, { identification }, definition, setups),
     )
     expect(payload.sections).toEqual(JSON.parse(JSON.stringify(phpShape(expected))))
   })
@@ -376,23 +375,65 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(variables.nombre_coordinador).toBeUndefined()
   })
 
-  it("shows a legacy snapshot with the official template and archived answers as their frozen sections", async () => {
+  it("shows a legacy snapshot with the official template", async () => {
     syllabus = draft({ state: "en_revision" })
     revisions = [revision()]
     snapshots.set(REVISION, { sections: [] })
     const legacy = await show()
     expect(legacy.status).toBe(200)
     expect(legacy.json?.syllabus.sections).toEqual([])
-    syllabus = draft()
-    revisions = []
-    const answer = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Respuesta archivada" }] }] }
-    archived = [{ sectionId: "s-9", sectionKey: "anterior", sectionTitle: "Sección retirada", sectionOrientation: "portrait", id: "f-9", key: "metodos", label: "Métodos", responsible: "docente", content: answer }]
-    const frozen = await show()
-    expect(frozen.status).toBe(200)
-    const sections = frozen.json?.syllabus.sections as { key: string; fields: { id: string; teacher_editable: boolean; required: boolean; value: unknown }[] }[]
-    expect(sections.map((section) => section.key)).toEqual(["anterior"])
-    expect(sections[0].fields[0]).toMatchObject({ id: "f-9", teacher_editable: true, required: true })
-    expect(JSON.stringify(sections[0].fields[0].value)).toContain("Respuesta archivada")
+  })
+
+  describe("a draft of the form", () => {
+    const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave.toUpperCase(), obligatoria: true, ia_puede_leer: false, ...rest })
+    const FORM = storedForm({
+      secciones: [
+        { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta", ayuda: "Una línea" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } })] },
+        { clave: "cierre", titulo: "Cierre", preguntas: [question("resumen", { tipo: "parrafo" }), question("nota", { tipo: "parrafo", obligatoria: false })] },
+      ],
+    })
+    const written = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Un curso" }] }] }
+    const answered = (answers: Record<string, unknown>) => {
+      values = answerDocuments(FORM, answers)
+    }
+    const response = (attrs: Record<string, unknown>) => ({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "response", attrs }] }] })
+    const blank = { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" } }] }
+    const sectionsOf = async () => (await show()).json!.syllabus.sections as { id: string; fields: Record<string, unknown>[] }[]
+
+    beforeEach(() => {
+      templateWorld = { template: formTemplate(goldenTemplate(), FORM) }
+    })
+
+    it("names sections and questions by their key, with the help, the blank question and the answer", async () => {
+      answered({ color: "Verde claro", resumen: written })
+      const sections = await sectionsOf()
+      expect(sections.map((section) => [section.id, section.fields.map((field) => [field.id, field.key, field.label, field.required])])).toEqual([
+        ["datos", [["tema", "tema", "TEMA", true], ["color", "color", "COLOR", true]]],
+        ["cierre", [["resumen", "resumen", "RESUMEN", true], ["nota", "nota", "NOTA", false]]],
+      ])
+      const [tema, color, resumen, nota] = sections.flatMap((section) => section.fields)
+      const options = [{ const: "Rojo", title: "Rojo" }, { const: "Verde claro", title: "Verde claro" }]
+      expect(tema).toMatchObject({ help: "Una línea", teacher_editable: true, quien_llena: "docente", value: null, template: response({ kind: "texto", options: [], value: "", singleLine: true }) })
+      expect(color).toMatchObject({ value: response({ kind: "una", options, value: "Verde claro" }), template: response({ kind: "una", options, value: null }) })
+      expect(resumen).toMatchObject({ value: written, template: blank })
+      expect(nota).toMatchObject({ value: null, template: blank })
+    })
+
+    it("asks for the delivery date in the last section only when the Word document prints it", async () => {
+      expect((await show()).json!.syllabus.fecha_entrega_seccion).toBeNull()
+      wordVariables = new Set(["fecha_entrega"])
+      expect((await show()).json!.syllabus.fecha_entrega_seccion).toBe("cierre")
+    })
+
+    it("shows a syllabus closed without sending as a read only form, with each blank question taken from what was frozen", async () => {
+      answered({ color: "Rojo" })
+      const frozen = { sections: [{ key: "datos", title: "Datos", fields: [{ definition_id: "color", key: "color", label: "COLOR", quien_llena: "docente", document: values.get("color") }, { definition_id: "resumen", key: "resumen", label: "RESUMEN", quien_llena: "docente", document: written }] }] }
+      syllabus = draft({ convocationState: "cerrado", context: { ...identificationSource().context, closed_document: frozen } })
+      const [color, resumen] = (await sectionsOf())[0]!.fields
+      expect(color).toMatchObject({ id: "color", teacher_editable: true, required: true, value: values.get("color"), template: { content: [{ content: [{ attrs: { kind: "una", value: null } }] }] } })
+      expect(resumen).toMatchObject({ id: "resumen", value: written })
+      expect(resumen).not.toHaveProperty("template")
+    })
   })
 
   it("answers Laravel's model 404 for unknown syllabi", async () => {

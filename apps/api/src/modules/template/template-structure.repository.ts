@@ -5,7 +5,7 @@ import { phpJsonDecode } from "../../server/configuration/phpValues"
 import type { DocumentSection, FieldRecord, StructureStore, StructureTx } from "../../server/configuration/templateStructure"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { hasRows } from "../../prisma/sql"
-import { loadTemplate } from "../../server/shared/templateStore"
+import { loadBuilderTemplate } from "../../server/shared/templateStore"
 
 type FieldRow = { id: string; templateId: string; blockId: string; responsible: string; content: string | null; key: string | null; label: string | null }
 
@@ -57,9 +57,9 @@ export function structureTxOn(db: Db): StructureTx {
   return {
     async lockTemplate(templateId) {
       const found = await hasRows(db.$queryRaw<{ id: string }[]>`select plantilla_id::text as id from plantilla_silabo where plantilla_id = ${templateId}::uuid limit 1 for update`)
-      return found ? loadTemplate(db) : null
+      return found ? loadBuilderTemplate(db) : null
     },
-    reload: () => loadTemplate(db),
+    reload: () => loadBuilderTemplate(db),
     syncDocument: (templateId, sections) => syncDocumentOn(db, templateId, sections),
     async insertField(field) {
       await db.definiciones_campo.create({

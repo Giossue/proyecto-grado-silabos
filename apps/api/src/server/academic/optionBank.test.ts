@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest"
+import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
+import { formTemplate } from "../configuration/formTemplate"
 import { officialDefinition, officialSections } from "../configuration/officialTemplate"
 import { fakeTemplateStore, type FakeTemplateWorld } from "../configuration/testing"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
@@ -151,13 +153,42 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [],
   }
-  templateWorld = { template: officialTemplate(), values: [] }
+  templateWorld = { template: officialTemplate() }
   activeCareers = new Set([CAREER, OTHER])
   blocks = new Map()
   rows = [
     { id: FIRST, careerId: CAREER, options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] },
     { id: FOREIGN, careerId: OTHER, options: ["Otra"], targets: ["descripcion"] },
   ]
+})
+
+describe("option targets of the form", () => {
+  it("are the questions answered with free text, under the name of the section and of the question", () => {
+    const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ia_puede_leer: false, ...rest })
+    const form = templateFormSchema.parse({
+      secciones: [
+        {
+          clave: "plan",
+          titulo: "Plan",
+          preguntas: [
+            question("resumen", "Resumen", { tipo: "parrafo" }),
+            question("sintesis", "Síntesis", { tipo: "parrafo", obligatoria: true }),
+            question("tema", "Tema", { tipo: "corta" }),
+            question("metodos", "Métodos", { tipo: "lista" }),
+            question("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
+            question("horas", "Horas", { tipo: "numero" }),
+          ],
+        },
+      ],
+    })
+    const template = formTemplate(officialTemplate(), form)
+
+    expect(templateOptionTargets(template.definition, template.sections)).toEqual([
+      { id: "resumen", label: "Resumen", group: "Plan" },
+      { id: "sintesis", label: "Síntesis", group: "Plan" },
+      { id: "tema", label: "Tema", group: "Plan" },
+    ])
+  })
 })
 
 describe("option targets of the official template", () => {

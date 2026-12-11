@@ -2,11 +2,13 @@ import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch, jsonbValue, jsonText } from "../../prisma/sql"
+import { storedForm } from "../configuration/formTemplate"
 import { phpJsonDecode, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
-import { draftTx, syllabusFacts } from "../syllabus/draftFieldStore"
-import { allowedAiKeysOn } from "./readPermissionStore"
+import { syllabusFacts } from "../syllabus/draftFieldStore"
+import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
+import { aiReadableQuestions } from "./readableFields"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn } from "./teacherAssistant"
 import type { SyllabusReading } from "./teacherContext"
@@ -113,14 +115,14 @@ async function messageWhere(db: Db, where: Prisma.Sql, lock = false): Promise<Te
 function readingOn(db: Db): SyllabusReading {
   return {
     templates: createTemplateStore(db),
-    values: (syllabusId) => draftTx(db).values(syllabusId),
+    values: (syllabusId) => answeredDocuments(answersTxOn(db), syllabusId),
     async academicContext(syllabusId) {
       const [row] = await db.$queryRaw<{ context: string | null }[]>`select datos_academicos_silabo::text as context from silabos where silabo_id = ${syllabusId}::uuid`
       return phpJsonDecode(row?.context ?? null)
     },
     curriculum: (syllabusId) => curriculumOn(db, syllabusId),
     documents: (syllabusId) => supportDocumentsOn(db, syllabusId),
-    allowedKeys: (templateId) => allowedAiKeysOn(db, templateId),
+    allowedKeys: async () => aiReadableQuestions(storedForm(await answersTxOn(db).templateForm())),
   }
 }
 

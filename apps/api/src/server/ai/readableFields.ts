@@ -1,3 +1,4 @@
+import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { isRecord, record, type PhpRecord } from "../configuration/phpValues"
 import type { DraftSection } from "../configuration/templateDraft"
 import type { TemplateField } from "../configuration/templatePresentation"
@@ -32,6 +33,11 @@ export function aiBlockReason(field: Pick<TemplateField, "responsible" | "conten
 
 export function aiReadableFields(definition: TemplateDefinition, fields: TemplateField[], allowedKeys: ReadonlySet<string>): TemplateField[] {
   return fields.filter((field) => allowedKeys.has(field.key) && aiBlockReason(field, definition) === null)
+}
+
+export function aiReadableQuestions(form: TemplateForm): Set<string> {
+  const readable = formQuestions(form).filter(({ question: { clave, nombre, ayuda, ajustes, ia_puede_leer } }) => ia_puede_leer && !DISABILITY_SCHEMA.test(JSON.stringify([clave, nombre, ayuda, ajustes])))
+  return new Set(readable.map(({ question }) => question.clave))
 }
 
 export function initialAiReadableKeys(sections: DraftSection[], definition: TemplateDefinition): string[] {

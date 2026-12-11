@@ -5,18 +5,18 @@ import { CurrentSession, Preloaded } from "../../common/decorators/current-sessi
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { ApiRequest } from "../../common/http/web-request"
 import type { AppSession } from "../../server/auth/types"
-import { updateDeliveryDateFor, updateDraftFieldFor, type DraftFieldDeps, type DraftFieldRecord, type DraftSyllabus } from "../../server/syllabus/draftField"
+import { updateDeliveryDateFor, type DraftFieldDeps, type DraftSyllabus } from "../../server/syllabus/draftField"
 import { copySyllabusContentFor, startDraftFor, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { validateDraftFor, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
 import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
-import { DeliveryDateDto, DraftFieldDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
+import { DeliveryDateDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
 import { TeacherAnswerDto } from "./dto/teacher-answers.dto"
 import { respond } from "./queued-response"
 import { RouteAllowsGuard } from "./route-allows.guard"
-import { DraftCopyPreloader, DraftFieldPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
+import { DraftCopyPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
 import type { TeacherResources } from "./syllabus.providers"
 import {
   DRAFT_FIELD_DEPS,
@@ -88,19 +88,6 @@ export class TeacherController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   copyFrom(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: { syllabus: DetailSyllabus; source: DetailSyllabus }) {
     return respond(request, (web) => copySyllabusContentFor(web, { session, ...bound }, this.starts))
-  }
-
-  @Patch("syllabi/:syllabus/fields/:field")
-  @Authenticated({ ...ACTIVE_ROLE, preload: DraftFieldPreloader })
-  @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiParam({ name: "field", format: "uuid" })
-  @ApiBody({ type: DraftFieldDto })
-  @ApiOkResponse({ description: "Guarda la respuesta de un campo (autoguardado) y devuelve la nueva versión de edición." })
-  @ApiNotFoundResponse({ description: "El sílabo o el campo no existe.", type: MessageDto })
-  @ApiConflictResponse(DRAFT_CONFLICT)
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  updateField(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: { syllabus: DraftSyllabus; field: DraftFieldRecord }) {
-    return respond(request, (web) => updateDraftFieldFor(web, { session, ...bound }, this.fields))
   }
 
   @Get("syllabi/:syllabus/answers")

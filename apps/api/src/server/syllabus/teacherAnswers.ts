@@ -1,26 +1,25 @@
 import { isDeepStrictEqual } from "node:util"
+import { answerDocument, questionDocument } from "@silabos/shared/lib/formDocuments"
 import { answerSchemaFor, isEmptyAnswer } from "@silabos/shared/lib/templateAnswers"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import type { FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { isRecord } from "../configuration/phpValues"
+import { fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { assertAnswerLimits, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
 import { HttpFailure, modelNotFoundResponse } from "../http/failures"
 import { MODELS } from "../http/models"
 import { apiJson, forbidden, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { requireBound } from "./boundSession"
-import { draftSyllabusBinder, isoFromSeconds, lockedDraft, Rejected, type DeliveryDateBound, type DraftFieldDeps, type DraftFieldTx } from "./draftField"
+import { draftSyllabusBinder, isoFromSeconds, lockedDraft, Rejected, type DeliveryDateBound, type DraftFieldDeps } from "./draftField"
 import { mayEdit, mayView } from "./policy"
-import { formQuestion, type AnswersTx } from "./teacherAnswersStore"
+import { formQuestion } from "./teacherAnswersStore"
 
 export const UNKNOWN_QUESTION = "La pregunta no existe en el formulario."
 const SAVED = "Borrador guardado."
+const ONLY_ANSWERS: TemplateDefinition = { document: {}, variables: {}, blocks: {}, response_policy: "protected" }
 
 type SavedAnswer = { valor: unknown; state: string; version: number; savedAt: number }
-
-function withAnswers(tx: DraftFieldTx): DraftFieldTx & AnswersTx {
-  if (tx.templateForm !== undefined && tx.storedAnswers !== undefined && tx.saveAnswer !== undefined) return tx as DraftFieldTx & AnswersTx
-  throw new Error("La transacción del borrador no lee ni guarda respuestas.")
-}
 
 async function jsonInput(request: Request): Promise<Record<string, unknown>> {
   try {
@@ -33,6 +32,17 @@ async function jsonInput(request: Request): Promise<Record<string, unknown>> {
 
 const answerBody = (question: FormQuestion) => lockVersionSchema.extend({ valor: answerSchemaFor(question) })
 
+function answerErrors(question: FormQuestion, valor: unknown): Record<string, string[]> | null {
+  const asked = { ...question, obligatoria: true }
+  try {
+    assertAnswerLimits(fieldResponseNormalize(questionDocument(asked), answerDocument(asked, valor), ONLY_ANSWERS))
+    return null
+  } catch (error) {
+    if (error instanceof TemplateValidationError) return { valor: Object.values(error.errors).flat() }
+    throw error
+  }
+}
+
 export async function teacherAnswers(request: Request, syllabusId: string, deps: DraftFieldDeps): Promise<Response> {
   const bound = await requireBound(request, draftSyllabusBinder(syllabusId, deps), deps.bridge)
   if (bound instanceof Response) return bound
@@ -41,10 +51,7 @@ export async function teacherAnswers(request: Request, syllabusId: string, deps:
 
 export async function teacherAnswersFor(auth: DeliveryDateBound, deps: DraftFieldDeps): Promise<Response> {
   if (!mayView(auth.session, auth.syllabus)) return forbidden()
-  const read = await deps.store.transaction(async (tx) => {
-    const answers = withAnswers(tx)
-    return { formulario: await answers.templateForm(), respuestas: await answers.storedAnswers(auth.syllabus.id) }
-  })
+  const read = await deps.store.transaction(async (tx) => ({ formulario: await tx.templateForm(), respuestas: await tx.storedAnswers(auth.syllabus.id) }))
   return read.formulario === null ? modelNotFoundResponse(MODELS.template) : apiJson(read)
 }
 
@@ -61,17 +68,17 @@ export async function saveTeacherAnswerFor(request: Request, auth: DeliveryDateB
   let saved: SavedAnswer
   try {
     saved = await deps.store.transaction(async (tx) => {
-      const answers = withAnswers(tx)
-      const question = formQuestion(await answers.templateForm(), clave)
+      const question = formQuestion(await tx.templateForm(), clave)
       if (question === null) throw new Rejected(apiJson({ message: UNKNOWN_QUESTION }, 404))
       const { errors } = await validateSchema(answerBody(question), input)
-      if (errors !== null) throw new Rejected(validationError(errors))
+      const rejected = errors ?? answerErrors(question, input.valor)
+      if (rejected !== null) throw new Rejected(validationError(rejected))
       const locked = await lockedDraft(tx, auth.syllabus.id, input.version_bloqueo, original)
       const valor = isEmptyAnswer(question, input.valor) ? undefined : input.valor
-      const stored = await answers.storedAnswers(locked.id)
+      const stored = await tx.storedAnswers(locked.id)
       const changed = !isDeepStrictEqual(Object.hasOwn(stored, clave) ? stored[clave] : undefined, valor)
       const state = locked.state === "sin_iniciar" && changed ? "borrador" : locked.state
-      await answers.saveAnswer(locked.id, clave, valor)
+      await tx.saveAnswer(locked.id, clave, valor)
       const version = locked.version + 1
       const savedAt = deps.now()
       await tx.saveDraft(locked.id, version, savedAt, state)

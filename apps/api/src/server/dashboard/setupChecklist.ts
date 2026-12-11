@@ -1,8 +1,8 @@
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
-import type { SyllabusTemplate } from "../configuration/templatePresentation"
+import { templateFields, type SyllabusTemplate } from "../configuration/templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { templateProblem } from "../syllabus/processes"
+import { TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "../syllabus/processes"
 import type { ConvocationRecord, ProcessRecord } from "./dashboard"
 
 export type SetupStep = { key: string; label: string; hint: string; done: boolean; action: string | null }
@@ -33,14 +33,14 @@ export interface SetupRepository {
   activeCareersWithoutCoordinator(): Promise<number>
   activeUserWithRole(role: string): Promise<boolean>
   processExists(): Promise<boolean>
-  templateHasFields(templateId: string): Promise<boolean>
+  templateHasDocument(): Promise<boolean>
   processSyllabusCounts(processId: string): Promise<{ total: number; approved: number; notStarted: number }>
   careerReadiness(careerId: string): Promise<CareerReadinessFacts | null>
   careerHasActiveTeacher(careerId: string): Promise<boolean>
 }
 
 
-const TEMPLATE_HINT = "Secciones y campos; en cada campo, «¿Quién lo llena?»: Docente o Nadie (texto fijo). El mismo editor permite texto, listas y tablas."
+const TEMPLATE_HINT = "En «Formulario», las preguntas del docente; en «Documento», la hoja de Word que usa sus respuestas."
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 function step(key: string, label: string, hint: string, done: boolean, action: string | null = null): SetupStep {
@@ -56,13 +56,9 @@ function build(title: string, intro: string, steps: SetupStep[], start: SetupSte
   return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, steps: all }
 }
 
-export async function templateHasStructure(template: SyllabusTemplate, setup: SetupRepository): Promise<boolean> {
-  return template.sections.length > 0 && template.sections.some((section) => section.blocks.length > 0) && (await setup.templateHasFields(template.id))
-}
-
-async function templateStepProblem(template: SyllabusTemplate | null): Promise<string | null> {
+async function templateStepProblem(template: SyllabusTemplate | null, setup: SetupRepository): Promise<string | null> {
   if (template === null) return "La plantilla institucional no existe."
-  return templateProblem(template, template.definition)
+  return templateProblem(template, template.definition) ?? ((await setup.templateHasDocument()) ? null : TEMPLATE_WITHOUT_DOCUMENT)
 }
 
 function facultiesHint(exists: boolean, withoutLogo: number): string {
@@ -77,8 +73,8 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
   const facultiesWithoutLogo = facultyExists ? await setup.activeFacultiesWithoutLogo() : 0
   const accountsReady = (await setup.activeUserWithRole("coordinador")) && (await setup.activeUserWithRole("bibliotecario"))
   const template = await templates.template()
-  const problem = await templateStepProblem(template)
-  const hint = problem !== null && template !== null && (await templateHasStructure(template, setup)) ? problem : TEMPLATE_HINT
+  const problem = await templateStepProblem(template, setup)
+  const hint = problem !== null && template !== null && templateFields(template).length > 0 ? problem : TEMPLATE_HINT
   return build(
     "Antes de empezar",
     "Para abrir solo se exige la plantilla; el proceso se abre en todas las carreras activas.",

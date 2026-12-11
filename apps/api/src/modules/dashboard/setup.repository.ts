@@ -33,8 +33,8 @@ export class PrismaSetupRepository implements SetupRepository {
     return (await this.prisma.convocatorias_universidad.findFirst({ select: { convocatoria_universidad_id: true } })) !== null
   }
 
-  async templateHasFields(templateId: string): Promise<boolean> {
-    return (await this.prisma.definiciones_campo.findFirst({ where: { plantilla_id: templateId, vigente_en_plantilla: true }, select: { definicion_campo_id: true } })) !== null
+  templateHasDocument(): Promise<boolean> {
+    return setupRepositoryOn(this.prisma).templateHasDocument()
   }
 
   async processSyllabusCounts(processId: string): Promise<{ total: number; approved: number; notStarted: number }> {

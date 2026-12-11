@@ -13,7 +13,7 @@ const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
 const OTHER_TEACHER = "a0000000-0000-4000-8000-0000000000bb"
 const DUE_AT = Date.UTC(2026, 11, 11, 4, 59, 59) / 1000
 const LABELS: Record<string, string> = { [SOFTWARE]: "Software", [NETWORKS]: "Redes", [EMPTY]: "Tecnologías de la Información" }
-const OPENING = '{"completeProfilesOnly":true,"skipIncomplete":true,"allowEmpty":true}'
+const OPENING = '{"skipIncomplete":true,"allowEmpty":true}'
 
 type Row = { id: string; careerId: string; processId: string; state: string }
 

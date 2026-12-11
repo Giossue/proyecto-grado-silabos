@@ -4,11 +4,10 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "./__fixtures__/laravel-documents-golden.json"
-import { goldenTemplate, withFormation } from "../configuration/testing"
-import { careerResponse, fieldCarried } from "../configuration/templateRuntime"
-import { canonicalHash, canonicalJson } from "./canonicalJson"
-import type { ArchivedField } from "../syllabus/syllabusDetailQueries"
+import { formTemplate, storedForm } from "../configuration/formTemplate"
 import type { PhpRecord } from "../configuration/phpValues"
+import { goldenTemplate } from "../configuration/testing"
+import { canonicalHash, canonicalJson } from "./canonicalJson"
 import { buildSyllabusSnapshot, SNAPSHOT_VERSION, visibleSections, type SnapshotSource } from "./syllabusSnapshot"
 import { presentSnapshot } from "../syllabus/snapshotDocuments"
 
@@ -16,12 +15,26 @@ const SYLLABUS = "50000000-0000-4000-8000-000000000001"
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
 
 let root: string
-let archived: ArchivedField[] | null
-let values: Map<string, unknown>
+let answers: Record<string, unknown>
+
+const question = (clave: string, nombre: string, rest: Record<string, unknown>) => ({ clave, nombre, obligatoria: true, ia_puede_leer: false, ...rest })
+const FORM = {
+  secciones: [
+    {
+      clave: "identificacion",
+      titulo: "Identificación",
+      preguntas: [question("nombre_campus", "Campus", { tipo: "desplegable", ajustes: { opciones: ["Matriz", "Laguacoto"] } }), question("formacion_docente", "Formación", { tipo: "parrafo" })],
+    },
+    { clave: "contenidos", titulo: "Contenidos", preguntas: [question("temas", "Temas", { tipo: "lista" }), question("nota", "Nota", { tipo: "corta", obligatoria: false })] },
+  ],
+}
+const template = () => formTemplate(goldenTemplate(), storedForm(FORM))
+const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
 
 const source = (): SnapshotSource => ({
-  template: async () => goldenTemplate(),
-  values: async () => values,
+  template: async () => template(),
+  templateForm: async () => FORM,
+  storedAnswers: async () => answers,
   identification: async () => ({
     context: { career: { name: "Software", faculty: "Ciencias", faculty_id: FACULTY }, subject: { name: "Biología", code: "C2" } },
     parallelCode: "A",
@@ -31,7 +44,6 @@ const source = (): SnapshotSource => ({
     campus: "Matriz",
     corequisites: null,
   }),
-  archivedFields: async () => archived,
   logos: { faculty: async () => null },
 })
 
@@ -51,8 +63,7 @@ afterAll(async () => {
 })
 
 beforeEach(() => {
-  archived = null
-  values = new Map()
+  answers = { nombre_campus: "Laguacoto", formacion_docente: text("Magíster"), temas: ["Redes", "Datos"] }
 })
 
 describe("canonical JSON (CanonicalHasher)", () => {
@@ -70,26 +81,36 @@ describe("SyllabusConditions::visibleSections", () => {
 })
 
 describe("SyllabusSnapshot::build", () => {
-  it("shows the teacher formation in the identification card and does not draw its field again as a block", async () => {
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => withFormation() })
-    expect((snapshot.identification as Record<string, string>).formation).toBe("Magíster")
-    const sections = snapshot.sections as { key: string; fields: { key: string }[] }[]
-    expect(sections.flatMap((section) => section.fields.map((field) => field.key))).not.toContain("formacion_docente")
-    expect(sections.map((section) => section.key)).toEqual(goldenTemplate().sections.map((section) => section.key))
-  })
-
-  it("builds the version 9 snapshot with embedded logos, identification, variables and resolved fields", async () => {
+  it("builds the version 10 snapshot with embedded logos, identification, variables and the form", async () => {
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
-    const template = goldenTemplate()
+    expect(SNAPSHOT_VERSION).toBe(10)
     expect(snapshot.schema_version).toBe(SNAPSHOT_VERSION)
-    expect(snapshot.template_id).toBe(template.id)
+    expect(snapshot.template_id).toBe(goldenTemplate().id)
     expect(snapshot.template_name).toBe("Plantilla institucional de sílabo")
-    expect(snapshot.template_definition).toEqual(template.definition)
+    expect(snapshot.template_definition).toEqual(template().definition)
     expect(snapshot.logos).toEqual({ institution: Buffer.from("universidad").toString("base64"), faculty: Buffer.from("facultad").toString("base64") })
     expect((snapshot.identification as Record<string, string>).shift).toBe("Matutina")
-    const sections = snapshot.sections as { key: string; fields: { definition_id: string; document: unknown; value: unknown }[] }[]
-    expect(sections.map((section) => section.key)).toEqual(template.sections.map((section) => section.key))
-    for (const field of sections.flatMap((section) => section.fields)) expect(field.value).toBeTypeOf("object")
+    expect(snapshot.form).toEqual(FORM)
+  })
+
+  it("freezes every question of the form with its answer, also the ones the identification card shows", async () => {
+    const sections = (await buildSyllabusSnapshot(SYLLABUS, source())).sections as { key: string; title: string; fields: PhpRecord[] }[]
+    expect(sections.map(({ key, title, fields }) => [key, title, fields.map((field) => [field.definition_id, field.key, field.label, field.quien_llena])])).toEqual([
+      ["identificacion", "Identificación", [["nombre_campus", "nombre_campus", "Campus", "docente"], ["formacion_docente", "formacion_docente", "Formación", "docente"]]],
+      ["contenidos", "Contenidos", [["temas", "temas", "Temas", "docente"], ["nota", "nota", "Nota", "docente"]]],
+    ])
+    const [[campus, formation], [topics, note]] = sections.map(({ fields }) => fields)
+    expect(campus.value).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Laguacoto", marks: [] }] }] })
+    expect(JSON.stringify(formation.value)).toContain("Magíster")
+    expect(JSON.stringify(topics.value)).toMatch(/Redes.*hardBreak.*Datos/)
+    expect(note.value).toEqual({ type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [] }] })
+  })
+
+  it("freezes only the answers the form accepts, by question key", async () => {
+    answers = { ...answers, retirada: "Algo", nota: 5 }
+    const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
+    expect(snapshot.answers).toEqual({ nombre_campus: "Laguacoto", formacion_docente: text("Magíster"), temas: ["Redes", "Datos"] })
+    expect(canonicalHash(snapshot)).toBe(canonicalHash(JSON.parse(canonicalJson(await buildSyllabusSnapshot(SYLLABUS, source())))))
   })
 
   it("congela la fecha de entrega que eligió el docente y la imprime en el punto 12", async () => {
@@ -101,72 +122,23 @@ describe("SyllabusSnapshot::build", () => {
     expect((without.template_variables as Record<string, string>).fecha_entrega).toBe("")
   })
 
-  it("freezes which Word document it prints with, also for a syllabus that still answers retired fields", async () => {
+  it("freezes which Word document it prints with", async () => {
     const document = { id: "d0000000-0000-4000-8000-000000000001", sha256: "a".repeat(64) }
     const wordDocument = async (templateId: string) => (templateId === goldenTemplate().id ? document : null)
     expect((await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument })).word_document).toEqual(document)
     expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument: async () => null }))).toBe(false)
     expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, source()))).toBe(false)
-    const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Respuesta retirada" }] }] }
-    archived = [{ sectionId: "s-1", sectionKey: "anterior", sectionTitle: "Anterior", sectionOrientation: "portrait", id: "f-1", key: "retirado", label: "Retirado", responsible: "docente", content }]
-    const { word_document: kept, ...rest } = await buildSyllabusSnapshot(SYLLABUS, { ...source(), wordDocument })
-    expect(kept).toEqual(document)
-    expect(canonicalJson(rest)).toBe(canonicalJson(await buildSyllabusSnapshot(SYLLABUS, source())))
   })
 
   it("marks the fields whose name the template leaves out of the document, and the shown snapshot keeps the mark", async () => {
-    const template = goldenTemplate()
-    const fields = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
-    const [hidden, shown] = [fields[1]!, fields[2]!]
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => ({ ...template, definition: { ...template.definition, hidden_labels: [hidden.key] } }) })
+    const [hidden, shown] = [{ key: "temas" }, { key: "nota" }]
+    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => ({ ...template(), definition: { ...template().definition, hidden_labels: [hidden.key] } }) })
     const stored = (snapshot.sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
     expect(stored.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
     expect(stored.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
     const presented = (presentSnapshot(snapshot).sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
     expect(presented.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
     expect(presented.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
-  })
-
-  it("uses the stored answer of a career field and the template content of an institutional one", async () => {
-    const template = goldenTemplate()
-    const fields = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
-    const career = fields.find((field) => field.responsible !== "institucional")!
-    const answer = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Respuesta guardada" }] }] }
-    values = new Map([[career.id, answer]])
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
-    const stored = (snapshot.sections as { fields: { definition_id: string; document: unknown }[] }[]).flatMap((section) => section.fields).find((field) => field.definition_id === career.id)
-    expect(JSON.stringify(stored?.document)).toContain("Respuesta guardada")
-  })
-
-  it("prints the text Coordinación edited in a career field together with the teacher's answer", async () => {
-    const template = goldenTemplate()
-    const field = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((item) => item.key === "respuestas")!
-    const original = field.content as { type: string; content: Record<string, unknown>[] }
-    const edited = careerResponse(field.content, { ...original, content: [{ type: "paragraph", content: [{ type: "text", text: "Texto editado por la carrera" }] }, ...original.content] }, template.definition)
-    const answered = JSON.parse(JSON.stringify(edited).replace('"kind":"texto","options":[],"value":""', '"kind":"texto","options":[],"value":"Respuesta del docente"'))
-    values = new Map([[field.id, fieldCarried(edited, answered, template.definition)]])
-
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
-
-    const printed = (snapshot.sections as { fields: { definition_id: string; value: unknown }[] }[]).flatMap((section) => section.fields).find((item) => item.definition_id === field.id)
-    expect(JSON.stringify(printed?.value)).toContain("Texto editado por la carrera")
-    expect(JSON.stringify(printed?.value)).toContain("Respuesta del docente")
-    expect(JSON.stringify(snapshot)).not.toContain('"edited"')
-  })
-
-  it("freezes the sections of the retired fields a syllabus still answers, like SyllabusDocumentFields::archivedSections", async () => {
-    const answer = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Respuesta archivada" }] }] }
-    archived = [
-      { sectionId: "s-2", sectionKey: "anterior", sectionTitle: "Sección retirada", sectionOrientation: "landscape", id: "f-2", key: "metodos", label: "Métodos", responsible: "docente", content: answer },
-      { sectionId: "s-1", sectionKey: "datos", sectionTitle: "Datos", sectionOrientation: "portrait", id: "f-1", key: "tema", label: "Tema", responsible: "docente", content: { type: "doc", content: [{ type: "paragraph" }] } },
-    ]
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
-    const sections = snapshot.sections as { key: string; orientation: string; fields: { definition_id: string; label: string; value: unknown }[] }[]
-    expect(sections.map((section) => [section.key, section.orientation, section.fields.map((field) => field.definition_id)])).toEqual([
-      ["anterior", "landscape", ["f-2"]],
-      ["datos", "portrait", ["f-1"]],
-    ])
-    expect(JSON.stringify(sections[0].fields[0].value)).toContain("Respuesta archivada")
   })
 
   it("answers Laravel's model 404 when the institutional template does not exist", async () => {

@@ -1,7 +1,7 @@
 import type { PrismaService } from "../../prisma/prisma.service"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
-import { loadTemplate } from "../shared/templateStore"
+import { loadBuilderTemplate } from "../shared/templateStore"
 
 export interface AiReadPermissionTx {
   lockTemplate(templateId: string): Promise<SyllabusTemplate | null>
@@ -36,7 +36,7 @@ export async function saveAiPermissionOn(db: Db, templateId: string, key: string
 function permissionTxOn(db: Db): AiReadPermissionTx {
   return {
     async lockTemplate(templateId) {
-      const template = await loadTemplate(db, true)
+      const template = await loadBuilderTemplate(db, true)
       return template?.id === templateId ? template : null
     },
     allowedKeys: (templateId) => allowedAiKeysOn(db, templateId),

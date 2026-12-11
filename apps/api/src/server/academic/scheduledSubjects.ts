@@ -50,7 +50,7 @@ type Progress = Map<string, { filled: number; total: number }>
 async function progressOf(templates: TemplateStore, subjectIds: string[]): Promise<Progress> {
   const template = await templates.template()
   if (template === null) return new Map(subjectIds.map((id) => [id, { filled: 0, total: 0 }]))
-  return profileProgress({ template, definition: template.definition, store: templates }, subjectIds)
+  return profileProgress({ template, definition: template.definition }, subjectIds)
 }
 
 export async function scheduledSubjects(request: Request, deps: ScheduledSubjectsDeps, requestedCareerId: string | null = null): Promise<Response> {

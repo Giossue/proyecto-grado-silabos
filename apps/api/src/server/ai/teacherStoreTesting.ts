@@ -1,4 +1,3 @@
-import { fakeTemplateStore } from "../configuration/testing"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 import type { SyllabusReading } from "./teacherContext"
@@ -50,12 +49,7 @@ const open = (message: TeacherMessage) => message.role === "asistente" && OPEN_A
 
 export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
   const reading: SyllabusReading = {
-    templates: {
-      template: () => fakeTemplateStore({ template: copy(world.template), values: world.subjectValues }).template(),
-      subjectValues: (subjectId) => fakeTemplateStore({ template: world.template, values: world.subjectValues }).subjectValues(subjectId),
-      valuesForSubjects: (subjects, fields) => fakeTemplateStore({ template: world.template, values: world.subjectValues }).valuesForSubjects(subjects, fields),
-      liveFields: (ids, careerOnly) => fakeTemplateStore({ template: world.template, values: world.subjectValues }).liveFields(ids, careerOnly),
-    },
+    templates: { template: async () => copy(world.template) },
     values: async () => copy(world.values),
     academicContext: async () => copy(world.context),
     curriculum: async () => copy(world.curriculum),

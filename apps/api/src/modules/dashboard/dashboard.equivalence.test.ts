@@ -106,18 +106,15 @@ const setup: SetupRepository = {
   activeCareersWithoutCoordinator: async () => state.withoutCoordinator,
   activeUserWithRole: async (role) => state.roles.includes(role),
   processExists: async () => true,
-  templateHasFields: async () => true,
+  templateHasDocument: async () => true,
   processSyllabusCounts: async (id) => (note(`counts:${id}`), { total: 13, approved: 1, notStarted: 11 }),
   careerReadiness: async (careerId) => (note(`readiness:${careerId}`), state.readiness),
   careerHasActiveTeacher: async () => true,
 }
 
-const currentTemplates = () => fakeTemplateStore({ template: state.template, values: [] })
+const currentTemplates = () => fakeTemplateStore({ template: state.template })
 const templates: TemplateStore = {
   template: () => currentTemplates().template(),
-  subjectValues: (id) => currentTemplates().subjectValues(id),
-  valuesForSubjects: (subjects, fields) => currentTemplates().valuesForSubjects(subjects, fields),
-  liveFields: (ids, careerOnly) => currentTemplates().liveFields(ids, careerOnly),
 }
 
 const bridge: BridgeDeps = {

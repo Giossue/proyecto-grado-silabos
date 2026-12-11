@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
-import { profileTemplateOf, teacherTemplateOf } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type TemplateField } from "./templatePresentation"
 import { fieldResponseNormalize } from "./templateRehearsal"
 import { careerResponse, fieldCarried, fieldFits, followTemplate, responseIsEmpty, type TemplateDefinition } from "./templateRuntime"
@@ -29,27 +28,14 @@ describe("«El docente puede editar» en un texto de Coordinación", () => {
     expect(textOf(saved)).toContain("Texto de Coordinación")
   })
 
-  it("conserva la marca al leer lo guardado y al resolver la plantilla de la materia", () => {
+  it("conserva la marca al leer lo guardado", () => {
     expect(teacherEdits(followTemplate(institutional, coordinator(), definition))).toBe(true)
-    expect(teacherEdits(profileTemplateOf(institutional, coordinator(), definition))).toBe(true)
-  })
-
-  it("sin la marca el docente también puede editar el texto", () => {
-    expect(teacherEdits(teacherTemplateOf(institutional, null, definition))).toBe(true)
-    expect(teacherEdits(teacherTemplateOf(institutional, careerResponse(institutional, doc("Texto de Coordinación"), definition), definition))).toBe(true)
   })
 
   it("en un campo con espacios de respuesta la marca antigua se descarta", () => {
     expect(teacherEdits(careerResponse(institutional, marked(space()), definition))).toBe(false)
   })
 
-  it("una marca antigua de bloqueo en lo guardado se acepta y ya no bloquea al docente", () => {
-    const saved = careerResponse(institutional, { ...doc("Texto de Coordinación"), attrs: { teacherLocked: true } }, definition)
-    const template = teacherTemplateOf(institutional, saved, definition)
-    expect(teacherEdits(template)).toBe(true)
-    expect(JSON.stringify(template)).not.toContain("teacherLocked")
-    expect(teacherEditable({ id: "f", responsible: "carrera" } as TemplateField, { f: template })).toBe(true)
-  })
 })
 
 describe("texto del docente", () => {

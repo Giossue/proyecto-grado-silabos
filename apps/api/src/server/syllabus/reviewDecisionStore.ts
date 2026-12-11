@@ -10,8 +10,7 @@ import { reviewDetailStoreOn } from "./reviewDetailQueries"
 import { InProgressWork } from "./inProgressWork"
 import { rowsOf } from "./teacherSyllabusQueries"
 import { createTemplateStore } from "../shared/templateStore"
-import { profileTemplates } from "../configuration/subjectProfileFields"
-import { teacherEditable, templateFields } from "../configuration/templatePresentation"
+import { templateFields } from "../configuration/templatePresentation"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
@@ -101,11 +100,8 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
 }
 
 export async function teacherEditableKeys(executor: Db): Promise<ReadonlySet<string>> {
-  const store = createTemplateStore(executor)
-  const template = await store.template()
-  if (template === null) return new Set()
-  const setups = await profileTemplates({ template, definition: template.definition, store })
-  return new Set(templateFields(template).filter((field) => teacherEditable(field, setups)).map((field) => field.key))
+  const template = await createTemplateStore(executor).template()
+  return new Set(template === null ? [] : templateFields(template).map((field) => field.key))
 }
 
 export type TransactionRunner = <T>(work: (executor: Db) => Promise<T>) => Promise<T>

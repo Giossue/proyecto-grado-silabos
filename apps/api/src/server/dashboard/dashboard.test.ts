@@ -4,7 +4,7 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { dashboardDeadline, dashboardIndex, type ConvocationRecord, type DashboardRepository, type ProcessRecord, type TeacherSyllabus } from "./dashboard"
 import type { CareerReadinessFacts, SetupRepository } from "./setupChecklist"
-import { fakeTemplateStore, goldenTemplate, writtenCareerFields } from "../configuration/testing"
+import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 
 const SESSION_ID = golden.sessionId
@@ -36,14 +36,14 @@ type SetupWorld = {
   withoutCoordinator: number
   roles: string[]
   processExists: boolean
-  hasFields: boolean
+  hasDocument: boolean
   counts: { total: number; approved: number; notStarted: number }
   readiness: CareerReadinessFacts | null
   activeTeacher: boolean
 }
 
 const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002"]
-const TEMPLATE_HINT = "Secciones y campos; en cada campo, «¿Quién lo llena?»: Docente o Nadie (texto fijo). El mismo editor permite texto, listas y tablas."
+const TEMPLATE_HINT = "En «Formulario», las preguntas del docente; en «Documento», la hoja de Word que usa sus respuestas."
 
 function officialTemplate(): SyllabusTemplate {
   const golden = goldenTemplate()
@@ -57,7 +57,7 @@ const setupRepository = (): SetupRepository => ({
   activeCareersWithoutCoordinator: async () => setup.withoutCoordinator,
   activeUserWithRole: async (role) => setup.roles.includes(role),
   processExists: async () => setup.processExists,
-  templateHasFields: async () => setup.hasFields,
+  templateHasDocument: async () => setup.hasDocument,
   processSyllabusCounts: async (processId) => {
     calls.push(`counts:${processId}`)
     return setup.counts
@@ -115,8 +115,7 @@ async function call(handler: typeof dashboardDeadline, path: string, today = "20
     dashboard: repository(),
     today: () => today,
     setup: setupRepository(),
-    // Coordinación has written every Carrera field of the official template.
-    templates: fakeTemplateStore({ template, values: writtenCareerFields(officialTemplate(), SUBJECTS) }),
+    templates: fakeTemplateStore({ template }),
   })
   const text = await response.text()
   return { status: response.status, text, json: response.status === 299 ? null : (JSON.parse(text) as Record<string, unknown>) }
@@ -155,7 +154,7 @@ beforeEach(() => {
     withoutCoordinator: 0,
     roles: ["coordinador", "bibliotecario"],
     processExists: true,
-    hasFields: true,
+    hasDocument: true,
     counts: { total: 13, approved: 1, notStarted: 11 },
     readiness: {
       subjectsCount: 2,
@@ -305,9 +304,11 @@ describe("dashboard", () => {
     const templateStep = async () => ((await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { steps: Record<string, unknown>[] }).steps[4]
     template = null
     expect(await templateStep()).toMatchObject({ done: false, hint: TEMPLATE_HINT })
+    template = { ...officialTemplate(), sections: [] }
+    expect(await templateStep()).toMatchObject({ done: false, hint: TEMPLATE_HINT })
     template = officialTemplate()
-    template.sections = template.sections.filter((section) => section.key !== "identificacion")
-    expect(await templateStep()).toMatchObject({ done: false, hint: "La plantilla no tiene las áreas obligatorias: identificacion." })
+    setup.hasDocument = false
+    expect(await templateStep()).toMatchObject({ done: false, hint: "Guarde primero el documento de la plantilla." })
     setup.processExists = false
     expect(((await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { done: number }).done).toBe(4)
   })

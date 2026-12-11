@@ -106,7 +106,7 @@ async function read(response: Response) {
 
 beforeEach(() => {
   world = { sessions: new Map([[golden.sessionId, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW - 60 }]]), users: [makeUser()], assignments: [makeAssignment({ role: "administrador", careerId: null })] }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   log = []
   exists = true
   locked = false

@@ -104,6 +104,14 @@ export const isEmptyAnswer = (question: FormQuestion, value: unknown): boolean =
   return doc.type === "doc" && (doc.content ?? []).every(blankParagraph)
 }
 
+export const acceptedAnswers = (form: TemplateForm, answers: TemplateAnswers): TemplateAnswers =>
+  Object.fromEntries(
+    formQuestions(form).flatMap(({ question }) => {
+      const answer = ownValue(answers, question.clave)
+      return isEmptyAnswer(question, answer) || !answerSchemaFor(question).safeParse(answer).success ? [] : [[question.clave, answer]]
+    }),
+  )
+
 const countProblems = (count: number, low: number | undefined, high: number | undefined, [one, many]: [string, string], label: string): string[] => {
   const noun = (amount: number) => `${amount} ${amount === 1 ? one : many}`
   if (low !== undefined && count < low) return [`Agregue al menos ${noun(low)} en ${label}`]

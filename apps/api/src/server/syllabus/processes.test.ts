@@ -20,7 +20,6 @@ let rows: ProcessRow[]
 let lockedState: string | null
 let log: string[]
 let today: string
-let hasFields: boolean
 let hasDocument: boolean
 let periodEnds: Map<string, string>
 let inProgress: { id: string; period: string | null } | null
@@ -48,7 +47,6 @@ function deps(): ProcessDeps {
     now: () => NOW,
     processes: {
       list: async () => rows,
-      templateHasFields: async () => hasFields,
       templateHasDocument: async () => hasDocument,
       periods: async () => [{ id: "e0000000-0000-4000-8000-000000000001", codigo: "2026-2" }],
       find: async (id) => rows.find((row) => row.id === id.toLowerCase()) ?? null,
@@ -106,12 +104,11 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "administrador", careerId: null })],
   }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   rows = [process(), process({ id: CLOSED, state: "cerrado", period: "2026-1", startsOn: "2026-04-01", dueOn: "2026-05-01", periodEndsOn: "2026-08-30", extensions: 1, convocationsCount: 0 })]
   lockedState = "abierto"
   log = []
   today = "2026-11-23"
-  hasFields = true
   hasDocument = true
   periodEnds = new Map([[PERIOD, "2027-03-12"]])
   inProgress = null
@@ -179,14 +176,15 @@ describe("GET /api/v1/admin/processes", () => {
     const blocked = JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text)
     expect(blocked.processes[0].extension_block_reason).toBe("Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este")
     expect(blocked.active_process).toEqual({ name: "2026-2", period: "2026-2", state: "pausado" })
-    const template = goldenTemplate()
-    template.sections[0].blocks[0].fields = []
-    templates.template = template
+    templates.template = { ...goldenTemplate(), sections: [] }
+    expect(await reasons({ state: "cerrado" })).toBe("La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta.")
+    templates.template = goldenTemplate()
+    hasDocument = false
     expect(await reasons({ state: "cerrado" })).toBe("La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta.")
   })
 
-  it("reports a template without fields as missing and forbids other roles", async () => {
-    hasFields = false
+  it("reports a template without questions as missing and forbids other roles", async () => {
+    templates.template = { ...goldenTemplate(), sections: [] }
     expect(JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text).template).toBeNull()
     world.assignments = [makeAssignment({ role: "coordinador" })]
     expect((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text).toBe(FORBIDDEN)
@@ -297,16 +295,15 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload())).status).toBe(201)
   })
 
-  it("does not open without a usable template, active careers or an active coordination for each", async () => {
+  it("does not open without a usable template", async () => {
     templates.template = null
-    expect((await store(payload())).json).toEqual({
-      message: "La plantilla institucional está vacía. Aplique el formato oficial o configure sus bloques antes de abrir el proceso de sílabos.",
-      errors: { process: ["La plantilla institucional está vacía. Aplique el formato oficial o configure sus bloques antes de abrir el proceso de sílabos."] },
-    })
+    const missing = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
+    expect((await store(payload())).json).toEqual({ message: missing, errors: { process: [missing] } })
+    templates.template = { ...officialTemplate(), sections: officialTemplate().sections.map((section) => ({ ...section, blocks: [] })) }
+    expect((await store(payload())).json?.errors).toEqual({ process: [missing] })
     templates.template = officialTemplate()
-    templates.template.sections = templates.template.sections.filter((section) => section.key !== "revision")
-    expect((await store(payload())).json?.errors).toEqual({ process: ["La plantilla no tiene las áreas obligatorias: revision."] })
-    templates.template = officialTemplate()
+    templates.template.sections[0].blocks[0].fields[0].content = { type: "doc", content: [{ type: "desconocido" }] }
+    expect((await store(payload())).json?.errors).toEqual({ process: ["El diseño contiene un elemento no permitido."] })
     expect(created).toEqual([])
     expect(log).toEqual([])
   })
@@ -354,6 +351,6 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload({ due_at: "2026-11-31" }))).status).toBe(201)
     expect(created.at(-1)?.dueAt).toBe("2026-12-02T04:59:59+00:00")
     templates.template = null
-    expect(await store(payload())).toMatchObject({ status: 422, text: expect.stringContaining("La plantilla institucional está vacía.") })
+    expect(await store(payload())).toMatchObject({ status: 422, text: expect.stringContaining("La plantilla todavía no tiene preguntas.") })
   })
 })

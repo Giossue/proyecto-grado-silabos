@@ -107,7 +107,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     },
     async generateMissing(processId) {
       for (const convocation of await this.openConvocations(processId)) {
-        await work.generateConvocation(convocation.id, { completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true })
+        await work.generateConvocation(convocation.id, { skipIncomplete: true, allowEmpty: true })
       }
     },
     async openConvocations(processId) {

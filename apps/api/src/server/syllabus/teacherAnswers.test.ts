@@ -2,7 +2,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import type { DraftFieldDeps, DraftSyllabus, LockedSyllabus } from "./draftField"
 import { saveTeacherAnswer, teacherAnswers, UNKNOWN_QUESTION } from "./teacherAnswers"
 
@@ -21,6 +20,7 @@ const FORM = {
         { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false },
         { clave: "nivel", nombre: "Nivel", tipo: "escala", obligatoria: false, ia_puede_leer: true, ajustes: { desde: 1, hasta: 5 } },
         { clave: "temas", nombre: "Temas", tipo: "lista", obligatoria: false, ia_puede_leer: true },
+        { clave: "resumen", nombre: "Resumen", tipo: "parrafo", obligatoria: false, ia_puede_leer: true },
       ],
     },
   ],
@@ -37,28 +37,20 @@ let log: string[]
 function deps(): DraftFieldDeps {
   return {
     bridge: fakeDeps(world),
-    templates: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
     today: () => "2027-01-15",
     now: () => Date.parse(SAVED_AT) / 1000,
-    newId: () => "01a1c5ba-eeee-7000-8000-000000000001",
     store: {
       syllabus: async (id, userId) => (id === facts.id && userId === golden.userId ? facts : null),
-      field: async () => null,
-      storedValue: async () => null,
-      identification: async () => ({ context: {}, parallelCode: null, parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
       transaction: async (work) => {
         const before = structuredClone({ answers, drafts })
         try {
           return await work({
             lockSyllabus: async (id) => (log.push(`lock:${id}`), locked),
-            templateStore: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
-            values: async () => new Map(),
-            valueExists: async () => false,
-            saveValue: async () => undefined,
             saveDeliveryDate: async () => undefined,
             saveDraft: async (id, version, savedAt, state) => void drafts.push({ id, version, savedAt, state }),
             templateForm: async () => form,
             storedAnswers: async () => structuredClone(answers),
+            saveAnswers: async () => undefined,
             saveAnswer: async (id, clave, value) => {
               log.push(`answer:${id}:${clave}`)
               if (value === undefined) delete answers[clave]
@@ -156,6 +148,35 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
     expect(drafts).toEqual([])
   })
 
+  it("keeps the document of a paragraph as sent", async () => {
+    const valor = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Un curso", marks: [{ type: "bold" }] }] }, { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Uno" }] }] }] }] }
+
+    expect((await put("resumen", { version_bloqueo: 3, valor })).status).toBe(200)
+    expect(answers.resumen).toEqual(valor)
+  })
+
+  it.each([
+    ["a kind of content the system does not know", { type: "codeBlock", content: [{ type: "text", text: "x" }] }, "El diseño contiene un elemento no permitido."],
+    ["a data table", { type: "documentBlock", attrs: { kind: "unidades" } }, "El bloque no es de un tipo permitido."],
+    ["a space to answer", { type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "x" } }] }, "Complete solo los espacios de respuesta. El texto, los encabezados y la estructura los define Administración."],
+  ])("rejects a paragraph with %s, without saving", async (_name, node, message) => {
+    const { status, json } = await put("resumen", { version_bloqueo: 3, valor: { type: "doc", content: [node] } })
+
+    expect([status, json.errors]).toEqual([422, { valor: [message] }])
+    expect(answers).toEqual({ tema: "Redes" })
+    expect(drafts).toEqual([])
+  })
+
+  it.each([
+    ["a text over the limit", "tema", "x".repeat(3001), "Escriba una respuesta de hasta 3000 caracteres."],
+    ["two lines in a short answer", "tema", "uno\ndos", "Escriba la respuesta en una sola línea."],
+  ])("rejects %s, without saving", async (_name, clave, valor, message) => {
+    const { status, json } = await put(clave, { version_bloqueo: 3, valor })
+
+    expect([status, json.errors]).toEqual([422, { valor: [message] }])
+    expect(answers).toEqual({ tema: "Redes" })
+  })
+
   it("asks for the lock version", async () => {
     const { status, json } = await put("nivel", { valor: 2 })
 
@@ -204,6 +225,13 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
       json: { message: "El expediente no está en estado editable.", errors: { syllabus: ["El expediente no está en estado editable."] } },
     })
     expect(answers).toEqual({ tema: "Redes" })
+  })
+
+  it("forbids writing a syllabus the teacher has not opened yet", async () => {
+    facts = { ...facts, state: "sin_iniciar" }
+
+    expect(await put("tema", { version_bloqueo: 3, valor: "Otra" })).toEqual({ status: 403, json: FORBIDDEN })
+    expect(log).toEqual([])
   })
 
   describe("a syllabus the teacher opened but has not written yet", () => {

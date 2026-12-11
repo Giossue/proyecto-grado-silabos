@@ -204,7 +204,7 @@ function responseOptions(kind: string, raw: unknown): { const: string; title: st
     const rawTitle = isPhpArray(option) ? at(option, "title") : null
     const title = typeof rawTitle === "string" ? collapse(rawTitle) : ""
     if (title === "" || mbStrlen(title) > OPTION_LENGTH) fail(`Escriba el texto de cada opción, de hasta ${OPTION_LENGTH} caracteres.`)
-    if (typeof key !== "string" || !KEY.test(key) || options.some((item) => item.const === key)) fail("Las opciones de la respuesta no son válidas.")
+    if (typeof key !== "string" || (!KEY.test(key) && key !== rawTitle) || options.some((item) => item.const === key)) fail("Las opciones de la respuesta no son válidas.")
     if (options.some((item) => item.title.toLowerCase() === title.toLowerCase())) fail("Hay opciones repetidas. Deje cada opción una sola vez.")
     options.push({ const: key, title })
   }
@@ -1372,13 +1372,6 @@ export function withCurrentHeaders(template: unknown, value: unknown): unknown {
   return teacherEdits(template) && hasOwnText(value) ? withTemplateHeaders(record(template), record(value)) : value
 }
 
-export function withCorrectedHeaders(template: unknown, value: unknown, definition: TemplateDefinition): unknown {
-  if (teacherEdits(template) || !isDocument(template) || !isDocument(value)) return value
-  const current = normalizeFieldDocument(openShape(template), definition)
-  const headerShape = (document: PhpRecord) => tableNodes(document).map((table) => content(table).slice(0, headerRows(table)).map(rowShape))
-  return phpEquals(headerShape(current), headerShape(record(value))) ? withTemplateHeaders(current, record(value)) : value
-}
-
 function ownTextStands(template: unknown, value: unknown, definition: TemplateDefinition, definitionContent: unknown): boolean {
   if (!hasOwnText(value)) return false
   try {
@@ -1468,10 +1461,6 @@ export function fieldCarried(source: unknown, held: unknown, definition: Templat
   )
   if (matches(current, paired, "answer")) return paired
   return matches(current, document, "answer") ? document : template
-}
-
-export function responseOptionsOf(document: unknown): unknown[] {
-  return foundResponses(document).map((attrs) => given(attrs, "options") ?? [])
 }
 
 export function responseWithin(document: unknown): boolean {

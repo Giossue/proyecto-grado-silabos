@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { answersTxOn, formQuestion, syncFieldAnswer, type AnswersTx } from "./teacherAnswersStore"
+import { answeredDocuments, answersTxOn, formQuestion } from "./teacherAnswersStore"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
 
@@ -70,15 +70,19 @@ describe("teacher answers store", () => {
     expect(formQuestion(null, "tema")).toBeNull()
   })
 
-  it("copies a saved field into its answer, and skips a transaction without answers", async () => {
-    const writes: unknown[][] = []
-    const tx: AnswersTx = { templateForm: async () => FORM, storedAnswers: async () => ({}), saveAnswer: async (...args) => void writes.push(args) }
-    const value = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", singleLine: true, options: [], value: "Redes" } }] }] }
+  it("replaces every answer in a single update", async () => {
+    const { db, statements } = recordingDb()
 
-    await syncFieldAnswer(tx, SYLLABUS, "tema", value)
-    await syncFieldAnswer(tx, SYLLABUS, "suelto", value)
-    await syncFieldAnswer({}, SYLLABUS, "tema", value)
+    await answersTxOn(db).saveAnswers(SYLLABUS, { tema: "Redes" })
 
-    expect(writes).toEqual([[SYLLABUS, "tema", "Redes"]])
+    expect(statements).toEqual([{ sql: "update silabos set respuestas_silabo = $1::jsonb where silabos.silabo_id = $2::uuid", values: ['{"tema":"Redes"}', SYLLABUS] }])
+  })
+
+  it("draws the answers the form accepts, by question key", async () => {
+    const { db } = recordingDb((sql) => (sql.includes("plantilla_silabo") ? [{ form: JSON.stringify(FORM) }] : [{ answers: '{"tema": "Redes", "retirada": "Algo"}' }]))
+
+    expect(await answeredDocuments(answersTxOn(db), SYLLABUS)).toEqual(
+      new Map([["tema", { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", singleLine: true, options: [], value: "Redes" } }] }] }]]),
+    )
   })
 })

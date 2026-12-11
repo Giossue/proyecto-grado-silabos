@@ -8,9 +8,8 @@ import { requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { forbidden, apiJson, validationError } from "../http/responses"
 import { processCreationSchema, redoConfirmationSchema } from "@silabos/shared/schemas/syllabus"
 import { mergeErrors, validateSchema } from "../http/schemaValidation"
-import { list, phpString } from "../configuration/phpValues"
 import { normalizeFieldDocument, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
-import type { SyllabusTemplate } from "../configuration/templatePresentation"
+import { templateFields, type SyllabusTemplate } from "../configuration/templatePresentation"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
 import { hasRole, PROCESS_OPEN, PROCESS_PAUSED, ROLE_ADMINISTRATOR } from "./policy"
@@ -42,7 +41,6 @@ export interface ProcessTx {
 
 export interface ProcessRepository {
   list(): Promise<ProcessRow[]>
-  templateHasFields(templateId: string): Promise<boolean>
   templateHasDocument(): Promise<boolean>
   periods(): Promise<{ id: string; codigo: string }[]>
   find(id: string): Promise<ProcessRow | null>
@@ -58,6 +56,7 @@ export type ProcessCoreDeps = Omit<ProcessDeps, "bridge">
 const MAX_EXTENSIONS = 2
 const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"
 const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
+export const TEMPLATE_WITHOUT_QUESTIONS = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
 export const TEMPLATE_WITHOUT_DOCUMENT = "Guarde primero el documento de la plantilla."
 const IN_PROGRESS = [PROCESS_OPEN, PROCESS_PAUSED]
 const EMPTY_COUNTS = ["sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]
@@ -73,43 +72,24 @@ export function display(day: string): string {
 }
 
 export function templateProblem(template: SyllabusTemplate, definition: TemplateDefinition, errorKey = "template"): string | null {
-  const keys = template.sections.map((section) => section.key)
-  const missing = list(definition.required_sections)
-    .map((key) => phpString(key))
-    .filter((key) => !keys.includes(key))
-  if (missing.length > 0) return `La plantilla no tiene las áreas obligatorias: ${missing.join(", ")}.`
-  for (const section of template.sections) {
-    if (section.blocks.length === 0) return `La sección «${section.title}» de la plantilla está vacía.`
-    for (const block of section.blocks) {
-      if (block.fields.length === 0) return `La sección «${block.title}» de la plantilla no tiene campos.`
-      for (const field of block.fields) {
-        try {
-          normalizeFieldDocument(field.content, definition, errorKey)
-        } catch (error) {
-          if (error instanceof TemplateValidationError) return Object.values(error.errors).flat()[0] ?? "La plantilla no se puede usar."
-          throw error
-        }
-      }
-    }
+  const fields = templateFields(template)
+  if (fields.length === 0) return TEMPLATE_WITHOUT_QUESTIONS
+  try {
+    for (const field of fields) normalizeFieldDocument(field.content, definition, errorKey)
+  } catch (error) {
+    if (error instanceof TemplateValidationError) return Object.values(error.errors).flat()[0] ?? "La plantilla no se puede usar."
+    throw error
   }
   return null
 }
 
-export function templateUsable(template: SyllabusTemplate, definition: TemplateDefinition): boolean {
-  return templateProblem(template, definition) === null
-}
-
-function blockReason(process: ProcessRow, all: ProcessRow[], template: SyllabusTemplate | null, today: string): string | null {
+function blockReason(process: ProcessRow, all: ProcessRow[], ready: boolean, today: string): string | null {
   if (process.extensions >= MAX_EXTENSIONS) return `Ya se usaron las ${MAX_EXTENSIONS} prórrogas de este proceso de sílabos.`
   const limitOn = process.periodEndsOn
   if (process.dueOn >= limitOn) return `El plazo ya llega al último día de clases (${display(limitOn)}).`
   if (limitOn < today) return `Las clases del período terminaron el ${display(limitOn)}.`
   if (process.state === "cerrado" && all.some((other) => other.id !== process.id && IN_PROGRESS.includes(other.state))) return ANOTHER_IN_PROGRESS
-  if (process.state === "cerrado") {
-    if (template === null) return TEMPLATE_NOT_READY
-    if (!templateUsable(template, template.definition)) return TEMPLATE_NOT_READY
-  }
-  return null
+  return process.state === "cerrado" && !ready ? TEMPLATE_NOT_READY : null
 }
 
 async function administrator(request: Request, deps: ProcessDeps): Promise<AppSession | Response> {
@@ -126,6 +106,7 @@ export async function syllabusProcesses(request: Request, deps: ProcessDeps): Pr
 
 export async function processList(deps: ProcessCoreDeps): Promise<Response> {
   const template = await deps.templates.template()
+  const ready = template !== null && templateProblem(template, template.definition) === null && (await deps.processes.templateHasDocument())
   const rows = await deps.processes.list()
   const today = deps.today()
   let processes
@@ -145,17 +126,16 @@ export async function processList(deps: ProcessCoreDeps): Promise<Response> {
       extensions_used: process.extensions,
       extensions_max: MAX_EXTENSIONS,
       extension_limit_on: process.periodEndsOn,
-      extension_block_reason: blockReason(process, rows, template, today),
+      extension_block_reason: blockReason(process, rows, ready, today),
     }))
   } catch (error) {
     if (error instanceof HttpFailure) return error.response
     throw error
   }
-  const structured = template !== null && template.sections.length > 0 && template.sections.some((section) => section.blocks.length > 0) && (await deps.processes.templateHasFields(template.id))
   const active = rows.find((process) => IN_PROGRESS.includes(process.state)) ?? null
   return apiJson({
     processes,
-    template: structured ? TEMPLATE_NAME : null,
+    template: template !== null && templateFields(template).length > 0 ? TEMPLATE_NAME : null,
     periods: await deps.processes.periods(),
     active_process: active === null ? null : { name: active.period, period: active.period, state: active.state },
   })
@@ -296,11 +276,7 @@ async function createValidation(input: PhpArray, deps: ProcessCoreDeps): Promise
 
 async function assertInstitutionReady(deps: ProcessCoreDeps): Promise<SyllabusTemplate> {
   const template = await deps.templates.template()
-  const structured =
-    template !== null && template.sections.length > 0 && template.sections.some((section) => section.blocks.length > 0) && (await deps.processes.templateHasFields(template.id))
-  if (template === null || !structured) {
-    throw new CreateRejected({ process: ["La plantilla institucional está vacía. Aplique el formato oficial o configure sus bloques antes de abrir el proceso de sílabos."] })
-  }
+  if (template === null) throw new CreateRejected({ process: [TEMPLATE_WITHOUT_QUESTIONS] })
   const problem = templateProblem(template, template.definition, "process")
   if (problem !== null) throw new CreateRejected({ process: [problem] })
   if (!(await deps.processes.templateHasDocument())) throw new CreateRejected({ process: [TEMPLATE_WITHOUT_DOCUMENT] })

@@ -15,7 +15,7 @@ export interface ConvocationWriteTx {
   lockInProgressProcess(): Promise<InProgressProcess | null>
 }
 
-export const OPENING_GENERATION: GenerateOptions = { completeProfilesOnly: true, skipIncomplete: true, allowEmpty: true }
+export const OPENING_GENERATION: GenerateOptions = { skipIncomplete: true, allowEmpty: true }
 
 export async function openCareerConvocation(tx: ConvocationWriteTx, careerId: string, process: InProgressProcess): Promise<string | null> {
   if (await tx.careerHasConvocation(careerId, process.id)) return null

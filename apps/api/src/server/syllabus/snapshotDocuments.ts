@@ -1,5 +1,5 @@
 import { isPhpArray, list, phpString, record, type PhpRecord } from "../configuration/phpValues"
-import { resolveVariables } from "../configuration/templatePresentation"
+import { resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
 import { officialDefinition } from "../configuration/officialTemplate"
 import { resolveDocument, trustedDefinition, type TemplateDefinition } from "../configuration/templateRuntime"
 import { documentFromLegacyMapping } from "../configuration/templateStyle"
@@ -147,18 +147,10 @@ export function calendarDate(value: unknown): string | null {
 /** Fuente de la variable que imprime la fecha de entrega que elige el docente. */
 export const DELIVERY_DATE_SOURCE = "approval.submitted_on"
 
-function usesVariable(node: unknown, ids: ReadonlySet<string>): boolean {
-  if (node === null || typeof node !== "object") return false
-  const current = node as { type?: unknown; attrs?: { id?: unknown } | null; content?: unknown }
-  if (current.type === "variable" && ids.has(String(current.attrs?.id ?? ""))) return true
-  return Array.isArray(current.content) && current.content.some((child) => usesVariable(child, ids))
-}
-
-/** La sección donde la plantilla imprime la fecha de entrega; ahí la elige el docente. Sin ella, la fecha no se pide. */
-export function deliveryDateSection(template: { definition: TemplateDefinition; sections: { id: string; blocks: { fields: { content: unknown }[] }[] }[] }): string | null {
-  const ids = new Set(Object.entries(template.definition.variables ?? {}).filter(([, variable]) => phpString(variable.source) === DELIVERY_DATE_SOURCE).map(([key]) => key))
-  if (ids.size === 0) return null
-  return template.sections.find((section) => section.blocks.some((block) => block.fields.some((field) => usesVariable(field.content, ids))))?.id ?? null
+/** La última sección, si el documento de Word imprime la fecha de entrega; ahí la elige el docente. Sin ella, la fecha no se pide. */
+export function deliveryDateSection(template: Pick<SyllabusTemplate, "definition" | "sections">, wordVariables: ReadonlySet<string>): string | null {
+  const printed = Object.entries(template.definition.variables ?? {}).some(([key, variable]) => phpString(variable.source) === DELIVERY_DATE_SOURCE && wordVariables.has(key))
+  return printed ? (template.sections.at(-1)?.id ?? null) : null
 }
 
 /** Una fecha elegida en el calendario (AAAA-MM-DD) con el formato del documento (DD-MM-AAAA). */

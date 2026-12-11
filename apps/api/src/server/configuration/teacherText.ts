@@ -64,10 +64,6 @@ function soleSpace(document: unknown): PhpRecord | null {
   return attrs.kind === "texto" ? attrs : null
 }
 
-export function onlyTextSpace(document: unknown): boolean {
-  return soleSpace(document) !== null
-}
-
 function loneSpace(document: unknown): PhpRecord | null {
   const attrs = soleSpace(document)
   return attrs !== null && (attrs.showIf ?? null) === null && responseFormat(attrs, true) ? attrs : null
@@ -158,13 +154,6 @@ function withoutEmptyParts(node: PhpRecord): PhpRecord {
     return !(node.type === "doc" && child.type === "paragraph" && emptyBlock(child))
   })
   return { type: node.type, ...(node.type === "doc" || node.attrs === undefined ? {} : { attrs: node.attrs }), content: kept.map(withoutEmptyParts) }
-}
-
-export function withoutSpaces(value: unknown): unknown {
-  if (!isPhpArray(value) || (value as PhpRecord).type !== "doc" || !hasNode(value, "response")) return value
-  const attrs = (value as PhpRecord).attrs
-  const plain = responsesAsText(spaceAsText(value) as PhpRecord)
-  return attrs === undefined ? plain : { ...plain, attrs }
 }
 
 export function addsNothing(template: unknown, value: unknown): boolean {

@@ -43,7 +43,7 @@ beforeEach(() => {
     assignments: [],
   }
   asRole("administrador")
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   lock = null
   changedDuringPause = false
 })

@@ -3,12 +3,11 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { TRANSACTION_OPTIONS } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { createDraftFieldStore, draftTx, syllabusFacts } from "./draftFieldStore"
+import { createDraftFieldStore, draftTx, identificationSource, syllabusFacts } from "./draftFieldStore"
 import { createDraftStartStore, draftStartTx } from "./draftStartStore"
 import { authoredBySql } from "./syllabusSql"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
-const FIELD = "0195e7a0-0000-7000-8000-000000000002"
 
 function recordingDb(reply: (query: Prisma.Sql) => unknown[] = () => []) {
   const queries: Prisma.Sql[] = []
@@ -45,42 +44,18 @@ describe("draft field store", () => {
     expect(facts).not.toContain("not exists (select 1 from revisiones_silabo cualquiera")
   })
 
-  it("updates an existing value in place and inserts a missing one, both with the fingerprint of the field definition", async () => {
-    const existing = recordingDb((query) => (query.text.includes("select valores_campo.valor_campo_id") ? [{ id: "v1" }] : []))
-    await draftTx(existing.db).saveValue(SYLLABUS, FIELD, { type: "doc" }, "new-id", "huella")
-    expect(existing.queries.map(text).map((sql) => sql.split(" ")[0])).toEqual(["select", "update"])
-    expect(text(existing.queries[1])).toBe("update valores_campo set valor_campo = $1::jsonb, huella_definicion_campo = $2 where valores_campo.valor_campo_id = $3::uuid")
-    expect(existing.queries[1].values).toEqual(['{"type":"doc"}', "huella", "v1"])
-    const missing = recordingDb()
-    await draftTx(missing.db).saveValue(SYLLABUS, FIELD, { type: "doc" }, "new-id", "huella")
-    expect(text(missing.queries[1])).toMatch(/^insert into valores_campo \(valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo\)/)
-    expect(missing.queries[1].values).toEqual(["new-id", SYLLABUS, FIELD, '{"type":"doc"}', "huella"])
-  })
-
-  it("picks the previous period's syllabus whatever the template date and says whether the template stayed the same since it started", async () => {
-    const { db, queries } = recordingDb(() => [{ id: "previo", unchanged: false }])
-    expect(await draftStartTx(db).previousPeriodSource(SYLLABUS, "asignatura", "docente", "2026-12-01 10:00:00+00")).toEqual({ id: "previo", templateUnchanged: false })
+  it("picks the previous period's syllabus the teacher wrote", async () => {
+    const { db, queries } = recordingDb(() => [{ id: "previo" }])
+    expect(await draftStartTx(db).previousPeriodSource(SYLLABUS, "asignatura", "docente")).toBe("previo")
     const sql = text(queries[0])
-    expect(sql).toMatch(/^select silabos\.silabo_id::text as id, \(\$1::timestamptz is null or \$2::timestamptz <= silabos\.iniciado_en\) as unchanged from silabos /)
-    expect(sql.slice(sql.indexOf(" where "))).not.toContain("timestamptz")
+    expect(sql).toMatch(/^select silabos\.silabo_id::text as id from silabos /)
     expect(sql).toContain("order by silabos.iniciado_en desc limit 1")
     expect(sql).toContain("ultima.enviado_por = $")
     expect(sql).toContain("ultima.numero_revision = (select max(otra.numero_revision) from revisiones_silabo otra where otra.silabo_id = silabos.silabo_id)")
     expect(sql).toContain("(silabos.guardado_en is null or silabos.guardado_en <= ultima.enviado_en)")
     expect(sql).toContain("greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en")
     expect(sql).not.toContain("cualquiera")
-    expect(await draftStartTx(recordingDb().db).previousPeriodSource(SYLLABUS, "asignatura", "docente", null)).toBeNull()
-  })
-
-  it("reads every value of the previous syllabus with its field key, whether its definition is live, the fingerprint it was written with and that definition", async () => {
-    const { db, queries } = recordingDb(() => [{ fieldId: FIELD, key: "metodologia", live: true, value: '{"type":"doc"}', fingerprint: "huella", definition: '{"type":"doc","content":[]}' }])
-    expect(await draftStartTx(db).previousValues(SYLLABUS)).toEqual([{ fieldId: FIELD, key: "metodologia", live: true, value: { type: "doc" }, fingerprint: "huella", definition: { type: "doc", content: [] } }])
-    const sql = text(queries[0])
-    expect(sql).toContain("campos_plantilla.clave_campo_plantilla as key")
-    expect(sql).toContain("valores_campo.huella_definicion_campo as fingerprint, definiciones_campo.contenido_definicion_campo::text as definition")
-    expect(sql).toContain("where valores_campo.silabo_id = $1::uuid")
-    expect(sql).toMatch(/order by live desc, valores_campo\.actualizado_en desc, valores_campo\.valor_campo_id desc$/)
-    expect(queries[0].values).toEqual([SYLLABUS])
+    expect(await draftStartTx(recordingDb().db).previousPeriodSource(SYLLABUS, "asignatura", "docente")).toBeNull()
   })
 
   it("opening a syllabus fixes when it was prepared but keeps its state", async () => {
@@ -97,12 +72,6 @@ describe("draft field store", () => {
     expect(text(queries[0])).toBe("update silabos set estado_silabo = $1, version_borrador = $2, guardado_en = to_timestamp($3) where silabos.silabo_id = $4::uuid")
     expect(queries[0].values[0]).toBe("borrador")
     expect(queries[0].values[1]).toBe(2)
-  })
-
-  it("skips the delete when there are no fields to drop", async () => {
-    const { db, queries } = recordingDb()
-    await draftStartTx(db).deleteValues(SYLLABUS, [])
-    expect(queries).toEqual([])
   })
 
   it("runs the field transaction with the shared transaction options", async () => {
@@ -129,12 +98,23 @@ describe("draft field store", () => {
   it("lets the draft transaction read the form and write one answer of the syllabus", async () => {
     const { db, queries } = recordingDb()
     const tx = draftTx(db)
-    await tx.templateForm?.()
-    await tx.saveAnswer?.(SYLLABUS, "tema", "Redes")
+    await tx.templateForm()
+    await tx.saveAnswer(SYLLABUS, "tema", "Redes")
 
     expect(queries.map(text)).toEqual([
       "select formulario_plantilla::text as form from plantilla_silabo limit 1",
       "update silabos set respuestas_silabo = jsonb_set(respuestas_silabo, array[$1::text], $2::jsonb) where silabos.silabo_id = $3::uuid",
     ])
+  })
+  it("shows in the identification card what the teacher answered, and nothing for what is missing", async () => {
+    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [
+      { clave: "nombre_campus", nombre: "Campus", tipo: "opciones", obligatoria: true, ia_puede_leer: false, ajustes: { opciones: ["Matriz"] } },
+      { clave: "formacion_docente", nombre: "Formación", tipo: "parrafo", obligatoria: true, ia_puede_leer: false },
+    ] }] }
+    const answers = { nombre_campus: "Matriz", formacion_docente: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Magíster" }] }] }, correquisitos_asignatura: "MAT-201" }
+    const { db, queries } = recordingDb((query) => (query.text.includes("formulario_plantilla") ? [{ form: JSON.stringify(form) }] : query.text.includes("respuestas_silabo") ? [{ answers: JSON.stringify(answers) }] : []))
+
+    expect(await identificationSource(db, SYLLABUS)).toMatchObject({ campus: "Matriz", formation: "Magíster", corequisites: null })
+    expect(queries.map(text).filter((sql) => /valores_campo|campos_plantilla/.test(sql))).toEqual([])
   })
 })

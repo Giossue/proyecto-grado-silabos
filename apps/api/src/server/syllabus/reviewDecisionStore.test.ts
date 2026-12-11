@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
 import { fakeDb } from "../shared/testing"
-import { lockedDecisionBlock, reviewDecisionTx } from "./reviewDecisionStore"
+import { lockedDecisionBlock, reviewDecisionTx, teacherEditableKeys } from "./reviewDecisionStore"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
 const PROCESS = "0195e7a0-0000-7000-8000-000000000002"
@@ -81,5 +81,15 @@ describe("reviewDecisionTx stage", () => {
     expect(await stageOf({ approved: true, verified: false, final: true })).toBe("biblioteca")
     expect(await stageOf({ approved: true, verified: true, final: true })).toBe("docente")
     expect(await stageOf({ approved: true, verified: true, final: false })).toBeNull()
+  })
+})
+
+describe("teacherEditableKeys", () => {
+  it("are the keys of the questions of the form", async () => {
+    const question = (clave: string) => ({ clave, nombre: "Pregunta", tipo: "corta", obligatoria: false, ia_puede_leer: false })
+    const form = JSON.stringify({ secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema"), question("resumen")] }, { clave: "cierre", titulo: "Cierre", preguntas: [question("firma")] }] })
+
+    expect([...(await teacherEditableKeys(fakeDb(() => [{ id: PROCESS, modifiedAt: null, definition: "{}", form }]).db))]).toEqual(["tema", "resumen", "firma"])
+    expect([...(await teacherEditableKeys(fakeDb(() => []).db))]).toEqual([])
   })
 })

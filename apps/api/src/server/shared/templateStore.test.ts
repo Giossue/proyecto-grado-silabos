@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
 import { fakeDb } from "./testing"
-import { createTemplateStore, loadTemplate } from "./templateStore"
+import { createTemplateStore, loadBuilderTemplate } from "./templateStore"
 
 const TEMPLATE = "0195e7a0-0000-7000-8000-0000000000aa"
 
+const DEFINITION = { document: {}, variables: { materia: { source: "identification.subject" } }, blocks: {}, teacher_fields: ["anterior"], field_help: { anterior: "Vieja" }, field_conditions: { anterior: { response: "r", options: ["o1"] } } }
+const FORM = {
+  secciones: [
+    { clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ayuda: "Una línea", ia_puede_leer: true }, { clave: "resumen", nombre: "Resumen", tipo: "parrafo", obligatoria: false, ia_puede_leer: false }] },
+    { clave: "cierre", titulo: "Cierre", preguntas: [] },
+  ],
+}
+
 function templateRows(query: Prisma.Sql): unknown[] {
-  if (query.text.includes("from plantilla_silabo")) return [{ id: TEMPLATE, modifiedAt: "2026-11-25 20:15:00+00", definition: "{}" }]
+  if (query.text.includes("from plantilla_silabo")) return [{ id: TEMPLATE, modifiedAt: "2026-11-25 20:15:00+00", definition: JSON.stringify(DEFINITION), form: JSON.stringify(FORM) }]
   if (query.text.includes("from secciones_plantilla")) {
     return [
       { id: "s1", clave: "datos", titulo: "Datos", orientacion: null, posicion: 1 },
@@ -23,10 +31,10 @@ function templateRows(query: Prisma.Sql): unknown[] {
   return []
 }
 
-describe("loadTemplate", () => {
+describe("loadBuilderTemplate", () => {
   it("builds sections, blocks and fields in the stored order", async () => {
     const { db, queries } = fakeDb(templateRows)
-    const template = await loadTemplate(db)
+    const template = await loadBuilderTemplate(db)
     expect(template?.id).toBe(TEMPLATE)
     expect(template?.modifiedAt).toBe("2026-11-25 20:15:00+00")
     expect(template?.sections.map((section) => [section.key, section.orientation, section.position])).toEqual([
@@ -52,38 +60,48 @@ describe("loadTemplate", () => {
 
   it("locks the template row when asked", async () => {
     const { db, queries } = fakeDb(templateRows)
-    await loadTemplate(db, true)
+    await loadBuilderTemplate(db, true)
     expect(queries[0].text).toMatch(/limit 1 for update$/)
   })
 
   it("returns null without a template", async () => {
-    expect(await loadTemplate(fakeDb(() => []).db)).toBeNull()
+    expect(await loadBuilderTemplate(fakeDb(() => []).db)).toBeNull()
   })
 })
 
 describe("createTemplateStore", () => {
-  it("decodes stored values", async () => {
-    const { db, queries } = fakeDb(() => [{ fieldId: "f1", subjectId: "a1", value: '["x"]' }])
-    expect(await createTemplateStore(db).subjectValues("a1")).toEqual([{ fieldId: "f1", subjectId: "a1", value: ["x"] }])
-    expect(queries[0].values).toEqual(["a1"])
+  it("draws the form of the template: one section per section, one field per question", async () => {
+    const { db, queries } = fakeDb(templateRows)
+    const template = await createTemplateStore(db).template()
+
+    expect(template).toMatchObject({ id: TEMPLATE, modifiedAt: "2026-11-25 20:15:00+00" })
+    expect(template?.sections.map(({ id, key, title, orientation, position }) => [id, key, title, orientation, position])).toEqual([
+      ["datos", "datos", "Datos", "portrait", 1],
+      ["cierre", "cierre", "Cierre", "portrait", 2],
+    ])
+    const [tema, resumen] = template!.sections[0].blocks
+    expect(tema).toEqual({
+      id: "tema",
+      key: "tema",
+      title: "Tema",
+      position: 1,
+      fields: [{ id: "tema", blockId: "tema", key: "tema", label: "Tema", responsible: "docente", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", singleLine: true } }] }] } }],
+    })
+    expect(resumen.fields[0].content).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", required: false, format: true } }] }] })
+    expect(queries).toHaveLength(1)
   })
 
-  it("skips the query for empty lists", async () => {
-    const { db, queries } = fakeDb(() => [])
-    const store = createTemplateStore(db)
-    expect(await store.valuesForSubjects([], ["f1"])).toEqual([])
-    expect(await store.valuesForSubjects(["a1"], [])).toEqual([])
-    expect(await store.liveFields([], false)).toEqual([])
-    expect(queries).toEqual([])
+  it("takes the help and who answers from the form, and drops what only the old fields used", async () => {
+    const definition = (await createTemplateStore(fakeDb(templateRows).db).template())!.definition
+
+    expect(definition).toEqual({ document: {}, variables: { materia: { source: "identification.subject" } }, blocks: {}, teacher_fields: ["tema", "resumen"], field_help: { tema: "Una línea" }, response_policy: "protected" })
   })
 
-  it("reads live fields once per id and can leave out institutional ones", async () => {
-    const { db, queries } = fakeDb(() => [{ id: "f1", responsible: "carrera", content: "[]" }])
-    const store = createTemplateStore(db)
-    expect(await store.liveFields(["f1", "f1"], true)).toEqual([{ id: "f1", responsible: "carrera", content: [] }])
-    expect(queries[0].values).toEqual([["f1"]])
-    expect(queries[0].text).toMatch(/and quien_llena_definicion_campo <> 'institucional'$/)
-    await store.liveFields(["f1"], false)
-    expect(queries[1].text).not.toMatch(/institucional/)
+  it("has no sections with an empty or broken form, and is null without a template", async () => {
+    for (const form of ['{"secciones": []}', '{"secciones": "no"}']) {
+      const { db } = fakeDb(() => [{ id: TEMPLATE, modifiedAt: null, definition: JSON.stringify(DEFINITION), form }])
+      expect((await createTemplateStore(db).template())?.sections).toEqual([])
+    }
+    expect(await createTemplateStore(fakeDb(() => []).db).template()).toBeNull()
   })
 })

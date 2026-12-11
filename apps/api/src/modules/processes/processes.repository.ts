@@ -67,10 +67,6 @@ export class ProcessesRepository implements ProcessRepository {
     return this.prisma.$queryRaw<ProcessRow[]>(processRows(Prisma.empty, Prisma.sql`order by cu.fecha_inicio desc`))
   }
 
-  async templateHasFields(templateId: string): Promise<boolean> {
-    return (await this.prisma.definiciones_campo.findFirst({ where: { plantilla_id: templateId, vigente_en_plantilla: true }, select: { definicion_campo_id: true } })) !== null
-  }
-
   templateHasDocument(): Promise<boolean> {
     return templateHasDocument(this.prisma)
   }

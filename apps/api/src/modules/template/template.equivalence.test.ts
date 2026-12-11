@@ -109,7 +109,7 @@ function freshState(): State {
   roots.push(root)
   const base: State = {
     world: adminWorld(),
-    templates: { template: goldenTemplate(), values: [] },
+    templates: { template: goldenTemplate() },
     openProcess: false,
     lock: null,
     changedDuringPause: false,
@@ -180,9 +180,6 @@ async function withRollback<T>(work: () => Promise<T>): Promise<T> {
 const templateStore = fakeTemplateStore({
   get template() {
     return state.templates.template
-  },
-  get values() {
-    return state.templates.values
   },
 })
 
@@ -275,9 +272,8 @@ const rehearsal: RehearsalStore = {
       lockTemplate: async (id) => void state.writes.push(`rehearse-lock:${id}`),
       currentTemplate: async () => current(),
       syllabi: async (processId) => (processId === state.paused ? [{ id: "5a5a5a5a-0000-4000-8000-000000000001", state: "en_borrador", subjectId: "5b5b5b5b-0000-4000-8000-000000000001", career: "Software" }] : []),
-      syllabusValues: async () => [],
-      fieldKeys: async (fieldIds) => new Map((current()?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.fields)).filter((field) => fieldIds.includes(field.id)).map((field) => [field.id, field.key])),
-      store: templateStore,
+      templateForm: async () => ({ secciones: [] }),
+      storedAnswers: async () => ({}),
       storedState: async () => ({ readable: new Set(state.permissions), blocks: -1, fields: -1 }),
     }
     return work(reads)
@@ -521,7 +517,7 @@ describe("template routes served by Nest answer exactly like the route handlers 
   it("shows the process lock and the change made during the pause the same way", async () => {
     scenario = () => ({ lock: { period: "2026-1", deliveryOn: "2026-12-01" }, changedDuringPause: true })
     await expectSame({ method: "GET", path: "/api/v1/admin/template" }, { method: "GET", path: BASE })
-    scenario = () => ({ templates: { template: null, values: [] }, lock: { period: "2026-1", deliveryOn: "2026-12-01" } })
+    scenario = () => ({ templates: { template: null }, lock: { period: "2026-1", deliveryOn: "2026-12-01" } })
     const [answer] = await expectSame({ method: "GET", path: "/api/v1/admin/template" })
     expect(JSON.parse(answer.body)).toMatchObject({ template: null, processLock: "Proceso activo" })
   })

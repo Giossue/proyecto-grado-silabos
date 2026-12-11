@@ -5,11 +5,9 @@ import path from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, fieldId, FORMATION_FIELD_ID, goldenFields, goldenTemplate, type FakeTemplateWorld, withFormation } from "../configuration/testing"
-import { fieldResponseNormalize } from "../configuration/templateRehearsal"
-import { teacherTemplateOf } from "../configuration/subjectProfileFields"
-import { definitionHash } from "../ficha/definitionHash"
-import type { TemplateDefinition } from "../configuration/templateRuntime"
+import { answerDocuments } from "@silabos/shared/lib/formDocuments"
+import { formTemplate, storedForm } from "../configuration/formTemplate"
+import { fakeTemplateStore, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import { copySyllabusContent, startDraft, type DraftStartDeps, type DraftStartTx } from "./draftStart"
 import type { CopySource, DetailSyllabus, SyllabusDetailStore } from "./syllabusDetail"
 
@@ -28,17 +26,25 @@ const FACULTY = "f0000000-0000-4000-8000-000000000001"
 const NOW_ISO = new Date(NOW * 1000).toISOString().replace(/\.000Z$/, "+00:00")
 const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."
 
-type Row = DetailSyllabus & { values: Map<string, unknown>; fingerprints?: Map<string, string | null>; keys?: Map<string, string>; definitions?: Map<string, unknown> }
+type Row = DetailSyllabus & { answers: Record<string, unknown> }
 type ResponseBody = { message?: string; syllabus?: Record<string, unknown>; errors?: Record<string, string[]> }
+
+const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+const FORM = {
+  secciones: [
+    { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Azul"] } })] },
+    { clave: "docente", titulo: "Docente", preguntas: [question("perfil", { tipo: "parrafo" }), question("formacion_docente", { tipo: "parrafo" })] },
+  ],
+}
+const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
 
 let root: string
 let world: FakeWorld
 let templates: FakeTemplateWorld
 let rows: Map<string, Row>
 let log: string[]
-let previousSource: { id: string; templateUnchanged: boolean } | null
-let modifiedAtSeen: (string | null)[]
-let fingerprints: Map<string, string>
+let previousSource: string | null
+let carried: Record<string, unknown>
 let transactionOpen: boolean
 
 function globalClient<T extends object>(name: string, target: T): T {
@@ -76,7 +82,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
   savedAt: null,
   version: 0,
   context: { career: { name: "Software", faculty: "Ciencias" }, subject: { name: "Biología", code: "C2" } },
-  values: new Map(),
+  answers: {},
   ...overrides,
 })
 
@@ -87,16 +93,12 @@ const detailStore = (): SyllabusDetailStore => ({
     const found = rows.get(id.toLowerCase())
     if (!found) return null
     const detail: Partial<Row> = { ...found }
-    delete detail.values
-    delete detail.fingerprints
-    delete detail.keys
-    delete detail.definitions
+    delete detail.answers
     return detail as DetailSyllabus
   },
   teachers: async () => ["Ana Pérez"],
-  values: async (id) => new Map(rows.get(id)?.values ?? []),
-  hasArchivedValues: async () => false,
-  archivedFields: async () => null,
+  values: async (id) => answerDocuments(storedForm(FORM), rows.get(id)?.answers ?? {}),
+  wordVariables: async () => new Set(),
   revisions: async () => [],
   revisionSnapshot: async () => null,
   signedFacts: async () => ({ coordination: null, verification: null }),
@@ -108,10 +110,7 @@ const detailStore = (): SyllabusDetailStore => ({
       .filter((candidate) => candidate.state !== "sin_iniciar" && candidate.currentTeacher)
       .map((candidate): CopySource => ({ id: candidate.id, parallel: candidate.parallel, state: candidate.state })),
   identification: async () => ({ context: rows.get(TARGET)?.context ?? {}, parallelCode: "A", parallelShift: "matutina", teachers: [{ name: "Ana Pérez", email: "ana@ueb.edu.ec" }], formation: null, campus: null, corequisites: null }),
-  fieldContents: async () => new Map(),
 })
-
-const liveFields = () => (templates.template ?? goldenTemplate()).sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
 
 function tx(): DraftStartTx {
   const store = fakeTemplateStore(templates)
@@ -129,39 +128,16 @@ function tx(): DraftStartTx {
       const found = rows.get(id)
       return found ? { id: found.id, state: found.state, version: found.version, subjectId: found.subjectId, started: found.startedAt !== null } : null
     },
-    async previousPeriodSource(_id, _subject, _user, modifiedAt) {
-      modifiedAtSeen.push(modifiedAt)
-      return previousSource
+    previousPeriodSource: async () => previousSource,
+    templateForm: async () => (templates.template === null ? null : FORM),
+    storedAnswers: async (syllabusId) => structuredClone(rows.get(syllabusId)?.answers ?? {}),
+    async saveAnswers(syllabusId, answers) {
+      log.push("save")
+      rows.get(syllabusId)!.answers = answers
     },
-    async teacherFields() {
-      return liveFields().filter((field) => field.responsible !== "institucional").map((field) => ({ id: field.id, key: field.key, responsible: field.responsible, content: field.content }))
-    },
-    async previousValues(syllabusId) {
-      const found = rows.get(syllabusId)
-      const live = new Map(liveFields().map((field) => [field.id, field]))
-      return [...(found?.values ?? [])].map(([id, value]) => ({
-        fieldId: id,
-        key: found?.keys?.get(id) ?? live.get(id)?.key ?? "",
-        live: live.has(id),
-        value,
-        fingerprint: found?.fingerprints?.get(id) ?? null,
-        definition: found?.definitions?.has(id) ? found.definitions.get(id) : (live.get(id)?.content ?? null),
-      }))
-    },
-    async values(syllabusId, fieldIds) {
-      return [...(rows.get(syllabusId)?.values ?? [])].filter(([id]) => fieldIds.includes(id)).map(([id, value]) => ({ fieldId: id, value }))
-    },
-    async deleteValues(syllabusId, fieldIds) {
-      log.push("delete")
-      for (const id of fieldIds) rows.get(syllabusId)?.values.delete(id)
-    },
-    async insertValue(syllabusId, id, document, fingerprint) {
-      log.push(`insert:${id}`)
-      fingerprints.set(id, fingerprint)
-      rows.get(syllabusId)?.values.set(id, document)
-    },
-    async carryTeacherFields(syllabusId, template) {
-      log.push(`carry:${syllabusId}:${template.id}`)
+    async withCarriedAnswers(syllabusId, form, held) {
+      log.push(`carry:${syllabusId}:${form.secciones.length}`)
+      return { ...carried, ...held }
     },
     async start(syllabusId, now) {
       log.push("start")
@@ -176,7 +152,7 @@ function tx(): DraftStartTx {
 }
 
 function clone(source: Map<string, Row>): Map<string, Row> {
-  return new Map([...source].map(([id, item]) => [id, { ...item, values: new Map(item.values) }]))
+  return new Map([...source].map(([id, item]) => [id, { ...item, answers: { ...item.answers } }]))
 }
 
 const deps = (): DraftStartDeps => ({
@@ -215,9 +191,6 @@ function copy(body: unknown, target = TARGET, source = SOURCE, headers: Record<s
   return call(copySyllabusContent(new Request(base, { body: typeof body === "string" ? body : JSON.stringify(body) }), target, source, deps()))
 }
 
-const definition = () => goldenTemplate().definition as TemplateDefinition
-const fieldIndex = (key: string) => goldenFields.findIndex((field) => field.key === key)
-
 beforeAll(async () => {
   root = await mkdtemp(path.join(tmpdir(), "silabos-start-"))
   process.env.STORAGE_PATH = path.join(root, "storage", "app")
@@ -236,173 +209,63 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ careerId: CAREER })],
   }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: formTemplate(goldenTemplate(), storedForm(FORM)) }
   rows = new Map([[TARGET, row()]])
   log = []
   previousSource = null
-  modifiedAtSeen = []
-  fingerprints = new Map()
+  carried = {}
   transactionOpen = false
 })
 
 describe("POST teacher/syllabi/{syllabus}/start", () => {
-  it("starts the draft from the template, carries the teacher fields and returns the syllabus", async () => {
-    templates.template = { ...goldenTemplate(), modifiedAt: "2026-11-23 16:10:54.932237+00" }
+  it("starts the draft from the form, carries the teacher's paragraphs and returns the syllabus", async () => {
+    carried = { perfil: text("Ingeniera") }
     const response = await start()
 
     expect(response.status).toBe(200)
     expect(Object.keys(response.json!)).toEqual(["message", "syllabus"])
     expect(response.json!.message).toBe("Sílabo preparado con la plantilla y los datos maestros fijados.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: NOW_ISO, version_bloqueo: 1, guardado_en: NOW_ISO })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:${goldenTemplate().id}`, "start", "commit"])
-    expect(modifiedAtSeen).toEqual(["2026-11-23 16:10:54.932237+00"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:2`, "save", "start", "commit"])
+    expect(rows.get(TARGET)!.answers).toEqual({ perfil: text("Ingeniera") })
   })
 
-  it("inherits the teacher answers of the previous period, like StartDraft::inherit", async () => {
-    previousSource = { id: PREVIOUS, templateUnchanged: true }
-    const techniques = fieldId(fieldIndex("tecnicas_ensenanza"))
-    const answer = goldenFields[fieldIndex("tecnicas_ensenanza")].stored
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[techniques, answer]]), fingerprints: new Map([[techniques, "huella-de-antes-de-una-migracion"]]) }))
-    const inherited = [techniques]
+  it("returns each question by its key, with its blank document and what it already answers", async () => {
+    carried = { perfil: text("Ingeniera") }
+    const { sections } = (await start()).json!.syllabus as { sections: { id: string; fields: Record<string, unknown>[] }[] }
+
+    expect(sections.map((section) => [section.id, section.fields.map((field) => field.id)])).toEqual([["datos", ["tema", "color"]], ["docente", ["perfil", "formacion_docente"]]])
+    expect(sections[0].fields[0]).toMatchObject({ id: "tema", key: "tema", label: "tema", quien_llena: "docente", required: true, teacher_editable: true, value: null })
+    expect(JSON.stringify(sections[1].fields[0].value)).toContain("Ingeniera")
+  })
+
+  it("inherits the answers of the previous period the form still accepts, over the ones it had", async () => {
+    previousSource = PREVIOUS
+    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" } }))
+    rows.get(TARGET)!.answers = { perfil: text("Arrastrado"), color: "Azul" }
     const response = await start()
+
     expect(response.status).toBe(200)
-    expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", ...inherited.map((id) => `insert:${id}`), `carry:${TARGET}:${goldenTemplate().id}`, "start", "commit"])
-    expect(fingerprints.get(techniques)).toBe(definitionHash(goldenFields[fieldIndex("tecnicas_ensenanza")].content))
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", color: "Azul", perfil: text("De antes") })
     expect(rows.get(TARGET)!.state).toBe("sin_iniciar")
-    expect([...rows.get(TARGET)!.values.keys()]).toEqual(inherited)
-    const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
-    expect(rows.get(TARGET)!.values.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), answer, definition(), "value", content))
+    expect(rows.get(PREVIOUS)!.answers).toEqual({ tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" })
   })
 
   it("never inherits the teacher's formation from the previous period: the teacher writes it in each syllabus", async () => {
-    templates.template = withFormation()
-    previousSource = { id: PREVIOUS, templateUnchanged: true }
-    const techniques = fieldId(fieldIndex("tecnicas_ensenanza"))
-    const answer = goldenFields[fieldIndex("tecnicas_ensenanza")].stored
-    const formation = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Magíster en Redes" }] }] }
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[techniques, answer], [FORMATION_FIELD_ID, formation]]) }))
-    const response = await start()
-    expect(response.status).toBe(200)
-    expect([...rows.get(TARGET)!.values.keys()]).toEqual([techniques])
-  })
-
-  describe("after the template changed since the previous period", () => {
-    const CHANGED_AT = "2026-12-01 10:00:00+00"
-    const idOf = (key: string) => fieldId(fieldIndex(key))
-    const contentOf = (key: string) => goldenFields[fieldIndex(key)].content
-    const storedOf = (key: string) => goldenFields[fieldIndex(key)].stored
-    const shelf = (...books: Record<string, string>[]) => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: [], value: { libros: books } } }] })
-    const inheritedShelf = (...books: Record<string, string>[]) => ({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "bibliografia", props: {}, value: { libros: books } } }] })
-    const BOOK = { autor: "Pressman", titulo: "Ingeniería del software", anio: "2010", ciudad: "México", editorial: "McGraw-Hill", isbn: "978-607", codigo: "B-12" }
-    type BookSchema = { label: string; value: { libros: { items: { properties: Record<string, Record<string, unknown>> } } } }
-
-    const changedTemplate = (change: (books: BookSchema) => void = () => {}) => {
-      const template = goldenTemplate()
-      const blocks = structuredClone(template.definition.blocks) as Record<string, unknown>
-      change(blocks.bibliografia as BookSchema)
-      return { ...template, modifiedAt: CHANGED_AT, definition: { ...template.definition, blocks } as TemplateDefinition }
-    }
-
-    const previous = (values: [string, unknown, string | null][], keys: [string, string][] = [], definitions: [string, unknown][] = []) => {
-      const saved = row({ id: PREVIOUS, state: "aprobado", values: new Map(values.map(([id, value]) => [id, value])), fingerprints: new Map(values.map(([id, , fingerprint]) => [id, fingerprint])), keys: new Map(keys), definitions: new Map(definitions) })
-      rows.set(PREVIOUS, saved)
-      return JSON.stringify([...saved.values])
-    }
-
-    beforeEach(() => {
-      previousSource = { id: PREVIOUS, templateUnchanged: false }
-      templates.template = changedTemplate()
-    })
-
-    it("inherits every field whose definition did not change and leaves the changed one with the new template", async () => {
-      const oldDescription = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Descripción de antes" }] }] }
-      const before = previous(
-        [
-          [idOf("tecnicas_ensenanza"), storedOf("tecnicas_ensenanza"), definitionHash(contentOf("tecnicas_ensenanza"))],
-          [idOf("descripcion"), storedOf("descripcion"), definitionHash(oldDescription)],
-        ],
-        [],
-        [[idOf("descripcion"), oldDescription]],
-      )
-      const response = await start()
-      expect(response.status).toBe(200)
-      expect(response.json!.syllabus).toMatchObject({ state: "sin_iniciar" })
-      expect(modifiedAtSeen).toEqual([CHANGED_AT])
-      expect([...rows.get(TARGET)!.values.keys()]).toEqual([idOf("tecnicas_ensenanza")])
-      expect(fingerprints.get(idOf("tecnicas_ensenanza"))).toBe(definitionHash(contentOf("tecnicas_ensenanza")))
-      expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${idOf("tecnicas_ensenanza")}`, `carry:${TARGET}:${goldenTemplate().id}`, "start", "commit"])
-      expect(JSON.stringify([...rows.get(PREVIOUS)!.values])).toBe(before)
-    })
-
-    it("finds the previous value by the field key when saving the template gave the field a new id", async () => {
-      const retired = "01a1c5ba-0000-7000-8000-00000000ffff"
-      previous([[retired, storedOf("tecnicas_ensenanza"), definitionHash(contentOf("tecnicas_ensenanza"))]], [[retired, "tecnicas_ensenanza"]])
-      const response = await start()
-      expect(response.status).toBe(200)
-      expect([...rows.get(TARGET)!.values.keys()]).toEqual([idOf("tecnicas_ensenanza")])
-      expect(rows.get(TARGET)!.values.get(idOf("tecnicas_ensenanza"))).toEqual(fieldResponseNormalize(teacherTemplateOf(contentOf("tecnicas_ensenanza"), null, definition()), storedOf("tecnicas_ensenanza"), definition(), "value", contentOf("tecnicas_ensenanza")))
-    })
-
-    it("ignores the starting rows of a table when comparing its definition, because the teacher's own rows replace them", async () => {
-      const retired = "01a1c5ba-0000-7000-8000-00000000fffe"
-      const startedWith = shelf({ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "" })
-      previous([[retired, shelf(BOOK), definitionHash(startedWith)]], [[retired, "bibliografia"]], [[retired, startedWith]])
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf(BOOK))
-    })
-
-    it("does not inherit when the definition the value was written with is no longer known and the fingerprint differs", async () => {
-      const startedWith = shelf({ autor: "", titulo: "", anio: "", ciudad: "", editorial: "", isbn: "" })
-      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(startedWith)]])
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
-    })
-
-    it("inherits a table whose design or texts changed but keeps the same data", async () => {
-      templates.template = changedTemplate((books) => {
-        books.label = "Libros de la asignatura"
-        books.value.libros.items.properties.autor.title = "Autor o autores"
-      })
-      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf(BOOK))
-    })
-
-    it("inherits a table that gained a column, with the new column empty", async () => {
-      templates.template = changedTemplate((books) => {
-        books.value.libros.items.properties.url = { type: "string", title: "Enlace", maxLength: 1000, multiline: false }
-      })
-      previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.get(idOf("bibliografia"))).toEqual(inheritedShelf({ ...BOOK, url: "" }))
-    })
-
-    it("does not inherit a table that would lose what the teacher wrote, because a column was removed or its data no longer fits", async () => {
-      templates.template = changedTemplate((books) => {
-        delete books.value.libros.items.properties.codigo
-      })
-      const before = previous([[idOf("bibliografia"), shelf(BOOK), definitionHash(contentOf("bibliografia"))]])
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
-      expect(JSON.stringify([...rows.get(PREVIOUS)!.values])).toBe(before)
-
-      rows.set(TARGET, row())
-      templates.template = changedTemplate((books) => {
-        books.value.libros.items.properties.anio = { type: "string", title: "Año", oneOf: [{ const: "reciente", title: "Reciente" }] }
-      })
-      expect((await start()).status).toBe(200)
-      expect(rows.get(TARGET)!.values.has(idOf("bibliografia"))).toBe(false)
-    })
+    previousSource = PREVIOUS
+    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", formacion_docente: text("Magíster en Redes") } }))
+    expect((await start()).status).toBe(200)
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes" })
   })
 
   it("opening an already prepared syllabus again returns it as it is, without copying anything or changing its state", async () => {
-    rows.set(TARGET, row({ startedAt: iso(NOW - 60), savedAt: iso(NOW - 60), version: 1, values: new Map<string, unknown>([["campo", { type: "doc" }]]) }))
-    previousSource = { id: PREVIOUS, templateUnchanged: true }
+    rows.set(TARGET, row({ startedAt: iso(NOW - 60), savedAt: iso(NOW - 60), version: 1, answers: { tema: "Propio" } }))
+    previousSource = PREVIOUS
     const response = await start()
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: iso(NOW - 60), version_bloqueo: 1 })
     expect(log).toEqual(["begin", `lock:${TARGET}`, "commit"])
-    expect([...rows.get(TARGET)!.values.keys()]).toEqual(["campo"])
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Propio" })
   })
 
   it("reads the faculty logo through its own transaction, so many teachers starting at once cannot use up the connection pool", async () => {
@@ -411,7 +274,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     const response = await start()
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, iniciado_en: NOW_ISO, version_bloqueo: 1, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:${goldenTemplate().id}`, "start", `logo:${FACULTY}`, "commit"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, `carry:${TARGET}:2`, "save", "start", `logo:${FACULTY}`, "commit"])
 
     log = []
     const again = await start()
@@ -454,29 +317,19 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
 })
 
 describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
-  const techniques = fieldId(fieldIndex("tecnicas_ensenanza"))
-  const bibliography = fieldId(fieldIndex("bibliografia"))
-  const evaluation = fieldId(fieldIndex("indicadores_evaluacion"))
-
   beforeEach(() => {
-    rows.set(SOURCE, row({ id: SOURCE, parallel: "B", state: "borrador", version: 4, startedAt: "2026-11-20T14:00:00+00:00", values: new Map<string, unknown>([
-      [techniques, goldenFields[fieldIndex("tecnicas_ensenanza")].stored],
-      [evaluation, { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Institucional" }] }] }],
-    ]) }))
-    rows.set(TARGET, row({ state: "borrador", version: 2, startedAt: "2026-11-21T10:00:00+00:00", values: new Map<string, unknown>([[bibliography, { type: "doc", content: [{ type: "paragraph" }] }]]) }))
+    rows.set(SOURCE, row({ id: SOURCE, parallel: "B", state: "borrador", version: 4, startedAt: "2026-11-20T14:00:00+00:00", answers: { tema: "Redes", color: "Verde", formacion_docente: text("Magíster") } }))
+    rows.set(TARGET, row({ state: "borrador", version: 2, startedAt: "2026-11-21T10:00:00+00:00", answers: { perfil: text("Propio") } }))
   })
 
-  it("copies the teacher fields of another own parallel and replaces the previous answers", async () => {
+  it("copies the answers of another own parallel the form accepts and replaces the previous ones", async () => {
     const response = await copy({ version_bloqueo: 2 })
 
     expect(response.status).toBe(200)
     expect(response.json!.message).toBe("Contenido copiado desde el paralelo B.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, iniciado_en: "2026-11-21T10:00:00+00:00", guardado_en: NOW_ISO })
-    const copied = rows.get(TARGET)!.values
-    expect([...copied.keys()]).toEqual([techniques])
-    const content = goldenFields[fieldIndex("tecnicas_ensenanza")].content
-    expect(copied.get(techniques)).toEqual(fieldResponseNormalize(teacherTemplateOf(content, null, definition()), goldenFields[fieldIndex("tecnicas_ensenanza")].stored, definition(), "value", content))
-    expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${techniques}`, "copied", "commit"])
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster") })
+    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "copied", "commit"])
   })
 
   it("reads the faculty logo of the copied syllabus through its own transaction", async () => {
@@ -484,7 +337,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     const response = await copy({ version_bloqueo: 2 })
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, "delete", `insert:${techniques}`, "copied", `logo:${FACULTY}`, "commit"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "copied", `logo:${FACULTY}`, "commit"])
   })
 
   it("starts an unstarted target while copying", async () => {
@@ -519,41 +372,6 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     expect((await copy({ version_bloqueo: "dos" })).json?.errors).toEqual({ version_bloqueo: ["El campo versión de edición debe ser un número entero."] })
     expect((await copy({ version_bloqueo: -1 })).json?.errors).toEqual({ version_bloqueo: ["El campo versión de edición debe ser al menos 0."] })
     expect(log).toEqual([])
-  })
-
-  it("copia y hereda las filas de un campo que llena solo el docente aunque la plantilla empiece con otras", async () => {
-    const line = (text: string) => (text === "" ? { type: "paragraph", attrs: { textAlign: "left" } } : { type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text }] })
-    const grid = (...cells: string[]) => ({ type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [{ type: "tableHeader", content: [line("Resultado")] }] }, ...cells.map((text) => ({ type: "tableRow", content: [{ type: "tableCell", content: [line(text)] }] }))] }] })
-    const target = templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((field) => field.id === fieldId(fieldIndex("tecnicas_ensenanza")))!
-    target.content = grid("", "", "", "")
-    templates.template!.definition = { ...templates.template!.definition, teacher_fields: [target.key] }
-    const own = { ...grid("Analiza", "Evalúa"), attrs: { ownText: true } }
-    const written = () => JSON.stringify(rows.get(TARGET)!.values.get(target.id))
-    const store = tx().teacherFields
-    const withTarget = async (): Promise<Awaited<ReturnType<DraftStartTx["teacherFields"]>>> => (await store("")).map((field) => (field.id === target.id ? { ...field, content: target.content } : field))
-    const previous = { ...deps(), transaction: <T,>(work: (inner: DraftStartTx) => Promise<T>) => work({ ...tx(), teacherFields: withTarget }) }
-
-    rows.set(SOURCE, row({ id: SOURCE, state: "borrador", parallel: "B", values: new Map<string, unknown>([[target.id, own]]) }))
-    const base = apiRequest(`/api/v1/teacher/syllabi/${TARGET}/copy-from/${SOURCE}`, { cookie, method: "POST", headers: { "x-csrf-token": golden.csrfToken, "content-type": "application/json" } })
-    const copied = await call(copySyllabusContent(new Request(base, { body: JSON.stringify({ version_bloqueo: 2 }) }), TARGET, SOURCE, previous))
-    expect(copied.status).toBe(200)
-    expect(written()).toContain("Evalúa")
-
-    rows.set(TARGET, row())
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", values: new Map<string, unknown>([[target.id, own]]) }))
-    previousSource = { id: PREVIOUS, templateUnchanged: true }
-    const started = await call(startDraft(apiRequest(`/api/v1/teacher/syllabi/${TARGET}/start`, { cookie, method: "POST", headers: { "x-csrf-token": golden.csrfToken } }), TARGET, previous))
-    expect(started.status).toBe(200)
-    expect(written()).toContain("Analiza")
-    expect(written()).toContain("Evalúa")
-  })
-
-  it("rolls back when a copied answer no longer fits its field", async () => {
-    rows.get(SOURCE)!.values.set(techniques, { type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Otro texto" }] }] })
-    const response = await copy({ version_bloqueo: 2 })
-    expect(response.status).toBe(422)
-    expect(response.json!.errors).toEqual({ value: ["El diseño contiene un elemento no permitido."] })
-    expect(rows.get(TARGET)!.values.has(bibliography)).toBe(true)
   })
 
   it("reads form bodies like JSON, answers Laravel's 404 for unknown syllabi and copies with the official definition when none is stored", async () => {

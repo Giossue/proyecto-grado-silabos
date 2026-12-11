@@ -78,14 +78,6 @@ function processTx(executor: Db, afterCommit: AfterCommit, now: number): Process
 export function processRepositoryOn(executor: Db, transaction: <T>(work: (tx: ProcessTx) => Promise<T>) => Promise<T>): ProcessRepository {
   return {
     list: () => processes(executor, Prisma.sql`order by convocatorias_universidad.fecha_inicio desc`),
-    templateHasFields: (templateId) =>
-      hasRows(
-        rowsOf(
-          executor,
-          Prisma.sql`select definiciones_campo.definicion_campo_id from definiciones_campo
-            where (definiciones_campo.plantilla_id = ${templateId}::uuid and definiciones_campo.vigente_en_plantilla = true) limit 1`,
-        ),
-      ),
     templateHasDocument: () => templateHasDocument(executor),
     periods: () =>
       rowsOf<{ id: string; codigo: string }>(

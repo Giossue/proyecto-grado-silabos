@@ -7,8 +7,7 @@ import { DraftRequest, prepareDraft, toRuntime } from "./templateDraft"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { careerResponse, normalizeFieldDocument, resolveDocument, type TemplateDefinition } from "./templateRuntime"
-import { draftDocument } from "../syllabus/draftField"
-import { fakeTemplateStore } from "./testing"
+import { fieldResponseNormalize } from "./templateRehearsal"
 
 const request = new Request("https://silabos.ueb.edu.ec/")
 
@@ -177,7 +176,6 @@ describe("point 9 is a repeatable table of the template", () => {
 
 describe("point 9 as a Coordinación field", () => {
   const COORDINATION = ["nombre_campus", "correquisitos_asignatura", "formacion_docente"]
-  const SUBJECT = "01a1c5bc-7a00-7000-8000-0000000000aa"
 
   function coordinationField() {
     const template = officialTemplate(officialDefinition(), COORDINATION)
@@ -185,32 +183,18 @@ describe("point 9 as a Coordinación field", () => {
     return { field, template }
   }
 
-  function teacherTemplates(template: SyllabusTemplate, fieldId: string, stored: PhpRecord) {
-    return profileTemplates({ template, definition: template.definition, store: fakeTemplateStore({ template, values: [{ fieldId, subjectId: SUBJECT, value: stored }] }) })
-  }
-
   const rows: Row[] = [{ resultado: "Analiza datos", nivel: "alta", perfil: "Aplicar teorías" }]
 
-  it("Coordinación fills the table and the teacher receives it to edit, with «El docente puede editar» on", async () => {
+  it("Coordinación fills the table and the teacher receives it to edit, with «El docente puede editar» on", () => {
     const { field, template } = coordinationField()
     const saved = careerResponse(field.content, blockDocument(rows), template.definition)
-    const teacher = await teacherTemplates(template, field.id, saved)
+    const teacher = profileTemplates({ template, definition: template.definition })
 
     expect(JSON.stringify(saved)).toContain("Analiza datos")
     expect(teacherEditable(field, teacher)).toBe(true)
-    const edited = draftDocument(field, teacher[field.id], blockDocument([{ ...rows[0]!, nivel: "baja" }]), template.definition)
+    const edited = fieldResponseNormalize(teacher[field.id] ?? field.content, blockDocument([{ ...rows[0]!, nivel: "baja" }]), template.definition, "value", field.content)
     const value = ((edited.content as PhpRecord[])[0].attrs as PhpRecord).value as PhpRecord
     expect((value.filas as PhpRecord[])[0]).toEqual({ ...rows[0], nivel: "baja" })
-  })
-
-  it("an old saved value with «El docente puede editar» off no longer locks the table for the teacher", async () => {
-    const { field, template } = coordinationField()
-    const saved = careerResponse(field.content, blockDocument(rows, { teacherLocked: true }), template.definition)
-    const teacher = await teacherTemplates(template, field.id, saved)
-
-    expect(JSON.stringify(teacher)).not.toContain("teacherLocked")
-    expect(JSON.stringify(teacher)).not.toContain("Analiza datos")
-    expect(teacherEditable(field, teacher)).toBe(true)
   })
 })
 

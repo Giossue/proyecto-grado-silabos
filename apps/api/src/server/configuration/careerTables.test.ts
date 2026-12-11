@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
-import { profileTemplates, profileValues } from "./subjectProfileFields"
+import { profileTemplates } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
 import { fieldResponseNormalize } from "./templateRehearsal"
 import { careerResponse, fieldCarried, fieldFits, followTemplate, normalizeFieldDocument, responseTemplate, type TemplateDefinition } from "./templateRuntime"
@@ -35,37 +35,20 @@ const rowsOf = (document: unknown): string[][] => {
 }
 
 const field = { id: "f", blockId: "b", key: "carga", label: "Carga", responsible: "carrera", content: list } as TemplateField
-const contextFor = (stored: PhpRecord | null) => ({
+const context = {
   template: { id: "t", modifiedAt: null, definition, sections: [{ id: "s", key: "s", title: "S", orientation: "portrait", blocks: [{ id: "b", fields: [field] }] }] } as unknown as SyllabusTemplate,
   definition,
-  store: {
-    subjectValues: async () => (stored === null ? [] : [{ fieldId: "f", subjectId: "m", value: stored }]),
-    liveFields: async () => [{ id: "f", responsible: "carrera", content: list }],
-  } as never,
-})
+}
 
 describe("«El docente llena esta tabla»", () => {
-  it("guarda la marca antigua y la conserva al leer", async () => {
+  it("guarda la marca antigua y la conserva al leer", () => {
     const saved = save(list, filling(list))
     expect(teacherFills(saved)).toBe(true)
     expect(teacherFills(read(list, saved))).toBe(true)
-    expect(teacherFills((await profileValues(contextFor(saved), "m")).get("f"))).toBe(true)
   })
 
-  it("conserva la marca aunque lo guardado traiga además «aceptada la plantilla»", async () => {
-    const stored = { ...list, attrs: { accepted: true, teacherFills: true } }
-    expect(teacherFills((await profileValues(contextFor(stored), "m")).get("f"))).toBe(true)
-  })
-
-  it("sin la marca, la tabla vacía también la llena el docente", async () => {
-    expect(teacherEditable(field, await profileTemplates(contextFor(null)))).toBe(true)
-    const saved = save(list, grid(row("", ""), row("", "")))
-    expect(teacherEditable(field, await profileTemplates(contextFor(saved)))).toBe(true)
-    expect(rowsOf(saved)).toHaveLength(2)
-  })
-
-  it("el docente recibe la tabla como hoy y agrega o quita filas", async () => {
-    const templates = await profileTemplates(contextFor(save(list, filling(grid(row("", ""), row("", ""))))))
+  it("el docente recibe la tabla como hoy y agrega o quita filas", () => {
+    const templates = profileTemplates(context)
     const template = templates.f ?? list
     expect(teacherEditable(field, templates)).toBe(true)
     expect(teacherFills(templates.f)).toBe(false)
@@ -89,7 +72,7 @@ describe("«El docente llena esta tabla»", () => {
 
   it("al reconstruir sílabos conserva lo que el docente ya escribió", async () => {
     const own = clean(grid(row("Lectura", "2"), row("Foro", "1")))
-    const templates = await profileTemplates(contextFor(save(list, filling(list))))
+    const templates = profileTemplates(context)
     const template = templates.f ?? list
     expect(rowsOf(fieldCarried(template, own, definition, list))).toHaveLength(3)
     expect(rowsOf(fieldCarried(template, own, definition, list))[2]).toEqual(["Foro", "1"])
@@ -108,7 +91,7 @@ describe("filas de una tabla que admite filas", () => {
   it("Coordinación agrega filas y el docente las puede seguir cambiando", async () => {
     const saved = save(list, grid(row("Lectura", "2"), row("Foro", "1")))
     expect(rowsOf(saved)).toHaveLength(3)
-    const templates = await profileTemplates(contextFor(saved))
+    const templates = profileTemplates(context)
     expect(teacherEditable(field, templates)).toBe(true)
     expect(rowsOf(fieldResponseNormalize(templates.f, grid(row("Lectura", "2"), row("Foro", "1"), row("Otro", "")), definition, "value", list))).toHaveLength(4)
   })

@@ -18,7 +18,6 @@ import {
   writable,
 } from "./templateRuntime"
 import { presentDefinition, variableCatalog } from "./templatePresentation"
-import { profileTemplateOf } from "./subjectProfileFields"
 
 const definition = trustedDefinition(golden.definition as unknown as PhpRecord)
 const APPENDED_SLOT_FILLS = ["componentes_evaluacion", "conducta_etica", "verificacion_bibliografia", "firmas", "variables", "sin_espacios"]
@@ -53,13 +52,11 @@ describe("template runtime conformance with the Laravel classes", () => {
       resolved: encode(resolveDocument(normalized, golden.variables, definition)),
       template_for: encode(templateFor(field.content, field.stored, definition)),
       follow: encode(attempt(() => followTemplate(field.content, field.stored, definition))),
-      template_of: encode(attempt(() => profileTemplateOf(field.content, field.stored, definition))),
-      template_of_blank: encode(attempt(() => profileTemplateOf(field.content, null, definition))),
       without_own_options: encode(withoutOwnOptions(templateFor(field.content, field.stored, definition))),
     }
-    const expected: Record<string, string> = Object.fromEntries(Object.entries(field.expected).map(([key, text]) => [key, plain(text)]))
+    const expected: Record<string, string> = Object.fromEntries(Object.entries(field.expected).filter(([key]) => !key.startsWith("template_of")).map(([key, text]) => [key, plain(text)]))
     if (APPENDED_SLOT_FILLS.includes(field.key)) {
-      for (const key of ["template_for", "template_of", "without_own_options"]) {
+      for (const key of ["template_for", "without_own_options"]) {
         delete expected[key]
         delete (actual as Record<string, string>)[key]
       }

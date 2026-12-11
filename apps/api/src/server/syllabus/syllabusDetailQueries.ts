@@ -1,15 +1,16 @@
 import { storedComments } from "./reviewComments"
 import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { epochText, hasRows, isoText, jsonText, uuidList } from "../../prisma/sql"
-import { isUuid } from "../academic/structure"
+import { epochText, isoText, jsonText } from "../../prisma/sql"
 import { phpJsonDecode } from "../configuration/phpValues"
 import { optionBankFor } from "../academic/optionBankStore"
+import { wordVariablesOn } from "../shared/wordVariables"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import { identificationSource, syllabusFacts } from "./draftFieldStore"
 import { SIGNATURE_ORDER, type SignatureRecord } from "./snapshotDocuments"
 import type { DetailRevision, DetailSyllabus, ReviewComment, SyllabusDetailStore } from "./syllabusDetail"
 import { currentTeacherSql, PARALLEL_CODE, SYLLABUS_DETAIL_COLUMNS, SYLLABUS_EXISTS, SYLLABUS_JOINS } from "./syllabusSql"
+import { answeredDocuments, answersTxOn } from "./teacherAnswersStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 const NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/
@@ -167,16 +168,8 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       return syllabus
     },
     teachers: async (id) => (await teacherNamesOf(executor, [id])).get(id) ?? [],
-    async values(id) {
-      const rows = await rowsOf<{ fieldId: string; value: string | null }>(
-        executor,
-        Prisma.sql`select valores_campo.definicion_campo_id as "fieldId", ${jsonText(Prisma.raw("valores_campo.valor_campo"))} as value
-          from valores_campo where valores_campo.silabo_id = ${id}::uuid`,
-      )
-      return new Map(rows.map((row) => [row.fieldId, phpJsonDecode(row.value)]))
-    },
-    hasArchivedValues: (id) => syllabusHasArchivedValues(executor, id),
-    archivedFields: (id) => archivedFieldsOf(executor, id),
+    values: (id) => answeredDocuments(answersTxOn(executor), id),
+    wordVariables: () => wordVariablesOn(executor),
     revisions: (id) => revisionsOf(executor, id),
     revisionSnapshot: (revisionId) => revisionSnapshotOf(executor, revisionId),
     signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),
@@ -194,79 +187,10 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       return rows.sort((left, right) => phpCompareStrings(left.parallel, right.parallel))
     },
     identification: (id) => identificationSource(executor, id),
-    async fieldContents(ids) {
-      const valid = ids.filter(isUuid)
-      if (valid.length === 0) return new Map()
-      const rows = await rowsOf<{ id: string; content: string | null }>(
-        executor,
-        Prisma.sql`select definiciones_campo.definicion_campo_id as id, ${jsonText(Prisma.raw("definiciones_campo.contenido_definicion_campo"))} as content
-          from definiciones_campo where definiciones_campo.definicion_campo_id in (${uuidList(valid)})`,
-      )
-      return new Map(rows.map((row) => [row.id, phpJsonDecode(row.content)]))
-    },
     optionBank: (careerId) => optionBankFor(executor, careerId),
   }
 }
 
 export function createSyllabusDetailStore(prisma: PrismaService): SyllabusDetailStore {
   return syllabusDetailStoreOn(prisma)
-}
-
-export async function syllabusHasArchivedValues(executor: Executor, syllabusId: string): Promise<boolean> {
-  return hasRows(
-    rowsOf(
-      executor,
-      Prisma.sql`select valores_campo.valor_campo_id as id from valores_campo
-        inner join definiciones_campo on definiciones_campo.definicion_campo_id = valores_campo.definicion_campo_id
-        where valores_campo.silabo_id = ${syllabusId}::uuid and definiciones_campo.vigente_en_plantilla = false limit 1`,
-    ),
-  )
-}
-
-export type ArchivedField = {
-  sectionId: string
-  sectionKey: string
-  sectionTitle: string
-  sectionOrientation: string
-  id: string
-  key: string
-  label: string
-  responsible: string
-  content: unknown
-}
-
-export async function archivedFieldsOf(executor: Executor, syllabusId: string): Promise<ArchivedField[] | null> {
-  if (!(await syllabusHasArchivedValues(executor, syllabusId))) return null
-  const rows = await rowsOf<{
-    sectionId: string
-    sectionKey: string
-    sectionTitle: string
-    sectionOrientation: string
-    id: string
-    key: string | null
-    label: string | null
-    responsible: string
-    stored: string | null
-    hasValue: boolean
-    content: string | null
-  }>(
-    executor,
-    Prisma.sql`select secciones_plantilla.seccion_plantilla_id as "sectionId", secciones_plantilla.clave_seccion_plantilla as "sectionKey",
-        secciones_plantilla.titulo_seccion_plantilla as "sectionTitle", secciones_plantilla.orientacion_seccion_plantilla as "sectionOrientation",
-        definiciones_campo.definicion_campo_id as id, campos_plantilla.clave_campo_plantilla as key, campos_plantilla.titulo_campo_plantilla as label,
-        definiciones_campo.quien_llena_definicion_campo as responsible, ${jsonText(Prisma.raw("valores_campo.valor_campo"))} as stored,
-        valores_campo.silabo_id is not null as "hasValue", ${jsonText(Prisma.raw("definiciones_campo.contenido_definicion_campo"))} as content
-      from definiciones_campo
-        inner join campos_plantilla on campos_plantilla.campo_plantilla_id = definiciones_campo.campo_plantilla_id
-        inner join secciones_plantilla on secciones_plantilla.seccion_plantilla_id = campos_plantilla.seccion_plantilla_id
-        left join valores_campo on valores_campo.definicion_campo_id = definiciones_campo.definicion_campo_id and valores_campo.silabo_id = ${syllabusId}::uuid
-      where definiciones_campo.definicion_campo_id in (select valores_campo.definicion_campo_id from valores_campo where valores_campo.silabo_id = ${syllabusId}::uuid)
-      order by secciones_plantilla.posicion_seccion_plantilla, campos_plantilla.posicion_campo_plantilla`,
-  )
-  return rows.map(({ stored, hasValue, content, ...row }) => ({
-    ...row,
-    key: row.key ?? "",
-    label: row.label ?? "",
-    content: hasValue ? phpJsonDecode(stored) : phpJsonDecode(content),
-  }))
 }

@@ -1,7 +1,7 @@
-import { hasOwnText, onlyTextSpace, teacherEdits, writtenValue } from "../configuration/teacherText"
+import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { MODELS } from "../http/models"
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
-import { OWN_TEXT_LOSS_MODE } from "@silabos/shared/schemas/imports"
 import { failServerError, Missing } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
@@ -10,33 +10,16 @@ import { uuidList } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
+import { storedForm } from "../configuration/formTemplate"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
-import { profileComplete, profileFields, profileTemplates, profileValues, teacherTemplateOf, type ProfileContext } from "../configuration/subjectProfileFields"
-import { isCareerField, teacherEditable, teacherOnly, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
-import {
-  fieldCarried,
-  withCorrectedHeaders,
-  withCurrentHeaders,
-  fieldFits,
-  normalizeFieldDocument,
-  openTemplate,
-  responseOptionsOf,
-  responseWithin,
-  templateFor,
-  TemplateValidationError,
-  withoutOwnOptions,
-  type TemplateDefinition,
-} from "../configuration/templateRuntime"
-import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { recipientsOn } from "../notifications/queries"
 import { scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
 import { SYLLABUS_CHANGED } from "../notifications/workflowMessages"
-import { sameStructure, fieldResponseNormalize, documentIsEmpty } from "../configuration/templateRehearsal"
-import { listFromText } from "../configuration/textToList"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
-import { carryTeacherFields, fieldFingerprint } from "./teacherFields"
+import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
+import { withCarriedAnswers } from "./teacherFields"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -49,13 +32,7 @@ export const DEFAULT_REASON = "cambió la base institucional (malla, período ac
 export const BACK_TO_DRAFT_EVENT = "silabo.devuelto_borrador"
 const SILENT_PATHS = ["subject.position", "curriculum.id", "curriculum.name", "curriculum.cycle_count", "career.code"]
 
-type HeldValue = { value: unknown; fieldId: string; live: boolean }
-
-type PendingChange = { syllabus: WorkSyllabus; context: PhpRecord; documents: Map<string, unknown>; backToDraft: boolean }
-
-type DocumentsFor = (parallel: ParallelRow, syllabus: WorkSyllabus) => Promise<Map<string, unknown>>
-
-export type SubjectProfiles = Map<string, Map<string, PhpRecord | null>>
+type PendingChange = { syllabus: WorkSyllabus; context: PhpRecord; backToDraft: boolean }
 
 export function idsIn(column: Prisma.Sql, ids: string[]): Prisma.Sql {
   return ids.length === 0 ? Prisma.sql`0 = 1` : Prisma.sql`${column} in (${uuidList(ids)})`
@@ -121,26 +98,14 @@ function backToDraftMessage(count: number): string {
     : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva lo escrito; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`
 }
 
-function teacherTextLossMessage(syllabi: number, teachers: number): string {
-  const people = teachers === 0 ? "" : teachers === 1 ? " (1 docente)" : ` (${teachers} docentes)`
-  return syllabi === 1
-    ? `Este cambio quitará el texto propio del docente en 1 sílabo${people}: los campos que ya no puede editar mostrarán solo el texto de Coordinación.`
-    : `Este cambio quitará el texto propio de los docentes en ${syllabi} sílabos${people}: los campos que ya no pueden editar mostrarán solo el texto de Coordinación.`
-}
-
-function confirmationRequired(backToDraft: number, losingText: number, teachers: number, affected: number): Record<string, string[]> {
-  const messages = [...(backToDraft > 0 ? [backToDraftMessage(backToDraft)] : []), ...(losingText > 0 ? [teacherTextLossMessage(losingText, teachers)] : [])]
-  return { purge_required: [messages.join(" ")], purge_count: [String(affected)], ...(losingText > 0 ? { purge_mode: [OWN_TEXT_LOSS_MODE] } : {}) }
+function confirmationRequired(backToDraft: number): Record<string, string[]> {
+  return { purge_required: [backToDraftMessage(backToDraft)], purge_count: [String(backToDraft)] }
 }
 
 const WORK_SYLLABUS_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.convocatoria_carrera_id::text as convocation_id, silabos.paralelo_id::text as parallel_id,
   silabos.estado_silabo as state, silabos.datos_academicos_silabo::text as context, silabos.iniciado_en is not null as started, silabos.version_borrador as version`
 
 type WorkSyllabusRow = { id: string; convocation_id: string; parallel_id: string; state: string; context: string; started: boolean; version: number }
-
-function keepsTeacherText(field: TemplateField, definition: TemplateDefinition): boolean {
-  return teacherTemplate(field, definition) !== null || (teacherOnly(field, definition) && onlyTextSpace(field.content))
-}
 
 export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
   return {
@@ -155,15 +120,15 @@ export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
 }
 
 export class InProgressWork {
-  private template: SyllabusTemplate | null | undefined
-  readonly templates: TemplateStore
+  private form: TemplateForm | undefined
+  private readonly answers: AnswersTx
 
   constructor(
     readonly executor: Executor,
     readonly afterCommit: AfterCommit,
     readonly notifications?: NotificationScope,
   ) {
-    this.templates = createTemplateStore(executor)
+    this.answers = answersTxOn(executor)
   }
 
   private scope(): NotificationScope {
@@ -173,11 +138,6 @@ export class InProgressWork {
 
   private now(): number {
     return this.notifications?.now ?? Math.floor(Date.now() / 1000)
-  }
-
-  async profileContext(): Promise<ProfileContext> {
-    const template = await this.institutionalTemplate()
-    return { template, definition: template.definition!, store: this.templates }
   }
 
   async syllabi(where: Prisma.Sql, options: { lock?: boolean; ordered?: boolean } = {}): Promise<WorkSyllabus[]> {
@@ -392,172 +352,39 @@ export class InProgressWork {
   }
 
   async adaptToTemplate(syllabus: WorkSyllabus): Promise<void> {
+    const kept = acceptedAnswers(await this.templateForm(), await this.answers.storedAnswers(syllabus.id))
     if (syllabus.state === "sin_iniciar" && !syllabus.started) {
-      await this.restartKeepingTeacherText(syllabus)
+      const fresh = await this.restartSyllabus(syllabus)
+      await this.answers.saveAnswers(fresh, { ...(await this.answers.storedAnswers(fresh)), ...kept })
       return
     }
-    const previous = await this.heldByKey(syllabus.id)
-    const context = await this.profileContext()
-    const templates = await profileTemplates(context)
     let state = syllabus.state
     if (SENT_STATES.includes(syllabus.state)) {
       await this.clearHistory([syllabus.id])
       state = "borrador"
     }
-    await this.executor.$executeRaw(Prisma.sql`delete from valores_campo where silabo_id = ${syllabus.id}::uuid`)
-    for (const field of templateFields(context.template)) {
-      if (!isCareerField(field)) continue
-      const value = this.adaptedValue(field, previous, templates, context)
-      await this.executor.$executeRaw(Prisma.sql`insert into valores_campo (valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo)
-        values (${uuid7()}::uuid, ${syllabus.id}::uuid, ${field.id}::uuid, ${JSON.stringify(phpShape(value))}::jsonb, ${fieldFingerprint(field.content)})`)
-    }
+    await this.answers.saveAnswers(syllabus.id, kept)
     await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${state}, version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()})
       where silabo_id = ${syllabus.id}::uuid`)
   }
 
-  private adaptedValue(field: TemplateField, previous: Map<string, HeldValue>, templates: Record<string, PhpRecord>, context: ProfileContext): unknown {
-    const template = templates[field.id] ?? field.content
-    const document = teacherEditable(field, templates) ? this.stillFits(field, previous.get(field.key)?.value ?? null, template, context) : template
-    return document === null || documentIsEmpty(document, context.definition) ? template : document
-  }
-
-  private restartedValue(field: TemplateField, previous: Map<string, HeldValue>, templates: Record<string, PhpRecord>, context: ProfileContext): unknown {
-    const template = templates[field.id] ?? field.content
-    const held = previous.get(field.key)
-    if (held === undefined || !keepsTeacherText(field, context.definition)) return template
-    const document = this.stillFits(field, held.value, template, context)
-    return document === null || documentIsEmpty(document, context.definition) ? template : document
-  }
-
-  private async restartKeepingTeacherText(syllabus: WorkSyllabus): Promise<void> {
-    const previous = await this.heldByKey(syllabus.id)
-    const fresh = await this.restartSyllabus(syllabus)
-    if (previous.size === 0) return
-    const context = await this.profileContext()
-    const kept = templateFields(context.template).filter((field) => previous.has(field.key) && keepsTeacherText(field, context.definition))
-    if (kept.length === 0) return
-    const templates = await profileTemplates(context)
-    for (const field of kept) {
-      const document = this.restartedValue(field, previous, templates, context)
-      if (phpEquals(document, templates[field.id] ?? field.content)) continue
-      await this.executor.$executeRaw(Prisma.sql`update valores_campo set valor_campo = ${JSON.stringify(phpShape(document))}::jsonb
-        where silabo_id = ${fresh}::uuid and definicion_campo_id = ${field.id}::uuid`)
-    }
-  }
-
-  private async heldByKey(syllabusId: string): Promise<Map<string, HeldValue>> {
-    const stored = await rowsOf<{ field_id: string; value: string | null }>(
-      this.executor,
-      Prisma.sql`select definicion_campo_id::text as field_id, valor_campo::text as value from valores_campo where silabo_id = ${syllabusId}::uuid
-        order by definicion_campo_id asc`,
-    )
-    const fieldIds = [...new Set(stored.map((row) => row.field_id))]
-    const definitions = new Map(
-      (fieldIds.length === 0
-        ? []
-        : await rowsOf<{ id: string; key: string | null; live: boolean | null }>(
-            this.executor,
-            Prisma.sql`select definicion.definicion_campo_id::text as id, campo.clave_campo_plantilla as key,
-                (definicion.vigente_en_plantilla and campo.vigente_en_plantilla) as live
-              from definiciones_campo definicion
-              left join campos_plantilla campo on campo.campo_plantilla_id = definicion.campo_plantilla_id
-              where definicion.definicion_campo_id in (${uuidList(fieldIds)})`,
-          )
-      ).map((row) => [row.id, row]),
-    )
-    const context = stored.length === 0 ? null : await this.profileContext()
-    const ranked = stored
-      .map((row) => {
-        const definition = definitions.get(row.field_id)
-        const value = phpJsonDecode(row.value)
-        const held: HeldValue = { value, fieldId: row.field_id, live: definition?.live === true }
-        const rank = (context !== null && !documentIsEmpty(value, context.definition) ? 2 : 0) + (held.live ? 1 : 0)
-        return { key: definition?.key ?? "", rank, held }
-      })
-      .sort((left, right) => left.rank - right.rank || left.held.fieldId.localeCompare(right.held.fieldId))
-    return new Map(ranked.filter((item) => item.key !== "").map((item) => [item.key, item.held]))
-  }
-
-  private stillFits(field: TemplateField, stored: unknown, template: unknown, context: ProfileContext): unknown {
-    const held = listFromText(template, stored, context.definition) ?? stored
-    const value = withCorrectedHeaders(template, withCurrentHeaders(template, writtenValue(template, held)), context.definition)
-    if (!isPhpArray(value) || (teacherEdits(template) && !hasOwnText(value))) return null
-    let document: PhpRecord
-    try {
-      document = fieldResponseNormalize(template, value, context.definition, "value", field.content)
-    } catch (error) {
-      if (error instanceof TemplateValidationError) return null
-      throw error
-    }
-    return sameStructure(normalizeFieldDocument(field.content, context.definition), document) ? document : null
-  }
-
-  async profilesFor(subjectIds: string[]): Promise<SubjectProfiles> {
-    const profiles: SubjectProfiles = new Map()
-    if (subjectIds.length === 0) return profiles
-    const context = await this.profileContext()
-    for (const subjectId of subjectIds) profiles.set(subjectId, await profileValues(context, subjectId))
-    return profiles
-  }
-
-  async subjectsInProgress(careerId: string, subjectIds: string[] | null = null): Promise<string[]> {
-    const rows = await rowsOf<{ id: string }>(
-      this.executor,
-      Prisma.sql`select paralelos.asignatura_id::text as id from silabos inner join paralelos on paralelos.paralelo_id = silabos.paralelo_id
-        where ${inProgressFilter({ careerIds: careerId, subjectIds })}`,
-    )
-    return [...new Set(rows.map((row) => row.id))]
-  }
-
-  async sync(confirmed: boolean, careerId: string | string[], subjectIds: string[] | null = null, profilesBefore: SubjectProfiles = new Map()): Promise<number> {
+  async sync(confirmed: boolean, careerId: string | string[], subjectIds: string[] | null = null): Promise<number> {
     const syllabi = await this.syllabi(inProgressFilter({ careerIds: careerId, subjectIds }), { lock: true })
-    const context = profilesBefore.size === 0 ? null : await this.profileContext()
-    const fields = context === null ? [] : profileFields(context)
-    const profilesAfter = await this.profilesFor([...profilesBefore.keys()])
-    const losingText = new Set<string>()
-    const pending = await this.pendingChanges(syllabi, async (parallel, syllabus) => {
-      const documents = new Map<string, unknown>()
-      if (context === null) return documents
-      for (const field of fields) {
-        const before = profilesBefore.get(parallel.subject_id)?.get(field.id) ?? null
-        const after = profilesAfter.get(parallel.subject_id)?.get(field.id) ?? null
-        if (phpEquals(before, after)) continue
-        const template = teacherTemplateOf(field.content, after, context.definition)
-        if (teacherEdits(template) || openTemplate(template)) {
-          for (const [id, document] of await this.rebuilt(syllabus, field, template, context)) if (!documents.has(id)) documents.set(id, document)
-        } else if (!documents.has(field.id)) {
-          if (await this.holdsTeacherText(syllabus, field, teacherTemplateOf(field.content, before, context.definition))) losingText.add(syllabus.id)
-          documents.set(field.id, template)
-        }
-      }
-      return documents
-    })
-    const returning = pending.filter((item) => item.backToDraft).map((item) => item.syllabus.id)
-    if ((returning.length > 0 || losingText.size > 0) && !confirmed) {
-      const teachers = losingText.size === 0 ? 0 : new Set([...(await this.currentTeachers([...losingText])).values()].flat()).size
-      throw new GenerationRejected(confirmationRequired(returning.length, losingText.size, teachers, new Set([...returning, ...losingText]).size))
-    }
+    const pending = await this.pendingChanges(syllabi)
+    const returning = pending.filter((item) => item.backToDraft).length
+    if (returning > 0 && !confirmed) throw new GenerationRejected(confirmationRequired(returning))
     await this.applyChanges(pending)
-    return returning.length
-  }
-
-  private async holdsTeacherText(syllabus: WorkSyllabus, field: TemplateField, previous: unknown): Promise<boolean> {
-    if (!teacherEdits(previous)) return false
-    const [row] = await rowsOf<{ value: string | null }>(
-      this.executor,
-      Prisma.sql`select valor_campo::text as value from valores_campo where silabo_id = ${syllabus.id}::uuid and definicion_campo_id = ${field.id}::uuid limit 1`,
-    )
-    return row !== undefined && hasOwnText(writtenValue(previous, phpJsonDecode(row.value)))
+    return returning
   }
 
   async returningToDraft(syllabi: WorkSyllabus[]): Promise<string[]> {
-    const pending = await this.pendingChanges(syllabi, await this.heldDocuments(), true)
+    const pending = await this.pendingChanges(syllabi, true)
     return pending.filter((item) => item.backToDraft).map((item) => item.syllabus.id)
   }
 
   async catchUp(careerIds: string[]): Promise<void> {
     const syllabi = await this.syllabi(inProgressFilter({ careerIds }), { lock: true, ordered: true })
-    await this.applyChanges(await this.pendingChanges(syllabi, await this.heldDocuments(), true))
+    await this.applyChanges(await this.pendingChanges(syllabi, true))
   }
 
   private async parallelById(parallelId: string): Promise<ParallelRow | null> {
@@ -580,7 +407,7 @@ export class InProgressWork {
     return { parallel, context: await this.academicContext(parallel, periodId) }
   }
 
-  private async pendingChanges(syllabi: WorkSyllabus[], documentsFor: DocumentsFor, onlyStoredPaths = false): Promise<PendingChange[]> {
+  private async pendingChanges(syllabi: WorkSyllabus[], onlyStoredPaths = false): Promise<PendingChange[]> {
     const pending: PendingChange[] = []
     const facts = await this.convocationFacts([...new Set(syllabi.map((syllabus) => syllabus.convocationId))])
     for (const syllabus of syllabi) {
@@ -604,66 +431,13 @@ export class InProgressWork {
           dataSet(updated, path, value)
         }
       }
-      const documents = await documentsFor(parallel, syllabus)
-      if (!visible && !silent && documents.size === 0) continue
-      if (sent && (visible || documents.size > 0)) {
+      if (!visible && !silent) continue
+      if (sent && visible) {
         for (const path of [...CAREER_PATHS, "scheduled_subject.modality"]) dataSet(updated, path, dataGet(context, path))
       }
-      pending.push({ syllabus, context: updated, documents, backToDraft: (visible || documents.size > 0) && SENT_STATES.includes(syllabus.state) })
+      pending.push({ syllabus, context: updated, backToDraft: visible && sent })
     }
     return pending
-  }
-
-  private async heldDocuments(): Promise<DocumentsFor> {
-    const context = await this.profileContext()
-    const fields = profileFields(context)
-    const built = new Map<string, Record<string, PhpRecord>>()
-    return async (parallel, syllabus) => {
-      if (!built.has(parallel.subject_id)) built.set(parallel.subject_id, await profileTemplates(context))
-      const templates = built.get(parallel.subject_id) as Record<string, PhpRecord>
-      const held = await this.heldValues(syllabus.id)
-      const documents = new Map<string, unknown>()
-      for (const field of fields) {
-        if (!held.has(field.id)) continue
-        const value = held.get(field.id)
-        const template = templates[field.id] ?? field.content
-        if (!teacherEditable(field, templates)) {
-          if (
-            !phpEquals(withoutOwnOptions(value), template) &&
-            (!phpEquals(withoutOwnOptions(templateFor(field.content, value, context.definition)), template) ||
-              !phpEquals(responseOptionsOf(value), responseOptionsOf(template)))
-          ) {
-            documents.set(field.id, template)
-          }
-          continue
-        }
-        if (field.id in templates || responseWithin(value) || hasOwnText(value)) {
-          for (const [id, document] of await this.rebuilt(syllabus, field, template, context, { value })) if (!documents.has(id)) documents.set(id, document)
-        }
-      }
-      return documents
-    }
-  }
-
-  private async heldValues(syllabusId: string): Promise<Map<string, unknown>> {
-    const rows = await rowsOf<{ field_id: string; value: string | null }>(
-      this.executor,
-      Prisma.sql`select definicion_campo_id::text as field_id, valor_campo::text as value from valores_campo where silabo_id = ${syllabusId}::uuid`,
-    )
-    return new Map(rows.map((row) => [row.field_id, phpJsonDecode(row.value)]))
-  }
-
-  private async rebuilt(syllabus: WorkSyllabus, field: TemplateField, template: unknown, context: ProfileContext, held?: { value: unknown }): Promise<Map<string, unknown>> {
-    let found = held
-    if (found === undefined) {
-      const [row] = await rowsOf<{ value: string | null }>(
-        this.executor,
-        Prisma.sql`select valor_campo::text as value from valores_campo where silabo_id = ${syllabus.id}::uuid and definicion_campo_id = ${field.id}::uuid limit 1`,
-      )
-      found = row ? { value: phpJsonDecode(row.value) } : undefined
-    }
-    if (found === undefined || fieldFits(template, found.value, context.definition, field.content)) return new Map()
-    return new Map([[field.id, fieldCarried(template, found.value, context.definition, field.content)]])
   }
 
   private async applyChanges(pending: PendingChange[]): Promise<void> {
@@ -671,34 +445,13 @@ export class InProgressWork {
     if (returning.length > 0) await this.clearHistory(returning.map((item) => item.syllabus.id))
     const recipients = recipientsOn(this.executor)
     const returned = new Map<string, PendingChange[]>()
-    const contents = pending.some((item) => item.documents.size > 0) ? new Map(templateFields((await this.profileContext()).template).map((field) => [field.id, field.content])) : new Map<string, unknown>()
     for (const item of pending) {
       const { syllabus } = item
-      let rewritten = false
-      for (const [fieldId, document] of item.documents) {
-        const fingerprint = contents.has(fieldId) ? fieldFingerprint(contents.get(fieldId)) : null
-        const [existing] = await rowsOf<{ id: string; value: string | null }>(
-          this.executor,
-          Prisma.sql`select valor_campo_id::text as id, valor_campo::text as value from valores_campo where silabo_id = ${syllabus.id}::uuid and definicion_campo_id = ${fieldId}::uuid limit 1`,
-        )
-        const encoded = JSON.stringify(phpShape(document))
-        if (existing) {
-          if (!phpIdentical(phpJsonDecode(existing.value), phpJsonDecode(encoded))) {
-            rewritten ||= !phpEquals(phpJsonDecode(existing.value), phpJsonDecode(encoded))
-            await this.executor.$executeRaw(Prisma.sql`update valores_campo set valor_campo = ${encoded}::jsonb, huella_definicion_campo = ${fingerprint} where valor_campo_id = ${existing.id}::uuid`)
-          }
-        } else {
-          rewritten = true
-          await this.executor.$executeRaw(Prisma.sql`insert into valores_campo (valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo)
-            values (${uuid7()}::uuid, ${syllabus.id}::uuid, ${fieldId}::uuid, ${encoded}::jsonb, ${fingerprint})`)
-        }
-      }
       if (item.backToDraft) {
         await this.executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(item.context))}::jsonb, estado_silabo = 'borrador',
           version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
         for (const teacher of await recipients.teachersFor(syllabus.id)) returned.set(teacher, [...(returned.get(teacher) ?? []), item])
       } else {
-        if (rewritten) await this.executor.$executeRaw(Prisma.sql`update silabos set version_borrador = ${syllabus.version + 1} where silabo_id = ${syllabus.id}::uuid`)
         await this.saveContext(syllabus, item.context)
       }
     }
@@ -786,10 +539,13 @@ export class InProgressWork {
     if (syllabusIds.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from silabos where silabo_id in (${uuidList(syllabusIds)}) and ${SYLLABUS_ALIVE}`)
   }
 
-  private async institutionalTemplate(): Promise<SyllabusTemplate> {
-    if (this.template === undefined) this.template = await this.templates.template()
-    if (this.template === null) throw new Missing(MODELS.template)
-    return this.template
+  private async templateForm(): Promise<TemplateForm> {
+    if (this.form === undefined) {
+      const stored = await this.answers.templateForm()
+      if (stored === null) throw new Missing(MODELS.template)
+      this.form = storedForm(stored)
+    }
+    return this.form
   }
 
   private async parallelRows(where: Prisma.Sql, careerId: string, lock: boolean): Promise<ParallelRow[]> {
@@ -840,15 +596,8 @@ export class InProgressWork {
     const id = uuid7()
     await this.executor.$executeRaw(Prisma.sql`insert into silabos (silabo_id, convocatoria_carrera_id, paralelo_id, datos_academicos_silabo, estado_silabo)
       values (${id}::uuid, ${convocationId}::uuid, ${parallel.id}::uuid, ${JSON.stringify(phpShape(context))}::jsonb, 'sin_iniciar')`)
-    const template = await this.institutionalTemplate()
-    const templates = await profileTemplates({ template, definition: template.definition!, store: this.templates })
-    for (const field of templateFields(template)) {
-      if (!isCareerField(field)) continue
-      const value = templates[field.id] ?? field.content
-      await this.executor.$executeRaw(Prisma.sql`insert into valores_campo (valor_campo_id, silabo_id, definicion_campo_id, valor_campo, huella_definicion_campo)
-        values (${uuid7()}::uuid, ${id}::uuid, ${field.id}::uuid, ${JSON.stringify(phpShape(value))}::jsonb, ${fieldFingerprint(field.content)})`)
-    }
-    await carryTeacherFields(this.executor, id, template, uuid7)
+    const carried = await withCarriedAnswers(this.executor, id, await this.templateForm(), {})
+    if (Object.keys(carried).length > 0) await this.answers.saveAnswers(id, carried)
     return id
   }
 
@@ -870,11 +619,7 @@ export class InProgressWork {
     if (options.subjectId != null) filters.push(Prisma.sql`paralelo.asignatura_id = ${options.subjectId}::uuid`)
     if (options.subjectIds != null) filters.push(options.subjectIds.length === 0 ? Prisma.sql`false` : Prisma.sql`paralelo.asignatura_id in (${uuidList(options.subjectIds)})`)
     if (options.parallelId != null) filters.push(Prisma.sql`paralelo.paralelo_id = ${options.parallelId}::uuid`)
-    let parallels = await this.parallelRows(Prisma.join(filters, " and "), careerId, true)
-    if (options.completeProfilesOnly && parallels.length > 0) {
-      const complete = await this.completeSubjects([...new Set(parallels.map((row) => row.subject_id))])
-      parallels = parallels.filter((row) => complete.has(row.subject_id))
-    }
+    const parallels = await this.parallelRows(Prisma.join(filters, " and "), careerId, true)
     if (parallels.length > 0) {
       await this.executor.$queryRaw(Prisma.sql`select asignacion_paralelo_id from asignaciones_paralelo where paralelo_id in (${uuidList(parallels.map((row) => row.id))})
         and asignacion_paralelo_activa = true for update`)
@@ -905,11 +650,6 @@ export class InProgressWork {
       generated++
     }
     return generated
-  }
-
-  async completeSubjects(subjectIds: string[]): Promise<Set<string>> {
-    const complete = await profileComplete(await this.profileContext(), subjectIds)
-    return new Set([...complete].filter(([, done]) => done).map(([subjectId]) => subjectId))
   }
 
   async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">): Promise<string> {

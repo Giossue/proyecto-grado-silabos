@@ -1,7 +1,5 @@
 import type { Db } from "../../prisma/db"
 import type { AppSession } from "../auth/types"
-import type { TemplateStore } from "../shared/templateStore"
-import type { ProfileContext } from "./subjectProfileFields"
 import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
 import { CONVOCATION_OPEN, PROCESS_PAUSED, ROLE_ADMINISTRATOR } from "../syllabus/policy"
 
@@ -27,10 +25,4 @@ export async function careerProfileBlock(db: Db, careerId: string): Promise<stri
 
 export async function careerProfileLockReason(session: AppSession, careerId: string, careerBlock: (careerId: string) => Promise<string | null>): Promise<string | null> {
   return session.activeRole?.role === ROLE_ADMINISTRATOR ? null : careerBlock(careerId)
-}
-
-export async function profileContext(store: TemplateStore): Promise<ProfileContext | null> {
-  const template = await store.template()
-  if (template === null) return null
-  return { template, definition: template.definition, store }
 }

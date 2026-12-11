@@ -1,9 +1,7 @@
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
-import { archivedSections } from "../documents/syllabusSnapshot"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { failModelNotFound, HttpFailure } from "../http/failures"
-import type { ArchivedField } from "./syllabusDetailQueries"
 import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
@@ -13,7 +11,7 @@ import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { presentDefinition, resolveVariables, syllabusSectionPayload, templateFields, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
-import { CAREER, INSTITUTIONAL, normalizeFieldDocument, responsesEnabled, responseTemplate, TemplateValidationError, withoutOwnOptionsDocument, type TemplateDefinition } from "../configuration/templateRuntime"
+import { INSTITUTIONAL, normalizeFieldDocument, responseWithin, TemplateValidationError, unanswered, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
 import { sentDocuments, withChanges } from "./reviewComments"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
@@ -64,8 +62,7 @@ export interface SyllabusDetailStore {
   syllabus(id: string, userId: string): Promise<DetailSyllabus | null>
   teachers(id: string): Promise<string[]>
   values(id: string): Promise<Map<string, unknown>>
-  hasArchivedValues(id: string): Promise<boolean>
-  archivedFields(id: string): Promise<ArchivedField[] | null>
+  wordVariables(): Promise<ReadonlySet<string>>
   revisions(id: string): Promise<DetailRevision[]>
   revisionSnapshot(revisionId: string): Promise<unknown>
   signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification">>
@@ -73,7 +70,6 @@ export interface SyllabusDetailStore {
   signatures(id: string, revisionId?: string): Promise<SignatureRecord[]>
   copySources(syllabus: DetailSyllabus, userId: string): Promise<CopySource[]>
   identification(id: string): Promise<IdentificationSource>
-  fieldContents(ids: string[]): Promise<Map<string, unknown>>
   optionBank?(careerId: string): Promise<OptionBankEntry[]>
 }
 
@@ -118,10 +114,7 @@ function editability(session: AppSession, syllabus: DetailSyllabus, today: strin
   return { allowed, fields: { editable: false, edit_block_reason: reason, edit_blocked_by_convocation: editableState && (closed || !running || late) } }
 }
 
-async function readOnlyForm(sections: unknown, definition: TemplateDefinition, contents: (ids: string[]) => Promise<Map<string, unknown>>): Promise<unknown[]> {
-  const fields = list(sections).flatMap((section) => list(record(section).fields))
-  const ids = fields.map((field) => record(field).definition_id).filter((id): id is string => typeof id === "string" && id !== "")
-  const found = await contents(ids)
+function readOnlyForm(sections: unknown): unknown[] {
   return list(sections).map((raw) => {
     const section = record(raw)
     const withId = section.id === undefined || section.id === null ? { ...section, id: section.key ?? null } : section
@@ -130,10 +123,8 @@ async function readOnlyForm(sections: unknown, definition: TemplateDefinition, c
       fields: list(section.fields).map((rawField) => {
         const field = record(rawField)
         const required = field.quien_llena !== INSTITUTIONAL
-        const next: PhpRecord = { ...field, teacher_editable: TEACHER_RESPONSIBLES.includes(phpString(field.quien_llena)), required }
-        const content = found.get(phpString(field.definition_id ?? ""))
-        if (content !== undefined && required && responsesEnabled(definition)) next.template = responseTemplate(record(content))
-        return next
+        const asked = required && responseWithin(field.value)
+        return { ...field, teacher_editable: TEACHER_RESPONSIBLES.includes(phpString(field.quien_llena)), required, ...(asked ? { template: unanswered(record(field.value)) } : {}) }
       }),
     }
   })
@@ -168,30 +159,15 @@ export async function syllabusPayload(
   if (snapshot === null && syllabus.convocationState === "cerrado" && isPhpArray(context.closed_document)) snapshot = record(context.closed_document)
   const unsentForm = snapshot !== null && !REVIEWED_STATES.includes(syllabus.state)
   let frozen = snapshot === null ? null : presentSnapshot(snapshot)
-  if (unsentForm && frozen !== null) frozen = { ...frozen, sections: await readOnlyForm(frozen.sections, current, (ids) => deps.store.fieldContents(ids)) }
-  const archived = frozen === null ? await deps.store.archivedFields(syllabus.id) : null
-  const archivedView =
-    archived === null
-      ? null
-      : presentSnapshot({ sections: archivedSections(archived, current), identification, template_definition: current })
-  if (archivedView !== null) {
-    archivedView.sections = list(archivedView.sections).map((section) => ({
-      ...record(section),
-      fields: list(record(section).fields).map((field) => ({
-        ...record(field),
-        teacher_editable: ["docente", CAREER].includes(String(record(field).quien_llena)),
-        required: record(field).quien_llena !== "institucional",
-      })),
-    }))
-  }
+  if (unsentForm && frozen !== null) frozen = { ...frozen, sections: readOnlyForm(frozen.sections) }
   const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
-  const setups = frozen === null && archivedView === null ? await profileTemplates({ template, definition: current, store: deps.templates }) : {}
+  const setups = frozen === null ? profileTemplates({ template, definition: current }) : {}
   const submittedOn = chosenDate(syllabus.deliveryDate)
   const draftData = submittedOn === null ? { identification } : { identification, approval: { submitted_on: submittedOn } }
   const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(current, draftData)
   const editable = editability(session, syllabus, deps.today())
   const values = frozen === null ? await deps.store.values(syllabus.id) : new Map<string, unknown>()
-  const stored = (field: TemplateField) => (values.has(field.id) ? values.get(field.id) : (setups[field.id] ?? field.content))
+  const stored = (field: TemplateField) => values.get(field.id) ?? null
   const approved = syllabus.state === "aprobado" ? revisions.filter((item) => item.approval !== null).reduce<DetailRevision | null>((best, item) => (best === null || item.number > best.number ? item : best), null) : null
   return {
     id: syllabus.id,
@@ -205,7 +181,7 @@ export async function syllabusPayload(
     version_bloqueo: syllabus.version,
     guardado_en: syllabus.savedAt,
     fecha_entrega: syllabus.deliveryDate ?? null,
-    fecha_entrega_seccion: frozen === null && archivedView === null ? deliveryDateSection(template) : null,
+    fecha_entrega_seccion: frozen === null ? deliveryDateSection(template, await deps.store.wordVariables()) : null,
     ...editable.fields,
     parallels: [syllabus.parallel],
     copy_sources: editable.allowed && COPYABLE_STATES.includes(syllabus.state) ? await deps.store.copySources(syllabus, session.user.id) : [],
@@ -217,9 +193,7 @@ export async function syllabusPayload(
     sections:
       frozen !== null && frozen.sections !== undefined && frozen.sections !== null
         ? frozen.sections
-        : archivedView !== null && archivedView.sections !== undefined && archivedView.sections !== null
-          ? archivedView.sections
-          : template.sections.map((section) => syllabusSectionPayload(section, stored, draftData, current, setups)),
+        : template.sections.map((section) => syllabusSectionPayload(section, stored, draftData, current, setups)),
     revisions: revisions.map((item) => ({
       id: item.id,
       number: item.number,
@@ -228,7 +202,7 @@ export async function syllabusPayload(
       approved_at: item.approval === null ? null : isoFromSeconds(item.approval.at),
     })),
     review_stage: syllabus.state === "en_revision" && latest !== null ? reviewStageOf(latest) : null,
-    review_comments: await correctionComments(await deps.store.reviewComments(syllabus.id, null), syllabus.state === "correccion_solicitada" && frozen === null && archivedView === null, {
+    review_comments: await correctionComments(await deps.store.reviewComments(syllabus.id, null), syllabus.state === "correccion_solicitada" && frozen === null, {
       revisions,
       snapshot: (id) => deps.store.revisionSnapshot(id),
       current: (key) => {

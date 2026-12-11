@@ -1,9 +1,8 @@
 import golden from "./__fixtures__/template-golden.json"
 import type { PhpRecord } from "./phpValues"
-import { normalizeFieldDocument, responseTemplate, trustedDefinition } from "./templateRuntime"
-import { profileFields } from "./subjectProfileFields"
+import { trustedDefinition } from "./templateRuntime"
 import type { SyllabusTemplate, TemplateSection } from "./templatePresentation"
-import type { LiveField, StoredValue, TemplateStore } from "../shared/templateStore"
+import type { TemplateStore } from "../shared/templateStore"
 
 export const TEMPLATE_ID = "01a1c5ba-10b4-7129-925f-c28a9489323c"
 
@@ -42,19 +41,10 @@ export function goldenTemplate(): SyllabusTemplate {
   return { id: TEMPLATE_ID, modifiedAt: null, definition: trustedDefinition(golden.definition as unknown as PhpRecord), sections }
 }
 
-export type FakeTemplateWorld = { template: SyllabusTemplate | null; values: StoredValue[] }
+export type FakeTemplateWorld = { template: SyllabusTemplate | null }
 
 export function fakeTemplateStore(world: FakeTemplateWorld): TemplateStore {
-  const live = (): LiveField[] =>
-    (world.template?.sections ?? []).flatMap((section) =>
-      section.blocks.flatMap((block) => block.fields.map((field) => ({ id: field.id, responsible: field.responsible, content: field.content }))),
-    )
-  return {
-    template: async () => world.template,
-    subjectValues: async (subjectId) => world.values.filter((value) => value.subjectId === subjectId),
-    valuesForSubjects: async (subjectIds, fieldIds) => world.values.filter((value) => subjectIds.includes(value.subjectId ?? "") && fieldIds.includes(value.fieldId)),
-    liveFields: async (ids, careerOnly) => live().filter((field) => ids.includes(field.id) && (!careerOnly || field.responsible !== "institucional")),
-  }
+  return { template: async () => world.template }
 }
 
 export const goldenPresentation = golden.presentation
@@ -92,13 +82,3 @@ export function fillSlots(node: SlotNode, piece: SlotNode): SlotNode {
   }
   return node.content ? { ...node, content: node.content.map((child) => fillSlots(child, piece)) } : node
 }
-
-/** Stored values with every Carrera field of the subjects written by Coordinación. */
-export function writtenCareerFields(template: SyllabusTemplate, subjectIds: string[], piece: SlotNode = { type: "text", text: "Escrito" } as SlotNode): StoredValue[] {
-  const context = { template, definition: template.definition, store: fakeTemplateStore({ template, values: [] }) }
-  return profileFields(context).flatMap((field) => {
-    const blank = responseTemplate(normalizeFieldDocument(field.content, template.definition)) as unknown as SlotNode
-    return subjectIds.map((subjectId) => ({ fieldId: field.id, subjectId, value: fillSlots(blank, piece) }))
-  })
-}
-

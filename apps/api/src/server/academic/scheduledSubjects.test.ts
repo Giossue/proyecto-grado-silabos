@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, makeAssignment, loggedInAttributes, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
+import { fakeTemplateStore, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import type { AcademicStructureRepository, CareerLock, CareerRecord } from "./structure"
 import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -84,7 +84,7 @@ beforeEach(() => {
   parallels = []
   subjects = []
   marks = { syllabus: [], teacher: [], sent: [], started: [] }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
 })
 
 describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
@@ -102,8 +102,6 @@ describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
       subject({ id: RETIRED_WITH_PARALLEL, code: "SW-B1-003", name: "Retirada con paralelo", active: false, cycle: null, modality: null, generatesSyllabus: false }),
       subject({ id: NETWORKS, code: "SW-B2-004", name: "Redes", cycle: 2, mallaName: "Malla SW-8", mallaCode: "SW-8" }),
     ]
-    const respuestas = goldenFields.findIndex((field) => field.key === "respuestas")
-    templates.values = [{ fieldId: fieldId(respuestas), subjectId: NETWORKS, value: goldenFields[respuestas].stored }]
 
     const response = await read(await get())
 

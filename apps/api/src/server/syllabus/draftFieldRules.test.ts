@@ -3,34 +3,27 @@ import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
 import { templateFields } from "../configuration/templatePresentation"
 import { toRuntime } from "../configuration/templateDraft"
-import { normalizeFieldDocument, TemplateValidationError } from "../configuration/templateRuntime"
+import { fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { assertAnswerLimits, normalizeFieldDocument, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
 import { fieldId, goldenTemplate } from "../configuration/testing"
 import { requestInput } from "../http/input"
-import { draftDocument, FIXED_BLOCKS } from "./draftField"
 
 const template = goldenTemplate()
 const definition = template.definition
 const fieldOf = (index: number) => templateFields(template).find((field) => field.id === fieldId(index))!
+const draftDocument = (field: { content: unknown }, value: unknown, using: TemplateDefinition): PhpRecord => {
+  const document = fieldResponseNormalize(field.content, value, using, "value", field.content)
+  assertAnswerLimits(document)
+  return document
+}
 const text = (value: string): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
 
 describe("the rules a draft save applies to one field", () => {
   it("answer with the document the save stores", () => {
-    expect(draftDocument(fieldOf(8), undefined, text("Clase invertida."), definition)).toEqual({
+    expect(draftDocument(fieldOf(8), text("Clase invertida."), definition)).toEqual({
       type: "doc",
       content: [{ type: "paragraph", attrs: { textAlign: "left" }, content: [{ type: "text", text: "Clase invertida." }] }],
     })
-  })
-
-  it("refuse a document that adds or drops a table the template defines", () => {
-    let caught: unknown
-    try {
-      draftDocument(fieldOf(6), undefined, text("Sin la tabla de unidades"), definition)
-    } catch (error) {
-      caught = error
-    }
-    expect(caught).toBeInstanceOf(TemplateValidationError)
-    expect(Object.values((caught as TemplateValidationError).errors).flat().length).toBeGreaterThan(0)
-    expect(FIXED_BLOCKS).toBe("Los bloques de este campo los define la plantilla; el docente solo los responde.")
   })
 })
 
@@ -38,7 +31,7 @@ describe("a draft save of a date, a time or a linear scale answer", () => {
   const space = (attrs: PhpRecord): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { options: [], ...attrs } }] }] })
   const protectedDefinition = { ...definition, response_policy: "protected" }
   const saved = (template: PhpRecord, value: unknown) => {
-    const document = draftDocument({ ...fieldOf(8), content: template }, undefined, space({ ...((template.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord, value }), protectedDefinition)
+    const document = draftDocument({ ...fieldOf(8), content: template }, space({ ...((template.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord, value }), protectedDefinition)
     return (((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord).value
   }
   const refused = (template: PhpRecord, value: unknown) => {
@@ -83,7 +76,7 @@ describe("a draft save of a table answer", () => {
   const space = (value: unknown, design: PhpRecord = table): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value, table: design } }] }] })
   const protectedDefinition = { ...definition, response_policy: "protected" }
   const save = (value: unknown, design?: PhpRecord) => {
-    const document = draftDocument({ ...fieldOf(8), content: space({}) }, undefined, space(value, design), protectedDefinition)
+    const document = draftDocument({ ...fieldOf(8), content: space({}) }, space(value, design), protectedDefinition)
     return (((document.content as PhpRecord[])[0].content as PhpRecord[])[0].attrs as PhpRecord)
   }
   const refused = (work: () => unknown): string[] => {
@@ -112,7 +105,7 @@ describe("a draft save of a table answer", () => {
     const send = async (value: unknown) => {
       const request = new Request("http://localhost/x", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ value: space(value, attrsOf(content).table as PhpRecord) }) })
       const input = toRuntime(await requestInput(request)) as PhpRecord
-      return attrsOf(draftDocument({ ...fieldOf(8), content }, undefined, input.value as PhpRecord, protectedDefinition))
+      return attrsOf(draftDocument({ ...fieldOf(8), content }, input.value as PhpRecord, protectedDefinition))
     }
 
     const full = { una: "o1", varias: ["o1"], lista: ["x", "y"], texto: "hola" }
@@ -132,7 +125,7 @@ describe("a draft save of a short answer or a number", () => {
   const attempt = (template: PhpRecord, value: unknown): { value?: unknown; errors?: Record<string, string[]> } => {
     const attrs = ((template.content as PhpRecord[])[0].content as PhpRecord[])[1].attrs as PhpRecord
     try {
-      const document = draftDocument({ ...fieldOf(8), content: template }, undefined, space({ ...attrs, value }), protectedDefinition)
+      const document = draftDocument({ ...fieldOf(8), content: template }, space({ ...attrs, value }), protectedDefinition)
       return { value: (((document.content as PhpRecord[])[0].content as PhpRecord[])[1].attrs as PhpRecord).value }
     } catch (error) {
       if (error instanceof TemplateValidationError) return { errors: error.errors }
@@ -162,10 +155,10 @@ describe("a draft save of a «Texto libre» answer", () => {
   const field = { ...fieldOf(8), content: space("") }
 
   it("keeps up to 3000 characters and refuses more", () => {
-    expect(JSON.stringify(draftDocument(field, undefined, space("x".repeat(3000)), { ...definition, response_policy: "protected" }))).toContain("x".repeat(3000))
+    expect(JSON.stringify(draftDocument(field, space("x".repeat(3000)), { ...definition, response_policy: "protected" }))).toContain("x".repeat(3000))
     let caught: unknown
     try {
-      draftDocument(field, undefined, space("x".repeat(3001)), { ...definition, response_policy: "protected" })
+      draftDocument(field, space("x".repeat(3001)), { ...definition, response_policy: "protected" })
     } catch (error) {
       caught = error
     }

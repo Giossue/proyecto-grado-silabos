@@ -1,17 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest"
-import { Prisma } from "../../generated/prisma/client"
-import type { Db } from "../../prisma/db"
-import { InProgressWork } from "../syllabus/inProgressWork"
-import { carryTeacherFields } from "../syllabus/teacherFields"
+import { describe, expect, it } from "vitest"
 import { officialDefinition, officialSections } from "./officialTemplate"
 import type { PhpRecord } from "./phpValues"
 import { profileFields, profileProgress, profileTemplates } from "./subjectProfileFields"
 import { DraftRequest, prepareDraft } from "./templateDraft"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
-import { fieldResponseNormalize, rehearseImpact, type RehearsalStore } from "./templateRehearsal"
+import { fieldResponseNormalize } from "./templateRehearsal"
 import { careerResponse, fieldCarried, normalizeFieldDocument, type TemplateDefinition } from "./templateRuntime"
-import { fakeTemplateStore } from "./testing"
 import { hasOwnText } from "./teacherText"
 
 const definition = { document: {}, variables: {}, blocks: {}, response_policy: "protected", teacher_fields: ["propio"] } as unknown as TemplateDefinition
@@ -49,17 +44,14 @@ function templateWith(content: PhpRecord, using: TemplateDefinition = definition
   return { id: "t", modifiedAt: null, definition: using, sections: [{ id: "s", key: "s", title: "S", orientation: "portrait", position: 1, blocks: [{ id: "b", key: "propio", title: "Propio", position: 1, fields: [fieldOf(content)] }] }] }
 }
 
-function contextFor(content: PhpRecord, profile: PhpRecord | null, using: TemplateDefinition = definition) {
-  const template = templateWith(content, using)
-  return { template, definition: using, store: fakeTemplateStore({ template, values: profile === null ? [] : [{ fieldId: "f", subjectId: "m", value: profile }] }) }
-}
+const contextFor = (content: PhpRecord, using: TemplateDefinition = definition) => ({ template: templateWith(content, using), definition: using })
 
-const teacherTemplate = async (content: PhpRecord, profile: PhpRecord | null = null) => (await profileTemplates(contextFor(content, profile))).f
+const teacherTemplate = async (content: PhpRecord) => profileTemplates(contextFor(content)).f
 
-async function shown(content: PhpRecord, held: unknown, profile: PhpRecord | null = null): Promise<PhpRecord> {
-  const context = contextFor(content, profile)
+async function shown(content: PhpRecord, held: unknown): Promise<PhpRecord> {
+  const context = contextFor(content)
   const section = context.template.sections[0]
-  const templates = await profileTemplates(context)
+  const templates = profileTemplates(context)
   return (syllabusSectionPayload(section, () => held ?? templates.f ?? content, {}, definition, templates).fields as PhpRecord[])[0]
 }
 
@@ -67,19 +59,11 @@ const careerText = (content: PhpRecord, value: PhpRecord) => careerResponse(cont
 
 describe("S2: un campo «Solo el docente» no usa el proyecto de carrera", () => {
   it("no aparece en el proyecto de carrera ni cuenta como «Sin definir»", async () => {
-    const context = contextFor(ethics, null)
+    const context = contextFor(ethics)
     expect(profileFields(context)).toEqual([])
-    expect((await profileProgress(context, ["m"])).get("m")).toEqual({ filled: 0, total: 0 })
+    expect(profileProgress(context, ["m"]).get("m")).toEqual({ filled: 0, total: 0 })
   })
 
-  it("un valor antiguo del proyecto de carrera no se usa y no se borra", async () => {
-    const profile = careerText(ethics, doc("Texto viejo de la carrera"))
-    const context = contextFor(ethics, profile)
-    const field = await shown(ethics, null, profile)
-    expect(textOf(field.value)).toBe("Se aplicará el código de ética.")
-    expect(field.teacher_editable).toBe(true)
-    expect(await context.store.subjectValues("m")).toHaveLength(1)
-  })
 })
 
 describe("S3: el docente recibe el contenido de la plantilla y lo edita entero", () => {
@@ -133,7 +117,7 @@ describe("S3: el docente recibe el contenido de la plantilla y lo edita entero",
 
   it("una tabla con formulario sigue con su formulario", async () => {
     const content: PhpRecord = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "plan", props: [], value: [] } }] }
-    expect(await profileTemplates(contextFor(content, null, withPlan))).toEqual({})
+    expect(profileTemplates(contextFor(content, withPlan))).toEqual({})
     expect(teacherEditable(fieldOf(content), {})).toBe(true)
   })
 })
@@ -166,86 +150,6 @@ describe("S4: la tabla de texto de un campo «Solo el docente»", () => {
 
   it("en un campo de Coordinación, varias filas vacías siguen siendo fijas", () => {
     expect(() => careerResponse(four, grid(row("Analiza", "X")), coordinated)).toThrow("tablas")
-  })
-})
-
-type Held = { id: string; key: string; value: unknown }
-
-async function adapted(content: PhpRecord, held: Held[], state = "borrador", started = true): Promise<{ values: Record<string, PhpRecord>; restarted: boolean }> {
-  const written: Record<string, PhpRecord> = {}
-  const run = async (query: Prisma.Sql) => {
-    const text = query.text.replace(/\s+/g, " ").trim()
-    if (text.startsWith("select definicion_campo_id::text as field_id, valor_campo::text as value")) return held.map((item) => ({ field_id: item.id, value: JSON.stringify(item.value) }))
-    if (text.startsWith("select definicion.definicion_campo_id::text as id, campo.clave_campo_plantilla")) return held.map((item) => ({ id: item.id, key: item.key }))
-    if (text.startsWith("select asignatura_id::text")) return [{ id: "m" }]
-    if (text.startsWith("insert into valores_campo")) written[query.values[2] as string] = JSON.parse(query.values[3] as string)
-    if (text.startsWith("update valores_campo")) written[query.values[query.values.length - 1] as string] = JSON.parse(query.values[0] as string)
-    return []
-  }
-  const work = new InProgressWork({ $queryRaw: run, $executeRaw: run } as unknown as Db, () => {})
-  const context = contextFor(content, doc("Valor viejo del proyecto de carrera"))
-  vi.spyOn(work, "profileContext").mockResolvedValue(context)
-  let restarted = false
-  work.restartSyllabus = async () => ((restarted = true), "nuevo")
-  await work.adaptToTemplate({ id: "silabo", convocationId: "c", parallelId: "p", state, context: {}, started, version: 1 })
-  return { values: written, restarted }
-}
-
-describe("al adaptar los sílabos en curso a la plantilla", () => {
-  it.each([
-    ["el texto que venía del proyecto de carrera", careerText(ethics, doc("Texto de la carrera"))],
-    ["lo que escribió el docente", { ...doc("Texto de la carrera"), attrs: { ownText: true } }],
-  ])("conserva %s en el campo que pasa a «Solo el docente»", async (_name, value) => {
-    const result = await adapted(ethics, [{ id: "anterior", key: "propio", value }])
-    expect(textOf(result.values.f)).toBe("Texto de la carrera")
-    expect(hasOwnText(result.values.f)).toBe(true)
-  })
-
-  it("conserva el texto y las filas del punto 9 y entrega cuatro filas al que no escribió nada", async () => {
-    const filled = careerText(grid(row("", "")), grid(row("Analiza", "X"), row("Evalúa", "")))
-    expect(rowsOf((await adapted(four, [{ id: "anterior", key: "propio", value: filled }])).values.f).slice(1)).toEqual([["Analiza", "X"], ["Evalúa", ""]])
-    expect(rowsOf((await adapted(four, [{ id: "anterior", key: "propio", value: normalizeFieldDocument(grid(row("", "")), definition) }])).values.f)).toHaveLength(5)
-  })
-
-  it("un sílabo sin abrir que se rehace no pierde el texto que ya tenía", async () => {
-    const run = vi.fn()
-    const result = await adapted(ethics, [{ id: "anterior", key: "propio", value: careerText(ethics, doc("Texto de la carrera")) }], "sin_iniciar", false)
-    expect(run).not.toHaveBeenCalled()
-    expect(result.restarted).toBe(true)
-    expect(textOf(result.values.f)).toBe("Texto de la carrera")
-  })
-
-  it("el ensayo del impacto no cuenta ese texto como perdido", async () => {
-    const before = templateWith(ethics, coordinated)
-    const reads = {
-      lockTemplate: async () => {},
-      currentTemplate: async () => before,
-      syllabi: async () => [{ id: "silabo", state: "borrador", subjectId: "m", career: "Software" }],
-      syllabusValues: async () => [{ fieldId: "f", value: { ...doc("Mi texto"), attrs: { ownText: true } } }],
-      fieldKeys: async () => new Map([["f", "propio"]]),
-      store: fakeTemplateStore({ template: before, values: [] }),
-      storedState: async () => ({ readable: new Set<string>(), blocks: 1, fields: 1 }),
-    }
-    const store: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work(reads) }
-    const impact = await rehearseImpact(store, "t", [{ key: "s", title: "S", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: ethics }] }], definition)
-    expect(impact).toMatchObject({ in_progress: 1, keep: 1, lose: 0 })
-    const editable: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work({ ...reads, currentTemplate: async () => templateWith(ethics), syllabusValues: async () => [{ fieldId: "f", value: doc("Texto anterior sin marcas") }] }) }
-    expect(await rehearseImpact(editable, "t", [{ key: "s", title: "S renombrada", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: ethics }] }], definition)).toMatchObject({ keep: 1, lose: 0 })
-  })
-})
-
-describe("copiar entre sílabos los datos personales del docente", () => {
-  it("solo trae campos de texto vacíos en la plantilla, nunca tablas ni textos propios de la materia", async () => {
-    const asked: unknown[] = []
-    const db = {
-      $queryRaw: async (query: Prisma.Sql) => (asked.push(query), []),
-      $executeRaw: async () => 1,
-    } as unknown as Db
-    await carryTeacherFields(db, "silabo", templateWith(four), () => "id")
-    await carryTeacherFields(db, "silabo", templateWith({ type: "doc", content: [{ type: "documentBlock", attrs: { kind: "plan", props: [], value: [] } }] }, withPlan), () => "id")
-    expect(asked).toEqual([])
-    await carryTeacherFields(db, "silabo", templateWith(empty), () => "id")
-    expect(asked.length).toBeGreaterThan(0)
   })
 })
 
@@ -312,12 +216,6 @@ describe("corregir un encabezado en la plantilla no borra la tabla del docente",
   const own = (): PhpRecord => ({ ...grid(row("DOCENTE 1", "X"), row("DOCENTE 2", "")), attrs: { ownText: true } })
   const corrected = renamed(...blankRows(4))
 
-  it("al reanudar conserva las filas con el encabezado nuevo", async () => {
-    const result = await adapted(corrected, [{ id: "anterior", key: "propio", value: own() }])
-    expect(rowsOf(result.values.f)).toEqual([["Resultados", "ALTA (A)"], ["DOCENTE 1", "X"], ["DOCENTE 2", ""]])
-    expect(hasOwnText(result.values.f)).toBe(true)
-  })
-
   it("al reconstruir o copiar también las conserva", async () => {
     const template = await teacherTemplate(corrected)
     const carried = fieldCarried(template, own(), definition, corrected)
@@ -358,30 +256,6 @@ describe("cambiar el control de un «Texto libre» lleva lo escrito al control n
     if (node?.type === "response") return (node.attrs as PhpRecord).value
     return ((node?.content ?? []) as PhpRecord[]).map(answerOf).find((value) => value !== undefined)
   }
-  const linesOf = (document: unknown): string[] => ((document as PhpRecord).content as PhpRecord[]).map(textOf)
-  const plain = box({ format: false })
-  const rich = box({ format: true })
-
-  it("al reanudar, lo escrito con formato pasa al cuadro simple con un párrafo por línea", async () => {
-    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("Uno", "Dos") }])
-    expect(answerOf(result.values.f)).toBe("Uno\nDos")
-  })
-
-  it("al rehacer un sílabo sin abrir, lo escrito con formato pasa al cuadro simple", async () => {
-    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("Ninguno") }], "sin_iniciar", false)
-    expect(result.restarted).toBe(true)
-    expect(answerOf(result.values.f)).toBe("Ninguno")
-  })
-
-  it("no recorta un texto más largo que el cuadro", async () => {
-    const result = await adapted(plain, [{ id: "f", key: "propio", value: doc("x".repeat(3500)) }])
-    expect(answerOf(result.values.f)).toBe("x".repeat(3500))
-  })
-
-  it("al reanudar, lo escrito en el cuadro pasa al texto con formato, un párrafo por línea", async () => {
-    const result = await adapted(rich, [{ id: "f", key: "propio", value: box({ format: false }, "Uno\nDos") }])
-    expect(linesOf(result.values.f)).toEqual(["Uno", "Dos"])
-  })
 
   it.each([
     ["apagando «Con formato»", { format: false }],
@@ -390,21 +264,5 @@ describe("cambiar el control de un «Texto libre» lleva lo escrito al control n
     const field = await shown(box(attrs), doc("Uno", "Dos"))
     expect(JSON.stringify(field.template)).toContain("response")
     expect(answerOf(field.value)).toBe("Uno\nDos")
-  })
-
-  it("el ensayo del impacto cuenta que conserva lo escrito", async () => {
-    const before = templateWith(rich)
-    const reads = {
-      lockTemplate: async () => {},
-      currentTemplate: async () => before,
-      syllabi: async () => [{ id: "silabo", state: "borrador", subjectId: "m", career: "Software" }],
-      syllabusValues: async () => [{ fieldId: "f", value: doc("Ninguno") }],
-      fieldKeys: async () => new Map([["f", "propio"]]),
-      store: fakeTemplateStore({ template: before, values: [] }),
-      storedState: async () => ({ readable: new Set<string>(), blocks: 1, fields: 1 }),
-    }
-    const store: RehearsalStore = { pausedProcess: async () => "p", rehearse: async (work) => work(reads) }
-    const sections = [{ key: "s", title: "S", orientation: "portrait", fields: [{ key: "propio", label: "Propio", responsible: "carrera", content: plain }] }]
-    expect(await rehearseImpact(store, "t", sections, definition)).toMatchObject({ in_progress: 1, keep: 1, lose: 0 })
   })
 })

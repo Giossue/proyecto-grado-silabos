@@ -7,7 +7,7 @@ import { notificationScope, recipientsOn, type Mail } from "../notifications/que
 import type { AfterCommit } from "../queue/dispatch"
 import { openActiveCareers, openCareerInProgressProcess, type ConvocationWriteTx, type InProgressProcess } from "./convocationWrites"
 import { InProgressWork } from "./inProgressWork"
-import { templateProblem } from "./processes"
+import { TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "./processes"
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
 import { careerLabelSql } from "./syllabusSql"
@@ -16,7 +16,7 @@ import { rowsOf } from "./teacherSyllabusQueries"
 export async function institutionalTemplateProblem(executor: Db, errorKey: string): Promise<string | null> {
   const template = await createTemplateStore(executor).template()
   if (template === null) failModelNotFound(MODELS.template)
-  return templateProblem(template, template.definition, errorKey)
+  return templateProblem(template, template.definition, errorKey) ?? ((await templateHasDocument(executor)) ? null : TEMPLATE_WITHOUT_DOCUMENT)
 }
 
 export function templateHasDocument(executor: Db): Promise<boolean> {

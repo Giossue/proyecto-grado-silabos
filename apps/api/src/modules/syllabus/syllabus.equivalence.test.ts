@@ -9,14 +9,15 @@ import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCoo
 import type { BridgeDeps } from "../../server/auth/types"
 import { teacherSupportDocuments } from "../../server/academic/supportDocuments"
 import { withCookieQueue, withSetCookies } from "../../server/auth/cookieQueue"
-import { fakeTemplateStore, fieldId, goldenTemplate } from "../../server/configuration/testing"
+import { fakeTemplateStore, goldenTemplate } from "../../server/configuration/testing"
 import { downloadExport, requestRevisionDocuments, revisionDocuments, type DocumentDeps, type DocumentRequestDeps } from "../../server/documents/revisionDocuments"
 import { createRateLimiter, type RateLimiter } from "../../server/http/throttle"
 import { unmatchedRoute } from "../../server/http/router"
 import { searchCatalog } from "../../server/library/catalogHandlers"
 import { convocationDetail, convocations, type ConvocationDeps } from "../../server/syllabus/convocations"
 import { compareRevisions, coordinationHistory, coordinationReviews, type CoordinationReviewDeps } from "../../server/syllabus/coordinationReviews"
-import { updateDraftField, type DraftFieldDeps } from "../../server/syllabus/draftField"
+import type { DraftFieldDeps } from "../../server/syllabus/draftField"
+import { saveTeacherAnswer } from "../../server/syllabus/teacherAnswers"
 import { copySyllabusContent, startDraft, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { validateDraft, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { approveReview, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
@@ -67,7 +68,7 @@ const REVISION = "70000000-0000-4000-8000-000000000001"
 const LATER_REVISION = "70000000-0000-4000-8000-000000000002"
 const ARTIFACT = "80000000-0000-4000-8000-000000000001"
 const KEY = "90000000-0000-4000-8000-000000000001"
-const FIELD = fieldId(8)
+const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ia_puede_leer: false }] }] }
 const HEADERS = ["content-type", "content-disposition", "cache-control", "allow", "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy", "cross-origin-resource-policy", "set-cookie"]
 
 type Lock = { state: string; processState: string; version: number }
@@ -316,7 +317,7 @@ function deps() {
     bridge,
     today: () => "2026-11-25",
     store: recorder("detail", { syllabus: syllabusOf }),
-    templates: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
+    templates: fakeTemplateStore({ template: goldenTemplate() }),
     logos: recorder("detail.logos", {}),
   }
   const starts: DraftStartDeps = recorder("starts", {
@@ -338,15 +339,8 @@ function deps() {
     bridge,
     today: () => "2026-11-25",
     now: () => NOW,
-    newId: () => "01a1c5ba-eeee-7000-8000-000000000001",
-    templates: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
     store: recorder("fields.store", {
       syllabus: syllabusOf,
-      field: async (id: string) => {
-        note("fields.field", id)
-        const field = goldenTemplate().sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((candidate) => candidate.id === id)
-        return field ? { id: field.id, templateId: goldenTemplate().id, responsible: field.responsible, content: field.content, key: field.key, live: true } : null
-      },
       transaction: async (work: (tx: unknown) => Promise<unknown>) =>
         work(
           recorder("fields.tx", {
@@ -354,7 +348,7 @@ function deps() {
               note("fields.lock", id)
               return { id, state: state.lock.state, version: state.lock.version, subjectId: SUBJECT }
             },
-            templateStore: fakeTemplateStore({ template: goldenTemplate(), values: [] }),
+            templateForm: async () => FORM,
           }),
         ),
     }),
@@ -437,7 +431,7 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/teacher\/syllabi\/([^/]+)$/, (web, m) => teacherSyllabusDetail(web, m[1], current.detail)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/start$/, (web, m) => startDraft(web, m[1], current.starts)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/copy-from\/([^/]+)$/, (web, m) => copySyllabusContent(web, m[1], m[2], current.starts)],
-  ["PATCH", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/fields\/([^/]+)$/, (web, m) => updateDraftField(web, m[1], m[2], current.fields)],
+  ["PUT", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/answers\/([^/]+)$/, (web, m) => saveTeacherAnswer(web, m[1], m[2], current.fields)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/validate$/, (web, m) => validateDraft(web, m[1], current.validations)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/signing-statement$/, (web, m) => submissionStatement(web, m[1], current.submissions)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/submit$/, (web, m) => submitSyllabus(web, m[1], current.submissions)],
@@ -748,18 +742,18 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       expect(statuses(await expectSame({ method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/start` }))).toEqual([403])
     })
 
-    it("autosaves a field with the same 409 version conflict, 422 validation and 404 answers", async () => {
+    it("autosaves an answer with the same 409 version conflict, 422 validation and 404 answers", async () => {
       const answers = await expectSame(
-        { method: "PATCH", path: `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`, body: { version_bloqueo: 2, value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hola" }] }] } } },
-        { method: "PATCH", path: `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`, body: { version_bloqueo: 2, value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hola" }] }] } }, headers: { accept: "text/html" } },
-        { method: "PATCH", path: `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`, body: { value: "texto" } },
-        { method: "PATCH", path: `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${MISSING}`, body: { version_bloqueo: 3 } },
-        { method: "PATCH", path: `/api/v1/teacher/syllabi/${MISSING}/fields/${FIELD}`, body: { version_bloqueo: 3 } },
+        { method: "PUT", path: `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`, body: { version_bloqueo: 2, valor: "Hola" } },
+        { method: "PUT", path: `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`, body: { version_bloqueo: 2, valor: "Hola" }, headers: { accept: "text/html" } },
+        { method: "PUT", path: `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`, body: { version_bloqueo: 3, valor: 5 } },
+        { method: "PUT", path: `/api/v1/teacher/syllabi/${SYLLABUS}/answers/otra`, body: { version_bloqueo: 3 } },
+        { method: "PUT", path: `/api/v1/teacher/syllabi/${MISSING}/answers/tema`, body: { version_bloqueo: 3 } },
       )
       expect(statuses(answers)).toEqual([409, 409, 422, 404, 404])
       expect(JSON.parse(text(answers[0]))).toMatchObject({ code: "conflicto_version_borrador", version_bloqueo_actual: 3 })
       scenario = () => ({ facts: facts({ state: "en_revision" }) })
-      expect(statuses(await expectSame({ method: "PATCH", path: `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`, body: { version_bloqueo: 3 } }))).toEqual([403])
+      expect(statuses(await expectSame({ method: "PUT", path: `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`, body: { version_bloqueo: 3 } }))).toEqual([403])
     })
 
     it("validates a draft with the same answers for a locked state and a missing syllabus", async () => {
@@ -830,8 +824,8 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     ["GET", `/api/v1/coordination/reviews/${REVISION}/approve`],
     ["GET", `/api/v1/coordination/syllabi/${SYLLABUS}/reset`],
     ["POST", "/api/v1/teacher/syllabi"],
-    ["GET", `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`],
-    ["POST", `/api/v1/teacher/syllabi/${SYLLABUS}/fields/${FIELD}`],
+    ["GET", `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`],
+    ["PATCH", `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`],
     ["OPTIONS", `/api/v1/teacher/syllabi/${SYLLABUS}/submit`],
     ["DELETE", `/api/v1/revisions/${REVISION}/documents`],
     ["POST", `/api/v1/exports/${ARTIFACT}/pdf`],

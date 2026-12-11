@@ -11,6 +11,7 @@ import { lockVersionSchema, submissionSchema } from "@silabos/shared/schemas/syl
 import { validateSchema } from "../http/schemaValidation"
 import { uuid7 } from "../http/uuid7"
 import { isPhpArray, list, phpIntCast, record, type PhpRecord } from "../configuration/phpValues"
+import { TemplateValidationError } from "../configuration/templateRuntime"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { institutionToday } from "../shared/clock"
 import { canonicalHash } from "../documents/canonicalJson"
@@ -174,6 +175,7 @@ async function settled(original: Request, deps: SubmissionDeps, work: () => Prom
     return await work()
   } catch (error) {
     if (error instanceof Rejected) return error.response
+    if (error instanceof TemplateValidationError) return validationError(error.errors)
     if (error instanceof SignatureRejected) return validationError({ signature: [error.message] })
     if (error instanceof HttpFailure) return error.response
     throw error

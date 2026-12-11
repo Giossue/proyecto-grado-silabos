@@ -184,3 +184,12 @@ describe("the server reads «Varias respuestas» as a response kind", () => {
     expect(encodeElements(nodes, notationNames([]))).toEqual(written)
   })
 })
+
+describe("the options of a response", () => {
+  it("may be named by their own text, and by nothing else that is not a key", () => {
+    const options = [{ const: "En línea", title: "En línea" }, { const: "Presencial", title: "Presencial" }]
+
+    expect(normalized({ kind: "una", value: "En línea", options })).toMatchObject({ options, value: "En línea" })
+    expect(refusal(() => normalized({ kind: "una", value: "", options: [{ const: "En línea", title: "Virtual" }] }))).toEqual(["Las opciones de la respuesta no son válidas."])
+  })
+})

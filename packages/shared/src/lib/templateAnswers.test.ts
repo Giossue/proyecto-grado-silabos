@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { templateFormSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerSchemaFor, isEmptyAnswer, validateAnswers } from "./templateAnswers"
+import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, validateAnswers } from "./templateAnswers"
 
 const base = { obligatoria: true, ia_puede_leer: false }
 const cell = (text: string, attrs?: Record<string, unknown>) => ({ type: "tableCell", content: [{ type: "paragraph", content: attrs ? [{ type: "response", attrs: { options: [], value: null, id: text, ...attrs } }] : [{ type: "text", text }] }] })
@@ -188,5 +188,15 @@ describe("validar las respuestas del sílabo", () => {
     expect(validateAnswers(form, { ...complete, temas: ["Uno"] }, { complete: false })).toEqual({ problems: [] })
     expect(validateAnswers(form, { ...complete, temas: ["Uno"] }, { complete: true })).toEqual({ problems: [{ clave: "temas", mensaje: "Agregue al menos 2 elementos en «Temas»" }] })
     expect(validateAnswers(form, { ...complete, temas: ["1", "2", "3", "4"] }, { complete: true })).toEqual({ problems: [{ clave: "temas", mensaje: "Deje como máximo 3 elementos en «Temas»" }] })
+  })
+})
+
+describe("acceptedAnswers", () => {
+  it("keeps every answer the form accepts", () => {
+    expect(acceptedAnswers(form, complete)).toEqual(complete)
+  })
+
+  it("drops what the form no longer asks, what it rejects and what is empty", () => {
+    expect(acceptedAnswers(form, { tema: "Álgebra", retirada: "Algo", modalidad: "Nocturna", horas: 2.5, nota: "", resumen: doc("") })).toEqual({ tema: "Álgebra" })
   })
 })

@@ -1,13 +1,15 @@
 // @vitest-environment node
+import { answerDocuments } from "@silabos/shared/lib/formDocuments"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { fakeTemplateStore, FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplate, withFormation, type FakeTemplateWorld } from "../configuration/testing"
+import { FORMATION_CONTENT, FORMATION_FIELD_ID, goldenTemplate, withFormation, type FakeTemplateWorld } from "../configuration/testing"
 import type { PhpRecord } from "../configuration/phpValues"
 import type { DraftSyllabus } from "./draftField"
-import { templateFields } from "../configuration/templatePresentation"
+import { formTemplate, storedForm } from "../configuration/formTemplate"
+import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { officialDefinition } from "../configuration/officialTemplate"
-import { DELIVERY_DATE_MISSING, validateDraft, type DraftValidationDeps, type ValidationField } from "./draftValidation"
+import { DELIVERY_DATE_MISSING, validateDraft, type DraftValidationDeps } from "./draftValidation"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -21,16 +23,16 @@ let templates: FakeTemplateWorld
 let facts: DraftSyllabus | null
 let locked: { id: string; state: string; version: number; subjectId: string } | null
 let values: Map<string, unknown>
-let fields: ValidationField[]
+let fields: TemplateField[]
 let committed: boolean
 let deliveryDate: string | null
-let archived: boolean
+let wordVariables: Set<string>
 
 const template = goldenTemplate()
 const all = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => ({ field, section }))))
-const pick = (key: string): ValidationField => {
+const pick = (key: string): TemplateField => {
   const { field, section } = all.find((item) => item.field.key === key)!
-  return { id: field.id, key: field.key, responsible: field.responsible, content: field.content, displayName: field.label.trim() || section.title.trim() }
+  return { ...field, label: field.label.trim() || section.title.trim() }
 }
 const METHODS = pick("metodologia")
 const TECHNIQUES = pick("tecnicas_ensenanza")
@@ -38,6 +40,12 @@ const ETHICS = pick("conducta_etica")
 const doc = (text: string): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 
 let subject: PhpRecord
+
+function shownTemplate(): SyllabusTemplate {
+  const template = templates.template!
+  const blocks = fields.map((field) => ({ id: field.id, key: field.key, title: field.label, position: 1, fields: [field] }))
+  return { ...template, sections: [{ ...template.sections[0]!, blocks }] }
+}
 
 function deps(): DraftValidationDeps {
   return {
@@ -48,11 +56,10 @@ function deps(): DraftValidationDeps {
       transaction: async (work) => {
         const result = await work({
           lockSyllabus: async () => locked,
-          templateStore: fakeTemplateStore(templates),
-          documentFields: async () => fields,
+          templateStore: { template: async () => shownTemplate() },
           values: async () => values,
           deliveryDate: async () => deliveryDate,
-          archived: async () => archived,
+          wordVariables: async () => wordVariables,
           identification: async () => ({ context: { subject }, parallelCode: "A", parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
         })
         committed = true
@@ -76,7 +83,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "docente", careerId: CAREER })],
   }
-  templates = { template: goldenTemplate(), values: [] }
+  templates = { template: goldenTemplate() }
   facts = {
     id: SYLLABUS,
     state: "borrador",
@@ -94,7 +101,7 @@ beforeEach(() => {
   fields = [METHODS, TECHNIQUES, ETHICS]
   committed = false
   deliveryDate = "2027-01-14"
-  archived = false
+  wordVariables = new Set(["fecha_entrega"])
 })
 
 describe("POST teacher/syllabi/{syllabus}/validate", () => {
@@ -108,8 +115,8 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
         blocking_errors: 2,
         warnings: 0,
         results: [
-          { field_id: METHODS.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${METHODS.displayName}» está vacío. Complétalo antes de enviar.` },
-          { field_id: TECHNIQUES.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${TECHNIQUES.displayName}» está vacío. Complétalo antes de enviar.` },
+          { field_id: METHODS.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${METHODS.label}» está vacío. Complétalo antes de enviar.` },
+          { field_id: TECHNIQUES.id, code: "campo_obligatorio_faltante", severity: "error", message: `«${TECHNIQUES.label}» está vacío. Complétalo antes de enviar.` },
         ],
       },
     })
@@ -130,25 +137,13 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
     })
   })
 
-  it("un borrador con respuestas de una plantilla anterior no muestra el punto 12 y no pide la fecha", async () => {
+  it("si el documento de Word no imprime la fecha de entrega, no la pide", async () => {
     values = new Map([
       [METHODS.id, doc("Aprendizaje basado en problemas")],
       [TECHNIQUES.id, doc("Debate")],
     ])
     deliveryDate = null
-    archived = true
-    expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
-  })
-
-  it("si la plantilla no imprime la fecha de entrega, no la pide", async () => {
-    values = new Map([
-      [METHODS.id, doc("Aprendizaje basado en problemas")],
-      [TECHNIQUES.id, doc("Debate")],
-    ])
-    deliveryDate = null
-    const template = goldenTemplate()
-    template.definition.variables = Object.fromEntries(Object.entries(template.definition.variables).filter(([, variable]) => variable.source !== "approval.submitted_on"))
-    templates.template = template
+    wordVariables = new Set(["fecha_revision"])
     expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
   })
 
@@ -176,7 +171,7 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
 
   it("asks for the teacher formation like any other empty field and no longer for a profile formation", async () => {
     templates.template = withFormation()
-    const formation: ValidationField = { id: FORMATION_FIELD_ID, key: "formacion_docente", responsible: "carrera", content: FORMATION_CONTENT, displayName: "Formación y experiencia académica-investigativa" }
+    const formation: TemplateField = { id: FORMATION_FIELD_ID, blockId: "b", key: "formacion_docente", responsible: "carrera", content: FORMATION_CONTENT, label: "Formación y experiencia académica-investigativa" }
     fields = [METHODS, TECHNIQUES, formation]
     values = new Map([
       [METHODS.id, doc("Aprendizaje basado en problemas")],
@@ -197,7 +192,7 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
     expect((await validate()).status).toBe(403)
   })
 
-  it("answers Laravel's model 404 for unknown syllabi and validates the fields the store gives for drafts with archived answers", async () => {
+  it("answers Laravel's model 404 for unknown syllabi and validates only the questions of the form", async () => {
     expect(await validate("no-es-uuid")).toMatchObject({ status: 404, text: MISSING_RECORD })
     facts = null
     expect(await validate()).toMatchObject({ status: 404, text: MISSING_RECORD })
@@ -241,7 +236,6 @@ describe("validar una tabla a la que el docente agregó filas", () => {
   it("no la marca como estructura cambiada", async () => {
     const content = grid("")
     templates.template!.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields)).find((field) => field.id === METHODS.id)!.content = content
-    templates.values = [{ fieldId: METHODS.id, subjectId: SUBJECT, value: { ...grid("Lectura"), attrs: { teacherEdits: true } } }]
     fields = [{ ...METHODS, content }]
     values = new Map([[METHODS.id, { ...grid("Lectura", "Foro"), attrs: { ownText: true } }]])
 
@@ -405,8 +399,8 @@ describe("validar que los resultados de aprendizaje sean tantos como los objetiv
     const contents: Record<string, PhpRecord> = { [OBJECTIVES.id]: listDoc("objetivos_especificos", "objetivos", [""]), [RESULTS.id]: listDoc("resultados_aprendizaje", "resultados", [""]) }
     for (const field of templateFields(template)) if (contents[field.id] !== undefined) field.content = contents[field.id]!
     fields = [
-      ...(withObjectives ? [{ ...OBJECTIVES, displayName: "Objetivos específicos", content: contents[OBJECTIVES.id]! }] : []),
-      { ...RESULTS, displayName: "Resultados de aprendizaje", content: contents[RESULTS.id]! },
+      ...(withObjectives ? [{ ...OBJECTIVES, label: "Objetivos específicos", content: contents[OBJECTIVES.id]! }] : []),
+      { ...RESULTS, label: "Resultados de aprendizaje", content: contents[RESULTS.id]! },
     ]
   }
   const issues = async () => (await validate()).json!.validation.results as { field_id: string; code: string; message: string }[]
@@ -444,5 +438,41 @@ describe("validar que los resultados de aprendizaje sean tantos como los objetiv
     linkedLists(false)
     values = new Map([[RESULTS.id, listDoc("resultados_aprendizaje", "resultados", ["A", "B"])]])
     expect(await issues()).toEqual([])
+  })
+})
+
+describe("validar el formulario de la plantilla", () => {
+  const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ia_puede_leer: false, ...rest })
+  const FORM = storedForm({
+    secciones: [
+      { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("resumen", { tipo: "parrafo" }), question("nota", { tipo: "parrafo", obligatoria: false }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } })] },
+      { clave: "cierre", titulo: "Cierre", preguntas: [question("temas", { tipo: "lista", ajustes: { minimo: 2 } })] },
+    ],
+  })
+  const answer = (answers: Record<string, unknown>) => {
+    templates.template = formTemplate(goldenTemplate(), FORM)
+    fields = templateFields(templates.template)
+    values = answerDocuments(FORM, answers)
+  }
+  const results = async () => ((await validate()).json!.validation.results as { field_id: string; code: string }[]).map((issue) => [issue.field_id, issue.code])
+
+  it("señala por su clave cada pregunta obligatoria sin contestar", async () => {
+    answer({})
+    expect(await results()).toEqual([
+      ["tema", "campo_obligatorio_faltante"],
+      ["resumen", "campo_obligatorio_faltante"],
+      ["color", "campo_obligatorio_faltante"],
+      ["temas", "campo_obligatorio_faltante"],
+    ])
+  })
+
+  it("acepta el formulario contestado, aunque falte un párrafo opcional", async () => {
+    answer({ tema: "Redes", resumen: doc("Un curso"), color: "Verde claro", temas: ["Uno", "Dos"] })
+    expect(await results()).toEqual([])
+  })
+
+  it("pide las respuestas que faltan en una lista con mínimo", async () => {
+    answer({ tema: "Redes", resumen: doc("Un curso"), color: "Rojo", temas: ["Uno"] })
+    expect(await results()).toEqual([["temas", "respuesta_fuera_de_limite"]])
   })
 })

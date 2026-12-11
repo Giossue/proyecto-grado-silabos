@@ -85,7 +85,7 @@ function freshState(): State {
   const world = freshWorld()
   const base: State = {
     world,
-    templates: { template: goldenTemplate(), values: [] },
+    templates: { template: goldenTemplate() },
     rows: [row(), row({ id: PAUSED, state: "pausado", period: "2026-1b" }), row({ id: CLOSED, state: "cerrado", period: "2026-1", startsOn: "2026-04-01", dueOn: "2026-05-01", periodEndsOn: "2026-08-30", extensions: 1, convocationsCount: 0 })],
     lockedState: null,
     vanished: false,
@@ -150,7 +150,6 @@ const processTx: ProcessTx = {
 
 const repository: ProcessRepository = {
   list: async () => state.rows,
-  templateHasFields: async () => true,
   templateHasDocument: async () => state.hasDocument,
   periods: async () => [{ id: PERIOD, codigo: "2027-1" }],
   find: async (id) => {
@@ -245,9 +244,6 @@ const closing: ProcessClosing = { transaction: (work) => inTransaction(() => wor
 const currentTemplates = () => fakeTemplateStore(state.templates)
 const templates: TemplateStore = {
   template: () => currentTemplates().template(),
-  subjectValues: (id) => currentTemplates().subjectValues(id),
-  valuesForSubjects: (subjects, fields) => currentTemplates().valuesForSubjects(subjects, fields),
-  liveFields: (ids, careerOnly) => currentTemplates().liveFields(ids, careerOnly),
 }
 
 const bridge: BridgeDeps = {
@@ -371,7 +367,7 @@ describe("institutional processes served by Nest answer exactly like the route h
     const answers = [...(await expectSame({ method: "POST", path: BASE, body }))]
     scenario = (current) => void (current.periodsWithProcess = new Set([PERIOD]))
     answers.push(...(await expectSame({ method: "POST", path: BASE, body })))
-    scenario = (current) => void (current.templates = { template: null, values: [] })
+    scenario = (current) => void (current.templates = { template: null })
     answers.push(...(await expectSame({ method: "POST", path: BASE, body })))
     expect(statuses(answers)).toEqual([422, 422, 422])
   })

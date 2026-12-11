@@ -69,11 +69,6 @@ export const lockVersionSchema = z.object({ version_bloqueo: lockVersion() })
 /** Fecha de entrega del punto 12 (AAAA-MM-DD), elegida por el docente. */
 export const deliveryDateSchema = lockVersionSchema.extend({ fecha_entrega: z.string().describe("AAAA-MM-DD") })
 
-export const draftFieldSchema = z.object({
-  version_bloqueo: lockVersion(),
-  value: field("valor", [is.array()], { present: true, nullable: true }),
-})
-
 export const TEACHER_ASSISTANT_MESSAGE_MAX = 4000
 
 export function teacherAssistantRequestSchema(messageCharacters: number = TEACHER_ASSISTANT_MESSAGE_MAX) {

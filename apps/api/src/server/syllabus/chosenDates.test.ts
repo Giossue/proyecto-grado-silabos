@@ -35,14 +35,14 @@ describe("fechas del punto 12 elegidas en el calendario", () => {
     expect(chosenDate(undefined)).toBeNull()
   })
 
-  it("el docente elige la fecha en la sección donde la plantilla imprime la fecha de entrega, no en otra con firmas", () => {
+  it("el docente elige la fecha en la última sección cuando el documento de Word la imprime", () => {
     const template = goldenTemplate()
-    expect(template.sections.find((section) => section.id === deliveryDateSection(template))?.key).toBe("revision")
+    expect(deliveryDateSection(template, new Set(["fecha_entrega"]))).toBe(template.sections.at(-1)!.id)
+    expect(deliveryDateSection({ ...template, sections: [] }, new Set(["fecha_entrega"]))).toBeNull()
   })
 
-  it("si la plantilla no imprime la fecha de entrega, no hay dónde elegirla", () => {
-    const template = goldenTemplate()
-    const variables = Object.fromEntries(Object.entries(template.definition.variables).filter(([, variable]) => variable.source !== "approval.submitted_on"))
-    expect(deliveryDateSection({ ...template, definition: { ...template.definition, variables } })).toBeNull()
+  it("si el documento de Word no la imprime, no hay dónde elegirla", () => {
+    expect(deliveryDateSection(goldenTemplate(), new Set())).toBeNull()
+    expect(deliveryDateSection(goldenTemplate(), new Set(["fecha_revision", "materia"]))).toBeNull()
   })
 })
