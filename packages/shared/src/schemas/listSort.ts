@@ -6,7 +6,7 @@ export type SortDir = (typeof SORT_DIRECTIONS)[number]
 
 export type ListSort<K extends string = string> = { column: K; direction: SortDir } | null
 
-export const MANAGED_USER_SORTS = ["name", "status"] as const
+export const MANAGED_USER_SORTS = ["name", "role", "career", "status"] as const
 export const COORDINATION_REVIEW_SORTS = ["subject", "teacher", "revision", "submitted"] as const
 export const COORDINATION_HISTORY_SORTS = ["subject", "code", "parallel", "author", "approved"] as const
 export const LIBRARY_SORTS = ["faculty", "career", "subject", "responsible", "state", "period", "teacher", "signed"] as const

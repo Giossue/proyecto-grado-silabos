@@ -50,13 +50,25 @@ const INVITATION_ACTIVE = Prisma.sql`exists (select "invitacion_activacion_id" f
 const statusLabel = (active: boolean, pending: boolean, expired: boolean): string =>
   managedUserStatus({ active, pending_activation: pending, invitation_expired: expired }).label
 
+// The first role the table shows (Administrador, Coordinador, Docente, Bibliotecario) and the first career, in alphabetical order.
+const ROLE_KEY = Prisma.sql`(select case "asignaciones_rol"."rol" when 'administrador' then 'Administrador' when 'coordinador' then 'Coordinador' when 'docente' then 'Docente' when 'bibliotecario' then 'Bibliotecario' end
+  from "asignaciones_rol" where "asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "asignaciones_rol"."asignacion_rol_activa" = ${true}
+  order by case "asignaciones_rol"."rol" when 'administrador' then 0 when 'coordinador' then 1 when 'docente' then 2 else 3 end limit 1)`
+const CAREER_KEY = Prisma.sql`(select min(case when "carreras"."carrera_id" is not null then ${careerLabelSql("carreras")} when "asignaciones_rol"."rol" = 'bibliotecario' then 'Todas las carreras' end)
+  from "asignaciones_rol" left join "carreras" on "carreras"."carrera_id" = "asignaciones_rol"."carrera_id"
+  where "asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "asignaciones_rol"."asignacion_rol_activa" = ${true})`
+
 export function managedUserOrder(sort: ListSort<ManagedUserSort>): Prisma.Sql {
   if (sort === null) return Prisma.sql`${NAME} asc`
   const direction = Prisma.raw(sort.direction)
   const key =
     sort.column === "name"
       ? NAME
-      : Prisma.sql`case when ${ACTIVE} = false then ${statusLabel(false, false, false)}::text
+      : sort.column === "role"
+        ? ROLE_KEY
+        : sort.column === "career"
+          ? CAREER_KEY
+          : Prisma.sql`case when ${ACTIVE} = false then ${statusLabel(false, false, false)}::text
           when ${VERIFIED_AT} is null then case when ${INVITATION_ACTIVE} then ${statusLabel(true, true, false)}::text else ${statusLabel(true, true, true)}::text end
           else ${statusLabel(true, false, false)}::text end`
   return Prisma.sql`${key} ${direction} nulls last, ${NAME} asc, ${USER_ID} asc`

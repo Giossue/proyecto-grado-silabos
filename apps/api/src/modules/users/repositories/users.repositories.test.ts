@@ -115,6 +115,20 @@ describe("account management repositories on Prisma send the same SQL and map th
       )
     })
 
+    it("sorts by the first role the table shows, with users without a role last", () => {
+      const { text } = managedUserOrder({ column: "role", direction: "asc" })
+      expect(text).toContain(`when 'administrador' then 'Administrador' when 'coordinador' then 'Coordinador' when 'docente' then 'Docente' when 'bibliotecario' then 'Bibliotecario'`)
+      expect(text).toContain(`order by case "asignaciones_rol"."rol" when 'administrador' then 0 when 'coordinador' then 1 when 'docente' then 2 else 3 end limit 1`)
+      expect(text).toMatch(/ end limit 1\) asc nulls last, "usuarios"\."nombre_usuario" asc, "usuarios"\."usuario_id" asc$/)
+    })
+
+    it("sorts by the first career in alphabetical order, the librarian as «Todas las carreras» and users without a career last", () => {
+      const { text } = managedUserOrder({ column: "career", direction: "desc" })
+      expect(text).toContain(`when "asignaciones_rol"."rol" = 'bibliotecario' then 'Todas las carreras'`)
+      expect(text).toMatch(/^\(select min\(/)
+      expect(text).toMatch(/ desc nulls last, "usuarios"\."nombre_usuario" asc, "usuarios"\."usuario_id" asc$/)
+    })
+
     it("sorts by the status label shown in the table", () => {
       const { text, values } = managedUserOrder({ column: "status", direction: "asc" })
       expect(values).toEqual(["Inactivo", "Pendiente", "Invitación vencida", "Activo"])
