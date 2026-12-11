@@ -202,7 +202,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>¿Cambiar el tipo de pregunta?</AlertDialogTitle>
+                <AlertDialogTitle>¿Cambiar el tipo de respuesta?</AlertDialogTitle>
                 <AlertDialogDescription>{kind === TABLE_KIND ? "Se perderá la tabla de esta pregunta. Puede recuperarla con Ctrl+Z." : "Se perderán las opciones de esta pregunta. Puede recuperarlas con Ctrl+Z."}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -216,7 +216,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
     >
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Pregunta</FieldLabel>
+          <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Nombre</FieldLabel>
           <Input
             id={`${id}-name`}
             value={field.label}
@@ -232,7 +232,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
           />
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <FieldTitle className={FORM_LABEL}>Tipo de pregunta</FieldTitle>
+          <FieldTitle className={FORM_LABEL}>Tipo de respuesta</FieldTitle>
           <TemplateFormTypeMenu value={question.type} disabled={!editable} onChoose={chooseType} />
         </div>
         <DropdownMenu>

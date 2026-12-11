@@ -124,7 +124,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de pregunta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
+      'Editar', 'La hoja', 'Volver', 'Formulario y Documento', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Ver como docente', 'Guardar',
     ]);
   });
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown } from "lucide-react"
+import { AlignLeft, Calendar, ChevronDown, CircleChevronDown, Hash, List, ListTree, SquareCheck, Table, TextCursorInput, type LucideIcon } from "lucide-react"
 import { Fragment, useRef } from "react"
 import { hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,18 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
+const ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, fecha: Calendar, tabla: Table }
 const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+
+function TypeName({ type }: { type: QuestionType }) {
+  const Icon = ICONS[type.id]
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+      <span className="truncate">{type.label}</span>
+    </span>
+  )
+}
 
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -36,8 +47,8 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button ref={trigger} type="button" variant="outline" className="w-full justify-between sm:w-60" aria-label={`Tipo de pregunta: ${value.label}`} disabled={disabled} data-card-type>
-          <span className="truncate">{value.label}</span>
+        <Button ref={trigger} type="button" variant="outline" className="w-full justify-between sm:w-60" aria-label={`Tipo de respuesta: ${value.label}`} disabled={disabled} data-card-type>
+          <TypeName type={value} />
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -46,7 +57,7 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
           {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>
               {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuRadioItem value={type.id}>{type.label}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={type.id}><TypeName type={type} /></DropdownMenuRadioItem>
             </Fragment>
           ))}
         </DropdownMenuRadioGroup>
