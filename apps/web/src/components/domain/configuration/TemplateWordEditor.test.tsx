@@ -2,6 +2,7 @@ import { act, render, waitFor } from "@testing-library/react"
 import { createRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import TemplateWordEditor, { type WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
+import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import { createWrapper } from "@/test/render"
 
 type Events = { onDocumentReady: () => void; onDocumentStateChange: (event: { data: boolean }) => void; onDownloadAs: (event: { data: { url: string } }) => void; onError: () => void }
@@ -130,6 +131,17 @@ describe("TemplateWordEditor", () => {
     const more = [...FIELDS, { clave: "sistema:carrera", nombre: "Carrera" }]
     view.rerender(<TemplateWordEditor {...props} fields={more} handleRef={handleRef} />)
     expect(plugin.postMessage).toHaveBeenLastCalledWith({ campos: "lista", lista: more }, window.location.origin)
+  })
+
+  it("«Archivo» queda con lo que se usa: guardar y descargar en Word o PDF", () => {
+    const entries = ["return", "save", "download", "print", "protect", "info", "settings", "suggest"]
+    document.body.innerHTML = `<div id="file-menu-panel"><li class="devider devider-small"></li>${entries.map((entry) => `<li id="fm-btn-${entry}"></li>`).join("")}<li class="devider"></li></div><div id="panel-saveas">${["DOCX 65", "PDF 513", "ODT 67", "PDFA 521", "TXT 69"].map((name) => `<div class="format-item"><button aria-label="${name.split(" ")[0]}" format="${name.split(" ")[1]}"></button></div>`).join("")}<div class="divider"></div></div>`
+    const hidden = OFFICE_STYLES.split("\n").map((rule) => rule.replace(/ \{.*$/, ""))
+    const shown = (selector: string) => [...document.querySelectorAll(selector)].filter((part) => !hidden.some((rule) => part.matches(rule)))
+
+    expect(shown("[id^=fm-btn]").map(({ id }) => id)).toEqual(["fm-btn-return", "fm-btn-save", "fm-btn-download"])
+    expect(shown(".format-item").map((item) => item.firstElementChild!.getAttribute("aria-label"))).toEqual(["DOCX", "PDF"])
+    expect(shown(".devider, .divider")).toHaveLength(1)
   })
 
   it("si ONLYOFFICE no abre, lo dice", async () => {
