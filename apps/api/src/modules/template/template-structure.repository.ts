@@ -20,7 +20,7 @@ export async function syncDocumentOn(db: Db, templateId: string, sections: Docum
   await db.definiciones_campo.updateMany({ where: { campo_plantilla_id: { in: retired } }, data: { vigente_en_plantilla: false } })
   await db.campos_plantilla.updateMany({ where: { campo_plantilla_id: { in: retired } }, data: { vigente_en_plantilla: false } })
   await db.secciones_plantilla.updateMany({ where: { plantilla_id: templateId, seccion_plantilla_id: { notIn: sectionIds } }, data: { vigente_en_plantilla: false } })
-  await db.definiciones_campo.deleteMany({ where: { plantilla_id: templateId, vigente_en_plantilla: false, valores_campo: { none: {} } } })
+  await db.definiciones_campo.deleteMany({ where: { plantilla_id: templateId, vigente_en_plantilla: false } })
   await db.campos_plantilla.deleteMany({
     where: { plantilla_id: templateId, vigente_en_plantilla: false, definiciones_campo: { none: {} } },
   })

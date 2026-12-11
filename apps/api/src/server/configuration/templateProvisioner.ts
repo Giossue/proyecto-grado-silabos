@@ -38,8 +38,6 @@ export interface ProvisionTx {
   saveDefinition(templateId: string, definition: TemplateDefinition): Promise<void>
   rewriteDefinitionText(templateId: string, definition: TemplateDefinition): Promise<void>
   liveState(templateId: string): Promise<LiveTemplateState>
-  coordinationFields(templateId: string): Promise<Map<string, string>>
-  moveSubjectValues(from: string, to: string): Promise<void>
   createdHere?(templateId: string): boolean
   aiReadableKeys(templateId: string): Promise<Set<string>>
   allowAiReading(templateId: string, keys: string[]): Promise<void>
@@ -221,14 +219,9 @@ export async function importTemplateJsonOf(original: Request, raw: PhpArray, bou
         if (!sameText(live.definition, definition)) await tx.rewriteDefinitionText(template.id, definition)
         return false
       }
-      const previous = await tx.coordinationFields(template.id)
       await retireStructure(tx, template.id)
       await tx.saveDefinition(template.id, definition)
       await buildStructure(tx, deps, template.id, sections, definition)
-      for (const [key, fieldId] of await tx.coordinationFields(template.id)) {
-        const old = previous.get(key)
-        if (old !== undefined && old !== fieldId) await tx.moveSubjectValues(old, fieldId)
-      }
       await tx.allowAiReading(template.id, [...readable].filter((key) => !created.has(key)))
       return true
     })

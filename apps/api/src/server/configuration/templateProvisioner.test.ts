@@ -35,7 +35,6 @@ let documents: DocumentSection[][]
 let fields: { templateId: string; blockId: string; responsible: string }[]
 let contents: unknown[]
 let definitions: unknown[]
-let coordination: Map<string, string>[]
 let ids: number
 let permissions: Set<string>
 let created: Set<string>
@@ -60,12 +59,6 @@ const tx = (): ProvisionTx => ({
   suffixRetiredSections: async (id) => void log.push(`suffix ${id}`),
   insertField: async (field) => void (fields.push({ templateId: field.templateId, blockId: field.blockId, responsible: field.responsible }), contents.push(field.content)),
   saveDefinition: async (id, definition) => void (log.push(`definition ${id}`), definitions.push(definition)),
-  coordinationFields: async () => {
-    const current = coordination.shift() ?? new Map()
-    log.push(`coordination ${[...current.keys()].join(",")}`)
-    return current
-  },
-  moveSubjectValues: async (from, to) => void log.push(`move ${from} ${to}`),
   liveState: async () => {
     const blocks = templates.template?.sections.flatMap((section) => section.blocks) ?? []
     return { definition: storedDefinition, blocks: blocks.length, fields: blocks.flatMap((block) => block.fields).length }
@@ -115,7 +108,6 @@ beforeEach(() => {
   fields = []
   contents = []
   definitions = []
-  coordination = []
   ids = 0
   permissions = new Set()
   created = new Set()
@@ -197,13 +189,12 @@ describe("POST /api/v1/admin/template/{template}/format and DELETE …/structure
 describe("PUT /api/v1/admin/template/{template}/json", () => {
   const payload = { version: 2, sections: [{ key: "datos", title: "Datos", fields: [{ key: "resumen", label: "Resumen", quien_llena: "docente", content: "<p>Escriba</p>" }] }] }
 
-  it("replaces the structure and keeps the subject profiles by key", async () => {
-    coordination = [new Map([["resumen", "old-field"]]), new Map([["resumen", "new-field"]])]
+  it("replaces the structure", async () => {
     expect(await read(await importTemplateJson(send("PUT", `/api/v1/admin/template/${TEMPLATE_ID}/json`, payload), TEMPLATE_ID, deps()))).toEqual({
       status: 200,
       text: '{"message":"Plantilla importada desde el JSON."}',
     })
-    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, "coordination resumen", `sync ${TEMPLATE_ID} 0`, `suffix ${TEMPLATE_ID}`, `definition ${TEMPLATE_ID}`, `sync ${TEMPLATE_ID} 1`, "coordination resumen", "move old-field new-field", "commit"])
+    expect(log).toEqual(["begin", `lock ${TEMPLATE_ID}`, `sync ${TEMPLATE_ID} 0`, `suffix ${TEMPLATE_ID}`, `definition ${TEMPLATE_ID}`, `sync ${TEMPLATE_ID} 1`, "commit"])
     expect(fields).toEqual([{ templateId: TEMPLATE_ID, blockId: expect.any(String), responsible: "carrera" }])
   })
 

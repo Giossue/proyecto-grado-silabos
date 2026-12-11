@@ -238,9 +238,6 @@ const provisionTx: ProvisionTx = {
     keys.filter((key) => live?.includes(key) ?? true).forEach((key) => state.permissions.add(key))
   },
   saveDefinition: async (id, definition) => void state.writes.push(`definition:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
-  coordinationFields: async () =>
-    new Map((current()?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.fields.filter((field) => field.responsible !== "institucional").map((field) => [block.key, field.id] as [string, string])))),
-  moveSubjectValues: async (from, to) => void state.writes.push(`move:${from}:${to}`),
   rewriteDefinitionText: async (id, definition) => void state.writes.push(`definition-text:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
   liveState: async () => ({ definition: null, blocks: 0, fields: 0 }),
 }

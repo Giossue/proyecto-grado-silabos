@@ -65,21 +65,6 @@ export function provisionTxOn(db: Db): ProvisionTx {
       await db.$executeRaw`update plantilla_silabo set plantilla_modificada_en = ${row?.modified ?? null}::timestamptz where plantilla_id = ${templateId}::uuid`
     },
     liveState: (templateId) => liveStateOn(db, templateId),
-    async coordinationFields(templateId) {
-      const found = await db.definiciones_campo.findMany({
-        where: {
-          plantilla_id: templateId,
-          vigente_en_plantilla: true,
-          quien_llena_definicion_campo: { not: "institucional" },
-          campos_plantilla: { vigente_en_plantilla: true },
-        },
-        select: { definicion_campo_id: true, campos_plantilla: { select: { clave_campo_plantilla: true } } },
-      })
-      return new Map(found.map((row) => [row.campos_plantilla.clave_campo_plantilla, row.definicion_campo_id]))
-    },
-    async moveSubjectValues(from, to) {
-      await db.valores_campo.updateMany({ where: { definicion_campo_id: from, asignatura_id: { not: null } }, data: { definicion_campo_id: to } })
-    },
   }
 }
 
