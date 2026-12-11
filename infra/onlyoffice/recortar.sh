@@ -40,3 +40,8 @@ sed -i "s#^\( *\)_.each(styles.get_MergedStyles(), function(style){\$#\1var kept
 grep -q "'Heading 6'" "$TOOLBAR"
 gzip -9kf "$TOOLBAR"
 chown -R ds:ds "$TOOLBAR" "$TOOLBAR.gz"
+
+TEMPLATE=web-apps/apps/documenteditor/main/app/template/Toolbar.template
+sed -i -e '/id="slot-btn-select-all"/d' -e 's#^\( *\)<span class="btn-slot" id="slot-btn-print"></span>#&\n\1<span class="btn-slot" id="slot-btn-select-all"></span>#' "$TEMPLATE"
+test "$(grep -A1 'slot-btn-print' "$TEMPLATE" | grep -c 'slot-btn-select-all')" = 1
+chown ds:ds "$TEMPLATE"

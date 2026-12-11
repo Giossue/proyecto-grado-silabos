@@ -2,6 +2,7 @@ const HIDDEN_TABS = ["draw", "links", "review", "protect"]
 const FILE_ENTRIES = ["print", "protect", "info", "settings", "suggest"]
 const BUTTONS = [
   "#slot-btn-copystyle",
+  "#slot-btn-replace",
   "#slot-btn-direction",
   "#slot-btn-instext",
   "#slot-btn-instextart",
@@ -38,6 +39,7 @@ const HIDDEN_PARTS = [
   "#slot-btn-search",
   ...BUTTONS,
   ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
+  ".group:has(#slot-btn-replace)",
   ...VIEW_GROUPS.map((button) => `.group:has(${button})`),
   ".group:has(#slot-btn-navigation) + .separator",
   ".separator-rulers",

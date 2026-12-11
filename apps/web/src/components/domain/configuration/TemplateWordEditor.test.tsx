@@ -160,6 +160,12 @@ describe("TemplateWordEditor", () => {
     expect(OFFICE_STYLES).not.toContain("#left-btn-searchbar")
   })
 
+  it("«Inicio» va sin «Reemplazar»: ya está en el buscar de la izquierda", () => {
+    expect(OFFICE_STYLES).toContain("#slot-btn-replace { display: none !important; }")
+    expect(OFFICE_STYLES).toContain(".group:has(#slot-btn-replace) { display: none !important; }")
+    expect(OFFICE_STYLES).not.toContain("#slot-btn-select-all")
+  })
+
   it("«Vista» conserva el tamaño, el tema y las reglas, sin lo que esconde partes de la pantalla ni los macros", () => {
     const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<div class="elset"><span id="slot-${slot}"></span></div>`).join("")}</div>`
     const separator = (kind = "") => `<div class="separator long ${kind}"></div>`
