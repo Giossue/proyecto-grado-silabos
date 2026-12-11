@@ -9,6 +9,8 @@ import { buttonNamed, buttonWithText } from "@/components/domain/academic/academ
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn() }))
+// jsdom cannot decode images
+vi.mock("@/lib/logoPrepare", () => ({ prepareLogoFile: vi.fn().mockResolvedValue(new File(["png"], "logo.png", { type: "image/png" })) }))
 
 type DialogProps = ComponentProps<typeof CatalogEditDialog>
 
@@ -90,23 +92,39 @@ describe("CatalogEditDialog · logo de la facultad", () => {
     expect(buttonWithText("Editar")).toBeDefined()
   })
 
-  it("con logo muestra «Reemplazar» dentro de la imagen; al reemplazar aparece la zona y se puede volver al logo actual", async () => {
+  const logoPicker = (): HTMLInputElement => document.body.querySelector<HTMLInputElement>('[data-logo-current] ~ input[type="file"]')!
+  const chooseLogo = async (): Promise<void> => {
+    fireEvent.change(logoPicker(), { target: { files: [new File(["jpg"], "nuevo.jpg", { type: "image/jpeg" })] } })
+    await flush()
+  }
+
+  it("«Reemplazar» solo abre el selector de imágenes, sin zona de carga, opciones ni «Mantener el logo actual»", async () => {
     await editingDialog()
-
     const replace = buttonNamed("Reemplazar")!
-    expect(replace.closest('[data-logo-current]')).not.toBeNull()
-    expect(buttonNamed("Quitar logo")).toBeUndefined()
-    expect(document.body.textContent).not.toContain("Arrastre su imagen aquí")
+    const click = vi.spyOn(logoPicker(), "click")
 
+    expect(replace.closest("[data-logo-current]")).not.toBeNull()
     fireEvent.click(replace)
     await flush()
-    expect(document.body.querySelector('img[alt="Logo actual de la facultad"]')).toBeNull()
-    expect(document.body.textContent).toContain("Arrastre su imagen aquí")
 
-    fireEvent.click(buttonNamed("Mantener el logo actual")!)
-    await flush()
+    expect(click).toHaveBeenCalledOnce()
     expect(document.body.querySelector('img[alt="Logo actual de la facultad"]')).not.toBeNull()
     expect(document.body.textContent).not.toContain("Arrastre su imagen aquí")
+    expect(document.body.textContent).not.toContain("Quitar el fondo blanco")
+    expect(buttonNamed("Mantener el logo actual")).toBeUndefined()
+  })
+
+  it("la imagen elegida se ve en lugar del logo actual y se envía al guardar", async () => {
+    await editingDialog()
+    const URLs = { createObjectURL: vi.fn(() => "blob:nuevo-logo"), revokeObjectURL: vi.fn() }
+    Object.assign(URL, URLs)
+    await chooseLogo()
+
+    expect(document.body.querySelector<HTMLImageElement>('img[alt="Logo actual de la facultad"]')?.getAttribute("src")).toBe("blob:nuevo-logo")
+    fireEvent.submit(document.body.querySelector("form")!)
+    await flush()
+    const payload = vi.mocked(updateAcademicRecord).mock.calls[0]![2] as FormData
+    expect((payload.get("logo") as File).name).toBe("logo.png")
   })
 
   it("en solo lectura no ofrece reemplazar el logo", async () => {
@@ -126,24 +144,18 @@ describe("CatalogEditDialog · logo de la facultad", () => {
     expect(preview.textContent).toContain("Así se verá en los sílabos")
   })
 
-  it("quitar el logo sin subir otro no deja guardar, y cancelar vuelve a mostrar el logo", async () => {
+  it("al cerrar sin guardar, vuelve a mostrar el logo actual", async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:nuevo-logo"), revokeObjectURL: vi.fn() })
     await editingDialog()
-    fireEvent.click(buttonNamed("Reemplazar")!)
-    await flush()
-
-    expect(document.body.querySelector<HTMLInputElement>("#edit-faculty-logo-faculty-1")?.required).toBe(true)
-    fireEvent.submit(document.body.querySelector("form")!)
-    await flush()
-    expect(updateAcademicRecord).not.toHaveBeenCalled()
-    expect(document.body.textContent).toContain("Cargue el logo nuevo de la facultad")
+    await chooseLogo()
 
     fireEvent.click(screen.getByText("Cerrar desde fuera"))
     await flush()
     fireEvent.click(screen.getByText("Abrir desde fuera"))
     await flush()
-    expect(document.body.querySelector('img[alt="Logo actual de la facultad"]')).not.toBeNull()
-    expect(document.body.textContent).not.toContain("Arrastre su imagen aquí")
+    expect(document.body.querySelector<HTMLImageElement>('img[alt="Logo actual de la facultad"]')?.src).toBe("https://api.example.test/logos/faculty-1.png")
   })
+
 })
 
 describe("CatalogEditDialog · periodo académico activo", () => {

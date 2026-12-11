@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { CatalogBook } from "@/api/libraryCatalog"
-import { bookCells, withBook } from "@/lib/tableBooks"
+import { withBook } from "@/lib/tableBooks"
+import { bookCells } from "@silabos/shared/lib/tableBooks"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 const text = (value: string): DocumentNode => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
@@ -16,12 +17,7 @@ const table: DocumentNode = {
 }
 const book: CatalogBook = { id: "1", title: " Windows  NT ", author: "Wyatt, Allen L", year: "c1994", place: "", publisher: "McGraw-Hill", isbn: "84-481", call_number: "005", format: "Libro físico", kind: "Libro", locations: [] }
 
-describe("Los libros de una «Tabla»", () => {
-  it("reconoce cada columna por su nombre", () => {
-    expect(bookCells(table, repeat).map(({ id, field }) => [id, field])).toEqual([["a", "author"], ["t", "title"], ["y", "year"], ["c", "place"], ["e", "publisher"], ["i", "isbn"], ["k", "format"]])
-    expect(bookCells(table, { id: "otra" })).toEqual([])
-  })
-
+describe("withBook", () => {
   it("pone el libro en una fila nueva, o en la última si está en blanco", () => {
     const written = { a: "Wyatt, Allen L", t: "Windows NT", y: 1994, c: "N/A", e: "McGraw-Hill", i: "84-481", k: "Libro físico" }
     expect(withBook([{}], bookCells(table, repeat), book)).toEqual([written])

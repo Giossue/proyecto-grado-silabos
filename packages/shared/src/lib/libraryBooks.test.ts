@@ -26,6 +26,28 @@ describe("libraryBooks", () => {
     expect(libraryBooks([{ key: "bibliografia", label: "Básica", value: table, document: block("Álgebra lineal") }]).map((book) => book.title)).toEqual(["Álgebra lineal"])
   })
 
+  it("reads the books from a table of the form, skipping the rows left blank", () => {
+    const cell = (content: object) => ({ type: "tableCell", content: [{ type: "paragraph", content: [content] }] })
+    const title = (text: string) => cell({ type: "text", text })
+    const answer = (id: string, kind = "texto") => cell({ type: "response", attrs: { kind, options: [], value: "", id } })
+    const tableWith = (repeat: object) => ({
+      type: "table",
+      content: [
+        { type: "tableRow", content: ["Autor", "Título", "Año", "Editorial"].map(title) },
+        { type: "tableRow", attrs: { repeat }, content: [answer("a"), answer("t"), answer("y", "numero"), answer("e")] },
+      ],
+    })
+    const value = { fila: [{ a: "Wyatt", t: "Windows NT", y: 1994, e: "McGraw-Hill" }, {}, { t: "Cálculo" }] }
+    const document = (repeat: object) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value, table: tableWith(repeat) } }] }] })
+    const drawn = { type: "doc", content: [tableWith({ id: "fila", library: true })] }
+
+    expect(libraryBooks([{ key: "basica", label: "Básica", value: document({ id: "fila", library: true }), document: drawn }])).toEqual([
+      { field: "basica", label: "Básica", index: 0, title: "Windows NT", author: "Wyatt", year: "1994", publisher: "McGraw-Hill" },
+      { field: "basica", label: "Básica", index: 1, title: "Cálculo", author: "", year: "", publisher: "" },
+    ])
+    expect(libraryBooks([{ key: "plan", label: "Plan", value: document({ id: "fila" }) }])).toEqual([])
+  })
+
   it("reads the book list of a field without blocks as empty", () => {
     expect(libraryBooks([{ key: "x", label: "X", value: null }])).toEqual([])
   })

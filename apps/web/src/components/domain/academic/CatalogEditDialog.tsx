@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, Pencil, RefreshCw } from "lucide-react"
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
 import { DatePicker } from "@/components/DatePicker"
@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { askPurge, purgeMessageOf } from "@/lib/purgeNotice"
+import { prepareLogoFile } from "@/lib/logoPrepare"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
 
@@ -81,34 +82,36 @@ export function CatalogEditDialog({
   const editForm = useSchemaForm((values) => editSchema(entity, values as EditForm), { defaultValues: initialForm() })
   const errors = errorMap(editForm.formState.errors)
   const [logo, setLogo] = useState<File | null>(null)
-  const [removeLogo, setRemoveLogo] = useState(false)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const logoInput = useRef<HTMLInputElement | null>(null)
   const [viewing, setViewing] = useState(true)
   const watched = editForm.watch()
   const form: EditForm = { ...initialForm(), ...(watched as Partial<EditForm>) }
 
   const locked = Boolean(lockReason)
   const readOnly = locked || viewing
-  const currentLogo = Boolean(logoUrl) && !removeLogo
+  const currentLogo = Boolean(logoUrl)
   const entityLabel = ENTITY_LABELS[entity]
   const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1)
   const facultyOptions = faculties.filter((faculty) => faculty.activo || faculty.id === facultyId)
-  const logoRequired = Boolean(logoUrl) && removeLogo
 
   const reset = (): void => {
     setViewing(true)
     editForm.reset(initialForm())
     setLogo(null)
-    setRemoveLogo(false)
+    setLogoPreview(null)
   }
   useOpened(isOpen, reset, true)
+  useEffect(() => () => {
+    if (logoPreview) URL.revokeObjectURL(logoPreview)
+  }, [logoPreview])
   const generalKey = Object.keys(errors).find((name) => !FIELD_ERRORS.some((field) => name === field || name.startsWith(`${field}.`)) && !name.startsWith("purge_"))
   const generalError = generalKey === undefined ? null : (errors[generalKey]?.[0] ?? null)
 
   const initial = initialForm()
   const unchanged =
     (Object.keys(initial) as (keyof EditForm)[]).every((key) => form[key] === initial[key]) &&
-    logo === null &&
-    !removeLogo
+    logo === null
 
   const setField = (key: keyof EditForm, value: string): void => {
     editForm.setValue(key, value)
@@ -118,6 +121,21 @@ export function CatalogEditDialog({
   const logoValidationError = (message: string | null): void => {
     if (message) editForm.setError("logo" as keyof EditForm, { type: "client", message })
     else editForm.clearErrors("logo" as keyof EditForm)
+  }
+
+  // «Reemplazar» only picks the new image; it is fitted automatically and shown in place of the current one.
+  const replaceLogo = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return logoValidationError("Seleccione una imagen PNG, JPG o WebP")
+    if (file.size > 10 * 1024 * 1024) return logoValidationError("La imagen no puede superar los 10 MB")
+    try {
+      const prepared = await prepareLogoFile(file)
+      logoValidationError(null)
+      setLogo(prepared)
+      setLogoPreview(URL.createObjectURL(prepared))
+    } catch (reason) {
+      logoValidationError(reason instanceof Error ? reason.message : "No se pudo leer la imagen")
+    }
   }
 
   const save = async (confirmPurge: boolean): Promise<void> => {
@@ -148,10 +166,6 @@ export function CatalogEditDialog({
   const submit = async (): Promise<void> => {
     if (readOnly) return
     editForm.clearErrors()
-    if (entity === "facultad" && logoRequired && !logo) {
-      editForm.setError("logo" as keyof EditForm, { type: "client", message: "Cargue el logo nuevo de la facultad" })
-      return
-    }
     await editForm.handleSubmit(() => save(false))()
   }
 
@@ -214,49 +228,46 @@ export function CatalogEditDialog({
               <>
                 {nameField}
                 <Field data-invalid={Boolean(errors.logo)}>
-                  <FieldLabel htmlFor={`edit-faculty-logo-${recordId}`} required={logoRequired}>
+                  <FieldLabel htmlFor={currentLogo ? undefined : `edit-faculty-logo-${recordId}`}>
                     Logo de la facultad
                   </FieldLabel>
                   {currentLogo ? (
-                    <FacultyLogoPreview
-                      url={logoUrl ?? ""}
-                      name={recordName}
-                      action={
-                        !readOnly ? (
-                          <Button type="button" variant="outline" size="sm" className="bg-card/90" disabled={processing} onClick={() => setRemoveLogo(true)}>
-                            <RefreshCw data-icon="inline-start" aria-hidden="true" />
-                            Reemplazar
-                          </Button>
-                        ) : null
-                      }
-                    />
-                  ) : (
                     <>
-                      <FacultyLogoField
-                        value={logo}
-                        onValueChange={setLogo}
-                        inputId={`edit-faculty-logo-${recordId}`}
-                        disabled={processing || readOnly}
-                        invalid={Boolean(errors.logo)}
-                        required={logoRequired}
-                        onValidationError={logoValidationError}
+                      <FacultyLogoPreview
+                        url={logoPreview ?? logoUrl ?? ""}
+                        name={recordName}
+                        action={
+                          !readOnly ? (
+                            <Button type="button" variant="outline" size="sm" className="bg-card/90" disabled={processing} onClick={() => logoInput.current?.click()}>
+                              <RefreshCw data-icon="inline-start" aria-hidden="true" />
+                              Reemplazar
+                            </Button>
+                          ) : null
+                        }
                       />
-                      {logoUrl && !readOnly ? (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto self-start p-0"
-                          disabled={processing}
-                          onClick={() => {
-                            setLogo(null)
-                            setRemoveLogo(false)
-                          }}
-                        >
-                          Mantener el logo actual
-                        </Button>
-                      ) : null}
+                      <input
+                        ref={logoInput}
+                        type="file"
+                        disabled={processing || readOnly}
+                        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                        className="sr-only"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onChange={(event) => {
+                          void replaceLogo(event.target.files?.[0])
+                          event.target.value = ""
+                        }}
+                      />
                     </>
+                  ) : (
+                    <FacultyLogoField
+                      value={logo}
+                      onValueChange={setLogo}
+                      inputId={`edit-faculty-logo-${recordId}`}
+                      disabled={processing || readOnly}
+                      invalid={Boolean(errors.logo)}
+                      onValidationError={logoValidationError}
+                    />
                   )}
                   {!currentLogo ? <FieldDescription>{LOGO_HINT}</FieldDescription> : null}
                   <FieldError errors={errors.logo} />

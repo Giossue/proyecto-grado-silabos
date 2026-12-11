@@ -38,16 +38,19 @@ export function FormDialogActions({
 }: FormDialogActionsProps) {
   return (
     <FormDialogFooter>
-      {secondary}
-      <Button type="button" variant="outline" onClick={close}>
-        {closeOnly ? "Cerrar" : "Cancelar"}
-      </Button>
-      {!closeOnly ? (
-        <Button type="submit" variant={destructive ? "destructive" : undefined} disabled={processing || disabled}>
-          {processing ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" aria-hidden="true" />}
-          {label}
+      {/* Secondary actions sit on the left; Cancel and the main button stay together on the right, even when the row wraps. */}
+      {secondary ? <div className="mr-auto flex flex-wrap gap-2">{secondary}</div> : null}
+      <div className="ml-auto flex gap-2">
+        <Button type="button" variant="outline" onClick={close}>
+          {closeOnly ? "Cerrar" : "Cancelar"}
         </Button>
-      ) : null}
+        {!closeOnly ? (
+          <Button type="submit" variant={destructive ? "destructive" : undefined} disabled={processing || disabled}>
+            {processing ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" aria-hidden="true" />}
+            {label}
+          </Button>
+        ) : null}
+      </div>
     </FormDialogFooter>
   )
 }

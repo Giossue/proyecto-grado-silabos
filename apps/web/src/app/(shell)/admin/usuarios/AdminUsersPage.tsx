@@ -35,7 +35,7 @@ type RoleAssignment = ManagedUser["roles"][number]
 
 const NO_FILTERS: UserFilters = { q: "", status: "all", role: "all", career: "all", sort: "", dir: "" }
 
-const SORT_COLUMNS = { name: { label: "Usuario" }, status: { label: "Estado" } } satisfies ServerSortColumns
+const SORT_COLUMNS = { name: { label: "Usuario" }, role: { label: "Roles" }, career: { label: "Carrera" }, status: { label: "Estado" } } satisfies ServerSortColumns
 
 const IMPORT_COLUMNS = [
   { key: "nombre", label: "Nombre" },
@@ -48,7 +48,7 @@ const ROLE_ORDER: Record<RoleAssignment["code"], number> = { administrador: 0, c
 
 type RoleBlock = { roles: string[]; careers: string[]; scoped: boolean }
 
-const careerOf = (role: RoleAssignment): string => (role.code === "administrador" ? "-" : (role.career_name ?? "Todas las carreras"))
+const careerOf = (role: RoleAssignment): string => role.career_name ?? "Todas las carreras"
 
 /** One entry per role with all its careers; roles holding exactly the same careers share one block. */
 function roleBlocks(assignments: RoleAssignment[]): RoleBlock[] {
@@ -270,8 +270,8 @@ export default function AdminUsersPage() {
                 <SortableHead sort={sort} column="name">
                   Usuario
                 </SortableHead>
-                <TableHead>Roles</TableHead>
-                <TableHead>Carrera</TableHead>
+                <SortableHead sort={sort} column="role">Roles</SortableHead>
+                <SortableHead sort={sort} column="career">Carrera</SortableHead>
                 <SortableHead sort={sort} column="status" className="text-center">
                   Estado
                 </SortableHead>

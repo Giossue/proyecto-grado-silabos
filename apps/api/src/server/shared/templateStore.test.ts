@@ -43,7 +43,7 @@ describe("createTemplateStore", () => {
   it("takes the help and who answers from the form, and drops what only the old fields used", async () => {
     const definition = (await createTemplateStore(fakeDb(templateRows).db).template())!.definition
 
-    expect(definition).toEqual({ document: {}, variables: { materia: { source: "identification.subject" } }, blocks: {}, teacher_fields: ["tema", "resumen"], field_help: { tema: "Una línea" }, response_policy: "protected" })
+    expect(definition).toEqual({ document: {}, variables: { materia: { source: "identification.subject" } }, blocks: {}, teacher_fields: ["tema", "resumen"], field_help: { tema: "Una línea" }, library_sections: [], response_policy: "protected" })
   })
 
   it("starts the initial text of a question in its field, and keeps the form it was drawn from", async () => {
@@ -53,6 +53,15 @@ describe("createTemplateStore", () => {
 
     expect(template?.sections[0]!.blocks[0]!.fields[0]).toMatchObject({ initialText: texto_inicial, content: { type: "doc", content: [{ type: "paragraph" }] } })
     expect(template?.form).toEqual(form)
+  })
+
+  it("sends to the library the sections with a table of books, whatever the stored definition says", async () => {
+    const answer = { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", id: "t" } }] }] }
+    const cuadricula = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila", library: true } }, content: [answer] }] }
+    const form = { secciones: [...FORM.secciones, { clave: "libros", titulo: "Libros", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula } }] }] }
+    const template = await createTemplateStore(fakeDb(() => [{ id: TEMPLATE, modifiedAt: null, definition: JSON.stringify({ ...DEFINITION, library_sections: ["bibliografia"] }), form: JSON.stringify(form) }]).db).template()
+
+    expect(template?.definition.library_sections).toEqual(["libros"])
   })
 
   it("locks the template row only when asked", async () => {

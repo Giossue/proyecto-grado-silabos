@@ -13,6 +13,7 @@ import { flush, renderWithProviders } from "@/test/render"
 vi.mock("@/lib/logoPrepare", () => ({
   loadLogo: vi.fn().mockResolvedValue({ image: {}, transparent: true }),
   prepareLogo: vi.fn().mockResolvedValue(new File(["png"], "logo.png", { type: "image/png" })),
+  prepareLogoFile: vi.fn().mockResolvedValue(new File(["png"], "logo.png", { type: "image/png" })),
 }))
 vi.mock("@/api/academic", async (importOriginal) => ({ ...(await importOriginal<object>()), createAcademicRecord: vi.fn() }))
 

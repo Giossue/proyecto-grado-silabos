@@ -10,6 +10,7 @@ vi.mock("@/api/academic", () => ({ createAcademicRecord: vi.fn() }))
 vi.mock("@/lib/logoPrepare", () => ({
   loadLogo: vi.fn().mockResolvedValue({ image: {}, transparent: true }),
   prepareLogo: vi.fn().mockResolvedValue(new File(["png"], "logo.png", { type: "image/png" })),
+  prepareLogoFile: vi.fn().mockResolvedValue(new File(["png"], "logo.png", { type: "image/png" })),
 }))
 
 const options = { faculties: [], modalityOptions: [] } as unknown as ComponentProps<typeof CatalogRecordDialog>["options"]

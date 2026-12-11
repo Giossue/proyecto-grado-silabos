@@ -120,12 +120,12 @@ describe("AdminUsersPage", () => {
     expect(table.mobile).toEqual(["Coordinador · Software · SW-9", "Docente · Software · SW-8, Software · SW-9"])
   })
 
-  it("Administrador conserva su guion y no se une con un rol de todas las carreras", async () => {
+  it("Administrador dice «Todas las carreras», como Biblioteca, y comparte su fila con ese rol", async () => {
     const table = await renderRoles(assignments(["bibliotecario", null], ["administrador", null]))
 
-    expect(table.roles).toEqual([["Administrador"], ["Bibliotecario"]])
-    expect(table.careers).toEqual(["-", "Todas las carreras"])
-    expect(table.mobile).toEqual(["Administrador", "Bibliotecario"])
+    expect(table.roles).toEqual([["Administrador", "Bibliotecario"]])
+    expect(table.careers).toEqual(["Todas las carreras"])
+    expect(table.mobile).toEqual(["Administrador, Bibliotecario"])
   })
 
   it("una cuenta sin rol vigente se sigue mostrando igual", async () => {
@@ -171,6 +171,19 @@ describe("AdminUsersPage", () => {
     await flush()
     expect(getManagedUsers).toHaveBeenLastCalledWith({ q: "", status: "all", role: "all", career: "all", sort: "name", dir: "desc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Usuario" }).getAttribute("aria-sort")).toBe("descending")
+  })
+
+  it.each([["Roles", "role"], ["Carrera", "career"]])("ordena también por «%s» desde el encabezado", async (label, column) => {
+    vi.mocked(getManagedUsers).mockResolvedValue(response([user]))
+    renderWithProviders(<AdminUsersPage />)
+    await flush()
+
+    fireEvent.click(screen.getByRole("button", { name: label }))
+    await flush()
+
+    expect(getManagedUsers).toHaveBeenLastCalledWith({ q: "", status: "all", role: "all", career: "all", sort: column, dir: "asc", page: 1 })
+    expect(screen.getByRole("columnheader", { name: label }).getAttribute("aria-sort")).toBe("ascending")
+    expect(navigation.fullPath).toBe(`/admin/usuarios?sort=${column}&dir=asc`)
   })
 
   it("el selector «Ordenar por» conserva los filtros y pide la lista una sola vez", async () => {

@@ -50,11 +50,12 @@ const INVITATION_ACTIVE = Prisma.sql`exists (select "invitacion_activacion_id" f
 const statusLabel = (active: boolean, pending: boolean, expired: boolean): string =>
   managedUserStatus({ active, pending_activation: pending, invitation_expired: expired }).label
 
-// The first role the table shows (Administrador, Coordinador, Docente, Bibliotecario) and the first career, in alphabetical order.
+// The first role the table shows (Administrador, Coordinador, Docente, Bibliotecario) and the first career, in alphabetical order;
+// Administración and Biblioteca count as «Todas las carreras».
 const ROLE_KEY = Prisma.sql`(select case "asignaciones_rol"."rol" when 'administrador' then 'Administrador' when 'coordinador' then 'Coordinador' when 'docente' then 'Docente' when 'bibliotecario' then 'Bibliotecario' end
   from "asignaciones_rol" where "asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "asignaciones_rol"."asignacion_rol_activa" = ${true}
   order by case "asignaciones_rol"."rol" when 'administrador' then 0 when 'coordinador' then 1 when 'docente' then 2 else 3 end limit 1)`
-const CAREER_KEY = Prisma.sql`(select min(case when "carreras"."carrera_id" is not null then ${careerLabelSql("carreras")} when "asignaciones_rol"."rol" = 'bibliotecario' then 'Todas las carreras' end)
+const CAREER_KEY = Prisma.sql`(select min(case when "carreras"."carrera_id" is not null then ${careerLabelSql("carreras")} when "asignaciones_rol"."rol" in ('bibliotecario', 'administrador') then 'Todas las carreras' end)
   from "asignaciones_rol" left join "carreras" on "carreras"."carrera_id" = "asignaciones_rol"."carrera_id"
   where "asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "asignaciones_rol"."asignacion_rol_activa" = ${true})`
 

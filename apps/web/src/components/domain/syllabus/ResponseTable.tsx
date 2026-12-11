@@ -11,11 +11,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
-import { bookCells, withBook } from "@/lib/tableBooks"
+import { withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
 import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { bookCells } from "@silabos/shared/lib/tableBooks"
 import { joinedBelow, joinedCells, joinedText, joinId, rowJoined, rowSeparated, withoutRow } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 

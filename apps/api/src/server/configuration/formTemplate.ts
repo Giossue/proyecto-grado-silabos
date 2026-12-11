@@ -1,5 +1,6 @@
 import { formConditions, initialText, questionDocument } from "@silabos/shared/lib/formDocuments"
 import { isFixedTable, syllabusForm, systemRule } from "@silabos/shared/lib/systemRules"
+import { librarySections } from "@silabos/shared/lib/tableBooks"
 import { formQuestions, templateFormSchema, type FormSection, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { withFieldHelp, type SyllabusTemplate, type TemplateBlock, type TemplateSection } from "./templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
@@ -17,7 +18,7 @@ function formDefinition(definition: TemplateDefinition, form: TemplateForm): Tem
   const help = Object.fromEntries(questions.flatMap(({ clave, ayuda }) => (ayuda === undefined ? [] : [[clave, ayuda]])))
   const kept = Object.fromEntries(Object.entries(definition).filter(([key]) => !BUILDER_KEYS.includes(key))) as TemplateDefinition
   const conditions = formConditions(form)
-  return withFieldHelp({ ...kept, ...(Object.keys(conditions).length > 0 ? { field_conditions: conditions } : {}), response_policy: "protected", teacher_fields: questions.filter((question) => !isFixedTable(question)).map(({ clave }) => clave) }, help)
+  return withFieldHelp({ ...kept, ...(Object.keys(conditions).length > 0 ? { field_conditions: conditions } : {}), library_sections: librarySections(form), response_policy: "protected", teacher_fields: questions.filter((question) => !isFixedTable(question)).map(({ clave }) => clave) }, help)
 }
 
 function questionBlocks(section: FormSection): TemplateBlock[] {

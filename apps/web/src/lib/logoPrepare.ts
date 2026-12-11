@@ -141,7 +141,7 @@ export async function prepareLogo(logo: LoadedLogo, options: PrepareOptions): Pr
     const pixels = workContext.getImageData(0, 0, work.width, work.height);
     if (options.removeWhite) removeWhiteBackground(pixels.data, work.width, work.height, options.tolerance);
     const bounds = contentBounds(pixels.data, work.width, work.height);
-    if (bounds === null) throw new Error('El logo quedó vacío: baje la intensidad o desactive «Quitar el fondo blanco»');
+    if (bounds === null) throw new Error('La imagen no tiene nada que mostrar como logo');
     workContext.putImageData(pixels, 0, 0);
     const cropped = { width: bounds.right - bounds.left, height: bounds.bottom - bounds.top };
     const target = fitInside(cropped, { width: LOGO_SIZE.width - LOGO_SIZE.margin * 2, height: LOGO_SIZE.height - LOGO_SIZE.margin * 2 });
@@ -154,4 +154,15 @@ export async function prepareLogo(logo: LoadedLogo, options: PrepareOptions): Pr
     if (blob === null) throw new Error('No se pudo preparar la imagen');
 
     return new File([blob], 'logo.png', { type: 'image/png' });
+}
+
+/** Prepara el logo sin preguntar: quita el fondo blanco si la imagen no es transparente y, si así queda vacía, la deja como está. */
+export async function prepareLogoFile(file: File): Promise<File> {
+    const logo = await loadLogo(file);
+    if (logo.transparent) return prepareLogo(logo, { removeWhite: false, tolerance: 0 });
+    try {
+        return await prepareLogo(logo, { removeWhite: true, tolerance: 18 });
+    } catch {
+        return prepareLogo(logo, { removeWhite: false, tolerance: 0 });
+    }
 }

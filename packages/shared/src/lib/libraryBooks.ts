@@ -1,4 +1,8 @@
 import { LIBRARY_COMMENT_REASONS, OTHER_REASON } from "../schemas/library"
+import { RESPONSE_NODE, TABLE_KIND } from "./responseKinds"
+import { isTable, printedCopies, tableAnswered } from "./responseTable"
+import { bookCells, type BookField } from "./tableBooks"
+import type { DocumentNode } from "./templateDocument"
 
 export type LibraryBook = { field: string; label: string; index: number; title: string; author: string; year: string; publisher: string }
 
@@ -6,10 +10,22 @@ type FieldLike = { key?: unknown; label?: unknown; value?: unknown; document?: u
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "")
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "")
+
+const NAMES: Partial<Record<BookField, string>> = { title: "titulo", author: "autor", year: "anio", publisher: "editorial" }
+
+function tableRows(table: DocumentNode, value: unknown): Record<string, unknown>[] {
+  return printedCopies(table, value)
+    .flatMap(({ lines }) => lines)
+    .flatMap(({ repeat, answers }) => {
+      if (repeat?.library !== true || !tableAnswered(answers)) return []
+      return [Object.fromEntries(bookCells(table, repeat).flatMap(({ id, field }) => (NAMES[field] === undefined ? [] : [[NAMES[field], answers[id]]])))]
+    })
+}
 
 function bookRows(node: unknown): Record<string, unknown>[] {
   if (!isRecord(node)) return []
+  if (node.type === RESPONSE_NODE && isRecord(node.attrs) && node.attrs.kind === TABLE_KIND) return isTable(node.attrs.table) ? tableRows(node.attrs.table, node.attrs.value) : []
   const books = isRecord(node.attrs) && isRecord(node.attrs.value) ? node.attrs.value.libros : undefined
   if (Array.isArray(books)) return books.map((book) => (isRecord(book) ? book : {}))
   return Array.isArray(node.content) ? node.content.flatMap(bookRows) : []

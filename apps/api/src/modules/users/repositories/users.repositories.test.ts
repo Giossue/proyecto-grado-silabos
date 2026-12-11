@@ -122,9 +122,9 @@ describe("account management repositories on Prisma send the same SQL and map th
       expect(text).toMatch(/ end limit 1\) asc nulls last, "usuarios"\."nombre_usuario" asc, "usuarios"\."usuario_id" asc$/)
     })
 
-    it("sorts by the first career in alphabetical order, the librarian as «Todas las carreras» and users without a career last", () => {
+    it("sorts by the first career in alphabetical order, admin and librarian as «Todas las carreras» and users without a role last", () => {
       const { text } = managedUserOrder({ column: "career", direction: "desc" })
-      expect(text).toContain(`when "asignaciones_rol"."rol" = 'bibliotecario' then 'Todas las carreras'`)
+      expect(text).toContain(`when "asignaciones_rol"."rol" in ('bibliotecario', 'administrador') then 'Todas las carreras'`)
       expect(text).toMatch(/^\(select min\(/)
       expect(text).toMatch(/ desc nulls last, "usuarios"\."nombre_usuario" asc, "usuarios"\."usuario_id" asc$/)
     })

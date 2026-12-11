@@ -13,7 +13,7 @@ import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
-import { bookCells } from "@/lib/tableBooks"
+import { bookCells } from "@silabos/shared/lib/tableBooks"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import "./TemplateFormGrid.css"
 
