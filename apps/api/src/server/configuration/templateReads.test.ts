@@ -1,47 +1,31 @@
 // @vitest-environment node
 import { officialDefinition } from "./officialTemplate"
 import { beforeEach, describe, expect, it } from "vitest"
-import golden from "../http/__fixtures__/laravel-golden.json"
-import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherTemplate, type TemplateSection } from "./templatePresentation"
+import { apiRequest } from "../auth/testing"
+import { IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherTemplate, type SyllabusTemplate, type TemplateSection } from "./templatePresentation"
 import { markTeacherChoice } from "./teacherText"
-import { fakeTemplateStore, goldenSample, goldenTemplate, goldenFields, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
-import { exportTemplateJson, teacherPreview, templateExport, type TemplateReadDeps } from "./templateReads"
+import { goldenSample, goldenTemplate, goldenFields } from "./testing"
+import { teacherPreviewOf, templateExport } from "./templateReads"
 import { documentLines } from "./documentHtml"
 import { decodeElements } from "./templateNotation"
 import { initialValue, normalizeBlock } from "./templateRuntime"
-import { record, type PhpRecord } from "./phpValues"
+import { phpShape, record, type PhpRecord } from "./phpValues"
 import templateGolden from "./__fixtures__/template-golden.json"
 import { defineBlock } from "./blockDefinition"
 import { DraftRequest, prepareDraft, toRuntime } from "./templateDraft"
 import { defineAnyBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 
-const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
+let template: SyllabusTemplate
 
-const SESSION_ID = golden.sessionId
-const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
-const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
-
-let world: FakeWorld
-let templates: FakeTemplateWorld
-
-const deps = (): TemplateReadDeps => ({ bridge: fakeDeps(world), store: fakeTemplateStore(templates) })
-
-const preview = (id = TEMPLATE_ID, withCookie = true) =>
-  teacherPreview(apiRequest(`/api/v1/admin/template/${id}/teacher-preview`, withCookie ? { cookie } : {}), id, deps())
+const preview = () => teacherPreviewOf(template)
 
 async function read(response: Response): Promise<{ status: number; text: string }> {
   return { status: response.status, text: await response.text() }
 }
 
-function asRole(role: string, careerId: string | null = null) {
-  world.assignments = [makeAssignment({ role, careerId })]
-}
-
 function expectedPreview(): string {
-  const template = goldenTemplate()
-  const sections = template.sections.map((section) => {
+  const sections = goldenTemplate().sections.map((section) => {
     const fields = section.blocks.flatMap((block) =>
       block.fields.map((field) => {
         const source = goldenFields.find((candidate) => candidate.key === field.key)!
@@ -59,16 +43,10 @@ function expectedPreview(): string {
 }
 
 beforeEach(() => {
-  world = {
-    sessions: new Map([[SESSION_ID, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW - 60 }]]),
-    users: [makeUser()],
-    assignments: [],
-  }
-  asRole("administrador")
-  templates = { template: goldenTemplate() }
+  template = goldenTemplate()
 })
 
-describe("GET admin/template/{template}/teacher-preview", () => {
+describe("teacherPreviewOf", () => {
   it("uses the same sample identification card as Laravel, plus the malla of the subject", () => {
     const { curriculum, ...laravel } = IDENTIFICATION_SAMPLE
     expect(laravel).toEqual(goldenSample)
@@ -76,34 +54,20 @@ describe("GET admin/template/{template}/teacher-preview", () => {
   })
 
   it("shows the administrator the teacher form with the initial content and the sample identification", async () => {
-    const response = await read(await preview())
+    const response = await read(preview())
 
     expect(response.status).toBe(200)
     expect(JSON.parse(response.text)).toEqual(JSON.parse(expectedPreview()))
   })
 
-  it("is reserved to the Administrator role", async () => {
-    asRole("coordinador", "01a1c5bc-79ca-7331-8f0f-66d63f61c699")
-    expect(await read(await preview())).toEqual({ status: 403, text: FORBIDDEN })
-    asRole("docente", "c-1")
-    expect(await read(await preview())).toEqual({ status: 403, text: FORBIDDEN })
-  })
-
-  it("without a session answers 401", async () => {
-    expect(await read(await preview(TEMPLATE_ID, false))).toEqual({ status: 401, text: '{"message":"Unauthenticated."}' })
-  })
-
-  it("answers Laravel's model 404 for an unknown template or a malformed id and previews a stored template without definition with the official one", async () => {
-    expect(await read(await preview("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: MISSING_RECORD })
-    expect(await read(await preview("plantilla"))).toEqual({ status: 404, text: MISSING_RECORD })
-    templates.template = { ...goldenTemplate(), definition: officialDefinition() }
-    expect((await preview()).status).toBe(200)
+  it("previews a stored template with the official definition", () => {
+    template = { ...goldenTemplate(), definition: officialDefinition() }
+    expect(preview().status).toBe(200)
   })
 })
 
-describe("GET admin/template/{template}/json", () => {
-  const exportJson = (id = TEMPLATE_ID, headers: Record<string, string> = {}) =>
-    exportTemplateJson(apiRequest(`/api/v1/admin/template/${id}/json`, { cookie, headers }), id, deps())
+describe("templateExport", () => {
+  const exported = (headers: Record<string, string>) => JSON.parse(JSON.stringify(phpShape(templateExport(apiRequest("/api/v1/admin/template", { headers }), template, template.definition)))) as Record<string, unknown>
 
   it("renders field contents and block layouts as the same HTML lines as Laravel", () => {
     for (const field of goldenFields) expect(JSON.parse(JSON.stringify(documentLines(field.content)))).toEqual(JSON.parse(field.lines))
@@ -113,7 +77,7 @@ describe("GET admin/template/{template}/json", () => {
     }
   })
 
-  it("exports the template as the importable JSON with the schema of the requested host", async () => {
+  it("exports the template as the importable JSON with the schema of the requested host", () => {
     const definition = templateGolden.definition as Record<string, unknown>
     const blocks = Object.entries(definition.blocks as Record<string, Record<string, unknown>>)
       .map(([kind, block]) => {
@@ -145,10 +109,7 @@ describe("GET admin/template/{template}/json", () => {
       `"required_sections":${JSON.stringify(definition.required_sections)},"library_sections":${JSON.stringify(definition.library_sections)},"teacher_fields":[],` +
       `"presets":${JSON.stringify(presets)},"sections":[${sections}]}`
 
-    const response = await read(await exportJson(TEMPLATE_ID, { host: "silabos.ueb.edu.ec", "x-forwarded-proto": "https" }))
-
-    expect(response.status).toBe(200)
-    const body = JSON.parse(response.text) as Record<string, unknown>
+    const body = exported({ host: "silabos.ueb.edu.ec", "x-forwarded-proto": "https" })
     const wanted = JSON.parse(expected) as Record<string, unknown>
     expect(Object.keys(body).filter((key) => key !== "colores" && key !== "estilos")).toEqual(["$schema", "politica_respuestas", "documento", "variables", "tablas", "secciones_obligatorias", "secciones_biblioteca", "campos_docente", "contenidos_predefinidos", "secciones"])
     const colorNames = body.colores as Record<string, string>
@@ -166,20 +127,13 @@ describe("GET admin/template/{template}/json", () => {
     expect(asImported(wanted)).toEqual(asImported(body))
     expect(asImported({ ...wanted, blocks: body.tablas, colores: body.colores, estilos: body.estilos })).toEqual(asImported(body))
     const variables = Object.keys(definition.variables as Record<string, unknown>)
-    const exported = body.tablas as Record<string, Record<string, unknown>>
+    const tables = body.tablas as Record<string, Record<string, unknown>>
     const resolved = prepareDraft(toRuntime(body) as Record<string, unknown>).blocks as Record<string, unknown>
-    expect(Object.keys(exported)).toEqual(Object.keys(wanted.blocks as Record<string, unknown>))
+    expect(Object.keys(tables)).toEqual(Object.keys(wanted.blocks as Record<string, unknown>))
     for (const [kind, full] of Object.entries(wanted.blocks as Record<string, unknown>)) {
-      expect(exported[kind]).toHaveProperty("titulo")
+      expect(tables[kind]).toHaveProperty("titulo")
       expect(defineAnyBlock(kind, resolved[kind], variables)).toEqual(defineBlock(kind, toRuntime(full), variables))
     }
-  })
-
-  it("is reserved to the Administrator role and leaves unknown templates to Laravel", async () => {
-    asRole("coordinador", "01a1c5bc-79ca-7331-8f0f-66d63f61c699")
-    expect(await read(await exportJson())).toEqual({ status: 403, text: FORBIDDEN })
-    asRole("administrador")
-    expect(await read(await exportJson("01a1c5ba-10b4-7129-925f-000000000000"))).toEqual({ status: 404, text: MISSING_RECORD })
   })
 })
 
@@ -192,7 +146,7 @@ describe("tablas vacías en el JSON de la plantilla", () => {
     const template = goldenTemplate()
     const field = template.sections[0]!.blocks[0]!.fields[0]!
     field.content = { type: "doc", content: [{ type: "documentBlock", attrs: { kind: "unidades", props: [], value } }] }
-    const json = templateExport(apiRequest("/api/v1/admin/template/x/json", { cookie }), template, definition) as unknown as { secciones: { campos: { contenido: PhpRecord[] }[] }[] }
+    const json = templateExport(apiRequest("/api/v1/admin/template"), template, definition) as unknown as { secciones: { campos: { contenido: PhpRecord[] }[] }[] }
     return json.secciones[0]!.campos[0]!.contenido[0]!
   }
 
@@ -228,12 +182,12 @@ describe("ayuda de un texto libre en «Ver como docente»", () => {
   const HELP = "Describa la asignatura en un párrafo"
   const freeText = (attrs: PhpRecord = {}): PhpRecord => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: "", help: HELP, ...attrs } }] }] })
   const withField = (key: string, content: PhpRecord, fieldHelp: Record<string, string> | null = null) => {
-    const template = goldenTemplate()
-    for (const section of template.sections) for (const block of section.blocks) for (const field of block.fields) if (field.key === key) field.content = content
-    templates.template = fieldHelp === null ? template : { ...template, definition: { ...template.definition, field_help: fieldHelp } }
+    const changed = goldenTemplate()
+    for (const section of changed.sections) for (const block of section.blocks) for (const field of block.fields) if (field.key === key) field.content = content
+    template = fieldHelp === null ? changed : { ...changed, definition: { ...changed.definition, field_help: fieldHelp } }
   }
   const previewed = async (key: string): Promise<PhpRecord> => {
-    const body = JSON.parse((await read(await preview())).text) as { sections: { fields: PhpRecord[] }[] }
+    const body = JSON.parse((await read(preview())).text) as { sections: { fields: PhpRecord[] }[] }
     return body.sections.flatMap((section) => section.fields).find((field) => field.key === key)!
   }
 

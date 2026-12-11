@@ -1,4 +1,4 @@
-import type { SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, optionalText, teacherDefault, teacherEdits, teacherLocked, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
 import {
@@ -17,7 +17,7 @@ import {
   type TemplateDefinition,
 } from "./templateRuntime"
 
-export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown; rule?: SystemRule }
+export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown }
 export type TemplateBlock = { id: string; key: string; title: string; position: number; fields: TemplateField[] }
 export type TemplateSection = { id: string; key: string; title: string; orientation: string; position: number; blocks: TemplateBlock[] }
 export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[]; form?: TemplateForm }
@@ -177,30 +177,6 @@ export function withFieldHelp(definition: TemplateDefinition, help: Record<strin
 function conditionOf(definition: TemplateDefinition, field: TemplateField): PhpRecord {
   const conditions = fieldConditions(definition)
   return field.key in conditions ? { show_if: conditions[field.key] } : {}
-}
-
-export function presentSections(template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord[] {
-  return template.sections.map((section) => ({
-    id: section.id,
-    key: section.key,
-    title: section.title,
-    orientation: section.orientation,
-    fields: section.blocks.flatMap((block) =>
-      block.fields.map((field) => ({
-        id: field.id,
-        key: field.key,
-        label: field.label,
-        quien_llena: field.responsible,
-        content: field.content,
-        ...(field.initialText === undefined ? {} : { texto_inicial: field.initialText }),
-        ...(field.rule === undefined ? {} : { segun: field.rule }),
-        ...(teacherOnly(field, definition) ? { teacher_only: true } : {}),
-        ...conditionOf(definition, field),
-        ...labelInDocument(definition, field.key),
-        ...helpOf(definition, field.key),
-      })),
-    ),
-  }))
 }
 
 export function syllabusSectionPayload(

@@ -9,14 +9,12 @@ import { conditionOf } from "@/lib/responseConditions"
 
 type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft }
 
-const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string): { warning: string; shown: string } | null => {
+const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string): { stale: boolean; shown: string } | null => {
   const field = draft.sections.find((section) => section.id === sectionId)?.fields.find((item) => item.id === fieldId)
   const condition = conditionOf(field?.show_if)
   if (!condition) return null
   const source = conditionSourceOf(condition, conditionSourcesBefore(draft.sections, fieldId))
-  if (!source) return { warning: STALE_CONDITION, shown: STALE_CONDITION }
-  const warning = draft.problems.find((item) => item.target === "field" && item.id === fieldId && item.path.endsWith(".show_if"))?.message ?? ""
-  return { warning, shown: warning || conditionText(source, condition.options) }
+  return source ? { stale: false, shown: conditionText(source, condition.options) } : { stale: true, shown: STALE_CONDITION }
 }
 
 export function TemplateConditionTag({ fieldId, sectionId, draft }: TemplateConditionTagProps) {
@@ -25,11 +23,11 @@ export function TemplateConditionTag({ fieldId, sectionId, draft }: TemplateCond
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <Badge variant={state.warning ? "warning" : "secondary"} className="max-w-full" data-condition-tag={fieldId}>
-        {state.warning ? <TriangleAlert aria-hidden="true" /> : <ListFilter aria-hidden="true" />}
+      <Badge variant={state.stale ? "warning" : "secondary"} className="max-w-full" data-condition-tag={fieldId}>
+        {state.stale ? <TriangleAlert aria-hidden="true" /> : <ListFilter aria-hidden="true" />}
         <span className="truncate">{state.shown}</span>
       </Badge>
-      {state.warning ? (
+      {state.stale ? (
         <Button type="button" variant="ghost" size="sm" disabled={!draft.editable} data-condition-remove onClick={() => draft.setFieldCondition(fieldId, null, [])}>
           <X data-icon="inline-start" aria-hidden="true" />
           Mostrar siempre

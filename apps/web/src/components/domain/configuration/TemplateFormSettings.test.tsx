@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import * as templateApi from "@/api/template"
 import type { TemplatePreset } from "@/api/template"
 import { body, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { buttonIn, chooseInCardMenu, mountCard, mountForm, officialTemplate, openCardMenu, openSettings } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -17,9 +18,7 @@ vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
   getTemplateForm: vi.fn(),
   saveTemplateForm: vi.fn(),
-  importTemplateJson: vi.fn(),
-  checkTemplateDraft: vi.fn(),
-  getTemplateDraftImpact: vi.fn(),
+  getTemplateFormImpact: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   setTemplateAiPermission: vi.fn(),
 }))
@@ -50,9 +49,8 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(templateApi.getTemplateAiPermissions).mockImplementation(async () => ({
       fields: officialFields.map((field) => ({ id: field.id, key: field.key, readable: false, blocked_reason: field.quien_llena === "institucional" ? "Nadie lo llena: la IA no lo lee." : null })),
     }))
@@ -153,9 +151,9 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     await act(() => cards.draft().save())
 
     expect(serialized(cards.payload())).toBe(expected)
-    expect(sentBodies(templateApi.checkTemplateDraft).at(-1)).toBe(expected)
-    expect(sentBodies(templateApi.getTemplateDraftImpact)).toEqual([expected])
-    expect(sentBodies(templateApi.importTemplateJson)).toEqual([expected])
+    const form = serialized(formFromSections(official.sections, () => false))
+    expect(sentBodies(templateApi.getTemplateFormImpact)).toEqual([form])
+    expect(sentBodies(templateApi.saveTemplateForm)).toEqual([form])
     expect(templateApi.setTemplateAiPermission).not.toHaveBeenCalled()
     cards.unmount()
   })

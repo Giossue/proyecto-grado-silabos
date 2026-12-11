@@ -6,11 +6,11 @@ import { createAiReadPermissionStore } from "./readPermissionStore"
 const TEMPLATE_ID = "01900000-0000-7000-8000-000000000001"
 const question = (clave: string, ia_puede_leer: boolean) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer })
 
-function database(form: unknown, oldKeys: string[]) {
+function database(form: unknown) {
   const written: unknown[] = []
   const db = {
-    async $queryRaw(parts: TemplateStringsArray) {
-      return parts.join("").includes("formulario_plantilla") ? [{ form: JSON.stringify(form) }] : oldKeys.map((key) => ({ key }))
+    async $queryRaw() {
+      return [{ form: JSON.stringify(form) }]
     },
     async $executeRaw(parts: TemplateStringsArray, ...values: unknown[]) {
       if (parts.join("").includes("plantilla_silabo set formulario_plantilla")) written.push(JSON.parse(String((values[0] as { values: unknown[] }).values[0])))
@@ -24,14 +24,14 @@ function database(form: unknown, oldKeys: string[]) {
 const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema", true), question("nota", false)] }] }
 
 describe("what the AI may read", () => {
-  it("is what the form says, and the old field only while the form does not have the question", async () => {
-    const { store } = database(form, ["nota", "antigua"])
+  it("is what the form says", async () => {
+    const { store } = database(form)
 
-    expect([...(await store.allowedKeys(TEMPLATE_ID))].sort()).toEqual(["antigua", "tema"])
+    expect([...(await store.allowedKeys(TEMPLATE_ID))].sort()).toEqual(["tema"])
   })
 
   it("changes in the form as soon as the switch is used, without touching the other questions", async () => {
-    const { store, written } = database(form, [])
+    const { store, written } = database(form)
 
     await store.transaction((tx) => tx.save(TEMPLATE_ID, "tema", false))
 
@@ -39,7 +39,7 @@ describe("what the AI may read", () => {
   })
 
   it("leaves the form alone when it does not have the question", async () => {
-    const { store, written } = database(form, [])
+    const { store, written } = database(form)
 
     await store.transaction((tx) => tx.save(TEMPLATE_ID, "antigua", true))
 

@@ -1,7 +1,7 @@
 import { phpShape, type PhpRecord } from "../configuration/phpValues"
 import { contentForField, fieldDocument } from "../configuration/templateDraft"
 import type { SyllabusTemplate, TemplateSection } from "../configuration/templatePresentation"
-import { officialDefinition, officialSections } from "../configuration/templateProvisioner"
+import { officialDefinition, officialSections } from "../configuration/officialTemplate"
 import { normalizeFieldDocument } from "../configuration/templateRuntime"
 import { aiConfig, type AiConfig } from "./config"
 import type { AiAgentGateway, AiAgentRequest, AiAgentStep } from "./gateway"

@@ -1,10 +1,9 @@
 import { act, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, nothingToUndo, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { addQuestion, addSectionAfter, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { addQuestion, addSectionAfter, buttonIn, card, mountForm, officialTemplate, openMenu, pick, sectionCard, typeIn, withStaleCondition } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -134,8 +133,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
   })
 
   it("plegada no muestra cuentas debajo del título; si tiene problemas dentro, se marca en rojo", async () => {
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.1.fields.0.content", message: "Falta el texto.", blocking: true }] })
-    await mountForm({ template: officialTemplate() })
+    await mountForm({ template: withStaleCondition(officialTemplate(), "descripcion") })
     await typeIn(card("f-objetivo_general").querySelector("[data-card-name]"), "Objetivo")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)
@@ -208,8 +206,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
   })
 
   it("una sección se abre sola al ir a un problema que está dentro", async () => {
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.6.fields.2.content", message: "Falta el texto.", blocking: true }] })
-    await mountForm({ template: officialTemplate() })
+    await mountForm({ template: withStaleCondition(officialTemplate(), "recursos_medios") })
     await typeIn(card("f-objetivo_general").querySelector("[data-card-name]"), "Objetivo")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)

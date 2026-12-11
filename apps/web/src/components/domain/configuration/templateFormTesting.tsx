@@ -76,6 +76,11 @@ export const officialTemplate = (): Template => ({
   })),
 })
 
+export const withStaleCondition = (template: Template, key: string): Template => ({
+  ...template,
+  sections: template.sections.map((section) => ({ ...section, fields: section.fields.map((field) => (field.key === key ? { ...field, show_if: { response: "ya_no_esta", options: ["o1"] } } : field)) })),
+})
+
 export const fieldsOf = (payload: TemplateDraftPayload): Record<string, string> =>
   Object.fromEntries(payload.sections.flatMap((section) => section.fields.map((field) => [field.key, JSON.stringify(field)])))
 

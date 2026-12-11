@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { checkTemplateDraft, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, saveTemplateDocument, saveTemplateForm } from "@/api/template"
+import { getTemplateForm, getTemplateFormImpact, saveTemplateDocument, saveTemplateForm } from "@/api/template"
 import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
-import { locateDraftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
+import { conditionProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
@@ -15,11 +15,13 @@ import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateD
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions, type SystemRule } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, type SystemRule, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type FieldPlace = { section: TemplateSectionPayload; field: TemplateField; index: number }
 export type NewField = Partial<Omit<TemplateField, "id" | "key">>
+
+const NO_PROBLEMS: DraftProblem[] = []
 
 export type TemplateSaveStatus = "unsaved" | "saving" | "saved"
 export type TemplateDraftOptions = {
@@ -50,12 +52,11 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [presets, setPresetsDraft] = useState<PresetDraft[] | null>(null)
   const [documentChanged, setDocumentChanged] = useState(false)
   const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
-  const [problems, setProblems] = useState<DraftProblem[]>([])
+  const [pendingForm, setPendingForm] = useState<TemplateForm | null>(null)
   const [seenTemplate, setSeenTemplate] = useState(template)
   const [seenLoad, setSeenLoad] = useState(loadedAt)
 
   const savedState = useRef("")
-  const checkRun = useRef(0)
 
   if (template !== seenTemplate || loadedAt !== seenLoad) {
     setSeenTemplate(template)
@@ -67,6 +68,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     }
   }
 
+  const problems = useMemo(() => (editing ? conditionProblems(sections) : NO_PROBLEMS), [editing, sections])
   const shownSections = !editing && !awaitingReload ? template.sections : sections
   const unsaved = editing && (dirty || documentChanged)
   const editable = editing && !previewing && !locked && !busy
@@ -146,7 +148,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const cancel = (): void => {
     setEditing(false)
     setPreviewing(false)
-    setProblems([])
     update(() => [])
     setVariablesDraft(null)
     setPresetsDraft(null)
@@ -178,21 +179,15 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     touched()
   }
 
-  const readableKeys = async (): Promise<(key: string) => boolean> => {
-    const [current, permissions] = await Promise.all([getTemplateForm(template.id), getTemplateAiPermissions(template.id)])
-    const inForm = new Map(formQuestions(current?.formulario ?? { secciones: [] }).map(({ question }) => [question.clave, question.ia_puede_leer]))
-    const allowed = new Set((permissions?.fields ?? []).filter((field) => field.readable).map((field) => field.key))
-    return (key) => inForm.get(key) ?? allowed.has(key)
+  const currentForm = async (): Promise<TemplateForm> => {
+    const saved = await getTemplateForm(template.id)
+    const readable = new Set(formQuestions(saved?.formulario ?? { secciones: [] }).flatMap(({ question }) => (question.ia_puede_leer ? [question.clave] : [])))
+    return formFromSections(sections, (key) => readable.has(key))
   }
 
-  const formSections = (body: TemplateDraftPayload) => {
-    const extras = new Map(sections.flatMap((section) => section.fields).map(({ key, texto_inicial, segun }) => [key, { texto_inicial, segun }]))
-    return body.sections.map((section) => ({ ...section, fields: section.fields.map((field) => ({ ...field, ...extras.get(field.key) })) }))
-  }
-
-  const persist = async (body: TemplateDraftPayload): Promise<void> => {
+  const persist = async (form: TemplateForm): Promise<void> => {
     try {
-      await saveTemplateForm(template.id, formFromSections(formSections(body), await readableKeys()))
+      await saveTemplateForm(template.id, form)
       if (documentChanged && exportDocument) {
         const file = await exportDocument()
         if (!file) {
@@ -201,14 +196,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
         }
         await saveTemplateDocument(template.id, file)
       }
-      await importTemplateJson(template.id, body)
       toast.success("Plantilla guardada")
       setAwaitingReload(true)
       structure.reset()
       setEditing(false)
       setPreviewing(false)
-      setProblems([])
-      onDeselect?.()
+        onDeselect?.()
       onSaved?.()
     } catch (reason) {
       setError(apiMessage(reason, "No se pudo guardar la plantilla"))
@@ -218,32 +211,44 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
   const save = async (): Promise<void> => {
     if (busy) return
+    if (problems[0]) {
+      setError(problems[0].message)
+      return
+    }
     setBusy(true)
     setError(null)
-    const body = payload()
+    let form: TemplateForm
+    try {
+      form = await currentForm()
+    } catch (reason) {
+      setError(apiMessage(reason, "No se pudo guardar la plantilla"))
+      setBusy(false)
+      return
+    }
     let result: TemplateDraftImpact | undefined
     try {
-      result = await getTemplateDraftImpact(template.id, body)
+      result = await getTemplateFormImpact(template.id, form)
     } catch (reason) {
       setBusy(false)
       if (reason instanceof ApiError && reason.status === 422) {
         setError(apiMessage(reason, "No se pudo guardar la plantilla"))
         return
       }
-      setImpact({ affected: true, counted: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-      return
+      result = { affected: true, counted: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
     }
     if (result?.affected) {
+      setPendingForm(form)
       setImpact(result)
       setBusy(false)
       return
     }
-    await persist(body)
+    await persist(form)
   }
   const confirmImpact = (): void => {
+    if (!pendingForm) return
     setImpact(null)
     setBusy(true)
-    void persist(payload())
+    void persist(pendingForm)
   }
   const dismissImpact = (): void => setImpact(null)
 
@@ -252,31 +257,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setPreviewing(!previewing)
   }
   const closePreview = (): void => setPreviewing(false)
-
-  const runCheck = async (run: number): Promise<void> => {
-    const sent = sections.map((section) => ({ id: section.id, fields: section.fields.map((field) => field.id) }))
-    let result: Awaited<ReturnType<typeof checkTemplateDraft>> | undefined
-    try {
-      result = await checkTemplateDraft(template.id, payload())
-    } catch {
-      result = undefined
-    }
-    if (run !== checkRun.current || !result) return
-    setProblems(locateDraftProblems(result.problems, sent))
-  }
-  const checkLater = useEffectEvent((run: number): void => void runCheck(run))
-  const check = (): Promise<void> => {
-    checkRun.current += 1
-    return runCheck(checkRun.current)
-  }
-
-  useEffect(() => {
-    checkRun.current += 1
-    const run = checkRun.current
-    if (!editing) return
-    const timer = setTimeout(() => checkLater(run), 800)
-    return () => clearTimeout(timer)
-  }, [revision, title, editing])
 
   const addSection = (index?: number): string => {
     const created: TemplateSectionPayload = { id: temporaryId(), key: uniqueKey("nueva seccion", "seccion", usedSectionKeys), title: "Nueva sección", orientation: "portrait", fields: [] }
@@ -423,7 +403,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
     previewing, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
-    start, cancel, payload, check, save, confirmImpact, dismissImpact, togglePreview, closePreview,
+    start, cancel, payload, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,

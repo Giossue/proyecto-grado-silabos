@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import type { PhpRecord } from "./phpValues"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
 import { templateIndex, templateShow, type TemplateBuilderDeps, type TemplateLock } from "./templateBuilder"
@@ -56,7 +57,8 @@ describe("GET admin/template and admin/template/{template}", () => {
     expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "presets", "definition", "blockDesigns", "logos", "template"])
     expect([body.processLock, body.processLockDetail, body.templateChangedDuringPause]).toEqual([null, null, false])
     const template = body.template as PhpRecord
-    expect(Object.keys(template)).toEqual(["id", "name", "appearance", "layout", "layoutOptions", "titleBlock", "sections"])
+    expect(Object.keys(template)).toEqual(["id", "name", "appearance", "layout", "layoutOptions", "titleBlock", "formulario"])
+    expect(template.formulario).toEqual({ secciones: [] })
     expect([template.id, template.name, (template.titleBlock as PhpRecord).text]).toEqual([TEMPLATE_ID, "Plantilla institucional de sílabo", "PROGRAMA DE ASIGNATURA (SÍLABO)"])
     expect(body.logos).toEqual({
       institution: await institutionUrl(apiRequest("/api/v1/admin/template")),
@@ -65,6 +67,12 @@ describe("GET admin/template and admin/template/{template}", () => {
       faculty_size: { width: 600, height: 180 },
     })
     expect(await (await index()).text()).toBe(await response.text())
+  })
+
+  it("sends the form as it is stored", async () => {
+    const form = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ clave: "tabla", nombre: "Tabla", tipo: "tabla", obligatoria: true, ia_puede_leer: false, ajustes: { cuadricula: { type: "table", attrs: {}, content: [] } } }] }] }
+    templates.template = { ...goldenTemplate(), form: form as unknown as TemplateForm }
+    expect(((await json(await show())).body.template as PhpRecord).formulario).toEqual(form)
   })
 
   it("opens the official tables in the designer or says why they cannot", async () => {

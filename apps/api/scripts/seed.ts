@@ -7,7 +7,7 @@ async function main(prisma: PrismaClient): Promise<void> {
   const result = await seedDatabase(prisma, seedOptions(process.env))
   console.log(result.adminCreated ? "Administrator created" : "Administrator already exists")
   console.log(result.adminRoleCreated ? "Administrator role assigned" : "Administrator role already assigned")
-  console.log(result.templateId ? "Official template created" : "A template already exists")
+  console.log(result.templateId ? "Empty template created" : "A template already exists")
 }
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })

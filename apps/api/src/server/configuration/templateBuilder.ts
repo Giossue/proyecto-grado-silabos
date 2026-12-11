@@ -3,7 +3,7 @@ import { apiJson } from "../http/responses"
 import { defaultFacultyUrl, institutionUrl } from "./institutionalLogos"
 import { list, phpIntCast, phpShape, record, type PhpRecord } from "./phpValues"
 import { blockDesigns } from "./repeatableTable"
-import { documentAppearance, isTeacherField, presentDefinition, presentSections, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
+import { documentAppearance, isTeacherField, presentDefinition, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { boundTemplate, FORBIDDEN, managesTemplates, type TemplateReadDeps } from "./templateReads"
 import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
 
@@ -15,7 +15,6 @@ export interface TemplateLockStore {
 }
 
 export type TemplateBuilderDeps = TemplateReadDeps & { locks: TemplateLockStore }
-
 
 const PROCESS_LOCK = "Proceso activo"
 const INSTITUTIONAL_NAME = "Plantilla institucional de sílabo"
@@ -73,7 +72,6 @@ async function builderProps(request: Request, template: SyllabusTemplate, defini
       layout: documentLayout(document),
       layoutOptions: layoutOptions(document),
       titleBlock: { text: record(document.title).text ?? null },
-      sections: presentSections(template, definition),
     },
   }
 }
@@ -102,7 +100,12 @@ export async function templateIndexOf(request: Request, found: SyllabusTemplate 
     const lock = await deps.locks.processLock()
     return apiJson({ processLock: lock === null ? null : PROCESS_LOCK, processLockDetail: lockDetail(lock), template: null })
   }
-  return apiJson(phpShape(await builderProps(request, found, found.definition, deps)))
+  return builderResponse(request, found, deps)
+}
+
+async function builderResponse(request: Request, template: SyllabusTemplate, deps: Pick<TemplateBuilderDeps, "locks">): Promise<Response> {
+  const props = phpShape(await builderProps(request, template, template.definition, deps)) as PhpRecord
+  return apiJson({ ...props, template: { ...record(props.template), formulario: template.form ?? { secciones: [] } } })
 }
 
 export async function templateShow(request: Request, templateId: string, deps: TemplateBuilderDeps): Promise<Response> {
@@ -113,5 +116,5 @@ export async function templateShow(request: Request, templateId: string, deps: T
 }
 
 export async function templateShowOf(request: Request, template: SyllabusTemplate, deps: Pick<TemplateBuilderDeps, "locks">): Promise<Response> {
-  return apiJson(phpShape(await builderProps(request, template, template.definition, deps)))
+  return builderResponse(request, template, deps)
 }

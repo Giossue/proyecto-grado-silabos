@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { checkTemplateDraft, createTemplate, getTemplate, getTemplateAiPermissions, getTemplateDraftImpact, getTemplateForm, importTemplateJson, saveTemplateForm, previewTemplateForm, type TemplateDraftPayload, type TemplatePayload } from "@/api/template"
+import { createTemplate, getTemplate, getTemplateAiPermissions, getTemplateFormImpact, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
@@ -19,9 +19,7 @@ vi.mock("@/api/template", async (importOriginal) => ({
   getTemplate: vi.fn(),
   createTemplate: vi.fn(),
   previewTemplateForm: vi.fn(),
-  checkTemplateDraft: vi.fn(),
-  getTemplateDraftImpact: vi.fn(),
-  importTemplateJson: vi.fn(),
+  getTemplateFormImpact: vi.fn(),
   getTemplateForm: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   saveTemplateForm: vi.fn(),
@@ -129,9 +127,7 @@ describe("AdminTemplatePage", () => {
     } as never)
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate).mockResolvedValue(payload)
-    vi.mocked(checkTemplateDraft).mockResolvedValue({ problems: [] })
-    vi.mocked(getTemplateDraftImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-    vi.mocked(importTemplateJson).mockReset().mockResolvedValue({ message: "ok" })
+    vi.mocked(getTemplateFormImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true })
     vi.mocked(getTemplateAiPermissions).mockReset().mockResolvedValue({ fields: [] })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
@@ -241,20 +237,15 @@ describe("AdminTemplatePage", () => {
     expectHome()
   })
 
-  it("«Volver» sin cambios vuelve a las opciones sin guardar nada; la revisión solo lee la plantilla tal cual", async () => {
-    vi.mocked(checkTemplateDraft).mockClear()
+  it("«Volver» sin cambios vuelve a las opciones sin guardar nada", async () => {
     vi.mocked(previewTemplateForm).mockClear()
     await mountPage()
     await startEditing()
-    await new Promise((resolve) => setTimeout(resolve, 1200))
-    await settle()
 
     await click(buttonWithText("Volver", topBar()))
 
     expectHome()
-    for (const [name, request] of Object.entries({ previewTemplateForm, getTemplateDraftImpact, importTemplateJson })) expect(request, name).not.toHaveBeenCalled()
-    const fieldsOf = (sections: { fields: { key: string; label: string; content: unknown }[] }[]) => sections.flatMap((section) => section.fields.map(({ key, label, content }) => ({ key, label, content })))
-    for (const [, sent] of vi.mocked(checkTemplateDraft).mock.calls) expect(fieldsOf((sent as TemplateDraftPayload).sections)).toEqual(fieldsOf(payload.template!.sections))
+    for (const [name, request] of Object.entries({ previewTemplateForm, getTemplateFormImpact, saveTemplateForm })) expect(request, name).not.toHaveBeenCalled()
   })
 
   it("«Volver» con cambios avisa «Hay cambios sin guardar» y, al descartarlos, vuelve a las opciones sin guardar", async () => {
@@ -270,7 +261,7 @@ describe("AdminTemplatePage", () => {
 
     await click(buttonWithText("Volver y descartar cambios", dialog))
     expectHome()
-    expect(importTemplateJson).not.toHaveBeenCalled()
+    expect(saveTemplateForm).not.toHaveBeenCalled()
   })
 
   it("salir de la pantalla con cambios sin guardar pide confirmación", async () => {
@@ -313,7 +304,7 @@ describe("AdminTemplatePage", () => {
     await settle()
     await click(buttonWithText("Recargar sin guardar", one('[role="dialog"]')))
     expect(reloadPage).toHaveBeenCalledTimes(1)
-    expect(importTemplateJson).not.toHaveBeenCalled()
+    expect(saveTemplateForm).not.toHaveBeenCalled()
   })
 
   it("«Guardar y recargar» recarga solo cuando ya guardó", async () => {
@@ -327,7 +318,7 @@ describe("AdminTemplatePage", () => {
     await click(buttonWithText("Guardar y recargar", one('[role="dialog"]')))
     await settle(12)
 
-    expect(importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(saveTemplateForm).toHaveBeenCalledTimes(1)
     expect(reloadPage).toHaveBeenCalledTimes(1)
   })
 
@@ -342,8 +333,8 @@ describe("AdminTemplatePage", () => {
 
     await click(buttonWithText("Guardar", topBar()))
 
-    expect(importTemplateJson).toHaveBeenCalledTimes(1)
-    expect((vi.mocked(importTemplateJson).mock.calls[0]![1] as TemplateDraftPayload).sections[0]!.fields[0]).toMatchObject({ key: "descripcion", label: "Resumen" })
+    expect(saveTemplateForm).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(saveTemplateForm).mock.calls[0]![1].secciones[0]!.preguntas[0]).toMatchObject({ clave: "descripcion", nombre: "Resumen" })
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
     expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
     expect(one("[data-save-status]").textContent).toBe("Guardado")
@@ -372,7 +363,7 @@ describe("AdminTemplatePage", () => {
     await act(async () => finishOldLoad(payload))
     await settle()
 
-    expect(importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(saveTemplateForm).toHaveBeenCalledTimes(1)
     expect(getTemplate).toHaveBeenCalledTimes(3)
     expect(one("[data-save-status]").textContent).toBe("Guardado")
     const name = card("field-1").querySelector<HTMLInputElement>("[data-card-name]")!

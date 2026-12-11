@@ -1,17 +1,12 @@
-import { documentQuestion } from "@silabos/shared/lib/formDocuments"
+import { isDeepStrictEqual } from "node:util"
 import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
-import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
-import { randomUUID } from "node:crypto"
-import { uuid7 } from "../http/uuid7"
+import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import type { StoredAnswers } from "../syllabus/teacherAnswersStore"
 import { storedForm } from "./formTemplate"
-import { isRecord, phpCount, phpJsonDecode, phpShape, phpTrim, type PhpRecord } from "./phpValues"
-import { officialDefinition } from "./officialTemplate"
+import { phpTrim, type PhpRecord } from "./phpValues"
 import {
   adopt,
   blank,
-  INSTITUTIONAL,
   isDocument,
   matches,
   normalizeFieldDocument,
@@ -20,16 +15,12 @@ import {
   responseTemplate,
   teacherOwnText,
   TemplateValidationError,
-  trustedDefinition,
   withoutOwnOptions,
   type TemplateDefinition,
 } from "./templateRuntime"
-import { IDENTIFICATION_SAMPLE, presentSections, syllabusSectionPayload, type SyllabusTemplate, type TemplateSection } from "./templatePresentation"
 import { openShape, teacherEdits, writtenValue } from "./teacherText"
-import { contentForField, storedFieldContent, type DraftSection } from "./templateDraft"
 
 export const REHEARSAL_UNAVAILABLE = "No se pudo calcular qué sílabos cambian ahora."
-export const PREVIEW_UNAVAILABLE = "No se pudo armar la vista previa ahora. Intente de nuevo."
 const SENT_STATES = ["en_revision", "correccion_solicitada", "aprobado"]
 
 export type ImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number }
@@ -50,12 +41,7 @@ export const UNAVAILABLE_IMPACT: DraftImpact = {
 
 export type RehearsedSyllabus = { id: string; state: string; subjectId: string; career: string | null }
 
-export type StoredState = { readable: Set<string>; blocks: number; fields: number }
-
 export interface RehearsalReads extends StoredAnswers {
-  lockTemplate(templateId: string): Promise<void>
-  storedState(templateId: string): Promise<StoredState>
-  currentTemplate(): Promise<SyllabusTemplate | null>
   syllabi(processId: string): Promise<RehearsedSyllabus[]>
 }
 
@@ -64,104 +50,8 @@ export interface RehearsalStore {
   rehearse<T>(work: (reads: RehearsalReads) => Promise<T>): Promise<T | null>
 }
 
-function utf8Length(key: string): number {
-  return Buffer.byteLength(key, "utf8")
-}
-
-export function jsonbOrder(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(jsonbOrder)
-  if (!isRecord(value)) return value
-  const keys = Object.keys(value).sort((left, right) => utf8Length(left) - utf8Length(right) || Buffer.compare(Buffer.from(left), Buffer.from(right)))
-  return Object.fromEntries(keys.map((key) => [key, jsonbOrder(value[key])]))
-}
-
-function storedJson(value: unknown): string {
-  return JSON.stringify(jsonbOrder(phpJsonDecode(JSON.stringify(phpShape(value)))))
-}
-
-function definitionAsRead(definition: TemplateDefinition): TemplateDefinition {
-  const decoded = phpJsonDecode(JSON.stringify(phpShape(definition)))
-  return isRecord(decoded) && phpCount(decoded) > 0 ? trustedDefinition(decoded) : officialDefinition()
-}
-
-export function leavesTemplateAsItIs(current: SyllabusTemplate, sections: DraftSection[], definition: TemplateDefinition, stored: StoredState): boolean {
-  const fields = sections.flatMap((section) => section.fields)
-  if (fields.some((field) => field.created === true && stored.readable.has(field.key))) return false
-  const blocks = current.sections.flatMap((section) => section.blocks)
-  if (stored.blocks !== blocks.length || stored.fields !== blocks.flatMap((block) => block.fields).length) return false
-  return savesSameTemplate(current, sections, definition)
-}
-
-function savesSameTemplate(current: SyllabusTemplate, sections: DraftSection[], definition: TemplateDefinition): boolean {
-  if (storedJson(definitionAsRead(definition)) !== storedJson(current.definition) || current.sections.length !== sections.length) return false
-  return sections.every((section, sectionIndex) => {
-    const stored = current.sections[sectionIndex]
-    const sameSection =
-      stored.key === section.key &&
-      stored.title === section.title &&
-      stored.orientation === section.orientation &&
-      stored.position === sectionIndex + 1 &&
-      stored.blocks.length === section.fields.length
-    return (
-      sameSection &&
-      section.fields.every((field, fieldIndex) => {
-        const block = stored.blocks[fieldIndex]
-        const [only, ...others] = block.fields
-        return (
-          block.key === field.key &&
-          block.title === (field.label ?? "") &&
-          block.position === fieldIndex + 1 &&
-          only !== undefined &&
-          others.length === 0 &&
-          only.key === field.key &&
-          only.responsible === field.responsible &&
-          storedJson(only.content) === storedJson(storedFieldContent(field, definition))
-        )
-      })
-    )
-  })
-}
-
 export function documentIsEmpty(value: unknown, definition: TemplateDefinition): boolean {
   return !isDocument(value) || phpTrim(plainText(value, definition)) === ""
-}
-
-export function buildDraftTemplate(templateId: string, sections: DraftSection[], definition: TemplateDefinition): SyllabusTemplate {
-  const built: TemplateSection[] = sections.map((section, sectionIndex) => ({
-    id: randomUUID(),
-    key: section.key,
-    title: section.title,
-    orientation: section.orientation,
-    position: sectionIndex + 1,
-    blocks: section.fields.map((field, fieldIndex) => {
-      const blockId = randomUUID()
-      const content = contentForField(field.responsible, normalizeFieldDocument(field.content, definition))
-      return {
-        id: blockId,
-        key: field.key,
-        title: field.label ?? "",
-        position: fieldIndex + 1,
-        fields: [{ id: "", blockId, key: field.key, label: field.label ?? "", responsible: field.responsible, content }],
-      }
-    }),
-  }))
-  for (const section of built) {
-    for (const block of section.blocks) {
-      for (const field of block.fields) {
-        field.id = uuid7()
-        field.content = jsonbOrder(field.content)
-      }
-    }
-  }
-  return { id: templateId, modifiedAt: null, definition, sections: built }
-}
-
-export function draftPreview(template: SyllabusTemplate, definition: TemplateDefinition): PhpRecord {
-  const context = { identification: IDENTIFICATION_SAMPLE }
-  return {
-    sections: template.sections.map((section) => syllabusSectionPayload(section, (field) => field.content, context, definition)),
-    sheets: presentSections(template, definition),
-  }
 }
 
 export function fieldResponseNormalize(template: unknown, value: unknown, definition: TemplateDefinition, attribute = "value", definitionContent: unknown = null): PhpRecord {
@@ -177,38 +67,32 @@ export function fieldResponseNormalize(template: unknown, value: unknown, defini
   return withoutOwnOptions(adopt(shaped, document, false)) as PhpRecord
 }
 
-function draftForm(sections: DraftSection[], definition: TemplateDefinition): TemplateForm {
-  const questions = (section: DraftSection) =>
-    section.fields.flatMap((field) => (field.responsible === INSTITUTIONAL ? [] : (documentQuestion(field.key, field.label || field.key, storedFieldContent(field, definition) as DocumentNode) ?? [])))
-  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, preguntas: questions(section) })) }
-}
-
 function byteOrder(left: string, right: string): number {
   return Buffer.compare(Buffer.from(left), Buffer.from(right))
 }
 
-export async function rehearseImpact(
-  store: RehearsalStore,
-  templateId: string,
-  sections: DraftSection[],
-  definition: TemplateDefinition,
-): Promise<DraftImpact> {
+function sameForTeachers(current: TemplateForm, next: TemplateForm): boolean {
+  const asked = (form: TemplateForm) => ({
+    secciones: form.secciones.map(({ clave, titulo }) => ({ clave, titulo })),
+    preguntas: formQuestions(form).map(({ section, question }) => ({ ...question, seccion: section.clave, ia_puede_leer: false })),
+  })
+  return isDeepStrictEqual(asked(current), asked(next))
+}
+
+export async function rehearseImpact(store: RehearsalStore, next: TemplateForm): Promise<DraftImpact> {
   const processId = await store.pausedProcess()
   if (processId === null) return NO_IMPACT
   const impact = await store.rehearse(async (reads) => {
+    const form = storedForm(await reads.templateForm())
+    if (sameForTeachers(form, next)) return NO_IMPACT
     const syllabi = await reads.syllabi(processId)
     if (syllabi.length === 0) return NO_IMPACT
-    const current = await reads.currentTemplate()
-    if (current === null) throw new Error("template disappeared during the rehearsal")
-    if (leavesTemplateAsItIs(current, sections, definition, await reads.storedState(templateId))) return NO_IMPACT
-    const form = storedForm(await reads.templateForm())
-    const draft = draftForm(sections, definition)
     const total: ImpactCounts = { in_progress: 0, keep: 0, lose: 0, back_to_draft: 0 }
     const careers = new Map<string, ImpactCareer>()
     for (const syllabus of syllabi) {
       const career = syllabus.career ?? ""
       const held = acceptedAnswers(form, await reads.storedAnswers(syllabus.id))
-      const lost = Object.keys(acceptedAnswers(draft, held)).length < Object.keys(held).length
+      const lost = Object.keys(acceptedAnswers(next, held)).length < Object.keys(held).length
       const row: ImpactCounts = { in_progress: 1, keep: lost ? 0 : 1, lose: lost ? 1 : 0, back_to_draft: SENT_STATES.includes(syllabus.state) ? 1 : 0 }
       const entry = careers.get(career) ?? { name: career, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0 }
       for (const key of Object.keys(row) as (keyof ImpactCounts)[]) {
@@ -222,16 +106,4 @@ export async function rehearseImpact(
     return result
   })
   return impact ?? UNAVAILABLE_IMPACT
-}
-
-export async function rehearsePreview(
-  store: RehearsalStore,
-  templateId: string,
-  sections: DraftSection[],
-  definition: TemplateDefinition,
-): Promise<PhpRecord | null> {
-  return store.rehearse(async (reads) => {
-    await reads.lockTemplate(templateId)
-    return draftPreview(buildDraftTemplate(templateId, sections, definition), definition)
-  })
 }

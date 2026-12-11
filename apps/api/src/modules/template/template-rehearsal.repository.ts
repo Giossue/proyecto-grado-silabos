@@ -3,10 +3,7 @@ import { PrismaService } from "../../prisma/prisma.service"
 import type { RehearsalReads, RehearsalStore } from "../../server/configuration/templateRehearsal"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { sqlState } from "../../prisma/errors"
-import { loadBuilderTemplate } from "../../server/shared/templateStore"
 import { answersTxOn } from "../../server/syllabus/teacherAnswersStore"
-import { allowedAiKeysOn } from "../../server/ai/readPermissionStore"
-import { liveStateOn } from "./template-provision.repository"
 
 const TIMEOUT_STATES = ["57014", "55P03"]
 const LOCK_TIMEOUT = "2s"
@@ -23,14 +20,6 @@ export function rehearsalReadsOn(db: Db): RehearsalReads {
   return {
     templateForm,
     storedAnswers,
-    async lockTemplate(templateId) {
-      await db.$queryRaw`select plantilla_id::text as id from plantilla_silabo where plantilla_id = ${templateId}::uuid limit 1 for update`
-    },
-    currentTemplate: () => loadBuilderTemplate(db),
-    async storedState(templateId) {
-      const live = await liveStateOn(db, templateId)
-      return { readable: await allowedAiKeysOn(db, templateId), blocks: live.blocks, fields: live.fields }
-    },
     async syllabi(processId) {
       const found = await db.silabos.findMany({
         where: {

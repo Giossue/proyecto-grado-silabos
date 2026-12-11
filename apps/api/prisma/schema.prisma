@@ -124,26 +124,6 @@ model asignaturas {
   @@index([carrera_id])
 }
 
-model campos_plantilla {
-  campo_plantilla_id       String               @id @db.Uuid
-  seccion_plantilla_id     String               @db.Uuid
-  plantilla_id             String               @db.Uuid
-  clave_campo_plantilla    String               @db.VarChar(120)
-  titulo_campo_plantilla   String               @default("") @db.VarChar(180)
-  posicion_campo_plantilla Int                  @db.SmallInt
-  vigente_en_plantilla     Boolean              @default(true)
-  lectura_ia_permitida     Boolean              @default(false)
-  creado_en                DateTime             @default(now()) @db.Timestamptz(6)
-  actualizado_en           DateTime             @default(now()) @db.Timestamptz(6)
-  plantilla_silabo         plantilla_silabo     @relation(fields: [plantilla_id], references: [plantilla_id], onDelete: Cascade, onUpdate: NoAction, map: "campos_plantilla_plantilla_id_fk")
-  secciones_plantilla      secciones_plantilla  @relation(fields: [seccion_plantilla_id, plantilla_id], references: [seccion_plantilla_id, plantilla_id], onUpdate: NoAction, map: "campos_plantilla_seccion_plantilla_id_plantilla_id_fk")
-  definiciones_campo       definiciones_campo[]
-
-  @@unique([campo_plantilla_id, plantilla_id], map: "campos_plantilla_campo_plantilla_id_plantilla_id_unica")
-  @@unique([plantilla_id, clave_campo_plantilla], map: "campos_plantilla_vigente_clave_unica", where: raw("vigente_en_plantilla"))
-  @@index([seccion_plantilla_id, posicion_campo_plantilla], map: "campos_plantilla_seccion_plantilla_id_posicion_idx")
-}
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model carreras {
   carrera_id             String                   @id @db.Uuid
@@ -220,21 +200,6 @@ model cuentas_usuario {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model definiciones_campo {
-  definicion_campo_id          String           @id @db.Uuid
-  campo_plantilla_id           String           @unique(map: "definiciones_campo_campo_plantilla_id_unica") @db.Uuid
-  plantilla_id                 String           @db.Uuid
-  vigente_en_plantilla         Boolean          @default(true)
-  quien_llena_definicion_campo String           @default("carrera") @db.VarChar(20)
-  contenido_definicion_campo   Json             @default("{\"type\": \"doc\", \"content\": [{\"type\": \"paragraph\"}]}")
-  creado_en                    DateTime         @default(now()) @db.Timestamptz(6)
-  actualizado_en               DateTime         @default(now()) @db.Timestamptz(6)
-  campos_plantilla             campos_plantilla @relation(fields: [campo_plantilla_id, plantilla_id], references: [campo_plantilla_id, plantilla_id], onUpdate: NoAction, map: "definiciones_campo_campo_plantilla_id_plantilla_id_fk")
-  plantilla_silabo             plantilla_silabo @relation(fields: [plantilla_id], references: [plantilla_id], onDelete: Cascade, onUpdate: NoAction, map: "definiciones_campo_plantilla_id_fk")
-
-  @@index([plantilla_id])
-}
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model documentos_apoyo {
   documento_apoyo_id                                   String    @id @db.Uuid
@@ -505,9 +470,6 @@ model plantilla_silabo {
   documento_archivo_id    String?               @db.Uuid
   creado_en               DateTime              @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime              @default(now()) @db.Timestamptz(6)
-  campos_plantilla        campos_plantilla[]
-  definiciones_campo      definiciones_campo[]
-  secciones_plantilla     secciones_plantilla[]
   sesiones_ia             sesiones_ia[]
   archivos                archivos?             @relation(fields: [documento_archivo_id], references: [archivo_id], onDelete: Restrict, onUpdate: NoAction, map: "plantilla_silabo_documento_archivo_id_fk")
 }
@@ -586,24 +548,6 @@ model revisiones_silabo {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model secciones_plantilla {
-  seccion_plantilla_id          String             @id @db.Uuid
-  plantilla_id                  String             @db.Uuid
-  clave_seccion_plantilla       String             @db.VarChar(120)
-  titulo_seccion_plantilla      String             @db.VarChar(180)
-  posicion_seccion_plantilla    Int                @db.SmallInt
-  vigente_en_plantilla          Boolean            @default(true)
-  orientacion_seccion_plantilla String             @default("portrait") @db.VarChar(12)
-  creado_en                     DateTime           @default(now()) @db.Timestamptz(6)
-  actualizado_en                DateTime           @default(now()) @db.Timestamptz(6)
-  campos_plantilla              campos_plantilla[]
-  plantilla_silabo              plantilla_silabo   @relation(fields: [plantilla_id], references: [plantilla_id], onDelete: Cascade, onUpdate: NoAction, map: "secciones_plantilla_plantilla_id_fk")
-
-  @@unique([seccion_plantilla_id, plantilla_id], map: "secciones_plantilla_seccion_plantilla_id_plantilla_id_unica")
-  @@unique([plantilla_id, clave_seccion_plantilla], map: "secciones_plantilla_vigente_clave_unica", where: raw("vigente_en_plantilla"))
-  @@index([plantilla_id, posicion_seccion_plantilla], map: "secciones_plantilla_plantilla_id_posicion_idx")
-}
-
 model sesiones_usuario {
   id                        String            @id
   token                     String            @unique(map: "sesiones_usuario_token_unica")

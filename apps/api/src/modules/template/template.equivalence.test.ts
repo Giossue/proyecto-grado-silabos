@@ -9,33 +9,16 @@ import { Test } from "@nestjs/testing"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import golden from "../../server/http/__fixtures__/laravel-golden.json"
-import draftGolden from "../../server/configuration/__fixtures__/draft-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../../server/auth/testing"
 import type { BridgeDeps } from "../../server/auth/types"
 import type { LogoStore, StoredFaculty } from "../../server/configuration/institutionalLogos"
 import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/configuration/logoRoutes"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "../../server/configuration/testing"
 import { templateIndex, templateShow, type TemplateLock, type TemplateLockStore } from "../../server/configuration/templateBuilder"
-import { checkTemplateDraft, previewTemplateDraft, templateDraftImpact } from "../../server/configuration/templateDrafts"
 import { uploadTemplateLogo } from "../../server/configuration/templateLogo"
-import type { SyllabusTemplate } from "../../server/configuration/templatePresentation"
-import { clearTemplate, createTemplate, formatTemplate, importTemplateJson, type ProvisionDeps, type ProvisionStore, type ProvisionTx } from "../../server/configuration/templateProvisioner"
-import { exportTemplateJson, teacherPreview, templateExport, templateSchema } from "../../server/configuration/templateReads"
-import type { RehearsalReads, RehearsalStore } from "../../server/configuration/templateRehearsal"
-import {
-  destroyField,
-  destroySection,
-  documentOf,
-  reorderFields,
-  reorderSections,
-  storeField,
-  storeSection,
-  updateField,
-  updateSection,
-  type DocumentSection,
-  type StructureDeps,
-  type StructureStore,
-} from "../../server/configuration/templateStructure"
+import type { TemplateProvisionStore } from "../../server/configuration/templateProvisioner"
+import { templateSchema } from "../../server/configuration/templateReads"
+import type { RehearsalStore } from "../../server/configuration/templateRehearsal"
 import { createRateLimiter, type RateLimiter } from "../../server/http/throttle"
 import { createStorageWriter, type StorageWriter } from "../../server/http/storageWriter"
 import { configureApi } from "../../bootstrap"
@@ -52,7 +35,6 @@ import { LogosRepository } from "./logos.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateProvisionRepository } from "./template-provision.repository"
 import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
-import { TemplateStructureRepository } from "./template-structure.repository"
 import { TemplateModule } from "./template.module"
 import { TemplateRepository } from "./template.repository"
 import { TEMPLATE_IDS, TEMPLATE_POST_LIMIT, TEMPLATE_STORAGE } from "./template.tokens"
@@ -65,8 +47,10 @@ const MISSING = "01a1c5ba-10b4-7129-925f-c28a94890000"
 const FACULTY = "0f0f0f0f-0000-4000-8000-000000000001"
 const POST_LIMIT = 4096
 const HEADERS = ["content-type", "content-length", "cache-control", "allow", "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after", "x-ratelimit-reset", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy", "cross-origin-resource-policy", "last-modified", "accept-ranges"]
-const draftPayload = (draftGolden as Record<string, { payload: unknown }>).official.payload
 const logoFile = (name: string) => readFileSync(path.join(__dirname, "..", "..", "server", "files", "__fixtures__", "logos", name))
+
+const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ia_puede_leer: false })
+const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [asked("tema"), asked("nivel")] }] }
 
 type State = {
   world: FakeWorld
@@ -130,52 +114,7 @@ function freshState(): State {
 
 const nextId = (prefix: string) => `${prefix}-0000-4000-8000-${String(++state.sequence).padStart(12, "0")}`
 
-const ids = { newTemplateId: () => nextId("0a0a0a0a"), newBlockId: () => nextId("0b0b0b0b"), newFieldId: () => nextId("0c0c0c0c") }
-
-function applySync(template: SyllabusTemplate, sections: DocumentSection[]): SyllabusTemplate {
-  const fields = new Map(template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => [block.id, field] as const))))
-  return {
-    ...template,
-    sections: [...sections]
-      .sort((left, right) => left.position - right.position || left.key.localeCompare(right.key))
-      .map((section) => ({
-        ...section,
-        blocks: [...section.blocks]
-          .sort((left, right) => left.position - right.position || left.key.localeCompare(right.key))
-          .map((block) => {
-            const field = fields.get(block.id)
-            return { ...block, fields: field ? [{ ...field, key: block.key, label: block.title }] : [] }
-          }),
-      })),
-  }
-}
-
-function addField(template: SyllabusTemplate, field: { id: string; blockId: string; responsible: string; content: unknown }): SyllabusTemplate {
-  return {
-    ...template,
-    sections: template.sections.map((section) => ({
-      ...section,
-      blocks: section.blocks.map((block) => (block.id === field.blockId ? { ...block, fields: [{ id: field.id, blockId: block.id, key: block.key, label: block.title, responsible: field.responsible, content: field.content }] } : block)),
-    })),
-  }
-}
-
-const current = () => state.templates.template
-
-async function withRollback<T>(work: () => Promise<T>): Promise<T> {
-  const before = { template: structuredClone(state.templates.template), writes: state.writes.length }
-  state.writes.push("begin")
-  try {
-    const result = await work()
-    state.writes.push("commit")
-    return result
-  } catch (error) {
-    state.templates.template = before.template
-    state.writes.length = before.writes
-    state.writes.push("rollback")
-    throw error
-  }
-}
+const ids = { newTemplateId: () => nextId("0a0a0a0a") }
 
 const templateStore = fakeTemplateStore({
   get template() {
@@ -188,70 +127,20 @@ const locks: TemplateLockStore = {
   changedDuringPause: async () => state.changedDuringPause,
 }
 
-const structureTx = {
-  lockTemplate: async (id: string) => (state.writes.push(`lock:${id}`), current()?.id === id ? structuredClone(current()) : null),
-  syncDocument: async (id: string, sections: DocumentSection[]) => {
-    state.writes.push(`sync:${id}:${JSON.stringify(sections)}`)
-    const template = current()
-    if (template) {
-      const kept = new Set(sections.flatMap((section) => section.blocks.map((block) => block.id)))
-      const gone = template.sections.flatMap((section) => section.blocks).filter((block) => !kept.has(block.id))
-      for (const block of gone) state.permissions.delete(block.key)
-      state.templates.template = applySync(template, sections)
-    }
-  },
-  insertField: async (field: { id: string; templateId: string; blockId: string; responsible: string; content: unknown }) => {
-    state.writes.push(`insert-field:${JSON.stringify(field)}`)
-    const template = current()
-    if (template) state.templates.template = addField(template, field)
-  },
-  updateField: async (id: string, changes: unknown) => void state.writes.push(`update-field:${id}:${JSON.stringify(changes)}`),
-}
-
-const structure: StructureStore = {
+const provision: TemplateProvisionStore = {
   templateLocked: async () => state.openProcess,
-  field: async (id) => {
-    for (const section of current()?.sections ?? []) {
-      for (const block of section.blocks) {
-        for (const field of block.fields) if (field.id === id) return { id, templateId: TEMPLATE_ID, blockId: block.id, responsible: field.responsible, content: field.content, key: block.key, label: block.title }
-      }
-    }
-    return id === "0d0d0d0d-0000-4000-8000-000000000001" ? { id, templateId: MISSING, blockId: "0d0d0d0d-0000-4000-8000-000000000002", responsible: "carrera", content: {}, key: "", label: "" } : null
+  createTemplate: async (id) => {
+    if (state.exists) return false
+    state.writes.push(`insert-template:${id}`)
+    return true
   },
-  liveKeyTaken: async (templateId, key) => templateId === TEMPLATE_ID && (current()?.sections ?? []).some((section) => section.blocks.some((block) => block.key === key)),
-  liveFieldBlocks: async (_templateId, fieldIds) =>
-    new Map((current()?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.fields.filter((field) => fieldIds.includes(field.id)).map((field) => [field.id, block.id] as [string, string])))),
-  transaction: (work) => withRollback(() => work(structureTx)),
-}
-
-const provisionTx: ProvisionTx = {
-  anyTemplate: async () => (state.writes.push("lock-all"), state.exists),
-  lockTemplate: (id) => structureTx.lockTemplate(id),
-  insertTemplate: async (id, definition) => void state.writes.push(`insert-template:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
-  hasStructure: async () => (current()?.sections.length ?? 0) > 0,
-  syncDocument: (id, sections) => structureTx.syncDocument(id, sections),
-  suffixRetiredSections: async (id) => void state.writes.push(`suffix:${id}`),
-  insertField: (field) => structureTx.insertField(field),
-  aiReadableKeys: async () => new Set(state.permissions),
-  allowAiReading: async (_id, keys) => {
-    const live = current()?.sections.flatMap((section) => section.blocks.map((block) => block.key))
-    keys.filter((key) => live?.includes(key) ?? true).forEach((key) => state.permissions.add(key))
-  },
-  saveDefinition: async (id, definition) => void state.writes.push(`definition:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
-  rewriteDefinitionText: async (id, definition) => void state.writes.push(`definition-text:${id}:${createHash("sha256").update(JSON.stringify(definition)).digest("hex")}`),
-  liveState: async () => ({ definition: null, blocks: 0, fields: 0 }),
-}
-
-const provision: ProvisionStore = {
-  templateLocked: async () => state.openProcess,
-  transaction: (work) => withRollback(() => work(provisionTx)),
 }
 
 const permissionStore: AiReadPermissionStore = {
   allowedKeys: async () => new Set(state.permissions),
   transaction: (work) =>
     work({
-      lockTemplate: (id) => structureTx.lockTemplate(id),
+      lockTemplate: async (id) => (state.writes.push(`lock:${id}`), state.templates.template?.id === id ? structuredClone(state.templates.template) : null),
       allowedKeys: async () => new Set(state.permissions),
       save: async (templateId, key, allowed) => {
         state.writes.push(`ai-permission:${templateId}:${key}:${allowed}`)
@@ -263,18 +152,12 @@ const permissionStore: AiReadPermissionStore = {
 
 const rehearsal: RehearsalStore = {
   pausedProcess: async () => state.paused,
-  async rehearse(work) {
-    state.writes.push("rehearse")
-    const reads: RehearsalReads = {
-      lockTemplate: async (id) => void state.writes.push(`rehearse-lock:${id}`),
-      currentTemplate: async () => current(),
-      syllabi: async (processId) => (processId === state.paused ? [{ id: "5a5a5a5a-0000-4000-8000-000000000001", state: "en_borrador", subjectId: "5b5b5b5b-0000-4000-8000-000000000001", career: "Software" }] : []),
-      templateForm: async () => ({ secciones: [] }),
-      storedAnswers: async () => ({}),
-      storedState: async () => ({ readable: new Set(state.permissions), blocks: -1, fields: -1 }),
-    }
-    return work(reads)
-  },
+  rehearse: async (work) =>
+    work({
+      syllabi: async (processId) => (processId === state.paused ? [{ id: "5a5a5a5a-0000-4000-8000-000000000001", state: "borrador", subjectId: "5b5b5b5b-0000-4000-8000-000000000001", career: "Software" }] : []),
+      templateForm: async () => FORM,
+      storedAnswers: async () => ({ tema: "Redes" }),
+    }),
 }
 
 const logos: LogoStore = { faculty: async (id) => state.faculties.find((faculty) => faculty.id === id) ?? null }
@@ -314,9 +197,6 @@ const limiter: RateLimiter = {
 }
 
 const builderDeps = () => ({ bridge, store: templateStore, locks })
-const structureDeps = (): StructureDeps => ({ bridge, store: templateStore, structure, newId: ids.newBlockId, newFieldId: ids.newFieldId })
-const provisionDeps = (): ProvisionDeps => ({ bridge, store: templateStore, provision, ...ids })
-const draftDeps = () => ({ bridge, store: templateStore, rehearsal, limiter })
 
 const param = (params: OracleParams, name: string) => String(params[name])
 const route = (pathname: string, handlers: Record<string, (request: Request, params: OracleParams) => Promise<Response> | Response>): OracleRoute => ({
@@ -327,39 +207,10 @@ const route = (pathname: string, handlers: Record<string, (request: Request, par
 })
 
 const LEGACY: OracleRoute[] = [
-  route("api/v1/admin/template", { GET: (request) => templateIndex(request, builderDeps()), POST: (request) => createTemplate(request, provisionDeps()) }),
+  route("api/v1/admin/template", { GET: (request) => templateIndex(request, builderDeps()) }),
   route("api/v1/admin/template/[template]", { GET: (request, params) => templateShow(request, param(params, "template"), builderDeps()) }),
-  route("api/v1/admin/template/[template]/teacher-preview", { GET: (request, params) => teacherPreview(request, param(params, "template"), builderDeps()) }),
-  route("api/v1/admin/template/[template]/json", {
-    GET: (request, params) => exportTemplateJson(request, param(params, "template"), builderDeps()),
-    PUT: (request, params) => importTemplateJson(request, param(params, "template"), provisionDeps()),
-  }),
   route("api/v1/admin/template/[template]/logo", {
     POST: (request, params) => uploadTemplateLogo(request, param(params, "template"), { bridge, store: templateStore, storage, maxPostSize: POST_LIMIT }),
-  }),
-  route("api/v1/admin/template/[template]/format", { POST: (request, params) => formatTemplate(request, param(params, "template"), provisionDeps()) }),
-  route("api/v1/admin/template/[template]/draft/check", { POST: (request, params) => checkTemplateDraft(request, param(params, "template"), draftDeps()) }),
-  route("api/v1/admin/template/[template]/draft/impact", { POST: (request, params) => templateDraftImpact(request, param(params, "template"), draftDeps()) }),
-  route("api/v1/admin/template/[template]/draft/preview", { POST: (request, params) => previewTemplateDraft(request, param(params, "template"), draftDeps()) }),
-  route("api/v1/admin/template/[template]/structure", { DELETE: (request, params) => clearTemplate(request, param(params, "template"), provisionDeps()) }),
-  route("api/v1/admin/template/[template]/structure/sections", { POST: (request, params) => storeSection(request, param(params, "template"), structureDeps()) }),
-  route("api/v1/admin/template/[template]/structure/sections/order", {
-    PATCH: (request, params) => reorderSections(request, param(params, "template"), structureDeps()),
-    DELETE: (request, params) => destroySection(request, param(params, "template"), "order", structureDeps()),
-  }),
-  route("api/v1/admin/template/[template]/structure/sections/[section]", {
-    PATCH: (request, params) => updateSection(request, param(params, "template"), param(params, "section"), structureDeps()),
-    DELETE: (request, params) => destroySection(request, param(params, "template"), param(params, "section"), structureDeps()),
-  }),
-  route("api/v1/admin/template/[template]/structure/sections/[section]/fields", {
-    POST: (request, params) => storeField(request, param(params, "template"), param(params, "section"), structureDeps()),
-  }),
-  route("api/v1/admin/template/[template]/structure/sections/[section]/fields/order", {
-    PATCH: (request, params) => reorderFields(request, param(params, "template"), param(params, "section"), structureDeps()),
-  }),
-  route("api/v1/admin/template/[template]/structure/fields/[field]", {
-    PATCH: (request, params) => updateField(request, param(params, "template"), param(params, "field"), structureDeps()),
-    DELETE: (request, params) => destroyField(request, param(params, "template"), param(params, "field"), structureDeps()),
   }),
   route("plantilla.schema.json", { GET: (request) => templateSchema(request) }),
   route("logos/institucion", { GET: (request) => institutionLogo(request) }),
@@ -465,8 +316,6 @@ beforeAll(async () => {
     .useValue(templateStore)
     .overrideProvider(TemplateLocksRepository)
     .useValue(locks)
-    .overrideProvider(TemplateStructureRepository)
-    .useValue({ store: structure })
     .overrideProvider(TemplateProvisionRepository)
     .useValue({ store: provision })
     .overrideProvider(AiPermissionsRepository)
@@ -500,15 +349,13 @@ beforeEach(() => {
 })
 
 describe("template routes served by Nest answer exactly like the route handlers they replace", () => {
-  it("opens the editor, the existing template, the teacher preview and the JSON export the same way", async () => {
+  it("opens the editor and the existing template the same way", async () => {
     const answers = await expectSame(
       { method: "GET", path: "/api/v1/admin/template" },
       { method: "GET", path: BASE },
       { method: "GET", path: `/api/v1/admin/template/${TEMPLATE_ID.toUpperCase()}` },
-      { method: "GET", path: `${BASE}/teacher-preview` },
-      { method: "GET", path: `${BASE}/json` },
     )
-    expect(statuses(answers)).toEqual([200, 200, 200, 200, 200])
+    expect(statuses(answers)).toEqual([200, 200, 200])
   })
 
   it("shows the process lock and the change made during the pause the same way", async () => {
@@ -523,127 +370,22 @@ describe("template routes served by Nest answer exactly like the route handlers 
     const reads = [
       { method: "GET", path: "/api/v1/admin/template" },
       { method: "GET", path: BASE },
-      { method: "POST", path: `${BASE}/structure/sections`, body: { key: "nueva", title: "Nueva" } },
-      { method: "PATCH", path: `${BASE}/structure/fields/${goldenTemplate().sections[0].blocks[0].fields[0].id}`, body: { label: "X" } },
     ]
     const guest = await expectSame(...reads.map((call) => ({ ...call, cookie: false })))
-    expect(statuses(guest)).toEqual([401, 401, 401, 401])
+    expect(statuses(guest)).toEqual([401, 401])
     scenario = () => ({ world: adminWorld({ assignments: [makeAssignment({ id: ADMIN_ROLE, role: "docente" })] }) })
-    expect(statuses(await expectSame(...reads))).toEqual([403, 403, 403, 403])
+    expect(statuses(await expectSame(...reads))).toEqual([403, 403])
     scenario = () => ({ world: adminWorld({ assignments: [] }) })
-    expect(statuses(await expectSame(...reads))).toEqual([409, 409, 409, 409])
+    expect(statuses(await expectSame(...reads))).toEqual([409, 409])
     scenario = () => ({ world: adminWorld({ users: [makeUser({ active: false })] }) })
     await expectSame(reads[0])
     scenario = () => ({ world: adminWorld({ users: [makeUser({ emailVerifiedAt: null })] }) })
     await expectSame(...reads)
   })
 
-  it("answers an unknown template, a malformed id and an unknown field with the same 404", async () => {
-    const answers = await expectSame(
-      { method: "GET", path: `/api/v1/admin/template/${MISSING}` },
-      { method: "GET", path: "/api/v1/admin/template/no-es-uuid/json" },
-      { method: "POST", path: `/api/v1/admin/template/${MISSING}/format` },
-      { method: "PATCH", path: `${BASE}/structure/fields/${MISSING}`, body: { label: "X" } },
-      { method: "DELETE", path: `${BASE}/structure/fields/no-es-uuid` },
-      { method: "PATCH", path: `/api/v1/admin/template/${MISSING}/structure/fields/${goldenTemplate().sections[0].blocks[0].fields[0].id}`, body: { label: "X" } },
-      { method: "PATCH", path: `${BASE}/structure/fields/0d0d0d0d-0000-4000-8000-000000000001`, body: { label: "X" } },
-      { method: "DELETE", path: `${BASE}/structure/sections/${MISSING}` },
-      { method: "DELETE", path: `${BASE}/structure/sections/order` },
-    )
-    expect(statuses(answers)).toEqual([404, 404, 404, 404, 404, 404, 404, 404, 404])
-  })
-
-  it("creates the template empty or with the official format, and refuses a second one, with the same writes", async () => {
-    scenario = () => ({ exists: false })
-    const created = await expectSame({ method: "POST", path: "/api/v1/admin/template", body: { official: true } })
-    expect(created[0].status).toBe(201)
-    scenario = () => ({ exists: false })
-    await expectSame({ method: "POST", path: "/api/v1/admin/template" })
-    scenario = () => ({})
-    const refused = await expectSame({ method: "POST", path: "/api/v1/admin/template", body: { official: "quizas" } }, { method: "POST", path: "/api/v1/admin/template", body: {} })
-    expect(statuses(refused)).toEqual([422, 422])
-  })
-
-  it("formats, clears and imports the template with the same writes", async () => {
-    const payload = templateExport(new Request("http://localhost:3000/"), goldenTemplate(), goldenTemplate().definition)
-    const answers = await expectSame(
-      { method: "PUT", path: `${BASE}/json`, body: payload },
-      { method: "POST", path: `${BASE}/format` },
-      { method: "DELETE", path: `${BASE}/structure` },
-      { method: "PUT", path: `${BASE}/json`, body: { version: 3, sections: [] } },
-      { method: "PUT", path: `${BASE}/json`, body: { version: 2, sections: [{ key: "datos", title: "Datos", fields: [{ key: "resumen", label: "Resumen", quien_llena: "docente", content: `<p>${"x".repeat(2_000_100)}</p>` }] }] } },
-    )
-    expect(statuses(answers)).toEqual([200, 200, 200, 422, 422])
-  })
-
-  it("blocks every template write while a process is open with the same 422", async () => {
-    scenario = () => ({ openProcess: true, exists: false })
-    const field = goldenTemplate().sections[0].blocks[0].fields[0].id
-    const section = goldenTemplate().sections[0].id
-    const answers = await expectSame(
-      { method: "POST", path: "/api/v1/admin/template" },
-      { method: "PUT", path: `${BASE}/json`, body: { version: 2, sections: [] } },
-      { method: "POST", path: `${BASE}/format` },
-      { method: "DELETE", path: `${BASE}/structure` },
-      { method: "POST", path: `${BASE}/structure/sections`, body: { key: "nueva", title: "Nueva" } },
-      { method: "PATCH", path: `${BASE}/structure/sections/${section}`, body: { title: "Otra" } },
-      { method: "DELETE", path: `${BASE}/structure/sections/${section}` },
-      { method: "PATCH", path: `${BASE}/structure/fields/${field}`, body: { label: "Otra" } },
-      { method: "DELETE", path: `${BASE}/structure/fields/${field}` },
-    )
-    expect(statuses(answers)).toEqual([422, 422, 422, 422, 422, 422, 422, 422, 422])
-    expect(JSON.parse(answers[4].body)).toEqual({ message: "Proceso activo", errors: { process: ["Proceso activo"] } })
-  })
-
-  it("edits sections and fields with the same answers and writes", async () => {
-    const template = goldenTemplate()
-    const [first, second] = template.sections
-    const field = first.blocks[0].fields[0].id
-    const answers = await expectSame(
-      { method: "POST", path: `${BASE}/structure/sections`, body: { key: "nueva", title: "Nueva", position: 1 } },
-      { method: "PATCH", path: `${BASE}/structure/sections/${first.id}`, body: { title: "Primera", orientation: "landscape" } },
-      { method: "PATCH", path: `${BASE}/structure/sections/order`, body: { section_ids: documentOf(template).map((section) => section.id).toReversed() } },
-      { method: "POST", path: `${BASE}/structure/sections/${second.id}/fields`, body: { key: "campo_nuevo", label: "Campo nuevo", quien_llena: "carrera", position: 1, content: { type: "doc", content: [{ type: "paragraph" }] } } },
-      { method: "PATCH", path: `${BASE}/structure/fields/${field}`, body: { label: "Etiqueta", quien_llena: "institucional" } },
-      { method: "PATCH", path: `${BASE}/structure/sections/${first.id}/fields/order`, body: { field_ids: first.blocks.flatMap((block) => block.fields.map((item) => item.id)).toReversed() } },
-      { method: "DELETE", path: `${BASE}/structure/fields/${field}` },
-      { method: "DELETE", path: `${BASE}/structure/sections/${second.id}` },
-    )
-    expect(answers.map((answer) => answer.status)).toEqual([201, 200, 422, 201, 200, 200, 200, 200])
-  })
-
-  it("rejects invalid structure input with the same 422 and 404", async () => {
-    const first = goldenTemplate().sections[0]
-    await expectSame(
-      { method: "POST", path: `${BASE}/structure/sections`, body: { key: first.key, title: "" } },
-      { method: "POST", path: `${BASE}/structure/sections`, body: [] },
-      { method: "PATCH", path: `${BASE}/structure/sections/${first.id}`, body: { title: "x".repeat(300) } },
-      { method: "PATCH", path: `${BASE}/structure/sections/order`, body: { section_ids: [first.id] } },
-      { method: "POST", path: `${BASE}/structure/sections/${first.id}/fields`, body: { key: "Mal Clave", quien_llena: "nadie" } },
-      { method: "POST", path: `${BASE}/structure/sections/${MISSING}/fields`, body: { key: "otro_campo", label: "Otro", quien_llena: "carrera" } },
-      { method: "PATCH", path: `${BASE}/structure/sections/${first.id}/fields/order`, body: { field_ids: [MISSING] } },
-      { method: "PATCH", path: `${BASE}/structure/sections/${MISSING}/fields/order`, body: { field_ids: [] } },
-      { method: "PATCH", path: `${BASE}/structure/fields/${first.blocks[0].fields[0].id}`, body: { content: { type: "doc", content: [{ type: "imagen" }] } } },
-    )
-  })
-
-  it("checks, previews and rehearses a draft the same way", async () => {
-    await expectSame(
-      { method: "POST", path: `${BASE}/draft/check`, body: draftPayload },
-      { method: "POST", path: `${BASE}/draft/check`, body: { version: 1, sections: [] } },
-      { method: "POST", path: `${BASE}/draft/impact`, body: draftPayload },
-      { method: "POST", path: `${BASE}/draft/impact`, body: { version: 9 } },
-      { method: "POST", path: `${BASE}/draft/preview`, body: draftPayload, mask: true },
-      { method: "POST", path: `${BASE}/draft/preview`, body: { version: 9 } },
-    )
-    scenario = () => ({ paused: "5c5c5c5c-0000-4000-8000-000000000001" })
-    await expectSame({ method: "POST", path: `${BASE}/draft/impact`, body: draftPayload })
-  })
-
-  it("throttles the draft check after 120 a minute the same way", async () => {
-    const answers = await expectSame(...Array.from({ length: 121 }, () => ({ method: "POST", path: `${BASE}/draft/check`, body: { version: 1, sections: [] } })))
-    expect(answers.at(-1)?.status).toBe(429)
-    expect(answers[0].headers["x-ratelimit-remaining"]).toBe("119")
+  it("answers an unknown template and a malformed id with the same 404", async () => {
+    const answers = await expectSame({ method: "GET", path: `/api/v1/admin/template/${MISSING}` }, { method: "GET", path: "/api/v1/admin/template/no-es-uuid" })
+    expect(statuses(answers)).toEqual([404, 404])
   })
 
   it("uploads the institution logo, rejects a bad one and a body over post_max_size the same way", async () => {
@@ -675,23 +417,55 @@ describe("template routes served by Nest answer exactly like the route handlers 
 
   it.each([
     ["POST", "/images/silabo/ueb.jpeg"],
-    ["PUT", "/api/v1/admin/template"],
-    ["DELETE", "/api/v1/admin/template"],
     ["POST", BASE],
     ["DELETE", BASE],
-    ["POST", `${BASE}/json`],
     ["GET", `${BASE}/logo`],
-    ["GET", `${BASE}/format`],
-    ["GET", `${BASE}/structure`],
-    ["GET", `${BASE}/structure/sections`],
-    ["POST", `${BASE}/structure/sections/order`],
-    ["PUT", `${BASE}/structure/fields/${MISSING}`],
-    ["GET", `${BASE}/draft/check`],
     ["GET", `${BASE}/otra-cosa`],
     ["POST", "/plantilla.schema.json"],
     ["DELETE", "/logos/institucion"],
   ])("answers %s %s with the router answer of the contract", async (method, pathname) => {
     await expectSame({ method, path: pathname, cookie: false })
+  })
+})
+
+describe("the template and the impact of a form", () => {
+  const send = async (method: string, path: string, body?: unknown) => {
+    const answer = await nest({ method, path, body })
+    return { status: answer.status, body: JSON.parse(answer.body) as Record<string, unknown> }
+  }
+  const started = (overrides: Partial<State>) => {
+    scenario = () => overrides
+    state = freshState()
+  }
+
+  it("creates the empty template once, and never with a process open", async () => {
+    started({ exists: false })
+    expect(await send("POST", "/api/v1/admin/template", {})).toMatchObject({ status: 201, body: { message: "Plantilla vacía creada.", template_id: expect.any(String) } })
+    expect(state.writes).toHaveLength(1)
+
+    started({})
+    expect((await send("POST", "/api/v1/admin/template", {})).body).toMatchObject({ errors: { template: ["La plantilla institucional ya existe. Edítela en lugar de crear otra."] } })
+    started({ exists: false, openProcess: true })
+    expect(await send("POST", "/api/v1/admin/template", {})).toEqual({ status: 422, body: { message: "Proceso activo", errors: { process: ["Proceso activo"] } } })
+    expect(state.writes).toEqual([])
+  })
+
+  it("counts the syllabi that keep or lose answers with the process paused, and none when the teacher sees the same form", async () => {
+    const impact = async (preguntas: unknown[]) => (await send("POST", `${BASE}/form/impact`, { formulario: { secciones: [{ ...FORM.secciones[0], preguntas }] } })).body
+    const none = { affected: false, counted: true, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
+    started({})
+    expect(await impact([asked("nivel")])).toEqual(none)
+
+    started({ paused: "5c5c5c5c-0000-4000-8000-000000000001" })
+    expect(await impact([{ ...asked("tema"), ia_puede_leer: true }, asked("nivel")])).toEqual(none)
+    expect(await impact([asked("tema")])).toMatchObject({ affected: true, in_progress: 1, keep: 1, lose: 0 })
+    expect(await impact([asked("nivel")])).toMatchObject({ affected: true, in_progress: 1, keep: 0, lose: 1, careers: [{ name: "Software", lose: 1 }] })
+    expect((await send("POST", `${BASE}/form/impact`, { formulario: { secciones: "no" } })).status).toBe(422)
+  })
+
+  it.each(["json", "format", "draft/check", "draft/impact", "draft/preview", "structure", "structure/sections", "teacher-preview"])("no longer answers …/%s", async (suffix) => {
+    started({})
+    expect((await nest({ method: "POST", path: `${BASE}/${suffix}`, body: {} })).status).toBe(404)
   })
 })
 
@@ -777,52 +551,6 @@ describe("AI read permission routes", () => {
     state = { ...state, bridge: fakeDeps(adminWorld({ users: [makeUser({ active: false })] })) }
     expect([(await send(calls[0])).status, (await send(calls[1])).status]).toEqual([403, 401])
     expect(state.permissions.size).toBe(0)
-  })
-
-  it("keeps the permission of the fields that survive a save of the template, and never gives one to removed or new fields", async () => {
-    await send(put("descripcion", true))
-    await send(put("objetivo_general", true))
-    await send(put("ambientes_aprendizaje", true))
-    const saved = templateExport(new Request("http://localhost:3000/"), goldenTemplate(), goldenTemplate().definition) as { secciones: { clave: string; campos: { clave: string }[] }[] }
-    const sections = saved.secciones.map((section) => ({ ...section, campos: section.campos.filter((field) => field.clave !== "ambientes_aprendizaje") }))
-    const described = sections.find((section) => section.clave === "descripcion")!
-    described.campos.push({ ...described.campos[0], clave: "campo_agregado" })
-
-    expect((await send({ method: "PUT", path: `${BASE}/json`, body: { ...saved, secciones: sections } })).status).toBe(200)
-
-    const fields = await list()
-    expect(fields.filter((item) => item.readable).map((item) => item.key)).toEqual(["descripcion", "objetivo_general"])
-    expect(fields.find((item) => item.key === "descripcion")!.id).not.toBe(idOf("descripcion"))
-    expect(fields.find((item) => item.key === "campo_agregado")).toMatchObject({ readable: false, blocked_reason: null })
-    expect(fields.some((item) => item.key === "ambientes_aprendizaje")).toBe(false)
-    expect((await send(put("descripcion", false))).status).toBe(404)
-  })
-
-  it("saves the editor draft with new_fields, which only the permissions notice", async () => {
-    const draft = draftPayload as Record<string, unknown>
-    for (const check of ["check", "impact", "preview"]) {
-      const answers: string[] = []
-      for (const body of [draft, { ...draft, new_fields: ["descripcion"] }]) {
-        state = freshState()
-        answers.push((await nest({ method: "POST", path: `${BASE}/draft/${check}`, body, mask: true })).body)
-      }
-      expect(answers[1], check).toBe(answers[0])
-    }
-    state = freshState()
-    state.permissions = new Set(["descripcion", "objetivo_general"])
-
-    expect((await send({ method: "PUT", path: `${BASE}/json`, body: { ...draft, new_fields: ["descripcion"] } })).status).toBe(200)
-
-    expect([...state.permissions]).toEqual(["objetivo_general"])
-  })
-
-  it("drops the permission of a field removed through the structure routes", async () => {
-    await send(put("descripcion", true))
-    await send(put("objetivo_general", true))
-
-    expect((await nest({ method: "DELETE", path: `${BASE}/structure/fields/${idOf("descripcion")}` })).status).toBe(200)
-
-    expect([...state.permissions]).toEqual(["objetivo_general"])
   })
 
   it.each([

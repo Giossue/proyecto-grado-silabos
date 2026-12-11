@@ -1,6 +1,5 @@
 import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { isRecord, record, type PhpRecord } from "../configuration/phpValues"
-import type { DraftSection } from "../configuration/templateDraft"
 import type { TemplateField } from "../configuration/templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "../configuration/templateRuntime"
 
@@ -10,7 +9,6 @@ export const AI_BLOCKED_NOBODY = "Nadie lo llena: la IA no lo lee."
 const IDENTIFICATION_BLOCK = "identificacion"
 const DISABILITY_VALUE = "disability"
 const DISABILITY_SCHEMA = /disabilit|discapacidad/i
-const OFF_AT_START = ["formacion_docente"]
 
 function protectedBlock(attrs: PhpRecord, definition: TemplateDefinition): boolean {
   const kind = attrs.kind
@@ -38,11 +36,4 @@ export function aiReadableFields(definition: TemplateDefinition, fields: Templat
 export function aiReadableQuestions(form: TemplateForm): Set<string> {
   const readable = formQuestions(form).filter(({ section, question: { clave, nombre, ayuda, ajustes, ia_puede_leer } }) => ia_puede_leer && !DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes])))
   return new Set(readable.map(({ question }) => question.clave))
-}
-
-export function initialAiReadableKeys(sections: DraftSection[], definition: TemplateDefinition): string[] {
-  return sections
-    .flatMap((section) => section.fields)
-    .filter((field) => !OFF_AT_START.includes(field.key) && aiBlockReason(field, definition) === null)
-    .map((field) => field.key)
 }

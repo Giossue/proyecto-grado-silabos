@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto"
 import type { PrismaClient } from "../../generated/prisma/client"
-import { provisionTxOn } from "../../modules/template/template-provision.repository"
+import { createTemplateOn } from "../../modules/template/template-provision.repository"
 import { TRANSACTION_OPTIONS } from "../../prisma/db"
 import { bcryptHash } from "../auth/bcrypt"
 import { CREDENTIAL_PROVIDER } from "../auth/credentialProvider"
-import { officialDefinition, officialSections } from "../configuration/officialTemplate"
-import { buildStructure, type ProvisionDeps, type ProvisionTx } from "../configuration/templateProvisioner"
+import { officialDefinition } from "../configuration/officialTemplate"
 import { uuid7 } from "../http/uuid7"
 
 export type SeedOptions = { adminName: string; adminEmail: string; adminPassword: string; bcryptRounds: number }
@@ -22,16 +20,6 @@ export function seedOptions(environment: Record<string, string | undefined>): Se
     adminPassword,
     bcryptRounds: Number.parseInt(environment.BCRYPT_ROUNDS ?? "12", 10),
   }
-}
-
-export async function provisionOfficialTemplate(tx: ProvisionTx, ids = { template: uuid7, block: randomUUID, field: uuid7 }): Promise<string | null> {
-  if (await tx.anyTemplate()) return null
-  const templateId = ids.template()
-  const definition = officialDefinition()
-  await tx.insertTemplate(templateId, definition)
-  await tx.syncDocument(templateId, [])
-  await buildStructure(tx, { newBlockId: ids.block, newFieldId: ids.field } as ProvisionDeps, templateId, officialSections(), definition)
-  return templateId
 }
 
 export async function seedDatabase(prisma: PrismaClient, options: SeedOptions): Promise<SeedResult> {
@@ -62,7 +50,8 @@ export async function seedDatabase(prisma: PrismaClient, options: SeedOptions): 
       },
       skipDuplicates: true,
     })
-    const templateId = await provisionOfficialTemplate(provisionTxOn(tx))
-    return { adminCreated: inserted.count === 1, adminRoleCreated: !activeRole, templateId }
+    const templateId = uuid7()
+    const created = await createTemplateOn(tx, templateId, officialDefinition())
+    return { adminCreated: inserted.count === 1, adminRoleCreated: !activeRole, templateId: created ? templateId : null }
   }, TRANSACTION_OPTIONS)
 }

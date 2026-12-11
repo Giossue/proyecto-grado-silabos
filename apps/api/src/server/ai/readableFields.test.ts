@@ -2,11 +2,10 @@
 import { describe, expect, it } from "vitest"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import { templateFields, type TemplateField } from "../configuration/templatePresentation"
-import { officialDefinition, officialSections } from "../configuration/officialTemplate"
 import { defineBlock } from "../configuration/blockDefinition"
 import { buildTable, designWithKeys } from "../configuration/repeatableTable"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
-import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, aiReadableQuestions, holdsDisabilityData, initialAiReadableKeys } from "./readableFields"
+import { AI_BLOCKED_NOBODY, AI_BLOCKED_PROTECTED, aiBlockReason, aiReadableFields, aiReadableQuestions, holdsDisabilityData } from "./readableFields"
 import { officialTemplate } from "./testing"
 
 const template = officialTemplate()
@@ -78,28 +77,6 @@ describe("AI-readable fields", () => {
     expect(aiReadableFields(definition, [fixed], everyKey)).toEqual([])
     expect(aiBlockReason(fixed, definition)).toBe(AI_BLOCKED_NOBODY)
     expect(aiBlockReason(byKey("descripcion"), definition)).toBeNull()
-  })
-
-  it("starts with the current Coordinación and teacher fields on, except «Formación y experiencia», the identification table and the fixed texts", () => {
-    expect(initialAiReadableKeys(officialSections(), officialDefinition())).toEqual([
-      "nombre_campus",
-      "correquisitos_asignatura",
-      "descripcion",
-      "objetivo_general",
-      "objetivos_especificos",
-      "resultados_aprendizaje",
-      "habilidades_blandas",
-      "unidades",
-      "metodologia",
-      "tecnicas_ensenanza",
-      "recursos_medios",
-      "herramientas_tic",
-      "ambientes_aprendizaje",
-      "contribucion_perfil",
-      "conducta_etica",
-      "bibliografia",
-      "bibliografia_complementaria",
-    ])
   })
 })
 

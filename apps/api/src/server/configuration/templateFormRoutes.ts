@@ -20,6 +20,7 @@ import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormSt
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
+import { rehearseImpact, type RehearsalStore } from "./templateRehearsal"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
 
@@ -132,6 +133,11 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
 export async function previewTemplateFormOf(request: Request, template: SyllabusTemplate): Promise<Response> {
   const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
   return errors !== null ? validationError(errors) : teacherPreviewOf(formTemplate(template, data.formulario))
+}
+
+export async function templateFormImpactOf(request: Request, rehearsal: RehearsalStore): Promise<Response> {
+  const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
+  return errors !== null ? validationError(errors) : apiJson(await rehearseImpact(rehearsal, data.formulario))
 }
 
 export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {

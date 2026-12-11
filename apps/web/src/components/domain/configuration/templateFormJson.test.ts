@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TemplateField, TemplateSectionPayload } from "@/api/template"
+import { sectionsFromForm } from "@/lib/templateSections"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -8,6 +9,49 @@ const answer = (attrs: Record<string, unknown>): DocumentNode => ({ type: "doc",
 const option = (key: string, title: string) => ({ const: key, title })
 const field = (key: string, label: string, content: DocumentNode, extra: Partial<TemplateField> = {}): TemplateField => ({ id: `f-${key}`, key, label, quien_llena: "carrera", content, ...extra })
 const section = (key: string, title: string, fields: TemplateField[]): TemplateSectionPayload => ({ id: `s-${key}`, key, title, orientation: "portrait", fields })
+
+describe("sectionsFromForm", () => {
+  it("arma las tarjetas de cada tipo de pregunta y, al guardarlas sin cambios, sale el mismo formulario", () => {
+    const base = (clave: string) => ({ clave, nombre: `Pregunta ${clave}`, obligatoria: true, ia_puede_leer: false })
+    const text = (value: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+    const cell = (content: DocumentNode[]): DocumentNode => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph", content }] })
+    const cuadricula: DocumentNode = { type: "table", content: [{ type: "tableRow", content: [cell([{ type: "text", text: "Tema" }]), cell([{ type: "response", attrs: { kind: "texto", id: "tema", options: [], value: "", required: true, singleLine: true } as never }])] }] }
+    const form = templateFormSchema.parse({
+      secciones: [
+        {
+          clave: "datos",
+          titulo: "Datos",
+          preguntas: [
+            { ...base("corta"), tipo: "corta", ayuda: "Una línea" },
+            { ...base("parrafo"), tipo: "parrafo", ia_puede_leer: true, ajustes: { texto_inicial: text("El código de ética") } },
+            { ...base("parrafo_opcional"), tipo: "parrafo", obligatoria: false },
+            { ...base("lista"), tipo: "lista", ajustes: { minimo: 1, maximo: 4 } },
+            { ...base("tiene"), tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } },
+            { ...base("cuales"), tipo: "casillas", ajustes: { opciones: ["A", "B"] }, mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },
+          ],
+        },
+        {
+          clave: "mas",
+          titulo: "Más",
+          preguntas: [
+            { ...base("modalidad"), tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } },
+            { ...base("numero"), tipo: "numero", ajustes: { decimales: true } },
+            { ...base("escala"), tipo: "escala", ajustes: { desde: 1, hasta: 5, etiqueta_desde: "Bajo", etiqueta_hasta: "Alto" } },
+            { ...base("fecha"), tipo: "fecha" },
+            { ...base("hora"), tipo: "hora", mostrar_si: { pregunta: "modalidad", opciones: ["Presencial", "En línea"] } },
+            { ...base("tabla"), tipo: "tabla", ajustes: { cuadricula } },
+          ],
+        },
+        { clave: "vacia", titulo: "Vacía", preguntas: [] },
+      ],
+    })
+
+    const sections = sectionsFromForm(form)
+
+    expect(sections.map(({ id, key, title }) => [id, key, title])).toEqual([["datos", "datos", "Datos"], ["mas", "mas", "Más"], ["vacia", "vacia", "Vacía"]])
+    expect(templateFormSchema.parse(formFromSections(sections, (key) => key === "parrafo"))).toEqual(form)
+  })
+})
 
 describe("formFromSections", () => {
   it("pasa cada pregunta con su clave, nombre, tipo, obligatoria, ayuda y permiso de la IA", () => {

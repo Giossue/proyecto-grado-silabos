@@ -411,27 +411,6 @@
   },
   {
     "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/format",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/admin/template/{template}/teacher-preview",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
       "GET",
       "HEAD"
     ],
@@ -450,57 +429,6 @@
     "bindings": {
       "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate",
       "field": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\FieldDefinition"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/draft/preview",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/draft/impact",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/draft/check",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/admin/template/{template}/json",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PUT"
-    ],
-    "uri": "api/v1/admin/template/{template}/json",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
     }
   },
   {
@@ -598,16 +526,6 @@
   },
   {
     "methods": [
-      "DELETE"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
       "GET",
       "HEAD"
     ],
@@ -615,88 +533,6 @@
     "wheres": {},
     "bindings": {
       "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections/order",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections/{section}",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "DELETE"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections/{section}",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections/{section}/fields",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/sections/{section}/fields/order",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
-    }
-  },
-  {
-    "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/fields/{field}",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate",
-      "field": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\FieldDefinition"
-    }
-  },
-  {
-    "methods": [
-      "DELETE"
-    ],
-    "uri": "api/v1/admin/template/{template}/structure/fields/{field}",
-    "wheres": {},
-    "bindings": {
-      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate",
-      "field": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\FieldDefinition"
     }
   },
   {

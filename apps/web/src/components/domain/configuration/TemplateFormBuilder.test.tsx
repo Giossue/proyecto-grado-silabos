@@ -6,7 +6,8 @@ import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { draftPayload } from "@/components/domain/configuration/templateDraftState"
-import { buttonIn, card, cardButton, changedFields, chooseInCardMenu, confirmRemove, mountForm, officialTemplate, openCardMenu, openMenu, pick, removeDialog, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
+import { buttonIn, card, cardButton, changedFields, chooseInCardMenu, confirmRemove, mountForm, officialTemplate, openCardMenu, openMenu, pick, removeDialog, sectionCard, typeIn, withStaleCondition } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { templateEditorState } from "@/state/templateEditor"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -84,8 +85,8 @@ describe("TemplateFormBuilder", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-    vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -184,9 +185,9 @@ describe("TemplateFormBuilder", () => {
   })
 
   it("«Guardar» muestra su estado y pasa por los sílabos afectados", async () => {
-    let finish: (value: { message: string }) => void = () => {}
-    vi.mocked(templateApi.importTemplateJson).mockReturnValue(new Promise((resolve) => { finish = resolve }))
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: true, in_progress: 1, keep: 2, lose: 0, back_to_draft: 0, careers: [] })
+    let finish: () => void = () => {}
+    vi.mocked(templateApi.saveTemplateForm).mockReturnValue(new Promise((resolve) => { finish = () => resolve({ message: "ok", formulario: { secciones: [] } }) }))
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: true, in_progress: 1, keep: 2, lose: 0, back_to_draft: 0, careers: [] })
     const template = namedTemplate()
     const { payload, onChanged } = await mountForm({ template })
     expect(status()).toBe("Guardado")
@@ -196,30 +197,23 @@ describe("TemplateFormBuilder", () => {
 
     await pick(buttonIn(topBar(), "Guardar")!)
     expect(body().querySelector('[role="dialog"]')!.textContent).toContain("Sílabos afectados")
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     await pick(buttonIn(body().querySelector('[role="dialog"]')!, "Guardar")!)
     expect(status()).toBe("Guardando…")
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toEqual(payload())
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.calls[0]![1]).toEqual(formFromSections(payload().sections, () => false))
 
-    await act(async () => finish({ message: "ok" }))
+    await act(async () => finish())
     await settle()
     expect(status()).toBe("Guardado")
     expect(onChanged).toHaveBeenCalled()
   })
 
   it("cada tarjeta cuenta sus problemas antes de guardar", async () => {
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [{ path: "sections.1.fields.0.content", message: "Falta el texto.", blocking: true }, { path: "sections.1.fields.0.label", message: "Falta el nombre.", blocking: true }] })
-    const template = officialTemplate()
+    const template = withStaleCondition(officialTemplate(), "descripcion")
     await mountForm({ template })
 
-    await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000)
-    })
-    await settle()
-
-    expect(card("f-descripcion").querySelector("[data-card-problems]")!.textContent).toContain("2 problemas")
-    expect(card("f-descripcion").textContent).toContain("Falta el nombre.")
+    expect(card("f-descripcion").querySelector("[data-card-problems]")!.textContent).toContain("1 problema")
+    expect(card("f-descripcion").textContent).toContain("La pregunta de la condición ya no está antes de esta")
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
@@ -312,7 +306,7 @@ describe("TemplateFormBuilder", () => {
       await settle()
       await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
       await pick(buttonIn(topBar(), "Guardar")!)
-      expect(templateApi.importTemplateJson).toHaveBeenCalled()
+      expect(templateApi.saveTemplateForm).toHaveBeenCalled()
       expect(onLeave).not.toHaveBeenCalled()
 
       view.rerender(<TemplateFormBuilder {...props} template={{ ...template, titleBlock: { text: "GUARDADA" } }} />)
@@ -322,7 +316,7 @@ describe("TemplateFormBuilder", () => {
       expect(status()).toBe("Guardado")
       expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
       view.unmount()
-      vi.mocked(templateApi.importTemplateJson).mockClear()
+      vi.mocked(templateApi.saveTemplateForm).mockClear()
     }
   })
 
@@ -368,7 +362,7 @@ describe("TemplateFormBuilder", () => {
 
     await pick(buttonIn(topBar(), "Guardar")!)
 
-    expect(templateApi.importTemplateJson).toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).toHaveBeenCalled()
     expect(props.onChanged).toHaveBeenCalledTimes(1)
     expect(templateEditorState.open.value).toBe(true)
 
@@ -390,7 +384,6 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {

@@ -20,6 +20,8 @@ import { MODELS } from "../http/models"
 
 export const FORBIDDEN = "No tiene permiso para hacer esto."
 
+export type TemplateTarget = { template: SyllabusTemplate }
+
 export type TemplateReadDeps = { bridge: BridgeDeps; store: TemplateStore }
 
 
@@ -58,13 +60,6 @@ export async function boundTemplate(
   return { session, template }
 }
 
-export async function teacherPreview(request: Request, templateId: string, deps: TemplateReadDeps): Promise<Response> {
-  const bound = await boundTemplate(request, templateId, deps)
-  if (bound instanceof Response) return bound
-  if (!managesTemplates(bound.session)) return apiJson({ message: FORBIDDEN }, 403)
-  return teacherPreviewOf(bound.template)
-}
-
 export function teacherPreviewOf(template: SyllabusTemplate): Response {
   const context = { identification: IDENTIFICATION_SAMPLE }
   const { definition, sections } = templateFor(template, resolveVariables(template.definition, context))
@@ -90,17 +85,6 @@ function schemaUrl(request: Request): string {
 export async function templateSchema(request: Request): Promise<Response> {
   const file = path.join(/*turbopackIgnore: true*/ process.cwd(), "src", "server", "configuration", "plantilla.schema.json")
   return fromController(await binaryFileResponse(request, file, { "Content-Type": "application/schema+json", "Cache-Control": "public" }))
-}
-
-export async function exportTemplateJson(request: Request, templateId: string, deps: TemplateReadDeps): Promise<Response> {
-  const bound = await boundTemplate(request, templateId, deps)
-  if (bound instanceof Response) return bound
-  if (!managesTemplates(bound.session)) return apiJson({ message: FORBIDDEN }, 403)
-  return exportTemplateJsonOf(request, bound.template)
-}
-
-export function exportTemplateJsonOf(request: Request, template: SyllabusTemplate): Response {
-  return apiJson(phpShape(templateExport(request, template, template.definition)))
 }
 
 function startsTheSame(kind: string, attrs: PhpRecord, definition: TemplateDefinition): boolean {

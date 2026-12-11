@@ -4,6 +4,7 @@ import { ApiError } from "@/api/client"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, settle, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { buttonIn, card, chooseInCardMenu, confirmRemove, mountForm, openMenu, pick, removeDialog, sectionCard, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
@@ -39,8 +40,8 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
-    vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -50,18 +51,18 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     const { payload } = await mountForm({ template })
     expect(saveButton().disabled).toBe(true)
     await shortcut("s")
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
 
     await typeIn(card("f1").querySelector("[data-card-name]"), "Cambiado")
     expect(saveButton().disabled).toBe(false)
     const sent = payload()
     await shortcut("s")
-    expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toEqual(sent)
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.calls[0]![1]).toEqual(formFromSections(sent.sections, () => false))
   })
 
   it("si el servidor no guarda, muestra su mensaje y sigue en edición con los cambios", async () => {
-    vi.mocked(templateApi.importTemplateJson).mockRejectedValue(new ApiError("Hay un proceso abierto: páuselo antes de guardar", 409))
+    vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("Hay un proceso abierto: páuselo antes de guardar", 409))
     await mountForm({ template })
     await typeIn(card("f1").querySelector("[data-card-name]"), "Cambiado")
     await pick(saveButton())
@@ -73,13 +74,9 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(name.disabled).toBe(false)
   })
 
-  it("el constructor ya no muestra el título del documento y al guardar conserva el título guardado", async () => {
-    const { payload } = await mountForm({ template })
+  it("el constructor ya no muestra el título del documento", async () => {
+    await mountForm({ template })
     expect(body().querySelector('[aria-label="Título del documento"]')).toBeNull()
-    expect(payload().title).toBe(template.titleBlock.text)
-    await typeIn(sectionCard("s1").querySelector("[data-section-title]"), "Uno bis")
-    await pick(saveButton())
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toMatchObject({ title: template.titleBlock.text })
   })
 
   it("una sección se renombra en un paso y se elimina desde «Más», sin «Duplicar» ni «Hoja horizontal», con «Deshacer»", async () => {

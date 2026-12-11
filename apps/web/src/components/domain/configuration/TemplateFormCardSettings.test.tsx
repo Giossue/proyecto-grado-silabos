@@ -12,7 +12,6 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
-  checkTemplateDraft: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   setTemplateAiPermission: vi.fn(),
 }))
@@ -51,7 +50,6 @@ describe("«Ajustes» de la tarjeta", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateAiPermissions).mockImplementation(async () => ({
       fields: officialFields.map((field) => ({ id: field.id, key: field.key, readable: false, blocked_reason: field.quien_llena === "institucional" ? "Nadie lo llena: la IA no lo lee." : null })),
     }))

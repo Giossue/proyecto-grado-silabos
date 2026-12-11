@@ -1,6 +1,5 @@
 import { aiReadPermissionSchema } from "@silabos/shared/schemas/template"
 import type { AppSession } from "../auth/types"
-import { isUuid } from "../academic/structure"
 import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { FORBIDDEN, managesTemplates } from "../configuration/templateReads"
 import { phpBoolean } from "../identity/accountRules"
@@ -33,11 +32,9 @@ export async function saveAiReadPermissionOf(session: AppSession, input: PhpArra
   const { errors } = await validateSchema(aiReadPermissionSchema, input)
   if (errors !== null) return validationError(errors)
   const readable = phpBoolean(input.readable)
-  const id = fieldId.toLowerCase()
-  if (!isUuid(id)) return modelNotFound(MODELS.field, fieldId)
   return store.transaction(async (tx) => {
     const current = await tx.lockTemplate(template.id)
-    const field = current === null ? undefined : templateFields(current).find((candidate) => candidate.id === id)
+    const field = current === null ? undefined : templateFields(current).find((candidate) => candidate.id === fieldId)
     if (current === null || field === undefined) return modelNotFound(MODELS.field, fieldId)
     const reason = aiBlockReason(field, current.definition)
     if (readable && reason !== null) return validationError({ readable: [reason] })

@@ -9,7 +9,6 @@ import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 
 vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
-  checkTemplateDraft: vi.fn(),
   getTemplateAiPermissions: vi.fn(),
   setTemplateAiPermission: vi.fn(),
 }))
@@ -45,7 +44,6 @@ describe("Elegir y mostrar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
   })
   afterEach(() => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { officialSections } from "../configuration/officialTemplate"
-import type { ProvisionTx } from "../configuration/templateProvisioner"
-import type { DocumentSection, StoredField } from "../configuration/templateStructure"
-import { provisionOfficialTemplate, seedOptions } from "./seeding"
+import { createTemplateOn } from "../../modules/template/template-provision.repository"
+import type { Db } from "../../prisma/db"
+import { officialDefinition } from "../configuration/officialTemplate"
+import { seedOptions } from "./seeding"
 
 describe("seedOptions", () => {
   it("requires the administrator email and password", () => {
@@ -22,41 +22,27 @@ describe("seedOptions", () => {
   })
 })
 
-function sequence(prefix: string) {
-  let next = 0
-  return () => `${prefix}-${++next}`
-}
+describe("createTemplateOn", () => {
+  const database = (templates: string[]) => {
+    const written: string[] = []
+    const db = {
+      $queryRaw: async () => templates.map((id) => ({ id })),
+      $executeRaw: async (parts: TemplateStringsArray, ...values: unknown[]) => written.push([parts.join("?"), ...values].join("|")),
+    }
+    return { db: db as unknown as Db, written }
+  }
 
-describe("provisionOfficialTemplate", () => {
-  it("creates the official structure with blocks numbered before their section and fields after the document", async () => {
-    const synced: DocumentSection[][] = []
-    const fields: StoredField[] = []
-    const tx = {
-      anyTemplate: async () => false,
-      insertTemplate: async () => undefined,
-      syncDocument: async (_templateId: string, sections: DocumentSection[]) => {
-        synced.push(sections)
-      },
-      insertField: async (field: StoredField) => {
-        fields.push(field)
-      },
-    } as unknown as ProvisionTx
-    const ids = { template: () => "template", block: sequence("block"), field: sequence("field") } as unknown as Parameters<typeof provisionOfficialTemplate>[1]
-    const templateId = await provisionOfficialTemplate(tx, ids)
-    const official = officialSections()
-    expect(templateId).toBe("template")
-    expect(synced[0]).toEqual([])
-    expect(synced[1].map((section) => section.key)).toEqual(official.map((section) => section.key))
-    const first = synced[1][0]
-    expect(first.blocks.map((block) => block.id)).toEqual(official[0].fields.map((_, index) => `block-${index + 1}`))
-    expect(first.id).toBe(`block-${official[0].fields.length + 1}`)
-    expect(first.position).toBe(1)
-    expect(fields.map((field) => field.id)).toEqual(official.flatMap((section) => section.fields).map((_, index) => `field-${index + 1}`))
-    expect(fields[0]).toMatchObject({ templateId: "template", blockId: "block-1", responsible: official[0].fields[0].responsible })
+  it("creates the template empty, with the official definition", async () => {
+    const { db, written } = database([])
+    expect(await createTemplateOn(db, "t1", officialDefinition())).toBe(true)
+    expect(written).toHaveLength(1)
+    expect(written[0]).toContain("insert into plantilla_silabo")
+    expect(written[0]).toContain("PROGRAMA DE ASIGNATURA")
   })
 
   it("does nothing when a template already exists", async () => {
-    const tx = { anyTemplate: async () => true } as unknown as ProvisionTx
-    expect(await provisionOfficialTemplate(tx)).toBeNull()
+    const { db, written } = database(["t0"])
+    expect(await createTemplateOn(db, "t1", officialDefinition())).toBe(false)
+    expect(written).toEqual([])
   })
 })

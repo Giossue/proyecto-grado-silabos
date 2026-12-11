@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import { ApiError } from "@/api/client"
-import type { TemplateDraftImpact, TemplatePayload } from "@/api/template"
+import type { TemplateDraftImpact, TemplateField, TemplatePayload } from "@/api/template"
 import { body, click } from "@/components/domain/configuration/templateBuilderTesting"
 import { buttonIn, card, mountForm, typeIn } from "@/components/domain/configuration/templateFormTesting"
-import { locateDraftProblems, problemCount } from "@/components/domain/configuration/templateDraftProblems"
+import { conditionProblems, problemCount } from "@/components/domain/configuration/templateDraftProblems"
 import { emptyDocument } from "@/types/configuration"
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
 
@@ -31,8 +32,7 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
-    vi.mocked(templateApi.importTemplateJson).mockResolvedValue({ message: "ok" })
-    vi.mocked(templateApi.checkTemplateDraft).mockResolvedValue({ problems: [] })
+    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -40,14 +40,14 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
   })
 
   it("antes de guardar avisa cuántos sílabos cambian y guarda solo al confirmar", async () => {
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(impact())
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact())
     await mountEditing()
     await rename()
 
     await save()
 
-    expect(templateApi.getTemplateDraftImpact).toHaveBeenCalledWith("t1", expect.objectContaining({ version: 1, title: "SÍLABO", sections: expect.arrayContaining([expect.objectContaining({ key: "uno", fields: expect.arrayContaining([expect.objectContaining({ key: "f1", label: "Primero nuevo" })]) })]) }))
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.getTemplateFormImpact).toHaveBeenCalledWith("t1", expect.objectContaining({ secciones: expect.arrayContaining([expect.objectContaining({ clave: "uno", preguntas: expect.arrayContaining([expect.objectContaining({ clave: "f1", nombre: "Primero nuevo" })]) })]) }))
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain("Sílabos afectados")
     expect(dialog.textContent).toContain("4 sílabos conservan lo escrito")
@@ -57,28 +57,28 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     expect(dialog.textContent).toContain("Agronomía: 2 sílabos")
 
     await click([...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Cancelar"))
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
 
     await save()
     await click([...body().querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Guardar"))
-    expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(templateApi.importTemplateJson).mock.calls[0]![1]).toEqual(vi.mocked(templateApi.getTemplateDraftImpact).mock.calls[0]![1])
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.calls[0]![1]).toEqual(vi.mocked(templateApi.getTemplateFormImpact).mock.calls[0]![1])
   })
 
   it("si ningún sílabo cambia, guarda directo como siempre", async () => {
-    vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(impact({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))
+    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))
     await mountEditing()
     await rename()
 
     await save()
 
-    expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
     expect(body().querySelector('[role="dialog"]')).toBeNull()
   })
 
   it.each([
-    ["falla la revisión", () => vi.mocked(templateApi.getTemplateDraftImpact).mockRejectedValue(new Error("Tiempo agotado"))],
-    ["el servidor no pudo contar", () => vi.mocked(templateApi.getTemplateDraftImpact).mockResolvedValue(impact({ counted: false, message: "No se pudo calcular qué sílabos cambian ahora.", in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))],
+    ["falla la revisión", () => vi.mocked(templateApi.getTemplateFormImpact).mockRejectedValue(new Error("Tiempo agotado"))],
+    ["el servidor no pudo contar", () => vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact({ counted: false, message: "No se pudo calcular qué sílabos cambian ahora.", in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))],
   ])("si %s, pide confirmar sin conteos y deja guardar", async (_case, arrange) => {
     arrange()
     await mountEditing()
@@ -91,14 +91,14 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     expect(dialog.textContent).toContain("los enviados o aprobados vuelven a borrador")
     expect(dialog.querySelector("[data-impact-lines]")).toBeNull()
     expect(body().querySelector('[role="alert"]')).toBeNull()
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
 
     await click([...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Guardar de todos modos"))
-    expect(templateApi.importTemplateJson).toHaveBeenCalledTimes(1)
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
   })
 
   it("si el borrador no se puede guardar, muestra el error sin preguntar", async () => {
-    vi.mocked(templateApi.getTemplateDraftImpact).mockRejectedValue(new ApiError("Datos inválidos", 422, { "sections.0.title": ["El título de la sección es obligatorio."] }))
+    vi.mocked(templateApi.getTemplateFormImpact).mockRejectedValue(new ApiError("Datos inválidos", 422, { "formulario.secciones.0.titulo": ["El título de la sección es obligatorio."] }))
     await mountEditing()
     await rename()
 
@@ -106,23 +106,30 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
 
     expect(body().querySelector('[role="dialog"]')).toBeNull()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("El título de la sección es obligatorio")
-    expect(templateApi.importTemplateJson).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
   })
 })
 
-describe("locateDraftProblems", () => {
-  it("lleva cada ruta del servidor al campo o a la sección del borrador", () => {
-    const sent = [{ id: "s1", fields: ["f1", "f2"] }, { id: "s2", fields: [] }]
-    const located = locateDraftProblems([
-      { path: "sections.0.fields.1.content", message: "a", blocking: true },
-      { path: "sections.1.title", message: "b", blocking: true },
-      { path: "sections", message: "c", blocking: false },
-      { path: "sections.5.fields.0.key", message: "d", blocking: true },
-      { path: "title", message: "e", blocking: true },
-    ], sent)
+describe("conditionProblems", () => {
+  it("avisa en la pregunta cuya condición ya no tiene su pregunta antes, y no deja guardar", async () => {
+    const choice: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "tiene", options: [{ const: "Sí", title: "Sí" }], value: null } as never }] }] }
+    const asks = { ...field("f1", "Tiene"), content: choice }
+    const shown = { ...field("f2", "Cuál"), show_if: { response: "tiene", options: ["Sí"] } }
+    const sections = (fields: TemplateField[]) => [{ ...template.sections[0]!, fields }]
 
-    expect(located.map(({ target, id }) => [target, id])).toEqual([["field", "f2"], ["section", "s2"], ["general", undefined], ["general", undefined], ["general", undefined]])
+    expect(conditionProblems(sections([asks, shown]))).toEqual([])
+    expect(conditionProblems(sections([shown, asks]))).toEqual([{ target: "field", id: "f2", message: "La pregunta de la condición ya no está antes de esta" }])
     expect(problemCount(1)).toBe("1 problema")
     expect(problemCount(3)).toBe("3 problemas")
+
+    vi.resetAllMocks()
+    vi.useFakeTimers()
+    await mountForm({ template: { ...template, sections: sections([shown, asks]) } })
+    await typeIn(card("f1").querySelector("[data-card-name]"), "Tiene algo")
+    await save()
+    expect(body().querySelector('[role="alert"]')?.textContent).toContain("La pregunta de la condición ya no está antes de esta")
+    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
+    vi.useRealTimers()
   })
 })

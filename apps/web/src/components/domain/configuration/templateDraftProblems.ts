@@ -1,16 +1,13 @@
-import type { TemplateDraftProblem } from '@/api/template';
+import { conditionSourceOf, conditionSourcesBefore, STALE_CONDITION } from '@/components/domain/configuration/templateConditionSources';
+import type { TemplateSectionPayload } from '@/api/template';
+import { conditionOf } from '@/lib/responseConditions';
 
-export type DraftProblem = TemplateDraftProblem & { target: 'field' | 'section' | 'general'; id?: string };
-export type SentSection = { id: string; fields: string[] };
+export type DraftProblem = { target: 'field' | 'section' | 'general'; id?: string; message: string };
 
-export const locateDraftProblems = (problems: TemplateDraftProblem[], sections: SentSection[]): DraftProblem[] => problems.map((problem) => {
-    const match = /^sections\.(\d+)(?:\.fields\.(\d+))?/.exec(problem.path);
-    const section = match ? sections[Number(match[1])] : undefined;
-    if (!match || !section) return { ...problem, target: 'general' };
-    const field = match[2] === undefined ? undefined : section.fields[Number(match[2])];
-    if (match[2] !== undefined && field) return { ...problem, target: 'field', id: field };
+export const conditionProblems = (sections: TemplateSectionPayload[]): DraftProblem[] => sections.flatMap((section) => section.fields).flatMap((field): DraftProblem[] => {
+    const condition = conditionOf(field.show_if);
 
-    return { ...problem, target: 'section', id: section.id };
+    return !condition || conditionSourceOf(condition, conditionSourcesBefore(sections, field.id)) ? [] : [{ target: 'field', id: field.id, message: STALE_CONDITION }];
 });
 
 export const draftProblemsByTarget = (problems: DraftProblem[]) => {
