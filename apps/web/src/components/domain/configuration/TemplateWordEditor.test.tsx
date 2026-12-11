@@ -166,6 +166,10 @@ describe("TemplateWordEditor", () => {
     expect(OFFICE_STYLES).not.toContain("#slot-btn-select-all")
   })
 
+  it("la lista de estilos no ofrece crear otros", () => {
+    expect(OFFICE_STYLES).toContain(".save-style-container { display: none !important; }")
+  })
+
   it("«Vista» conserva el tema y las reglas, sin lo que ya está abajo, lo que esconde partes de la pantalla ni los macros", () => {
     const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<div class="elset"><span id="slot-${slot}"></span></div>`).join("")}</div>`
     const separator = (kind = "") => `<div class="separator long ${kind}"></div>`

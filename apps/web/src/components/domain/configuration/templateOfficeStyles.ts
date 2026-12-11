@@ -40,6 +40,7 @@ const HIDDEN_PARTS = [
   ...BUTTONS,
   ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
   ".group:has(#slot-btn-replace)",
+  ".save-style-container",
   ...VIEW_GROUPS.map((button) => `.group:has(${button})`),
   ".group:has(#slot-btn-navigation) + .separator",
   ".group:has(#slot-btn-zoom-100) + .separator",
