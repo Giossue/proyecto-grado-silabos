@@ -297,12 +297,12 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   await expect(dialog).toBeHidden({ timeout: 60_000 })
 }
 
-/** «Enviar» lives at the end of the last section, next to the delivery date the teacher must choose. */
+/** «Enviar» lives at the end of the last section, where the teacher also chooses the delivery date. */
 export async function submitSyllabus(page: Page, options: { unchanged?: boolean } = {}): Promise<void> {
   await openLastSection(page)
-  const delivery = page.getByRole("button", { name: "Fecha de entrega (obligatorio)" })
+  const delivery = page.locator('[data-field-key="fecha_entrega"]').getByRole("button")
   if ((await delivery.count()) > 0 && /Elegir fecha/.test(await delivery.innerText())) {
-    const saved = page.waitForResponse((response) => /\/delivery-date$/.test(response.url()) && response.ok())
+    const saved = page.waitForResponse((response) => /\/answers\/fecha_entrega$/.test(response.url()) && response.ok())
     await pickToday(page, delivery)
     await saved
   }
