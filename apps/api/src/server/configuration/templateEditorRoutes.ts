@@ -10,7 +10,7 @@ import { publicPath } from "../http/storage"
 import type { ProfileRepository } from "../identity/session"
 import { frontendUrl } from "../mail/config"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
-import { inSpanishOfSpain, withFieldsShown } from "./templateDocx"
+import { inSpanishOfSpain, withFieldsShown, withoutIconRoom } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import type { SyllabusTemplate } from "./templatePresentation"
 
@@ -75,7 +75,7 @@ async function pdfOf(docx: Buffer): Promise<Response> {
   if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
   let pdf: Buffer
   try {
-    pdf = await convertFile(docx, DOCUMENT_NAME, settings)
+    pdf = await convertFile(await withoutIconRoom(docx), DOCUMENT_NAME, settings)
   } catch (error) {
     console.warn("No se pudo convertir a PDF el documento de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)

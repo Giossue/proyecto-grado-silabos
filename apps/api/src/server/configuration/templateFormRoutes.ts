@@ -12,7 +12,7 @@ import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import type { StorageWriter } from "../http/storageWriter"
 import { isRecord, phpString } from "./phpValues"
-import { docxFields, NOT_A_DOCX, type DocxField } from "./templateDocx"
+import { docxFields, NOT_A_DOCX, withoutIconRoom, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
@@ -71,8 +71,9 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   const upload = (await multipartInput(request)).files.documento
   const problem = uploadProblem(upload)
   if (problem !== null) return validationError({ documento: [problem] })
-  const bytes = (upload as UploadedFile).bytes
-  return { bytes, campos: await docxFields(bytes) }
+  const { bytes } = upload as UploadedFile
+  const campos = await docxFields(bytes)
+  return { bytes: await withoutIconRoom(bytes), campos }
 }
 
 export async function storedDocument(document: StoredTemplateDocument | null, storage: StorageWriter): Promise<Buffer | null> {

@@ -123,11 +123,13 @@ export function shownRun(control: Element): Element | null {
   return runs.find((run) => run.textContent !== "") ?? runs[0] ?? null
 }
 
-function fieldShown(control: Element, document: Document): boolean {
+type FieldText = (field: DocxField, now: string) => string
+
+function fieldWritten(control: Element, document: Document, textOf: FieldText): boolean {
   const field = fieldOf(control)
   if (field === null || field.origen === "") return false
   const now = control.textContent ?? ""
-  const wanted = isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + now.trimStart()
+  const wanted = textOf(field, now)
   if (now === wanted) return false
   const run = shownRun(control)
   if (run === null) return false
@@ -140,18 +142,22 @@ function fieldShown(control: Element, document: Document): boolean {
   return true
 }
 
-export async function withFieldsShown(bytes: Buffer): Promise<Buffer> {
+async function withFieldText(bytes: Buffer, textOf: FieldText): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)
   if (zip === null || zip.file(BODY) === null) return bytes
   let changed = false
   for (const part of [BODY, ...marginParts(zip)]) {
     const xml = xmlOf(await zip.file(part)!.async("string"))
-    if (xml === null || controlsOf(xml).filter((control) => fieldShown(control, xml)).length === 0) continue
+    if (xml === null || controlsOf(xml).filter((control) => fieldWritten(control, xml, textOf)).length === 0) continue
     zip.file(part, new XMLSerializer().serializeToString(xml))
     changed = true
   }
   return changed ? zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) : bytes
 }
+
+export const withFieldsShown = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + now.trimStart()))
+
+export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
 
 export async function inSpanishOfSpain(bytes: Buffer): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)

@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields, inSpanishOfSpain, withFieldsShown } from "./templateDocx"
+import { docxFields, inSpanishOfSpain, withFieldsShown, withoutIconRoom } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -121,6 +121,12 @@ describe("withFieldsShown", () => {
 
     expect(await zip.file("word/document.xml")?.async("string")).toBe(body(control("formulario:becas=Sí", "X"), control("formulario:becas", `${room}Becas`)))
     expect(await zip.file("word/footer1.xml")?.async("string")).toBe(footer(control("sistema:marca_unidad_basica", "X"), control("sistema:nombre_docente", `${room}Nombre`)))
+  })
+
+  it("takes away the room of the icons, which hides the fields in the PDF, and leaves the rest of the space", async () => {
+    const bytes = await docx({ "word/document.xml": body(`<w:r><w:t>${room}</w:t></w:r>`, control("formulario:becas", `${room}Becas`), control("formulario:becas=Sí", "X")) })
+    const zip = await JSZip.loadAsync(await withoutIconRoom(bytes))
+    expect(await zip.file("word/document.xml")?.async("string")).toBe(body(`<w:r><w:t>${room}</w:t></w:r>`, control("formulario:becas", "Becas"), control("formulario:becas=Sí", "X")))
   })
 
   it("returns the same bytes when there is nothing to change or they are not a Word document", async () => {
