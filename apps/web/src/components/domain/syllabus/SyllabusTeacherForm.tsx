@@ -22,7 +22,7 @@ import { scrollBehavior } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import type { TeacherComment } from "@/lib/reviewComments"
 
-const GRAY_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)]"
+const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input-hover:var(--border)] [&_.free-text-editor]:rounded-lg"
 
 type Section = SyllabusDetail["sections"][number]
 
@@ -205,7 +205,7 @@ export function SyllabusTeacherForm({
           role={tabbed ? "tabpanel" : undefined}
           aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
-          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", GRAY_FIELDS)}
+          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", SAME_FIELDS)}
         >
           <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">
