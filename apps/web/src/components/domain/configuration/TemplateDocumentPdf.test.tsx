@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react"
+import { fireEvent, render, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -43,6 +43,19 @@ describe("TemplateDocumentPdf", () => {
 
     await open(async () => null)
     expect(templateApi.getTemplatePdf).toHaveBeenCalledOnce()
+  })
+
+  it("si el navegador no muestra documentos dentro de la página, ofrece abrirlo aparte", async () => {
+    const tab = { focus: vi.fn(), location: { href: "" } } as unknown as Window
+    const opened = vi.spyOn(window, "open").mockReturnValue(tab)
+    Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true })
+    const view = render(<TemplateDocumentPdf templateId="oficial" />, { wrapper: createWrapper() })
+
+    fireEvent.click(await view.findByRole("button", { name: "Abrir el documento" }))
+    expect(tab.location.href).toBe("blob:pdf")
+    expect(view.container.querySelector("iframe")).toBeNull()
+    Reflect.deleteProperty(navigator, "pdfViewerEnabled")
+    opened.mockRestore()
   })
 
   it.each([

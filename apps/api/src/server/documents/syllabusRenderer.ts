@@ -10,7 +10,7 @@ import { fillDocx } from "./docx/filledDocx"
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 const REQUIRED_ENTRIES = ["[Content_Types].xml", "_rels/.rels", "word/document.xml"]
 const WITHOUT_WORD_DOCUMENT = "La revisión se envió con el formato anterior, sin el documento de la plantilla, y su PDF ya no se puede generar."
-const WITHOUT_CONVERTER = "Falta configurar el servicio que convierte el documento a PDF."
+export const WITHOUT_CONVERTER = "Falta configurar el servicio que convierte el documento a PDF."
 
 export type DocumentRenderInput = {
   subject: string
@@ -86,7 +86,7 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
   return (await logos("faculty", typeof career.faculty_id === "string" ? career.faculty_id : null))?.bytes ?? null
 }
 
-async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
+export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
   const template = wordTemplateOf(snapshot)
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
@@ -96,7 +96,7 @@ async function filledTemplate({ snapshot }: DocumentRenderInput, logos: LogoSour
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {
   if (convert === null) throw new Error(WITHOUT_CONVERTER)
-  const docx = await filledTemplate(input, logos, templates)
+  const docx = await filledTemplate(input.snapshot, logos, templates)
   const pdf = await convert(docx, input.generatedAt)
   return {
     docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx, reproducible: true },

@@ -5,12 +5,13 @@ import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocu
 import { ArrowLeft, Copy, Eye, FileSignature, FileText, Send } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
+  getTeacherSyllabusPdf,
   saveTeacherAnswer,
   saveTeacherDeliveryDate,
   startTeacherSyllabus,
@@ -20,6 +21,7 @@ import {
   type SyllabusField,
 } from "@/api/syllabi"
 import { TeacherAssistant, TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistant"
+import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -46,13 +48,12 @@ import { sheetPixels } from "@/lib/documentLayout"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { answerOf } from "@/lib/questionAnswers"
-import { syllabusConditions, visibleSections as withoutHiddenParts } from "@/lib/responseConditions"
 import { paths } from "@/lib/routes"
 import { isTeacherField, teacherFormFields } from "@/lib/syllabusForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { toast } from "@/lib/toast"
 import { handleUnauthorized } from "@/lib/unauthorized"
-import { teacherSyllabusQuery } from "@/queries/teacher"
+import { teacherKeys, teacherSyllabusQuery } from "@/queries/teacher"
 import { assistantRefused, teacherAssistantKeys, teacherAssistantQuery } from "@/queries/teacherAssistant"
 import { scrollBehavior } from "@/lib/motion"
 
@@ -220,17 +221,12 @@ export default function TeacherSyllabusDetailPage() {
   const copySources = canEdit && (syllabus?.state === "borrador" || syllabus?.state === "sin_iniciar") ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0 || section.id === deliverySectionId)
   const activeSectionId = visibleSections.find((section) => section.id === chosenSectionId)?.id ?? visibleSections[0]?.id ?? ""
-  const previewSections = useMemo(() => {
-    const sections = (syllabus?.sections ?? []).map((section) => ({ ...section, fields: section.fields.map((field) => (field.template ? { ...field, document: field.value ?? field.template } : field)) }))
-
-    return withoutHiddenParts(sections, syllabusConditions(sections, (field) => field.value ?? field.template))
-  }, [syllabus])
   const documentHeaderWidth = !syllabus
     ? previewHint
-      ? sheetPixels(null).portrait
+      ? sheetPixels(null).landscape
       : undefined
     : startedOf(syllabus) && !showEditor
-      ? sheetPixels(syllabus.presentation.document).portrait
+      ? sheetPixels(syllabus.presentation.document).landscape
       : undefined
   const loading = (!syllabus || canStart) && !error && !loadError
   const assistantQuery = useQuery({ ...teacherAssistantQuery(syllabusId), enabled: canEdit })
@@ -546,13 +542,6 @@ export default function TeacherSyllabusDetailPage() {
     target.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
 
-  const showSummary = (): void => {
-    const summary = document.querySelector<HTMLElement>("[data-validation-summary]")
-    if (!summary) return
-    summary.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" })
-    summary.querySelector<HTMLElement>("button")?.focus({ preventScroll: true })
-  }
-
   const goToMissingPart = (fieldId: string | null): void => {
     if (previewing) flushSync(() => setPreviewing(false))
     goToPart(fieldId)
@@ -566,8 +555,7 @@ export default function TeacherSyllabusDetailPage() {
     const blocking = blockingOf(withDeliveryField(validation.results))
     const targets = new Set([...fieldsOf(syllabusRef.current).map((field) => field.id), DELIVERY_FIELD])
     const failing = new Set(blocking.map((result) => result.field_id))
-    if (previewing) showSummary()
-    else goToPart([...targets].find((id) => failing.has(id)) ?? null)
+    goToPart([...targets].find((id) => failing.has(id)) ?? null)
     const orphans = blocking.filter((result) => !result.field_id || !targets.has(result.field_id))
     if (orphans.length) setError(orphans.map((result) => result.message).join(" "))
   }
@@ -700,7 +688,6 @@ export default function TeacherSyllabusDetailPage() {
     }
   }, [queryClient, syllabusId])
 
-  const formShown = Boolean(syllabus && (startedOf(syllabus) || pausedEdit) && showEditor && !previewing)
   const submitIcon = processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />
   const submitButton = (
     <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
@@ -819,7 +806,7 @@ export default function TeacherSyllabusDetailPage() {
                 Copiar desde paralelo {source.parallel}
               </Button>
             ))}
-            {syllabus && (canEdit || mustSign) && !formShown ? submitButton : null}
+            {mustSign ? submitButton : null}
           </>
         }
       >
@@ -885,7 +872,7 @@ export default function TeacherSyllabusDetailPage() {
                         onActiveChange={chooseSection}
                         sequential={canEdit}
                         comments={fieldComments}
-                        finalAction={canEdit || mustSign ? submitButton : undefined}
+                        finalAction={canEdit ? submitButton : undefined}
                         deliveryDate={
                           deliverySectionId
                             ? {
@@ -903,7 +890,15 @@ export default function TeacherSyllabusDetailPage() {
                 ) : (
                   <>
                     {previewing ? missingSummary : null}
-                    <SyllabusDocumentPreview presentation={syllabus.presentation} sections={previewSections} />
+                    <div role="region" aria-label="Vista previa del sílabo" className="mx-auto w-full" style={{ maxWidth: sheetPixels(syllabus.presentation.document).landscape }}>
+                      <DocumentPdf
+                        queryKey={teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo)}
+                        load={() => getTeacherSyllabusPdf(syllabusId)}
+                        title="Documento del sílabo"
+                        keep={false}
+                        missing={showEditor ? undefined : <SyllabusDocumentPreview presentation={syllabus.presentation} sections={syllabus.sections} />}
+                      />
+                    </div>
                   </>
                 )}
               </div>

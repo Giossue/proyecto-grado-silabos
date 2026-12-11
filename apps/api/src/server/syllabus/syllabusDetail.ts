@@ -131,6 +131,21 @@ function readOnlyForm(sections: unknown): unknown[] {
   })
 }
 
+export async function frozenSnapshot(
+  syllabus: DetailSyllabus,
+  latest: DetailRevision | null,
+  signatures: SignatureRecord[],
+  store: Pick<SyllabusDetailStore, "revisionSnapshot" | "signedFacts">,
+): Promise<PhpRecord | null> {
+  if (latest !== null && REVIEWED_STATES.includes(syllabus.state)) {
+    const snapshot = record(await store.revisionSnapshot(latest.id))
+    const facts = await store.signedFacts(syllabus.id, latest)
+    return { ...snapshot, template_variables: signedDocumentVariables(snapshot, { ...facts, submittedAt: latest.submittedAt, approval: latest.approval, signatures }) }
+  }
+  const closed = record(syllabus.context).closed_document
+  return syllabus.convocationState === "cerrado" && isPhpArray(closed) ? record(closed) : null
+}
+
 // Syllabi generated before careers had several mallas did not record theirs.
 function mallaName(context: unknown): string | null {
   const name = dataGet(context, "curriculum.name")
@@ -149,14 +164,7 @@ export async function syllabusPayload(
   const latest = latestRevision(revisions)
   const identification = identificationOf(await deps.store.identification(syllabus.id))
   const signatures = await deps.store.signatures(syllabus.id, latest?.id)
-  let snapshot: PhpRecord | null = null
-  if (latest !== null && REVIEWED_STATES.includes(syllabus.state)) {
-    snapshot = record(await deps.store.revisionSnapshot(latest.id))
-    const facts = await deps.store.signedFacts(syllabus.id, latest)
-    snapshot = { ...snapshot, template_variables: signedDocumentVariables(snapshot, { ...facts, submittedAt: latest.submittedAt, approval: latest.approval, signatures }) }
-  }
-  const context = record(syllabus.context)
-  if (snapshot === null && syllabus.convocationState === "cerrado" && isPhpArray(context.closed_document)) snapshot = record(context.closed_document)
+  const snapshot = await frozenSnapshot(syllabus, latest, signatures, deps.store)
   const unsentForm = snapshot !== null && !REVIEWED_STATES.includes(syllabus.state)
   let frozen = snapshot === null ? null : presentSnapshot(snapshot)
   if (unsentForm && frozen !== null) frozen = { ...frozen, sections: readOnlyForm(frozen.sections) }

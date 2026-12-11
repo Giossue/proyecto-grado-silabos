@@ -2,7 +2,7 @@ import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, fromEpoch, hasRows, iso8601 } from "../../prisma/sql"
-import { phpJsonDecode, record } from "../configuration/phpValues"
+import { phpJsonDecode, record, type PhpRecord } from "../configuration/phpValues"
 import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { systemNow } from "../shared/clock"
@@ -12,10 +12,10 @@ import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import { signaturesOf, signedFactsOf } from "../syllabus/syllabusDetailQueries"
 import { SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_EXISTS, SYLLABUS_JOINS } from "../syllabus/syllabusSql"
 import { rowsOf } from "../syllabus/teacherSyllabusQueries"
-import { convertDocx, gotenbergEnabled, gotenbergSettings } from "./gotenbergConverter"
+import { convertDocx, convertFile, gotenbergEnabled, gotenbergSettings } from "./gotenbergConverter"
 import { storedLogoSource } from "./rendererLogos"
 import { type ExportJobDeps, type ExportJobStore, type ExportJobTx, type ExportRequestTx, type ExportSubject, type StoredObjectRow } from "./syllabusExport"
-import { renderSyllabusDocuments, type WordTemplateSource } from "./syllabusRenderer"
+import { filledTemplate, renderSyllabusDocuments, WITHOUT_CONVERTER, type WordTemplateSource } from "./syllabusRenderer"
 
 const epoch = (column: string) => Prisma.raw(`extract(epoch from ${column})::bigint`)
 
@@ -193,6 +193,16 @@ function storedWordTemplates(executor: Db): WordTemplateSource {
     } catch (error) {
       throw new Error("No se pudo leer el documento de la plantilla.", { cause: error })
     }
+  }
+}
+
+export function snapshotPdfOn(executor: Db): (snapshot: PhpRecord) => Promise<Buffer> {
+  const logos = storedLogoSource(createLogoStore(executor))
+  const templates = storedWordTemplates(executor)
+  return async (snapshot) => {
+    const settings = gotenbergSettings()
+    if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
+    return convertFile(await filledTemplate(snapshot, logos, templates), "silabo.docx", settings)
   }
 }
 

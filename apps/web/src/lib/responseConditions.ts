@@ -1,4 +1,4 @@
-import { RESPONSE_NODE, SCALE_KIND, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
+import { RESPONSE_NODE, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
 export type ResponseCondition = { response: string; options: string[] };
@@ -59,40 +59,6 @@ export const evaluateConditions = (fields: ConditionField[]): ConditionResult =>
         }
     }
     return { hidden, answers };
-};
-
-export const withoutHiddenAnswers = (node: DocumentNode | null | undefined, answers: Record<string, unknown>): DocumentNode | null | undefined => {
-    if (!node) return node;
-    if (node.type === RESPONSE_NODE && !responseShown(node, answers)) {
-        const attrs = responseAttrs(node);
-        return { ...node, attrs: { ...node.attrs, value: (Array.isArray(attrs.value) ? [] : responseHasOptions(attrs.kind) || attrs.kind === SCALE_KIND ? null : '') as never } };
-    }
-    return node.content ? { ...node, content: node.content.map((child) => withoutHiddenAnswers(child, answers)!) } : node;
-};
-
-const LINES = new Set(['paragraph', 'heading', 'listItem']);
-const CELLS = new Set(['tableCell', 'tableHeader']);
-const LISTS = new Set(['bulletList', 'orderedList']);
-
-export const onlyHiddenResponses = (node: DocumentNode | null | undefined, answers: Record<string, unknown>): boolean => {
-    const responses = responseNodes(node);
-    return responses.length > 0 && responses.every((response) => !responseShown(response, answers));
-};
-
-export const withoutHiddenLines = (node: DocumentNode | null | undefined, answers: Record<string, unknown>): DocumentNode | null | undefined => {
-    if (!node?.content) return node;
-    const content: DocumentNode[] = [];
-    for (const child of node.content) {
-        if (CELLS.has(child.type) && onlyHiddenResponses(child, answers)) {
-            content.push({ ...child, content: [{ type: 'paragraph' }] });
-            continue;
-        }
-        if (LINES.has(child.type) && onlyHiddenResponses(child, answers)) continue;
-        const kept = withoutHiddenLines(child, answers)!;
-        if (LISTS.has(child.type) && child.content?.length && !kept.content?.length) continue;
-        content.push(kept);
-    }
-    return content.length === node.content.length && content.every((child, index) => child === node.content![index]) ? node : { ...node, content };
 };
 
 export const newResponseId = (used: Iterable<string>): string => {
@@ -171,13 +137,3 @@ type ConditionedField = { key: string; show_if?: ResponseCondition | null; templ
 
 export const syllabusConditions = (sections: Array<{ fields: ConditionedField[] }>, documentOf: (field: ConditionedField) => DocumentNode | null | undefined): ConditionResult =>
     evaluateConditions(sections.flatMap((section) => section.fields.map((field) => ({ key: field.key, show_if: field.show_if, document: documentOf(field) }))));
-
-export const visibleSections = <F extends ConditionedField, S extends { fields: F[] }>(sections: S[], result: ConditionResult): S[] =>
-    sections.map((section) => ({
-        ...section,
-        fields: section.fields.filter((field) => !result.hidden.has(field.key)).map((field) => ({
-            ...field,
-            value: withoutHiddenLines(withoutHiddenAnswers(field.value, result.answers), result.answers) ?? null,
-            document: withoutHiddenLines(withoutHiddenAnswers(field.document, result.answers), result.answers) ?? null,
-        })),
-    })).filter((section, index) => section.fields.length > 0 || sections[index]!.fields.length === 0);

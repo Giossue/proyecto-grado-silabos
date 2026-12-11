@@ -14,7 +14,7 @@ import type { TemplateStore } from "../shared/templateStore"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
 import { phpString } from "./phpValues"
 import { inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom } from "./templateDocx"
-import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
+import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, pdfResponse, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 
 export const EDITOR_UNAVAILABLE = "El editor de Word no está disponible"
@@ -89,10 +89,7 @@ async function pdfOf(docx: Buffer): Promise<Response> {
     console.warn("No se pudo convertir a PDF el documento de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)
   }
-  return new Response(new Uint8Array(pdf), {
-    status: 200,
-    headers: { ...DOCUMENT_HEADERS, "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `inline; filename=${PDF_NAME}` },
-  })
+  return pdfResponse(pdf, PDF_NAME)
 }
 
 export async function templateDocumentPdfOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {

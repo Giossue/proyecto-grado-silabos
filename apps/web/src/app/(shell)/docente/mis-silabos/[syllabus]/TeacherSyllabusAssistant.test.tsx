@@ -19,6 +19,7 @@ vi.mock("@/api/support-documents", async (importOriginal) => ({
 vi.mock("@/api/syllabi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/syllabi")>()),
   getTeacherSyllabus: vi.fn(),
+  getTeacherSyllabusPdf: vi.fn(async () => new Blob(["%PDF-"])),
   saveTeacherAnswer: vi.fn(),
   startTeacherSyllabus: vi.fn(),
   submitTeacherSyllabus: vi.fn(),
@@ -265,6 +266,7 @@ describe("«Asistente IA» disponible: lo que la pantalla ya hacía sigue igual"
     expect(page.container.querySelector('[aria-label="Vista previa del sílabo"]')).not.toBeNull()
     vi.useRealTimers()
 
+    await click(pageButton(page, "Vista previa")!)
     await click(pageButton(page, "Enviar")!)
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
     await click([...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Enviar")!)

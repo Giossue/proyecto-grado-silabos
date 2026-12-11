@@ -2,7 +2,7 @@ import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank";
-import { api } from "@/api/client";
+import { api, apiBlob } from "@/api/client";
 import type { TemplateAppearance } from "@/api/template";
 import type { DocumentField } from "@/types/configuration";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
@@ -128,6 +128,7 @@ const rememberBlocks = <T extends { syllabus: SyllabusDetail }>(response: T): T 
 };
 export const getTeacherSyllabus = (syllabusId: string) =>
   api<{ syllabus: SyllabusDetail }>(`/teacher/syllabi/${syllabusId}`).then(rememberBlocks);
+export const getTeacherSyllabusPdf = (syllabusId: string) => apiBlob(`/teacher/syllabi/${syllabusId}/pdf`);
 export const startTeacherSyllabus = (syllabusId: string) =>
   api<{ message: string; syllabus: SyllabusDetail }>(
     `/teacher/syllabi/${syllabusId}/start`,

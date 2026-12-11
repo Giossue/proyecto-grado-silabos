@@ -54,6 +54,14 @@ describe("the fields of the Word document", () => {
     expect(await bodyOf(p(formatted), { tema: said("Redes") })).toBe(p(run("Redes", seen)))
   })
 
+  it("do not stretch the short lines of an answer in a justified paragraph", async () => {
+    const zip = await JSZip.loadAsync(await zipOf(p(field("formulario:a"), `<w:jc w:val="both"/>`)))
+    zip.file("word/settings.xml", `<w:settings ${SPACES}><w:compat><w:compatSetting w:name="compatibilityMode" w:val="12"/></w:compat></w:settings>`)
+    const bytes = await zip.generateAsync({ type: "nodebuffer" })
+    const settings = await (await JSZip.loadAsync(await fillDocx(bytes, { answers: new Map([["a", said("Uno", "Dos")]]), tables: new Map(), variables: {}, logo: null }))).file("word/settings.xml")!.async("string")
+    expect(settings).toContain(`<w:compat><w:doNotExpandShiftReturn/><w:compatSetting w:name="compatibilityMode" w:val="12"/></w:compat>`)
+  })
+
   it("keep the marks of the answer and its line breaks", async () => {
     const answer = [paragraph(text("Uno ", { type: "bold" }), text("dos", { type: "textStyle", attrs: { color: "#C00000" } }), { type: "hardBreak" }, text("tres", { type: "underline" }))]
     expect(await bodyOf(p(field("formulario:a")), { a: answer })).toBe(

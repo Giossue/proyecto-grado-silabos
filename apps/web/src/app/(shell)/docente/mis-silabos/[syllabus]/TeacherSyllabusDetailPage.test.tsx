@@ -1,9 +1,8 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, saveTeacherDeliveryDate, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, getTeacherSyllabusPdf, saveTeacherDeliveryDate, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { SYLLABUS_PREVIEW_KEY } from "@/components/domain/syllabus/syllabusPreview"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
@@ -31,10 +30,6 @@ vi.mock("@/components/domain/syllabus/FreeTextEditor", () => ({
     return <div id={props.id} data-free-text-editor="" />
   },
 }))
-vi.mock("@/components/domain/syllabus/SyllabusDocumentPreview", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/domain/syllabus/SyllabusDocumentPreview")>()
-  return { ...actual, SyllabusDocumentPreview: vi.fn(actual.SyllabusDocumentPreview) }
-})
 vi.mock("@/components/domain/PageFrame", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/domain/PageFrame")>()
   return { ...actual, PageFrame: vi.fn(actual.PageFrame) }
@@ -48,6 +43,7 @@ vi.mock("@/api/syllabi", async (importOriginal) => ({
   copyTeacherSyllabus: vi.fn(),
   getTeacherSigningStatement: vi.fn(),
   getTeacherSyllabus: vi.fn(),
+  getTeacherSyllabusPdf: vi.fn(async () => new Blob(["%PDF-"])),
   saveTeacherDeliveryDate: vi.fn(),
   saveTeacherAnswer: vi.fn(),
   startTeacherSyllabus: vi.fn(),
@@ -149,7 +145,7 @@ const dialogButton = (name: string): HTMLButtonElement | undefined =>
 
 const preview = (page: Page): HTMLElement | null => page.container.querySelector('[role="region"][aria-label="Vista previa del sílabo"]')
 
-const previewSections = () => vi.mocked(SyllabusDocumentPreview).mock.lastCall![0].sections
+const documentFrame = (page: Page): HTMLIFrameElement | null => preview(page)?.querySelector("iframe") ?? null
 
 const leaveThroughLink = (): void => {
   const link = document.createElement("a")
@@ -184,7 +180,9 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(submitTeacherSyllabus).mockReset()
     vi.mocked(validateTeacherSyllabus).mockReset()
     vi.mocked(handleUnauthorized).mockReset()
-    vi.mocked(SyllabusDocumentPreview).mockClear()
+    vi.mocked(getTeacherSyllabusPdf).mockClear()
+    URL.createObjectURL = vi.fn(() => "blob:pdf")
+    URL.revokeObjectURL = vi.fn()
     vi.mocked(PageFrame).mockClear()
     editors.props.clear()
     navigation.reset("/docente/mis-silabos/syllabus-1")
@@ -240,9 +238,20 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
+    expect(getTeacherSyllabusPdf).toHaveBeenCalledExactlyOnceWith("syllabus-1")
+    expect(documentFrame(page)!.getAttribute("src")).toContain("blob:pdf")
+    expect(editorIds(page)).toHaveLength(0)
+  })
+
+  it("una revisión enviada antes de que la plantilla tuviera documento se ve con la hoja de antes", async () => {
+    vi.mocked(getTeacherSyllabusPdf).mockRejectedValueOnce(new ApiError("Todavía no hay documento.", 404))
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("en_revision") })
+    const page = mountPage()
+    await flush()
+
+    expect(documentFrame(page)).toBeNull()
     expect(preview(page)!.textContent).toContain("PROGRAMA")
     expect(preview(page)!.textContent).toContain("Texto enviado")
-    expect(editorIds(page)).toHaveLength(0)
   })
 
   it("«Vista previa» muestra la hoja, queda presionado y al pulsarlo otra vez vuelve al formulario", async () => {
@@ -253,9 +262,10 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(buttonNamed(page, "Vista previa")!.textContent).toBe("Vista previa")
 
     await click(buttonNamed(page, "Vista previa")!)
-    expect(preview(page)).not.toBeNull()
+    expect(documentFrame(page)).not.toBeNull()
     expect(page.container.querySelector("#field-field-1")).toBeNull()
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(buttonNamed(page, "Enviar")).toBeUndefined()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("true")
 
     await click(buttonNamed(page, "Vista previa")!)
@@ -276,29 +286,8 @@ describe("TeacherSyllabusDetailPage", () => {
     await click(buttonNamed(page, "Vista previa")!)
 
     expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("Texto nuevo"))
-    expect(previewSections()[0]!.fields[0]!.document).toEqual(doc("Texto nuevo"))
-    page.unmount()
-  })
-
-  it("lo oculto por «Mostrar solo si» no sale en la vista previa y conserva lo escrito", async () => {
-    const detail = syllabus("borrador", "docente")
-    const choice = (value: string | null): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value, id: "usa_lab" } }] }] })
-    detail.sections[0]!.fields = [
-      field("field-0", "institucional", { key: "pregunta", value: choice("o2"), document: choice("o2") }),
-      field("field-1", "docente", { key: "contenido" }),
-      field("field-2", "docente", { key: "tecnicas", value: doc("Prácticas guiadas"), document: doc("Prácticas guiadas"), show_if: { response: "usa_lab", options: ["o1"] } }),
-    ]
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
-    const page = mountPage()
-    await flush()
-    expect(page.container.querySelector("#field-field-2")).toBeNull()
-
-    emitDocument(page, doc("Texto nuevo"))
-    await click(buttonNamed(page, "Vista previa")!)
-
-    expect(previewSections()[0]!.fields.map((item) => item.id)).toEqual(["field-0", "field-1"])
-    expect(detail.sections[0]!.fields[2]!.value).toEqual(doc("Prácticas guiadas"))
+    expect(vi.mocked(getTeacherSyllabusPdf).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(saveTeacherAnswer).mock.invocationCallOrder[0]!)
+    expect(documentFrame(page)).not.toBeNull()
     page.unmount()
   })
 
@@ -1187,9 +1176,8 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("al enviar desde «Vista previa» con un campo obligatorio vacío avisa en la misma vista y el aviso lleva al campo", async () => {
-    const scrolled = vi.fn()
-    window.HTMLElement.prototype.scrollIntoView = scrolled
+  it("lo que falta al enviar también sale en «Vista previa», y el aviso lleva al campo", async () => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
     const detail = syllabus("borrador", "docente")
     detail.sections[0]!.fields[0]!.value = null
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
@@ -1206,19 +1194,15 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
     const summary = (): HTMLElement | null => page.container.querySelector("[data-validation-summary]")
 
-    await click(buttonNamed(page, "Vista previa")!)
-    expect(summary()).toBeNull()
     await click(buttonNamed(page, "Enviar")!)
-
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
+    await click(buttonNamed(page, "Vista previa")!)
+
     expect(preview(page)).not.toBeNull()
     expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
     expect(summary()!.textContent).toContain("«Contenido» está vacío. Complételo antes de enviar.")
     expect(summary()!.compareDocumentPosition(preview(page)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(scrolled.mock.contexts).toContain(summary())
     const link = [...summary()!.querySelectorAll("button")].find((button) => button.textContent?.includes("«Contenido» está vacío"))!
-    expect(document.activeElement).toBe(link)
-
     await click(link)
     expect(preview(page)).toBeNull()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("false")

@@ -6,6 +6,7 @@ export const teacherKeys = {
   all: ["teacher"] as const,
   syllabi: (page: number, filters: TeacherSyllabiFilters) => ["teacher", "syllabi", page, filters] as const,
   syllabus: (syllabusId: string) => ["teacher", "syllabus", syllabusId] as const,
+  syllabusPdf: (syllabusId: string, version: number) => ["teacher", "syllabus-pdf", syllabusId, version] as const,
   history: () => ["teacher", "history"] as const,
   historyCareer: (career: string) => ["teacher", "history", career] as const,
 }

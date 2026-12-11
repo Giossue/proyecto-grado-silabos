@@ -90,6 +90,13 @@ export function docxResponse(bytes: Buffer): Response {
   return new Response(new Uint8Array(bytes), { status: 200, headers: { ...DOCUMENT_HEADERS, "Content-Type": DOCX_MIME, "Content-Length": String(bytes.length) } })
 }
 
+export function pdfResponse(pdf: Buffer, filename: string): Response {
+  return new Response(new Uint8Array(pdf), {
+    status: 200,
+    headers: { ...DOCUMENT_HEADERS, "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `inline; filename=${filename}` },
+  })
+}
+
 function unknownFields(fields: DocxField[], storedForm: unknown, template: SyllabusTemplate): string[] {
   const form = templateFormSchema.safeParse(storedForm)
   const questions = form.success ? formQuestions(form.data).flatMap(({ question }) => [question.clave, ...sheetMarks(question).map(({ clave }) => clave), ...(question.tipo === "tabla" ? cellKeys(question.clave, question.ajustes.cuadricula) : [])].map((clave) => `formulario:${clave}`)) : []

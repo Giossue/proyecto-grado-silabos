@@ -22,6 +22,7 @@ const DRAWING_FRAME = "http://schemas.openxmlformats.org/drawingml/2006/wordproc
 const RELATION = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 const PACKAGE_RELATIONS = "http://schemas.openxmlformats.org/package/2006/relationships"
 const IMAGE_RELATION = `${RELATION}/image`
+const SETTINGS = "word/settings.xml"
 const CONTENT_TYPES = "[Content_Types].xml"
 const PAGE_WIDTH = 9406
 const INDENT = 360
@@ -571,6 +572,14 @@ function dropBlankSheet(doc: Document): boolean {
   return false
 }
 
+async function keepShortLines(zip: JSZip): Promise<void> {
+  const doc = xmlOf((await zip.file(SETTINGS)?.async("string")) ?? "")
+  const compat = doc?.documentElement ? wordChild(doc.documentElement, "compat") : null
+  if (!doc || compat === null || wordChild(compat, "doNotExpandShiftReturn") !== null) return
+  compat.insertBefore(word(doc, "doNotExpandShiftReturn"), compat.firstChild)
+  zip.file(SETTINGS, new XMLSerializer().serializeToString(doc))
+}
+
 export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes)
   let page = PAGE_WIDTH
@@ -589,5 +598,6 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
     const trimmed = part === BODY && dropBlankSheet(doc)
     if (dropped || filled || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
+  await keepShortLines(zip)
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })
 }

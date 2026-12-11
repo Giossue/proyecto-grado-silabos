@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Patch, Post, Put, Req, UseGuards } from "@nestjs/common"
-import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
@@ -10,6 +10,7 @@ import { copySyllabusContentFor, startDraftFor, type DraftStartDeps } from "../.
 import { validateDraftFor, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
+import { teacherSyllabusPdfFor, type SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
 import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
 import { DeliveryDateDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
@@ -24,6 +25,7 @@ import {
   DRAFT_VALIDATION_DEPS,
   SUBMISSION_DEPS,
   SYLLABUS_DETAIL_DEPS,
+  SYLLABUS_PDF_DEPS,
   TEACHER_RESOURCES,
   TEACHER_SYLLABUS_DEPS,
 } from "./syllabus.tokens"
@@ -40,6 +42,7 @@ export class TeacherController {
   constructor(
     @Inject(TEACHER_SYLLABUS_DEPS) private readonly syllabi: TeacherSyllabusDeps,
     @Inject(SYLLABUS_DETAIL_DEPS) private readonly details: SyllabusDetailDeps,
+    @Inject(SYLLABUS_PDF_DEPS) private readonly documents: SyllabusPdfDeps,
     @Inject(DRAFT_START_DEPS) private readonly starts: DraftStartDeps,
     @Inject(DRAFT_FIELD_DEPS) private readonly fields: DraftFieldDeps,
     @Inject(DRAFT_VALIDATION_DEPS) private readonly validations: DraftValidationDeps,
@@ -65,6 +68,17 @@ export class TeacherController {
   @ApiNotFoundResponse(MISSING_SYLLABUS)
   detail(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
     return respond(request, (web) => teacherSyllabusDetailFor(web, session, syllabus, this.details))
+  }
+
+  @Get("syllabi/:syllabus/pdf")
+  @Authenticated({ ...ACTIVE_ROLE, preload: SyllabusDetailPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ description: "PDF del sílabo: el documento de Word de la plantilla con lo que lleva escrito el docente o, si ya se envió, con lo enviado." })
+  @ApiNotFoundResponse({ description: "El sílabo no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiServiceUnavailableResponse({ description: "No se pudo preparar la vista previa.", type: MessageDto })
+  pdf(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
+    return respond(request, () => teacherSyllabusPdfFor(session, syllabus, this.documents))
   }
 
   @Post("syllabi/:syllabus/start")
