@@ -1,31 +1,48 @@
 type Key = { keyCode: number; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean }
+type Change = { id: number; removed?: Key[]; added?: Key[] }
 
-const ACTIONS = { CopyFormat: 59, PasteFormat: 60, IncreaseFontSize: 93, DecreaseFontSize: 94, InsertEndnoteNow: 120, InsertFootnoteNow: 121, InsertEquation: 133 }
-type Action = keyof typeof ACTIONS
+const ctrl = (letter: string): Key => ({ keyCode: letter.charCodeAt(0), ctrlKey: true })
+const ctrlAlt = (letter: string): Key => ({ ...ctrl(letter), altKey: true })
+const EQUALS = 187
+const COMMA = 188
+const PERIOD = 190
+const ANGLE = 226
 
-const REMOVED: Partial<Record<Action, Key[]>> = {
-  CopyFormat: [{ keyCode: 67, ctrlKey: true, altKey: true }],
-  PasteFormat: [{ keyCode: 86, ctrlKey: true, altKey: true }],
-  InsertEndnoteNow: [{ keyCode: 68, ctrlKey: true, altKey: true }],
-  InsertFootnoteNow: [{ keyCode: 70, ctrlKey: true, altKey: true }],
-  InsertEquation: [{ keyCode: 187, altKey: true }],
+const NOT_USED: Record<string, Change> = {
+  CopyFormat: { id: 59, removed: [ctrlAlt("C")] },
+  PasteFormat: { id: 60, removed: [ctrlAlt("V")] },
+  InsertEndnoteNow: { id: 120, removed: [ctrlAlt("D")] },
+  InsertFootnoteNow: { id: 121, removed: [ctrlAlt("F")] },
+  InsertEquation: { id: 133, removed: [{ keyCode: EQUALS, altKey: true }] },
 }
-const FROM_WORD: Partial<Record<Action, Key[]>> = {
-  IncreaseFontSize: [
-    { keyCode: 226, ctrlKey: true, shiftKey: true },
-    { keyCode: 190, ctrlKey: true, shiftKey: true },
-  ],
-  DecreaseFontSize: [
-    { keyCode: 226, ctrlKey: true },
-    { keyCode: 188, ctrlKey: true, shiftKey: true },
-  ],
+const SPANISH_WORD: Record<string, Change> = {
+  Save: { id: 7, added: [ctrl("G")] },
+  InsertHyperlink: { id: 65, added: [ctrlAlt("K")] },
+  EditSelectAll: { id: 67, added: [ctrl("E")] },
+  Italic: { id: 83, added: [ctrl("K")] },
+  Underline: { id: 84, added: [ctrl("S")] },
+  IncreaseFontSize: {
+    id: 93,
+    added: [
+      { keyCode: ANGLE, ctrlKey: true, shiftKey: true },
+      { keyCode: PERIOD, ctrlKey: true, shiftKey: true },
+    ],
+  },
+  DecreaseFontSize: {
+    id: 94,
+    added: [
+      { keyCode: ANGLE, ctrlKey: true },
+      { keyCode: COMMA, ctrlKey: true, shiftKey: true },
+    ],
+  },
+  RightPara: { id: 97, added: [ctrl("D")] },
+  LeftPara: { id: 98, removed: [ctrl("L")], added: [ctrl("Q")] },
 }
 const HIDDEN_PANELS = ["de-compact-toolbar", "de-hidden-status", "de-hidden-leftmenu", "de-hidden-rightmenu"]
 
-const written = (keys: Partial<Record<Action, Key[]>>, isHidden: boolean): [number, unknown[]][] =>
-  Object.entries(keys).map(([type, combinations]) => [ACTIONS[type as Action], combinations.map((key) => ({ type, ctrlKey: false, shiftKey: false, altKey: false, commandKey: false, isLocked: false, isHidden, ...key }))])
+const written = (type: string, keys: Key[] = [], isHidden: boolean) => keys.map((key) => ({ type, ctrlKey: false, shiftKey: false, altKey: false, commandKey: false, isLocked: false, isHidden, ...key }))
 
-export const OFFICE_KEYS = Object.fromEntries([...written(REMOVED, true), ...written(FROM_WORD, false)])
+export const OFFICE_KEYS = Object.fromEntries(Object.entries({ ...NOT_USED, ...SPANISH_WORD }).map(([type, { id, removed, added }]) => [id, [...written(type, removed, true), ...written(type, added, false)]]))
 
 export const prepareOffice = (): void => {
   try {

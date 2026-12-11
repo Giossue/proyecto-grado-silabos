@@ -50,5 +50,7 @@ LEFT_MENU=web-apps/apps/documenteditor/main/app/controller/LeftMenu.js
 sed -i "/} else if (s === 'search') {\$/,/return false;/d" "$LEFT_MENU"
 test "$(grep -c "s === 'search') {" "$LEFT_MENU")" = 0
 grep -q "case 'search':" "$LEFT_MENU"
+sed -i "s#'ctrl+h': #'ctrl+h,ctrl+l': #" "$LEFT_MENU"
+grep -q "'ctrl+h,ctrl+l': _.bind(this.onShortcut, this, 'replace')" "$LEFT_MENU"
 gzip -9kf "$LEFT_MENU"
 chown -R ds:ds "$LEFT_MENU" "$LEFT_MENU.gz"

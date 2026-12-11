@@ -182,16 +182,18 @@ describe("TemplateWordEditor", () => {
     expect(shown.map((part) => (part.className === "group" ? [...part.querySelectorAll("span")].map(({ id }) => id).join(" ") : "|"))).toEqual(["slot-btn-interface-theme", "|", "slot-chk-rulers"])
   })
 
-  it("abre la hoja sin los atajos de lo que se quitó, con los de Word para el tamaño de letra y sin barras escondidas", async () => {
+  it("abre la hoja con los atajos de Word en español que deja el navegador, sin los de lo que se quitó y sin barras escondidas", async () => {
     for (const panel of ["de-compact-toolbar", "de-hidden-status", "de-hidden-leftmenu", "de-hidden-rightmenu"]) localStorage.setItem(panel, "1")
     localStorage.setItem("de-shortcuts", JSON.stringify({ 7: [] }))
     await mount()
 
-    const keys = JSON.parse(localStorage.getItem("de-shortcuts")!) as Record<string, { type: string; isHidden: boolean }[]>
-    expect(keys).toEqual(OFFICE_KEYS)
-    const named = (hidden: boolean) => Object.entries(keys).filter(([, list]) => list.every(({ isHidden }) => isHidden === hidden)).map(([action, [{ type }]]) => `${action} ${type}`)
-    expect(named(true)).toEqual(["59 CopyFormat", "60 PasteFormat", "120 InsertEndnoteNow", "121 InsertFootnoteNow", "133 InsertEquation"])
-    expect(named(false)).toEqual(["93 IncreaseFontSize", "94 DecreaseFontSize"])
+    const keys = Object.values(JSON.parse(localStorage.getItem("de-shortcuts")!) as Record<string, { type: string; keyCode: number; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; isHidden: boolean }[]>).flat()
+    expect(keys).toEqual(Object.values(OFFICE_KEYS).flat())
+    const combination = ({ keyCode, ctrlKey, altKey, shiftKey }: (typeof keys)[number]) => [keyCode, ctrlKey, altKey, shiftKey].join()
+    expect(new Set(keys.map(combination)).size).toBe(keys.length)
+    const named = (hidden: boolean) => keys.filter(({ isHidden }) => isHidden === hidden).map(({ type, keyCode, ctrlKey, altKey, shiftKey }) => `${type} ${ctrlKey ? "Ctrl+" : ""}${altKey ? "Alt+" : ""}${shiftKey ? "Mayús+" : ""}${keyCode < 91 ? String.fromCharCode(keyCode) : keyCode}`)
+    expect(named(true)).toEqual(["CopyFormat Ctrl+Alt+C", "PasteFormat Ctrl+Alt+V", "LeftPara Ctrl+L", "InsertEndnoteNow Ctrl+Alt+D", "InsertFootnoteNow Ctrl+Alt+F", "InsertEquation Alt+187"])
+    expect(named(false)).toEqual(["Save Ctrl+G", "InsertHyperlink Ctrl+Alt+K", "EditSelectAll Ctrl+E", "Italic Ctrl+K", "Underline Ctrl+S", "IncreaseFontSize Ctrl+Mayús+226", "IncreaseFontSize Ctrl+Mayús+190", "DecreaseFontSize Ctrl+226", "DecreaseFontSize Ctrl+Mayús+188", "RightPara Ctrl+D", "LeftPara Ctrl+Q"])
     expect(Object.keys(localStorage).filter((key) => /^de-(compact|hidden)/.test(key))).toEqual([])
   })
 
