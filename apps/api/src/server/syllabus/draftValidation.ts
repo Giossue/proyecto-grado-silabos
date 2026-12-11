@@ -53,12 +53,11 @@ export interface DraftValidationTx {
   templateStore: TemplateStore
   values(id: string): Promise<Map<string, unknown>>
   identification(id: string): Promise<IdentificationSource>
-  /** Fecha de entrega que eligió el docente en el punto 12, o null. */
   deliveryDate(id: string): Promise<string | null>
   wordVariables(): Promise<ReadonlySet<string>>
 }
 
-export const DELIVERY_DATE_MISSING = "Elige la «Fecha de entrega» en el punto 12 antes de enviar."
+export const DELIVERY_DATE_MISSING = "Elija la «Fecha de entrega» antes de enviar."
 
 export interface DraftValidationStore {
   syllabus(id: string, userId: string): Promise<DraftSyllabus | null>

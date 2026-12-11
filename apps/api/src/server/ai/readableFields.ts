@@ -36,7 +36,7 @@ export function aiReadableFields(definition: TemplateDefinition, fields: Templat
 }
 
 export function aiReadableQuestions(form: TemplateForm): Set<string> {
-  const readable = formQuestions(form).filter(({ question: { clave, nombre, ayuda, ajustes, ia_puede_leer } }) => ia_puede_leer && !DISABILITY_SCHEMA.test(JSON.stringify([clave, nombre, ayuda, ajustes])))
+  const readable = formQuestions(form).filter(({ section, question: { clave, nombre, ayuda, ajustes, ia_puede_leer } }) => ia_puede_leer && !DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes])))
   return new Set(readable.map(({ question }) => question.clave))
 }
 

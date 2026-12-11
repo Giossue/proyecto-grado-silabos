@@ -529,7 +529,7 @@ export default function TeacherSyllabusDetailPage() {
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
     if (!target) return
     target.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    target.querySelector<HTMLElement>("input, textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
+    target.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
 
   const showSummary = (): void => {

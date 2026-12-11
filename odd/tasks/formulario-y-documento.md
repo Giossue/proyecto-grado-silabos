@@ -84,7 +84,7 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - [x] Paso 2: filas que se repiten (puntos 11 y 9). Commits: «feat(plantilla): reglas de las filas que se repiten en una «Tabla»» y «feat(plantilla): el docente agrega filas en una «Tabla»».
   - [x] Paso 3: tabla que se repite, sumas, «Debe llegar a» y barra de horas (punto 6). Commit: «feat(plantilla): sumas, numeración y tablas que se repiten en una «Tabla»».
   - [x] Paso 4: búsqueda en la biblioteca (punto 11). Commit: «feat(plantilla): buscar libros de la biblioteca en una «Tabla»».
-- [ ] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`.
+- [x] T9 (S1, S4) — Formulario del docente armado desde `formulario_plantilla` y `respuestas_silabo`. API delegada y web en línea, en la copia `docente-formulario`. Commits: «feat(silabo): el docente responde las preguntas del formulario nuevo», «refactor(silabo): se quitan el editor viejo del docente y la pantalla de la materia en el proyecto de carrera» y «feat(silabo): el sílabo del docente sale del formulario y sus respuestas».
 - [ ] T10 (S3, S4) — Limpieza:
   - una migración quita las 4 tablas;
   - se van las pantallas muertas del proyecto de carrera por materia y el código viejo (entre él, `TemplateFieldContent.tsx`, que ya solo usan sus pruebas);

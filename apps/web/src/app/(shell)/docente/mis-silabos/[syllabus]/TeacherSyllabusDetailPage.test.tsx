@@ -754,7 +754,7 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("el docente elige la fecha de entrega en el punto 12 y se guarda con la versión del borrador", async () => {
+  it("el docente elige la fecha de entrega y se guarda con la versión del borrador", async () => {
     const draft = syllabus("borrador")
     draft.fecha_entrega_seccion = "section-review"
     draft.sections.push({
@@ -769,7 +769,7 @@ describe("TeacherSyllabusDetailPage", () => {
       version_bloqueo: draft.version_bloqueo,
       blocking_errors: 1,
       warnings: 0,
-      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: "Elige la «Fecha de entrega» en el punto 12 antes de enviar." }],
+      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: "Elija la «Fecha de entrega» antes de enviar." }],
     }
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     vi.mocked(saveTeacherDeliveryDate).mockImplementation(async (_id, _version, date) => ({ estado: "borrador", version_bloqueo: 3, guardado_en: null, fecha_entrega: date }))
@@ -777,7 +777,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
     await openTab(page, "Revisión y aprobación")
     const box = page.container.querySelector('[data-field-key="fecha_entrega"]')!
-    expect(box.textContent).toContain("Elige la «Fecha de entrega» en el punto 12 antes de enviar.")
+    expect(box.textContent).toContain("Elija la «Fecha de entrega» antes de enviar.")
 
     fireEvent.click(page.container.querySelector("#input-fecha_entrega")!)
     await flush()

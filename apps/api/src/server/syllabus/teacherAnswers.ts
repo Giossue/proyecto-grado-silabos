@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { answerDocument, questionDocument } from "@silabos/shared/lib/formDocuments"
-import { answerSchemaFor, isEmptyAnswer } from "@silabos/shared/lib/templateAnswers"
+import { answerSchemaFor, isEmptyAnswer, ownAnswer } from "@silabos/shared/lib/templateAnswers"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import type { FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { isRecord } from "../configuration/phpValues"
@@ -74,7 +74,7 @@ export async function saveTeacherAnswerFor(request: Request, auth: DeliveryDateB
       const rejected = errors ?? answerErrors(question, input.valor)
       if (rejected !== null) throw new Rejected(validationError(rejected))
       const locked = await lockedDraft(tx, auth.syllabus.id, input.version_bloqueo, original)
-      const valor = isEmptyAnswer(question, input.valor) ? undefined : input.valor
+      const valor = isEmptyAnswer(question, input.valor) ? undefined : ownAnswer(question, input.valor)
       const stored = await tx.storedAnswers(locked.id)
       const changed = !isDeepStrictEqual(Object.hasOwn(stored, clave) ? stored[clave] : undefined, valor)
       const state = locked.state === "sin_iniciar" && changed ? "borrador" : locked.state

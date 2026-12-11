@@ -139,7 +139,7 @@ export function SyllabusTeacherForm({
     const first = emptyIn(current)[0]
     const spot = document.getElementById(first ? `field-${first.id}` : "field-fecha_entrega")
     spot?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    spot?.querySelector<HTMLElement>("input, textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
+    spot?.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
 
   return (

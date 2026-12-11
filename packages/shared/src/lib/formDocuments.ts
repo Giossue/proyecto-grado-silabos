@@ -16,7 +16,7 @@ import {
   type ResponseOption,
   type ResponseSettings,
 } from "./responseKinds"
-import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, type TemplateAnswers } from "./templateAnswers"
+import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, textDocument, type TemplateAnswers } from "./templateAnswers"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
 const CHOICE_KIND = "una"
@@ -92,11 +92,6 @@ const tidy = (node: DocumentNode): DocumentNode => {
     ...(content !== undefined ? { content: content.map(tidy) } : {}),
   }
 }
-
-const textDocument = (text: string): DocumentNode => ({
-  type: "doc",
-  content: text.split("\n").map((line) => (line === "" ? { type: "paragraph" } : { type: "paragraph", content: [{ type: "text", text: line }] })),
-})
 
 const hasText = (document: DocumentNode): boolean => nodesOfType(document, "text").some((node) => (node.text ?? "").trim() !== "")
 

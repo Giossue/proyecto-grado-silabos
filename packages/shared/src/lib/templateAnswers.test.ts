@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { templateFormSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, validateAnswers } from "./templateAnswers"
+import { acceptedAnswers, answerSchemaFor, isEmptyAnswer, ownAnswer, validateAnswers } from "./templateAnswers"
 
 const base = { obligatoria: true, ia_puede_leer: false }
 const cell = (text: string, attrs?: Record<string, unknown>) => ({ type: "tableCell", content: [{ type: "paragraph", content: attrs ? [{ type: "response", attrs: { options: [], value: null, id: text, ...attrs } }] : [{ type: "text", text }] }] })
@@ -198,5 +198,27 @@ describe("acceptedAnswers", () => {
 
   it("drops what the form no longer asks, what it rejects and what is empty", () => {
     expect(acceptedAnswers(form, { tema: "Álgebra", retirada: "Algo", modalidad: "Nocturna", horas: 2.5, nota: "", resumen: doc("") })).toEqual({ tema: "Álgebra" })
+  })
+
+  it("keep what was written when a question changes between one line and a paragraph", () => {
+    const list = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Uno" }] }, { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Dos " }, { type: "text", text: "tres" }] }] }] }] }
+    expect(acceptedAnswers(form, { resumen: "Derivadas\nIntegrales", tema: list })).toEqual({
+      tema: "Uno Dos tres",
+      resumen: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Derivadas" }] }, { type: "paragraph", content: [{ type: "text", text: "Integrales" }] }] },
+    })
+  })
+
+  it("keep the chosen options that still exist", () => {
+    expect(acceptedAnswers(form, { recursos: ["Aula", "Proyector"] })).toEqual({ recursos: ["Aula"] })
+    expect(acceptedAnswers(form, { recursos: ["Proyector"] })).toEqual({})
+  })
+})
+
+describe("ownAnswer", () => {
+  it("keeps only the cells of the table, also inside its repeated rows", () => {
+    expect(ownAnswer(questionOf("libros"), { titulo: "Cálculo", otra: "x".repeat(50) })).toEqual({ titulo: "Cálculo" })
+    const repeated = { ...questionOf("libros"), ajustes: { cuadricula: { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell("autor", { kind: "texto" })] }] } } } as FormQuestion
+    expect(ownAnswer(repeated, { fila: [{ autor: "Ana", otra: 1 }, { autor: "Luis" }], autor: "Suelto" })).toEqual({ fila: [{ autor: "Ana" }, { autor: "Luis" }] })
+    expect(ownAnswer(questionOf("tema"), "Álgebra")).toBe("Álgebra")
   })
 })

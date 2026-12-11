@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
-import { answeredCells, cellName, tableAnswered } from "./responseTable"
+import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, RESPONSE_TEXT_LENGTH, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
+import { answeredCells, cellName, repeatedRows, repeatOf, responseId, tableAnswered, tableAnswers } from "./responseTable"
 import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
 
 export type TemplateAnswers = Record<string, unknown>
@@ -104,10 +104,42 @@ export const isEmptyAnswer = (question: FormQuestion, value: unknown): boolean =
   return doc.type === "doc" && (doc.content ?? []).every(blankParagraph)
 }
 
+export const textDocument = (text: string): DocumentNode => ({
+  type: "doc",
+  content: text.split("\n").map((line) => (line === "" ? { type: "paragraph" } : { type: "paragraph", content: [{ type: "text", text: line }] })),
+})
+
+const LINES = new Set(["paragraph", "heading"])
+const inlineText = (node: DocumentNode): string => (node.type === "hardBreak" ? " " : (node.text ?? "") + (node.content ?? []).map(inlineText).join(""))
+const linesOf = (node: DocumentNode): string[] => (LINES.has(node.type) ? [inlineText(node)] : (node.content ?? []).flatMap(linesOf))
+const isDocument = (value: unknown): value is DocumentNode => typeof value === "object" && value !== null && (value as DocumentNode).type === "doc"
+
+const fitted = (question: FormQuestion, answer: unknown): unknown => {
+  if (question.tipo === "parrafo" && typeof answer === "string") return textDocument(answer)
+  if (question.tipo === "corta" && isDocument(answer)) return linesOf(answer).map((line) => line.trim()).filter(Boolean).join(" ").slice(0, RESPONSE_TEXT_LENGTH)
+  if (question.tipo === "casillas" && Array.isArray(answer)) return answer.filter((option) => question.ajustes.opciones.includes(option as string))
+  return answer
+}
+
+const ownCells = (node: DocumentNode, answers: unknown): Record<string, unknown> => {
+  const held = tableAnswers(answers)
+  return Object.assign({}, ...(node.content ?? []).map((child) => knownCells(child, held)))
+}
+
+const knownCells = (node: DocumentNode, held: Record<string, unknown>): Record<string, unknown> => {
+  const repeat = repeatOf(node)
+  if (repeat) return Object.hasOwn(held, repeat.id) ? { [repeat.id]: repeatedRows(held, repeat.id).map((row) => ownCells(node, row)) } : {}
+  const id = node.type === RESPONSE_NODE ? responseId(node) : ""
+  if (id) return Object.hasOwn(held, id) ? { [id]: held[id] } : {}
+  return ownCells(node, held)
+}
+
+export const ownAnswer = (question: FormQuestion, answer: unknown): unknown => (question.tipo === "tabla" ? knownCells(question.ajustes.cuadricula, tableAnswers(answer)) : answer)
+
 export const acceptedAnswers = (form: TemplateForm, answers: TemplateAnswers): TemplateAnswers =>
   Object.fromEntries(
     formQuestions(form).flatMap(({ question }) => {
-      const answer = ownValue(answers, question.clave)
+      const answer = fitted(question, ownValue(answers, question.clave))
       return isEmptyAnswer(question, answer) || !answerSchemaFor(question).safeParse(answer).success ? [] : [[question.clave, answer]]
     }),
   )

@@ -17,6 +17,7 @@ const keySchema = (owner: string) =>
     .min(1, { error: `Escriba la clave ${owner}`, abort: true })
     .max(FORM_KEY_MAX, { error: (issue) => `La clave «${String(issue.input)}» admite hasta ${FORM_KEY_MAX} caracteres` })
     .regex(KEY_PATTERN, { error: (issue) => `La clave «${String(issue.input)}» debe empezar con una letra minúscula y usar solo minúsculas, números y guiones bajos` })
+    .refine((key) => !(key in {}), { error: (issue) => `La clave «${String(issue.input)}» está reservada. Use otra` })
 
 const textSchema = (missing: string, tooLong: string) => z.string({ error: missing }).trim().min(1, missing).max(TITLE_MAX, tooLong)
 
