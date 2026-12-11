@@ -7,6 +7,7 @@ import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, Template
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
+import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -111,8 +112,8 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         aria-label={`Sección ${section.title.trim() || index + 1}`}
         className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6", selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
       >
-        <div className="flex min-w-0 flex-col gap-2">
-          <FieldLabel htmlFor={titleId} required>Nombre de la sección</FieldLabel>
+        <div className="flex min-w-0 flex-col gap-1">
+          <FieldLabel htmlFor={titleId} required className={FORM_LABEL}>Nombre de la sección</FieldLabel>
           <div className="flex min-w-0 items-center gap-1">
             <Input
               id={titleId}

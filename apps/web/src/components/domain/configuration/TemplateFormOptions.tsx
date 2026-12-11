@@ -2,6 +2,7 @@
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
+import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { Button } from "@/components/ui/button"
 import { FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -106,7 +107,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
 
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-labelledby={titleId} data-card-options>
-      <FieldTitle id={titleId}>Opciones</FieldTitle>
+      <FieldTitle id={titleId} className={FORM_LABEL}>Opciones</FieldTitle>
       <ul ref={list} className="flex flex-col gap-1">
         {rows.map((row, index) => (
           <li

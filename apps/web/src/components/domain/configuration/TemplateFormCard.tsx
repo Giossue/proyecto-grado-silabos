@@ -7,6 +7,7 @@ import { TemplateConditionTag } from "@/components/domain/configuration/Template
 import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
 import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
+import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { AiReadMenuItem, TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
@@ -214,8 +215,8 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
       }
     >
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <FieldLabel htmlFor={`${id}-name`} required>Pregunta</FieldLabel>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Pregunta</FieldLabel>
           <Input
             id={`${id}-name`}
             value={field.label}
@@ -230,8 +231,8 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
             onChange={(event) => draft.renameField(field.id, event.target.value)}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <FieldTitle>Tipo de pregunta</FieldTitle>
+        <div className="flex min-w-0 flex-col gap-1">
+          <FieldTitle className={FORM_LABEL}>Tipo de pregunta</FieldTitle>
           <TemplateFormTypeMenu value={question.type} disabled={!editable} onChoose={chooseType} />
         </div>
         <DropdownMenu>
@@ -281,8 +282,8 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
         {helpShown ? (
-          <div className="flex min-w-0 flex-col gap-2">
-            <FieldLabel htmlFor={`${id}-help`} required>Ayuda para el docente</FieldLabel>
+          <div className="flex min-w-0 flex-col gap-1">
+            <FieldLabel htmlFor={`${id}-help`} required className={FORM_LABEL}>Ayuda para el docente</FieldLabel>
             <Input
               id={`${id}-help`}
               value={field.help ?? ""}
