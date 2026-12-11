@@ -12,6 +12,7 @@ const BUTTONS = [
   "#slot-btn-insequation",
   "#slot-btn-controls",
   "#slot-btn-hyphenation",
+  "#slot-img-group",
   "#slot-shapes-merge",
   "#slot-btn-watermark",
   "#slot-btn-pagecolor",
