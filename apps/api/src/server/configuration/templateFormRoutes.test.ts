@@ -425,7 +425,7 @@ describe("GET admin/template/{template}/document/editor", () => {
           fileType: "docx",
           key: expect.stringMatching(/^[A-Za-z0-9-]{1,100}$/),
           url: expect.stringMatching(/^http:\/\/api:8000\/api\/v1\/onlyoffice\/documento\?token=[\w-]+\.[\w-]+\.[\w-]+$/),
-          permissions: { edit: true, download: true, print: true, comment: false, chat: false, review: false },
+          permissions: { edit: true, download: true, print: false, comment: false, chat: false, review: false },
         },
         editorConfig: {
           mode: "edit",

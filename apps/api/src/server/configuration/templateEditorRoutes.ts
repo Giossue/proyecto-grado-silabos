@@ -41,7 +41,7 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
       fileType: "docx",
       key: randomUUID(),
       url: `${documentUrl}/api/v1/onlyoffice/documento?token=${access}`,
-      permissions: { edit: true, download: true, print: true, comment: false, chat: false, review: false },
+      permissions: { edit: true, download: true, print: false, comment: false, chat: false, review: false },
     },
     editorConfig: {
       mode: "edit",
