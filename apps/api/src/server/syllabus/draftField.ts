@@ -1,21 +1,17 @@
 import type { PrismaService } from "../../prisma/prisma.service"
-import { HttpFailure, Missing } from "../http/failures"
+import { Missing } from "../http/failures"
 import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
-import { requestInput, type PhpArray } from "../http/input"
 import { expectsJson } from "../http/request"
-import { forbidden, apiJson, validationError } from "../http/responses"
-import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
-import { validateSchema } from "../http/schemaValidation"
+import { apiJson, validationError } from "../http/responses"
 import { phpIntCast } from "../configuration/templateDraft"
 import { institutionToday } from "../shared/clock"
-import { editableState, mayEdit, type SyllabusFacts } from "./policy"
+import { editableState, type SyllabusFacts } from "./policy"
 import { createDraftFieldStore } from "./draftFieldStore"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
-import { requireBound, type Binder } from "./boundSession"
-import { calendarDate } from "./snapshotDocuments"
+import type { Binder } from "./boundSession"
 import type { AnswersTx } from "./teacherAnswersStore"
 
 export type DraftSyllabus = SyllabusFacts & { subjectId: string }
@@ -24,7 +20,6 @@ export type LockedSyllabus = { id: string; state: string; version: number; subje
 export interface DraftFieldTx extends AnswersTx {
   lockSyllabus(id: string): Promise<LockedSyllabus | null>
   saveDraft(syllabusId: string, version: number, savedAt: number, state: string): Promise<void>
-  saveDeliveryDate(syllabusId: string, date: string): Promise<void>
 }
 
 export interface DraftFieldStore {
@@ -87,40 +82,4 @@ export async function lockedDraft(tx: DraftFieldTx, syllabusId: string, version:
   return locked
 }
 
-export const DELIVERY_DATE_INVALID = "Elige la fecha de entrega en el calendario."
-
-export type DeliveryDateBound = { session: AppSession; syllabus: DraftSyllabus }
-
-export async function updateDeliveryDate(request: Request, syllabusId: string, deps: DraftFieldDeps): Promise<Response> {
-  const bound = await requireBound(request.clone(), draftSyllabusBinder(syllabusId, deps), deps.bridge)
-  if (bound instanceof Response) return bound
-  return updateDeliveryDateFor(request, { session: bound.session, syllabus: bound.bound }, deps)
-}
-
-/** El docente elige la fecha de entrega del punto 12; se guarda con la versión del borrador. */
-export async function updateDeliveryDateFor(request: Request, auth: DeliveryDateBound, deps: DraftFieldDeps): Promise<Response> {
-  const original = request.clone()
-  if (!mayEdit(auth.session, auth.syllabus, deps.today())) return forbidden()
-  const input = (await requestInput(request)) as PhpArray
-  const { errors } = await validateSchema(lockVersionSchema, input)
-  if (errors !== null) return validationError(errors)
-  const date = calendarDate(input.fecha_entrega)
-  if (date === null) return validationError({ fecha_entrega: [DELIVERY_DATE_INVALID] })
-  let saved: { version: number; savedAt: number; state: string }
-  try {
-    saved = await deps.store.transaction(async (tx) => {
-      const locked = await lockedDraft(tx, auth.syllabus.id, input.version_bloqueo, original)
-      const state = locked.state === "sin_iniciar" ? "borrador" : locked.state
-      await tx.saveDeliveryDate(locked.id, date)
-      const version = locked.version + 1
-      const savedAt = deps.now()
-      await tx.saveDraft(locked.id, version, savedAt, state)
-      return { version, savedAt, state }
-    })
-  } catch (error) {
-    if (error instanceof Rejected) return error.response
-    if (error instanceof HttpFailure) return error.response
-    throw error
-  }
-  return apiJson({ message: "Borrador guardado.", estado: saved.state, version_bloqueo: saved.version, guardado_en: isoFromSeconds(saved.savedAt), fecha_entrega: date })
-}
+export type DraftBound = { session: AppSession; syllabus: DraftSyllabus }

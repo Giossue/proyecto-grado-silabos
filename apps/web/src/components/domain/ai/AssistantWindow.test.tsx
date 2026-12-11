@@ -5,7 +5,7 @@ import { AssistantButton, AssistantDock, AssistantWindow } from "./AssistantWind
 
 const assistantWindow = (): HTMLElement | null => document.querySelector<HTMLElement>('aside[aria-label="Asistente IA"]')
 const buttonWithText = (text: string, root: ParentNode = document.body): HTMLButtonElement | undefined =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === text)
+  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => (button.getAttribute("aria-label") ?? button.textContent?.trim()) === text)
 
 describe("ventana del asistente", () => {
   it("se abre a la derecha: en pantallas anchas comparte el espacio con el contenido y en las angostas cubre la pantalla", () => {
@@ -54,6 +54,7 @@ describe("ventana del asistente", () => {
     const close = buttonWithText("Cerrar", assistantWindow()!)!
 
     expect(close.querySelector("svg")).not.toBeNull()
+    expect(close.textContent).toBe("")
     expect(buttonWithText("Nuevo chat", assistantWindow()!)).toBeDefined()
     fireEvent.click(close)
     expect(onClose).toHaveBeenCalledTimes(1)

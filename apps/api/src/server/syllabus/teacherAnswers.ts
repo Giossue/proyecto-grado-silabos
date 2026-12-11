@@ -11,7 +11,7 @@ import { MODELS } from "../http/models"
 import { apiJson, forbidden, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { requireBound } from "./boundSession"
-import { draftSyllabusBinder, isoFromSeconds, lockedDraft, Rejected, type DeliveryDateBound, type DraftFieldDeps } from "./draftField"
+import { draftSyllabusBinder, isoFromSeconds, lockedDraft, Rejected, type DraftBound, type DraftFieldDeps } from "./draftField"
 import { mayEdit, mayView } from "./policy"
 import { formQuestion } from "./teacherAnswersStore"
 
@@ -49,7 +49,7 @@ export async function teacherAnswers(request: Request, syllabusId: string, deps:
   return teacherAnswersFor({ session: bound.session, syllabus: bound.bound }, deps)
 }
 
-export async function teacherAnswersFor(auth: DeliveryDateBound, deps: DraftFieldDeps): Promise<Response> {
+export async function teacherAnswersFor(auth: DraftBound, deps: DraftFieldDeps): Promise<Response> {
   if (!mayView(auth.session, auth.syllabus)) return forbidden()
   const read = await deps.store.transaction(async (tx) => ({ formulario: await tx.templateForm(), respuestas: await tx.storedAnswers(auth.syllabus.id) }))
   return read.formulario === null ? modelNotFoundResponse(MODELS.template) : apiJson(read)
@@ -61,7 +61,7 @@ export async function saveTeacherAnswer(request: Request, syllabusId: string, cl
   return saveTeacherAnswerFor(request, { session: bound.session, syllabus: bound.bound }, clave, deps)
 }
 
-export async function saveTeacherAnswerFor(request: Request, auth: DeliveryDateBound, clave: string, deps: DraftFieldDeps): Promise<Response> {
+export async function saveTeacherAnswerFor(request: Request, auth: DraftBound, clave: string, deps: DraftFieldDeps): Promise<Response> {
   const original = request.clone()
   if (!mayEdit(auth.session, auth.syllabus, deps.today())) return forbidden()
   const input = await jsonInput(request)

@@ -144,15 +144,6 @@ export function calendarDate(value: unknown): string | null {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : null
 }
 
-/** Fuente de la variable que imprime la fecha de entrega que elige el docente. */
-export const DELIVERY_DATE_SOURCE = "approval.submitted_on"
-
-/** La última sección, si el documento de Word imprime la fecha de entrega; ahí la elige el docente. Sin ella, la fecha no se pide. */
-export function deliveryDateSection(template: Pick<SyllabusTemplate, "definition" | "sections">, wordVariables: ReadonlySet<string>): string | null {
-  const printed = Object.entries(template.definition.variables ?? {}).some(([key, variable]) => phpString(variable.source) === DELIVERY_DATE_SOURCE && wordVariables.has(key))
-  return printed ? (template.sections.at(-1)?.id ?? null) : null
-}
-
 /** Una fecha elegida en el calendario (AAAA-MM-DD) con el formato del documento (DD-MM-AAAA). */
 export function chosenDate(iso: unknown): string | null {
   const match = typeof iso === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null

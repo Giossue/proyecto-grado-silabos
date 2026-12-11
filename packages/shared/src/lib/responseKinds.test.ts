@@ -170,7 +170,7 @@ describe('Escala lineal, fecha y hora', () => {
     });
 
     it('lo contestado se imprime: la fecha dd/mm/aaaa, la hora y el número tal cual', () => {
-        expect(responseLines(answered('fecha', '2026-12-09'))).toEqual(['09/12/2026']);
+        expect(responseLines(answered('fecha', '2026-12-09'))).toEqual(['09-12-2026']);
         expect(responseLines(answered('hora', '14:30'))).toEqual(['14:30']);
         expect(responseLines(answered('escala', 4))).toEqual(['4']);
         expect(responseLines(answered('escala', 0, { scaleMin: 0 }))).toEqual(['0']);

@@ -392,7 +392,7 @@ describe("what the teacher sees in the fields the assistant reads", () => {
     teacherWrites(world, "descripcion", written)
 
     expect(readableOf(await snapshotOf(world), "descripcion").text).toBe(
-      ["Inicio: 01/03/2027 (ayuda: Primer día de clases)", "Hora: 07:30 (ayuda: Opcional)", "Nivel: 8 (escala de 0 a 10; 0: Nada; 10: Mucho)", "Agrado: [sin elegir] (escala de 1 a 5)"].join("\n"),
+      ["Inicio: 01-03-2027 (ayuda: Primer día de clases)", "Hora: 07:30 (ayuda: Opcional)", "Nivel: 8 (escala de 0 a 10; 0: Nada; 10: Mucho)", "Agrado: [sin elegir] (escala de 1 a 5)"].join("\n"),
     )
   })
 

@@ -11,7 +11,6 @@ import { MODELS } from "../http/models"
 import { TEMPLATE_NAME } from "../syllabus/convocations"
 import { answerDocuments } from "@silabos/shared/lib/formDocuments"
 import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
-import { chosenDate } from "../syllabus/snapshotDocuments"
 import type { StoredAnswers } from "../syllabus/teacherAnswersStore"
 
 export const SNAPSHOT_VERSION = 10
@@ -19,8 +18,6 @@ export const SNAPSHOT_VERSION = 10
 export interface SnapshotSource extends StoredAnswers {
   template(): Promise<SyllabusTemplate | null>
   identification(syllabusId: string): Promise<IdentificationSource>
-  /** Fecha de entrega que eligió el docente (AAAA-MM-DD), o null. */
-  deliveryDate?(syllabusId: string): Promise<string | null>
   wordDocument?(templateId: string): Promise<{ id: string; sha256: string } | null>
   logos: LogoStore
 }
@@ -109,9 +106,7 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
   const answers = acceptedAnswers(form, await source.storedAnswers(syllabusId))
   const card = await source.identification(syllabusId)
   const identification = identificationOf(card)
-  const deliveryDate = (await source.deliveryDate?.(syllabusId)) ?? null
-  const submittedOn = chosenDate(deliveryDate)
-  const variables = resolveVariables(stored.definition, { identification, academic_context: card.context, ...(submittedOn === null ? {} : { approval: { submitted_on: submittedOn } }) })
+  const variables = resolveVariables(stored.definition, { identification, academic_context: card.context })
   const template = templateFor(stored, variables)
   const definition = template.definition
   const wordDocument = (await source.wordDocument?.(template.id)) ?? null
@@ -133,7 +128,6 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
     sections,
     form,
     answers,
-    ...(deliveryDate === null ? {} : { delivery_date: deliveryDate }),
     ...(wordDocument === null ? {} : { word_document: wordDocument }),
   }
 }

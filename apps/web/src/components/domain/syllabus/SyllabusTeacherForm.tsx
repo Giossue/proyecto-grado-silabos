@@ -15,7 +15,6 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { focusCellControl } from "@/lib/cellFocus"
 import { syllabusConditions } from "@/lib/responseConditions"
-import { DatePicker } from "@/components/DatePicker"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
@@ -26,15 +25,6 @@ const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=se
 
 type Section = SyllabusDetail["sections"][number]
 
-/** Fecha de entrega del punto 12: la elige el docente en la sección donde la plantilla la imprime. */
-export type DeliveryDateInput = {
-  sectionId: string
-  value: string | null
-  onChange: (date: string) => void
-  status?: "saving" | "saved"
-  errors?: string[]
-}
-
 export type SyllabusTeacherFormProps = {
   sections: Section[]
   disabled?: boolean
@@ -44,7 +34,6 @@ export type SyllabusTeacherFormProps = {
   active?: string
   onActiveChange?: (id: string) => void
   finalAction?: ReactNode
-  deliveryDate?: DeliveryDateInput
   /** Una sección a la vez: no se pasa a la siguiente hasta llenar los campos obligatorios de las anteriores. */
   sequential?: boolean
   comments?: TeacherComment[]
@@ -80,7 +69,6 @@ export function SyllabusTeacherForm({
   active,
   onActiveChange,
   finalAction,
-  deliveryDate,
   sequential = false,
   comments = [],
 }: SyllabusTeacherFormProps) {
@@ -95,8 +83,7 @@ export function SyllabusTeacherForm({
 
   const conditions = syllabusConditions(sections, documentOf)
   const shownFields = (section: Section): SyllabusField[] => teacherFormFields(section.fields).filter((field) => !conditions.hidden.has(field.key))
-  const deliverySectionId = deliveryDate?.sectionId
-  const visibleSections = sections.filter((section) => shownFields(section).length > 0 || section.id === deliverySectionId)
+  const visibleSections = sections.filter((section) => shownFields(section).length > 0)
   const currentId = visibleSections.find((section) => section.id === activeSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const shownSections = visibleSections.filter((section) => section.id === currentId)
   const tabbed = visibleSections.length > 1
@@ -106,8 +93,7 @@ export function SyllabusTeacherForm({
 
   const emptyIn = (section: Section): SyllabusField[] =>
     shownFields(section).filter((field) => field.required && isTeacherField(field) && isFieldEmpty(field))
-  const deliveryMissing = (section: Section): boolean => Boolean(deliveryDate && section.id === deliverySectionId && !deliveryDate.value)
-  const incomplete = (section: Section): boolean => emptyIn(section).length > 0 || deliveryMissing(section)
+  const incomplete = (section: Section): boolean => emptyIn(section).length > 0
   const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
   const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
   const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
@@ -115,11 +101,9 @@ export function SyllabusTeacherForm({
     ...errors(field.id),
     ...(heldHere(section) && field.required && isTeacherField(field) && isFieldEmpty(field) ? [HOLD_MESSAGE] : []),
   ]
-  const deliveryErrors = (section: Section): string[] => [...(deliveryDate?.errors ?? []), ...(heldHere(section) && deliveryMissing(section) ? [HOLD_MESSAGE] : [])]
 
   const missingIn = (section: Section): number =>
-    shownFields(section).filter((field) => errorsOf(field, section).length > 0).length +
-    (deliveryDate && section.id === deliverySectionId && deliveryErrors(section).length > 0 ? 1 : 0)
+    shownFields(section).filter((field) => errorsOf(field, section).length > 0).length
 
   const commentsOn = (field: SyllabusField): TeacherComment[] => comments.filter((comment) => comment.field_key === field.key)
   const pendingIn = (section: Section): number => shownFields(section).reduce((count, field) => count + commentsOn(field).length, 0)
@@ -151,7 +135,7 @@ export function SyllabusTeacherForm({
     if (!current) return
     flushSync(() => setHeld(current.id))
     const first = emptyIn(current)[0]
-    const spot = document.getElementById(first ? `field-${first.id}` : "field-fecha_entrega")
+    const spot = first ? document.getElementById(`field-${first.id}`) : null
     spot?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
     spot?.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
   }
@@ -279,33 +263,6 @@ export function SyllabusTeacherForm({
                   </div>
                 )
               })}
-              {deliveryDate && section.id === deliverySectionId ? (
-                <div data-field-key="fecha_entrega" className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h3>
-                      <span className="text-base font-semibold">Fecha de entrega</span>
-                      <RequiredMark />
-                    </h3>
-                    {saveStatusNode(deliveryDate.status)}
-                  </div>
-                  <Field id="field-fecha_entrega" data-invalid={deliveryErrors(section).length > 0} className="max-w-xs">
-                    <FieldLabel htmlFor="input-fecha_entrega" required className="sr-only">
-                      Fecha de entrega
-                    </FieldLabel>
-                    <DatePicker
-                      id="input-fecha_entrega"
-                      required
-                      disabled={disabled}
-                      value={deliveryDate.value ?? ""}
-                      ariaInvalid={deliveryErrors(section).length > 0}
-                      onValueChange={(date) => {
-                        if (date) deliveryDate.onChange(date)
-                      }}
-                    />
-                    <FieldError errors={deliveryErrors(section)} />
-                  </Field>
-                </div>
-              ) : null}
             </div>
           </FieldGroup>
         </section>

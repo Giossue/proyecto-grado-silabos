@@ -9,7 +9,7 @@ import type { DraftSyllabus } from "./draftField"
 import { formTemplate, storedForm } from "../configuration/formTemplate"
 import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { officialDefinition } from "../configuration/officialTemplate"
-import { DELIVERY_DATE_MISSING, validateDraft, type DraftValidationDeps } from "./draftValidation"
+import { validateDraft, type DraftValidationDeps } from "./draftValidation"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -25,8 +25,6 @@ let locked: { id: string; state: string; version: number; subjectId: string } | 
 let values: Map<string, unknown>
 let fields: TemplateField[]
 let committed: boolean
-let deliveryDate: string | null
-let wordVariables: Set<string>
 
 const template = goldenTemplate()
 const all = template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields.map((field) => ({ field, section }))))
@@ -58,8 +56,6 @@ function deps(): DraftValidationDeps {
           lockSyllabus: async () => locked,
           templateStore: { template: async () => shownTemplate() },
           values: async () => values,
-          deliveryDate: async () => deliveryDate,
-          wordVariables: async () => wordVariables,
           identification: async () => ({ context: { subject }, parallelCode: "A", parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
         })
         committed = true
@@ -100,8 +96,6 @@ beforeEach(() => {
   values = new Map()
   fields = [METHODS, TECHNIQUES, ETHICS]
   committed = false
-  deliveryDate = "2027-01-14"
-  wordVariables = new Set(["fecha_entrega"])
 })
 
 describe("POST teacher/syllabi/{syllabus}/validate", () => {
@@ -121,30 +115,6 @@ describe("POST teacher/syllabi/{syllabus}/validate", () => {
       },
     })
     expect(committed).toBe(true)
-  })
-
-  it("sin la fecha de entrega del punto 12 no deja enviar", async () => {
-    values = new Map([
-      [METHODS.id, doc("Aprendizaje basado en problemas")],
-      [TECHNIQUES.id, doc("Debate")],
-    ])
-    deliveryDate = null
-    expect((await validate()).json!.validation).toEqual({
-      version_bloqueo: 7,
-      blocking_errors: 1,
-      warnings: 0,
-      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING }],
-    })
-  })
-
-  it("si el documento de Word no imprime la fecha de entrega, no la pide", async () => {
-    values = new Map([
-      [METHODS.id, doc("Aprendizaje basado en problemas")],
-      [TECHNIQUES.id, doc("Debate")],
-    ])
-    deliveryDate = null
-    wordVariables = new Set(["fecha_revision"])
-    expect((await validate()).json!.validation).toMatchObject({ blocking_errors: 0, results: [] })
   })
 
   it("passes a complete draft without blocking errors", async () => {

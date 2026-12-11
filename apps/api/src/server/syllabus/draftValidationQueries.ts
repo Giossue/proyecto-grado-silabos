@@ -1,8 +1,6 @@
-import { snapshotSourceOn } from "../documents/syllabusSnapshotStore"
 import { inTransaction } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { createTemplateStore } from "../shared/templateStore"
-import { wordVariablesOn } from "../shared/wordVariables"
 import type { DraftValidationStore, DraftValidationTx } from "./draftValidation"
 import { draftTx, identificationSource, syllabusFacts } from "./draftFieldStore"
 import { answeredDocuments } from "./teacherAnswersStore"
@@ -15,8 +13,6 @@ function validationTx(executor: Executor): DraftValidationTx {
     templateStore: createTemplateStore(executor),
     values: (id) => answeredDocuments({ templateForm, storedAnswers }, id),
     identification: (id) => identificationSource(executor, id),
-    deliveryDate: (id) => snapshotSourceOn(executor).deliveryDate?.(id) ?? Promise.resolve(null),
-    wordVariables: () => wordVariablesOn(executor),
   }
 }
 

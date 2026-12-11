@@ -231,7 +231,7 @@ export const answerProblem = (kind: string, value: unknown, settings: ResponseSe
 
 /** An answer as the document prints it: a date as dd/mm/aaaa, a number with a decimal comma, anything else as written. */
 export const answerText = (kind: string, value: unknown): string => {
-    if (kind === DATE_KIND && typeof value === 'string' && DATE.test(value)) return value.split('-').reverse().join('/');
+    if (kind === DATE_KIND && typeof value === 'string' && DATE.test(value)) return value.split('-').reverse().join('-');
     return kind === NUMBER_KIND && typeof value === 'number' ? decimalComma(value) : String(value);
 };
 

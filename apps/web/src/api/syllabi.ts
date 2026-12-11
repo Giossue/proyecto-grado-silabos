@@ -56,10 +56,6 @@ export type SyllabusDetail = {
   period: string;
   state: SyllabusRow["state"];
   version_bloqueo: number;
-  /** Fecha de entrega del punto 12 que eligió el docente (AAAA-MM-DD). */
-  fecha_entrega?: string | null;
-  /** Sección donde la plantilla imprime la fecha de entrega; ahí la elige el docente. */
-  fecha_entrega_seccion?: string | null;
   editable?: boolean;
   edit_block_reason?: string | null;
   /** Pausa, cierre o plazo vencido: la franja ya lo explica y no se repite en el sílabo. */
@@ -145,15 +141,6 @@ export const saveTeacherAnswer = (
     {
       method: "PUT",
       body: JSON.stringify({ version_bloqueo: version, valor }),
-    },
-  );
-/** Guarda la fecha de entrega que el docente elige en el punto 12. */
-export const saveTeacherDeliveryDate = (syllabusId: string, version: number, date: string) =>
-  api<{ estado?: SyllabusDetail["state"]; version_bloqueo: number; guardado_en: string | null; fecha_entrega: string }>(
-    `/teacher/syllabi/${syllabusId}/delivery-date`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({ version_bloqueo: version, fecha_entrega: date }),
     },
   );
 export const copyTeacherSyllabus = (

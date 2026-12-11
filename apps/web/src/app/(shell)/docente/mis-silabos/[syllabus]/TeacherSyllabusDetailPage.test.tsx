@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, getTeacherSyllabusPdf, saveTeacherDeliveryDate, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, getTeacherSyllabusPdf, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SYLLABUS_PREVIEW_KEY } from "@/components/domain/syllabus/syllabusPreview"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
@@ -44,7 +44,6 @@ vi.mock("@/api/syllabi", async (importOriginal) => ({
   getTeacherSigningStatement: vi.fn(),
   getTeacherSyllabus: vi.fn(),
   getTeacherSyllabusPdf: vi.fn(async () => new Blob(["%PDF-"])),
-  saveTeacherDeliveryDate: vi.fn(),
   saveTeacherAnswer: vi.fn(),
   startTeacherSyllabus: vi.fn(),
   submitTeacherSyllabus: vi.fn(),
@@ -340,14 +339,14 @@ describe("TeacherSyllabusDetailPage", () => {
     const detail = syllabus("borrador", "docente")
     detail.sections[0]!.fields.push(field("field-2", "docente", { label: "Otro", value: null }))
     detail.sections[0]!.fields[0]!.label = "Uno"
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...detail, fecha_entrega: "2026-12-11", fecha_entrega_seccion: "section-1" } })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
     const page = mountPage()
     await flush()
     const status = (id: string) => page.container.querySelector(`#field-${id}`)!.closest("[data-field-key]")?.querySelector("[data-save-status]")?.textContent
 
     expect(status("field-1")).toBe("Guardado")
     expect(status("field-2")).toBeUndefined()
-    expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(2)
+    expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(1)
     expect(saveTeacherAnswer).not.toHaveBeenCalled()
   })
 
@@ -774,16 +773,20 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  const dateField = (): SyllabusField => {
+    const asked: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "fecha", options: [], value: "" } }] }] }
+    return field("fecha_entrega", "docente", { key: "fecha_entrega", label: "Fecha de entrega", template: asked, value: null })
+  }
+
   it("deja las firmas fuera del formulario, oculta el botón de validación y muestra los errores vigentes", async () => {
     const draft = syllabus("borrador")
-    draft.fecha_entrega_seccion = "section-review"
     draft.sections.push({
       id: "section-review",
       key: "revision",
       title: "Revisión y aprobación",
       description: "Complete los campos aplicables",
       orientation: "portrait",
-      fields: [field("review-field", "institucional", { key: "firmas", label: "Firmas", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "firma_coordinador" } }] }] } })],
+      fields: [field("review-field", "institucional", { key: "firmas", label: "Firmas", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "firma_coordinador" } }] }] } }), dateField()],
     })
     draft.validation = {
       version_bloqueo: draft.version_bloqueo,
@@ -810,37 +813,38 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("el docente elige la fecha de entrega y se guarda con la versión del borrador", async () => {
+  it("la fecha de entrega es una pregunta más: se elige en el calendario y se guarda como respuesta", async () => {
     const draft = syllabus("borrador")
-    draft.fecha_entrega_seccion = "section-review"
     draft.sections.push({
       id: "section-review",
       key: "revision",
       title: "Revisión y aprobación",
       description: "",
       orientation: "portrait",
-      fields: [field("review-field", "institucional", { key: "firmas", label: "Firmas", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "variable", attrs: { id: "firma_coordinador" } }] }] } })],
+      fields: [dateField()],
     })
     draft.validation = {
       version_bloqueo: draft.version_bloqueo,
       blocking_errors: 1,
       warnings: 0,
-      results: [{ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: "Elija la «Fecha de entrega» antes de enviar." }],
+      results: [{ field_id: "fecha_entrega", code: "campo_obligatorio_faltante", severity: "error", message: "«Fecha de entrega» está vacío. Complételo antes de enviar." }],
     }
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
-    vi.mocked(saveTeacherDeliveryDate).mockImplementation(async (_id, _version, date) => ({ estado: "borrador", version_bloqueo: 3, guardado_en: null, fecha_entrega: date }))
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ estado: "borrador", version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await flush()
     await openTab(page, "Revisión y aprobación")
     const box = page.container.querySelector('[data-field-key="fecha_entrega"]')!
-    expect(box.textContent).toContain("Elija la «Fecha de entrega» antes de enviar.")
+    expect(box.textContent).toContain("«Fecha de entrega» está vacío. Complételo antes de enviar.")
 
-    fireEvent.click(page.container.querySelector("#input-fecha_entrega")!)
+    fireEvent.click(box.querySelector("[data-response-date] button")!)
     await flush()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[role="grid"] button')].find((button) => !button.disabled)!)
     await settle()
+    await waitFor(() => expect(saveTeacherAnswer).toHaveBeenCalled(), { timeout: 2000 })
+    await flush()
 
-    expect(saveTeacherDeliveryDate).toHaveBeenCalledWith("syllabus-1", 2, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "fecha_entrega", 2, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     const saved = page.container.querySelector('[data-field-key="fecha_entrega"]')!
     expect(saved.textContent).toContain("Guardado")
     expect(saved.textContent).not.toContain("antes de enviar")

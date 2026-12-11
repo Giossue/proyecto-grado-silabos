@@ -13,7 +13,6 @@ import {
   getTeacherSigningStatement,
   getTeacherSyllabusPdf,
   saveTeacherAnswer,
-  saveTeacherDeliveryDate,
   startTeacherSyllabus,
   submitTeacherSyllabus,
   validateTeacherSyllabus,
@@ -118,14 +117,8 @@ const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, saved: Readon
     return withField(merged, fieldId, { value: mine.value })
   }, fresh)
 
-/** La fecha de entrega del punto 12 no es un campo de la plantilla: su aviso se muestra junto a su calendario. */
-const DELIVERY_FIELD = "fecha_entrega"
 const savedStatusOf = (syllabus: SyllabusDetail): Record<string, SaveStatus> =>
-  Object.fromEntries(
-    [...fieldsOf(syllabus).filter((field) => field.value && answerOf(field) !== null).map((field) => field.id), ...(syllabus.fecha_entrega ? [DELIVERY_FIELD] : [])].map((id) => [id, "saved"]),
-  )
-const withDeliveryField = (results: ValidationResult[]): ValidationResult[] =>
-  results.map((result) => (result.code === "fecha_entrega_faltante" ? { ...result, field_id: DELIVERY_FIELD } : result))
+  Object.fromEntries(fieldsOf(syllabus).filter((field) => field.value && answerOf(field) !== null).map((field) => [field.id, "saved"]))
 
 const blockingOf = (results: ValidationResult[]): ValidationResult[] => {
   const seen = new Set<string>()
@@ -225,12 +218,10 @@ export default function TeacherSyllabusDetailPage() {
   const unchangedSinceCorrection = syllabus?.unchanged_since_correction === true && !editedHere
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
-  const deliverySectionId = canEdit ? (syllabus?.fecha_entrega_seccion ?? undefined) : undefined
-  const deliveryDateMissing = deliverySectionId !== undefined && !syllabus?.fecha_entrega
-  const emptyParts = allFields.filter((field) => field.required && isTeacherField(field)).filter(isFieldEmpty).length + (deliveryDateMissing ? 1 : 0)
+  const emptyParts = allFields.filter((field) => field.required && isTeacherField(field)).filter(isFieldEmpty).length
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
   const copySources = canEdit && (syllabus?.state === "borrador" || syllabus?.state === "sin_iniciar") ? (syllabus.copy_sources ?? []) : []
-  const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0 || section.id === deliverySectionId)
+  const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0)
   const activeSectionId = visibleSections.find((section) => section.id === chosenSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const loading = (!syllabus || canStart) && !error && !loadError
   const assistantQuery = useQuery({ ...teacherAssistantQuery(syllabusId), enabled: canEdit })
@@ -238,15 +229,11 @@ export default function TeacherSyllabusDetailPage() {
   const assistantShown = canEdit && (assistantChat?.available === true || assistantOpen)
   const assistantSkeleton = assistantChat?.available === true ? ["w-32"] : []
 
-  const fieldTargets = new Set([...allFields.map((field) => field.id), ...(deliverySectionId ? [DELIVERY_FIELD] : [])])
+  const fieldTargets = new Set(allFields.map((field) => field.id))
   const missingParts = blockingOf(validationResults).filter((result) => result.field_id !== null && fieldTargets.has(result.field_id))
 
   const hasUnsavedChanges = (): boolean => dirtyFields.current.size > 0
   const canEditNow = (): boolean => canEditOf(syllabusRef.current, localBlockRef.current)
-
-  const applyValidation = (results: ValidationResult[]): void => {
-    setValidationResults(withDeliveryField(results))
-  }
 
   const clearFieldValidation = (fieldId: string): void => {
     setValidationResults((current) => (current.some((result) => result.field_id === fieldId) ? current.filter((result) => result.field_id !== fieldId) : current))
@@ -281,7 +268,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const applyLoaded = async (next: SyllabusDetail): Promise<void> => {
     showSyllabus(next)
-    applyValidation(next.validation?.results ?? NO_RESULTS)
+    setValidationResults(next.validation?.results ?? NO_RESULTS)
     setConflict(false)
     setError(null)
     setLoadError(null)
@@ -319,7 +306,7 @@ export default function TeacherSyllabusDetailPage() {
       recoveries.current += 1
       savedAnswers.current = savedAnswersOf(fresh)
       setSyllabus(merged)
-      applyValidation(merged.validation?.results ?? NO_RESULTS)
+      setValidationResults(merged.validation?.results ?? NO_RESULTS)
       for (const fieldId of unsaved) saveField(fieldId)
 
       return true
@@ -400,31 +387,6 @@ export default function TeacherSyllabusDetailPage() {
           if (!dirtyFields.current.has(fieldId) && !queuedFields.current.has(fieldId)) markSaveStatus(fieldId, "saved")
           recovered.current = false
           if (!hasUnsavedChanges()) setSaveFailed(false)
-        } finally {
-          inFlight.current -= 1
-        }
-      },
-    )
-  }
-
-  const chooseDeliveryDate = (date: string): void => {
-    const current = syllabusRef.current
-    if (!current || !canEditNow() || conflictRef.current || current.fecha_entrega === date) return
-    setSyllabus({ ...current, fecha_entrega: date })
-    setEditedHere(true)
-    clearFieldValidation(DELIVERY_FIELD)
-    markSaveStatus(DELIVERY_FIELD, "saving")
-    queueSave(
-      () => markSaveStatus(DELIVERY_FIELD, null),
-      async () => {
-        const latest = syllabusRef.current
-        if (!latest) return
-        inFlight.current += 1
-        try {
-          const saved = await saveTeacherDeliveryDate(latest.id, latest.version_bloqueo, date)
-          const after = syllabusRef.current
-          if (after) setSyllabus({ ...after, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? after.state, fecha_entrega: saved.fecha_entrega })
-          markSaveStatus(DELIVERY_FIELD, "saved")
         } finally {
           inFlight.current -= 1
         }
@@ -535,12 +497,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const goToPart = (fieldId: string | null): void => {
     const sections = syllabusRef.current?.sections ?? []
-    const owner =
-      fieldId === DELIVERY_FIELD
-        ? sections.find((section) => section.id === syllabusRef.current?.fecha_entrega_seccion)
-        : fieldId
-          ? sections.find((section) => section.fields.some((field) => field.id === fieldId))
-          : null
+    const owner = fieldId ? sections.find((section) => section.fields.some((field) => field.id === fieldId)) : null
     if (owner && canEditNow()) flushSync(() => chooseSection(owner.id))
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
     if (!target) return
@@ -557,9 +514,9 @@ export default function TeacherSyllabusDetailPage() {
     const current = syllabusRef.current
     if (!current) return
     const { validation } = await validateTeacherSyllabus(current.id)
-    flushSync(() => applyValidation(validation.results))
-    const blocking = blockingOf(withDeliveryField(validation.results))
-    const targets = new Set([...fieldsOf(syllabusRef.current).map((field) => field.id), DELIVERY_FIELD])
+    flushSync(() => setValidationResults(validation.results))
+    const blocking = blockingOf(validation.results)
+    const targets = new Set(fieldsOf(syllabusRef.current).map((field) => field.id))
     const failing = new Set(blocking.map((result) => result.field_id))
     goToPart([...targets].find((id) => failing.has(id)) ?? null)
     const orphans = blocking.filter((result) => !result.field_id || !targets.has(result.field_id))
@@ -878,17 +835,6 @@ export default function TeacherSyllabusDetailPage() {
                         sequential={canEdit}
                         comments={fieldComments}
                         finalAction={canEdit ? submitButton : undefined}
-                        deliveryDate={
-                          deliverySectionId
-                            ? {
-                                sectionId: deliverySectionId,
-                                value: syllabus.fecha_entrega ?? null,
-                                onChange: chooseDeliveryDate,
-                                status: saveStatus[DELIVERY_FIELD],
-                                errors: visibleValidationMessages(DELIVERY_FIELD),
-                              }
-                            : undefined
-                        }
                       />
                     </OptionBankProvider>
                   </PauseBlockZone>

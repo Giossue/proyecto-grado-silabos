@@ -136,7 +136,7 @@ const pageButton = (page: Page, name: string): HTMLButtonElement | undefined =>
   [...page.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name || button.getAttribute("aria-label") === name)
 const panel = (): HTMLElement | null => document.body.querySelector<HTMLElement>('aside[aria-label="Asistente IA"]')
 const panelButtons = (name: string, within: ParentNode = panel()!): HTMLButtonElement[] =>
-  [...within.querySelectorAll<HTMLButtonElement>("button")].filter((button) => button.textContent?.trim() === name)
+  [...within.querySelectorAll<HTMLButtonElement>("button")].filter((button) => (button.getAttribute("aria-label") ?? button.textContent?.trim()) === name)
 const panelButton = (name: string, within?: ParentNode): HTMLButtonElement | undefined => panelButtons(name, within ?? panel()!)[0]
 const composer = (): HTMLTextAreaElement => panel()!.querySelector("textarea")!
 const compose = (text: string): void => {
@@ -185,11 +185,11 @@ describe("«Asistente IA» en el sílabo del docente: disponibilidad", () => {
     page.unmount()
   })
 
-  it("disponible: el botón «Asistente IA» va en la cabecera después de «Vista previa», sin abrir nada", async () => {
+  it("disponible: el botón «Asistente IA» va en la cabecera entre «Documentos de apoyo» y «Vista previa», sin abrir nada", async () => {
     const page = await open()
     const button = assistantButton(page)!
 
-    expect(toolButtons(page).map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual(["Documentos de apoyo", "Vista previa", "Asistente IA"])
+    expect(toolButtons(page).map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual(["Documentos de apoyo", "Asistente IA", "Vista previa"])
     expect(button.closest('[data-tour="page-header"]')).not.toBeNull()
     expect(button.textContent).toBe("Asistente IA")
     expect(button.querySelector("svg")).not.toBeNull()
@@ -591,6 +591,7 @@ describe("«Asistente IA»: nuevo chat", () => {
 
     const button = panelButton("Nuevo chat")!
     expect(button.querySelector("svg")).not.toBeNull()
+    expect(button.textContent).toBe("")
     await click(button)
     await settle()
 

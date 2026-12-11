@@ -44,7 +44,6 @@ import { createDraftValidationStore } from "./draftValidationQueries"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
-import { deliveryDateSection } from "./snapshotDocuments"
 
 export type ValidationField = TemplateField & { displayName: string }
 export type ValidationIssue = { field_id: string | null; code: string; severity: string; message: string }
@@ -54,11 +53,7 @@ export interface DraftValidationTx {
   templateStore: TemplateStore
   values(id: string): Promise<Map<string, unknown>>
   identification(id: string): Promise<IdentificationSource>
-  deliveryDate(id: string): Promise<string | null>
-  wordVariables(): Promise<ReadonlySet<string>>
 }
-
-export const DELIVERY_DATE_MISSING = "Elija la «Fecha de entrega» antes de enviar."
 
 export interface DraftValidationStore {
   syllabus(id: string, userId: string): Promise<DraftSyllabus | null>
@@ -235,8 +230,6 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
     issues.push(...fieldIssues(field, openShape(source), held.get(field.id), conditions.answers, variables, definition))
     issues.push(...countIssues(field, fields, held, definition))
   }
-  const asksDeliveryDate = deliveryDateSection(template, await tx.wordVariables()) !== null
-  if (asksDeliveryDate && (await tx.deliveryDate(locked.id)) === null) issues.push({ field_id: null, code: "fecha_entrega_faltante", severity: "error", message: DELIVERY_DATE_MISSING })
   return { version: locked.version, issues }
 }
 

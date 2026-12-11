@@ -46,7 +46,6 @@ function deps(): DraftFieldDeps {
         try {
           return await work({
             lockSyllabus: async (id) => (log.push(`lock:${id}`), locked),
-            saveDeliveryDate: async () => undefined,
             saveDraft: async (id, version, savedAt, state) => void drafts.push({ id, version, savedAt, state }),
             templateForm: async () => form,
             storedAnswers: async () => structuredClone(answers),

@@ -68,9 +68,6 @@ function draftTx(executor: Executor): DraftFieldTx {
       )
       return row ? { id: row.id, state: row.state, version: Number(row.version), subjectId: row.subjectId, started: row.started === true } : null
     },
-    async saveDeliveryDate(syllabusId, date) {
-      await executor.$executeRaw`update silabos set fecha_entrega = ${date}::date where silabos.silabo_id = ${syllabusId}::uuid`
-    },
     async saveDraft(syllabusId, version, savedAt, state) {
       await executor.$executeRaw`update silabos set estado_silabo = ${state}, version_borrador = ${version}, guardado_en = ${fromEpoch(savedAt)} where silabos.silabo_id = ${syllabusId}::uuid`
     },

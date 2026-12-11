@@ -1,10 +1,12 @@
 "use client"
 
-import { Bot, X } from "lucide-react"
+import { CpuAi, X } from "lucide-react"
 import { createContext, useContext, useEffect, useRef, type ReactNode, type Ref, type RefObject } from "react"
 import { createPortal } from "react-dom"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
 
 const TITLE = "Asistente IA"
 
@@ -52,10 +54,11 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
         <h2 className="flex-auto font-semibold whitespace-nowrap">{TITLE}</h2>
         <div className="ml-auto flex items-center gap-2">
           {actions}
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            <X data-icon="inline-start" aria-hidden="true" />
-            Cerrar
-          </Button>
+          <IconTooltip label="Cerrar">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar" onClick={onClose}>
+              <X aria-hidden="true" />
+            </Button>
+          </IconTooltip>
         </div>
       </header>
       {children}
@@ -83,13 +86,13 @@ export function AssistantButton({ open, busy = false, controls, tour, size = "de
       type="button"
       variant={open ? "secondary" : "outline"}
       size={size}
-      className={className}
+      className={cn("ai-button", className)}
       data-tour={tour}
       aria-expanded={open}
       aria-controls={open ? controls : undefined}
       onClick={onClick}
     >
-      {busy ? <Spinner data-icon="inline-start" /> : <Bot data-icon="inline-start" aria-hidden="true" />}
+      {busy ? <Spinner data-icon="inline-start" /> : <CpuAi data-icon="inline-start" aria-hidden="true" />}
       {TITLE}
     </Button>
   )

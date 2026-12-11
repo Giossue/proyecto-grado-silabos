@@ -1080,6 +1080,47 @@
     }
 }
 
+@property --ai-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* «Asistente IA»: a turning blue and red border and a coloured icon, so the AI stands apart from the other tools. */
+:root:not([data-a11y-theme='high-contrast']) .ai-button {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(from var(--ai-angle), var(--primary), var(--ring), var(--destructive), var(--ring), var(--primary)) border-box;
+  animation: ai-border-turn 4s linear infinite;
+}
+:root:not([data-a11y-theme='high-contrast']) .ai-button:hover {
+  background:
+    linear-gradient(var(--accent), var(--accent)) padding-box,
+    conic-gradient(from var(--ai-angle), var(--primary), var(--ring), var(--destructive), var(--ring), var(--primary)) border-box;
+}
+:root:not([data-a11y-theme='high-contrast']) .ai-button[aria-expanded='true'] {
+  background:
+    linear-gradient(var(--secondary), var(--secondary)) padding-box,
+    conic-gradient(from var(--ai-angle), var(--primary), var(--ring), var(--destructive), var(--ring), var(--primary)) border-box;
+}
+:root:not([data-a11y-theme='high-contrast']) .ai-button > svg {
+  color: var(--ring);
+}
+@keyframes ai-border-turn {
+  to {
+    --ai-angle: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-button {
+    animation: none !important;
+  }
+}
+html[data-motion='none'] .ai-button {
+  animation: none !important;
+}
+
 @property --angle-1 {
   syntax: "<angle>";
   inherits: false;

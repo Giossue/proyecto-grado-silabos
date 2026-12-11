@@ -1,11 +1,11 @@
-import { Controller, Get, Inject, Patch, Post, Put, Req, UseGuards } from "@nestjs/common"
+import { Controller, Get, Inject, Post, Put, Req, UseGuards } from "@nestjs/common"
 import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { ApiRequest } from "../../common/http/web-request"
 import type { AppSession } from "../../server/auth/types"
-import { updateDeliveryDateFor, type DraftFieldDeps, type DraftSyllabus } from "../../server/syllabus/draftField"
+import type { DraftFieldDeps, DraftSyllabus } from "../../server/syllabus/draftField"
 import { copySyllabusContentFor, startDraftFor, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { validateDraftFor, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "../../server/syllabus/submission"
@@ -13,7 +13,7 @@ import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps 
 import { teacherSyllabusPdfFor, type SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
 import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
-import { DeliveryDateDto, LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
+import { LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
 import { TeacherAnswerDto } from "./dto/teacher-answers.dto"
 import { respond } from "./queued-response"
 import { RouteAllowsGuard } from "./route-allows.guard"
@@ -124,18 +124,6 @@ export class TeacherController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   saveAnswer(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
     return respond(request, (web) => saveTeacherAnswerFor(web, { session, syllabus }, String(request.params.clave), this.fields))
-  }
-
-  @Patch("syllabi/:syllabus/delivery-date")
-  @Authenticated({ ...ACTIVE_ROLE, preload: DraftValidationPreloader })
-  @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiBody({ type: DeliveryDateDto })
-  @ApiOkResponse({ description: "Guarda la fecha de entrega que elige el docente en el punto 12 y devuelve la nueva versión de edición." })
-  @ApiNotFoundResponse(MISSING_SYLLABUS)
-  @ApiConflictResponse(DRAFT_CONFLICT)
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  updateDeliveryDate(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
-    return respond(request, (web) => updateDeliveryDateFor(web, { session, syllabus }, this.fields))
   }
 
   @Post("syllabi/:syllabus/validate")

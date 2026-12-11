@@ -575,7 +575,6 @@ model silabos {
   guardado_en             DateTime?              @db.Timestamptz(0)
   datos_academicos_silabo Json                   @default("{}")
   respuestas_silabo       Json                   @default("{}")
-  fecha_entrega           DateTime?              @db.Date
   paralelo_id             String                 @db.Uuid
   creado_en               DateTime               @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime               @default(now()) @db.Timestamptz(6)

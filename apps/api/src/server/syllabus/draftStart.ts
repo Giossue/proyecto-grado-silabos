@@ -1,5 +1,5 @@
 import { acceptedAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
-import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { HttpFailure, Missing, reportedServerError } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { defaultBridgeDeps } from "../auth/requireSession"
@@ -109,9 +109,8 @@ async function formOf(tx: DraftStartTx): Promise<TemplateForm> {
 async function previousPeriodAnswers(tx: DraftStartTx, form: TemplateForm, syllabus: LockedDraft, userId: string): Promise<TemplateAnswers> {
   const source = await tx.previousPeriodSource(syllabus.id, syllabus.subjectId, userId)
   if (source === null) return {}
-  const { [FORMATION_FIELD]: _formation, ...inherited } = acceptedAnswers(form, await tx.storedAnswers(source))
-  void _formation
-  return inherited
+  const own = new Set([FORMATION_FIELD, ...formQuestions(form).filter(({ question }) => question.tipo === "fecha").map(({ question }) => question.clave)])
+  return Object.fromEntries(Object.entries(acceptedAnswers(form, await tx.storedAnswers(source))).filter(([clave]) => !own.has(clave)))
 }
 
 export async function startDraft(request: Request, syllabusId: string, deps: DraftStartDeps): Promise<Response> {

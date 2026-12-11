@@ -4,7 +4,6 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, isoText, jsonText } from "../../prisma/sql"
 import { phpJsonDecode } from "../configuration/phpValues"
 import { optionBankFor } from "../academic/optionBankStore"
-import { wordVariablesOn } from "../shared/wordVariables"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import { identificationSource, syllabusFacts } from "./draftFieldStore"
 import { SIGNATURE_ORDER, type SignatureRecord } from "./snapshotDocuments"
@@ -137,7 +136,7 @@ export async function signedFactsOf(executor: Executor, syllabusId: string, revi
   }
 }
 
-type DetailRow = { version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null; delivery_date: string | null }
+type DetailRow = { version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
 
 export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
   return {
@@ -146,8 +145,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       if (facts === null) return null
       const [row] = await rowsOf<DetailRow>(
         executor,
-        Prisma.sql`select ${SYLLABUS_DETAIL_COLUMNS}, silabos.version_borrador as version, silabos.datos_academicos_silabo::text as context,
-          to_char(silabos.fecha_entrega, 'YYYY-MM-DD') as delivery_date
+        Prisma.sql`select ${SYLLABUS_DETAIL_COLUMNS}, silabos.version_borrador as version, silabos.datos_academicos_silabo::text as context
           from silabos ${SYLLABUS_JOINS} where silabos.silabo_id = ${facts.id}::uuid limit 1`,
       )
       if (!row) return null
@@ -163,13 +161,11 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
         savedAt: row.saved_at,
         version: Number(row.version),
         context: phpJsonDecode(row.context ?? "null"),
-        deliveryDate: row.delivery_date ?? null,
       }
       return syllabus
     },
     teachers: async (id) => (await teacherNamesOf(executor, [id])).get(id) ?? [],
     values: (id) => answeredDocuments(answersTxOn(executor), id),
-    wordVariables: () => wordVariablesOn(executor),
     revisions: (id) => revisionsOf(executor, id),
     revisionSnapshot: (revisionId) => revisionSnapshotOf(executor, revisionId),
     signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),

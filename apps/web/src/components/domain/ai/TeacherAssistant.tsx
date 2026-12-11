@@ -13,6 +13,7 @@ import { useAvatarController } from "@/components/domain/ai/avatar/useAvatarCont
 import { renderChatMarkdown } from "@/components/domain/ai/chatMarkdown"
 import { pagesLabel, SourceCitation, TeacherSources } from "@/components/domain/ai/TeacherSources"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
@@ -186,10 +187,14 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
       avatar={<RobotAvatar {...avatar.state} className="h-9 w-11 shrink-0" />}
       actions={
         available ? (
-          <Button type="button" variant="outline" size="sm" disabled={!canRestart} onClick={() => restarting.mutate()}>
-            {restarting.isPending ? <Spinner data-icon="inline-start" /> : <MessageSquarePlus data-icon="inline-start" aria-hidden="true" />}
-            Nuevo chat
-          </Button>
+          <IconTooltip label="Nuevo chat">
+            {/* The span keeps the tooltip while the button is disabled. */}
+            <span className="inline-flex" tabIndex={canRestart ? undefined : 0}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Nuevo chat" disabled={!canRestart} onClick={() => restarting.mutate()}>
+                {restarting.isPending ? <Spinner /> : <MessageSquarePlus aria-hidden="true" />}
+              </Button>
+            </span>
+          </IconTooltip>
         ) : null
       }
       onClose={close}

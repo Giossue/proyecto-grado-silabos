@@ -68,7 +68,7 @@ describe("the server reads a linear scale, a date and a time as response kinds",
     expect(pendingResponses(space({ kind: "escala", value: 3 }))).toEqual({ unanswered: 0, without_options: 0 })
   })
 
-  it("prints the date as dd/mm/aaaa, the time and the number, and nothing for a blank answer", () => {
+  it("prints the date as dd-mm-aaaa, the time and the number, and nothing for a blank answer", () => {
     const document = lineOf(
       { type: "text", text: "Inicio: " },
       { type: "response", attrs: { kind: "fecha", options: [], value: "2026-12-09" } },
@@ -81,7 +81,7 @@ describe("the server reads a linear scale, a date and a time as response kinds",
     )
     const resolved = resolveDocument(normalizeFieldDocument(document, definition), {}, definition)
     const texts = ((resolved.content as PhpRecord[])[0].content as PhpRecord[]).map((node) => node.text)
-    expect(texts.join("")).toBe("Inicio: 09/12/2026 a las 14:30, nivel 4, fin ")
+    expect(texts.join("")).toBe("Inicio: 09-12-2026 a las 14:30, nivel 4, fin ")
   })
 
   it("leaves texts and choices as they were", () => {

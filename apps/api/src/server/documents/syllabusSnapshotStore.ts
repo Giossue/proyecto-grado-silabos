@@ -15,13 +15,6 @@ export function snapshotSourceOn(executor: Db): SnapshotSource {
     templateForm,
     storedAnswers,
     identification: (syllabusId) => identificationSource(executor, syllabusId),
-    async deliveryDate(syllabusId) {
-      const [row] = await rowsOf<{ date: string | null }>(
-        executor,
-        Prisma.sql`select to_char(fecha_entrega, 'YYYY-MM-DD') as date from silabos where silabo_id = ${syllabusId}::uuid`,
-      )
-      return row?.date ?? null
-    },
     async wordDocument(templateId) {
       const [row] = await rowsOf<{ id: string; sha256: string }>(
         executor,

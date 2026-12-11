@@ -168,15 +168,6 @@ describe("SyllabusSnapshot::build", () => {
     expect(canonicalHash(snapshot)).toBe(canonicalHash(JSON.parse(canonicalJson(await buildSyllabusSnapshot(SYLLABUS, source())))))
   })
 
-  it("congela la fecha de entrega que eligió el docente y la imprime en el punto 12", async () => {
-    const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), deliveryDate: async () => "2026-11-18" })
-    expect(snapshot.delivery_date).toBe("2026-11-18")
-    expect((snapshot.template_variables as Record<string, string>).fecha_entrega).toBe("18-11-2026")
-    const without = await buildSyllabusSnapshot(SYLLABUS, { ...source(), deliveryDate: async () => null })
-    expect("delivery_date" in without).toBe(false)
-    expect((without.template_variables as Record<string, string>).fecha_entrega).toBe("")
-  })
-
   it("freezes which Word document it prints with", async () => {
     const document = { id: "d0000000-0000-4000-8000-000000000001", sha256: "a".repeat(64) }
     const wordDocument = async (templateId: string) => (templateId === goldenTemplate().id ? document : null)

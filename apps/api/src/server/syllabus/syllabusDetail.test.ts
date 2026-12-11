@@ -36,7 +36,6 @@ let comments: ReviewComment[]
 let signatures: SignatureRecord[]
 let sources: CopySource[]
 let values: Map<string, unknown>
-let wordVariables: Set<string>
 let optionBank: Map<string, Array<{ id: string; options: string[]; targets: string[] }>>
 let today: string
 
@@ -54,7 +53,6 @@ const store = (): SyllabusDetailStore => ({
   syllabus: async (id) => (syllabus !== null && syllabus.id === id.toLowerCase() ? syllabus : null),
   teachers: async () => ["Ana Pérez", "Ana Pérez"],
   values: async () => values,
-  wordVariables: async () => wordVariables,
   revisions: async () => revisions,
   revisionSnapshot: async (id) => snapshots.get(id) ?? null,
   signedFacts: async () => ({ coordination: null, verification: null }),
@@ -142,7 +140,6 @@ beforeEach(() => {
   signatures = []
   sources = [{ id: SOURCE, parallel: "B", state: "borrador" }]
   values = new Map()
-  wordVariables = new Set()
   optionBank = new Map()
   today = "2026-11-23"
 })
@@ -170,7 +167,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     const identification = identificationOf(identificationSource())
     const payload = json!.syllabus
     expect(Object.keys(payload)).toEqual([
-      "id", "subject", "code", "convocation", "period", "malla_name", "state", "iniciado_en", "version_bloqueo", "guardado_en", "fecha_entrega", "fecha_entrega_seccion", "editable", "edit_block_reason",
+      "id", "subject", "code", "convocation", "period", "malla_name", "state", "iniciado_en", "version_bloqueo", "guardado_en", "editable", "edit_block_reason",
       "edit_blocked_by_convocation", "parallels", "copy_sources", "teachers", "approved_revision_id", "presentation", "template_variables", "definition",
       "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction", "option_bank",
     ])
@@ -417,12 +414,6 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       expect(color).toMatchObject({ value: response({ kind: "una", options, value: "Verde claro" }), template: response({ kind: "una", options, value: null }) })
       expect(resumen).toMatchObject({ value: written, template: blank })
       expect(nota).toMatchObject({ value: null, template: blank })
-    })
-
-    it("asks for the delivery date in the last section only when the Word document prints it", async () => {
-      expect((await show()).json!.syllabus.fecha_entrega_seccion).toBeNull()
-      wordVariables = new Set(["fecha_entrega"])
-      expect((await show()).json!.syllabus.fecha_entrega_seccion).toBe("cierre")
     })
 
     it("shows what a system datum decides: never the question, and a table with only text to read", async () => {

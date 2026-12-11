@@ -198,7 +198,7 @@ describe("La vista de lectura de una tabla", () => {
     const rows = [...container.querySelectorAll("tr")].map((line) => [...line.querySelectorAll("td")].map((part) => part.textContent))
 
     expect(container.querySelector("p table")).toBeNull()
-    expect(rows).toEqual([["Unidad No.", "Nombre", "Fundamentos"], ["Modalidad", "Presencial"], ["Contenidos", "Horas", "Inicio"], ["Texto", "2,5", "01/03/2027"]])
+    expect(rows).toEqual([["Unidad No.", "Nombre", "Fundamentos"], ["Modalidad", "Presencial"], ["Contenidos", "Horas", "Inicio"], ["Texto", "2,5", "01-03-2027"]])
   })
 })
 

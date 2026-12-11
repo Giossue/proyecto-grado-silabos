@@ -20,7 +20,7 @@ import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, identificationOf, type IdentificationSource } from "./identificationCard"
 import { isRunning, mayEdit, mayStart, mayView } from "./policy"
-import { chosenDate, deliveryDateSection, presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
+import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
 import { createSyllabusDetailStore } from "./syllabusDetailQueries"
 import { modelNotFound } from "../http/router"
@@ -39,8 +39,6 @@ export type DetailSyllabus = DraftSyllabus & {
   savedAt: string | null
   version: number
   context: unknown
-  /** Fecha de entrega que eligió el docente (AAAA-MM-DD). */
-  deliveryDate?: string | null
 }
 
 export type DetailRevision = {
@@ -63,7 +61,6 @@ export interface SyllabusDetailStore {
   syllabus(id: string, userId: string): Promise<DetailSyllabus | null>
   teachers(id: string): Promise<string[]>
   values(id: string): Promise<Map<string, unknown>>
-  wordVariables(): Promise<ReadonlySet<string>>
   revisions(id: string): Promise<DetailRevision[]>
   revisionSnapshot(revisionId: string): Promise<unknown>
   signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification">>
@@ -168,8 +165,7 @@ export async function syllabusPayload(
   const unsentForm = snapshot !== null && !REVIEWED_STATES.includes(syllabus.state)
   let frozen = snapshot === null ? null : presentSnapshot(snapshot)
   if (unsentForm && frozen !== null) frozen = { ...frozen, sections: readOnlyForm(frozen.sections) }
-  const submittedOn = chosenDate(syllabus.deliveryDate)
-  const draftData = submittedOn === null ? { identification } : { identification, approval: { submitted_on: submittedOn } }
+  const draftData = { identification }
   const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(storedTemplate.definition, draftData)
   const template = frozen === null ? templateFor(storedTemplate, variables as Record<string, string>) : storedTemplate
   const current = template.definition
@@ -190,8 +186,6 @@ export async function syllabusPayload(
     iniciado_en: syllabus.startedAt,
     version_bloqueo: syllabus.version,
     guardado_en: syllabus.savedAt,
-    fecha_entrega: syllabus.deliveryDate ?? null,
-    fecha_entrega_seccion: frozen === null ? deliveryDateSection(template, await deps.store.wordVariables()) : null,
     ...editable.fields,
     parallels: [syllabus.parallel],
     copy_sources: editable.allowed && COPYABLE_STATES.includes(syllabus.state) ? await deps.store.copySources(syllabus, session.user.id) : [],

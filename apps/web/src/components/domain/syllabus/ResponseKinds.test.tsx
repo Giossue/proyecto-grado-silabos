@@ -149,10 +149,10 @@ describe("La vista de lectura de las respuestas nuevas", () => {
     expect(container.textContent).toBe("12,5 · Aula 3")
   })
 
-  it("imprime la fecha dd/mm/aaaa, la hora y el número; sin contestar, el nombre del tipo", () => {
+  it("imprime la fecha dd-mm-aaaa, la hora y el número; sin contestar, el nombre del tipo", () => {
     const document: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [response("fecha", "2026-12-09"), { type: "text", text: " · " }, response("hora", "07:45"), { type: "text", text: " · " }, response("escala", 4), { type: "text", text: " · " }, response("hora", "")] }] }
     const { container } = render(<>{renderFreeText(document)}</>)
-    expect(container.textContent).toBe("09/12/2026 · 07:45 · 4 · Hora")
+    expect(container.textContent).toBe("09-12-2026 · 07:45 · 4 · Hora")
   })
 
   it("una fecha, una hora o una escala vacías cuentan como sin responder", () => {

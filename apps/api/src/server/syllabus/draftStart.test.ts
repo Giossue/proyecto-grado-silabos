@@ -33,7 +33,7 @@ const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nom
 const FORM = {
   secciones: [
     { clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Azul"] } })] },
-    { clave: "docente", titulo: "Docente", preguntas: [question("perfil", { tipo: "parrafo" }), question("formacion_docente", { tipo: "parrafo" })] },
+    { clave: "docente", titulo: "Docente", preguntas: [question("perfil", { tipo: "parrafo" }), question("formacion_docente", { tipo: "parrafo" }), question("entrega", { tipo: "fecha" })] },
   ],
 }
 const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
@@ -97,7 +97,6 @@ const detailStore = (): SyllabusDetailStore => ({
   },
   teachers: async () => ["Ana Pérez"],
   values: async (id) => answerDocuments(storedForm(FORM), rows.get(id)?.answers ?? {}),
-  wordVariables: async () => new Set(),
   revisions: async () => [],
   revisionSnapshot: async () => null,
   signedFacts: async () => ({ coordination: null, verification: null }),
@@ -227,7 +226,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     rows.get(TARGET)!.answers = { perfil: text("Ingeniera") }
     const { sections } = (await start()).json!.syllabus as { sections: { id: string; fields: Record<string, unknown>[] }[] }
 
-    expect(sections.map((section) => [section.id, section.fields.map((field) => field.id)])).toEqual([["datos", ["tema", "color"]], ["docente", ["perfil", "formacion_docente"]]])
+    expect(sections.map((section) => [section.id, section.fields.map((field) => field.id)])).toEqual([["datos", ["tema", "color"]], ["docente", ["perfil", "formacion_docente", "entrega"]]])
     expect(sections[0].fields[0]).toMatchObject({ id: "tema", key: "tema", label: "tema", quien_llena: "docente", required: true, teacher_editable: true, value: null })
     expect(JSON.stringify(sections[1].fields[0].value)).toContain("Ingeniera")
   })
@@ -244,9 +243,9 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
     expect(rows.get(PREVIOUS)!.answers).toEqual({ tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" })
   })
 
-  it("never inherits the teacher's formation from the previous period: the teacher writes it in each syllabus", async () => {
+  it("never inherits the teacher's formation nor a date from the previous period: the teacher writes them in each syllabus", async () => {
     previousSource = PREVIOUS
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", formacion_docente: text("Magíster en Redes") } }))
+    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", formacion_docente: text("Magíster en Redes"), entrega: "2026-05-04" } }))
     expect((await start()).status).toBe(200)
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes" })
   })
@@ -311,7 +310,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
 
 describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
   beforeEach(() => {
-    rows.set(SOURCE, row({ id: SOURCE, parallel: "B", state: "borrador", version: 4, startedAt: "2026-11-20T14:00:00+00:00", answers: { tema: "Redes", color: "Verde", formacion_docente: text("Magíster") } }))
+    rows.set(SOURCE, row({ id: SOURCE, parallel: "B", state: "borrador", version: 4, startedAt: "2026-11-20T14:00:00+00:00", answers: { tema: "Redes", color: "Verde", formacion_docente: text("Magíster"), entrega: "2026-12-11" } }))
     rows.set(TARGET, row({ state: "borrador", version: 2, startedAt: "2026-11-21T10:00:00+00:00", answers: { perfil: text("Propio") } }))
   })
 
@@ -321,7 +320,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     expect(response.status).toBe(200)
     expect(response.json!.message).toBe("Contenido copiado desde el paralelo B.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, iniciado_en: "2026-11-21T10:00:00+00:00", guardado_en: NOW_ISO })
-    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster") })
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster"), entrega: "2026-12-11" })
     expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "copied", "commit"])
   })
 
