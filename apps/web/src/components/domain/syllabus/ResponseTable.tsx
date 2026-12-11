@@ -34,6 +34,7 @@ type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
 }
 
 const COLUMN_REM = 5.5
+const ANSWER_LOOK = "bg-background [--card:var(--answer-hover)] [--muted:var(--answer-hover)] [--answer-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)]"
 const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
@@ -79,15 +80,11 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
       .flatMap((block) => filledAutos(block, (auto) => autoText(table, auto, copy, line)))
       .map((block, index) => <div key={index}>{renderFreeText(block, { variable, screenText: true })}</div>)
 
-  const removeCell = ({ repeat, index }: TableLine, lineIndex: number) => {
-    if (!repeat) {
-      if (lineIndex > 0 && !copy.lines[lineIndex - 1]!.repeat) return null
-      const next = copy.lines.findIndex((line, position) => position > lineIndex && line.repeat)
-      return <TableCell className="w-12 border" rowSpan={(next === -1 ? copy.lines.length : next) - lineIndex} />
-    }
+  const removeCell = ({ repeat, index }: TableLine) => {
+    if (!repeat) return null
     const rows = rowsIn(copy, repeat)
     return (
-      <TableCell className="w-12 border px-1 text-center align-middle" data-sticky-end="">
+      <TableCell className="w-12 px-1 text-center align-middle">
         <IconTooltip label="Quitar fila">
           <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, rows.filter((_, position) => position !== index))}>
             <Trash2 aria-hidden="true" />
@@ -98,8 +95,8 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-table-copy>
-      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} className="border-hidden" style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
+    <div className="flex min-w-0 flex-col gap-3 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-container]]:shadow-none! [&_[data-slot=table-container]]:ring-0" data-table-copy>
+      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
         <colgroup>
           {widths.map((width, index) => (
             <col key={index} style={{ width: `${(width / total) * 100}%` }} />
@@ -108,17 +105,17 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
         </colgroup>
         <TableBody>
           {copy.lines.map((line, lineIndex) => (
-            <TableRow key={lineIndex} className="hover:bg-transparent">
+            <TableRow key={lineIndex} className="border-0 hover:bg-transparent">
               {(line.row.content ?? []).map((cell, cellIndex) => {
                 const responses = tableResponses(cell)
                 const written = responses.length > 0 && responses.every((response) => WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? "bg-background" : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
+                  <TableCell key={cellIndex} {...cellLook(cell)} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? ANSWER_LOOK : lettered(cell) && HEAD_LOOK)} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
                     {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
                   </TableCell>
                 )
               })}
-              {repeats.length > 0 ? removeCell(line, lineIndex) : null}
+              {removeCell(line)}
             </TableRow>
           ))}
         </TableBody>

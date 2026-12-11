@@ -22,7 +22,7 @@ import { scrollBehavior } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import type { TeacherComment } from "@/lib/reviewComments"
 
-const GRAY_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)]"
+const GRAY_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)]"
 
 type Section = SyllabusDetail["sections"][number]
 

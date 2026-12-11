@@ -50,17 +50,18 @@ describe("Responder una tabla", () => {
     expect(container.querySelectorAll("[data-answer-cell]")).toHaveLength(5)
   })
 
-  it("lo que se llena va en el gris de los campos y los títulos como en las tablas de la web; la columna de quitar no repite celdas vacías", () => {
+  it("lo que se llena va en el gris de los campos y los títulos como en las tablas de la web; «Quitar fila» queda fuera del marco", () => {
     const repeated: DocumentNode = { ...table, content: table.content!.map((line, index) => (index === 3 ? { ...line, attrs: { repeat: { id: "filas" } } } : line)) }
     const { container } = mount({}, {}, repeated)
 
-    for (const answered of container.querySelectorAll("[data-answer-cell]")) expect(answered).toHaveClass("bg-background")
+    for (const answered of container.querySelectorAll("[data-answer-cell]")) expect(answered).toHaveClass("bg-background", "[--card:var(--answer-hover)]", "[--muted:var(--answer-hover)]")
     const [title] = container.querySelectorAll("td")
     expect(title).toHaveClass("font-medium", "break-normal")
     expect(title).not.toHaveClass("bg-background")
-    expect(container.querySelector("table")).toHaveClass("border-hidden")
-    const blank = [...container.querySelectorAll("td")].filter((cell) => cell.textContent === "" && !cell.querySelector("input, textarea, button"))
-    expect(blank.map((cell) => cell.rowSpan)).toEqual([3])
+    const outside = [...container.querySelectorAll("td")].filter((cell) => !cell.classList.contains("border"))
+    expect(outside).toHaveLength(1)
+    expect(outside[0]!.querySelector("button")).toHaveAccessibleName("Quitar fila 1")
+    for (const line of container.querySelectorAll("tr")) expect(line).toHaveClass("border-0")
   })
 
   it("cada celda se llena según su tipo y se guarda por su clave", () => {
@@ -188,8 +189,8 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
   it("numera, suma y sigue la cuenta de una tabla a la otra", () => {
     const { container } = mount(two, {}, units)
     expect(tables(container)).toEqual([
-      [["Unidad No.", "1", "Uno", ""], ["Semana", "ACD", "APE"], ["1", "1,5", "", ""], ["2", "2", "", ""], ["Total", "3,5", "", ""]],
-      [["Unidad No.", "2", "Dos", ""], ["Semana", "ACD", "APE"], ["3", "4", "", ""], ["Total", "4", "", ""]],
+      [["Unidad No.", "1", "Uno"], ["Semana", "ACD", "APE"], ["1", "1,5", "", ""], ["2", "2", "", ""], ["Total", "3,5", ""]],
+      [["Unidad No.", "2", "Dos"], ["Semana", "ACD", "APE"], ["3", "4", "", ""], ["Total", "4", ""]],
     ])
   })
 
