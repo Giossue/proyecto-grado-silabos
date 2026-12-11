@@ -19,6 +19,7 @@ const FIELDS = [
   { clave: "formulario:caracterizacion", nombre: "Caracterización", seccion: "2. Descripción" },
   { clave: "sistema:universidad", nombre: "Nombre de la universidad" },
 ]
+const ROOM = "\u00a0".repeat(4)
 const [ENTER, ESCAPE, DOWN] = [13, 27, 40] as const
 
 const start = () => {
@@ -107,7 +108,7 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(shown().at(-1)).toBe("> Nombre de la universidad")
     plugin.event_onKeyDown({ keyCode: ENTER })
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", texto: "Nombre de la universidad", escrito: "{{uni" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", texto: `${ROOM}Nombre de la universidad`, espacio: ROOM, escrito: "{{uni" })
     expect(plugin.callCommand).toHaveBeenCalledOnce()
     expect(calls("UnShowInputHelper")).toHaveLength(1)
   })
@@ -168,7 +169,7 @@ describe("el menú de campos de la hoja de Word", () => {
     write("{{")
     document.querySelectorAll(".campo")[1]!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", texto: "Caracterización", escrito: "{{" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", texto: `${ROOM}Caracterización`, espacio: ROOM, escrito: "{{" })
   })
 
   it("Esc lo cierra, y sin el menú abierto las teclas siguen en la hoja", () => {

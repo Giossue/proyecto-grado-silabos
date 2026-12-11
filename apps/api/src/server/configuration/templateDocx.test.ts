@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields, inSpanishOfSpain, withMarks } from "./templateDocx"
+import { docxFields, inSpanishOfSpain, withFieldsShown } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -106,26 +106,27 @@ describe("inSpanishOfSpain", () => {
   })
 })
 
-describe("withMarks", () => {
+describe("withFieldsShown", () => {
+  const room = "\u00a0".repeat(4)
   const look = `<w:rPr><w:b/></w:rPr>`
   const control = (clave: string, ...runs: string[]) => `<w:sdt><w:sdtPr><w:alias w:val="Campo"/><w:tag w:val="${attribute(JSON.stringify({ clave }))}"/></w:sdtPr><w:sdtContent>${runs.map((value) => `<w:r>${look}<w:t>${value}</w:t></w:r>`).join("")}</w:sdtContent></w:sdt>`
 
-  it("shows an X in the fields that mark an option, with their look, and leaves the others as they were", async () => {
+  it("shows an X in the fields that mark an option and leaves room for the icon of the others, with their look", async () => {
     const bytes = await docx({
       "word/document.xml": body(control("formulario:becas=Sí", "Becas: ", "X en «Sí»").replace("<w:sdtContent>", "<w:sdtContent><w:r><w:rPr/></w:r>"), control("formulario:becas", "Becas")),
       "word/footer1.xml": footer(control("sistema:marca_unidad_basica", "Marca de unidad básica"), control("sistema:nombre_docente", "Nombre")),
     })
 
-    const zip = await JSZip.loadAsync(await withMarks(bytes))
+    const zip = await JSZip.loadAsync(await withFieldsShown(bytes))
 
-    expect(await zip.file("word/document.xml")?.async("string")).toBe(body(control("formulario:becas=Sí", "X"), control("formulario:becas", "Becas")))
-    expect(await zip.file("word/footer1.xml")?.async("string")).toBe(footer(control("sistema:marca_unidad_basica", "X"), control("sistema:nombre_docente", "Nombre")))
+    expect(await zip.file("word/document.xml")?.async("string")).toBe(body(control("formulario:becas=Sí", "X"), control("formulario:becas", `${room}Becas`)))
+    expect(await zip.file("word/footer1.xml")?.async("string")).toBe(footer(control("sistema:marca_unidad_basica", "X"), control("sistema:nombre_docente", `${room}Nombre`)))
   })
 
   it("returns the same bytes when there is nothing to change or they are not a Word document", async () => {
-    const bytes = await docx({ "word/document.xml": body(control("formulario:becas=Sí", "X"), control("formulario:becas", "Becas")) })
-    expect(await withMarks(bytes)).toBe(bytes)
+    const bytes = await docx({ "word/document.xml": body(control("formulario:becas=Sí", "X"), control("formulario:becas", `${room}Becas`), control("sin_origen", "Otro")) })
+    expect(await withFieldsShown(bytes)).toBe(bytes)
     const other = Buffer.from("documento anterior")
-    expect(await withMarks(other)).toBe(other)
+    expect(await withFieldsShown(other)).toBe(other)
   })
 })

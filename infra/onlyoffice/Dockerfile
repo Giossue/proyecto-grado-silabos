@@ -1,8 +1,8 @@
 FROM docker.io/onlyoffice/documentserver:10.0.0.1 AS recorte
 
 COPY cabeceras.conf /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf
-COPY recortar.sh /tmp/recortar.sh
-RUN sh /tmp/recortar.sh && rm /tmp/recortar.sh
+COPY recortar.sh iconos.js /tmp/
+RUN sh /tmp/recortar.sh && rm /tmp/recortar.sh /tmp/iconos.js
 
 FROM scratch
 

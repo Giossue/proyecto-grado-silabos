@@ -26,6 +26,9 @@ body {
 }
 
 .campo {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
   padding: 5px 8px;
   border-radius: 4px;
   cursor: pointer;
@@ -37,4 +40,13 @@ body {
 
 .campo[aria-selected="true"] {
   background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.icono {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  fill: currentColor;
+  opacity: 0.65;
 }

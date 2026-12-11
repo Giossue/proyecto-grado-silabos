@@ -2,6 +2,11 @@
   "use strict"
   var plugin = window.Asc.plugin
   var SYSTEM = "Datos del sistema"
+  var ICON_ROOM = "\u00a0\u00a0\u00a0\u00a0"
+  var SVG = "http://www.w3.org/2000/svg"
+  var FORM_ICON = "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"
+  var SYSTEM_ICON =
+    "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
   var WIDTH = 320
   var MAX_HEIGHT = 260
   var PADDING = 6
@@ -21,6 +26,17 @@
 
   var groupOf = function (field) {
     return field.seccion || SYSTEM
+  }
+
+  var iconOf = function (field) {
+    var icon = document.createElementNS(SVG, "svg")
+    var path = document.createElementNS(SVG, "path")
+    icon.setAttribute("viewBox", "0 0 24 24")
+    icon.setAttribute("class", "icono")
+    icon.setAttribute("aria-hidden", "true")
+    path.setAttribute("d", field.clave.indexOf("sistema:") === 0 ? SYSTEM_ICON : FORM_ICON)
+    icon.appendChild(path)
+    return icon
   }
 
   var options = function () {
@@ -58,7 +74,8 @@
       var option = document.createElement("div")
       option.className = "campo"
       option.setAttribute("role", "option")
-      option.textContent = field.nombre
+      option.appendChild(iconOf(field))
+      option.appendChild(document.createTextNode(field.nombre))
       option.dataset.clave = field.clave
       list.appendChild(option)
     })
@@ -106,7 +123,7 @@
 
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || field.nombre, escrito: replaced, tabla: field.tabla }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -187,7 +204,7 @@
           return
         }
         var control = Api.CreateInlineLvlSdt()
-        control.AddText(piece.nombre)
+        control.AddText(Asc.scope.campo.espacio + piece.nombre)
         if (look) control.SetTextPr(look)
         control.SetTag(JSON.stringify({ clave: "formulario:" + piece.clave }))
         control.SetAlias(piece.nombre)

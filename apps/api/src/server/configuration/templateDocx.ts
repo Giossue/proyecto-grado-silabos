@@ -12,6 +12,7 @@ export const NOT_A_DOCX = "El documento debe ser un archivo de Word (.docx)."
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 export const BODY = "word/document.xml"
 const OTHER_SPANISH = /(<w:lang\b[^>]*?\bw:val=")es(?:-(?!ES")[\w-]*)?"/g
+const ICON_ROOM = "\u00a0".repeat(4)
 const MARGIN = /^word\/(header|footer)(\d*)\.xml$/
 
 const notADocx = (): HttpFailure => new HttpFailure(validationError({ documento: [NOT_A_DOCX] }))
@@ -122,27 +123,30 @@ export function shownRun(control: Element): Element | null {
   return runs.find((run) => run.textContent !== "") ?? runs[0] ?? null
 }
 
-function markShown(control: Element, document: Document): boolean {
+function fieldShown(control: Element, document: Document): boolean {
   const field = fieldOf(control)
-  if (field === null || !isSheetMark(field.origen, field.clave) || control.textContent === MARK_TEXT) return false
+  if (field === null || field.origen === "") return false
+  const now = control.textContent ?? ""
+  const wanted = isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + now.trimStart()
+  if (now === wanted) return false
   const run = shownRun(control)
   if (run === null) return false
   const look = wordChild(run, "rPr")
   while (run.firstChild !== null) run.removeChild(run.firstChild)
   if (look !== null) run.appendChild(look)
-  run.appendChild(document.createElementNS(WORD, "w:t")).appendChild(document.createTextNode(MARK_TEXT))
+  run.appendChild(document.createElementNS(WORD, "w:t")).appendChild(document.createTextNode(wanted))
   const found = control.getElementsByTagNameNS(WORD, "r")
   for (const other of Array.from({ length: found.length }, (_, index) => found.item(index)!)) if (other !== run) other.parentNode?.removeChild(other)
   return true
 }
 
-export async function withMarks(bytes: Buffer): Promise<Buffer> {
+export async function withFieldsShown(bytes: Buffer): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)
   if (zip === null || zip.file(BODY) === null) return bytes
   let changed = false
   for (const part of [BODY, ...marginParts(zip)]) {
     const xml = xmlOf(await zip.file(part)!.async("string"))
-    if (xml === null || controlsOf(xml).filter((control) => markShown(control, xml)).length === 0) continue
+    if (xml === null || controlsOf(xml).filter((control) => fieldShown(control, xml)).length === 0) continue
     zip.file(part, new XMLSerializer().serializeToString(xml))
     changed = true
   }
