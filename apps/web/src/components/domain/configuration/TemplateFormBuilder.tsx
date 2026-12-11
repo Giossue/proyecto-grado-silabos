@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, FileText, Plus, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Plus, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
@@ -61,8 +61,7 @@ type TemplateFormBuilderProps = {
   teacherAction?: ReactNode
   notice?: ReactNode
   replacement?: ReactNode
-  startView?: BuilderView
-  onView?: (view: BuilderView) => void
+  view?: BuilderView
   ref?: Ref<TemplateFormBuilderHandle>
 }
 
@@ -256,10 +255,8 @@ function useSteadyDraft(draft: TemplateDraft, template: Template, locked: boolea
 
 export type BuilderView = "formulario" | "documento"
 
-export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, startView = "formulario", onView, ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, view = "formulario", ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
-  const [view, setView] = useState<BuilderView>(startView)
-  const [documentOpened, setDocumentOpened] = useState(startView === "documento")
   const [sheetBack, setSheetBack] = useState<OfficeBack>(null)
   const wordEditor = useRef<WordEditorHandle>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
@@ -441,12 +438,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     templateEditorState.setDocumentOpen(documentShown)
     return () => templateEditorState.setDocumentOpen(false)
   }, [documentShown])
-  const showView = (next: BuilderView): void => {
-    setView(next)
-    if (next === "documento") setDocumentOpened(true)
-    onView?.(next)
-  }
-  const documentView = documentOpened ? (
+  const documentView = view === "documento" ? (
     <div className={fullScreen ? "fixed inset-0 z-10 overflow-hidden bg-background scroll-lock-offset" : documentShown ? "-mx-4 -my-4 sm:-mx-6 sm:-mb-6" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
       <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} fullHeight={fullScreen} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} onBack={setSheetBack} editorRef={wordEditor} />
     </div>
@@ -459,7 +451,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
           <div className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3", replacement ? "max-w-screen-2xl" : "max-w-5xl")}>
             <div className="flex flex-col items-start gap-2">
-              <Button type="button" variant="link" size="sm" className="h-auto px-0" data-tour="template-back" onClick={documentShown ? () => showView("formulario") : leave}>
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" data-tour="template-back" onClick={leave}>
                 <ArrowLeft aria-hidden="true" />
                 Volver
               </Button>
@@ -473,12 +465,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 </Button>
               ) : null}
               {view === "documento" ? null : teacherAction}
-              {view === "documento" || replacement ? null : (
-                <Button type="button" variant="outline" data-tour="template-document" onClick={() => showView("documento")}>
-                  <FileText data-icon="inline-start" aria-hidden="true" />
-                  Editar documento
-                </Button>
-              )}
               {view === "documento" && !draft.error ? null : (
                 <Button type="button" disabled={busy || !dirty} data-tour="template-save" onClick={saveChecked}>
                   {busy ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
@@ -564,7 +550,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         </div>
       )}
       {documentView}
-      {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={() => showView("formulario")} />, sheetBack) : null}
+      {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={leave} />, sheetBack) : null}
 
       <TemplateImpactDialog impact={draft.impact} onConfirm={draft.confirmImpact} onCancel={draft.dismissImpact} />
       <UnsavedChangesDialog

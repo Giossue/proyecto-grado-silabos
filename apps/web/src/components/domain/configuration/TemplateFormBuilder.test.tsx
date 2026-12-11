@@ -35,10 +35,6 @@ const keysOf = (payload: TemplateDraftPayload, section: string): string[] => pay
 const typeOf = (id: string): string => card(id).querySelector("[data-card-type]")?.textContent!.trim() ?? card(id).getAttribute("data-card-kind")!
 const shownFields = (template: Template) => template.sections.flatMap((section) => section.fields).filter((field) => field.quien_llena !== "institucional")
 const topBar = (): HTMLElement => body().querySelector<HTMLElement>("[data-form-topbar]")!
-const openDocument = async (): Promise<void> => {
-  await pick(buttonIn(topBar(), "Editar documento")!)
-  await settle()
-}
 const backFromDocument = async (): Promise<void> => {
   const frame = document.createElement("iframe")
   body().append(frame)
@@ -227,65 +223,63 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
-  it("«Ver como docente» y «Guardar» van solo en «Formulario»: la hoja se guarda desde su propio editor, y «Guardar» vuelve si el guardado falla", async () => {
+  it("«Ver como docente» y «Guardar» van solo en el formulario: la hoja se guarda desde su propio editor, y «Guardar» vuelve si el guardado falla", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} teacherAction={<button type="button">Ver como docente</button>} />, { wrapper: createWrapper() })
+    const builder = (view: "formulario" | "documento") => <TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} view={view} teacherAction={<button type="button">Ver como docente</button>} />
     const names = (): string[] => [...topBar().querySelectorAll<HTMLElement>('[role="group"] button')].map((button) => button.textContent!.trim())
+    const form = render(builder("formulario"), { wrapper: createWrapper() })
     await settle()
-    expect(names()).toEqual(["Ver como docente", "Editar documento", "Guardar"])
+    expect(names()).toEqual(["Ver como docente", "Guardar"])
+    expect(body().querySelector("[data-document-view]")).toBeNull()
+    form.unmount()
 
-    await openDocument()
+    const view = render(builder("documento"), { wrapper: createWrapper() })
+    await settle()
     expect(topBar()).toBeNull()
-    const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
-    const double = body().querySelector("[data-word-double]")
-    expect(documentView.hasAttribute("inert")).toBe(false)
+    expect(body().querySelector<HTMLElement>("[data-document-view]")!.hasAttribute("inert")).toBe(false)
 
     vi.mocked(templateApi.saveTemplateForm).mockRejectedValueOnce(new Error("sin red"))
     act(() => wordEditor.props!.onChange())
     act(() => wordEditor.props!.onSave!())
     await settle()
     expect(names()).toEqual(["Guardar"])
-
-    await pick(buttonIn(topBar(), "Volver")!)
-    expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
-    expect(documentView.hasAttribute("inert")).toBe(true)
-    expect(body().querySelector("[data-word-double]")).toBe(double)
     view.unmount()
   })
 
-  it("«Editar documento» abre la hoja a pantalla completa, sin la barra; «Volver», dentro de ella, regresa al formulario", async () => {
+  it("el documento abre a pantalla completa, sin la barra ni las tarjetas; su «Volver» sale, y con cambios avisa antes", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     const onLeave = vi.fn()
-    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} />, { wrapper: createWrapper() })
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} view="documento" />, { wrapper: createWrapper() })
     await settle()
-    await openDocument()
     const documentView = body().querySelector<HTMLElement>("[data-document-view]")!
     expect(topBar()).toBeNull()
+    expect(body().querySelector("[data-field-card]")).toBeNull()
     expect(documentView.classList.contains("fixed")).toBe(true)
     expect(documentView.classList.contains("inset-0")).toBe(true)
     expect(templateEditorState.documentOpen.value).toBe(true)
 
+    act(() => wordEditor.props!.onChange())
     await backFromDocument()
-    expect(templateEditorState.documentOpen.value).toBe(false)
     expect(onLeave).not.toHaveBeenCalled()
-    expect(documentView.hasAttribute("inert")).toBe(true)
-    expect(buttonIn(topBar(), "Editar documento")).toBeTruthy()
+    expect(body().querySelector('[role="alertdialog"], [role="dialog"]')!.textContent).toContain("Hay cambios sin guardar")
+    await pick(buttonIn(body(), "Volver y descartar cambios")!)
+    expect(onLeave).toHaveBeenCalledTimes(1)
     view.unmount()
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 
-  it("si la hoja no abre, queda la barra con «Volver» al formulario", async () => {
+  it("si la hoja no abre, queda la barra con «Volver»", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     const onLeave = vi.fn()
-    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} startView="documento" />, { wrapper: createWrapper() })
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} onLeave={onLeave} view="documento" />, { wrapper: createWrapper() })
     await settle()
     act(() => wordEditor.props!.onBack!("broken"))
 
     await pick(buttonIn(topBar(), "Volver")!)
-    expect(onLeave).not.toHaveBeenCalled()
-    expect(body().querySelectorAll("[data-field-card]").length).toBeGreaterThan(0)
+    expect(onLeave).toHaveBeenCalledTimes(1)
     view.unmount()
   })
 
@@ -332,15 +326,13 @@ describe("TemplateFormBuilder", () => {
     }
   })
 
-  it("la pestaña «Documento» abre el editor de Word con las preguntas y los datos del sistema para insertar; un cambio marca cambios, y «Guardar» (también el de la hoja) sube el .docx", async () => {
+  it("el documento abre el editor de Word con las preguntas y los datos del sistema para insertar; un cambio marca cambios, y «Guardar» (también el de la hoja) sube el .docx", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
-    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
+    const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} view="documento" variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
     await settle()
-
-    await openDocument()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
     expect(wordEditor.props!.templateId).toBe("oficial")
@@ -420,24 +412,15 @@ describe("TemplateFormBuilder: barra y tarjetas sin adornos", () => {
     expect(saveStatus.getAttribute("aria-live")).toBe("polite")
   })
 
-  it("Ctrl+Z deshace las tarjetas en «Formulario» y no las toca desde «Documento»", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.getTemplateAiPermissions).mockResolvedValue({ fields: [] })
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["a4"]) })))
+  it("Ctrl+Z deshace las tarjetas", async () => {
     const { payload, unmount } = await mountForm({ template: officialTemplate() })
     const before = JSON.stringify(payload())
     await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
-    const typed = JSON.stringify(payload())
+    expect(JSON.stringify(payload())).not.toBe(before)
 
-    await openDocument()
-    await undoShortcut()
-    expect(JSON.stringify(payload())).toBe(typed)
-
-    await backFromDocument()
     await undoShortcut()
     expect(JSON.stringify(payload())).toBe(before)
     unmount()
-    vi.unstubAllGlobals()
   })
 
   it("ninguna tarjeta muestra líneas de ayuda, ni al elegirla", async () => {

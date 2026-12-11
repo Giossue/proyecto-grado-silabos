@@ -9,6 +9,7 @@ import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
 import AdminTemplatePage from "./AdminTemplatePage"
+import "@/components/domain/syllabus/SyllabusTeacherForm"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
@@ -105,16 +106,17 @@ const mountPage = async () => {
   return view
 }
 
+const choice = (id: string): HTMLButtonElement => one<HTMLButtonElement>(`[data-template-choice="${id}"]`)
 const startEditing = async (): Promise<void> => {
-  await click(buttonWithText("Editar"))
+  await click(choice("formulario"))
 }
 
 const sheet = (): HTMLElement => one("[data-template-view] [data-pdf-double]")
-const expectReadOnlyView = (): void => {
-  expect(body().querySelector("[data-form-builder]")).toBeNull()
-  expect(sheet().textContent).toBe("template-1")
+const expectHome = (): void => {
+  expect(body().querySelector("[data-form-builder], [data-template-view], section.teacher-form")).toBeNull()
+  expect([...body().querySelectorAll("[data-template-choice]")].map((item) => item.getAttribute("data-template-choice"))).toEqual(["formulario", "documento", "docente", "formato"])
   expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
-  expect(buttonWithText("Editar")).toBeDefined()
+  expect(navigation.fullPath).toBe("/admin/plantilla")
 }
 
 describe("AdminTemplatePage", () => {
@@ -136,14 +138,28 @@ describe("AdminTemplatePage", () => {
     vi.mocked(TemplateFormBuilder).mockClear()
   })
 
-  it("sin editar muestra el PDF del documento guardado, y nada del Formulario", async () => {
+  it("empieza con cuatro opciones: editar el formulario o el documento, ver como docente o ver el formato", async () => {
     await mountPage()
 
-    expectReadOnlyView()
-    for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
+    expectHome()
+    for (const [id, title] of [["formulario", "Editar formulario"], ["documento", "Editar documento"], ["docente", "Ver como docente"], ["formato", "Ver formato"]]) expect(choice(id!).textContent).toContain(title)
+    expect(body().querySelector('[data-tour="page-actions"]')).toBeNull()
   })
 
-  it("«Editar» abre las tarjetas directamente, sin el selector «Hoja | Tarjetas» ni la hoja editable", async () => {
+  it("«Ver formato» muestra el PDF del documento guardado, y nada del Formulario; al recargar sigue ahí y «Volver» regresa", async () => {
+    const first = await mountPage()
+    await click(choice("formato"))
+    expect(navigation.fullPath).toBe("/admin/plantilla?ver=formato")
+    first.unmount()
+
+    await mountPage()
+    expect(sheet().textContent).toBe("template-1")
+    for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
+    await click(buttonWithText("Volver"))
+    expectHome()
+  })
+
+  it("«Editar formulario» abre las tarjetas directamente, sin el selector «Hoja | Tarjetas» ni la hoja editable", async () => {
     await mountPage()
     await startEditing()
 
@@ -164,19 +180,17 @@ describe("AdminTemplatePage", () => {
     await mountPage()
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
     await click(buttonWithText("Volver", topBar()))
-    expectReadOnlyView()
-    expect(navigation.fullPath).toBe("/admin/plantilla")
+    expectHome()
   })
 
-  it("la parte abierta queda en la dirección, para que al recargar siga en «Documento»", async () => {
+  it("«Editar documento» abre la hoja, queda en la dirección y su «Volver» regresa a las opciones", async () => {
     await mountPage()
-    await startEditing()
 
-    await click(buttonWithText("Editar documento", topBar()))
+    await click(choice("documento"))
     expect(navigation.fullPath).toBe("/admin/plantilla?editar=1&parte=documento")
+    expect(body().querySelector("[data-field-card]")).toBeNull()
     await click(one("[data-word-double] a"))
-    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
-    expect(buttonWithText("Editar documento", topBar())).toBeDefined()
+    expectHome()
   })
 
   it("con «parte=documento» en la dirección abre directamente «Documento»", async () => {
@@ -206,7 +220,7 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
-  it("al editar va la cabecera de siempre: a la izquierda volver y el título, y a la derecha «Ver como docente», «Editar documento» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
+  it("al editar va la cabecera de siempre: a la izquierda volver y el título, y a la derecha «Ver como docente» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
     expect(one("h1").textContent).toBe("Plantilla de sílabo")
@@ -215,7 +229,7 @@ describe("AdminTemplatePage", () => {
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
     expect(topBar().querySelector("h1")!.textContent).toBe("Plantilla de sílabo")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
-    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Editar documento", "Guardar"])
+    expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
     expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
     expect(buttonWithText("Más", topBar())).toBeUndefined()
@@ -224,10 +238,10 @@ describe("AdminTemplatePage", () => {
     expect(one("[data-save-status]").className).toContain("sr-only")
 
     await click(buttonWithText("Volver", topBar()))
-    expectReadOnlyView()
+    expectHome()
   })
 
-  it("«Volver» sin cambios vuelve a la hoja sin guardar nada; la revisión solo lee la plantilla tal cual", async () => {
+  it("«Volver» sin cambios vuelve a las opciones sin guardar nada; la revisión solo lee la plantilla tal cual", async () => {
     vi.mocked(checkTemplateDraft).mockClear()
     vi.mocked(previewTemplateForm).mockClear()
     await mountPage()
@@ -237,13 +251,13 @@ describe("AdminTemplatePage", () => {
 
     await click(buttonWithText("Volver", topBar()))
 
-    expectReadOnlyView()
+    expectHome()
     for (const [name, request] of Object.entries({ previewTemplateForm, getTemplateDraftImpact, importTemplateJson })) expect(request, name).not.toHaveBeenCalled()
     const fieldsOf = (sections: { fields: { key: string; label: string; content: unknown }[] }[]) => sections.flatMap((section) => section.fields.map(({ key, label, content }) => ({ key, label, content })))
     for (const [, sent] of vi.mocked(checkTemplateDraft).mock.calls) expect(fieldsOf((sent as TemplateDraftPayload).sections)).toEqual(fieldsOf(payload.template!.sections))
   })
 
-  it("«Volver» con cambios avisa «Hay cambios sin guardar» y, al descartarlos, vuelve a la hoja sin guardar", async () => {
+  it("«Volver» con cambios avisa «Hay cambios sin guardar» y, al descartarlos, vuelve a las opciones sin guardar", async () => {
     await mountPage()
     await startEditing()
     await rename("field-1", "Resumen")
@@ -255,7 +269,7 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
 
     await click(buttonWithText("Volver y descartar cambios", dialog))
-    expectReadOnlyView()
+    expectHome()
     expect(importTemplateJson).not.toHaveBeenCalled()
   })
 
@@ -399,7 +413,7 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelectorAll("[data-field-card]")).toHaveLength(2)
   })
 
-  it("«Ver como docente» cambia la hoja por el formulario del docente con la plantilla guardada, y se puede volver", async () => {
+  it("«Ver como docente» muestra el formulario del docente con la plantilla guardada, y se puede volver", async () => {
     const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
     const formulario = { secciones: [] }
     vi.mocked(getTemplateForm).mockResolvedValue({ formulario, variables_sistema: [], tiene_documento: false })
@@ -417,18 +431,16 @@ describe("AdminTemplatePage", () => {
     } as never)
     await mountPage()
 
-    await click(buttonWithText("Ver como docente"))
+    await click(choice("docente"))
+    expect(navigation.fullPath).toBe("/admin/plantilla?ver=docente")
     expect(getTemplateForm).toHaveBeenCalledWith("template-1")
     expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
     expect(body().textContent).toContain("Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda")
     expect(one("section.teacher-form").textContent).toContain("Descripción")
-    expect(buttonWithText("Editar")).toBeUndefined()
-    expect(body().querySelector("[data-template-view]")).toBeNull()
+    expect(body().querySelector("[data-template-home], [data-template-view]")).toBeNull()
 
-    await click(buttonWithText("Volver a la plantilla"))
-    expect(body().querySelector("section.teacher-form")).toBeNull()
-    expect(buttonWithText("Ver como docente")).toBeDefined()
-    expectReadOnlyView()
+    await click(buttonWithText("Volver"))
+    expectHome()
   })
 
   it("no ofrece el asistente de la plantilla: ni al ver ni en las tarjetas", async () => {
@@ -455,6 +467,7 @@ describe("AdminTemplatePage", () => {
   })
 
   it("pone la hoja directo sobre el fondo de la página, sin contenedor gris", async () => {
+    navigation.reset("/admin/plantilla?ver=formato")
     await mountPage()
 
     const view = one("[data-template-view]")
@@ -476,6 +489,7 @@ describe("AdminTemplatePage", () => {
   })
 
   it("sincroniza una mutación sin desmontar la hoja", async () => {
+    navigation.reset("/admin/plantilla?ver=formato")
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate)
       .mockResolvedValueOnce(payload)
@@ -492,14 +506,13 @@ describe("AdminTemplatePage", () => {
     expect(sheet()).toBe(shown)
   })
 
-  it("con un proceso de sílabos abierto, «Editar» queda desactivado y «¿Por qué?» lo explica", async () => {
+  it("con un proceso de sílabos abierto no se puede editar, solo ver, y «¿Por qué?» lo explica", async () => {
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
 
     expect(body().textContent).toContain("Edición bloqueada")
     expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
-    expect(buttonWithText("Editar")!.disabled).toBe(true)
-    expect(sheet().textContent).toBe("template-1")
+    expect(["formulario", "documento", "docente", "formato"].map((id) => choice(id).disabled)).toEqual([true, true, false, false])
 
     await click(buttonWithText("¿Por qué?"))
     expect(one('[role="dialog"]').textContent).toContain("No puede editar la plantilla mientras siga abierto")
@@ -514,16 +527,16 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
     expect(buttonWithText("Lo que lee la IA")).toBeUndefined()
-    expect(buttonWithText("Editar")!.disabled).toBe(true)
+    expect(choice("formulario").disabled).toBe(true)
   })
 
   it("«Ver como docente» lleva el icono de un ojo", async () => {
     await mountPage()
 
-    expect(buttonWithText("Ver como docente")!.querySelector("svg.lucide-eye")).not.toBeNull()
+    expect(choice("docente").querySelector("svg.lucide-eye")).not.toBeNull()
   })
 
-  it("crea sola la plantilla vacía si no existe y muestra su hoja", async () => {
+  it("crea sola la plantilla vacía si no existe y muestra las opciones", async () => {
     vi.mocked(getTemplate)
       .mockReset()
       .mockResolvedValueOnce({ processLock: null, template: null })
@@ -533,7 +546,7 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     expect(createTemplate).toHaveBeenCalledTimes(1)
-    expect(sheet().textContent).toBe("template-1")
+    expectHome()
     expect(body().textContent).not.toContain("Esta hoja está en blanco")
     expect(body().querySelector('button[aria-label="Restablecer a plantilla oficial"]')).toBeNull()
     expect(body().querySelector('button[aria-label="Borrar la plantilla"]')).toBeNull()
@@ -541,23 +554,20 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector('button[aria-label="Editar JSON"]')).toBeNull()
   })
 
-  it("mientras carga muestra el título, los dos botones de la cabecera y la hoja", async () => {
+  it("mientras carga muestra el título y las cuatro opciones, o la hoja si se está viendo el formato", async () => {
     vi.mocked(getTemplate).mockReset().mockReturnValue(new Promise(() => {}))
-    await mountPage()
-
+    const first = await mountPage()
     expect(body().querySelector('[data-skeleton="page-title"]')).not.toBeNull()
-    expect(one('[data-skeleton="page-actions"]').children).toHaveLength(2)
-    expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
-    expect(body().querySelector("[data-form-builder]")).toBeNull()
-  })
+    expect(one('[data-skeleton="template-home"]').children).toHaveLength(4)
+    first.unmount()
 
-  it("la cabecera tiene los mismos dos botones que su esqueleto de carga", async () => {
+    navigation.reset("/admin/plantilla?ver=formato")
     await mountPage()
-
-    expect(buttons(one('[data-tour="page-actions"]')).map((button) => button.textContent?.trim()).filter(Boolean)).toEqual(["Ver como docente", "Editar"])
+    expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
+    expect(body().querySelector('[data-skeleton="template-home"], [data-form-builder]')).toBeNull()
   })
 
-  it("cada paso de la guía señala algo de la pantalla: «Editar» y la hoja sin editar, la barra y las tarjetas al editar", async () => {
+  it("cada paso de la guía señala algo de la pantalla: las opciones al entrar, la barra y las tarjetas al editar", async () => {
     const steps = screenTours["/admin/plantilla"] ?? []
     const shown = (selector: string): boolean => {
       const element = body().querySelector(selector)
@@ -568,8 +578,8 @@ describe("AdminTemplatePage", () => {
     await startEditing()
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
-    expect(viewing).toEqual(["Editar", "La hoja", "Ver como docente"])
-    expect(editing).toEqual(["Volver", "Tarjetas", "Contraer", "Mover", "Tipo de respuesta", "Ajustes", "Agregar", "Ver como docente", "Editar documento", "Guardar"])
+    expect(viewing).toEqual(["Editar formulario", "Editar documento", "Ver como docente", "Ver formato"])
+    expect(editing).toEqual(["Ver como docente", "Volver", "Tarjetas", "Contraer", "Mover", "Tipo de respuesta", "Ajustes", "Agregar", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

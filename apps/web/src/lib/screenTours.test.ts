@@ -87,10 +87,10 @@ describe('screenTours', () => {
     expect(steps.find((item) => item.title === 'Asistente IA')?.description).toContain('ventana a la derecha');
   });
 
-  it('la guía de la plantilla no señala ningún asistente: después de «Ver como docente» siguen «Editar documento» y «Guardar»', () => {
+  it('la guía de la plantilla no señala ningún asistente: termina en «Guardar»', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
     const titles = steps.map((item) => item.title);
-    expect(titles.slice(titles.indexOf('Ver como docente'))).toEqual(['Ver como docente', 'Editar documento', 'Guardar']);
+    expect(titles.at(-1)).toBe('Guardar');
     expect(titles.filter((title) => /asistente/i.test(title))).toEqual([]);
     expect(steps.filter((item) => /asistente|template-assistant/i.test(`${item.selector} ${item.description}`))).toEqual([]);
   });
@@ -122,9 +122,9 @@ describe('screenTours', () => {
     expect(steps.find((item) => item.title === 'Ajustes')).toMatchObject({ selector: '[data-card-settings-open]', description: 'Si es obligatoria, si la IA la lee y la ayuda para el docente' });
   });
 
-  it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {
+  it('la guía de la plantilla empieza en sus cuatro opciones, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
-      'Editar', 'La hoja', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Ver como docente', 'Editar documento', 'Guardar',
+      'Editar formulario', 'Editar documento', 'Ver como docente', 'Ver formato', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Guardar',
     ]);
   });
 

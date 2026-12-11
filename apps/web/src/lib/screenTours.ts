@@ -46,8 +46,10 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
   '/admin/plantilla': [
-    step('[data-tour="template-edit"]', 'Editar', 'Abre la plantilla en tarjetas para cambiarla. Si hay un proceso de sílabos abierto, primero páuselo', 'left'),
-    step('[data-template-view]', 'La hoja', 'Así se verá el sílabo en Word', 'left'),
+    step('[data-tour="template-form"]', 'Editar formulario', 'Cambie lo que responde el docente. Si hay un proceso de sílabos abierto, primero páuselo', 'bottom'),
+    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
+    step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
+    step('[data-tour="template-format"]', 'Ver formato', 'Así sale impreso', 'bottom'),
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una para cambiar su nombre, su ayuda o si es obligatoria', 'top'),
     step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
@@ -55,8 +57,6 @@ export const screenTours: Record<string, TourStep[]> = {
     step('button[data-card-type]', 'Tipo de respuesta', 'Elija cómo responde el docente: respuesta corta, párrafo, opciones, número, fecha o tabla', 'bottom'),
     step('[data-card-settings-open]', 'Ajustes', 'Si es obligatoria, si la IA la lee y la ayuda para el docente', 'top'),
     step('[data-section-add]', 'Agregar', 'Agrega una pregunta al final de la sección', 'right'),
-    step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
-    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
   '/admin/configuracion/sistema': [

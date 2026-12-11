@@ -1,11 +1,10 @@
 "use client"
 
-import { Eye, FileText, Pencil, RotateCcw } from "lucide-react"
+import { ArrowLeft, Eye, Pencil, RotateCcw } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { ApiError } from "@/api/client"
-import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import type { SyllabusField } from "@/api/syllabi"
 import { getTemplate, getTemplateForm, previewTemplateForm } from "@/api/template"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/TemplateBuilderLoadingSkeleton"
@@ -15,8 +14,8 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { ReloadDialog } from "@/components/domain/ReloadDialog"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
-import { TemplateFormBuilder, type BuilderView, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
-import { SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import type { TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
+import { TemplateHome, TemplateHomeSkeleton, type TemplateChoice } from "@/components/domain/configuration/TemplateHome"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -29,10 +28,20 @@ import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { cn } from "@/lib/utils"
 import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
+const TemplateFormBuilder = lazy(() => import("@/components/domain/configuration/TemplateFormBuilder").then((module) => ({ default: module.TemplateFormBuilder })))
+const SyllabusTeacherForm = lazy(() => import("@/components/domain/syllabus/SyllabusTeacherForm").then((module) => ({ default: module.SyllabusTeacherForm })))
+
 const SHEET_WIDTH = 794
 
 const EDIT_PARAM = "editar"
 const VIEW_PARAM = "parte"
+const SHOW_PARAM = "ver"
+const ADDRESS: Record<TemplateChoice, string> = {
+  formulario: `${EDIT_PARAM}=1`,
+  documento: `${EDIT_PARAM}=1&${VIEW_PARAM}=documento`,
+  docente: `${SHOW_PARAM}=docente`,
+  formato: `${SHOW_PARAM}=formato`,
+}
 
 export default function AdminTemplatePage() {
   const router = useRouter()
@@ -45,13 +54,16 @@ export default function AdminTemplatePage() {
   const loadError = query.data === undefined && failedQuery(query) ? errorMessage(query.error, "No se pudo cargar la plantilla") : null
   const [actionError, setActionError] = useState<string | null>(null)
   const template = payload?.template ?? null
-  const [teacherView, setTeacherView] = useState(false)
-  const [teacherSections, setTeacherSections] = useState<SyllabusDetail["sections"] | null>(null)
-  const [teacherError, setTeacherError] = useState<string | null>(null)
+  const [draftAsTeacher, setDraftAsTeacher] = useState(false)
+  const [tried, setTried] = useState<Record<string, DocumentNode>>({})
   const [teacherSection, setTeacherSection] = useState("")
   const [unsaved, setUnsaved] = useState(false)
   const editRequested = searchParams.get(EDIT_PARAM) === "1"
   const editing = editRequested && Boolean(template) && (!payload?.processLock || unsaved)
+  const shown = editing ? null : searchParams.get(SHOW_PARAM)
+  const editsDocument = searchParams.get(VIEW_PARAM) === "documento"
+  const formatView = shown === "formato"
+  const teacherView = editing ? draftAsTeacher : shown === "docente"
   const cards = useRef<TemplateFormBuilderHandle>(null)
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
@@ -103,35 +115,33 @@ export default function AdminTemplatePage() {
     if (editRequested && payload?.processLock && !unsaved) router.replace(pathname, { scroll: false })
   }, [editRequested, payload?.processLock, unsaved, pathname, router])
 
-  const openCards = (): void => {
-    router.replace(`${pathname}?${EDIT_PARAM}=1`, { scroll: false })
-    setTeacherView(false)
-  }
-  const showView = (view: BuilderView): void => router.replace(`${pathname}?${EDIT_PARAM}=1${view === "documento" ? `&${VIEW_PARAM}=${view}` : ""}`, { scroll: false })
-  const closeCards = useCallback((): void => {
+  const open = (choice: TemplateChoice): void => router.replace(`${pathname}?${ADDRESS[choice]}`, { scroll: false })
+  const goHome = useCallback((): void => {
     router.replace(pathname, { scroll: false })
     setUnsaved(false)
-    setTeacherView(false)
+    setDraftAsTeacher(false)
+    setTried({})
   }, [pathname, router])
 
-  const toggleTeacherView = async (): Promise<void> => {
-    const next = !teacherView
-    setTeacherView(next)
-    if (!next || !template) return
-    setTeacherSections(null)
-    setTeacherError(null)
-    try {
-      const form = (editing ? cards.current?.form() : undefined) ?? (await getTemplateForm(template.id)).formulario
-      const { sections } = await previewTemplateForm(template.id, form)
-      setTeacherSections(sections)
-    } catch (reason) {
-      setTeacherError(reason instanceof ApiError ? reason.message : "No se pudo armar la vista del docente")
-    }
+  const toggleDraftAsTeacher = (): void => {
+    setDraftAsTeacher(!draftAsTeacher)
+    setTried({})
   }
-
-  const tryValue = (field: SyllabusField, value: DocumentNode): void => {
-    setTeacherSections((current) => (current ?? []).map((section) => ({ ...section, fields: section.fields.map((item) => (item.id === field.id ? { ...item, value } : item)) })))
-  }
+  const templateId = template?.id ?? ""
+  const teacherForm = useQuery({
+    queryKey: ["template", "teacher-view", templateId, editing, teacherView],
+    enabled: teacherView && templateId !== "",
+    queryFn: async () => {
+      const form = (editing ? cards.current?.form() : undefined) ?? (await getTemplateForm(templateId)).formulario
+      return (await previewTemplateForm(templateId, form)).sections
+    },
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+  const teacherSections = teacherForm.data?.map((section) => ({ ...section, fields: section.fields.map((field) => (Object.hasOwn(tried, field.id) ? { ...field, value: tried[field.id]! } : field)) }))
+  const teacherError = teacherForm.isError ? errorMessage(teacherForm.error, "No se pudo armar la vista del docente") : null
+  const tryValue = (field: SyllabusField, value: DocumentNode): void => setTried((current) => ({ ...current, [field.id]: value }))
 
   useLeaveGuard({
     needed: () => unsavedRef.current,
@@ -155,17 +165,11 @@ export default function AdminTemplatePage() {
   }, [reloadFromMutation])
 
   // El texto dice qué hace el botón; por eso no lleva aria-pressed, que exige un nombre fijo.
-  const TeacherToggleIcon = !teacherView ? Eye : editing ? Pencil : FileText
-  const teacherToggle = (
-    <Button
-      type="button"
-      variant="outline"
-      data-tour="template-teacher-view"
-      data-draft-teacher-view={editing || undefined}
-      onClick={() => void toggleTeacherView()}
-    >
-      <TeacherToggleIcon data-icon="inline-start" aria-hidden="true" />
-      <span>{!teacherView ? "Ver como docente" : editing ? "Volver a editar" : "Volver a la plantilla"}</span>
+  const DraftToggleIcon = draftAsTeacher ? Pencil : Eye
+  const draftToggle = (
+    <Button type="button" variant="outline" data-tour="template-teacher-view" data-draft-teacher-view onClick={toggleDraftAsTeacher}>
+      <DraftToggleIcon data-icon="inline-start" aria-hidden="true" />
+      <span>{draftAsTeacher ? "Volver a editar" : "Ver como docente"}</span>
     </Button>
   )
 
@@ -203,12 +207,9 @@ export default function AdminTemplatePage() {
                 : "Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda"}
             </AlertDescription>
           </Alert>
-          <SyllabusTeacherForm
-            sections={teacherSections}
-            active={teacherSection}
-            onActiveChange={setTeacherSection}
-            onValueChange={tryValue}
-          />
+          <Suspense fallback={<LoadingSkeleton variant="syllabus" />}>
+            <SyllabusTeacherForm sections={teacherSections} active={teacherSection} onActiveChange={setTeacherSection} onValueChange={tryValue} />
+          </Suspense>
         </>
       )}
     </div>
@@ -218,11 +219,11 @@ export default function AdminTemplatePage() {
     <>
       {loading && editRequested ? (
         <PageFrame title="Plantilla de sílabo" size="wide" headerClass="hidden" className="max-w-none">
-          <TemplateBuilderLoadingSkeleton document={searchParams.get(VIEW_PARAM) === "documento"} />
+          <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={SHEET_WIDTH} loading actionsSkeleton={["w-44", "w-22"]}>
-          <LoadingSkeleton variant="template" />
+        <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={formatView ? SHEET_WIDTH : undefined} loading>
+          {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
         <PageFrame title="Plantilla de sílabo">
@@ -232,21 +233,16 @@ export default function AdminTemplatePage() {
         <PageFrame
           title="Plantilla de sílabo"
           size="wide"
-          headerWidth={SHEET_WIDTH}
+          headerWidth={formatView ? SHEET_WIDTH : undefined}
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : undefined}
           banner={editing ? undefined : banner}
-          actions={
-            !editing ? (
-              <>
-                {teacherToggle}
-                {!teacherView ? (
-                  <Button type="button" data-tour="template-edit" disabled={Boolean(payload?.processLock)} onClick={openCards}>
-                    <Pencil data-icon="inline-start" aria-hidden="true" />
-                    Editar
-                  </Button>
-                ) : null}
-              </>
+          eyebrow={
+            !editing && (teacherView || formatView) ? (
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goHome}>
+                <ArrowLeft aria-hidden="true" />
+                Volver
+              </Button>
             ) : undefined
           }
         >
@@ -259,29 +255,32 @@ export default function AdminTemplatePage() {
           </div>
 
           {editing ? (
-            <TemplateFormBuilder
-              ref={cards}
-              template={template}
-              loadedAt={query.dataUpdatedAt}
-              processLock={payload?.processLock}
-              logos={payload?.logos}
-              variables={payload?.variables}
-              presets={payload?.presets}
-              onChanged={reloadFromMutation}
-              onDirty={setUnsaved}
-              onLeave={closeCards}
-              startView={searchParams.get(VIEW_PARAM) === "documento" ? "documento" : "formulario"}
-              onView={showView}
-              teacherAction={teacherToggle}
-              notice={lockNotice}
-              replacement={teacherContent ?? undefined}
-            />
+            <Suspense fallback={<TemplateBuilderLoadingSkeleton document={editsDocument} />}>
+              <TemplateFormBuilder
+                ref={cards}
+                template={template}
+                loadedAt={query.dataUpdatedAt}
+                processLock={payload?.processLock}
+                logos={payload?.logos}
+                variables={payload?.variables}
+                presets={payload?.presets}
+                onChanged={reloadFromMutation}
+                onDirty={setUnsaved}
+                onLeave={goHome}
+                view={editsDocument ? "documento" : "formulario"}
+                teacherAction={draftToggle}
+                notice={lockNotice}
+                replacement={teacherContent ?? undefined}
+              />
+            </Suspense>
           ) : teacherView ? (
             teacherContent
-          ) : (
+          ) : formatView ? (
             <div role="region" aria-label="Documento de la plantilla" className="mx-auto" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }} data-template-view>
               <TemplateDocumentPdf templateId={template.id} />
             </div>
+          ) : (
+            <TemplateHome locked={Boolean(payload?.processLock)} onChoose={open} />
           )}
           <ReloadDialog open={reloadAsked} onCancel={keepEditing} onDiscard={reloadUnsaved} onSave={saveAndReload} />
           <UnsavedChangesDialog

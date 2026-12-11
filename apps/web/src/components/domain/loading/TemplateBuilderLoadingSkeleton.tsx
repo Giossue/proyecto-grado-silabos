@@ -69,7 +69,7 @@ export function TemplateBuilderLoadingSkeleton({ document = false }: { document?
           <Skeleton className="h-7 w-48" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {["w-44", "w-44", "w-28"].map((width, index) => (
+          {["w-44", "w-28"].map((width, index) => (
             <Skeleton key={index} className={`h-(--control-height) ${width}`} />
           ))}
         </div>
