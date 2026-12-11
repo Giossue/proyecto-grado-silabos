@@ -345,7 +345,7 @@ describe("TemplateFormBuilder", () => {
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
     expect(wordEditor.props!.templateId).toBe("oficial")
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
-      { clave: "formulario:descripcion", nombre: "Descripción" },
+      { clave: "formulario:descripcion", nombre: "Descripción", seccion: expect.any(String) },
       { clave: "sistema:nombre_docente", nombre: "Nombre del docente" },
     ]))
     expect(status()).toBe("Guardado")

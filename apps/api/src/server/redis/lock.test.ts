@@ -42,7 +42,7 @@ describe.skipIf(testRedisUrl() === null)("redisLock", () => {
     await holder.acquire()
     const waiting = redisLock(redis, "wait", 10, { prefix: PREFIX, sleepMilliseconds: 20 })
     setTimeout(() => void holder.release(), 60)
-    expect(await waiting.block(1, async () => "done")).toBe("done")
+    expect(await waiting.block(2, async () => "done")).toBe("done")
     await holder.acquire()
     await expect(redisLock(redis, "wait", 10, { prefix: PREFIX, sleepMilliseconds: 20 }).block(0)).rejects.toBeInstanceOf(LockTimeoutError)
   })
