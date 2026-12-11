@@ -3,7 +3,7 @@
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
 import { ArrowLeft, Copy, Eye, FileSignature, FileText, Send } from "lucide-react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
@@ -140,6 +140,14 @@ const missingTitle = (count: number): string => (count === 1 ? "Falta 1 cosa por
 
 const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo"
 
+const SECTION_PARAM = "seccion"
+
+const keepInAddress = (sectionId: string): void => {
+  const address = new URL(window.location.href)
+  address.searchParams.set(SECTION_PARAM, sectionId)
+  window.history.replaceState(null, "", address)
+}
+
 const isSignatureFailure = (reason: unknown): boolean =>
   reason instanceof ApiError ? Object.keys(reason.errors).some((key) => key === "signature" || key.startsWith("signature")) : true
 
@@ -166,7 +174,8 @@ export default function TeacherSyllabusDetailPage() {
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [assistantOpen, setAssistantOpen] = useState(false)
   const assistantButton = useRef<HTMLButtonElement>(null)
-  const [chosenSectionId, setChosenSectionId] = useState<string | null>(null)
+  const requestedSectionId = useSearchParams().get(SECTION_PARAM)
+  const [chosenSectionId, setChosenSectionId] = useState(requestedSectionId)
   const [previewHint] = useState(() => isSyllabusPreview(syllabusId))
   const [submitKey] = useState(attemptKey)
   const shownCopySource = useShownWhileClosing(copySource)
@@ -517,6 +526,11 @@ export default function TeacherSyllabusDetailPage() {
     await flushAutosave()
   }
 
+  const chooseSection = (sectionId: string): void => {
+    setChosenSectionId(sectionId)
+    keepInAddress(sectionId)
+  }
+
   const goToPart = (fieldId: string | null): void => {
     const sections = syllabusRef.current?.sections ?? []
     const owner =
@@ -525,7 +539,7 @@ export default function TeacherSyllabusDetailPage() {
         : fieldId
           ? sections.find((section) => section.fields.some((field) => field.id === fieldId))
           : null
-    if (owner && canEditNow()) flushSync(() => setChosenSectionId(owner.id))
+    if (owner && canEditNow()) flushSync(() => chooseSection(owner.id))
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
     if (!target) return
     target.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
@@ -868,7 +882,7 @@ export default function TeacherSyllabusDetailPage() {
                         onValueChange={updateValue}
                         saveStatus={(fieldId) => saveStatus[fieldId]}
                         active={activeSectionId}
-                        onActiveChange={setChosenSectionId}
+                        onActiveChange={chooseSection}
                         sequential={canEdit}
                         comments={fieldComments}
                         finalAction={canEdit || mustSign ? submitButton : undefined}

@@ -192,6 +192,32 @@ describe("TeacherSyllabusDetailPage", () => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
   })
 
+  it("al actualizar la página sigue en la misma sección", async () => {
+    const detail = syllabus("borrador")
+    detail.sections.push({ ...structuredClone(detail.sections[0]!), id: "section-2", key: "otra", title: "Segunda", fields: [field("field-2")] })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const selected = (page: Page) => page.container.querySelector('[role="tab"][aria-selected="true"]')?.textContent
+
+    const first = mountPage()
+    await settle()
+    expect(selected(first)).not.toBe("Segunda")
+    await openTab(first, "Segunda")
+    expect(selected(first)).toBe("Segunda")
+    const address = `${window.location.pathname}${window.location.search}`
+    first.unmount()
+
+    navigation.reset(address)
+    const again = mountPage()
+    await settle()
+    expect(selected(again)).toBe("Segunda")
+    again.unmount()
+
+    navigation.reset("/docente/mis-silabos/syllabus-1?seccion=ya_no_existe")
+    const unknown = mountPage()
+    await settle()
+    expect(selected(unknown)).toBe(detail.sections[0]!.title)
+  })
+
   it("si el sílabo ya no es suyo (403) muestra el error de carga, sin quedarse cargando, y vuelve a «Mis sílabos»", async () => {
     vi.mocked(getTeacherSyllabus).mockRejectedValue(new ApiError("", 403))
     const page = mountPage()
