@@ -54,15 +54,15 @@ describe("TemplateWordEditor", () => {
     expect(office.destroyEditor).toHaveBeenCalledOnce()
   })
 
-  it("oculta en la hoja el usuario, el nombre del archivo y «Dibujar», «Colaboración» y «Protección»", async () => {
+  it("oculta en la hoja el logo, el usuario, el nombre del archivo y «Dibujar», «Colaboración» y «Protección»", async () => {
     const { view } = await mount()
     const frame = view.container.querySelector("iframe")!
-    frame.contentDocument!.body.innerHTML = ["ins", "draw", "review", "protect"].map((tab) => `<li class="ribtab"><a data-tab="${tab}"></a></li>`).join("") + '<div class="btn-current-user"></div><div id="rib-doc-name"></div>'
+    frame.contentDocument!.body.innerHTML = ["ins", "draw", "review", "protect"].map((tab) => `<li class="ribtab"><a data-tab="${tab}"></a></li>`).join("") + '<div class="btn-current-user"></div><div id="rib-doc-name"></div><div class="toolbar"><div class="logo"></div></div>'
     frame.dispatchEvent(new Event("load"))
 
     const shown = [...frame.contentDocument!.querySelectorAll<HTMLElement>(".ribtab")].filter((tab) => frame.contentWindow!.getComputedStyle(tab).display !== "none")
     expect(shown.map((tab) => tab.querySelector("a")!.dataset.tab)).toEqual(["ins"])
-    for (const part of [".btn-current-user", "#rib-doc-name"]) expect(frame.contentWindow!.getComputedStyle(frame.contentDocument!.querySelector(part)!).display).toBe("none")
+    for (const part of [".btn-current-user", "#rib-doc-name", ".logo"]) expect(frame.contentWindow!.getComputedStyle(frame.contentDocument!.querySelector(part)!).display).toBe("none")
   })
 
   it("avisa cada cambio, y guardar dentro de la hoja guarda la plantilla", async () => {

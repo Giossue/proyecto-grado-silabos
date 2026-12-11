@@ -25,6 +25,7 @@ const keptDownloads = Object.values(DOWNLOADS).map((format) => `[format="${forma
 const HIDDEN_PARTS = [
   ".btn-current-user",
   "#rib-doc-name",
+  ".toolbar .logo",
   ...BUTTONS,
   ...EMPTY_GROUPS.flatMap((button) => [`.group:has(> ${button})`, `.separator:has(+ .group > ${button})`]),
   ...FILE_ENTRIES.map((entry) => `#fm-btn-${entry}`),
