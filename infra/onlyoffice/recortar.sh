@@ -33,3 +33,10 @@ sed -i 's#^\( *\)return localLanguageName;$#\1return { 0x0409: localLanguageName
 grep -q 'return { 0x0409' "$LANGUAGES"
 gzip -9kf "$LANGUAGES"
 chown -R ds:ds "$LANGUAGES" "$LANGUAGES.gz"
+
+TOOLBAR=web-apps/apps/documenteditor/main/app/controller/Toolbar.js
+KEPT="['Normal', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6']"
+sed -i "s#^\( *\)_.each(styles.get_MergedStyles(), function(style){\$#\1var kept = $KEPT;\n\1_.each(_.sortBy(styles.get_MergedStyles(), function(style){ return (kept.indexOf(style.get_Name()) + kept.length + 1) % (kept.length + 1); }), function(style){\n\1    if (kept.indexOf(style.get_Name()) < 0 \&\& self.api.asc_IsStyleDefault(style.get_Name())) return;#" "$TOOLBAR"
+grep -q "'Heading 6'" "$TOOLBAR"
+gzip -9kf "$TOOLBAR"
+chown -R ds:ds "$TOOLBAR" "$TOOLBAR.gz"
