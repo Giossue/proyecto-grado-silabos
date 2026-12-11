@@ -171,7 +171,7 @@ function CardHarness({ template, fieldId, presets, draftRef }: CardProps & { dra
       draft={draft}
       section={section}
       field={section.fields[index]!}
-      index={index}
+      number={String(index + 1)}
       problems={[]}
       selected
       autoFocus={false}

@@ -28,6 +28,17 @@ export const nestingOf = <F extends Nested>(fields: F[], index: number): number 
   return parent ? nestingOf(fields, fields.indexOf(parent)) + 1 : 0
 }
 
+export const numberOf = <F extends Nested & Pick<TemplateField, "quien_llena">>(fields: F[], field: F): string => {
+  const shown = fields.filter((item) => item.quien_llena !== "institucional")
+  const counts: number[] = []
+  for (let index = 0; index <= shown.indexOf(field); index++) {
+    const depth = nestingOf(shown, index)
+    counts.splice(depth + 1)
+    counts[depth] = (counts[depth] ?? 0) + 1
+  }
+  return counts.join(".")
+}
+
 export const movedBlock = <F extends Nested>(fields: F[], index: number, direction: -1 | 1): F[] | null => {
   const parent = nestedIn(fields, index)
   const start = direction === 1 ? index : fields.findLastIndex((_, place) => place < index && blockEnd(fields, place) === index && nestedIn(fields, place) === parent)

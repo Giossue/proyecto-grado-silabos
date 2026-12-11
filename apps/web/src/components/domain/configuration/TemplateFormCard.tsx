@@ -61,7 +61,7 @@ type TemplateFormCardProps = {
   draft: TemplateDraft
   section: TemplateSectionPayload
   field: TemplateField
-  index: number
+  number: string
   problems: DraftProblem[]
   selected: boolean
   autoFocus: boolean
@@ -80,14 +80,14 @@ const scaleValues = (question: Question) => {
   return { scaleMin: String(scale.min), scaleMax: String(scale.max), minLabel: scale.minLabel, maxLabel: scale.maxLabel }
 }
 
-type CardFrameProps = Pick<TemplateFormCardProps, "field" | "index" | "problems" | "selected" | "handle" | "onSelect"> & {
+type CardFrameProps = Pick<TemplateFormCardProps, "field" | "number" | "problems" | "selected" | "handle" | "onSelect"> & {
   kind: string
   label: string
   dialogs?: ReactNode
   children: ReactNode
 }
 
-function CardFrame({ field, index, problems, selected, handle, onSelect, kind, label, dialogs, children }: CardFrameProps) {
+function CardFrame({ field, number, problems, selected, handle, onSelect, kind, label, dialogs, children }: CardFrameProps) {
   return (
     <div
       data-field-card={field.id}
@@ -99,7 +99,7 @@ function CardFrame({ field, index, problems, selected, handle, onSelect, kind, l
     >
       <div className={cn("relative z-10 -mb-px flex w-fit items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-card-tab>
         {handle}
-        <span data-card-number>{`Pregunta ${index + 1}`}</span>
+        <span data-card-number>{`Pregunta ${number}`}</span>
       </div>
       <article
         aria-label={field.label.trim() || label}
@@ -145,7 +145,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
   return card.kind === "pregunta" ? <QuestionCard {...props} question={card.question} /> : <EarlierCard {...props} />
 }
 
-function QuestionCard({ draft, section, field, index, problems, selected, autoFocus, handle, presets, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
+function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, presets, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
@@ -184,7 +184,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
   return (
     <CardFrame
       field={field}
-      index={index}
+      number={number}
       problems={problems}
       selected={selected}
       handle={handle}

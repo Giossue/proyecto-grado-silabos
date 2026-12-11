@@ -8,7 +8,7 @@ import type { WordEditorHandle } from "@/components/domain/configuration/Templat
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
-import { movedBlock, nestingOf } from "@/components/domain/configuration/templateFormNesting"
+import { movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -184,7 +184,8 @@ const SectionAddButton = memo(function SectionAddButton({ sectionId, title, disa
   )
 })
 
-type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "onSelect" | "onCreated"> & {
+type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "number" | "onSelect" | "onCreated"> & {
+  index: number
   sections: TemplateSectionPayload[]
   onSelect: (selection: Selection) => void
   onCreated: (selection: Selection) => void
@@ -200,7 +201,7 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
       draft={draft}
       section={section}
       field={field}
-      index={index}
+      number={numberOf(section.fields, field)}
       handle={
         <TemplateFormMoveButtons
           name={label ? `«${label}»` : "esta pregunta"}

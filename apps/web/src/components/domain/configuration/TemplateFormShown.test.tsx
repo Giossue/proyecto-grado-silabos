@@ -65,6 +65,7 @@ describe("Elegir y mostrar", () => {
     expect(row("o1").textContent).toContain("Muestra «Cuál», «Detalle de cuál»")
     expect(row("o2").textContent).toContain("Muestra «Por qué no»")
     expect(nested()).toEqual([tipo, detalle, otra])
+    expect([...body().querySelectorAll("[data-card-number]")].map((item) => item.textContent)).toEqual(["1", "2", "2.1", "2.2", "2.3", "3", "4"].map((number) => `Pregunta ${number}`))
     expect([tag(tipo), tag(otra), tag("antes")]).toEqual(["Se muestra si: «Discapacidad» es «Sí»", "Se muestra si: «Discapacidad» es «No»", undefined])
     expect(form(payload()).map(({ nombre, mostrar_si }) => [nombre, mostrar_si?.opciones])).toEqual([
       ["Antes", undefined],
