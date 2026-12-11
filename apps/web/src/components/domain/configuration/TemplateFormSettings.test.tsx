@@ -133,8 +133,7 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     cards.unmount()
 
     const plain = await mountCard({ template: official, fieldId: "f-descripcion" })
-    await openSettings("f-descripcion")
-    expect(settings("f-descripcion")!.querySelector("[data-preset-tool]")).toBeNull()
+    expect((await openCardMenu("f-descripcion")).textContent).not.toContain("Más ajustes…")
     plain.unmount()
   })
 

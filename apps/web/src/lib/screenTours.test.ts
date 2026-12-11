@@ -117,10 +117,9 @@ describe('screenTours', () => {
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });
 
-  it('la guía de la plantilla señala el botón «Ajustes» de la tarjeta, no la marca de la condición', () => {
+  it('la guía de la plantilla señala el botón «Ajustes» de la tarjeta', () => {
     const steps = screenTours['/admin/plantilla'] ?? [];
-    expect(steps.find((item) => item.title === 'Ajustes')).toMatchObject({ selector: '[data-card-settings-open]', description: 'Si el docente puede modificarlo, si la IA lo lee, cuándo se muestra y el formato' });
-    expect(steps.map((item) => item.selector)).not.toContain('[data-condition-badge]');
+    expect(steps.find((item) => item.title === 'Ajustes')).toMatchObject({ selector: '[data-card-settings-open]', description: 'Si es obligatoria, si la IA la lee y la ayuda para el docente' });
   });
 
   it('la guía de la plantilla empieza en «Editar» y la hoja, y luego recorre las tarjetas y su barra', () => {

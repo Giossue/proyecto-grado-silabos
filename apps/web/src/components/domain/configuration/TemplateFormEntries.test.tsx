@@ -79,6 +79,7 @@ describe("Varias respuestas en el constructor", () => {
 
   it("«Cuántas respuestas» solo sale en «Varias respuestas»", async () => {
     await mountForm({ template: officialTemplate() })
-    expect((await openMore()).querySelector('[data-setting="cuantas"]')).toBeNull()
+    await openMenu(card(ID).querySelector("[data-card-more]"))
+    expect([...body().querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).not.toContain("Más ajustes…")
   })
 })

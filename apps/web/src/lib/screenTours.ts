@@ -54,7 +54,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
     step('[data-move-buttons]', 'Mover', 'Con las flechas sube o baja una sección o una pregunta', 'right'),
     step('button[data-card-type]', 'Tipo de pregunta', 'Elija cómo responde el docente: respuesta corta, párrafo, opciones, número, fecha o tabla', 'bottom'),
-    step('[data-card-settings-open]', 'Ajustes', 'Si el docente puede modificarlo, si la IA lo lee, cuándo se muestra y el formato', 'top'),
+    step('[data-card-settings-open]', 'Ajustes', 'Si es obligatoria, si la IA la lee y la ayuda para el docente', 'top'),
     step('[data-section-add]', 'Agregar', 'Agrega una pregunta al final de la sección', 'right'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),

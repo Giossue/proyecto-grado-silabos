@@ -85,8 +85,8 @@ describe("«Ajustes» de la tarjeta", () => {
     const panel = settingsPanel()!
     expect(panel.getAttribute("role")).toBe("dialog")
     expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Descripción»")
-    expect(titles()).toEqual(["Mostrar solo si…", "Contenido predefinido"])
-    expect(hints()).toEqual(["Muestra este campo solo cuando otra respuesta cumple una condición", "Reemplaza el texto por uno guardado en «Datos»"])
+    expect(titles()).toEqual(["Contenido predefinido"])
+    expect(hints()).toEqual(["Reemplaza el texto por uno guardado en «Datos»"])
     expect(panel.querySelector('[data-slot^="accordion"], [data-slot^="collapsible"], [role="tablist"]')).toBeNull()
 
     await click(buttonIn(panel, "Cerrar"))
@@ -94,26 +94,27 @@ describe("«Ajustes» de la tarjeta", () => {
   })
 
   it("sin nombre la ventana dice «Ajustes de esta tarjeta»", async () => {
-    const view = await mountCard({ template: official, fieldId: "f-descripcion" })
+    const view = await mountCard({ template: official, fieldId: "f-descripcion", presets })
     act(() => view.draft().renameField("f-descripcion", ""))
     await openSettings("f-descripcion")
     expect(settingsPanel()!.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de esta tarjeta")
-    expect(titles()).toEqual(["Mostrar solo si…"])
   })
 
-  it("con una condición, la tarjeta muestra una marca pequeña que abre «Más ajustes…»; sin condición no muestra nada", async () => {
+  it("con una condición, la tarjeta muestra una marca pequeña; sin condición no muestra nada", async () => {
     const view = await mountCard({ template: conditional, fieldId: "f2" })
     expect(card("f2").querySelector("[data-condition-tag]")).toBeNull()
 
     act(() => view.draft().setFieldCondition("f2", conditionSourcesBefore(view.draft().sections, "f2")[0]!, ["o1"]))
     await settle()
-    const tag = card("f2").querySelector<HTMLButtonElement>("[data-condition-tag]")!
+    const tag = card("f2").querySelector("[data-condition-tag]")!
     expect(tag.textContent!.trim()).toBe("Se muestra si: «Laboratorio» es «Sí»")
-    expect(card("f2").querySelector("[data-condition-badge]")).toBeNull()
+    expect(card("f2").querySelector("[data-condition-remove]")).toBeNull()
 
-    await pick(tag)
-    expect(settingsPanel()).toBeTruthy()
-    expect(settingsPanel()!.querySelector("[data-condition-badge]")!.textContent!.trim()).toBe("Se muestra si: «Laboratorio» es «Sí»")
+    act(() => view.draft().removeField("f1"))
+    await settle()
+    expect(card("f2").querySelector("[data-condition-tag]")!.textContent!.trim()).toBe("La pregunta de la condición ya no está antes de esta")
+    await pick(card("f2").querySelector<HTMLElement>("[data-condition-remove]")!)
+    expect(card("f2").querySelector("[data-condition-tag]")).toBeNull()
   })
 
   it("abrir y cerrar «Más ajustes…» sin tocar nada deja la plantilla idéntica y sin pasos de deshacer", async () => {

@@ -4,6 +4,7 @@ import { CircleAlert, Copy, Ellipsis, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 import type { TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
+import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
 import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
@@ -148,6 +149,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
   const kind = question.type.kind
   const gridTable = kind === TABLE_KIND ? (question.attrs?.table ?? null) : null
   const editable = draft.editable
+  const moreSettings = kind === LIST_KIND || formPresets(draft, presets).length > 0
   const helpShown = helpOpen || Boolean(field.help)
 
   const writeQuestion = (change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, question, change))
@@ -190,7 +192,6 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
             draft={draft}
-            sectionId={section.id}
             field={field}
             name={field.label.trim()}
             entries={kind === LIST_KIND ? { minEntries: question.attrs?.minEntries, maxEntries: question.attrs?.maxEntries, onChange: (settings) => writeQuestion({ settings }) } : null}
@@ -256,10 +257,12 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
-                <Settings2 aria-hidden="true" />
-                Más ajustes…
-              </DropdownMenuItem>
+              {moreSettings ? (
+                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                  <Settings2 aria-hidden="true" />
+                  Más ajustes…
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onSelect={duplicate}>
                 <Copy aria-hidden="true" />
                 Duplicar
@@ -293,7 +296,7 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
         ) : null}
 
         <div data-card-condition className="empty:hidden">
-          <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} onOpen={() => setSettingsOpen(true)} />
+          <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
         </div>
 
         {MARKERS[question.type.id] ? (

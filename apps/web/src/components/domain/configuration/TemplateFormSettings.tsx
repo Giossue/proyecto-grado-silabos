@@ -3,7 +3,6 @@
 import { useId, type ReactNode } from "react"
 import type { TemplateField, TemplatePayload } from "@/api/template"
 import { useAiReadPermission } from "@/components/domain/configuration/TemplateAiReadSwitch"
-import { TemplateConditionBadge } from "@/components/domain/configuration/TemplateConditionBadge"
 import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSelectionTools"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
@@ -22,7 +21,6 @@ type TemplateFormSettingsProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   draft: TemplateDraft
-  sectionId: string
   field: TemplateField
   name: string
   format?: FormatSetting | null
@@ -30,7 +28,6 @@ type TemplateFormSettingsProps = {
   presets?: TemplatePayload["presets"]
 }
 
-const CONDITION_HINT = "Muestra este campo solo cuando otra respuesta cumple una condición"
 const PRESET_HINT = "Reemplaza el texto por uno guardado en «Datos»"
 const ENTRIES_HINT = "Deje vacío lo que no quiera limitar"
 
@@ -71,7 +68,7 @@ function EntryCount({ minEntries, maxEntries, disabled, onChange }: EntriesSetti
   )
 }
 
-export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, field, name, entries, presets }: TemplateFormSettingsProps) {
+export function TemplateFormSettings({ open, onOpenChange, draft, field, name, entries, presets }: TemplateFormSettingsProps) {
   const disabled = !draft.editable
   const shownPresets = formPresets(draft, presets)
 
@@ -80,7 +77,7 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
       <DialogContent className="max-h-(--overlay-max-height) overflow-y-auto sm:max-w-lg" data-card-settings={field.id}>
         <DialogHeader>
           <DialogTitle>{name ? `Ajustes de «${name}»` : "Ajustes de esta tarjeta"}</DialogTitle>
-          <DialogDescription>Elija cuándo se muestra y qué puede responder el docente</DialogDescription>
+          <DialogDescription>Elija qué puede responder el docente</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -89,9 +86,6 @@ export function TemplateFormSettings({ open, onOpenChange, draft, sectionId, fie
               <EntryCount {...entries} disabled={disabled} />
             </Setting>
           ) : null}
-          <Setting name="condicion" title="Mostrar solo si…" hint={CONDITION_HINT}>
-            <TemplateConditionBadge fieldId={field.id} sectionId={sectionId} draft={draft} emptyText="Elegir condición" />
-          </Setting>
           {shownPresets?.length ? (
             <Setting name="predefinido" title="Contenido predefinido" hint={PRESET_HINT}>
               <TemplatePresetTool presets={shownPresets} allowed disabled={disabled} onPreset={(preset) => draft.applyPreset(field.id, preset)} />
