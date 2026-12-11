@@ -16,9 +16,9 @@ it("una marca se ve como una X en la hoja: las del sistema y una por cada opció
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [{ id: "becas", key: "becas", label: "Becas", quien_llena: "carrera", content }] }] as unknown as Parameters<typeof wordFields>[0]
 
   expect(wordFields(sections, [{ key: "marca_unidad_basica", label: "Marca de unidad básica", sample: "" }])).toEqual([
-    { clave: "formulario:becas", nombre: "Becas" },
-    { clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", texto: "X" },
-    { clave: "formulario:becas=No", nombre: "Becas: X en «No»", texto: "X" },
+    { clave: "formulario:becas", nombre: "Becas", seccion: "S" },
+    { clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", seccion: "S", texto: "X" },
+    { clave: "formulario:becas=No", nombre: "Becas: X en «No»", seccion: "S", texto: "X" },
     { clave: "sistema:marca_unidad_basica", nombre: "Marca de unidad básica", texto: "X" },
   ])
 })
@@ -31,7 +31,7 @@ it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [field("libros", content), field("descripcion", { type: "doc", content: [{ type: "paragraph" }] })] }] as unknown as Parameters<typeof wordFields>[0]
 
   expect(wordFields(sections, [])).toEqual([
-    { clave: "formulario:libros", nombre: "libros", tabla: { columnas: [100], filas: 1, celdas: [{ fila: 0, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/celda_a", nombre: "libros" }]] }] } },
-    { clave: "formulario:descripcion", nombre: "descripcion" },
+    { clave: "formulario:libros", nombre: "libros", seccion: "S", tabla: { columnas: [100], filas: 1, celdas: [{ fila: 0, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/celda_a", nombre: "libros" }]] }] } },
+    { clave: "formulario:descripcion", nombre: "descripcion", seccion: "S" },
   ])
 })

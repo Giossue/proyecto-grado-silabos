@@ -1,10 +1,7 @@
 ;(function (window) {
   "use strict"
   var plugin = window.Asc.plugin
-  var GROUPS = [
-    { origin: "formulario:", label: "Respuestas del formulario" },
-    { origin: "sistema:", label: "Datos del sistema" },
-  ]
+  var SYSTEM = "Datos del sistema"
   var WIDTH = 320
   var MAX_HEIGHT = 260
   var PADDING = 6
@@ -20,6 +17,10 @@
 
   var plain = function (text) {
     return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  }
+
+  var groupOf = function (field) {
+    return field.seccion || SYSTEM
   }
 
   var options = function () {
@@ -45,23 +46,21 @@
   var draw = function (found) {
     var list = document.getElementById("lista")
     list.textContent = ""
-    GROUPS.forEach(function (group) {
-      var own = found.filter(function (field) {
-        return field.clave.indexOf(group.origin) === 0
-      })
-      if (!own.length) return
-      var title = document.createElement("div")
-      title.className = "origen"
-      title.textContent = group.label
-      list.appendChild(title)
-      own.forEach(function (field) {
-        var option = document.createElement("div")
-        option.className = "campo"
-        option.setAttribute("role", "option")
-        option.textContent = field.nombre
-        option.dataset.clave = field.clave
-        list.appendChild(option)
-      })
+    var group = null
+    found.forEach(function (field) {
+      if (groupOf(field) !== group) {
+        group = groupOf(field)
+        var title = document.createElement("div")
+        title.className = "origen"
+        title.textContent = group
+        list.appendChild(title)
+      }
+      var option = document.createElement("div")
+      option.className = "campo"
+      option.setAttribute("role", "option")
+      option.textContent = field.nombre
+      option.dataset.clave = field.clave
+      list.appendChild(option)
     })
     choose(0)
   }
@@ -74,7 +73,7 @@
   var matching = function (wanted) {
     var words = plain(wanted).split(/\s+/)
     return fields.filter(function (field) {
-      var name = plain(field.nombre)
+      var name = plain(field.nombre + " " + groupOf(field))
       return words.every(function (word) {
         return name.indexOf(word) >= 0
       })

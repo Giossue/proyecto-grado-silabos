@@ -6,16 +6,17 @@ import { sheetTable, type SheetTable } from "@silabos/shared/lib/sheetTable"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { formQuestions } from "@silabos/shared/schemas/templateForm"
 
-export type WordField = { clave: string; nombre: string; texto?: string; tabla?: SheetTable }
+export type WordField = { clave: string; nombre: string; seccion?: string; texto?: string; tabla?: SheetTable }
 
 export const wordFields = (sections: DraftSections, system: TemplateVariable[]): WordField[] => [
-  ...formQuestions(formFromSections(sections, () => false)).flatMap(({ question }): WordField[] => [
+  ...formQuestions(formFromSections(sections, () => false)).flatMap(({ section, question }): WordField[] => [
     {
       clave: `formulario:${question.clave}`,
       nombre: question.nombre,
+      seccion: section.titulo,
       ...(question.tipo === "tabla" ? { tabla: sheetTable(question.clave, question.ajustes.cuadricula) } : {}),
     },
-    ...sheetMarks(question).map(({ clave, nombre }) => ({ clave: `formulario:${clave}`, nombre, texto: MARK_TEXT })),
+    ...sheetMarks(question).map(({ clave, nombre }) => ({ clave: `formulario:${clave}`, nombre, seccion: section.titulo, texto: MARK_TEXT })),
   ]),
   ...system
     .filter((variable) => !shownInCard(variable))

@@ -15,8 +15,8 @@ type Plugin = Record<string, unknown> & {
 const CODE = readFileSync(join(process.cwd(), "public/onlyoffice-campos/campos.js"), "utf8")
 const CONFIG = JSON.parse(readFileSync(join(process.cwd(), "public/onlyoffice-campos/config.json"), "utf8")) as { guid: string; variations: Array<{ events: string[] }> }
 const FIELDS = [
-  { clave: "formulario:unidades", nombre: "Unidades" },
-  { clave: "formulario:caracterizacion", nombre: "Caracterización" },
+  { clave: "formulario:unidades", nombre: "Unidades", seccion: "6. Distribución" },
+  { clave: "formulario:caracterizacion", nombre: "Caracterización", seccion: "2. Descripción" },
   { clave: "sistema:universidad", nombre: "Nombre de la universidad" },
 ]
 const [ENTER, ESCAPE, DOWN] = [13, 27, 40] as const
@@ -63,19 +63,21 @@ describe("el menú de campos de la hoja de Word", () => {
     asked.mockRestore()
   })
 
-  it("al escribir «{{» muestra los campos por su origen, y se reducen con lo que sigue, sin importar tildes ni mayúsculas", () => {
+  it("al escribir «{{» muestra los campos por su sección, y se reducen con lo que sigue, sin importar tildes ni mayúsculas", () => {
     const { tell, calls, write } = start()
     tell({ campos: "lista", lista: FIELDS })
 
     write("{")
     expect(calls("ShowInputHelper")).toEqual([])
     write("Nombre: {{")
-    expect(shown()).toEqual(["# Respuestas del formulario", "> Unidades", "  Caracterización", "# Datos del sistema", "  Nombre de la universidad"])
+    expect(shown()).toEqual(["# 6. Distribución", "> Unidades", "# 2. Descripción", "  Caracterización", "# Datos del sistema", "  Nombre de la universidad"])
     expect(calls("ShowInputHelper")).toHaveLength(1)
     write("Nombre: {{UNI")
-    expect(shown()).toEqual(["# Respuestas del formulario", "> Unidades", "# Datos del sistema", "  Nombre de la universidad"])
+    expect(shown()).toEqual(["# 6. Distribución", "> Unidades", "# Datos del sistema", "  Nombre de la universidad"])
     write("Nombre: {{caracterizacion")
-    expect(shown()).toEqual(["# Respuestas del formulario", "> Caracterización"])
+    expect(shown()).toEqual(["# 2. Descripción", "> Caracterización"])
+    write("Nombre: {{distri")
+    expect(shown()).toEqual(["# 6. Distribución", "> Unidades"])
     write("Nombre: {{zzz")
     expect(calls("UnShowInputHelper")).toHaveLength(1)
   })
@@ -112,9 +114,9 @@ describe("el menú de campos de la hoja de Word", () => {
 
   it("una marca se ve como una X, con su nombre completo en el menú", () => {
     const { plugin, scope, tell, write } = start()
-    tell({ campos: "lista", lista: [{ clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", texto: "X" }] })
+    tell({ campos: "lista", lista: [{ clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", seccion: "1. Identidad", texto: "X" }] })
     write("{{becas")
-    expect(shown()).toEqual(["# Respuestas del formulario", "> Becas: X en «Sí»"])
+    expect(shown()).toEqual(["# 1. Identidad", "> Becas: X en «Sí»"])
     plugin.event_onKeyDown({ keyCode: ENTER })
     expect(scope.campo).toMatchObject({ clave: '{"clave":"formulario:becas=Sí"}', nombre: "Becas: X en «Sí»", texto: "X" })
   })
