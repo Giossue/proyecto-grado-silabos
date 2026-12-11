@@ -17,8 +17,8 @@ const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opc
 export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: TemplateFormTypeMenuProps) {
   const trigger = useRef<HTMLButtonElement | null>(null)
   const chosen = useRef<QuestionType | null>(null)
-  const choose = (id: string): void => {
-    const type = QUESTION_TYPES.find((item) => item.id === id)
+  const choose = (wanted: string): void => {
+    const type = QUESTION_TYPES.find((item) => item.id === wanted)
     if (!type || type.id === value.id) return
     chosen.current = type
     onChoose(type)

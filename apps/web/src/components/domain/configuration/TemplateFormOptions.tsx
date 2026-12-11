@@ -1,8 +1,9 @@
 "use client"
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RESPONSE_MAX_OPTIONS, RESPONSE_OPTION_LENGTH, nextOptionKey, type ResponseOption } from "@silabos/shared/lib/responseKinds"
 
@@ -35,6 +36,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
   const [synced, setSynced] = useState(() => JSON.stringify(value))
   const [dragged, setDragged] = useState<number | null>(null)
+  const titleId = useId()
   const list = useRef<HTMLUListElement | null>(null)
   const focusAt = useRef<number | null>(null)
   const incoming = JSON.stringify(value)
@@ -103,7 +105,8 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2" role="group" aria-label="Opciones" data-card-options>
+    <div className="flex min-w-0 flex-col gap-2" role="group" aria-labelledby={titleId} data-card-options>
+      <FieldTitle id={titleId}>Opciones</FieldTitle>
       <ul ref={list} className="flex flex-col gap-1">
         {rows.map((row, index) => (
           <li

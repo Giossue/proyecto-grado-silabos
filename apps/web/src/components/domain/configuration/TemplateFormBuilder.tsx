@@ -20,6 +20,7 @@ import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
@@ -93,6 +94,7 @@ type SectionCardProps = {
 // Memoized with id-based callbacks: folding or selecting one section leaves the other sections untouched.
 const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, onToggle, onSelect, onRemoved, onAddSection }: SectionCardProps) {
   const editable = draft.editable
+  const titleId = useId()
   const choose = (): void => onSelect({ kind: "section", id: section.id })
   const remove = (): void => {
     draft.removeSection(section.id)
@@ -109,11 +111,12 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         aria-label={`Sección ${section.title.trim() || index + 1}`}
         className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6", selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
       >
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-2">
+          <FieldLabel htmlFor={titleId} required>Nombre de la sección</FieldLabel>
           <div className="flex min-w-0 items-center gap-1">
             <Input
+              id={titleId}
               value={section.title}
-              aria-label="Título de la sección"
               placeholder="Escriba el nombre de la sección"
               maxLength={180}
               autoFocus={autoFocus}
@@ -124,7 +127,6 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
               data-section-title
               onChange={(event) => draft.renameSection(section.id, event.target.value)}
             />
-            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
             <IconTooltip label={open ? "Contraer" : "Desplegar"}>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={open ? "Contraer" : "Desplegar"} aria-expanded={open} aria-controls={contentId} data-section-toggle onClick={() => onToggle(section.id)}>
                 <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />

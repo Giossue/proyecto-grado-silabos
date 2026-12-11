@@ -71,7 +71,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.textContent!.trim()).toBe("")
     expect(open.getAttribute("aria-label")).toBe("Ajustes")
     expect(open.querySelector("svg")).toBeTruthy()
-    expect(open.previousElementSibling!.hasAttribute("data-card-type")).toBe(true)
+    expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
     expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "La IA puede leerlo", "Ayuda para el docente", "Más ajustes…", "Duplicar", "Eliminar"])

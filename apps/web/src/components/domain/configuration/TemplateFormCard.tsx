@@ -38,7 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
@@ -213,28 +213,31 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
         </>
       }
     >
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 flex-1 items-center gap-1">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <FieldLabel htmlFor={`${id}-name`} required>Pregunta</FieldLabel>
           <Input
+            id={`${id}-name`}
             value={field.label}
-            aria-label="Nombre"
             placeholder="Escriba la pregunta"
             maxLength={180}
             autoFocus={autoFocus}
             disabled={!editable}
             required
             aria-invalid={field.label.trim() === "" || undefined}
-            className="min-w-0 flex-1"
+            className="min-w-0"
             data-card-name
             onChange={(event) => draft.renameField(field.id, event.target.value)}
           />
-          <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
         </div>
-        <TemplateFormTypeMenu value={question.type} disabled={!editable} onChoose={chooseType} />
+        <div className="flex min-w-0 flex-col gap-2">
+          <FieldTitle>Tipo de pregunta</FieldTitle>
+          <TemplateFormTypeMenu value={question.type} disabled={!editable} onChoose={chooseType} />
+        </div>
         <DropdownMenu>
           <IconTooltip label="Ajustes">
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0 self-center" disabled={!editable} data-card-more data-card-settings-open>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0 self-start sm:mb-0.5 sm:self-end" disabled={!editable} data-card-more data-card-settings-open>
                 <Ellipsis aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -278,20 +281,20 @@ function QuestionCard({ draft, section, field, index, problems, selected, autoFo
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
         {helpShown ? (
-          <div className="flex items-start gap-1">
+          <div className="flex min-w-0 flex-col gap-2">
+            <FieldLabel htmlFor={`${id}-help`} required>Ayuda para el docente</FieldLabel>
             <Input
+              id={`${id}-help`}
               value={field.help ?? ""}
-              aria-label="Ayuda para el docente"
               placeholder="Escriba la ayuda para el docente"
               maxLength={RESPONSE_HELP_LENGTH}
               disabled={!editable}
               required
               aria-invalid={(field.help ?? "").trim() === "" || undefined}
-              className="min-w-0 flex-1"
+              className="min-w-0"
               data-card-help
               onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
             />
-            <span aria-hidden="true" className="-ml-0.5 self-start text-base leading-none text-destructive-text" title="Obligatorio">*</span>
           </div>
         ) : null}
 

@@ -102,6 +102,16 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-nombre_campus").querySelector("[data-card-options]")).not.toBeNull()
   })
 
+  it("cada campo dice qué es: la sección, la pregunta, su tipo, sus opciones y la ayuda", async () => {
+    await mountForm({ template: officialTemplate() })
+    const labels = (root: HTMLElement) => [...root.querySelectorAll('[data-slot="field-label"]')].map((label) => label.textContent)
+    expect(labels(sectionCard("s-identificacion"))).toEqual(["Nombre de la sección*(obligatorio)"])
+    expect(labels(card("f-nombre_campus"))).toEqual(["Pregunta*(obligatorio)", "Tipo de pregunta", "Opciones"])
+    await chooseInCardMenu("f-descripcion", "Ayuda para el docente")
+    expect(labels(card("f-descripcion"))).toEqual(["Pregunta*(obligatorio)", "Tipo de pregunta", "Ayuda para el docente*(obligatorio)"])
+    expect(card("f-nombre_campus").querySelector<HTMLInputElement>("[data-card-name]")!.labels![0]!.textContent).toContain("Pregunta")
+  })
+
   it("nombre, ayuda, «Obligatoria», duplicar, borrar y deshacer cambian solo esa tarjeta", async () => {
     const template = officialTemplate()
     const { payload } = await mountForm({ template })
