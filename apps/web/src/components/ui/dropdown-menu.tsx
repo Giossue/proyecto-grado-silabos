@@ -118,10 +118,10 @@ function DropdownMenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(indicatorItemClass, className)}
+      className={cn(indicatorItemClass, "pr-8 pl-2", className)}
       {...props}
     >
-      <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
+      <span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
           {indicator ?? <CheckIcon aria-hidden="true" className="size-4" />}
         </DropdownMenuPrimitive.ItemIndicator>

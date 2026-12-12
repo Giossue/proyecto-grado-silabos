@@ -105,6 +105,8 @@ describe("Elegir y mostrar", () => {
     const chosen = menuItem("Elegir y mostrar")
     expect(chosen.getAttribute("aria-checked")).toBe("true")
     expect(chosen.querySelector(".lucide-check")).not.toBeNull()
+    expect(chosen.querySelector(".lucide-check")!.closest("span.absolute")).toHaveClass("right-2")
+    expect(chosen).toHaveClass("pr-8", "pl-2")
     expect(chosen.querySelector(".lucide-circle")).toBeNull()
   })
 
