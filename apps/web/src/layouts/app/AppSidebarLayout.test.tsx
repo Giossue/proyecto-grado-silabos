@@ -361,13 +361,26 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[data-sidebar="trigger"]')).not.toBeNull()
   })
 
-  it("expone el cambio de ámbito en la barra superior, con icono y texto; en el menú de usuario queda solo para celular", async () => {
+  it("el plazo va a la izquierda de los iconos de la barra superior", async () => {
+    getDeadline.mockResolvedValue({ deadline: { period: "2026-2", starts_at: "2026-11-01", due_at: "2026-11-30", state: "active", days_until_start: 0, days_until_due: 7, convocation_id: null, classes_ended: false } })
+    act(() => sessionState.replace({ ...administratorSession, active_role: { id: "role-2", code: "coordinador", career_id: "career-1", career_name: "Software" } }))
+    await mountShell()
+    const chip = await screen.findByRole("button", { name: "Plazo: 7 días" })
+    const scope = document.querySelector<HTMLElement>('header [data-test="switch-scope"]')!
+
+    expect(chip.closest("header[data-app-header]")).not.toBeNull()
+    expect(chip.compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("expone el cambio de ámbito en la barra superior solo con icono y su texto emergente; en el menú de usuario queda solo para celular", async () => {
     const user = userEvent.setup()
     await mountShell()
     const headerButton = document.querySelector<HTMLElement>('header [data-test="switch-scope"]')!
     expect(headerButton.getAttribute("aria-label")).toBe("Cambiar carrera o rol")
-    expect(headerButton.textContent).toBe("Cambiar carrera o rol")
+    expect(headerButton.textContent).toBe("")
     expect(headerButton.querySelector("svg")).not.toBeNull()
+    await user.hover(headerButton)
+    await waitFor(() => expect(document.body.querySelector('[role="tooltip"]')).toHaveTextContent("Cambiar carrera o rol"))
     await openUserMenu(user)
     expect(document.body.textContent).toContain("Cerrar sesión")
     expect(document.body.querySelector('[data-test="switch-scope-menu"]')!.classList.contains("sm:hidden")).toBe(true)

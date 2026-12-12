@@ -92,9 +92,9 @@ async function libraryDeadline(deps: DashboardCoreDeps, today: string): Promise<
   return process === null ? null : deadlinePayload(process, null, today)
 }
 
-async function administratorPause(deps: DashboardCoreDeps, today: string): Promise<Deadline | null> {
+async function administratorDeadline(deps: DashboardCoreDeps, today: string): Promise<Deadline | null> {
   const process = await deps.dashboard.latestProcess()
-  return process === null || process.state === PROCESS_OPEN ? null : deadlinePayload(process, null, today)
+  return process === null ? null : deadlinePayload(process, null, today)
 }
 
 async function libraryMetrics(deps: DashboardCoreDeps) {
@@ -133,7 +133,7 @@ export async function dashboardDeadlineFor(session: AppSession, deps: DashboardC
       deadline = await libraryDeadline(deps, today)
       break
     case "administrador":
-      deadline = await administratorPause(deps, today)
+      deadline = await administratorDeadline(deps, today)
       break
   }
   return apiJson({ deadline })

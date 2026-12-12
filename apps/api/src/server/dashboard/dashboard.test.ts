@@ -215,9 +215,9 @@ describe("dashboard deadline", () => {
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
   })
 
-  it("shows Administration only a pause or a finalized process, and the library always", async () => {
+  it("shows Administration and the library the deadline of the latest process, open or not", async () => {
     asRole("administrador", null)
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline() })
     latest = process({ state: "pausado" })
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: deadline({ state: "paused" }) })
     asRole("bibliotecario", null)

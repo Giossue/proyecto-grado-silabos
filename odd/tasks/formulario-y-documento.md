@@ -486,3 +486,9 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
 - L184 (2026-12-12) — «mira, cuando pongo acá no sale el borde azul y cuando me posiciono en el borde recien sale azul». La regla de cursor encima de `field-states` tenía más peso que la del foco; ahora no se aplica a un campo enfocado o abierto. Medido en navegador: enfocado, el borde es el del foco con y sin cursor encima. Riesgo: ninguno.
 - L185 (2026-12-12) — «Creo que falta algo acá» (pie vacío de la barra lateral). La cuadrícula de la UEB estaba al 5 % y sin velo, casi invisible; se copia de `ui-core` (`temp/libreria-ueb`): opacidad 0,15, velo de vidrio con desenfoque de 2 px y desvanecido; oculta en alto contraste. Revisado en pantalla. Riesgo: ninguno.
 - L186 (2026-12-12) — «ponle copyright y pone Carrera de software». El pie de la barra lateral muestra, bajo el lema, «Copyright © <año>» y «Carrera de Software» (reemplaza lo quitado en guia-diseno-ueb L6, sin «Dirección de TIC's»). Riesgo: ninguno.
+- L182b (2026-12-12) — «El botón es solo icono de cambiar carrera o rol y el del tiempo debe salir en todos los roles y debe salir a la izquierda de los iconos». Cambios:
+  - «Cambiar carrera o rol» va solo con icono y su texto emergente.
+  - El plazo va primero en la barra superior.
+  - `GET dashboard/deadline` ya no oculta a Administración el plazo de un proceso abierto (antes solo veía la pausa o el cierre).
+
+  Pruebas: `api` 2921 y `web` 1700. Riesgo: ninguno.

@@ -31,14 +31,11 @@ export function ScopeSwitchButton() {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" data-test="switch-scope" className="rounded-full max-xl:w-(--control-height-sm) max-xl:px-0" aria-label={SCOPE_SWITCH_LABEL} onClick={() => void switchScope()}>
-            <Building2 data-icon="inline-start" aria-hidden="true" />
-            <span className="max-xl:sr-only" aria-hidden="true">
-              {SCOPE_SWITCH_LABEL}
-            </span>
+          <Button type="button" variant="ghost" size="icon-sm" data-test="switch-scope" className="rounded-full" aria-label={SCOPE_SWITCH_LABEL} onClick={() => void switchScope()}>
+            <Building2 aria-hidden="true" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent className="xl:hidden">{SCOPE_SWITCH_LABEL}</TooltipContent>
+        <TooltipContent side="bottom">{SCOPE_SWITCH_LABEL}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )

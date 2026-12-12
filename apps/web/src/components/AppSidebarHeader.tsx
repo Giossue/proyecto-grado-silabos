@@ -58,8 +58,8 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
       </div>
       <p className="overflow-x-clip px-[0.3em] py-[0.25em] font-(family-name:--ueb-font-brand) text-[1.875rem] leading-normal font-normal text-ellipsis whitespace-nowrap max-lg:hidden">Sílabos UEB</p>
       <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:contents sm:gap-2">
-        <div className="max-sm:hidden"><ScopeSwitchButton /></div>
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
+        <div className="max-sm:hidden"><ScopeSwitchButton /></div>
         {!teacherSyllabus ? <ScreenHelpButton navBar /> : null}
         {!wide ? <AccessibilityToolbar /> : null}
         <SetupChecklist />
