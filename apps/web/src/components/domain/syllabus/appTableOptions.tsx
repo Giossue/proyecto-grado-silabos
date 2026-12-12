@@ -20,7 +20,7 @@ export const appTableOptions = (label: string): RenderOptions => ({
             {rows.slice(0, headCount).map((row, rowIndex) => (
               <TableRow key={rowIndex}>
                 {(row.content ?? []).map((cell, index) => (
-                  <TableHead key={index} {...spans(cell)}>
+                  <TableHead key={index} className="py-3" {...spans(cell)}>
                     {cellContent(cell, options)}
                   </TableHead>
                 ))}
