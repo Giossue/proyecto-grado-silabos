@@ -9,6 +9,7 @@ import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
 import { OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
 import { QuestionAnswer } from "@/components/domain/syllabus/QuestionAnswer"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -110,10 +111,12 @@ export function SyllabusTeacherForm({
 
   const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
     status ? (
-      <span data-save-status="" role="status" className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-        {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-3 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-3" aria-hidden="true" />}
-        {status === "saving" ? "Guardando…" : "Guardado"}
-      </span>
+      <IconTooltip label={status === "saving" ? "Guardando…" : "Guardado"}>
+        <span data-save-status="" role="status" className="inline-flex items-center text-muted-foreground">
+          {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-3 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-3" aria-hidden="true" />}
+          <span className="sr-only">{status === "saving" ? "Guardando…" : "Guardado"}</span>
+        </span>
+      </IconTooltip>
     ) : null
 
   const goToSection = (id: string): void => {

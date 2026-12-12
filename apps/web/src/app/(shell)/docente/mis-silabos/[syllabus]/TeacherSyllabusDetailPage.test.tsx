@@ -347,9 +347,12 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(status("field-1")).toBe("Guardado")
     expect(status("field-2")).toBeUndefined()
     expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(1)
-    const saved = page.container.querySelector("[data-save-status]")!
-    expect(saved).toHaveClass("text-xs")
+    const saved = page.container.querySelector<HTMLElement>("[data-save-status]")!
     expect(saved.querySelector("svg")).toHaveClass("lucide-save-check", "size-3")
+    expect(saved.querySelector(".sr-only")?.textContent).toBe("Guardado")
+    expect([...saved.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)).toHaveLength(0)
+    fireEvent.pointerMove(saved)
+    await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toContain("Guardado"))
     expect(saveTeacherAnswer).not.toHaveBeenCalled()
   })
 
