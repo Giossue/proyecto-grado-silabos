@@ -7,14 +7,15 @@ import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type OptionBank, type OptionBankEntry, type OptionTarget } from "@/api/option-bank"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { FormDialogActions } from "@/components/domain/FormDialogActions"
+import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Separator } from "@/components/ui/separator"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -208,11 +209,14 @@ type PlaceGroupProps = {
 }
 
 function PlaceRow({ target, label, checked, disabled, onToggle }: { target: OptionTarget; label: string; checked: boolean; disabled: boolean; onToggle: PlaceGroupProps["onToggle"] }) {
+  const id = useId()
   return (
-    <FieldLabel className="w-full cursor-pointer items-center gap-3 px-3 py-2.5 font-normal transition-colors hover:bg-muted/60 has-disabled:cursor-not-allowed">
-      <Checkbox checked={checked} disabled={disabled} onCheckedChange={(value) => onToggle(target.id, value === true)} />
-      {label}
-    </FieldLabel>
+    <Field orientation="horizontal" className="px-3 py-2.5">
+      <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(value) => onToggle(target.id, value === true)} />
+      <FieldLabel htmlFor={id} className="font-normal">
+        {label}
+      </FieldLabel>
+    </Field>
   )
 }
 
@@ -221,7 +225,7 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
   const [first] = group.targets
   if (group.targets.length === 1 && first && withoutNumber(first.label) === withoutNumber(group.title)) {
     return (
-      <div className="overflow-hidden rounded-lg border">
+      <div className="rounded-lg border">
         <PlaceRow target={first} label={group.title} checked={marked.includes(first.id)} disabled={disabled} onToggle={onToggle} />
       </div>
     )
@@ -235,10 +239,12 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
           {group.title}
         </span>
         {group.targets.length > 1 ? (
-          <FieldLabel className="shrink-0 cursor-pointer items-center gap-2 text-sm font-normal text-muted-foreground has-disabled:cursor-not-allowed has-data-[state=checked]:bg-transparent">
-            <Checkbox checked={all} disabled={disabled} onCheckedChange={(value) => onToggleGroup(group, value === true)} />
-            Todos
-          </FieldLabel>
+          <Field orientation="horizontal" className="w-auto shrink-0 gap-2">
+            <Checkbox id={`${id}-all`} checked={all} disabled={disabled} onCheckedChange={(value) => onToggleGroup(group, value === true)} />
+            <FieldLabel htmlFor={`${id}-all`} className="text-sm font-normal text-muted-foreground">
+              Todos
+            </FieldLabel>
+          </Field>
         ) : null}
       </div>
       <ul className="flex flex-col divide-y">
@@ -269,6 +275,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
   const targetsError = fieldMessage(form.formState.errors, "targets")
   const formError = serverMessage(form.formState.errors)
   const saving = form.formState.isSubmitting
+  const title = editing ? "Editar opciones" : "Agregar opciones"
 
   const setOptions = (next: string[]): void => {
     form.setValue("options", next)
@@ -299,48 +306,55 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <DialogHeader className="border-b p-4">
-          <DialogTitle>{editing ? "Editar opciones" : "Agregar opciones"}</DialogTitle>
-          <DialogDescription>El docente las pega en los campos que marque y las puede cambiar</DialogDescription>
-        </DialogHeader>
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void save(event)} noValidate>
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
-            <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
-            <Separator />
-            <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
-              <FieldLegend variant="label" className="mb-0">
-                ¿Dónde aparece?
-              </FieldLegend>
-              <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones</FieldDescription>
-              {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
-              <div className="flex flex-col gap-3">
-                {groupsOf(targets).map((group) => (
-                  <PlaceGroup key={group.title} group={group} marked={marked} disabled={saving} onToggle={toggle} onToggleGroup={toggleGroup} />
-                ))}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      showTrigger={false}
+      triggerLabel={title}
+      title={title}
+      description="El docente las pega en los campos que marque y las puede cambiar"
+      wide
+      fit
+    >
+      {({ close }) => (
+        <form onSubmit={(event) => void save(event)} noValidate>
+          <FieldGroup>
+            <div className="grid items-start gap-6 md:grid-cols-2">
+              <div data-slot="option-list" className="md:sticky md:top-0">
+                <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
               </div>
-              {targetsError ? <FieldError errors={[targetsError]} /> : null}
-            </FieldSet>
+              <div data-slot="option-places" className="max-md:border-t max-md:pt-6 md:border-l md:pl-6">
+                <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
+                  <FieldLegend variant="label" className="mb-0">
+                    ¿Dónde aparece?
+                  </FieldLegend>
+                  <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones</FieldDescription>
+                  {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
+                  <div className="flex flex-col gap-3">
+                    {groupsOf(targets).map((group) => (
+                      <PlaceGroup key={group.title} group={group} marked={marked} disabled={saving} onToggle={toggle} onToggleGroup={toggleGroup} />
+                    ))}
+                  </div>
+                  {targetsError ? <FieldError errors={[targetsError]} /> : null}
+                </FieldSet>
+              </div>
+            </div>
             {formError ? <FeedbackAlert message={formError} /> : null}
-          </div>
-          <DialogFooter className="mx-0 mb-0 sm:items-center">
-            <p className="text-sm text-muted-foreground sm:mr-auto" aria-live="polite">
-              {markedText(marked.length)}
-            </p>
-            <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={saving}>
-                Cancelar
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={saving}>
-              {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-              Guardar
-            </Button>
-          </DialogFooter>
+          </FieldGroup>
+          <FormDialogActions
+            close={close}
+            processing={saving}
+            icon={Save}
+            label="Guardar"
+            secondary={
+              <p className="self-center text-sm text-muted-foreground" aria-live="polite">
+                {markedText(marked.length)}
+              </p>
+            }
+          />
         </form>
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormDialog>
   )
 }
 
