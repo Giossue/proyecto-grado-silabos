@@ -44,7 +44,6 @@ export type SyllabusTeacherFormProps = {
 export const isFieldEmpty = (field: SyllabusField): boolean => !field.value || freeTextPlain(field.value).trim() === ""
 
 export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
-const LOCKED_HINT = "Complete las secciones anteriores para abrir esta"
 
 const NO_ERRORS = (): string[] => []
 
@@ -97,6 +96,7 @@ export function SyllabusTeacherForm({
   const incomplete = (section: Section): boolean => emptyIn(section).length > 0
   const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
   const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
+  const lockedHint = firstIncomplete < 0 ? "" : `Complete «${visibleSections[firstIncomplete]!.title}» para abrir esta sección`
   const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
   const errorsOf = (field: SyllabusField, section: Section): string[] => [
     ...errors(field.id),
@@ -152,20 +152,19 @@ export function SyllabusTeacherForm({
               const missing = missingIn(section)
               const pending = pendingIn(section)
               const locked = !reachable(index)
-              return (
+              const trigger = (
                 <TabsTrigger
                   key={section.id}
                   value={section.id}
                   id={`section-tab-${section.id}`}
                   aria-controls={section.id === currentId ? `section-${section.id}` : undefined}
                   disabled={locked}
-                  title={locked ? LOCKED_HINT : undefined}
                   data-locked={locked ? "" : undefined}
                   className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold"
                 >
                   {locked ? <Lock aria-hidden="true" /> : null}
                   <span className="truncate">{section.title}</span>
-                  {locked ? <span className="sr-only"> (bloqueada: {LOCKED_HINT.toLowerCase()})</span> : null}
+                  {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
                   {missing > 0 ? (
                     <Badge variant="destructive" data-missing-count="">
                       {missing}
@@ -180,6 +179,13 @@ export function SyllabusTeacherForm({
                     </Badge>
                   ) : null}
                 </TabsTrigger>
+              )
+              return locked ? (
+                <IconTooltip key={section.id} label={lockedHint}>
+                  <span className="inline-flex cursor-not-allowed">{trigger}</span>
+                </IconTooltip>
+              ) : (
+                trigger
               )
             })}
           </TabsList>

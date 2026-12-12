@@ -1281,6 +1281,13 @@ describe("TeacherSyllabusDetailPage", () => {
 
     expect(tab("Bibliografía").hasAttribute("data-locked")).toBe(true)
     expect(tab("Bibliografía").hasAttribute("disabled")).toBe(true)
+    expect(tab("Bibliografía").hasAttribute("title")).toBe(false)
+    const hint = `Complete «${tab("Descripción").textContent}» para abrir esta sección`
+    expect(tab("Bibliografía").querySelector(".sr-only")?.textContent).toBe(` (bloqueada: ${hint})`)
+    const lockedArea = tab("Bibliografía").parentElement!
+    expect(lockedArea).toHaveClass("cursor-not-allowed")
+    fireEvent.pointerMove(lockedArea)
+    await vi.waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toContain(hint))
     await openTab(page, "Bibliografía")
     expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
 
