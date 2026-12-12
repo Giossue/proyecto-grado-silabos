@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { accessibilitySettings, initializeAccessibility } from "@/composables/useAccessibility"
 import { renderWithProviders } from "../test/render"
+import { stubSpeechServer } from "../test/speechServer"
 
 const KEY = "silabos:accesibilidad"
 const root = () => document.documentElement
@@ -101,31 +102,31 @@ describe("panel de accesibilidad", () => {
   })
 
   it("avisa cuando el navegador no puede leer en voz alta", async () => {
+    vi.stubGlobal("Audio", undefined)
     const user = await openPanel()
     await user.click(row("Lectura de texto"))
     expect(screen.getByText("Este navegador no admite lectura de texto.")).toBeInTheDocument()
     expect(accessibilitySettings.value.speech).toBe(false)
   })
 
-  it("lee en voz alta el bloque que recibe el foco y calla al desactivarse", async () => {
-    const spoken: string[] = []
-    const cancel = vi.fn()
-    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} })
-    vi.stubGlobal("speechSynthesis", { cancel, getVoices: () => [{ lang: "es-ES", localService: true }], speak: (utterance: { text: string }) => { spoken.push(utterance.text) } })
+  it("lee en voz alta, con la voz del servidor, el bloque que recibe el foco y calla al desactivarse", async () => {
+    const server = stubSpeechServer()
     renderWithProviders(<><AccessibilityToolbar /><button type="button">Guardar<span aria-hidden="true">oculto</span></button></>)
 
     shortcut("KeyL")
     await screen.findByText("Lectura de texto activada.")
     expect(stored()).toMatchObject({ speech: true })
+    await vi.waitFor(() => expect(server.played).toHaveLength(1))
     const button = screen.getByRole("button", { name: "Guardar" })
     fireEvent.focusIn(button)
-    expect(spoken).toEqual(["Lectura de texto activada", "Guardar"])
+    await vi.waitFor(() => expect(server.played).toHaveLength(2))
+    expect(server.sent.map((item) => item.text)).toEqual(["Lectura de texto activada", "Guardar"])
     expect(button).toHaveAttribute("data-a11y-speaking", "true")
 
     shortcut("KeyL")
     await screen.findByText("Lectura de texto desactivada.")
     expect(button).not.toHaveAttribute("data-a11y-speaking")
-    expect(cancel).toHaveBeenCalled()
+    expect(server.paused).toBeGreaterThan(0)
   })
 
   it("restablece todo, borra lo guardado y cierra el panel", async () => {

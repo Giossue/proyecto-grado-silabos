@@ -12,6 +12,7 @@ import { SessionController } from "./auth/session.controller"
 import { DashboardController } from "./dashboard/dashboard.controller"
 import { DocumentsController } from "./exports/documents.controller"
 import { HelpController } from "./help/help.controller"
+import { AccessibilityController } from "./accessibility/accessibility.controller"
 import { KeycloakController } from "./keycloak/keycloak.controller"
 import { LibraryController } from "./library/library.controller"
 import { NotificationsController } from "./notifications/notifications.controller"
@@ -43,6 +44,7 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   LibraryController,
   DashboardController,
   HelpController,
+  AccessibilityController,
   DocumentsController,
   UsersController,
   SettingsController,
