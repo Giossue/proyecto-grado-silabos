@@ -326,9 +326,21 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     hours({ horas_docencia: "7.5", horas_practicas: "0" })
     const { container } = mount({ tabla: [{ fila: [{ acd: 4 }] }] }, {}, units)
     const bar = () => container.querySelector("[data-hours-budget]")?.textContent
-    expect(bar()).toBe("Horas de la asignaturaACD 4 de 7,5 · faltan 3,5")
+    expect(bar()).toBe("ACD 4 de 7,5 · faltan 3,5")
     fireEvent.change(screen.getByLabelText("ACD, tabla 1, fila 1"), { target: { value: "7,5" } })
-    expect(bar()).toBe("Horas de la asignaturaACD 7,5 de 7,5 · completo")
+    expect(bar()).toBe("ACD 7,5 de 7,5 · completo")
+    hours({})
+  })
+
+  it("la barra lleva el título y los nombres que se escribieron en el Formulario", () => {
+    hours({ horas_docencia: "7.5", creditos_asignatura: "3" })
+    const named: DocumentNode = {
+      ...units,
+      attrs: { ...units.attrs, goalTitle: "Metas del período" },
+      content: [...units.content!.slice(0, 3), row(text("Total"), auto("suma", "horas_docencia"), { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "suma", goal: "creditos_asignatura", label: "Créditos" } }] }] })],
+    }
+    const { container } = mount({ tabla: [{ fila: [{ acd: 4, ape: 1 }] }] }, {}, named)
+    expect(container.querySelector("[data-hours-budget]")?.textContent).toBe("Metas del períodoACD 4 de 7,5 · faltan 3,5Créditos 1 de 3 · faltan 2")
     hours({})
   })
 

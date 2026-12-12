@@ -8,7 +8,7 @@ import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, placedCells, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, columnTitle, placedCells, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
 import { cellAddress, formulaCells, formulaText, parseFormula, sumCells, type Reference } from "@silabos/shared/lib/tableFormula"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -16,9 +16,9 @@ export const GRID_COLUMNS = 24
 export const GRID_ROWS = 100
 
 export type ChosenCell = { pos: number; node: ProseNode }
-export type CellAuto = { kind: AutoKind; id: string | null; refs: Reference[] | null; goal: string | null }
+export type CellAuto = { kind: AutoKind; id: string | null; refs: Reference[] | null; goal: string | null; label: string | null }
 export type TypedFormula = { pos: number; index: number; text: string }
-type HeldFormula = { pos: number; id: string | null; goal: string | null }
+type HeldFormula = { pos: number; id: string | null; goal: string | null; label: string | null }
 
 const newKey = (start: string): string => `${start}_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
 export const newCellKey = (): string => newKey("celda")
@@ -45,6 +45,7 @@ const autoAttrs = (attrs: Record<string, unknown>): CellAuto => ({
   id: typeof attrs.id === "string" && attrs.id !== "" ? attrs.id : null,
   refs: Array.isArray(attrs.refs) ? (attrs.refs as Reference[]) : null,
   goal: typeof attrs.goal === "string" && attrs.goal !== "" ? attrs.goal : null,
+  label: typeof attrs.label === "string" && attrs.label !== "" ? attrs.label : null,
 })
 
 export const cellAuto = (cell: ProseNode): CellAuto | null => {
@@ -81,7 +82,7 @@ export const setRowRepeat = (editor: Editor, repeat: Repeat | null): void => {
   if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
 }
 
-export const NUMBERING: CellAuto = { kind: "numero", id: null, refs: null, goal: null }
+export const NUMBERING: CellAuto = { kind: "numero", id: null, refs: null, goal: null, label: null }
 
 const cellPositions = (doc: ProseNode): number[] => {
   const positions: number[] = []
@@ -111,7 +112,7 @@ const autoParagraph = (schema: Schema, auto: CellAuto): ProseNode => schema.node
 
 const sumAuto = (state: EditorState, pos: number, refs: Reference[]): CellAuto => {
   const held = heldKey.getState(state)
-  return { kind: "suma", refs, ...(held?.pos === pos ? { id: held.id, goal: held.goal } : { id: null, goal: null }) }
+  return { kind: "suma", refs, ...(held?.pos === pos ? { id: held.id, goal: held.goal, label: held.label } : { id: null, goal: null, label: null }) }
 }
 
 const writtenSum = (state: EditorState, pos: number, index: number): CellAuto | null => {
@@ -214,9 +215,23 @@ export const selectLine = (editor: Editor, axis: "column" | "row", index: number
   editor.view.focus()
 }
 
+export const cellColumnTitle = (editor: Editor, pos: number): string => columnTitle(designOf(editor.state.doc), cellPositions(editor.state.doc).indexOf(pos))
+
+export const gridGoalTitle = (editor: Editor): string => {
+  const title = editor.state.doc.firstChild?.attrs.goalTitle
+  return typeof title === "string" ? title : ""
+}
+
+export const setGridGoalTitle = (editor: Editor, title: string): void => {
+  const table = editor.state.doc.firstChild
+  if (table) editor.view.dispatch(editor.state.tr.setNodeMarkup(0, undefined, { ...table.attrs, goalTitle: title === "" ? null : title }))
+}
+
 export const gridTable = (editor: Editor): DocumentNode => {
   const document = JSON.parse(JSON.stringify(editor.getJSON())) as DocumentNode
-  return withoutEmptyAlign(document.content![0]!)
+  const { goalTitle, ...attrs } = document.content![0]!.attrs ?? {}
+  const table = withoutEmptyAlign(document.content![0]!)
+  return { ...table, attrs: goalTitle === null || goalTitle === undefined ? attrs : { ...attrs, goalTitle } }
 }
 
 const tidyCells = (state: EditorState): Transaction | null => {
@@ -343,9 +358,9 @@ const editFormula = (view: EditorView, node: ProseNode, nodePos: number): boolea
   const { state } = view
   const $cell = node.type.name === AUTO_NODE && view.editable ? cellAround(state.doc.resolve(nodePos)) : null
   if (!$cell) return false
-  const { kind, id, goal } = autoAttrs(node.attrs)
+  const { kind, id, goal, label } = autoAttrs(node.attrs)
   const text = kind === "suma" ? formulaText(designOf(state.doc), cellPositions(state.doc).indexOf($cell.pos)).replace(/(?:#¡REF!)?\)$/, "") : "="
-  view.dispatch(replaceCell(state, $cell.pos, state.schema.nodes.paragraph!.create(null, state.schema.text(text))).setMeta(heldKey, { pos: $cell.pos, id, goal }))
+  view.dispatch(replaceCell(state, $cell.pos, state.schema.nodes.paragraph!.create(null, state.schema.text(text))).setMeta(heldKey, { pos: $cell.pos, id, goal, label }))
   return true
 }
 
@@ -410,7 +425,7 @@ const GridDocument = Node.create({ name: "doc", topNode: true, content: "table" 
 const repeatAttribute = { default: null, parseHTML: () => null, rendered: false }
 const GridTable = Table.extend({
   addAttributes() {
-    return { ...this.parent?.(), repeat: repeatAttribute }
+    return { ...this.parent?.(), repeat: repeatAttribute, goalTitle: repeatAttribute }
   },
   addNodeView() {
     return ({ node, view }) => new TableView(node, this.options.cellMinWidth, view)
@@ -466,7 +481,7 @@ const GridAuto = Node.create({
   group: "inline",
   inline: true,
   atom: true,
-  addAttributes: () => Object.fromEntries(["kind", "id", "refs", "goal"].map((name) => [name, { default: name === "kind" ? "suma" : null, rendered: false }])),
+  addAttributes: () => Object.fromEntries(["kind", "id", "refs", "goal", "label"].map((name) => [name, { default: name === "kind" ? "suma" : null, rendered: false }])),
   parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => savedAuto(element.dataset.auto) }],
   renderHTML: ({ node }) => {
     const auto = autoAttrs(node.attrs)

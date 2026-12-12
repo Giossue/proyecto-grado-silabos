@@ -54,8 +54,16 @@ describe("GET admin/template and admin/template/{template}", () => {
     const response = await show()
     const { status, body } = await json(response.clone())
     expect(status).toBe(200)
-    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "presets", "definition", "blockDesigns", "logos", "template"])
+    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "goals", "presets", "definition", "blockDesigns", "logos", "template"])
     expect([body.processLock, body.processLockDetail, body.templateChangedDuringPause]).toEqual([null, null, false])
+    expect(body.goals).toEqual([
+      { key: "horas_docencia", label: "Horas de docencia (ACD)" },
+      { key: "horas_practicas", label: "Horas de prácticas (APE)" },
+      { key: "horas_autonomas", label: "Horas de aprendizaje autónomo (AA)" },
+      { key: "semanas_periodo", label: "Semanas de clase del período" },
+      { key: "horas_totales", label: "Total de horas del período" },
+      { key: "creditos_asignatura", label: "Créditos de la asignatura" },
+    ])
     const template = body.template as PhpRecord
     expect(Object.keys(template)).toEqual(["id", "name", "appearance", "layout", "layoutOptions", "titleBlock", "formulario"])
     expect(template.formulario).toEqual({ secciones: [] })

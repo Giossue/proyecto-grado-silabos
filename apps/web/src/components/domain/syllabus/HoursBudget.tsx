@@ -28,11 +28,11 @@ function BudgetLine({ budget: { label, used, limit } }: { budget: SumBudget }) {
   )
 }
 
-export function HoursBudget({ budgets }: { budgets: SumBudget[] }) {
+export function HoursBudget({ budgets, title }: { budgets: SumBudget[]; title: string }) {
   if (budgets.length === 0) return null
   return (
     <div data-hours-budget="" className="sticky top-(--hours-top,0px) z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-card px-4 py-3 text-sm shadow-surface ring-1 ring-surface-ring max-sm:top-(--app-banner-height,0px)">
-      <span className="font-semibold">Horas de la asignatura</span>
+      {title ? <span className="font-semibold">{title}</span> : null}
       <ul className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums" aria-live="polite">
         {budgets.map((budget) => (
           <BudgetLine key={budget.path} budget={budget} />

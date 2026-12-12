@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, columnName, filledTables, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
+import { cellName, columnName, columnTitle, filledTables, goalTitle, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -200,6 +200,24 @@ describe("una celda que se llena sola", () => {
     expect(sumGoals(weeks, twoUnits)).toEqual([{ label: "ACD", goal: "horas_docencia", used: 7.3 }, { label: "APE", goal: "horas_practicas", used: 2 }])
     expect(sumGoals(weeks, {}).map(({ used }) => used)).toEqual([0, 0])
     expect(sumGoals(unit, {})).toEqual([])
+  })
+
+  it("el nombre en la barra es el que se escribió en la suma o, si no, el título de su columna; la meta es cualquier dato del sistema", () => {
+    const named: DocumentNode = {
+      ...weeks,
+      content: [...weeks.content!.slice(0, 3), row(text("Total"), auto("suma", { goal: "creditos_asignatura", label: "Créditos" }), auto("suma", { goal: "semanas_periodo" }))],
+    }
+    expect(sumGoals(named, twoUnits)).toEqual([{ label: "Créditos", goal: "creditos_asignatura", used: 7.3 }, { label: "APE", goal: "semanas_periodo", used: 2 }])
+  })
+
+  it("el título de la columna de una celda es el texto de arriba más cercano", () => {
+    expect(columnTitle(weeks, 10)).toBe("ACD")
+    expect(columnTitle(weeks, 0)).toBe("")
+  })
+
+  it("el título de la barra es el de la tabla y, sin título, no hay", () => {
+    expect(goalTitle({ ...weeks, attrs: { ...weeks.attrs, goalTitle: " Horas de la asignatura " } })).toBe("Horas de la asignatura")
+    expect(goalTitle(weeks)).toBe("")
   })
 })
 

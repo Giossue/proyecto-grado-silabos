@@ -3,12 +3,6 @@ import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "./templateDocumen
 export const AUTO_NODE = "auto"
 export const AUTO_KINDS = ["suma", "numero"] as const
 export type AutoKind = (typeof AUTO_KINDS)[number]
-export const SUM_GOALS: Record<string, { label: string; name: string }> = {
-  horas_docencia: { label: "ACD", name: "Horas de docencia (ACD)" },
-  horas_practicas: { label: "APE", name: "Horas de prácticas (APE)" },
-  horas_autonomas: { label: "AA", name: "Horas de aprendizaje autónomo (AA)" },
-}
-
 export const MARK_DISPLAY = "marca"
 export const MARK_OPTION = { const: "x", title: "X" }
 

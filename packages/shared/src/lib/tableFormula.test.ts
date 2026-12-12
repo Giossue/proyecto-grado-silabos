@@ -80,8 +80,8 @@ describe("lo que suma una fórmula", () => {
     expect(printed(table, { a: 1, nueva: 10, b: 100 })).toEqual(["1", "10", "100", "111"])
   })
 
-  it("la meta lleva el nombre corto de las horas", () => {
-    const table = hours(sum("uno", [["acd"]], { goal: "horas_docencia" }), sum("dos", [["ape"]], { goal: "horas_autonomas" }), sum("tres", [["acd"]], { goal: "otra" }))
+  it("la meta lleva el nombre de su columna, o el que se le escribió, y una suma sin meta no va a la barra", () => {
+    const table = hours(sum("uno", [["acd"]], { goal: "horas_docencia" }), sum("dos", [["ape"]], { goal: "horas_autonomas", label: "AA" }), sum("tres", [["acd"]]))
     expect(sumGoals(table, rows)).toEqual([{ label: "ACD", goal: "horas_docencia", used: 4.5 }, { label: "AA", goal: "horas_autonomas", used: 2 }])
   })
 })

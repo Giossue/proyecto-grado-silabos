@@ -102,6 +102,12 @@ export function variableCatalog(definition: TemplateDefinition): { key: string; 
   })
 }
 
+export function numericVariables(definition: TemplateDefinition): { key: string; label: string }[] {
+  return Object.entries(definition.variables)
+    .filter(([, variable]) => variable.format === "number")
+    .map(([key, variable]) => ({ key, label: phpString(variable.label) || key }))
+}
+
 export function templateFields(template: SyllabusTemplate): TemplateField[] {
   return template.sections.flatMap((section) => section.blocks.flatMap((block) => block.fields))
 }
