@@ -47,7 +47,7 @@ describe("ClientFilterBar", () => {
       "[&_input]:shadow-surface",
       "[&_[data-slot=select-trigger]]:border-surface-ring",
       "[&_[data-slot=select-trigger]]:shadow-surface",
-      "[--input-hover:var(--input)]",
+      "[--input-hover:var(--surface-ring)]",
     )
   })
 
