@@ -606,7 +606,7 @@
 
     .ProseMirror-hideselection *::selection {
         background-color: transparent;
-        color: inherit;
+        color: currentColor;
     }
 
     .ProseMirror :is(td, th) {
