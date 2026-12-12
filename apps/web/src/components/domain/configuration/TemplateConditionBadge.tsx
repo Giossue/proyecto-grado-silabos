@@ -1,6 +1,6 @@
 "use client"
 
-import { ListFilter, TriangleAlert, X } from "lucide-react"
+import { Eye, TriangleAlert, X } from "lucide-react"
 import { conditionSourceOf, conditionSourcesBefore, conditionText, STALE_CONDITION } from "@/components/domain/configuration/templateConditionSources"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,7 @@ export function TemplateConditionTag({ fieldId, sectionId, draft }: TemplateCond
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Badge variant={state.stale ? "warning" : "secondary"} className="max-w-full" data-condition-tag={fieldId}>
-        {state.stale ? <TriangleAlert aria-hidden="true" /> : <ListFilter aria-hidden="true" />}
+        {state.stale ? <TriangleAlert aria-hidden="true" /> : <Eye aria-hidden="true" />}
         <span className="truncate">{state.shown}</span>
       </Badge>
       {state.stale ? (

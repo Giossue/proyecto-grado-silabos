@@ -61,6 +61,13 @@ describe("Elegir y mostrar", () => {
     expect(nested()).toEqual([tipo, detalle, otra])
     expect([...body().querySelectorAll("[data-card-number]")].map((item) => item.textContent)).toEqual(["1", "2", "2.1", "2.2", "2.3", "3", "4"].map((number) => `Pregunta ${number}`))
     expect([tag(tipo), tag(otra), tag("antes")]).toEqual(["Se muestra si: «Discapacidad» es «Sí»", "Se muestra si: «Discapacidad» es «No»", undefined])
+    const condition = card(tipo).querySelector("[data-card-condition]")!
+    expect(condition.compareDocumentPosition(card(tipo).querySelector("[data-card-name]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(condition.querySelector("svg")).toHaveClass("lucide-eye")
+    const holder = card(tipo).closest<HTMLElement>("[data-nested]")!
+    expect(holder).toHaveClass("[--nest:calc(var(--spacing)*4+2px)]", "sm:[--nest:calc(var(--spacing)*6+2px)]")
+    const sectionRail = card(tipo).closest("[data-section-body]")!
+    expect(holder.querySelector("[data-nest-line]")).toHaveClass(sectionRail.classList.contains("border-primary/40") ? "bg-primary/40" : "bg-border")
     expect(form(payload()).map(({ nombre, mostrar_si }) => [nombre, mostrar_si?.opciones])).toEqual([
       ["Antes", undefined],
       ["Discapacidad", undefined],

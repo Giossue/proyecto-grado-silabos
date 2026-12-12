@@ -229,11 +229,11 @@ const FieldCard = memo(function FieldCard({ draft, section, field, index, sectio
   )
 })
 
-function NestedField({ depth, children }: { depth: number; children: ReactNode }) {
+function NestedField({ depth, current, children }: { depth: number; current: boolean; children: ReactNode }) {
   return (
-    <div className="relative min-w-0 [--nest:--spacing(4)] sm:[--nest:--spacing(8)]" style={depth > 0 ? { marginLeft: `calc(${depth} * var(--nest))` } : undefined} data-nested={depth || undefined}>
+    <div className="relative min-w-0 [--nest:calc(var(--spacing)*4+2px)] sm:[--nest:calc(var(--spacing)*6+2px)]" style={depth > 0 ? { marginLeft: `calc(${depth} * var(--nest))` } : undefined} data-nested={depth || undefined}>
       {Array.from({ length: depth }, (_, level) => (
-        <span key={level} aria-hidden="true" className="absolute -top-3 bottom-0 w-0.5 bg-primary/40" style={{ left: `calc(${level - depth} * var(--nest))` }} data-nest-line />
+        <span key={level} aria-hidden="true" className={cn("absolute -top-3 bottom-0 w-0.5", current ? "bg-primary/40" : "bg-border")} style={{ left: `calc(${level - depth} * var(--nest))` }} data-nest-line />
       ))}
       {children}
     </div>
@@ -528,7 +528,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 />
                 <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                   {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
-                    <NestedField key={field.id} depth={nestingOf(section.fields, index)}>
+                    <NestedField key={field.id} depth={nestingOf(section.fields, index)} current={current}>
                       <FieldCard
                         draft={steady}
                         section={section}

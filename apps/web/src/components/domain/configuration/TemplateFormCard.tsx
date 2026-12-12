@@ -237,6 +237,9 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
         </>
       }
     >
+      <div data-card-condition className="empty:hidden">
+        <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
+      </div>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Nombre</FieldLabel>
@@ -348,10 +351,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             />
           </div>
         ) : null}
-
-        <div data-card-condition className="empty:hidden">
-          <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
-        </div>
 
         {rule ? <TemplateFormRule value={rule} variables={variables} disabled={!editable} onValueChange={setRule} met={shows(question.options[0])} unmet={shows(question.options[1])} /> : null}
 
