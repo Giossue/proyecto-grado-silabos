@@ -764,7 +764,7 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     const header = document.querySelector('[data-tour="page-header"]')!
     expect(header.textContent).toContain("Malla de Redes")
     expect(header.querySelector("a")?.getAttribute("href")).toBe("/admin/estructura-academica?seccion=carrera")
-    expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(["Malla", "Materias y paralelos", "Docentes", "Proyecto de carrera", "Datos"])
+    expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(["Datos", "Malla", "Materias y paralelos", "Docentes", "Proyecto de carrera"])
 
     fireEvent.mouseDown([...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Materias y paralelos")!, { button: 0 })
     expect(navigation.push).toHaveBeenLastCalledWith("/admin/carreras/red/materias-asignaciones")

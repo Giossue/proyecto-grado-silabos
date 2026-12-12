@@ -13,11 +13,11 @@ export type AdminCareer = { id: string; code: string }
 export type AdminCareerScreen = "curriculum" | "schedule" | "teachers" | "project" | "data"
 
 const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof BookOpenCheck; href: (career: string) => string }> = [
+  { value: "data", label: "Datos", icon: Info, href: paths.admin.careerData },
   { value: "curriculum", label: "Malla", icon: BookOpenCheck, href: paths.admin.careerCurriculum },
   { value: "schedule", label: "Materias y paralelos", icon: Building2, href: paths.admin.careerSchedule },
   { value: "teachers", label: "Docentes", icon: UsersRound, href: paths.admin.careerTeachers },
   { value: "project", label: "Proyecto de carrera", icon: FolderOpen, href: paths.admin.careerProject },
-  { value: "data", label: "Datos", icon: Info, href: paths.admin.careerData },
 ]
 
 export function AdminCareerBackLink() {
