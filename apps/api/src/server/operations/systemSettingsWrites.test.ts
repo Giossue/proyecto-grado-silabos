@@ -153,7 +153,7 @@ describe("PUT admin/system-settings/{section}", () => {
     expect(writes.map((write) => write.field)).toEqual(["teacher_assistant.enabled"])
     writes = []
     const tooLong = await update("asistente-docente", { enabled: true, instructions: { rol: "x".repeat(12001) } })
-    expect([tooLong.status, tooLong.json.errors]).toEqual([422, { instructions: ["«Quién es» admite hasta 12000 caracteres."] }])
+    expect([tooLong.status, tooLong.json.errors]).toEqual([422, { instructions: ["«Rol y objetivo» admite hasta 12000 caracteres."] }])
     expect(writes).toEqual([])
   })
 

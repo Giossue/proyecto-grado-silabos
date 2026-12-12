@@ -253,8 +253,8 @@ export default function AdminSystemSettingsPage() {
                 <FieldLegend variant="label" className="mb-0">
                   Instrucciones del asistente
                 </FieldLegend>
-                <FieldDescription>Lo que la IA sigue al responder. Una parte vacía no se envía</FieldDescription>
-                {INSTRUCTION_PARTS.map(({ clave, nombre }) => (
+                <FieldDescription>Lo que la IA sigue al responder. Escriba solo el contenido de cada parte; una parte vacía no se envía</FieldDescription>
+                {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }) => (
                   <Field key={clave}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
@@ -271,8 +271,10 @@ export default function AdminSystemSettingsPage() {
                         Restaurar el original
                       </Button>
                     </div>
+                    <FieldDescription id={`settings-instruction-${clave}-help`}>{ayuda}</FieldDescription>
                     <Textarea
                       id={`settings-instruction-${clave}`}
+                      aria-describedby={`settings-instruction-${clave}-help`}
                       value={teacherAssistant.instructions[clave]}
                       onChange={(event) => writeInstruction(clave, event.target.value)}
                       maxLength={INSTRUCTION_MAX}

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
+import { DEFAULT_INSTRUCTIONS, INSTRUCTION_PARTS } from "@silabos/shared/lib/assistantInstructions"
 import { createHmac } from "node:crypto"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
@@ -64,9 +64,23 @@ describe("what the teacher assistant sends first", () => {
     await runTeacherAssistant({ gateway, config, now: () => clock }, { ...(await snapshotOf(world)), instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" } }, "Hola", [], "doc-seudonimo")
 
     const { system } = gateway.requests[0]!
-    expect(system.startsWith("Eres un tutor de la UEB.\n\nCómo es el sílabo")).toBe(true)
-    expect(system.endsWith(DEFAULT_INSTRUCTIONS.formato)).toBe(true)
-    expect(system).not.toContain("Límites:")
+    expect(system.startsWith("<rol_y_objetivo>\nEres un tutor de la UEB.\n</rol_y_objetivo>\n\n<contexto>\n")).toBe(true)
+    expect(system.endsWith(`<ejemplos>\n${DEFAULT_INSTRUCTIONS.ejemplos}\n</ejemplos>`)).toBe(true)
+    expect(system).not.toContain("limites_y_seguridad")
+    expect(system.match(new RegExp(`^</?(${INSTRUCTION_PARTS.map(({ etiqueta }) => etiqueta).join("|")})>$`, "gm"))).toEqual([
+      "<rol_y_objetivo>",
+      "</rol_y_objetivo>",
+      "<contexto>",
+      "</contexto>",
+      "<como_trabajar>",
+      "</como_trabajar>",
+      "<que_recomendar>",
+      "</que_recomendar>",
+      "<formato_de_la_respuesta>",
+      "</formato_de_la_respuesta>",
+      "<ejemplos>",
+      "</ejemplos>",
+    ])
   })
 
   it("opens with the subject data, the list of readable fields and the request, without any field content", async () => {

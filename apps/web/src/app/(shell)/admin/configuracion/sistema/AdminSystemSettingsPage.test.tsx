@@ -189,18 +189,21 @@ describe("Configuración › Sistema", () => {
     const part = (clave: string): HTMLTextAreaElement => document.body.querySelector<HTMLTextAreaElement>(`#settings-instruction-${clave}`)!
     const restore = (nombre: string): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>(`button[aria-label="Restaurar el original de «${nombre}»"]`)!
     expect(document.body.querySelector('[data-slot="field-legend"]')!.textContent).toBe("Instrucciones del asistente")
-    expect(document.body.textContent).toContain("Lo que la IA sigue al responder. Una parte vacía no se envía")
+    expect(document.body.textContent).toContain("Lo que la IA sigue al responder. Escriba solo el contenido de cada parte; una parte vacía no se envía")
     expect([...document.body.querySelectorAll('label[for^="settings-instruction-"]')].map((label) => label.textContent)).toEqual([
-      "Quién es",
-      "Cómo es el sílabo",
+      "Rol y objetivo",
+      "Contexto",
       "Cómo trabajar",
       "Qué recomendar",
+      "Límites y seguridad",
       "Formato de la respuesta",
-      "Límites",
+      "Ejemplos",
     ])
+    expect(document.body.querySelector(`#${part("rol").getAttribute("aria-describedby")}`)!.textContent).toBe("Quién es el asistente, a quién ayuda y qué no hace")
+    expect(document.body.querySelector("#settings-instruction-ejemplos-help")!.textContent).toBe("Respuestas modelo: la IA copia su forma, no su contenido")
     expect(part("rol").value).toBe(DEFAULT_INSTRUCTIONS.rol)
     expect(part("formato").value).toBe(formato)
-    expect(button("Restaurar el original").map((item) => item.disabled)).toEqual([true, true, true, true, false, true])
+    expect(button("Restaurar el original").map((item) => item.disabled)).toEqual([true, true, true, true, true, false, true])
     expect(saveIn("Asistente del docente").disabled).toBe(true)
 
     fireEvent.click(restore("Formato de la respuesta"))
@@ -209,7 +212,7 @@ describe("Configuración › Sistema", () => {
     expect(restore("Formato de la respuesta").disabled).toBe(true)
     await setInput("settings-instruction-rol", "Eres un tutor de la UEB.")
     await setInput("settings-instruction-limites", "")
-    expect(restore("Quién es").disabled).toBe(false)
+    expect(restore("Rol y objetivo").disabled).toBe(false)
 
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
@@ -221,7 +224,7 @@ describe("Configuración › Sistema", () => {
   })
 
   it("muestra bajo las instrucciones el error que devuelve el servidor", async () => {
-    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { instructions: ["«Quién es» admite hasta 12000 caracteres."] }))
+    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { instructions: ["«Rol y objetivo» admite hasta 12000 caracteres."] }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
     await openSection("Asistente del docente")
@@ -229,7 +232,7 @@ describe("Configuración › Sistema", () => {
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
 
-    expect(document.body.querySelector('fieldset [data-slot="field-error"]')!.textContent).toBe("«Quién es» admite hasta 12000 caracteres")
+    expect(document.body.querySelector('fieldset [data-slot="field-error"]')!.textContent).toBe("«Rol y objetivo» admite hasta 12000 caracteres")
   })
 
   it("muestra bajo la lista el error que devuelve el servidor", async () => {
