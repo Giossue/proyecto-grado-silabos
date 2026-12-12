@@ -241,7 +241,7 @@
     transition-property: color, background-color, border-color, box-shadow, outline-color, opacity;
     transition-duration: var(--motion-duration-control);
     transition-timing-function: var(--motion-ease-standard);
-    &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    &:hover:not(:disabled, [aria-disabled='true'], [data-disabled], :focus-visible, [aria-expanded='true']) {
         border-color: var(--input-hover);
     }
     &:is(:focus-visible, [aria-expanded='true']) {
