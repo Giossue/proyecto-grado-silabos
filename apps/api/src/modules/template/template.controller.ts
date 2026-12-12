@@ -140,8 +140,10 @@ export class TemplateController {
   @Authenticated(BOUND)
   @Roles(ADMIN)
   @ApiBody({ type: TemplateFormBodyDto, required: false })
-  @ApiOkResponse({ description: "Lo mismo que el GET, pero las tablas del formulario en la hoja toman la alineación del formulario enviado (el borrador); sin cuerpo, la del guardado." })
-  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiOkResponse({
+    description:
+      "Lo mismo que el GET, pero las tablas del formulario en la hoja toman la alineación del formulario enviado (el borrador). Un borrador incompleto no impide abrir: se usan las tablas que se puedan leer y, si no hay, las del formulario guardado.",
+  })
   @ApiServiceUnavailableResponse(NO_EDITOR)
   @ApiNotFoundResponse(MISSING)
   draftDocumentEditor(@WebRequest() request: Request, @CurrentSession() session: AppSession, @Preloaded() target: TemplateTarget) {

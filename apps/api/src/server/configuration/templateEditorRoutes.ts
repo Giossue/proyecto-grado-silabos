@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { tableNotices, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
-import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { isUuid } from "../academic/structure"
 import type { AppSession } from "../auth/types"
 import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
 import { MODELS } from "../http/models"
-import { apiJson, jsonError, validationError } from "../http/responses"
+import { apiJson, jsonError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import { publicPath } from "../http/storage"
@@ -17,7 +16,7 @@ import { storedForm } from "./formTemplate"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
 import { phpString } from "./phpValues"
 import { keepSheetBase, openedGrids } from "./sheetBaseStore"
-import { tableGrids, withTableAligns } from "./tableAlignmentDocx"
+import { draftGrids, tableGrids, withTableAligns, type TableGrids } from "./tableAlignmentDocx"
 import { inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, jsonInput, NO_DOCUMENT, pdfResponse, storedDocument, templateFormBody, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
@@ -43,12 +42,12 @@ async function sheetNotices(templates: TemplateStore): Promise<Map<string, Sheet
   return tableNotices(template.form, Object.fromEntries(variableCatalog(template.definition).map(({ key, label }) => [key, phpString(label) || key])))
 }
 
-export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TemplateForm | null = null): Promise<Response> {
+export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TableGrids | null = null): Promise<Response> {
   const { secret, documentUrl } = onlyofficeSettings()
   if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
   const key = randomUUID()
-  const form = draft ?? storedForm((await deps.forms.parts(template.id))?.formulario)
-  await keepSheetBase(deps.sheets, key, { plantilla: template.id, cuadriculas: tableGrids(form) })
+  const cuadriculas = draft ?? tableGrids(storedForm((await deps.forms.parts(template.id))?.formulario))
+  await keepSheetBase(deps.sheets, key, { plantilla: template.id, cuadriculas })
   const profile = await deps.profiles.find(session.user.id)
   const access = signJwt({ uso: DOCUMENT_USE, plantilla: template.id, hoja: key, exp: deps.now() + DOCUMENT_SECONDS }, secret)
   const configuracion = {
@@ -74,11 +73,16 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
   return response
 }
 
-export async function draftDocumentEditorOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
+async function openedDraft(request: Request): Promise<TableGrids | null> {
   const input = await jsonInput(request)
-  if (!Object.hasOwn(input, "formulario")) return templateDocumentEditorOf(session, template, deps)
-  const { data, errors } = await validateSchema(templateFormBody, input)
-  return errors !== null ? validationError(errors) : templateDocumentEditorOf(session, template, deps, data.formulario)
+  const { data } = await validateSchema(templateFormBody, input)
+  if (data !== null) return tableGrids(data.formulario)
+  const grids = draftGrids(input.formulario)
+  return Object.keys(grids).length > 0 ? grids : null
+}
+
+export async function draftDocumentEditorOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
+  return templateDocumentEditorOf(session, template, deps, await openedDraft(request))
 }
 
 export async function onlyofficeDocument(request: Request, deps: StoredDocumentDeps): Promise<Response> {

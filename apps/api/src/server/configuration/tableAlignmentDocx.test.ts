@@ -27,11 +27,11 @@ const grid = (aligns: { unidad?: string; nombre?: string; respuesta?: string; re
 const formWith = (cuadricula: unknown): TemplateForm =>
   ({ secciones: [{ clave: "s", titulo: "S", ia_puede_leer: true, preguntas: [{ clave: "unidades", nombre: "Unidades", tipo: "tabla", obligatoria: true, ajustes: { cuadricula } }, { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true }] }] }) as TemplateForm
 
-const drawn = (cells: { unidad?: string; nombre?: string; respuesta?: string; resultado?: string } = {}) =>
+const drawn = (cells: { unidad?: string; nombre?: string; respuesta?: string; resultados?: string; resultado?: string } = {}) =>
   tbl(
     "unidades",
-    tr(tc(p(run("Unidad"), cells.unidad), '<w:vMerge w:val="restart"/>'), tc(p(run("Nombre"), cells.nombre), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/nombre"), cells.respuesta) + p(run("Otra línea")))),
-    tr(tc(p(""), "<w:vMerge/>"), tc(p(run("Resultados")), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/resultado"), cells.resultado))),
+    tr(tc(p(run("Unidad"), cells.unidad), '<w:vMerge w:val="restart"/>'), tc(p(run("Nombre"), cells.nombre), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/nombre"), cells.respuesta) + p(run("Otra línea"), cells.respuesta))),
+    tr(tc(p(""), "<w:vMerge/>"), tc(p(run("Resultados"), cells.resultados), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/resultado"), cells.resultado))),
   )
 
 async function docx(body: string, margin?: string): Promise<Buffer> {
@@ -55,16 +55,22 @@ describe("the alignment of the form tables in the Word sheet", () => {
   it("is written in every paragraph of every cell when the table has the shape of the grid, with merged cells", async () => {
     const xml = await partOf(await withTableAligns(await docx(drawn({ nombre: jc("center") })), grids))
 
-    expect(cellsOf(xml).map(alignsOf)).toEqual([["center"], [null], ["both", "both"], [null], [null], ["right"]])
+    expect(cellsOf(xml).map(alignsOf)).toEqual([["center"], ["left"], ["both", "both"], [null], ["left"], ["right"]])
   })
 
-  it("goes in the order Word asks for among the other paragraph properties, and left takes it away", async () => {
-    const table = tbl("unidades", tr(tc(p(run("Unidad"), '<w:pStyle w:val="Tabla"/><w:spacing w:after="0"/><w:rPr><w:b/></w:rPr>'), '<w:vMerge w:val="restart"/>'), tc(p(run("Nombre"), `<w:spacing w:after="0"/>${jc("left")}`), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/nombre")))), tr(tc(p(""), "<w:vMerge/>"), tc(p(run("Resultados")), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/resultado")))))
+  it("goes in the order Word asks for among the other paragraph properties, and left is written as left, over a style that centers", async () => {
+    const centered = '<w:pStyle w:val="Centrado"/>'
+    const table = tbl(
+      "unidades",
+      tr(tc(p(run("Unidad"), '<w:pStyle w:val="Tabla"/><w:spacing w:after="0"/><w:rPr><w:b/></w:rPr>'), '<w:vMerge w:val="restart"/>'), tc(p(run("Nombre"), `${centered}<w:spacing w:after="0"/>${jc("center")}`), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/nombre")))),
+      tr(tc(p(""), "<w:vMerge/>"), tc(p(run("Resultados"), centered), '<w:gridSpan w:val="2"/>'), tc(p(field("unidades/resultado")))),
+    )
 
     const xml = await partOf(await withTableAligns(await docx(table), grids))
 
     expect(xml).toContain(`<w:pPr><w:pStyle w:val="Tabla"/><w:spacing w:after="0"/>${jc("center")}<w:rPr><w:b/></w:rPr></w:pPr>${run("Unidad")}`)
-    expect(xml).toContain(`<w:pPr><w:spacing w:after="0"/></w:pPr>${run("Nombre")}`)
+    expect(xml).toContain(`<w:pPr>${centered}<w:spacing w:after="0"/>${jc("left")}</w:pPr>${run("Nombre")}`)
+    expect(xml).toContain(`<w:pPr>${centered}${jc("left")}</w:pPr>${run("Resultados")}`)
   })
 
   it("is written also in the headers, and leaves alone the tables that are not of a table question", async () => {
@@ -74,13 +80,15 @@ describe("the alignment of the form tables in the Word sheet", () => {
     const written = await withTableAligns(bytes, grids)
 
     expect(await partOf(written)).toBe(await partOf(bytes))
-    expect(cellsOf(await partOf(written, "word/header1.xml")).map(alignsOf)).toEqual([["center"], [null], ["both", "both"], [null], [null], ["right"]])
+    expect(cellsOf(await partOf(written, "word/header1.xml")).map(alignsOf)).toEqual([["center"], ["left"], ["both", "both"], [null], ["left"], ["right"]])
   })
 
-  it("keeps the same file when there is nothing to change", async () => {
-    const bytes = await docx(drawn({ unidad: jc("center"), respuesta: jc("both"), resultado: jc("right") }).replace(p(run("Otra línea")), ""))
+  it("keeps the same file when there is nothing to change, or no table of the form", async () => {
+    const bytes = await docx(drawn({ unidad: jc("center"), nombre: jc("left"), respuesta: jc("both"), resultados: jc("left"), resultado: jc("right") }))
+    const plain = await docx(tbl(null, tr(tc(p(field("unidades/nombre"))))) + tbl("tema", tr(tc(p(run("Tema"))))) + p(run("Texto")))
 
     expect(await withTableAligns(bytes, grids)).toBe(bytes)
+    expect(await withTableAligns(plain, grids)).toBe(plain)
   })
 
   it("aligns only the cells with a field when the table no longer has the shape of the grid", async () => {
@@ -102,6 +110,22 @@ describe("the alignment of the form tables in the Word sheet", () => {
         unidades: [
           { row: 0, column: 0, rowspan: 2, colspan: 1, response: null, align: null },
           { row: 1, column: 3, rowspan: 1, colspan: 1, response: "resultado", align: "center" },
+        ],
+      },
+      mismatched: [],
+    })
+  })
+
+  it("counts a cell as changed when any of its paragraphs is aligned otherwise, taking the first that differs", async () => {
+    const sheet = drawn({ unidad: jc("center"), respuesta: jc("both"), resultado: jc("right") })
+      .replace(p(run("Unidad"), jc("center")), p(run("Unidad"), jc("center")) + p(run("Dos"), jc("right")) + p(run("Tres"), jc("both")))
+      .replace(p(run("Otra línea"), jc("both")), p(run("Otra línea"), jc("center")))
+
+    expect(await sheetAlignChanges(await docx(sheet), grids)).toEqual({
+      changes: {
+        unidades: [
+          { row: 0, column: 0, rowspan: 2, colspan: 1, response: null, align: "right" },
+          { row: 0, column: 3, rowspan: 1, colspan: 1, response: "nombre", align: "center" },
         ],
       },
       mismatched: [],

@@ -1,10 +1,12 @@
+import { isTable } from "@silabos/shared/lib/responseTable"
 import { sheetTable, splitCellKey } from "@silabos/shared/lib/sheetTable"
 import { gridCells, samePlace, withCellAligns, type CellAlign, type CellPlace, type GridCell } from "@silabos/shared/lib/tableAlignment"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { documentNodeSchema, formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import type { Document, Element } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { ALIGNMENTS, closest, PARAGRAPH_ORDER, put, word } from "../documents/docx/filledDocx"
+import { isRecord } from "./phpValues"
 import { BODY, controlsOf, elementsOf, fieldOf, marginParts, rewritten, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "./templateDocx"
 
 export type TableGrids = Record<string, DocumentNode>
@@ -15,9 +17,23 @@ type MappedCell = { element: Element; cell: GridCell }
 type DrawnTable = { table: Element; question: string; grid: DocumentNode }
 
 const READ_ALIGNS: Record<string, CellAlign> = { center: "center", right: "right", end: "right", both: "justify", distribute: "justify" }
+const LEFT = "left"
 
 export function tableGrids(form: TemplateForm): TableGrids {
   return Object.fromEntries(formQuestions(form).flatMap(({ question }) => (question.tipo === "tabla" ? [[question.clave, question.ajustes.cuadricula] as const] : [])))
+}
+
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+function draftGrid(question: unknown): [string, DocumentNode] | null {
+  if (!isRecord(question) || question.tipo !== "tabla" || typeof question.clave !== "string" || !isRecord(question.ajustes)) return null
+  const grid = documentNodeSchema.safeParse(question.ajustes.cuadricula)
+  return grid.success && isTable(grid.data) ? [question.clave, grid.data] : null
+}
+
+export function draftGrids(form: unknown): TableGrids {
+  const questions = listOf(isRecord(form) ? form.secciones : null).flatMap((section) => listOf(isRecord(section) ? section.preguntas : null))
+  return Object.fromEntries(questions.map(draftGrid).filter((grid) => grid !== null))
 }
 
 function childrenNamed(parent: Element, name: string): Element[] {
@@ -100,13 +116,8 @@ function paragraphsOf(cell: Element): Element[] {
 function aligned(paragraph: Element, align: CellAlign | null, xml: Document): boolean {
   const properties = wordChild(paragraph, "pPr")
   const held = properties === null ? null : wordChild(properties, "jc")
-  if (align === null) {
-    if (held === null) return false
-    properties!.removeChild(held)
-    return true
-  }
-  const wanted = ALIGNMENTS[align]!
-  if (wordValue(held) === wanted) return false
+  const wanted = align === null ? LEFT : ALIGNMENTS[align]!
+  if (held !== null && wordValue(held) === wanted) return false
   put(properties ?? (paragraph.insertBefore(word(xml, "pPr"), paragraph.firstChild) as Element), PARAGRAPH_ORDER, word(xml, "jc", { val: wanted }))
   return true
 }
@@ -123,10 +134,16 @@ export function withTableAligns(bytes: Buffer, grids: TableGrids): Promise<Buffe
   return Object.keys(grids).length === 0 ? Promise.resolve(bytes) : rewritten(bytes, (xml) => alignedTables(xml, grids))
 }
 
-function readAlign(cell: Element): CellAlign | null {
-  const [first] = paragraphsOf(cell)
-  const value = first === undefined ? "" : wordValue(propertyOf(first, "pPr", "jc"))
+function paragraphAlign(paragraph: Element): CellAlign | null {
+  const value = wordValue(propertyOf(paragraph, "pPr", "jc"))
   return Object.hasOwn(READ_ALIGNS, value) ? READ_ALIGNS[value]! : null
+}
+
+function readAlign(cell: Element, opened: CellAlign | null): CellAlign | null {
+  const differing = paragraphsOf(cell)
+    .map(paragraphAlign)
+    .find((align) => align !== opened)
+  return differing === undefined ? opened : differing
 }
 
 async function partsOf(bytes: Buffer): Promise<Document[]> {
@@ -148,7 +165,7 @@ export async function sheetAlignChanges(bytes: Buffer, grids: TableGrids): Promi
       for (const { element, cell } of mapped) {
         const place = `${cell.row}:${cell.column}`
         const entry = cells.get(place) ?? { cell, aligns: [] }
-        entry.aligns.push(readAlign(element))
+        entry.aligns.push(readAlign(element, cell.align))
         cells.set(place, entry)
       }
     }

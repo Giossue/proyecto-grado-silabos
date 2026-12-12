@@ -712,17 +712,35 @@ describe("POST admin/template/{template}/document/editor", () => {
     expect(state.writes).toEqual([])
   })
 
-  it("opens with the saved form without a draft, and answers 422 for a draft that is not valid, keeping nothing", async () => {
+  it("opens with the saved form without a draft, or with a draft that has no table that can be read", async () => {
     state.formulario = unitsForm("right")
+    const unreadable = { secciones: [{ preguntas: [{ clave: "unidades", tipo: "tabla", ajustes: { cuadricula: { type: "paragraph" } } }, { clave: 7, tipo: "tabla", ajustes: { cuadricula: unitsGrid("center") } }, { clave: "otra", tipo: "corta", ajustes: { cuadricula: unitsGrid("center") } }] }] }
+    const saved = { plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("right") } }
 
-    const plain = await draftEditor()
+    for (const body of [undefined, { formulario: { secciones: "no" } }, { formulario: "basura" }, { formulario: unreadable }, [1, 2]]) {
+      const answer = await draftEditor(body)
+      expect(answer.status, JSON.stringify(body)).toBe(200)
+      expect(state.sheets.get(answer.body.configuracion.document.key), JSON.stringify(body)).toEqual(saved)
+    }
+    const text = await call("post", `${BASE}/document/editor`).set("content-type", "application/json").send("no es JSON")
+    expect([text.status, state.sheets.get(text.body.configuracion.document.key)]).toEqual([200, saved])
+  })
 
-    expect(plain.status).toBe(200)
-    expect(state.sheets.get(plain.body.configuracion.document.key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("right") } })
-    state.sheets.clear()
-    const invalid = await draftEditor({ formulario: { secciones: "no" } })
-    expect([invalid.status, invalid.body.errors]).toEqual([422, { "formulario.secciones": ["Las secciones del formulario no son válidas"] }])
-    expect(state.sheets.size).toBe(0)
+  it("opens with the tables of a draft that is not complete yet, such as a question just added without a name", async () => {
+    state.formulario = unitsForm()
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("", "both")))
+    const [section] = unitsForm("center", "right").secciones
+    const draft = { secciones: [{ ...section, titulo: "", preguntas: [...section!.preguntas, { clave: "nueva", nombre: "", tipo: "corta", obligatoria: true }, { clave: "rota", nombre: "Rota", tipo: "tabla", ajustes: { cuadricula: { type: "table", content: "no" } } }] }] }
+
+    const answer = await draftEditor({ formulario: draft })
+
+    expect(answer.status).toBe(200)
+    const key = answer.body.configuracion.document.key
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") } })
+    const url = new URL(answer.body.configuracion.document.url)
+    expect(await sheetAligns((await binary(request(app.getHttpServer()).get(`${url.pathname}${url.search}`))).body as Buffer)).toEqual(["center", "right"])
+    expect(state.formulario).toEqual(unitsForm())
   })
 
   it("still opens the editor when Redis does not answer", async () => {
@@ -815,7 +833,7 @@ describe("the alignment of the form tables between the form and the Word sheet",
     state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("", "right")))
 
     expect((await binary(call("get", `${BASE}/document/pdf`))).status).toBe(200)
-    expect(await sheetAligns(Buffer.from(await sent[0]!.file.arrayBuffer()))).toEqual(["center", null])
+    expect(await sheetAligns(Buffer.from(await sent[0]!.file.arrayBuffer()))).toEqual(["center", "left"])
   })
 })
 
