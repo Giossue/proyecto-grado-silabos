@@ -1,24 +1,28 @@
 "use client"
 
 import { Eye, TriangleAlert, X } from "lucide-react"
-import { conditionSourceOf, conditionSourcesBefore, conditionText, STALE_CONDITION } from "@/components/domain/configuration/templateConditionSources"
+import { conditionSourceOf, conditionSourcesBefore, conditionText, ruleConditionText, STALE_CONDITION } from "@/components/domain/configuration/templateConditionSources"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { conditionOf } from "@/lib/responseConditions"
+import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
-type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft }
+type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft; variables?: TemplateVariable[] }
 
-const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string): { stale: boolean; shown: string } | null => {
+const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string, variables: TemplateVariable[]): { stale: boolean; shown: string } | null => {
   const field = draft.sections.find((section) => section.id === sectionId)?.fields.find((item) => item.id === fieldId)
   const condition = conditionOf(field?.show_if)
   if (!condition) return null
   const source = conditionSourceOf(condition, conditionSourcesBefore(draft.sections, fieldId))
-  return source ? { stale: false, shown: conditionText(source, condition.options) } : { stale: true, shown: STALE_CONDITION }
+  if (!source) return { stale: true, shown: STALE_CONDITION }
+  const rule = draft.sections.flatMap((item) => item.fields).find((item) => item.id === source.field)?.segun
+  if (rule?.dato) return { stale: false, shown: ruleConditionText(variables.find((variable) => variable.key === rule.dato)?.label ?? rule.dato, rule, source, condition.options) }
+  return { stale: false, shown: conditionText(source, condition.options) }
 }
 
-export function TemplateConditionTag({ fieldId, sectionId, draft }: TemplateConditionTagProps) {
-  const state = conditionState(draft, sectionId, fieldId)
+export function TemplateConditionTag({ fieldId, sectionId, draft, variables = [] }: TemplateConditionTagProps) {
+  const state = conditionState(draft, sectionId, fieldId, variables)
   if (!state) return null
 
   return (

@@ -238,7 +238,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       }
     >
       <div data-card-condition className="empty:hidden">
-        <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} />
+        <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} variables={variables} />
       </div>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
