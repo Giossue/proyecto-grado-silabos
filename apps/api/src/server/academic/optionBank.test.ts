@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
-import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
+import type { NamedOptionEntry } from "@silabos/shared/lib/optionBank"
 import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
@@ -11,8 +11,8 @@ import { fakeTemplateStore, type FakeTemplateWorld } from "../configuration/test
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import {
   destroyOptionBankEntry,
+  OPTION_NAME_TOO_LONG,
   OPTION_TARGET_UNKNOWN,
-  OPTION_TARGETS_REQUIRED,
   OPTION_TOO_LONG,
   OPTIONS_REQUIRED,
   OPTIONS_TOO_MANY,
@@ -34,7 +34,7 @@ const CREATED = "0a000000-0000-4000-8000-0000000000aa"
 const MISSING = "0a000000-0000-4000-8000-0000000000ff"
 const FORBIDDEN = { message: "" }
 const VALID = { options: ["Uno"], targets: ["metodologia"] }
-const EDIT = { options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
+const EDIT = { name: "Conducta", options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
 
 const OFFICIAL_TARGETS = [
   "asignatura/disability.type",
@@ -103,11 +103,11 @@ let world: FakeWorld
 let templateWorld: FakeTemplateWorld
 let activeCareers: Set<string>
 let blocks: Map<string, string>
-let rows: Array<OptionBankEntry & { careerId: string }>
+let rows: Array<NamedOptionEntry & { careerId: string }>
 
 const store = (): OptionBankStore => ({
   careerActive: async (id) => activeCareers.has(id),
-  forCareer: async (careerId) => rows.filter((row) => row.careerId === careerId).map(({ id, options, targets }) => ({ id, options, targets })),
+  forCareer: async (careerId) => rows.filter((row) => row.careerId === careerId).map(({ id, name, options, targets }) => ({ id, name, options, targets })),
   optionCareer: async (id) => rows.find((row) => row.id === id)?.careerId ?? null,
   insert: async (id, careerId, input: OptionBankInput) => {
     rows.push({ id, careerId, ...input })
@@ -117,7 +117,7 @@ const store = (): OptionBankStore => ({
     const row = rows.find((candidate) => candidate.id === id)
     if (row === undefined) return null
     Object.assign(row, input)
-    return { id, options: row.options, targets: row.targets }
+    return { id, name: row.name, options: row.options, targets: row.targets }
   },
   remove: async (id) => {
     rows = rows.filter((row) => row.id !== id)
@@ -157,8 +157,8 @@ beforeEach(() => {
   activeCareers = new Set([CAREER, OTHER])
   blocks = new Map()
   rows = [
-    { id: FIRST, careerId: CAREER, options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] },
-    { id: FOREIGN, careerId: OTHER, options: ["Otra"], targets: ["descripcion"] },
+    { id: FIRST, careerId: CAREER, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] },
+    { id: FOREIGN, careerId: OTHER, name: null, options: ["Otra"], targets: ["descripcion"] },
   ]
 })
 
@@ -218,7 +218,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect(status).toBe(200)
     const body = json as { entries: unknown[]; targets: Array<{ id: string }> }
     expect(Object.keys(body)).toEqual(["entries", "targets"])
-    expect(body.entries).toEqual([{ id: FIRST, options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] }])
+    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] }])
     expect(body.targets.map((target) => target.id)).toEqual(OFFICIAL_TARGETS)
   })
 
@@ -238,7 +238,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect((await read(await showOptionBank(apiRequest(path, { cookie }), deps()))).status).toBe(403)
     const admin = await read(await showOptionBank(apiRequest(`/api/v1/admin/careers/${OTHER}/option-bank`, { cookie }), deps(), OTHER))
     expect(admin.status).toBe(200)
-    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, options: ["Otra"], targets: ["descripcion"] }])
+    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"] }])
   })
 
   it("does not let a coordinator name a career in the address", async () => {
@@ -260,7 +260,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
       status: 200,
       json: {
         message: "Opciones agregadas.",
-        entry: { id: CREATED, options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "unidades/unidades.semanas.acd"] },
+        entry: { id: CREATED, name: null, options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "unidades/unidades.semanas.acd"] },
       },
     })
     expect(rows.find((row) => row.id === CREATED)).toMatchObject({ careerId: CAREER, options: ["Aprendizaje basado en problemas", "Estudio de casos"] })
@@ -273,8 +273,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
     [{ text: "Uno", targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
     [{ options: ["Uno", "x".repeat(1001)], targets: ["metodologia"] }, { options: [OPTION_TOO_LONG] }],
     [{ options: Array.from({ length: 51 }, (_, index) => `Opción ${index}`), targets: ["metodologia"] }, { options: [OPTIONS_TOO_MANY] }],
-    [{ options: ["Uno"], targets: [] }, { targets: [OPTION_TARGETS_REQUIRED] }],
-    [{ options: ["Uno"] }, { targets: [OPTION_TARGETS_REQUIRED] }],
+    [{ name: "x".repeat(121), options: ["Uno"], targets: ["metodologia"] }, { name: [OPTION_NAME_TOO_LONG] }],
     [{ options: ["Uno"], targets: ["metodologia", "no_existe"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
     [{ options: ["Uno"], targets: ["componentes_evaluacion"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
     [{ options: ["Uno"], targets: ["unidades/unidades.semanas.acd_h"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
@@ -285,6 +284,34 @@ describe("POST /api/v1/coordination/option-bank", () => {
     expect(status).toBe(422)
     expect((json as { errors: unknown }).errors).toEqual(errors)
     expect(rows).toHaveLength(2)
+  })
+
+  it.each([
+    ["  Métodos activos  ", "Métodos activos"],
+    ["   ", null],
+    [undefined, null],
+  ])("saves the group name %j as %j", async (name, saved) => {
+    asRole("coordinador")
+    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { ...VALID, name }), deps()))
+    expect(status).toBe(200)
+    expect((json as { entry: { name: unknown } }).entry.name).toBe(saved)
+    expect(rows.find((row) => row.id === CREATED)?.name).toBe(saved)
+  })
+
+  it("accepts a name of 120 characters", async () => {
+    asRole("coordinador")
+    const name = "á".repeat(120)
+    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { ...VALID, name }), deps()))
+    expect(status).toBe(200)
+    expect((json as { entry: { name: unknown } }).entry.name).toBe(name)
+  })
+
+  it.each([[{ options: ["Uno"], targets: [] }], [{ options: ["Uno"] }]])("saves %j without fields, so it shows nowhere", async (body) => {
+    asRole("coordinador")
+    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", body), deps()))
+    expect(status).toBe(200)
+    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: null, options: ["Uno"], targets: [] })
+    expect(rows.find((row) => row.id === CREATED)?.targets).toEqual([])
   })
 
   it("accepts 50 options of 1000 characters", async () => {
@@ -343,7 +370,7 @@ describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
     asRole("coordinador")
     const { status, json } = await read(await updateOptionBankEntry(send(path(FIRST), "PUT", { options: [], targets: [] }), FIRST, deps()))
     expect(status).toBe(422)
-    expect((json as { errors: unknown }).errors).toEqual({ options: [OPTIONS_REQUIRED], targets: [OPTION_TARGETS_REQUIRED] })
+    expect((json as { errors: unknown }).errors).toEqual({ options: [OPTIONS_REQUIRED] })
   })
 
   it("refuses edits and deletions while the career project is locked", async () => {

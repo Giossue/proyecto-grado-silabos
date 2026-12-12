@@ -5,9 +5,11 @@ import type { DocumentNode } from './templateDocument';
 export const INSTITUTIONAL_RESPONSIBLE = 'institucional';
 export const OPTION_TEXT_MAX = 1000;
 export const OPTION_ENTRY_OPTIONS_MAX = 50;
+export const OPTION_NAME_MAX = 120;
 
 export type OptionTarget = { id: string; label: string; group: string };
 export type OptionBankEntry = { id: string; options: string[]; targets: string[] };
+export type NamedOptionEntry = OptionBankEntry & { name: string | null };
 export type OptionTargetField = { key: string; label: string; quien_llena: string; content: unknown };
 export type OptionTargetSection = { title: string; fields: OptionTargetField[] };
 export type OptionTargetDefinition = { blocks?: Record<string, unknown> };

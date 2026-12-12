@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { OPTION_ENTRY_OPTIONS_MAX, OPTION_TEXT_MAX, optionTargets, type OptionBankEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
+import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX, optionTargets, type NamedOptionEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
 import { requireSession } from "../auth/requireSession"
 import type { AppSession, BridgeDeps } from "../auth/types"
 import { careerProfileLockReason } from "../configuration/subjectProfile"
@@ -16,17 +16,17 @@ import { activeCareerId, resolveCareerScope } from "./careerScope"
 export const OPTIONS_REQUIRED = "Escriba al menos una opción."
 export const OPTION_TOO_LONG = `Cada opción admite hasta ${OPTION_TEXT_MAX} caracteres.`
 export const OPTIONS_TOO_MANY = `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opciones.`
-export const OPTION_TARGETS_REQUIRED = "Marque al menos un campo donde aparecen las opciones."
+export const OPTION_NAME_TOO_LONG = `El nombre admite hasta ${OPTION_NAME_MAX} caracteres.`
 export const OPTION_TARGET_UNKNOWN = "Uno de los campos marcados ya no está en la plantilla. Vuelva a marcarlos."
 
-export type OptionBankInput = { options: string[]; targets: string[] }
+export type OptionBankInput = { name: string | null; options: string[]; targets: string[] }
 
 export interface OptionBankStore {
   careerActive(careerId: string): Promise<boolean>
-  forCareer(careerId: string): Promise<OptionBankEntry[]>
+  forCareer(careerId: string): Promise<NamedOptionEntry[]>
   optionCareer(optionId: string): Promise<string | null>
-  insert(optionId: string, careerId: string, input: OptionBankInput): Promise<OptionBankEntry>
-  update(optionId: string, input: OptionBankInput): Promise<OptionBankEntry | null>
+  insert(optionId: string, careerId: string, input: OptionBankInput): Promise<NamedOptionEntry>
+  update(optionId: string, input: OptionBankInput): Promise<NamedOptionEntry | null>
   remove(optionId: string): Promise<void>
 }
 
@@ -63,7 +63,7 @@ async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]>
   return template === null ? [] : templateOptionTargets(template.definition, template.sections)
 }
 
-const presented = (entry: OptionBankEntry): OptionBankEntry => ({ id: entry.id, options: entry.options, targets: entry.targets })
+const presented = (entry: NamedOptionEntry): NamedOptionEntry => ({ id: entry.id, name: entry.name, options: entry.options, targets: entry.targets })
 
 type Scoped = { session: AppSession; careerId: string }
 
@@ -85,18 +85,19 @@ const listOf = (value: unknown): unknown[] | null => (Array.isArray(value) ? val
 
 async function validated(input: PhpArray, templates: TemplateStore): Promise<OptionBankInput | Response> {
   const errors: Record<string, string[]> = {}
+  const name = typeof input.name === "string" && input.name.trim() !== "" ? input.name.trim() : null
+  if (name !== null && [...name].length > OPTION_NAME_MAX) errors.name = [OPTION_NAME_TOO_LONG]
   const options = [...new Set((listOf(input.options) ?? []).map((option) => (typeof option === "string" ? option.trim() : "")).filter((option) => option !== ""))]
   if (options.some((option) => [...option].length > OPTION_TEXT_MAX)) errors.options = [OPTION_TOO_LONG]
   else if (options.length === 0) errors.options = [OPTIONS_REQUIRED]
   else if (options.length > OPTION_ENTRY_OPTIONS_MAX) errors.options = [OPTIONS_TOO_MANY]
   const sent = listOf(input.targets)
   const targets = sent === null ? [] : [...new Set(sent.filter((target): target is string => typeof target === "string").map((target) => target.trim()))]
-  if (sent === null || sent.length === 0) errors.targets = [OPTION_TARGETS_REQUIRED]
-  else {
+  if (sent !== null && sent.length > 0) {
     const known = new Set((await currentTargets(templates)).map((target) => target.id))
     if (sent.some((target) => typeof target !== "string") || targets.some((target) => !known.has(target))) errors.targets = [OPTION_TARGET_UNKNOWN]
   }
-  return Object.keys(errors).length > 0 ? validationError(errors) : { options, targets }
+  return Object.keys(errors).length > 0 ? validationError(errors) : { name, options, targets }
 }
 
 async function ownOption(optionId: string, careerId: string, deps: OptionBankDeps): Promise<Response | null> {

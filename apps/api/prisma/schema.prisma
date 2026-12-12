@@ -227,6 +227,7 @@ model documentos_apoyo {
 model opciones_banco_carrera {
   opcion_banco_id String   @id @db.Uuid
   carrera_id      String   @db.Uuid
+  nombre_opcion   String?  @db.VarChar(120)
   textos_opcion   Json
   destinos_opcion Json     @default("[]")
   posicion_opcion Int      @default(0)

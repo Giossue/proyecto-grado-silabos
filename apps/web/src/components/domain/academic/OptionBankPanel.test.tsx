@@ -23,8 +23,8 @@ const TARGETS = [
 ]
 const BANK: OptionBank = {
   entries: [
-    { id: "o1", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "unidades/unidades.semanas.contenidos"] },
-    { id: "o2", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"] },
+    { id: "o1", name: null, options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "unidades/unidades.semanas.contenidos"] },
+    { id: "o2", name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"] },
   ],
   targets: TARGETS,
 }
@@ -62,6 +62,7 @@ const fill = async (options: string[]) => {
     typeOption(index + 1, option)
   }
 }
+const nameBox = () => within(dialog()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
 const box = (label: string) => within(dialog()).getByRole("checkbox", { name: label })
 const rows = () => [...document.querySelectorAll('[data-slot="table-body"] [data-slot="table-row"]')]
 
@@ -69,8 +70,8 @@ describe("Banco de opciones", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(getOptionBank).mockResolvedValue(BANK)
-    vi.mocked(createOptionEntry).mockResolvedValue({ message: "Opciones agregadas.", entry: { id: "o3", options: ["Una", "Otra"], targets: ["metodologia"] } })
-    vi.mocked(updateOptionEntry).mockResolvedValue({ message: "Opciones guardadas.", entry: { id: "o1", options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] } })
+    vi.mocked(createOptionEntry).mockResolvedValue({ message: "Opciones agregadas.", entry: { id: "o3", name: null, options: ["Una", "Otra"], targets: ["metodologia"] } })
+    vi.mocked(updateOptionEntry).mockResolvedValue({ message: "Opciones guardadas.", entry: { id: "o1", name: null, options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] } })
     vi.mocked(deleteOptionEntry).mockResolvedValue({ message: "Opciones eliminadas." })
   })
 
@@ -82,7 +83,7 @@ describe("Banco de opciones", () => {
     expect(rows()).toHaveLength(2)
     const first = rows()[0]!
     expect(first.querySelector("td")?.textContent).toBe("4 opciones")
-    expect(rows()[1]!.querySelector("td")?.textContent).toBe("1 opción")
+    expect([...rows()[1]!.querySelector("td")!.children].map((item) => item.textContent)).toEqual(["Metodologías", "1 opción"])
     expect([...first.querySelectorAll("td:nth-child(2) li")].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Unidades · Contenidos"])
     expect(first.textContent).not.toContain("Datos generales")
   })
@@ -99,7 +100,7 @@ describe("Banco de opciones", () => {
     await openAdd()
 
     expect(within(dialog()).getByRole("heading").textContent).toBe("Agregar opciones")
-    expect(within(dialog()).queryByLabelText(/Nombre/)).toBeNull()
+    expect(nameBox().value).toBe("")
     expect(optionValues()).toEqual([""])
     expect(within(dialog()).queryByRole("button", { name: /^Quitar opción/ })).toBeNull()
     await fill(["  Una  ", "Otra"])
@@ -110,10 +111,10 @@ describe("Banco de opciones", () => {
     await press(box("Unidades · Contenidos"))
     await press(button("Guardar", dialog()))
 
-    expect(createOptionEntry).toHaveBeenCalledWith({ options: ["Una", "Otra"], targets: ["metodologia", "unidades/unidades.semanas.contenidos"] }, null)
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: null, options: ["Una", "Otra"], targets: ["metodologia", "unidades/unidades.semanas.contenidos"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones agregadas.")
     expect(screen.queryByRole("dialog")).toBeNull()
-    expect(rows().map((row) => row.querySelector("td")?.textContent)).toEqual(["4 opciones", "1 opción", "2 opciones"])
+    expect(rows().map((row) => row.querySelector("td")?.textContent)).toEqual(["4 opciones", "Metodologías1 opción", "2 opciones"])
   })
 
   it("muestra el contador de una opción solo cuando es larga", async () => {
@@ -184,7 +185,7 @@ describe("Banco de opciones", () => {
     expect(dialog().textContent).toContain("2 campos marcados")
   })
 
-  it("sin opciones ni campos marca cada error y no llama al servidor", async () => {
+  it("sin opciones marca el error y no llama al servidor", async () => {
     await mount()
     await openAdd()
     typeOption(1, "   ")
@@ -192,7 +193,46 @@ describe("Banco de opciones", () => {
     await press(button("Guardar", dialog()))
 
     expect(dialog().textContent).toContain("Escriba al menos una opción")
-    expect(dialog().textContent).toContain("Marque al menos un campo donde aparecen las opciones")
+    expect(dialog().textContent).not.toContain("Marque al menos un campo")
+    expect(createOptionEntry).not.toHaveBeenCalled()
+  })
+
+  it("guarda el nombre del grupo y deja guardar sin marcar campos", async () => {
+    vi.mocked(createOptionEntry).mockResolvedValue({ message: "Opciones agregadas.", entry: { id: "o3", name: "Métodos", options: ["Una"], targets: [] } })
+    await mount()
+    await openAdd()
+    expect(dialog().textContent).toContain("Si no marca ninguno, el docente no las verá")
+    fireEvent.change(nameBox(), { target: { value: "  Métodos  " } })
+    await fill(["Una"])
+
+    await press(button("Guardar", dialog()))
+
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Métodos", options: ["Una"], targets: [] }, null)
+    const added = rows()[2]!
+    expect([...added.querySelector("td")!.children].map((item) => item.textContent)).toEqual(["Métodos", "1 opción"])
+    expect(added.querySelector("td:nth-child(2)")?.textContent).toBe("En ningún campo; el docente no las ve")
+  })
+
+  it("al editar muestra el nombre del grupo y lo usa en sus botones", async () => {
+    await mount()
+
+    await press(button("Editar Metodologías"))
+    expect(nameBox().value).toBe("Metodologías")
+    fireEvent.change(nameBox(), { target: { value: "" } })
+    await press(button("Guardar", dialog()))
+
+    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: null, options: ["Aprendizaje basado en problemas"], targets: ["metodologia"] }, null)
+  })
+
+  it("no deja un nombre de más de 120 caracteres", async () => {
+    await mount()
+    await openAdd()
+    fireEvent.change(nameBox(), { target: { value: "x".repeat(121) } })
+    await fill(["Una"])
+
+    await press(button("Guardar", dialog()))
+
+    expect(dialog().textContent).toContain("El nombre admite hasta 120 caracteres")
     expect(createOptionEntry).not.toHaveBeenCalled()
   })
 
@@ -244,7 +284,7 @@ describe("Banco de opciones", () => {
     await press(box("Unidades · Contenidos"))
     await press(button("Guardar", dialog()))
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: null, options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
     expect(rows()[0]!.querySelector("td")?.textContent).toBe("2 opciones")
   })
@@ -280,7 +320,7 @@ describe("Banco de opciones", () => {
     await fill(["Una"])
     await press(box("7.1 Metodología"))
     await press(button("Guardar", dialog()))
-    expect(createOptionEntry).toHaveBeenCalledWith({ options: ["Una"], targets: ["metodologia"] }, "carrera-9")
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: null, options: ["Una"], targets: ["metodologia"] }, "carrera-9")
 
     await press(button("Eliminar Trabajo en equipo"))
     await press(button("Eliminar", dialog()))

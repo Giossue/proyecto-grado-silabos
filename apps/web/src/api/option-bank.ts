@@ -1,14 +1,14 @@
 import { optionBankPath } from '@/api/careerScope';
 import { api } from '@/api/client';
-import type { OptionBankEntry, OptionTarget } from '@silabos/shared/lib/optionBank';
+import type { NamedOptionEntry, OptionTarget } from '@silabos/shared/lib/optionBank';
 
-export type { OptionBankEntry, OptionTarget };
+export type { NamedOptionEntry, OptionTarget };
 
-export type OptionBank = { entries: OptionBankEntry[]; targets: OptionTarget[] };
+export type OptionBank = { entries: NamedOptionEntry[]; targets: OptionTarget[] };
 
-export type OptionEntryInput = { options: string[]; targets: string[] };
+export type OptionEntryInput = { name: string | null; options: string[]; targets: string[] };
 
-type Saved = { message: string; entry: OptionBankEntry };
+type Saved = { message: string; entry: NamedOptionEntry };
 
 const entryPath = (entryId: string, careerId: string | null): string => `${optionBankPath(careerId)}/${encodeURIComponent(entryId)}`;
 

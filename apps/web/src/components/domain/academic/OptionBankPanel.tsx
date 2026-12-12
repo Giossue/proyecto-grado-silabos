@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState, type ClipboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
-import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type OptionBank, type OptionBankEntry, type OptionTarget } from "@/api/option-bank"
+import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionTarget } from "@/api/option-bank"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
@@ -20,13 +20,14 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
-import { OPTION_ENTRY_OPTIONS_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
+import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
 
 type OptionBankPanelProps = {
   careerId: string | null
@@ -38,7 +39,7 @@ type OptionBankPanelProps = {
 type TargetGroup = { title: string; targets: OptionTarget[] }
 
 const EMPTY_TEXT = "Todavía no hay opciones. Agregue las primeras para que los docentes las peguen en su sílabo."
-const NO_ENTRIES: OptionBankEntry[] = []
+const NO_ENTRIES: NamedOptionEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
 const LONG_OPTION = 800
 const SHORT_LABEL = 60
@@ -47,6 +48,11 @@ const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text
 const cleanOptions = (options: readonly string[]): string[] => [...new Set(options.map((option) => option.trim()).filter((option) => option !== ""))]
 
 const entrySchema = z.object({
+  name: z
+    .string()
+    .transform((name) => name.trim())
+    .pipe(z.string().max(OPTION_NAME_MAX, `El nombre admite hasta ${OPTION_NAME_MAX} caracteres`))
+    .transform((name) => (name === "" ? null : name)),
   options: z
     .array(z.string())
     .transform(cleanOptions)
@@ -56,7 +62,7 @@ const entrySchema = z.object({
         .min(1, "Escriba al menos una opción")
         .max(OPTION_ENTRY_OPTIONS_MAX, `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opciones`),
     ),
-  targets: z.array(z.string()).min(1, "Marque al menos un campo donde aparecen las opciones"),
+  targets: z.array(z.string()),
 })
 
 const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
@@ -93,13 +99,21 @@ export const placeName = (target: OptionTarget): string => {
   return number ? `${number}. ${target.label}` : target.label
 }
 
-function EntryOptions({ entry }: { entry: OptionBankEntry }) {
-  return <span>{optionCount(entry.options.length)}</span>
+const entryLabel = (entry: NamedOptionEntry): string => entry.name ?? shortText(entry.options[0] ?? "")
+
+function EntryOptions({ entry }: { entry: NamedOptionEntry }) {
+  if (entry.name === null) return <span>{optionCount(entry.options.length)}</span>
+  return (
+    <>
+      <span className="block font-medium">{entry.name}</span>
+      <span className="block text-sm text-muted-foreground">{optionCount(entry.options.length)}</span>
+    </>
+  )
 }
 
-function EntryTargets({ entry, targets }: { entry: OptionBankEntry; targets: readonly OptionTarget[] }) {
+function EntryTargets({ entry, targets }: { entry: NamedOptionEntry; targets: readonly OptionTarget[] }) {
   const places = targets.filter((target) => entry.targets.includes(target.id))
-  if (places.length === 0) return <span className="text-muted-foreground">En ningún campo de la plantilla</span>
+  if (places.length === 0) return <span className="text-muted-foreground">En ningún campo; el docente no las ve</span>
   return (
     <ul className="flex flex-col gap-0.5">
       {places.map((target) => (
@@ -261,17 +275,19 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
 
 type EntryDialogProps = {
   open: boolean
-  editing: OptionBankEntry | null
+  editing: NamedOptionEntry | null
   targets: readonly OptionTarget[]
   careerId: string | null
   onOpenChange: (open: boolean) => void
-  onSaved: (entry: OptionBankEntry, created: boolean) => void
+  onSaved: (entry: NamedOptionEntry, created: boolean) => void
 }
 
 function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }: EntryDialogProps) {
-  const form = useSchemaForm(entrySchema, { defaultValues: { options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
+  const nameId = useId()
+  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
   const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
+  const nameError = fieldMessage(form.formState.errors, "name")
   const optionsError = fieldMessage(form.formState.errors, "options")
   const targetsError = fieldMessage(form.formState.errors, "targets")
   const formError = serverMessage(form.formState.errors)
@@ -322,7 +338,13 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={(event) => void save(event)} noValidate>
           <div className="flex min-h-0 flex-1 flex-col gap-6 max-md:overflow-y-auto md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)]">
             <ScrollArea className="max-md:shrink-0">
-              <div className="p-1 md:pr-4">
+              <div className="flex flex-col gap-6 p-1 md:pr-4">
+                <Field data-invalid={Boolean(nameError)}>
+                  <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
+                  <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} {...form.register("name")} />
+                  <FieldDescription>Opcional. Le ayuda a reconocer el grupo en la tabla.</FieldDescription>
+                  {nameError ? <FieldError errors={[nameError]} /> : null}
+                </Field>
                 <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
               </div>
             </ScrollArea>
@@ -332,7 +354,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
                   <FieldLegend variant="label" className="mb-0">
                     ¿Dónde aparece?
                   </FieldLegend>
-                  <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones</FieldDescription>
+                  <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones. Si no marca ninguno, el docente no las verá.</FieldDescription>
                   {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
                   <div className="flex flex-col gap-3">
                     {groupsOf(targets).map((group) => (
@@ -373,8 +395,8 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const editable = lockReason === null
   const [isAddOpen, setAddOpen] = useModelOpen(addOpen, onAddOpenChange)
   const [editOpen, setEditOpen] = useState(false)
-  const [session, setSession] = useState<{ round: number; entry: OptionBankEntry | null }>({ round: 0, entry: null })
-  const [removing, setRemoving] = useState<OptionBankEntry | null>(null)
+  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null }>({ round: 0, entry: null })
+  const [removing, setRemoving] = useState<NamedOptionEntry | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [removeProcessing, setRemoveProcessing] = useState(false)
   const removingShown = useShownWhileClosing(removing)
@@ -382,11 +404,11 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
 
   useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
 
-  const setEntries = (update: (current: OptionBankEntry[]) => OptionBankEntry[]): void => {
+  const setEntries = (update: (current: NamedOptionEntry[]) => NamedOptionEntry[]): void => {
     queryClient.setQueryData(bankQuery.queryKey, (current: OptionBank | undefined) => (current ? { ...current, entries: update(current.entries) } : current))
   }
 
-  const openEdit = (entry: OptionBankEntry): void => {
+  const openEdit = (entry: NamedOptionEntry): void => {
     setSession((current) => ({ round: current.round + 1, entry }))
     setEditOpen(true)
   }
@@ -400,12 +422,12 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
     if (!open) closeDialog()
   }
 
-  const saved = (entry: OptionBankEntry, created: boolean): void => {
+  const saved = (entry: NamedOptionEntry, created: boolean): void => {
     setEntries((current) => (created ? [...current, entry] : current.map((item) => (item.id === entry.id ? entry : item))))
     closeDialog()
   }
 
-  const askRemoval = (entry: OptionBankEntry): void => {
+  const askRemoval = (entry: NamedOptionEntry): void => {
     setRemoveError(null)
     setRemoving(entry)
   }
@@ -460,7 +482,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
                     {editable ? (
                       <TableCell className="text-center" data-card-no-label="true">
                         <IconTooltip label="Editar">
-                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${shortText(entry.options[0] ?? "")}`} onClick={() => openEdit(entry)}>
+                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${entryLabel(entry)}`} onClick={() => openEdit(entry)}>
                             <Pencil aria-hidden="true" />
                           </Button>
                         </IconTooltip>
@@ -470,7 +492,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
                             variant="ghost"
                             size="icon-sm"
                             className="text-destructive-text hover:text-destructive-text"
-                            aria-label={`Eliminar ${shortText(entry.options[0] ?? "")}`}
+                            aria-label={`Eliminar ${entryLabel(entry)}`}
                             onClick={() => askRemoval(entry)}
                           >
                             <Trash2 aria-hidden="true" />
@@ -508,8 +530,9 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
           <DialogHeader>
             <DialogTitle>¿Eliminar estas opciones?</DialogTitle>
             <DialogDescription>
-              Se quitan {optionCount(removingShown?.options.length ?? 0)}, desde «{shortText(removingShown?.options[0] ?? "")}». Los docentes dejarán de verlas. Lo que ya pegaron en
-              sus sílabos se queda.
+              Se quitan {optionCount(removingShown?.options.length ?? 0)}
+              {removingShown?.name ? ` del grupo «${removingShown.name}»` : `, desde «${shortText(removingShown?.options[0] ?? "")}»`}. Los docentes dejarán de verlas. Lo que ya
+              pegaron en sus sílabos se queda.
             </DialogDescription>
           </DialogHeader>
           {removeError ? <FeedbackAlert message={removeError} /> : null}
