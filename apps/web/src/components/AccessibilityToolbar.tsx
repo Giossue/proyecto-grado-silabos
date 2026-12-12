@@ -54,7 +54,7 @@ const keepOpen = (event: Event): void => {
   event.preventDefault()
 }
 
-export function AccessibilityToolbar() {
+export function AccessibilityToolbar({ floating = false }: { floating?: boolean }) {
   const { settings, update, reset, changeFontScale, toggleSpeech } = useAccessibility()
   const open = useSignal(accessibilityPanelOpen)
   const announcement = useSignal(accessibilityAnnouncement)
@@ -68,23 +68,29 @@ export function AccessibilityToolbar() {
     "aria-keyshortcuts": ACCESSIBILITY_SHORTCUTS[action].aria,
   })
 
-  return (
+  const trigger = floating ? (
+    <Button type="button" className="size-12 rounded-full shadow-md" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+      <PersonStanding aria-hidden="true" className="size-7" />
+    </Button>
+  ) : (
+    <Button type="button" variant={open ? "secondary" : "ghost"} size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+      <PersonStanding aria-hidden="true" />
+      <span className="text-xs font-medium sm:hidden" aria-hidden="true">Accesibilidad</span>
+    </Button>
+  )
+
+  const panel = (
     <>
       <DropdownMenu open={open} onOpenChange={(value) => { accessibilityPanelOpen.value = value }}>
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant={open ? "secondary" : "ghost"} size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
-                  <PersonStanding aria-hidden="true" />
-                  <span className="text-xs font-medium sm:hidden" aria-hidden="true">Accesibilidad</span>
-                </Button>
-              </DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Accesibilidad <span aria-hidden="true">Alt + {ACCESSIBILITY_SHORTCUTS.toggleMenu.label}</span></TooltipContent>
+            <TooltipContent side={floating ? "left" : "bottom"}>Accesibilidad <span aria-hidden="true">Alt + {ACCESSIBILITY_SHORTCUTS.toggleMenu.label}</span></TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <DropdownMenuContent side="bottom" align="end" collisionPadding={8} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
+        <DropdownMenuContent side={floating ? "top" : "bottom"} align="end" collisionPadding={8} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
           <DropdownMenuGroup>
             <DropdownMenuLabel className={labelClassName}>Tamaño del texto<span className="font-medium tracking-normal normal-case">{Math.round(settings.fontScale * 100)}%</span></DropdownMenuLabel>
             <DropdownMenuItem className={itemClassName} disabled={settings.fontScale <= MIN_FONT_SCALE} onSelect={(event) => { keepOpen(event); changeFontScale(-1) }} aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.decreaseText.aria}>
@@ -121,5 +127,13 @@ export function AccessibilityToolbar() {
       </DropdownMenu>
       <span role="status" aria-live="polite" className="sr-only">{announcement}</span>
     </>
+  )
+
+  return floating ? (
+    <div data-slot="accessibility-toolbar" className="scroll-lock-offset fixed right-4 bottom-4 z-50">
+      {panel}
+    </div>
+  ) : (
+    panel
   )
 }

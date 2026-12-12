@@ -208,7 +208,7 @@ describe("AppSidebarLayout", () => {
     expect(sessionState.current.value?.active_role).toBeNull()
   })
 
-  it("el tutorial de pantalla y la accesibilidad van en la barra superior, sin botones flotantes", async () => {
+  it("en celular el tutorial y la accesibilidad van en la barra, sin botón flotante", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
@@ -218,7 +218,24 @@ describe("AppSidebarLayout", () => {
     expect(help.closest("header[data-app-header]")).not.toBeNull()
     expect(accessibility).toHaveLength(1)
     expect(accessibility[0]!.closest("header[data-app-header]")).not.toBeNull()
-    expect(document.querySelector("[data-floating-tool]")).toBeNull()
+    expect(document.querySelector('[data-slot="accessibility-toolbar"]')).toBeNull()
+  })
+
+  it("en pantallas anchas la accesibilidad es un botón redondo flotante abajo a la derecha, como en la plantilla", async () => {
+    const wide = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("min-width: 640px"), media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }))
+    vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
+    await act(() => screenHelpState.load())
+    await mountShell()
+    const accessibility = screen.getAllByRole("button", { name: "Abrir preferencias de accesibilidad" })
+    const floating = document.querySelector('[data-slot="accessibility-toolbar"]')!
+
+    expect(accessibility).toHaveLength(1)
+    expect(accessibility[0]!.closest("header")).toBeNull()
+    expect(floating.contains(accessibility[0]!)).toBe(true)
+    expect(floating).toHaveClass("fixed", "right-4", "bottom-4", "z-50")
+    expect(accessibility[0]).toHaveClass("size-12", "rounded-full", "shadow-md")
+    expect(screen.getByRole("button", { name: "Tutorial de pantalla" }).closest("header[data-app-header]")).not.toBeNull()
+    wide.mockRestore()
   })
 
   it("sin el asistente abierto el contenido ocupa todo el ancho", async () => {

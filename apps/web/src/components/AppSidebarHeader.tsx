@@ -1,6 +1,7 @@
 "use client"
 
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
+import { useWideScreen } from "@/hooks/use-wide-screen"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { Menu } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -23,6 +24,7 @@ type AppSidebarHeaderProps = {
 
 export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
   const { toggleSidebar } = useSidebar()
+  const wide = useWideScreen()
   const teacherSyllabus = matchRoute(usePathname()).record.path === "/docente/mis-silabos/:syllabus"
 
   return (
@@ -46,7 +48,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
         <div className="max-sm:hidden"><ScopeSwitchButton /></div>
         <div className="max-sm:hidden"><RoleDeadlineChip /></div>
         {!teacherSyllabus ? <ScreenHelpButton navBar /> : null}
-        <AccessibilityToolbar />
+        {!wide ? <AccessibilityToolbar /> : null}
         <SetupChecklist />
         <NotificationsPopover />
         <NavUser />

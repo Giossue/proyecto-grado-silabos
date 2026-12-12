@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
 import { AppSidebar } from "@/components/AppSidebar"
+import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { AppSidebarHeader } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
@@ -12,6 +13,7 @@ import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { BreadcrumbsContext, PageTitleContext } from "@/composables/usePageBreadcrumbs"
 import { useShowsSidebar } from "@/composables/useShowsSidebar"
+import { useWideScreen } from "@/hooks/use-wide-screen"
 import { useSignal } from "@/lib/signal"
 import { curriculumEditorState } from "@/state/curriculumEditor"
 import { templateEditorState } from "@/state/templateEditor"
@@ -34,6 +36,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
   const showsSidebar = useShowsSidebar()
   const templateEditorOpen = useSignal(templateEditorState.open)
   const documentOpen = useSignal(templateEditorState.documentOpen)
+  const wide = useWideScreen()
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
   const sidebarVisible = showsSidebar && !curriculumEditorOpen && !templateEditorOpen
   const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
@@ -59,6 +62,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
               </div>
             </AppContent>
           </AppShell>
+          {!documentOpen && wide ? <AccessibilityToolbar floating /> : null}
         </AssistantDock.Provider>
         <LogoutConfirmDialog />
         <PurgeConfirmDialog />
