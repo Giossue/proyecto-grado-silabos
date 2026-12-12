@@ -27,7 +27,7 @@ type ClientFilterBarProps = {
 
 export function ClientFilterBar({ inputId, placeholder, label, filter, filters, sort, sortInputId }: ClientFilterBarProps) {
   return (
-    <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
+    <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card [&_[data-slot=select-trigger]]:border-surface-ring [&_[data-slot=select-trigger]]:shadow-surface [&_input]:border-surface-ring [&_input]:shadow-surface [--input-hover:var(--input)]">
       <div className="min-w-0 lg:flex-1">
         <Field>
           <FieldLabel htmlFor={inputId} className="sr-only">

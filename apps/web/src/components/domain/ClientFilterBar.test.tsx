@@ -39,6 +39,18 @@ describe("ClientFilterBar", () => {
     expect(sheet).toHaveClass("lg:flex")
   })
 
+  it("el buscador y los filtros llevan el mismo borde y sombra que la tabla", () => {
+    render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} />)
+
+    expect(document.body.querySelector('[data-tour="filters"]')).toHaveClass(
+      "[&_input]:border-surface-ring",
+      "[&_input]:shadow-surface",
+      "[&_[data-slot=select-trigger]]:border-surface-ring",
+      "[&_[data-slot=select-trigger]]:shadow-surface",
+      "[--input-hover:var(--input)]",
+    )
+  })
+
   it("respeta el id del selector de orden cuando se indica", () => {
     render(<ClientFilterBar inputId="probe-search" sortInputId="probe-sort" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} filters={<span>Filtro</span>} />)
 
