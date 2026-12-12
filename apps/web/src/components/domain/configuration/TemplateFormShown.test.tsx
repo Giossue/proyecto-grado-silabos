@@ -98,21 +98,38 @@ describe("Elegir y mostrar", () => {
     expect(names()).toEqual(["Antes", "Tipo", "Detalle"])
   })
 
+  it("en el menú de tipo, el tipo elegido lleva un visto, como los demás menús", async () => {
+    await mountForm({ template })
+    await choose("tiene", "Elegir y mostrar")
+    await openMenu(card("tiene").querySelector("[data-card-type]"))
+    const chosen = menuItem("Elegir y mostrar")
+    expect(chosen.getAttribute("aria-checked")).toBe("true")
+    expect(chosen.querySelector(".lucide-check")).not.toBeNull()
+    expect(chosen.querySelector(".lucide-circle")).toBeNull()
+  })
+
   it("puede responderla el sistema: se elige el dato y cómo se compara, y cada caso muestra sus preguntas", async () => {
     const variable = (key: string, label: string) => ({ key, label, sample: "" })
     const variables = [variable("horas_practicas", "Horas de prácticas (APE)"), variable("ciclo_asignatura", "Ciclo"), variable("firma_docente", "Firma"), variable("marca_unidad_basica", "Marca")]
     const { handle } = await mountForm({ template, variables })
     await choose("tiene", "Elegir y mostrar")
-    const control = (name: string) => card("tiene").querySelector<HTMLSelectElement>(`[data-rule-${name}]`)!
+    const control = (name: string) => card("tiene").querySelector<HTMLElement>(`[data-rule-${name}]`)
+    const listed = () => [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+    const chooseIn = async (name: string, label: string): Promise<void> => {
+      await openMenu(control(name))
+      await openMenu(listed().find((item) => item.textContent === label))
+    }
     expect(card("tiene").querySelector("[data-card-rule]")).toBeNull()
 
     await chooseInCardMenu("tiene", "Responde el sistema")
     expect(card("tiene").querySelector("[data-card-options]")).toBeNull()
-    expect([...control("data").options].map((item) => item.textContent)).toEqual(["Elija un dato", "Ciclo", "Horas de prácticas (APE)"])
-    expect([control("data").getAttribute("aria-invalid"), control("kind").value, control("value").value]).toEqual(["true", "diferente", "0"])
-
-    await typeIn(control("data"), "horas_practicas")
-    expect(control("data").value).toBe("horas_practicas")
+    expect([control("data")!.getAttribute("data-slot"), control("kind")!.getAttribute("data-slot")]).toEqual(["select-trigger", "select-trigger"])
+    expect([control("data")!.textContent, control("data")!.getAttribute("aria-invalid"), control("kind")!.textContent, (control("value") as HTMLInputElement).value]).toEqual(["Elija un dato", "true", "es diferente de", "0"])
+    await openMenu(control("data"))
+    expect(listed().map((item) => item.textContent)).toEqual(["Ciclo", "Horas de prácticas (APE)"])
+    await openMenu(listed().find((item) => item.textContent === "Horas de prácticas (APE)"))
+    expect(control("data")!.textContent).toBe("Horas de prácticas (APE)")
+    expect(control("data")!.hasAttribute("aria-invalid")).toBe(false)
     const branch = (name: string) => card("tiene").querySelector<HTMLElement>(`[data-rule-branch="${name}"]`)!
     const tabla = await addTo("o1", "Con prácticas")
     const otra = await addTo("o2", "Sin prácticas")
@@ -120,7 +137,7 @@ describe("Elegir y mostrar", () => {
     expect(nested()).toEqual([tabla, otra])
     expect(handle.current).toBeTruthy()
 
-    await typeIn(control("kind"), "existe")
+    await chooseIn("kind", "existe")
     expect(control("value")).toBeNull()
     await openMenu(card("tiene").querySelector("[data-card-more]"))
     expect(menuItem("Responde el sistema").getAttribute("aria-checked")).toBe("true")

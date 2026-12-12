@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { isSignatureVariable } from "@/lib/signatureVariables"
 import { isSheetMark } from "@silabos/shared/lib/sheetMarks"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
@@ -48,13 +48,26 @@ export function TemplateFormRule({ value, variables = [], disabled = false, onVa
     <div className="flex min-w-0 flex-col gap-4" data-card-rule>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="text-sm">Si</span>
-        <NativeSelect value={value.dato} disabled={disabled} aria-label="Dato del sistema" aria-invalid={value.dato === "" || undefined} data-rule-data onChange={(event) => write({ dato: event.target.value })}>
-          <NativeSelectOption value="" disabled>Elija un dato</NativeSelectOption>
-          {ruleData(variables).map(({ key, label }) => <NativeSelectOption key={key} value={key}>{label}</NativeSelectOption>)}
-        </NativeSelect>
-        <NativeSelect value={value.regla} disabled={disabled} aria-label="Comparación" data-rule-kind onChange={(event) => write({ regla: event.target.value as SystemRule["regla"] })}>
-          {RULES.map(([regla, label]) => <NativeSelectOption key={regla} value={regla}>{label}</NativeSelectOption>)}
-        </NativeSelect>
+        <Select value={value.dato === "" ? undefined : value.dato} disabled={disabled} onValueChange={(dato) => write({ dato })}>
+          <SelectTrigger className="w-auto min-w-48" aria-label="Dato del sistema" aria-invalid={value.dato === "" || undefined} data-rule-data>
+            <SelectValue placeholder="Elija un dato" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {ruleData(variables).map(({ key, label }) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Select value={value.regla} disabled={disabled} onValueChange={(regla) => write({ regla: regla as SystemRule["regla"] })}>
+          <SelectTrigger className="w-auto" aria-label="Comparación" data-rule-kind>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {RULES.map(([regla, label]) => <SelectItem key={regla} value={regla}>{label}</SelectItem>)}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
         {value.regla === "existe" ? null : (
           <Input value={value.valor ?? ""} disabled={disabled} aria-label="Valor" aria-invalid={!value.valor?.trim() || undefined} autoComplete="off" className="w-32" data-rule-value onChange={(event) => write({ valor: event.target.value })} />
         )}
