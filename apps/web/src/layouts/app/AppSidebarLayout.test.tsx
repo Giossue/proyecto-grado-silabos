@@ -80,6 +80,15 @@ describe("AppSidebarLayout", () => {
     sessionState.clear()
   })
 
+  it("al pie de la barra lateral se ve la cuadrícula de la UEB con su velo, como en ui-core", async () => {
+    await mountShell()
+    const layer = document.querySelector('[data-slot="sidebar-grid-layer"]')!
+
+    expect(layer).toHaveAttribute("aria-hidden", "true")
+    expect(layer.querySelector('img[src*="sidebar-grid.svg"]')).toHaveClass("opacity-(--sidebar-grid-opacity)")
+    expect(layer.querySelector('[data-slot="sidebar-grid-veil"]')).toHaveClass("bg-(image:--sidebar-grid-veil)", "backdrop-blur-(--sidebar-grid-blur)")
+  })
+
   it("muestra el aviso de plazo bajo la barra superior en cualquier pantalla del coordinador, y no a Administración", async () => {
     getDeadline.mockResolvedValue({ deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: "c1", classes_ended: false, career_pending: false } })
     act(() => sessionState.replace({ ...administratorSession, active_role: { id: "role-2", code: "coordinador", career_id: "career-1", career_name: "Software" } }))

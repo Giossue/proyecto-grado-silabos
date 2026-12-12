@@ -437,6 +437,11 @@
     --sidebar-border: oklch(1 0 0 / 0.1);
     --sidebar-ring: oklch(0.98 0 0);
     --sidebar: var(--sidebar-background);
+    --sidebar-grid-opacity: 0.15;
+    --sidebar-grid-blur: 2px;
+    --sidebar-grid-veil:
+        linear-gradient(-75deg, oklch(1 0 0 / 0.02), oklch(1 0 0 / 0.06) 50%, oklch(1 0 0 / 0.02)),
+        linear-gradient(color-mix(in oklab, var(--sidebar) 25%, transparent), color-mix(in oklab, var(--sidebar) 25%, transparent));
     --sidebar-muted-foreground: oklch(0.802 0.003 197);
     --sidebar-indicator: oklch(0.7 0.18 25.5);
     --sidebar-hover: oklch(1 0 0 / 0.06);
@@ -2077,4 +2082,10 @@ html[data-motion='none'] [class*='animate-spin'] {
         --input-hover: var(--surface-ring);
         box-shadow: var(--shadow-surface-value);
     }
+}
+
+:root[data-a11y-theme='high-contrast'] {
+    --sidebar-grid-opacity: 0;
+    --sidebar-grid-veil: none;
+    --sidebar-grid-blur: 0px;
 }
