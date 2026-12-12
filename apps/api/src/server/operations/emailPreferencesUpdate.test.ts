@@ -60,7 +60,7 @@ describe("PUT /api/v1/notifications/email-preferences", () => {
   it("lets a teacher turn off the daily summary and answers the option with it off", async () => {
     const result = await send({ preferences: { "docente.resumen_diario": false } })
     expect(result.status).toBe(200)
-    expect(result.json.options).toEqual([expect.objectContaining({ type: "docente.resumen_diario", label: "Resumen diario", enabled: false })])
+    expect(result.json.options).toEqual([expect.objectContaining({ type: "docente.resumen_diario", label: "Docencia", enabled: false })])
     expect(saved).toEqual([[golden.userId, { "docente.resumen_diario": false }]])
     expect(result.headers.get("x-ratelimit-limit")).toBe("20")
     expect(result.headers.get("x-ratelimit-remaining")).toBe("19")

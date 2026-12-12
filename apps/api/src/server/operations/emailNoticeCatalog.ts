@@ -8,12 +8,10 @@ const SWITCH_OF: Record<string, string> = {
   "proceso.plantilla_rehecho": "silabo.devuelto_borrador",
 }
 
-const SUMMARY: NoticeTexts = { label: "Resumen diario", description: "Un aviso de que tiene pendientes, de lunes a viernes a la hora del resumen" }
-
 const BY_ROLE: [string, [string, NoticeTexts][]][] = [
-  ["docente", [["docente.resumen_diario", SUMMARY]]],
-  ["coordinador", [["coordinacion.resumen_diario", SUMMARY]]],
-  ["bibliotecario", [["biblioteca.resumen_diario", SUMMARY]]],
+  ["docente", [["docente.resumen_diario", { label: "Docencia", description: "Avisa si tiene sílabos por llenar, corregir o firmar" }]]],
+  ["coordinador", [["coordinacion.resumen_diario", { label: "Coordinación", description: "Avisa si hay sílabos de su carrera por revisar" }]]],
+  ["bibliotecario", [["biblioteca.resumen_diario", { label: "Biblioteca", description: "Avisa si hay bibliografías por revisar" }]]],
 ]
 
 export function wantsEmail(preferences: unknown, type: string): boolean {

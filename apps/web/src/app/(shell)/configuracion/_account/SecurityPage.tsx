@@ -5,6 +5,7 @@ import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { requestPasswordRecovery } from "@/api/session"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
@@ -47,16 +48,7 @@ export default function SecurityPage() {
 
   return (
     <SettingsLayout>
-      <section data-tour="security-reset" aria-labelledby="security-password" className="flex flex-col gap-4">
-        <header className="flex items-center gap-3">
-          <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <div className="flex flex-col gap-0.5">
-            <h2 id="security-password" className="font-medium">
-              Contraseña
-            </h2>
-            <p className="text-sm text-muted-foreground">Pida un enlace por correo para crear otra</p>
-          </div>
-        </header>
+      <SettingsSection id="security-password" data-tour="security-reset" icon={KeyRound} title="Contraseña" description="Pida un enlace por correo para crear otra">
         <p className="text-muted-foreground">
           Le enviaremos un enlace a {email ?? "su correo"}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos
         </p>
@@ -66,7 +58,7 @@ export default function SecurityPage() {
             Enviar enlace
           </Button>
         </div>
-      </section>
+      </SettingsSection>
       <Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
         <DialogContent>
           <DialogHeader>

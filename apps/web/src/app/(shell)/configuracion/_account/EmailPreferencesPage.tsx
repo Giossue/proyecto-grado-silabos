@@ -95,18 +95,16 @@ export default function EmailPreferencesPage() {
                       </FieldContent>
                     </Field>
                   ))}
+                  <div>
+                    <Button type="button" disabled={saving.isPending || !dirty} onClick={save}>
+                      {saving.isPending ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+                      Guardar
+                    </Button>
+                  </div>
                 </SettingsAccordionSection>
               ))}
             </Accordion>
           )}
-          {options.length ? (
-            <div>
-              <Button type="button" disabled={saving.isPending || !dirty} onClick={save}>
-                {saving.isPending ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-                Guardar
-              </Button>
-            </div>
-          ) : null}
         </div>
       )}
     </SettingsLayout>

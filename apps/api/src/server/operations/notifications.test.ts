@@ -211,11 +211,14 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     expect(await types("administrador")).toEqual([])
   })
 
-  it("shows one summary per role of the account", async () => {
+  it("shows one summary per role of the account, each named by its role", async () => {
     world.assignments = [makeAssignment({ id: "t", role: "docente" }), makeAssignment({ id: "c", role: "coordinador", careerId: "c" })]
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
-    const { options } = JSON.parse(await response.text()) as { options: { type: string }[] }
-    expect(options.map((option) => option.type)).toEqual(["docente.resumen_diario", "coordinacion.resumen_diario"])
+    const { options } = JSON.parse(await response.text()) as { options: { type: string; label: string; description: string }[] }
+    expect(options.map(({ type, label, description }) => `${type} | ${label} | ${description}`)).toEqual([
+      "docente.resumen_diario | Docencia | Avisa si tiene sílabos por llenar, corregir o firmar",
+      "coordinacion.resumen_diario | Coordinación | Avisa si hay sílabos de su carrera por revisar",
+    ])
   })
 
   it("shows a summary turned off", async () => {
@@ -226,7 +229,7 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     world.assignments = [makeAssignment({ id: "r", role: "bibliotecario", careerId: null })]
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     expect(await response.text()).toBe(
-      '{"options":[{"type":"biblioteca.resumen_diario","label":"Resumen diario","description":"Un aviso de que tiene pendientes, de lunes a viernes a la hora del resumen","enabled":true}]}',
+      '{"options":[{"type":"biblioteca.resumen_diario","label":"Biblioteca","description":"Avisa si hay bibliografías por revisar","enabled":true}]}',
     )
   })
 
