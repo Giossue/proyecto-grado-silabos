@@ -1140,9 +1140,12 @@ html[data-motion='none'] .ai-button {
         color: var(--foreground) !important;
         font-style: normal !important;
         font-weight: 400 !important;
-        text-align: start !important;
         padding: 0.5rem 0.75rem !important;
         vertical-align: middle;
+    }
+
+    .teacher-form :is(td, th):not(:where([data-response-table] *)):not([style*="text-align"]) {
+        text-align: start !important;
     }
 
     .teacher-form th,
