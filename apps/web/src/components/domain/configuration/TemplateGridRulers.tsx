@@ -33,16 +33,36 @@ const measured = (editor: Editor, base: HTMLElement): GridEdges => {
     columns.set(column, box.left - origin.left).set(column + colspan, box.right - origin.left)
     rows.set(row, box.top - origin.top).set(row + rowspan, box.bottom - origin.top)
   })
+  const outer = table?.getBoundingClientRect()
+  if (outer && columns.size > 0) {
+    columns.set(0, outer.left - origin.left).set(Math.max(...columns.keys()), outer.right - origin.left)
+    rows.set(0, outer.top - origin.top).set(Math.max(...rows.keys()), outer.bottom - origin.top)
+  }
   return { columns: spread(columns, Math.max(0, ...columns.keys())), rows: spread(rows, Math.max(0, ...rows.keys())) }
 }
 
 const sameEdges = (left: GridEdges, right: GridEdges): boolean => JSON.stringify(left) === JSON.stringify(right)
 
-function Ruler({ axis, edges, label, marked }: { axis: "column" | "row"; edges: number[]; label: (index: number) => string; marked: [number, number] }) {
+export type RulerAxis = "column" | "row"
+
+function Ruler({ axis, edges, label, marked, onChoose }: { axis: RulerAxis; edges: number[]; label: (index: number) => string; marked: [number, number]; onChoose?: (axis: RulerAxis, index: number) => void }) {
   return edges.slice(0, -1).map((edge, index) => {
     const size = edges[index + 1]! - edge
     return (
-      <span key={index} data-grid-ruler={axis} className={cn("template-grid__ruler", index >= marked[0] && index < marked[1] && "template-grid__ruler--marked")} style={axis === "column" ? { top: 0, left: edge, width: size } : { left: 0, top: edge, height: size }}>
+      <span
+        key={index}
+        data-grid-ruler={axis}
+        className={cn("template-grid__ruler", index >= marked[0] && index < marked[1] && "template-grid__ruler--marked", onChoose && "template-grid__ruler--choosable")}
+        style={axis === "column" ? { top: 0, left: edge, width: size } : { left: 0, top: edge, height: size }}
+        onMouseDown={
+          onChoose
+            ? (event) => {
+                event.preventDefault()
+                onChoose(axis, index)
+              }
+            : undefined
+        }
+      >
         {label(index)}
       </span>
     )
@@ -72,13 +92,13 @@ export function useGridEdges(editor: Editor | null, sheet: RefObject<HTMLElement
   return edges
 }
 
-export function TemplateGridRulers({ edges, chosen }: { edges: GridEdges; chosen: ChosenRect | null }) {
+export function TemplateGridRulers({ edges, chosen, onChoose }: { edges: GridEdges; chosen: ChosenRect | null; onChoose?: (axis: RulerAxis, index: number) => void }) {
   const { left, right, top, bottom } = chosen ?? { left: 0, right: 0, top: 0, bottom: 0 }
 
   return (
     <div className="template-grid__rulers" aria-hidden="true">
-      <Ruler axis="column" edges={edges.columns} label={columnLetter} marked={[left, right]} />
-      <Ruler axis="row" edges={edges.rows} label={(row) => String(row + 1)} marked={[top, bottom]} />
+      <Ruler axis="column" edges={edges.columns} label={columnLetter} marked={[left, right]} onChoose={onChoose} />
+      <Ruler axis="row" edges={edges.rows} label={(row) => String(row + 1)} marked={[top, bottom]} onChoose={onChoose} />
     </div>
   )
 }

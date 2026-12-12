@@ -118,12 +118,27 @@
   width: 1.625rem;
 }
 
-.template-grid__ruler[data-grid-ruler="column"] + [data-grid-ruler="column"] {
-  border-left: 1px solid var(--card);
+.template-grid__ruler[data-grid-ruler] + [data-grid-ruler]::before {
+  position: absolute;
+  content: "";
+  background: var(--card);
 }
 
-.template-grid__ruler[data-grid-ruler="row"] + [data-grid-ruler="row"] {
-  border-top: 1px solid var(--card);
+.template-grid__ruler[data-grid-ruler="column"] + [data-grid-ruler="column"]::before {
+  inset-block: 0;
+  left: -0.5px;
+  width: 1px;
+}
+
+.template-grid__ruler[data-grid-ruler="row"] + [data-grid-ruler="row"]::before {
+  inset-inline: 0;
+  top: -0.5px;
+  height: 1px;
+}
+
+.template-grid__rulers .template-grid__ruler--choosable {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .template-grid__ruler--marked {

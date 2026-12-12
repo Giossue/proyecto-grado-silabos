@@ -2,7 +2,7 @@ import { Extension, mergeAttributes, Node, type CommandProps, type Editor } from
 import { Table, TableCell, TableHeader, TableRow, TableView } from "@tiptap/extension-table"
 import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { cellAround, CellSelection, columnResizing, columnResizingPluginKey, isInTable, selectedRect, tableEditingKey } from "@tiptap/pm/tables"
+import { cellAround, CellSelection, columnResizing, columnResizingPluginKey, isInTable, selectedRect, TableMap, tableEditingKey } from "@tiptap/pm/tables"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse } from "@/components/domain/syllabus/fieldDocumentExtensions"
@@ -201,6 +201,17 @@ const withoutEmptyAlign = (node: DocumentNode): DocumentNode => {
   const { textAlign, ...attrs } = node.attrs ?? {}
   const kept = CELLS.has(node.type) && textAlign === null ? attrs : node.attrs
   return { ...node, ...(kept ? { attrs: kept } : {}), ...(node.content ? { content: node.content.map(withoutEmptyAlign) } : {}) }
+}
+
+export const selectLine = (editor: Editor, axis: "column" | "row", index: number): void => {
+  const table = editor.state.doc.firstChild
+  if (!table || table.type.name !== "table") return
+  const map = TableMap.get(table)
+  if (axis === "column" ? index >= map.width : index >= map.height) return
+  const offset = map.map[axis === "column" ? index : index * map.width]!
+  const $cell = editor.state.doc.resolve(1 + offset)
+  editor.view.dispatch(editor.state.tr.setSelection(axis === "column" ? CellSelection.colSelection($cell) : CellSelection.rowSelection($cell)))
+  editor.view.focus()
 }
 
 export const gridTable = (editor: Editor): DocumentNode => {

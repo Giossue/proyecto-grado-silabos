@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
 import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
-import { alignColumns, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
+import { alignColumns, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, selectLine, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
 import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -146,7 +146,18 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         {formula.typing ? <p className="ml-auto text-sm text-muted-foreground" data-grid-formula-typing>Pulse las celdas que quiere sumar y luego Enter</p> : null}
       </div>
       <div ref={sheet} className="template-grid__sheet">
-        <TemplateGridRulers edges={edges} chosen={chosen} />
+        <TemplateGridRulers
+          edges={edges}
+          chosen={chosen}
+          onChoose={
+            ready
+              ? (axis, index) => {
+                  setTouched(true)
+                  selectLine(editor, axis, index)
+                }
+              : undefined
+          }
+        />
         <EditorContent editor={editor} />
         {chosen && cells.length > 0 ? (
           <TemplateGridCell

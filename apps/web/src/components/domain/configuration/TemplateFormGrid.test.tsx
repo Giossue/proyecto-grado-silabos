@@ -344,6 +344,38 @@ describe("La cuadrícula de una «Tabla»", () => {
       expect([rulers("column"), rulers("row")]).toEqual([["A", "B*", "C"], ["1", "2*", "3"]])
     })
 
+    it("pulsar la letra de una columna o el número de una fila elige toda la columna o toda la fila, como en Excel", () => {
+      const { container, editor } = mount(hours())
+      const ruler = (axis: string, text: string) => [...container.querySelectorAll<HTMLElement>(`[data-grid-ruler="${axis}"]`)].find((item) => item.textContent === text)!
+      const marked = (axis: string) => [...container.querySelectorAll(`[data-grid-ruler="${axis}"].template-grid__ruler--marked`)].map((item) => item.textContent)
+
+      act(() => void fireEvent.mouseDown(ruler("column", "B")))
+      expect(editor.state.selection).toBeInstanceOf(CellSelection)
+      expect((editor.state.selection as CellSelection).isColSelection()).toBe(true)
+      expect([marked("column"), marked("row")]).toEqual([["B"], ["1", "2", "3"]])
+
+      act(() => void fireEvent.mouseDown(ruler("row", "2")))
+      expect((editor.state.selection as CellSelection).isRowSelection()).toBe(true)
+      expect([marked("column"), marked("row")]).toEqual([["A", "B", "C"], ["2"]])
+    })
+
+    it("las letras y los números llegan hasta el borde de afuera de la tabla, sin dejar una muesca en la esquina", () => {
+      const { container, editor } = mount(hours())
+      const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) })
+      vi.spyOn(container.querySelector(".template-grid__sheet")!, "getBoundingClientRect").mockReturnValue(box(0, 0, 400, 300))
+      vi.spyOn(container.querySelector("table")!, "getBoundingClientRect").mockReturnValue(box(29.5, 25, 330.5, 175.5))
+      container.querySelectorAll("tr").forEach((row, rowIndex) => row.querySelectorAll("td").forEach((cell, columnIndex) => {
+        vi.spyOn(cell, "getBoundingClientRect").mockReturnValue(box(30 + columnIndex * 100, 25.5 + rowIndex * 50, 130 + columnIndex * 100, 75.5 + rowIndex * 50))
+      }))
+      act(() => void editor.view.dispatch(editor.state.tr))
+      const first = (axis: string) => container.querySelector<HTMLElement>(`[data-grid-ruler="${axis}"]`)!.style
+      expect(first("column").left).toBe("29.5px")
+      expect(first("row").top).toBe("25px")
+      const lastOf = (axis: string) => [...container.querySelectorAll<HTMLElement>(`[data-grid-ruler="${axis}"]`)].at(-1)!.style
+      expect(parseFloat(lastOf("column").left) + parseFloat(lastOf("column").width)).toBe(330.5)
+      expect(parseFloat(lastOf("row").top) + parseFloat(lastOf("row").height)).toBe(175.5)
+    })
+
     it("«=» ofrece SUMA y la numeración; Enter suma los números de arriba", () => {
       const view = mount(hours())
       view.choose(7)
