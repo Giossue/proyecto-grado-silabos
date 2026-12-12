@@ -8,6 +8,7 @@ const step = (selector: string, title: string, description: string, side?: Side)
 const TABLE = '[data-slot="table-container"]';
 const FILTERS = '[data-tour="filters"]';
 const ACTIONS = '[data-tour="page-actions"]';
+const TOOLS = '[data-tour="page-tools"]';
 const TABS = '[role="tablist"]';
 const METRICS = '[data-tour="metrics"]';
 const DEADLINE = '[data-tour="deadline"]';
@@ -114,7 +115,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="curriculum-save"]', 'Guardar cambios', 'Las materias que mueva y los requisitos que una se guardan solo al pulsar este botón', 'bottom'),
   ],
   '/biblioteca/revisiones': [
-    step(ACTIONS, 'Historial', 'Los sílabos de períodos que ya terminaron', 'left'),
+    step(TOOLS, 'Historial', 'Los sílabos de períodos que ya terminaron', 'left'),
     step(METRICS, 'Resumen', 'Cuántos hay por revisar, aprobados y devueltos', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
     step(TABLE, 'Sílabos', 'Pulse uno para revisar sus libros y firmarlo, o devolverlo al docente', 'top'),
@@ -131,7 +132,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/docente/mis-silabos': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar. Después solo puede ver sus sílabos', 'bottom'),
-    step(ACTIONS, 'Historial', 'Sus sílabos de períodos anteriores', 'left'),
+    step(TOOLS, 'Historial', 'Sus sílabos de períodos anteriores', 'left'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
     step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Uno por materia. Pulse uno para empezar o seguir', 'top'),
     ...basics,
@@ -184,7 +185,7 @@ const sharedScreens: Record<string, TourStep[]> = {
     step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
   ],
   notificaciones: [
-    step(ACTIONS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
+    step(TOOLS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
     step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Vea solo los nuevos o todos', 'bottom'),
     step('[data-tour="notifications-list"]', 'Avisos', 'Pulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos', 'top'),
   ],
