@@ -24,4 +24,9 @@ describe("barra lateral de la librería de la UEB", () => {
     expect(css).not.toContain("--sidebar-grid-opacity")
     expect(source("components/AppSidebar.tsx")).not.toContain("sidebar-grid.svg")
   })
+
+  it("la cabecera mantiene su alto al ocultar el menú, alineada con el escudo", () => {
+    expect(source("components/AppSidebarHeader.tsx")).not.toContain("app-header-compact-height")
+    expect(css).not.toContain("--app-header-compact-height")
+  })
 })

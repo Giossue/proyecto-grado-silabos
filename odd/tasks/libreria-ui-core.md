@@ -54,3 +54,4 @@ Rama: main (commits locales, sin push). Pruebas: vitest en `apps/web`. Entrega: 
 
   Revisado lado a lado con la plantilla. Riesgo: ninguno.
 - L8 (2026-12-12) — «No era que quites el tooltip de acá». El `SidebarTrigger` de la librería no trae texto emergente y se anuncia con un texto oculto en inglés, «Toggle Sidebar». Ahora va dentro del `Tooltip` de la librería, con nombre «Ocultar menú» o «Mostrar menú» según el estado, como antes de `3b5316f`. Revisado en pantalla. Riesgo: ninguno.
+- L9 (2026-12-12) — «cuando oculto el menu como que el contenido del header como que no se acomoda». Al plegar, la barra superior bajaba de 4rem a 3rem (`--app-header-compact-height`) y el escudo del menú quedaba más abajo que ella. Ahora la barra conserva su alto y el escudo queda centrado. Prueba en `globals.sidebar.test.ts`; revisado en el navegador sin interfaz, abierto y plegado. Riesgo: ninguno.

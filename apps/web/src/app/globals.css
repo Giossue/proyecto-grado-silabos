@@ -334,7 +334,6 @@
     --overlay-max-height: calc(100dvh - 2rem);
     --filter-sheet-max-height: 85dvh;
     --app-header-height: calc(4rem + env(safe-area-inset-top));
-    --app-header-compact-height: calc(3rem + env(safe-area-inset-top));
     --safe-footer-inset: calc(1rem + env(safe-area-inset-bottom));
     --safe-header-inset: calc(1rem + env(safe-area-inset-top));
     --mobile-nav-height: calc(3.5rem + env(safe-area-inset-bottom));
