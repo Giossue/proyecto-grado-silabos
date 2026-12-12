@@ -50,6 +50,11 @@ describe("tipografía y formas de la guía de la UEB", () => {
 
   it("en las tablas del editor la selección no deja el texto en blanco y las celdas elegidas se marcan", () => {
     expect(css).toMatch(/\.ProseMirror-hideselection \*::selection\s*\{[^}]*color: currentColor;/)
+    for (const file of ["../components/domain/configuration/TemplateFormGrid.css", "../components/domain/syllabus/FreeTextEditor.css"]) {
+      const own = readFileSync(path.join(__dirname, file), "utf8")
+      expect(own, file).toMatch(/\.ProseMirror-hideselection \*::selection\s*\{[^}]*color: currentColor;/)
+      expect(own, file).not.toMatch(/\.ProseMirror-hideselection \*::selection\s*\{[^}]*color: inherit;/)
+    }
     expect(css).toMatch(/\.ProseMirror :is\(td, th\)\.selectedCell::after\s*\{[^}]*background-color: color-mix\(in oklab, var\(--selection-background\)/)
   })
 

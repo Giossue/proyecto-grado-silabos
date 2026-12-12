@@ -42,7 +42,7 @@
 
 .template-grid .ProseMirror-hideselection *::selection {
   background: transparent;
-  color: inherit;
+  color: currentColor;
 }
 
 .template-grid .column-resize-handle {

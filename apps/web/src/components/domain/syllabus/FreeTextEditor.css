@@ -38,7 +38,7 @@
 
 .free-text-editor .ProseMirror-hideselection *::selection {
   background: transparent;
-  color: inherit;
+  color: currentColor;
 }
 
 .free-text-editor .free-text-editor__content .selectedCell {
