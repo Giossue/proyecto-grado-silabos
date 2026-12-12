@@ -122,19 +122,7 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(scope.campo).toMatchObject({ clave: '{"clave":"formulario:becas=Sí"}', nombre: "Becas: X en «Sí»", texto: "X" })
   })
 
-  it.each([
-    ["sola", undefined],
-    ["con un letrero que dice cuándo sale", { clave: "sistema:aviso:libros", texto: "Si hay libros" }],
-  ])("una tabla del formulario se dibuja en la hoja %s, con su texto, sus celdas combinadas y un campo por cada celda que se llena", (_name, aviso) => {
-    const tabla = {
-      columnas: [60, 40],
-      filas: 2,
-      celdas: [
-        { fila: 0, columna: 0, filas: 1, columnas: 2, renglones: [[{ texto: "Autor" }], [{ texto: "y título" }]] },
-        { fila: 1, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/autor", nombre: "Autor" }]] },
-        { fila: 1, columna: 1, filas: 1, columnas: 1, renglones: [[]] },
-      ],
-    }
+  const drawTable = (tabla: { columnas: number[]; filas: number; celdas: Record<string, unknown>[] }, aviso?: { clave: string; texto: string }): string[] => {
     const { plugin, tell, write } = start()
     tell({ campos: "lista", lista: [{ clave: "formulario:libros", nombre: "Libros", tabla, aviso }] })
     write("{{lib")
@@ -143,7 +131,7 @@ describe("el menú de campos de la hoja de Word", () => {
     const said: string[] = []
     const note = (entry: string) => void said.push(entry)
     const blank = (extra: Record<string, unknown>): unknown => new Proxy(extra, { get: (held, name) => held[name as string] ?? (() => undefined) })
-    const paragraph = (place: string) => blank({ AddText: (text: string) => (note(`${place} texto ${text}`), blank({})), AddInlineLvlSdt: (control: { tag: string }) => note(`${place} campo ${control.tag}`) })
+    const paragraph = (place: string) => blank({ AddText: (text: string) => (note(`${place} texto ${text}`), blank({})), AddInlineLvlSdt: (control: { tag: string }) => note(`${place} campo ${control.tag}`), SetJc: (side: string) => note(`${place} alinea ${side}`) })
     const cell = (place: string) => blank({ place, GetContent: () => blank({ GetElement: () => paragraph(place), GetElementsCount: () => 1, Push: () => undefined }) })
     const drawn = {
       GetCell: (row: number, column: number) => cell(`${row}:${column}`),
@@ -163,8 +151,38 @@ describe("el menú de campos de la hoja de Word", () => {
     const dressed = blank(drawn)
     ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
     vi.unstubAllGlobals()
+    return said
+  }
 
-    expect(said).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", ...(aviso ? ['otro renglón campo {"clave":"sistema:aviso:libros"}', "pone el letrero y pone la tabla"] : ["pone la tabla"])])
+  it.each([
+    ["sola", undefined],
+    ["con un letrero que dice cuándo sale", { clave: "sistema:aviso:libros", texto: "Si hay libros" }],
+  ])("una tabla del formulario se dibuja en la hoja %s, con su texto, sus celdas combinadas y un campo por cada celda que se llena", (_name, aviso) => {
+    const tabla = {
+      columnas: [60, 40],
+      filas: 2,
+      celdas: [
+        { fila: 0, columna: 0, filas: 1, columnas: 2, renglones: [[{ texto: "Autor" }], [{ texto: "y título" }]] },
+        { fila: 1, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/autor", nombre: "Autor" }]] },
+        { fila: 1, columna: 1, filas: 1, columnas: 1, renglones: [[]] },
+      ],
+    }
+    expect(drawTable(tabla, aviso)).toEqual(["queda «»", "tabla de 2 por 2", 'se llama {"clave":"formulario:libros"}', "0:0 texto Autor", "otro renglón texto y título", '1:0 campo {"clave":"formulario:libros/autor"}', "une 0:0 0:1", ...(aviso ? ['otro renglón campo {"clave":"sistema:aviso:libros"}', "pone el letrero y pone la tabla"] : ["pone la tabla"])])
+  })
+
+  it("cada renglón de una celda sigue la alineación del Formulario: justificado es «both» en Word y a la izquierda no se toca", () => {
+    const tabla = {
+      columnas: [60, 40, 40],
+      filas: 2,
+      celdas: [
+        { fila: 0, columna: 0, filas: 1, columnas: 2, alineacion: "center", renglones: [[{ texto: "Autor" }], [{ texto: "y título" }]] },
+        { fila: 0, columna: 2, filas: 1, columnas: 1, renglones: [[{ texto: "Año" }]] },
+        { fila: 1, columna: 0, filas: 1, columnas: 1, alineacion: "right", renglones: [[{ clave: "libros/autor", nombre: "Autor" }]] },
+        { fila: 1, columna: 1, filas: 1, columnas: 1, alineacion: "justify", renglones: [[{ texto: "Resumen" }], [{ clave: "libros/resumen", nombre: "Resumen" }]] },
+        { fila: 1, columna: 2, filas: 1, columnas: 1, renglones: [[]] },
+      ],
+    }
+    expect(drawTable(tabla).filter((entry) => entry.includes(" alinea "))).toEqual(["0:0 alinea center", "otro renglón alinea center", "1:0 alinea right", "1:1 alinea both", "otro renglón alinea both"])
   })
 
   describe("el logo de la facultad", () => {

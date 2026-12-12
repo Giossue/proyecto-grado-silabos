@@ -5,20 +5,22 @@ import TemplateWordEditor, { type WordEditorHandle } from "@/components/domain/c
 import { OFFICE_KEYS } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import { createWrapper } from "@/test/render"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 type Events = { onDocumentReady: () => void; onDocumentStateChange: (event: { data: boolean }) => void; onDownloadAs: (event: { data: { url: string } }) => void; onError: () => void }
 type Opened = { id: string; config: Record<string, unknown> & { events: Events } }
 
 const office = vi.hoisted(() => ({ opened: [] as unknown[], downloadAs: vi.fn(), destroyEditor: vi.fn() }))
-const getTemplateEditor = vi.hoisted(() => vi.fn())
-vi.mock("@/api/template", () => ({ getTemplateEditor }))
+const openTemplateEditor = vi.hoisted(() => vi.fn())
+vi.mock("@/api/template", () => ({ openTemplateEditor }))
 
 const FIELDS = [{ clave: "formulario:unidades", nombre: "Unidades" }]
+const FORM = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [] }] } as unknown as TemplateForm
 const opened = (): Opened => office.opened.at(-1) as Opened
 
 const mount = async (props: Partial<Parameters<typeof TemplateWordEditor>[0]> = {}) => {
   const handleRef = createRef<WordEditorHandle>()
-  const all = { templateId: "oficial", fields: FIELDS, onChange: vi.fn(), onSave: vi.fn(), handleRef, ...props }
+  const all = { templateId: "oficial", fields: FIELDS, form: FORM, onChange: vi.fn(), onSave: vi.fn(), handleRef, ...props }
   const view = render(<TemplateWordEditor {...all} />, { wrapper: createWrapper() })
   await waitFor(() => expect(office.opened).toHaveLength(1))
   return { ...all, view }
@@ -26,7 +28,7 @@ const mount = async (props: Partial<Parameters<typeof TemplateWordEditor>[0]> = 
 
 beforeEach(() => {
   office.opened = []
-  getTemplateEditor.mockResolvedValue({ script: "/onlyoffice/api.js", configuracion: { documentType: "word", token: "firmado" } })
+  openTemplateEditor.mockResolvedValue({ script: "/onlyoffice/api.js", configuracion: { documentType: "word", token: "firmado" } })
   window.DocsAPI = {
     DocEditor: class {
       downloadAs = office.downloadAs
@@ -50,10 +52,25 @@ describe("TemplateWordEditor", () => {
   it("abre ONLYOFFICE con la configuración firmada por el servidor y lo cierra al salir", async () => {
     const { view } = await mount()
 
-    expect(getTemplateEditor).toHaveBeenCalledExactlyOnceWith("oficial")
+    expect(openTemplateEditor).toHaveBeenCalledExactlyOnceWith("oficial", FORM)
     expect(opened().config).toMatchObject({ documentType: "word", token: "firmado", width: "100%", height: "100%" })
     view.unmount()
     expect(office.destroyEditor).toHaveBeenCalledOnce()
+  })
+
+  it("pide la hoja con el formulario del borrador al abrirla, sin volver a pedirla si el formulario cambia, y da la clave de la hoja", async () => {
+    openTemplateEditor.mockResolvedValue({ script: "/onlyoffice/api.js", configuracion: { documentType: "word", token: "firmado", document: { key: "hoja-1" } } })
+    const { view, handleRef, ...props } = await mount()
+    view.rerender(<TemplateWordEditor {...props} handleRef={handleRef} form={{ secciones: [] }} />)
+
+    expect(openTemplateEditor).toHaveBeenCalledExactlyOnceWith("oficial", FORM)
+    expect(office.opened).toHaveLength(1)
+    expect(handleRef.current!.documentKey()).toBe("hoja-1")
+  })
+
+  it("sin clave en la configuración no da ninguna", async () => {
+    const { handleRef } = await mount()
+    expect(handleRef.current!.documentKey()).toBeNull()
   })
 
   it("oculta en la hoja el logo, el usuario, el nombre del archivo y «Dibujar», «Referencias», «Colaboración» y «Protección»", async () => {
@@ -237,8 +254,8 @@ describe("TemplateWordEditor", () => {
   })
 
   it("si el servidor no da el editor, lo dice", async () => {
-    getTemplateEditor.mockRejectedValue(new Error("503"))
-    const view = render(<TemplateWordEditor templateId="oficial" fields={[]} onChange={vi.fn()} />, { wrapper: createWrapper() })
+    openTemplateEditor.mockRejectedValue(new Error("503"))
+    const view = render(<TemplateWordEditor templateId="oficial" fields={[]} form={FORM} onChange={vi.fn()} />, { wrapper: createWrapper() })
     await waitFor(() => expect(view.container.textContent).toContain("No se pudo abrir el editor del documento"))
     expect(office.opened).toEqual([])
   })

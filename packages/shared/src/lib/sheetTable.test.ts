@@ -33,6 +33,21 @@ describe("la tabla del formulario en la hoja de Word", () => {
     expect(cellKeys("unidades", unit)).toEqual(["unidades/numero_tabla", "unidades/nombre", "unidades/numero_semana", "unidades/acd", "unidades/tema", "unidades/suma_acd"])
   })
 
+  it("cada celda lleva la alineación del Formulario; a la izquierda no lleva ninguna", () => {
+    const aligned: DocumentNode = {
+      type: "table",
+      content: [
+        row([fixed("Unidad", { textAlign: "center" }), fixed("Horas", { textAlign: "right" }), fixed("Tema", { textAlign: "justify" }), fixed("Nota", { textAlign: "left" })]),
+        row([{ ...answer("unidad"), attrs: { textAlign: "center" } }, answer("horas", "numero"), { ...answer("tema"), attrs: { textAlign: "justify", colspan: 2 } }]),
+      ],
+    }
+    expect(sheetTable("unidades", aligned).celdas.map((celda) => celda.alineacion ?? null)).toEqual(["center", "right", "justify", null, "center", null, "justify"])
+    expect(sheetTable("unidades", aligned).celdas.slice(3, 5)).toEqual([
+      { fila: 0, columna: 3, filas: 1, columnas: 1, renglones: [[{ texto: "Nota" }]] },
+      { fila: 1, columna: 0, filas: 1, columnas: 1, alineacion: "center", renglones: [[{ clave: "unidades/unidad", nombre: "Unidad" }]] },
+    ])
+  })
+
   it("separa la pregunta de su celda", () => {
     expect(splitCellKey("unidades/acd")).toEqual({ question: "unidades", cell: "acd" })
     expect(splitCellKey("unidades")).toBeNull()

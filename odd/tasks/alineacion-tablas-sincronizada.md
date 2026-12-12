@@ -1,0 +1,35 @@
+Objetivo: una sola alineación por celda en las tablas del Formulario, que se ve igual en Formulario, Documento (hoja de Word en ONLYOFFICE), el formulario del docente, «Ver como docente» y el PDF/Word del sílabo.
+Rama: main (el usuario hace sus commits en main). Entrega: commits por unidad. Pruebas: Vitest (api, web, shared).
+
+## Specs
+
+- S1 — «Piensa bien todo porfa, es pensar en formulario, documento y docente (y ver como docente)», «Tenemos que hacer que funcionen bien los 3 en conjunto», «Si tenemos que modificar onlyoffice hagamoslo, no te limites a hacer lo mínimo, tenemos que ir siempre por lo seguro». Elegido: «Sincronizar todo (Recomendado)»: una sola alineación por celda; se ve igual en las 4 partes y en el PDF; la hoja se pone al día al abrirla y lo que se alinee en la hoja se copia al Formulario al guardar.
+- S2 — Fuente: la alineación vive en el Formulario, `textAlign` de cada celda de `ajustes.cuadricula` (`left` se guarda como ausente; valores `center`, `right`, `justify`). «Alinear» del Formulario ofrece Izquierda, Centro, Derecha y Justificado (supuesto: se agrega «Justificado» porque Word lo tiene y debe poder volver al Formulario).
+- S3 — Docente y «Ver como docente»: la celda y lo que se escribe en ella siguen la alineación, también `justify` (ya hecho para left/center/right; falta `justify`).
+- S4 — Al poner una tabla con `{{` en la hoja, se dibuja con la alineación del Formulario (borrador incluido): `sheetTable` manda `alineacion` por celda y `campos.js` hace `SetJc` en sus párrafos (`center`→`center`, `right`→`right`, `justify`→`both`; izquierda: nada).
+- S5 — Al abrir la hoja, el servidor pone en cada celda de las tablas del Formulario que ya están en la hoja la alineación del Formulario del borrador abierto (`w:jc` en todos los párrafos de la celda; izquierda quita `w:jc`).
+- S6 — Al guardar la hoja, lo que se alineó en la hoja se copia al Formulario: se compara la alineación de cada celda en el Word guardado con la que se le dio al abrir (base); solo las celdas distintas cambian en el Formulario guardado. Lo cambiado en el Formulario sin tocar en la hoja se conserva.
+- S7 — Identidad de celdas: las celdas con campo se reconocen por su etiqueta `formulario:<pregunta>/<celda>`; las de texto fijo por su posición (fila, columna, filas, columnas) si la forma de la tabla de Word coincide con la cuadrícula. Si no coincide, las de texto fijo no se tocan ni se leen y al guardar se avisa: «La tabla «<nombre>» de la hoja ya no coincide con el Formulario: su texto fijo no se alineó».
+- S8 — PDF/Word del sílabo: al generarlos, se aplica a la hoja la alineación de la cuadrícula de la instantánea antes de llenarla, así coincide siempre con lo que ve el docente.
+- S9 — Cambiar solo la alineación no cuenta como cambio para los sílabos empezados (`sameForTeachers` no compara `textAlign`).
+- S10 — Documentación (`docs/sistema.md`): corregir que «se borra de la hoja y se vuelve a poner» es manual, y explicar la sincronización.
+
+## Contrato entre web y API
+
+- `POST /admin/template/{template}/document/editor` con cuerpo opcional `{ "formulario": <TemplateForm del borrador> }` (mismo esquema que `PUT …/form`). Responde lo mismo que el `GET` actual (que se conserva y usa el formulario guardado). El servidor guarda en Redis, con la clave del documento (`configuracion.document.key`) y vencimiento de 12 h, `{ plantilla, cuadriculas: { [clave_pregunta]: cuadricula } }` de las preguntas «Tabla»; el token de `GET onlyoffice/documento` lleva esa clave (`hoja`).
+- `GET onlyoffice/documento`: además de lo de hoy, aplica S5 con las cuadrículas guardadas en Redis para esa hoja (si no hay, con las del formulario guardado).
+- `PUT /admin/template/{template}/document` (multipart) acepta el campo opcional `hoja` (la clave del documento). Aplica S6 con la base de Redis de esa hoja; sin base, no lee alineaciones y avisa «No se pudo copiar al Formulario la alineación de la hoja: vuelva a abrir «Editar documento» y guarde». La respuesta agrega `avisos: string[]` y `formulario_cambiado: boolean`.
+
+## Tasks
+
+- T1 — S2 (lado compartido), S5, S6, S7, S8, S9 — API y `packages/shared/src/lib/tableAlignment.ts`: leer/escribir alineación de celdas en la cuadrícula y en las tablas de Word, `POST …/document/editor`, Redis, servir, guardar con lectura de la hoja, PDF, `sameForTeachers` — delegada (escritor A, unidades paralelas) — hecha (API 2948 pruebas; ruta POST registrada en `apiRoutes.json` por el padre)
+- T2 — S2 (menú), S3, S4 — web y ONLYOFFICE: «Justificado» en «Alinear», `justify` en el formulario del docente, `alineacion` en `sheetTable`, `SetJc` en `campos.js`, `TemplateWordEditor` pide la configuración con el borrador y manda `hoja` al guardar, muestra `avisos` — delegada (escritor B, unidades paralelas) — hecha, sin commit (web 1704 pruebas, tsc y eslint sin errores)
+- T3 — S1, S10 — integración: prueba completa, revisión en el navegador, documentación — inline — pendiente
+
+## Log
+
+- L1 (2026-12-12) — «ok, ahora si te aseguraste de que tal cual se verá así en el formulario del docente y en documento? mapealo bien». Mapa verificado: docente y «Ver como docente» siguen el Formulario (la tabla solo de texto se arregló en 21424af); la hoja de Word recibe la tabla al ponerla con `{{` y queda suelta; el PDF sigue a la hoja.
+- L2 (2026-12-12) — «a ver, que me recomiendas?», «es que está complicado, porque imagina que edito desde documento, qué pasará? se modificará en formulario?», «Piensa bien todo porfa, es pensar en formulario, documento y docente (y ver como docente)… tenemos que ir siempre por lo seguro». Mapa de la hoja (explorador): no existe ningún redibujo automático; `filledDocx` llena las celdas por las etiquetas `formulario:q/celda` y conserva `w:jc`; las vistas Formulario y Documento no están abiertas a la vez (la hoja solo se monta en la vista Documento); al guardar se envía el formulario y después la hoja.
+- L3 (2026-12-12) — El usuario eligió «Sincronizar todo (Recomendado)». Ruta: dos escritores en paralelo (T1 API, T2 web) con superficies separadas y el contrato de arriba; razón: unidades independientes de varios archivos cada una y contexto largo de la sesión.
+- L4 (2026-12-12) — Escritor B terminó T2 (S2 menú «Justificado», S3, S4, contrato del lado web; `openTemplateEditor` hace POST con el borrador, `saveTemplateDocument` manda `hoja`, avisos como toast). Señaló que la hoja queda abierta con la misma clave tras guardar: se pidió al escritor A actualizar la base en Redis en cada guardado, con prueba de dos guardados seguidos.
+- L5 (2026-12-12) — Escritor A terminó T1 (S2 compartido, S5–S9; base en Redis renovada en cada guardado, con prueba de dos guardados; «Ver formato» también aplica la alineación). El padre registró `POST …/document/editor` en `apiRoutes.json` (212 rutas). Revisión de conjunto: API 2948, web 1704, shared 415 pruebas verdes; tsc sin errores en los tres. Con datos reales (solo lectura): la hoja servida trae `w:jc center` en las tablas del Formulario (24 párrafos en «Indicadores con prácticas», 21 en «sin prácticas»), la primera columna a la izquierda. Documentación actualizada (S10).

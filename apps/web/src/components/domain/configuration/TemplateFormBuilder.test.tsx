@@ -17,11 +17,11 @@ import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
 
 vi.mock("@/api/template")
-const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; disabled?: boolean; onChange: () => void; onSave?: () => void; onBack?: (place: HTMLElement | "broken" | null) => void } }))
+const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; form: unknown; disabled?: boolean; onChange: () => void; onSave?: () => void; onBack?: (place: HTMLElement | "broken" | null) => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
-  default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null> } | null } }) {
+  default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null } | null } }) {
     wordEditor.props = props
-    if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]) }
+    if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]), documentKey: () => "hoja-1" }
     return <div data-word-double>{props.fields.map((field) => field.nombre).join("|")}</div>
   },
 }))
@@ -320,12 +320,13 @@ describe("TemplateFormBuilder", () => {
   it("el documento abre el editor de Word con las preguntas y los datos del sistema para insertar; un cambio marca cambios, y «Guardar» (también el de la hoja) sube el .docx", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [], avisos: [], formulario_cambiado: false })
     const view = render(<TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} view="documento" variables={[{ key: "nombre_docente", label: "Nombre del docente", sample: "" }]} />, { wrapper: createWrapper() })
     await settle()
 
     expect(body().querySelector("[data-template-document]")).toBeTruthy()
     expect(wordEditor.props!.templateId).toBe("oficial")
+    expect(wordEditor.props!.form).toEqual(formFromSections(namedTemplate().sections))
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
       { clave: "formulario:descripcion", nombre: "Descripción", seccion: expect.any(String) },
       { clave: "sistema:nombre_docente", nombre: "Nombre del docente" },
@@ -341,7 +342,7 @@ describe("TemplateFormBuilder", () => {
     act(() => wordEditor.props!.onSave!())
     await settle()
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob))
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob), "hoja-1")
     view.unmount()
   })
 

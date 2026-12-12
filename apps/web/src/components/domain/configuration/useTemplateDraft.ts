@@ -33,9 +33,10 @@ export type TemplateDraftOptions = {
   onDeselect?: () => void
   onSaved?: () => void
   exportDocument?: () => Promise<Blob | null>
+  documentKey?: () => string | null
 }
 
-export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved, exportDocument }: TemplateDraftOptions) {
+export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, onRestore, onDeselect, onSaved, exportDocument, documentKey }: TemplateDraftOptions) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -188,7 +189,8 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
           setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
           return
         }
-        await saveTemplateDocument(template.id, file)
+        const saved = await saveTemplateDocument(template.id, file, documentKey?.())
+        for (const aviso of saved.avisos ?? []) toast.warning(aviso)
       }
       toast.success("Plantilla guardada")
       setAwaitingReload(true)

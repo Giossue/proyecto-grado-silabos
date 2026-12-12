@@ -165,6 +165,16 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(aligns()).toEqual([["right", null], [null, null], [null, null]])
   })
 
+  it("«Alinear» ofrece «Justificado» después de «Derecha» y la celda queda justificada", async () => {
+    const { choose, last, dom } = mount(grid(["Contenidos", "Horas"]))
+    choose(1)
+    await act(async () => void fireEvent.keyDown(button("Alinear"), { key: "Enter" }))
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Izquierda", "Centro", "Derecha", "Justificado"])
+    await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Justificado" })))
+    expect(last().content![0]!.content!.map((cell) => cell.attrs?.textAlign ?? null)).toEqual([null, "justify"])
+    expect(dom.querySelectorAll<HTMLElement>("td")[1]!.style.textAlign).toBe("justify")
+  })
+
   it("si empieza bloqueada y luego se puede editar, la tabla sigue dentro de su marco y sus columnas se ajustan", () => {
     const table = grid(["Unidad", ""])
     const props = { table, label: "Unidades", onTableChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() }

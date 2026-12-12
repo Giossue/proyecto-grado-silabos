@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { useMemo, type RefObject } from "react"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
 import type { OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { wordFields } from "@/components/domain/configuration/templateWordFields"
 import type { DraftSections } from "@/components/domain/configuration/templateDraftState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -26,9 +27,10 @@ type TemplateDocumentEditorProps = {
 
 export function TemplateDocumentEditor({ templateId, sections, variables = NO_SYSTEM, fullHeight = false, disabled = false, onChange, onSave, onBack, editorRef }: TemplateDocumentEditorProps) {
   const fields = useMemo(() => wordFields(sections, variables), [sections, variables])
+  const form = useMemo(() => formFromSections(sections), [sections])
   return (
     <div className={fullHeight ? "h-full" : "h-[calc(100dvh-6rem)] min-h-120"} data-template-document>
-      <TemplateWordEditor templateId={templateId} fields={fields} disabled={disabled} onChange={onChange} onSave={onSave} onBack={onBack} handleRef={editorRef} />
+      <TemplateWordEditor templateId={templateId} fields={fields} form={form} disabled={disabled} onChange={onChange} onSave={onSave} onBack={onBack} handleRef={editorRef} />
     </div>
   )
 }

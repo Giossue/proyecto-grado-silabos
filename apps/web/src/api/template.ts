@@ -39,17 +39,20 @@ export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
 export const previewTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ sections: SyllabusDetail['sections'] }>(`/admin/template/${id}/form/preview`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id}/document`);
-export const getTemplateEditor = (id: string) => api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`);
+export const openTemplateEditor = (id: string, formulario: TemplateForm) =>
+  api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
 export const previewTemplateDocument = (id: string, file: Blob) => {
   const body = new FormData();
   body.append('documento', file, 'documento.docx');
   return apiBlob(`/admin/template/${id}/document/pdf`, { method: 'POST', body });
 };
-export const saveTemplateDocument = (id: string, file: Blob) => {
+export type SavedTemplateDocument = { message: string; campos: Array<{ clave: string; origen: string; alias: string }>; avisos: string[]; formulario_cambiado: boolean };
+export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null) => {
   const body = new FormData();
   body.append('documento', file, 'documento.docx');
-  return api<{ message: string; campos: Array<{ clave: string; origen: string; alias: string }> }>(`/admin/template/${id}/document`, { method: 'PUT', body });
+  if (hoja) body.append('hoja', hoja);
+  return api<SavedTemplateDocument>(`/admin/template/${id}/document`, { method: 'PUT', body });
 };
 export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string }> }>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };
 export type TemplateVariableDraft = { etiqueta: string; fuente: string; ejemplo?: string; formato?: string; igual_a?: string };

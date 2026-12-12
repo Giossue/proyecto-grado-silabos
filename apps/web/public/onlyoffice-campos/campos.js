@@ -212,12 +212,15 @@
         control.SetLock("contentLocked")
         paragraph.AddInlineLvlSdt(control)
       }
+      var sides = { center: "center", right: "right", justify: "both" }
       design.celdas.forEach(function (drawn) {
         var content = cells[drawn.fila][drawn.columna].GetContent()
+        var side = sides[drawn.alineacion]
         drawn.renglones.forEach(function (pieces, index) {
           var paragraph = index === 0 ? content.GetElement(0) : Api.CreateParagraph()
           paragraph.SetSpacingBefore(0)
           paragraph.SetSpacingAfter(0)
+          if (side) paragraph.SetJc(side)
           pieces.forEach(function (piece) {
             write(paragraph, piece)
           })

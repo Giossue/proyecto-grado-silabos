@@ -282,6 +282,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       onChanged?.()
     },
     exportDocument: async () => (await wordEditor.current?.exportDocument()) ?? null,
+    documentKey: () => wordEditor.current?.documentKey() ?? null,
   })
   const { sections, editing, editable, busy, dirty, problems, status } = draft
   const steady = useSteadyDraft(draft, template, locked)

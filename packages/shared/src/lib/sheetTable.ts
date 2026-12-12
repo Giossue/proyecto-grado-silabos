@@ -5,7 +5,8 @@ import { OPTION_SEPARATOR } from "./sheetMarks"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
 export type SheetPiece = { texto: string } | { clave: string; nombre: string }
-export type SheetCell = { fila: number; columna: number; filas: number; columnas: number; renglones: SheetPiece[][] }
+export type SheetAlign = "center" | "right" | "justify"
+export type SheetCell = { fila: number; columna: number; filas: number; columnas: number; alineacion?: SheetAlign; renglones: SheetPiece[][] }
 export type SheetTable = { columnas: number[]; filas: number; celdas: SheetCell[] }
 export type CellTexts = Record<string, string>
 export type PrintedCopy = { celdas: CellTexts; filas: Record<string, CellTexts[]>; unidas?: Record<string, number[]> }
@@ -14,6 +15,7 @@ const SEPARATOR = "/"
 const USUAL_WIDTH = 100
 const NUMBERS = "1, 2, 3…"
 const SUM = "Suma"
+const ALIGNS: readonly unknown[] = ["center", "right", "justify"] satisfies SheetAlign[]
 
 export const cellKey = (question: string, cell: string): string => `${question}${SEPARATOR}${cell}`
 
@@ -53,7 +55,15 @@ export const sheetTable = (question: string, table: DocumentNode): SheetTable =>
   filas: (table.content ?? []).length,
   celdas: placedCells(table).map(({ cell, row, column, rowspan, colspan }) => {
     const repeat = repeatOf(table.content![row]!)?.id
-    return { fila: row, columna: column, filas: rowspan, columnas: colspan, renglones: (cell.content ?? []).map((line) => pieceOf(table, line, question, repeat)) }
+    const align = cell.attrs?.textAlign
+    return {
+      fila: row,
+      columna: column,
+      filas: rowspan,
+      columnas: colspan,
+      ...(ALIGNS.includes(align) ? { alineacion: align as SheetAlign } : {}),
+      renglones: (cell.content ?? []).map((line) => pieceOf(table, line, question, repeat)),
+    }
   }),
 })
 

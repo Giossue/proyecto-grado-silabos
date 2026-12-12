@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { getTemplateEditor } from "@/api/template"
+import { openTemplateEditor } from "@/api/template"
 import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
@@ -10,8 +10,9 @@ import type { WordField } from "@/components/domain/configuration/templateWordFi
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { passReloadKey } from "@/composables/useReloadKey"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
-export type WordEditorHandle = { exportDocument: () => Promise<Blob | null> }
+export type WordEditorHandle = { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null }
 
 type OfficeEditor = { downloadAs: (format: string) => void; destroyEditor: () => void }
 type OfficeEvent<Data> = { data: Data }
@@ -26,6 +27,7 @@ declare global {
 type TemplateWordEditorProps = {
   templateId: string
   fields: WordField[]
+  form: TemplateForm
   disabled?: boolean
   onChange: () => void
   onSave?: () => void
@@ -35,6 +37,11 @@ type TemplateWordEditorProps = {
 
 const HOLDER = "hoja-de-word"
 const EXPORT_LIMIT = 60_000
+
+const keyOf = (configuracion: Record<string, unknown> | undefined): string | null => {
+  const key = (configuracion?.document as { key?: unknown } | undefined)?.key
+  return typeof key === "string" && key !== "" ? key : null
+}
 
 const dress = (frame: HTMLIFrameElement): void => {
   const page = frame.contentDocument
@@ -59,7 +66,7 @@ const loadOffice = (source: string): Promise<Office> =>
     document.head.append(script)
   })
 
-export default function TemplateWordEditor({ templateId, fields, disabled = false, onChange, onSave, onBack, handleRef }: TemplateWordEditorProps) {
+export default function TemplateWordEditor({ templateId, fields, form, disabled = false, onChange, onSave, onBack, handleRef }: TemplateWordEditorProps) {
   const place = useRef<HTMLDivElement>(null)
   const editor = useRef<OfficeEditor | null>(null)
   const plugin = useRef<Window | null>(null)
@@ -67,7 +74,9 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
   const unsaved = useRef(false)
   const settling = useRef(false)
   const [broken, setBroken] = useState(false)
-  const setup = useQuery({ queryKey: ["template", "editor", templateId], queryFn: () => getTemplateEditor(templateId), staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false })
+  const [openedForm] = useState(form)
+  const setup = useQuery({ queryKey: ["template", "editor", templateId], queryFn: () => openTemplateEditor(templateId, openedForm), staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false })
+  const sheetKey = keyOf(setup.data?.configuracion)
 
   const tellPlugin = useCallback((message: Record<string, unknown>): void => plugin.current?.postMessage(message, window.location.origin), [])
 
@@ -165,13 +174,15 @@ export default function TemplateWordEditor({ templateId, fields, disabled = fals
     return file
   }, [tellPlugin])
 
+  const documentKey = useCallback((): string | null => sheetKey, [sheetKey])
+
   useEffect(() => {
     if (!handleRef) return
-    handleRef.current = { exportDocument }
+    handleRef.current = { exportDocument, documentKey }
     return () => {
       handleRef.current = null
     }
-  }, [exportDocument, handleRef])
+  }, [exportDocument, documentKey, handleRef])
 
   const failed = setup.isError || broken
   useEffect(() => {

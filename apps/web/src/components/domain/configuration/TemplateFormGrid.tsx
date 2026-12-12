@@ -33,6 +33,7 @@ const ALIGNS: { label: string; align: CellAlign }[] = [
   { label: "Izquierda", align: "left" },
   { label: "Centro", align: "center" },
   { label: "Derecha", align: "right" },
+  { label: "Justificado", align: "justify" },
 ]
 
 const keepFocus = (event: MouseEvent): void => event.preventDefault()

@@ -179,7 +179,7 @@ export const gridSize = (state: EditorState): { rows: number; columns: number } 
 const LOOK = new Set(["backgroundColor", "textColor", "textAlign", "bold", "italic", "borderStyle"])
 const CELLS = new Set(["tableCell", "tableHeader"])
 
-export type CellAlign = "left" | "center" | "right"
+export type CellAlign = "left" | "center" | "right" | "justify"
 
 export const plainTable = ({ marks: _marks, attrs, content, ...node }: DocumentNode): DocumentNode => {
   void _marks

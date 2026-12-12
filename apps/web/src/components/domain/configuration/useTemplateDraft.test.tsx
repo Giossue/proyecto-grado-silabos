@@ -10,6 +10,7 @@ import { conditionSourcesBefore } from "@/components/domain/configuration/templa
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useTemplateDraft, type TemplateDraftOptions } from "@/components/domain/configuration/useTemplateDraft"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
+import { toast } from "@/lib/toast"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import type { FieldResponsible } from "@/types/configuration"
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -194,7 +195,7 @@ describe("useTemplateDraft", () => {
   it("un cambio en el documento de Word marca cambios y al guardar se exporta y se sube después del formulario", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [] })
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [], avisos: [], formulario_cambiado: false })
     const file = new Blob(["docx"])
     const exportDocument = vi.fn(async () => file)
     const { result } = await mount({ exportDocument })
@@ -205,8 +206,27 @@ describe("useTemplateDraft", () => {
     await act(() => result.current.save())
 
     expect(exportDocument).toHaveBeenCalledTimes(1)
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", file)
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", file, undefined)
     expect(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]!)
+  })
+
+  it("al guardar el documento manda la clave de la hoja abierta y muestra cada aviso del servidor", async () => {
+    const avisos = ["La tabla «Unidades» de la hoja ya no coincide con el Formulario: su texto fijo no se alineó", "No se pudo copiar al Formulario la alineación de la hoja: vuelva a abrir «Editar documento» y guarde"]
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [], avisos, formulario_cambiado: true })
+    const warned = vi.spyOn(toast, "warning")
+    const saved = vi.spyOn(toast, "success")
+    const onSaved = vi.fn()
+    const file = new Blob(["docx"])
+    const { result } = await mount({ exportDocument: vi.fn(async () => file), documentKey: () => "hoja-1", onSaved })
+    act(() => result.current.markDocumentChanged())
+
+    await act(() => result.current.save())
+
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, "hoja-1")
+    expect(warned.mock.calls.map(([message]) => message)).toEqual(avisos)
+    expect(saved).toHaveBeenCalledWith("Plantilla guardada")
+    expect(onSaved).toHaveBeenCalledOnce()
+    expect(result.current.editing).toBe(false)
   })
 
   it("si el documento de Word no se puede exportar, avisa y sigue editando", async () => {

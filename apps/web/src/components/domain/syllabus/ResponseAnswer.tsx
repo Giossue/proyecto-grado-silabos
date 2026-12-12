@@ -46,7 +46,7 @@ type ResponseAnswerProps = {
 }
 
 const IN_CELL = "rounded-none border-0 bg-transparent px-2 outline-none! not-aria-invalid:shadow-none!"
-const ALIGN_CLASS: Record<string, string> = { left: "text-left", center: "text-center", right: "text-right" }
+const ALIGN_CLASS: Record<string, string> = { left: "text-left", center: "text-center", right: "text-right", justify: "text-justify" }
 const alignClass = (align: unknown, fallback = ""): string => (typeof align === "string" && ALIGN_CLASS[align]) || fallback
 
 const isKey = (value: unknown): value is string => typeof value === "string" && value !== ""

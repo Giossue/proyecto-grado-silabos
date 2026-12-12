@@ -106,6 +106,21 @@ describe("Responder una tabla", () => {
     expect(screen.getByLabelText("Semanas")).toHaveClass("text-center")
   })
 
+  it("una celda justificada justifica lo que se escribe en ella, también los números, y la celda misma", () => {
+    const justified: DocumentNode = {
+      type: "table",
+      content: [
+        row(text("Contenidos"), text("Horas")),
+        row({ ...cell("contenidos", "texto"), attrs: { textAlign: "justify" } }, { ...cell("horas", "numero"), attrs: { textAlign: "justify" } }),
+      ],
+    }
+    mount({}, {}, justified)
+    expect(screen.getByLabelText("Contenidos")).toHaveClass("text-justify")
+    expect(screen.getByLabelText("Horas")).toHaveClass("text-justify")
+    expect(screen.getByLabelText("Horas")).not.toHaveClass("text-center")
+    expect(screen.getByLabelText("Contenidos").closest("td")!.style.textAlign).toBe("justify")
+  })
+
   it("una celda que se borra deja de contar como llena", () => {
     const { written } = mount({ nombre: "Fundamentos", horas: 3 })
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "" } })
