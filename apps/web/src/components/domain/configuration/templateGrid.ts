@@ -187,10 +187,10 @@ export const plainTable = ({ marks: _marks, attrs, content, ...node }: DocumentN
   return { ...node, ...(Object.keys(kept).length > 0 ? { attrs: kept as DocumentNode["attrs"] } : {}), ...(content ? { content: content.map(plainTable) } : {}) }
 }
 
-export const alignColumns = (align: CellAlign) => ({ tr, state }: CommandProps): boolean => {
+export const alignCells = (align: CellAlign) => ({ tr, state }: CommandProps): boolean => {
   if (!isInTable(state)) return false
   const rect = selectedRect(state)
-  for (const offset of rect.map.cellsInRect({ left: rect.left, right: rect.right, top: 0, bottom: rect.map.height })) {
+  for (const offset of rect.map.cellsInRect(rect)) {
     const pos = rect.tableStart + offset
     tr.setNodeMarkup(pos, undefined, { ...tr.doc.nodeAt(pos)!.attrs, textAlign: align === "left" ? null : align })
   }

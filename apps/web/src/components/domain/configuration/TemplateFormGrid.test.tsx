@@ -148,16 +148,21 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(last().content![0]!.content![0]!.content![0]!.attrs?.textAlign).toBeUndefined()
   })
 
-  it("«Alinear» pone a la izquierda, al centro o a la derecha toda la columna elegida", async () => {
-    const { choose, last } = mount(grid(["Contenidos", "Horas"], ["", ""], ["", ""]))
+  it("«Alinear» alinea solo lo elegido, como en Excel: una celda, una fila o una columna", async () => {
+    const { choose, last, container } = mount(grid(["Contenidos", "Horas"], ["", ""], ["", ""]))
+    const aligns = () => last().content!.map((line) => line.content!.map((cell) => cell.attrs?.textAlign ?? null))
+    const ruler = (axis: string, text: string) => [...container.querySelectorAll<HTMLElement>(`[data-grid-ruler="${axis}"]`)].find((item) => item.textContent === text)!
     choose(1)
     await menu("Alinear", "Centro")
-    const aligns = () => last().content!.map((line) => line.content!.map((cell) => cell.attrs?.textAlign ?? null))
-    expect(aligns()).toEqual([[null, "center"], [null, "center"], [null, "center"]])
+    expect(aligns()).toEqual([[null, "center"], [null, null], [null, null]])
+    act(() => void fireEvent.mouseDown(ruler("row", "1")))
     await menu("Alinear", "Derecha")
-    expect(aligns()).toEqual([[null, "right"], [null, "right"], [null, "right"]])
+    expect(aligns()).toEqual([["right", "right"], [null, null], [null, null]])
+    act(() => void fireEvent.mouseDown(ruler("column", "B")))
+    await menu("Alinear", "Centro")
+    expect(aligns()).toEqual([["right", "center"], [null, "center"], [null, "center"]])
     await menu("Alinear", "Izquierda")
-    expect(aligns()).toEqual([[null, null], [null, null], [null, null]])
+    expect(aligns()).toEqual([["right", null], [null, null], [null, null]])
   })
 
   it("si empieza bloqueada y luego se puede editar, la tabla sigue dentro de su marco y sus columnas se ajustan", () => {

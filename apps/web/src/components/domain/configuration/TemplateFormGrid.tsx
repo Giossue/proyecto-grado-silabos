@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
 import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
-import { alignColumns, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, selectLine, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
+import { alignCells, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, selectLine, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
 import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -121,7 +121,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
     { label: "Agregar abajo", apply: (chain) => chain.addRowAfter(), disabled: size.rows >= GRID_ROWS },
     { label: "Quitar", apply: (chain) => chain.deleteRow(), disabled: size.rows <= 1 },
   ]
-  const aligns: MenuItem[] = ALIGNS.map(({ label, align }) => ({ label, apply: (chain) => chain.command(alignColumns(align)) }))
+  const aligns: MenuItem[] = ALIGNS.map(({ label, align }) => ({ label, apply: (chain) => chain.command(alignCells(align)) }))
   const columns: MenuItem[] = [
     { label: "Agregar a la izquierda", apply: (chain) => chain.addColumnBefore(), disabled: size.columns >= GRID_COLUMNS },
     { label: "Agregar a la derecha", apply: (chain) => chain.addColumnAfter(), disabled: size.columns >= GRID_COLUMNS },
