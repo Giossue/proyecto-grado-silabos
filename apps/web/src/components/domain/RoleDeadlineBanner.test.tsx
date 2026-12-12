@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react"
+import { render } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DashboardDeadline } from "@/api/dashboard"
-import { RoleDeadlineBanner, RoleDeadlineChip } from "@/components/domain/RoleDeadlineBanner"
+import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 
 const deadline: DashboardDeadline = {
   period: "2026-2027",
@@ -27,10 +27,13 @@ describe("RoleDeadlineBanner", () => {
     current.deadline = deadline
   })
 
-  it("con el plazo en curso, la franja queda solo para celular", () => {
+  it("con el plazo en curso, la franja se ve en todas las pantallas y la guía la señala", () => {
     const { container } = render(<RoleDeadlineBanner />)
+    const banner = container.querySelector<HTMLElement>('[role="status"]')!
 
-    expect(container.querySelector('[role="status"]')?.closest(".sm\\:hidden")).not.toBeNull()
+    expect(banner.closest(".sm\\:hidden")).toBeNull()
+    expect(banner.dataset.tour).toBe("deadline")
+    expect(banner.textContent).toBe("Quedan 15 días para recibir y revisar los sílabos de su carreraPlazo máximo: 28 de septiembre de 2026")
   })
 
   it("si venció el plazo, la franja se ve en todas las pantallas", () => {
@@ -43,14 +46,8 @@ describe("RoleDeadlineBanner", () => {
 
   it("sin plazo no muestra nada", () => {
     current.deadline = null
-    const { container } = render(<><RoleDeadlineBanner /><RoleDeadlineChip /></>)
+    const { container } = render(<RoleDeadlineBanner />)
 
     expect(container.textContent).toBe("")
-  })
-
-  it("la etiqueta de la barra resume el plazo", () => {
-    render(<RoleDeadlineChip />)
-
-    expect(screen.getByRole("button", { name: "Plazo: 15 días" })).toBeTruthy()
   })
 })

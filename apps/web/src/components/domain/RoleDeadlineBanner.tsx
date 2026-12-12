@@ -2,26 +2,30 @@
 
 import { usePathname } from "next/navigation"
 import { useEffect } from "react"
-import { DeadlineBanner } from "@/components/domain/DeadlineBanner"
-import { DeadlineChip } from "@/components/domain/DeadlineChip"
+import { toast } from "sonner"
+import { DeadlineBanner, noticeFor } from "@/components/domain/DeadlineBanner"
+import { pauseNoticeRequests } from "@/lib/pauseNotice"
 import { deadlineState, useDeadline } from "@/state/deadline"
 
 export function RoleDeadlineBanner() {
   const pathname = usePathname()
   const { deadline, audience } = useDeadline()
+  const pause = deadline?.state === "paused" && audience ? noticeFor(deadline, audience) : null
+  const headline = pause?.headline
+  const detail = pause?.detail
 
   useEffect(() => {
     void deadlineState.refresh()
   }, [pathname])
 
+  useEffect(() => {
+    if (!headline) return
+    return pauseNoticeRequests.subscribe(() => {
+      toast.info(headline, { id: "pause-notice", description: detail ?? undefined })
+    })
+  }, [headline, detail])
+
   if (!deadline || !audience) return null
-  const banner = <DeadlineBanner deadline={deadline} audience={audience} />
 
-  return deadline.state === "overdue" ? banner : <div className="sm:hidden">{banner}</div>
-}
-
-export function RoleDeadlineChip() {
-  const { deadline, audience } = useDeadline()
-
-  return deadline && audience ? <DeadlineChip deadline={deadline} audience={audience} /> : null
+  return <DeadlineBanner deadline={deadline} audience={audience} data-tour="deadline" />
 }

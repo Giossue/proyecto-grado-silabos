@@ -106,19 +106,17 @@ describe("AppSidebarLayout", () => {
     expect(getDeadline).toHaveBeenCalledTimes(calls + 1)
   })
 
-  it("el título de la barra superior ocupa su propia columna y no se monta sobre la etiqueta del plazo", async () => {
+  it("el título de la barra superior ocupa su propia columna", async () => {
     getDeadline.mockResolvedValue({ deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-11-30", state: "active", days_until_start: 0, days_until_due: 28, convocation_id: "c1", classes_ended: false, career_pending: false } })
     act(() => sessionState.replace({ ...administratorSession, active_role: { id: "role-2", code: "coordinador", career_id: "career-1", career_name: "Software" } }))
     await mountShell()
 
     const header = document.querySelector<HTMLElement>("header[data-app-header]")!
     const title = screen.getByText("Sílabos UEB", { selector: "header p" })
-    const chip = await screen.findByRole("button", { name: "Plazo: 28 días" })
     expect(header).toHaveClass("lg:grid", "lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]")
     expect(title).not.toHaveClass("absolute")
     expect(title).toHaveClass("overflow-x-clip", "text-ellipsis", "whitespace-nowrap", "max-lg:hidden", "text-[1.875rem]", "font-(family-name:--ueb-font-brand)")
     expect(title.parentElement).toBe(header)
-    expect(title.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("publica la altura del aviso de plazo para lo que se fija debajo en el teléfono", async () => {
@@ -361,15 +359,16 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[data-sidebar="trigger"]')).not.toBeNull()
   })
 
-  it("el plazo va a la izquierda de los iconos de la barra superior", async () => {
+  it("el plazo no va en la barra superior: va en la franja de abajo, en todas las pantallas", async () => {
     getDeadline.mockResolvedValue({ deadline: { period: "2026-2", starts_at: "2026-11-01", due_at: "2026-11-30", state: "active", days_until_start: 0, days_until_due: 7, convocation_id: null, classes_ended: false } })
     act(() => sessionState.replace({ ...administratorSession, active_role: { id: "role-2", code: "coordinador", career_id: "career-1", career_name: "Software" } }))
     await mountShell()
-    const chip = await screen.findByRole("button", { name: "Plazo: 7 días" })
-    const scope = document.querySelector<HTMLElement>('header [data-test="switch-scope"]')!
+    const banner = (await screen.findByText(/Quedan 7 días/)).closest<HTMLElement>('[role="status"]')!
 
-    expect(chip.closest("header[data-app-header]")).not.toBeNull()
-    expect(chip.compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(banner.dataset.tour).toBe("deadline")
+    expect(banner.closest("header")).toBeNull()
+    expect(banner.closest(".sm\\:hidden")).toBeNull()
+    expect(document.querySelector("header[data-app-header]")!.textContent).not.toContain("7 días")
   })
 
   it("expone el cambio de ámbito en la barra superior solo con icono y su texto emergente; en el menú de usuario queda solo para celular", async () => {
