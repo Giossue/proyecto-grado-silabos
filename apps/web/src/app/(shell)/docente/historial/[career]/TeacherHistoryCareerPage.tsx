@@ -28,7 +28,7 @@ import { goBack } from "@/lib/goBack"
 import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { teacherHistoryCareerQuery, teacherHistoryQuery } from "@/queries/teacher"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 
 const NO_SYLLABI: HistorySyllabus[] = []
 
@@ -131,7 +131,7 @@ export default function TeacherHistoryCareerPage() {
                   {group.items.map((syllabus) => (
                     <TableRow
                       key={syllabus.id}
-                      className="cursor-pointer"
+                      className={clickableRowClass}
                       onClick={(event) => activateRow(event.nativeEvent, () => open(syllabus.id))}
                     >
                       <TableCell>

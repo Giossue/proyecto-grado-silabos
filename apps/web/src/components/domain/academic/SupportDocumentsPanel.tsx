@@ -30,7 +30,7 @@ import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { useShownWhileClosing } from "@/lib/dialogExit"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { SERVER_ERROR, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
@@ -209,7 +209,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                 pagination.items.map((document) => (
                   <TableRow
                     key={document.id}
-                    className={document.view === "lista" ? "cursor-pointer" : undefined}
+                    className={document.view === "lista" ? clickableRowClass : undefined}
                     onClick={(event) => activateRow(event.nativeEvent, () => void view(document))}
                   >
                     <TableCell>

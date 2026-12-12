@@ -24,7 +24,7 @@ import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
 import { paths } from "@/lib/routes"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
@@ -233,7 +233,7 @@ export default function LibraryHistoryPage() {
               {data.reviews.data.map((item) => (
                 <TableRow
                   key={item.revision_id}
-                  className="cursor-pointer"
+                  className={clickableRowClass}
                   onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
                 >
                   <TableCell>

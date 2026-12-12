@@ -1,6 +1,8 @@
 const INTERACTIVE = 'a,button,input,select,textarea,label,[role="menuitem"],[role="combobox"],[data-slot="table-actions"]';
 
-export const rowLinkClass = 'rounded-xs text-inherit no-underline underline-offset-4 outline-hidden hover:underline focus-visible:underline focus-ring';
+export const clickableRowClass = 'group/row cursor-pointer';
+
+export const rowLinkClass = 'rounded-xs text-inherit no-underline underline-offset-4 outline-hidden hover:underline group-hover/row:underline focus-visible:underline focus-ring';
 
 export const rowButtonClass = `${rowLinkClass} cursor-pointer text-left`;
 

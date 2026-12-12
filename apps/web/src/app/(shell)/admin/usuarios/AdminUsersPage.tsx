@@ -24,7 +24,7 @@ import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortSta
 import { managedUserStatus } from "@silabos/shared/lib/managedUserStatus"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { cn } from "@/lib/utils"
@@ -288,7 +288,7 @@ export default function AdminUsersPage() {
                   return (
                     <TableRow
                       key={user.id}
-                      className="cursor-pointer"
+                      className={clickableRowClass}
                       onClick={(event) => activateRow(event.nativeEvent, () => openUser(user))}
                     >
                       <TableCell>

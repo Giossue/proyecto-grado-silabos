@@ -25,7 +25,7 @@ import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFacult
 import { LIBRARY_STATE_FILTERS, libraryStage, libraryStatus, libraryStatusLabel, libraryStatusTone } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { cn } from "@/lib/utils"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
@@ -238,7 +238,7 @@ export default function LibraryReviewsPage() {
                 return (
                   <TableRow
                     key={item.revision_id}
-                    className="cursor-pointer"
+                    className={clickableRowClass}
                     onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
                   >
                     <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>

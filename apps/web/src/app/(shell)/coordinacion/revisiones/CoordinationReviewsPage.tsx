@@ -22,7 +22,7 @@ import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortSta
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths, reviewAreaPaths } from "@/lib/routes"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
 import { coordinationQueueQuery } from "@/queries/reviews"
@@ -192,7 +192,7 @@ export default function CoordinationReviewsPage() {
                 {data.syllabi.data.map((item) => (
                   <TableRow
                     key={item.id}
-                    className="cursor-pointer"
+                    className={clickableRowClass}
                     onClick={(event) => activateRow(event.nativeEvent, () => openReview(item.revision_id))}
                   >
                     <TableCell>

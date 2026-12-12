@@ -17,7 +17,7 @@ import { useClientFilter, type ClientFilterDefinition } from "@/composables/useC
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { shiftLabel } from "@/lib/parallelShifts"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { cn } from "@/lib/utils"
 import type { Malla } from "@/types/academic"
 
@@ -209,7 +209,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
             pagination.items.map((item) => (
               <TableRow
                 key={item.subject_id}
-                className={canPlan(item) ? "cursor-pointer" : ""}
+                className={canPlan(item) ? clickableRowClass : ""}
                 onClick={(event) => {
                   if (canPlan(item)) activateRow(event.nativeEvent, () => openPlanning(item))
                 }}

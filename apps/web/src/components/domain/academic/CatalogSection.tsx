@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableR
 import { useClientFilter } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import type { AcademicStructureProps } from "@/types/academic"
 
 type Career = AcademicStructureProps["catalogs"]["careers"][number]
@@ -76,7 +76,7 @@ export function CatalogSection({ catalogs, onChanged }: CatalogSectionProps) {
             page.items.map(({ id, career, facultyName }) => (
               <TableRow
                 key={id}
-                className="cursor-pointer"
+                className={clickableRowClass}
                 data-row-arrow="none"
                 onClick={(event) => activateRow(event.nativeEvent, () => editRecord(id))}
               >

@@ -21,7 +21,7 @@ import { useClientFilter, type ClientFilterDefinition } from "@/composables/useC
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 
 type TeacherRow = TeacherAssignments["careerTeachers"][number]
@@ -145,7 +145,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
             pagination.items.map((item) => (
               <TableRow
                 key={item.id}
-                className="cursor-pointer"
+                className={clickableRowClass}
                 onClick={(event) => activateRow(event.nativeEvent, () => openEditor(item))}
               >
                 <TableCell>

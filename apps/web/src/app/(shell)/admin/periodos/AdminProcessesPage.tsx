@@ -25,7 +25,7 @@ import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { paths } from "@/lib/routes"
-import { activateRow, rowButtonClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { setupChecklistState } from "@/state/setupChecklist"
 import { queryErrorMessage } from "@/lib/queryClient"
@@ -182,7 +182,7 @@ export default function AdminProcessesPage() {
                 page.map((row) => (
                   <TableRow
                     key={row.id}
-                    className="cursor-pointer"
+                    className={clickableRowClass}
                     onClick={(event) => activateRow(event.nativeEvent, () => select(row))}
                   >
                     <TableCell>

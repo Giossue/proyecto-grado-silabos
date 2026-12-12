@@ -27,7 +27,7 @@ import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { coordinationHistoryQuery } from "@/queries/reviews"
@@ -227,7 +227,7 @@ export default function CoordinationHistoryPage() {
                   {group.items.map((item) => (
                     <TableRow
                       key={item.revision_id}
-                      className="cursor-pointer"
+                      className={clickableRowClass}
                       onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
                     >
                       <TableCell>

@@ -19,7 +19,7 @@ import { useClientFilter, type ClientFilterDefinition } from "@/composables/useC
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { reviewAreaPaths } from "@/lib/routes"
-import { activateRow, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { SYLLABUS_STATE_OPTIONS, syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { convocationQuery } from "@/queries/convocations"
@@ -111,7 +111,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
             page.map((syllabus) => (
               <TableRow
                 key={syllabus.id}
-                className={syllabus.revision_id ? "cursor-pointer" : ""}
+                className={syllabus.revision_id ? clickableRowClass : ""}
                 onClick={(event) => {
                   if (syllabus.revision_id) activateRow(event.nativeEvent, () => open(syllabus.revision_id!))
                 }}
