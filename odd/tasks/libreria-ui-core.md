@@ -37,3 +37,10 @@ Rama: main (commits locales, sin push). Pruebas: vitest en `apps/web`. Entrega: 
   - celular: el menú se abre.
 
   Riesgo: item 5 (dependencia nueva que pide token al instalar y desplegar) e item 3 (hoja global compartida).
+- L4 (2026-12-12) — Revisión independiente de `3b5316f`. Sin secretos en el repositorio. La compilación de producción pasa, en una copia limpia (la caché de Turbopack en `apps/web/.next` daba CSS viejo). El archivo de bloqueo está al día. Un bloqueo, corregido: la regla de títulos de la librería ponía Argentum Sans a los títulos de la hoja del sílabo y de los editores; ahora heredan la letra del documento. Avisos corregidos:
+  - ruedas de carga con `data-slot="spinner"`, porque con movimiento reducido se detenían;
+  - `--ueb-font-sans` apunta a Inter Variable;
+  - `--font-scale: 1.15` propio, porque la librería lo pone en 1;
+  - borrada la regla muerta `[data-active="true"]`.
+
+  RED en `globals.library.test.ts`. `web` 1696 pruebas. En pantalla: hoja en Arial, títulos en Argentum Sans, texto en Inter Variable, base de 18,4 px. Avisos sin cambiar: hoja de estilos más pesada (de 221 KB a 533 KB); Ctrl+B en las pantallas de trabajo no lee la cookie; la librería depende de que pnpm eleve Tailwind.

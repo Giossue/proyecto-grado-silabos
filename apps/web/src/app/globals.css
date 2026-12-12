@@ -76,6 +76,10 @@
     :where(h1, h2, h3, h4, h5, h6):not(:where(.template-sheet *, .free-text-content *, .ProseMirror *)) {
         font-family: var(--ueb-font-heading);
     }
+
+    :is(.template-sheet, .free-text-content, .ProseMirror) :is(h1, h2, h3, h4, h5, h6) {
+        font-family: inherit;
+    }
 }
 
 @theme inline {
@@ -320,6 +324,8 @@
 }
 
 :root {
+    --ueb-font-sans: var(--font-sans);
+    --font-scale: 1.15;
     --notifications-width: min(24rem, calc(100vw - 1rem));
     --notifications-max-height: 34rem;
     --curriculum-canvas-height: 76dvh;
@@ -1072,10 +1078,6 @@ html[data-motion='none'] .ai-button {
   initial-value: -75deg;
 }
 
-
-:root:not([data-a11y-theme='high-contrast']) :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"])[data-active="true"] > svg:first-child {
-    color: var(--sidebar-indicator);
-}
 
 [data-sidebar='sidebar'] [data-slot='avatar-fallback'] {
     background-color: color-mix(in srgb, var(--sidebar-foreground) 18%, transparent);

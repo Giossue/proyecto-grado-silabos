@@ -23,7 +23,7 @@ function Toaster({
         info: <InfoIcon aria-hidden="true" className="size-4" />,
         warning: <TriangleAlertIcon aria-hidden="true" className="size-4" />,
         error: <OctagonXIcon aria-hidden="true" className="size-4" />,
-        loading: <Loader2Icon aria-hidden="true" className="size-4 animate-spin" />,
+        loading: <Loader2Icon data-slot="spinner" aria-hidden="true" className="size-4 animate-spin" />,
         close: <XIcon aria-hidden="true" className="size-4" />,
       }}
       style={
