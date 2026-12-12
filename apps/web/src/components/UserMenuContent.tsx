@@ -2,29 +2,22 @@
 
 import { Building2, LogOut, Moon, Settings, Sun } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { leaveActiveRole } from "@/api/session"
+import { SCOPE_SWITCH_LABEL, useScopeSwitch } from "@/components/ScopeSwitchButton"
 import { UserInfo } from "@/components/UserInfo"
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { useAppearance } from "@/composables/useAppearance"
-import { paths, roleSetting } from "@/lib/routes"
-import { sessionState, useSession } from "@/state/session"
+import { roleSetting } from "@/lib/routes"
+import { useSession } from "@/state/session"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
 import type { User } from "@/types"
 
 export function UserMenuContent({ user }: { user: User }) {
-  const router = useRouter()
   const { appearance, updateAppearance } = useAppearance()
   const dark = appearance === "dark"
   const { session } = useSession()
-  const canSwitchScope = session?.active_role != null && (session?.available_roles.length ?? 0) > 1
+  const { canSwitchScope, switchScope } = useScopeSwitch()
   const code = session?.active_role?.code
   const settingsHref = code ? roleSetting(code, "profile") : null
-
-  const switchScope = async (): Promise<void> => {
-    sessionState.replace(await leaveActiveRole())
-    router.push(paths.roleSelection)
-  }
 
   return (
     <>
@@ -43,9 +36,9 @@ export function UserMenuContent({ user }: { user: User }) {
         </DropdownMenuItem>
       ) : null}
       {canSwitchScope ? (
-        <DropdownMenuItem data-test="switch-scope" onSelect={() => void switchScope()}>
+        <DropdownMenuItem data-test="switch-scope-menu" className="sm:hidden" onSelect={() => void switchScope()}>
           <Building2 data-icon="inline-start" aria-hidden="true" />
-          Cambiar carrera o rol
+          {SCOPE_SWITCH_LABEL}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onSelect={() => updateAppearance(dark ? "light" : "dark")}>

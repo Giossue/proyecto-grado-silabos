@@ -179,7 +179,7 @@ describe("AppSidebarLayout", () => {
     expect(userMenuButton().textContent).not.toContain("Bibliotecario")
   })
 
-  it("al docente no le muestra menú lateral y le deja cambiar de rol desde el menú de usuario", async () => {
+  it("al docente no le muestra menú lateral y le deja cambiar de rol desde la barra superior", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-docente", code: "docente", career_id: "career-1", career_name: "Software" } })
     const user = userEvent.setup()
     await mountShell()
@@ -190,9 +190,8 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('header [aria-label="Ir al inicio"]')).toBeNull()
     expect(document.querySelector('header [role="progressbar"]')).toBeNull()
 
-    await openUserMenu(user)
     leaveActiveRole.mockResolvedValue({ ...administratorSession, active_role: null })
-    await user.click(document.body.querySelector<HTMLElement>('[data-test="switch-scope"]')!)
+    await user.click(document.body.querySelector<HTMLElement>('header [data-test="switch-scope"]')!)
     await flush()
 
     expect(leaveActiveRole).toHaveBeenCalled()
@@ -323,11 +322,16 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[data-sidebar="trigger"]')).not.toBeNull()
   })
 
-  it("expone el cambio de ámbito desde el menú de usuario y no desde el menú lateral", async () => {
+  it("expone el cambio de ámbito en la barra superior, con icono y texto; en el menú de usuario queda solo para celular", async () => {
     const user = userEvent.setup()
     await mountShell()
+    const headerButton = document.querySelector<HTMLElement>('header [data-test="switch-scope"]')!
+    expect(headerButton.getAttribute("aria-label")).toBe("Cambiar carrera o rol")
+    expect(headerButton.textContent).toBe("Cambiar carrera o rol")
+    expect(headerButton.querySelector("svg")).not.toBeNull()
     await openUserMenu(user)
     expect(document.body.textContent).toContain("Cerrar sesión")
+    expect(document.body.querySelector('[data-test="switch-scope-menu"]')!.classList.contains("sm:hidden")).toBe(true)
 
     const logoutItem = document.body.querySelector<HTMLElement>('[data-test="logout-button"]')
     expect(logoutItem?.classList.contains("block")).toBe(false)
@@ -335,7 +339,7 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[data-sidebar="sidebar"] [data-test="switch-scope"]')).toBeNull()
 
     leaveActiveRole.mockResolvedValue({ ...administratorSession, active_role: null })
-    await user.click(document.body.querySelector<HTMLElement>('[data-test="switch-scope"]')!)
+    await user.click(document.body.querySelector<HTMLElement>('[data-test="switch-scope-menu"]')!)
     await flush()
 
     expect(navigation.pathname).toBe("/rol")
@@ -348,6 +352,7 @@ describe("AppSidebarLayout", () => {
     await openUserMenu(user)
 
     expect(document.body.querySelector('[data-test="switch-scope"]')).toBeNull()
+    expect(document.body.querySelector('[data-test="switch-scope-menu"]')).toBeNull()
     expect(userMenuButton().textContent).not.toContain("Administrador")
   })
 
