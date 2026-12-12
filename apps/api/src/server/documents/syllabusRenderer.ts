@@ -4,7 +4,9 @@ import { formQuestions, templateFormSchema, type FormQuestion } from "@silabos/s
 import { createHash } from "node:crypto"
 import { DOMParser } from "@xmldom/xmldom"
 import JSZip from "jszip"
+import { storedForm } from "../configuration/formTemplate"
 import { isRecord, list, type PhpRecord } from "../configuration/phpValues"
+import { tableGrids, withTableAligns } from "../configuration/tableAlignmentDocx"
 import { fillDocx } from "./docx/filledDocx"
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -91,7 +93,8 @@ export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, tem
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const bytes = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  return fillDocx(bytes, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo: await facultyLogo(snapshot, logos) })
+  const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
+  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo: await facultyLogo(snapshot, logos) })
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {

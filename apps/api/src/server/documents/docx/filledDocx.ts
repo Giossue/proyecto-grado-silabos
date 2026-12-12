@@ -28,9 +28,9 @@ const PAGE_WIDTH = 9406
 const INDENT = 360
 const BORDERS = ["top", "left", "bottom", "right", "insideH", "insideV"]
 const RUN_ORDER = ["rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow", "emboss", "imprint", "noProof", "snapToGrid", "vanish", "webHidden", "color", "spacing", "w", "kern", "position", "sz", "szCs", "highlight", "u", "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang"]
-const PARAGRAPH_ORDER = ["pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"]
+export const PARAGRAPH_ORDER = ["pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"]
 const CELL_ORDER = ["cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark"]
-const ALIGNMENTS: Record<string, string> = { center: "center", right: "right", justify: "both" }
+export const ALIGNMENTS: Record<string, string> = { center: "center", right: "right", justify: "both" }
 
 const nodes = (value: unknown): PhpRecord[] => list(value ?? []).filter(isRecord).map(record)
 const attrsOf = (node: PhpRecord): PhpRecord => (isRecord(node.attrs) ? node.attrs : {})
@@ -43,7 +43,7 @@ function childrenOf(node: Node): Node[] {
   return children
 }
 
-function closest(node: Node, name: string): Element | null {
+export function closest(node: Node, name: string): Element | null {
   for (let parent = node.parentNode; parent !== null; parent = parent.parentNode) if (isWord(parent, name)) return parent
   return null
 }
@@ -54,14 +54,14 @@ function attached(node: Node): boolean {
   return parent !== null
 }
 
-function word(doc: Document, name: string, attributes: Record<string, string | number> = {}, children: Node[] = []): Element {
+export function word(doc: Document, name: string, attributes: Record<string, string | number> = {}, children: Node[] = []): Element {
   const element = doc.createElementNS(WORD, `w:${name}`)
   for (const [key, value] of Object.entries(attributes)) element.setAttributeNS(WORD, `w:${key}`, String(value))
   for (const child of children) element.appendChild(child)
   return element
 }
 
-function put(properties: Element, order: string[], child: Element): void {
+export function put(properties: Element, order: string[], child: Element): void {
   const name = child.localName ?? ""
   const held = wordChild(properties, name)
   if (held !== null) properties.removeChild(held)

@@ -4,6 +4,7 @@ import { cellKeys } from "@silabos/shared/lib/sheetTable"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
+import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import type { AppSession } from "../auth/types"
 import { clientExtension, multipartInput, type UploadedFile } from "../files/uploads"
@@ -15,6 +16,8 @@ import type { StorageWriter } from "../http/storageWriter"
 import { answerErrors } from "../syllabus/teacherAnswers"
 import { formTemplate } from "./formTemplate"
 import { isRecord, phpString } from "./phpValues"
+import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStore"
+import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
@@ -29,6 +32,7 @@ export const DOCUMENT_SAVED = "Documento guardado."
 export const NO_DOCUMENT = "Todavía no hay documento."
 export const DOCUMENT_REQUIRED = "Adjunte el documento de Word (.docx)."
 export const DOCUMENT_TOO_LARGE = "El documento no puede pesar más de 10 MB."
+export const NO_SHEET_BASE = "No se pudo copiar al Formulario la alineación de la hoja: vuelva a abrir «Editar documento» y guarde"
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -39,13 +43,15 @@ export const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Conte
 
 export type TemplateFormDeps = { forms: TemplateFormStore; templateLocked: () => Promise<boolean> }
 
-export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; newObjectId: () => string; now: () => number }
+export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; newObjectId: () => string; now: () => number; sheets: SheetBaseStore }
 
 export type SystemVariable = { clave: string; nombre: string }
 
-type UploadedDocument = { bytes: Buffer; campos: DocxField[] }
+type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null }
 
-type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null }
+type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null; saved: TemplateForm | null }
+
+const tableMismatch = (name: string): string => `La tabla «${name}» de la hoja ya no coincide con el Formulario: su texto fijo no se alineó`
 
 export function systemVariables(template: SyllabusTemplate): SystemVariable[] {
   return variableCatalog(template.definition)
@@ -53,7 +59,7 @@ export function systemVariables(template: SyllabusTemplate): SystemVariable[] {
     .map(({ key, label }) => ({ clave: key, nombre: phpString(label) || key }))
 }
 
-async function jsonInput(request: Request): Promise<Record<string, unknown>> {
+export async function jsonInput(request: Request): Promise<Record<string, unknown>> {
   try {
     const decoded: unknown = JSON.parse(await request.text())
     return isRecord(decoded) ? decoded : {}
@@ -73,12 +79,13 @@ function uploadProblem(upload: UploadedFile | null | undefined): string | null {
 }
 
 export async function uploadedDocument(request: Request): Promise<UploadedDocument | Response> {
-  const upload = (await multipartInput(request)).files.documento
+  const { input, files } = await multipartInput(request)
+  const upload = files.documento
   const problem = uploadProblem(upload)
   if (problem !== null) return validationError({ documento: [problem] })
   const bytes = await withoutNotices((upload as UploadedFile).bytes)
   const campos = await docxFields(bytes)
-  return { bytes: await withoutIconRoom(bytes), campos }
+  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null }
 }
 
 export async function storedDocument(document: StoredTemplateDocument | null, storage: StorageWriter): Promise<Buffer | null> {
@@ -154,12 +161,31 @@ export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<
   return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(bytes)
 }
 
+type SheetRead = { changes: SheetAlignChanges | null; unread: boolean }
+
+async function sheetRead(bytes: Buffer, opened: TableGrids | null): Promise<SheetRead> {
+  if (opened === null) return { changes: null, unread: (await drawnFormTables(bytes)).length > 0 }
+  return { changes: await sheetAlignChanges(bytes, opened), unread: false }
+}
+
+function alignedForm(stored: unknown, { changes, unread }: SheetRead): { avisos: string[]; form: TemplateForm | null; changed: boolean } {
+  const parsed = templateFormSchema.safeParse(stored)
+  const form = parsed.success ? parsed.data : null
+  const names = new Map(form === null ? [] : formQuestions(form).map(({ question }) => [question.clave, question.nombre]))
+  const avisos = [...(unread ? [NO_SHEET_BASE] : []), ...(changes?.mismatched ?? []).map((question) => tableMismatch(names.get(question) ?? question))]
+  if (form === null || changes === null) return { avisos, form, changed: false }
+  const aligned = withSheetAligns(form, changes.changes)
+  return { avisos, form: aligned, changed: !isDeepStrictEqual(aligned, form) }
+}
+
 export async function saveTemplateDocumentOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: TemplateDocumentDeps): Promise<Response> {
   const uploaded = await uploadedDocument(request)
   if (uploaded instanceof Response) return uploaded
-  const { bytes, campos } = uploaded
+  const { bytes, campos, hoja } = uploaded
   const locked = await processLock(deps)
   if (locked !== null) return locked
+  const opened = await openedGrids(deps.sheets, hoja, template.id)
+  const read = await sheetRead(bytes, opened)
   const objectId = deps.newObjectId()
   const path = `plantillas/${template.id}/${objectId}.docx`
   let written = false
@@ -167,9 +193,9 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   try {
     saved = await deps.forms.transaction(async (tx): Promise<DocumentSave> => {
       const current = await tx.lockedTemplate(template.id)
-      if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: null }
+      if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: null, saved: null }
       const unknown = unknownFields(campos, current.formulario, template)
-      if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: null }
+      if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: null, saved: null }
       await deps.storage.put(DOCUMENT_DISK, path, bytes)
       written = true
       await tx.insertObject({
@@ -185,13 +211,16 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
         storedAt: deps.now(),
       })
       await tx.saveDocument(template.id, objectId)
+      const { avisos, form, changed } = alignedForm(current.formulario, read)
+      if (changed) await tx.saveForm(template.id, form)
       const removed = current.documento !== null && (await tx.deleteUnusedObject(current.documento.id))
-      return { response: apiJson({ message: DOCUMENT_SAVED, campos }), replaced: removed ? current.documento : null }
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced: removed ? current.documento : null, saved: form }
     })
   } catch (error) {
     if (written) await deps.storage.delete(DOCUMENT_DISK, path)
     throw error
   }
   if (saved.replaced !== null) await removeReplaced(saved.replaced, deps.storage)
+  if (opened !== null && saved.saved !== null) await keepSheetBase(deps.sheets, hoja!, { plantilla: template.id, cuadriculas: tableGrids(saved.saved) })
   return saved.response
 }

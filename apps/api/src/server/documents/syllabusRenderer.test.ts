@@ -88,6 +88,20 @@ describe("the document of a sent syllabus", () => {
     expect(hidden.text).toBe("")
   })
 
+  it("aligns the cells of a table drawn in the document as the grid of the sent form, before filling it", async () => {
+    const fixed = { type: "tableHeader", attrs: { colspan: 1, rowspan: 1, textAlign: "center" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Autor" }] }] }
+    const answer = { type: "tableCell", attrs: { colspan: 1, rowspan: 1, textAlign: "right" }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "autor", kind: "texto", options: [], value: null } }] }] }
+    const form = { secciones: [{ clave: "bibliografia", titulo: "Bibliografía", preguntas: [{ clave: "basica", nombre: "Básica", tipo: "tabla", obligatoria: true, ajustes: { cuadricula: { type: "table", content: [{ type: "tableRow", content: [fixed, answer] }] } } }] }] }
+    const caption = `<w:tblPr><w:tblCaption w:val='{"clave":"formulario:basica"}'/></w:tblPr>`
+    const bytes = await template(`<w:tbl>${caption}<w:tr><w:tc><w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>Autor</w:t></w:r></w:p></w:tc><w:tc><w:p>${field("formulario:basica/autor")}</w:p></w:tc></w:tr></w:tbl><w:p/>`)
+
+    const { xml, text } = await rendered(bytes, { ...held(bytes), sections: [{ key: "bibliografia", fields: [{ key: "basica", value: says(line("")) }] }], form, answers: { basica: { autor: "Cervantes" } } })
+
+    expect(text).toBe("Autor\nCervantes\n")
+    expect(xml).toMatch(/<w:pPr><w:jc w:val="center"\/><\/w:pPr><w:r><w:t>Autor<\/w:t>/)
+    expect(xml).toMatch(/<w:jc w:val="right"\/><\/w:pPr><w:r>(?:<w:rPr\/>)?<w:t[^>]*>Cervantes<\/w:t>/)
+  })
+
   it("is the document as it is when it has no fields", async () => {
     const bytes = await template("<w:p><w:r><w:t>Texto fijo</w:t></w:r></w:p>")
     const { xml, text, asked } = await rendered(bytes, held(bytes))

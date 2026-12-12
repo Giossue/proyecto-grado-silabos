@@ -21,11 +21,12 @@ import { TemplateFormRepository } from "../../modules/template/template-form.rep
 import { TemplateProvisionRepository } from "../../modules/template/template-provision.repository"
 import { TemplateModule } from "../../modules/template/template.module"
 import { TemplateRepository } from "../../modules/template/template.repository"
-import { TEMPLATE_STORAGE } from "../../modules/template/template.tokens"
+import { TEMPLATE_SHEETS, TEMPLATE_STORAGE } from "../../modules/template/template.tokens"
 import { publicPath } from "../http/storage"
 import type { StorageWriter } from "../http/storageWriter"
 import type { StoredObjectInput } from "../academic/supportDocumentWrites"
 import { signJwt } from "./onlyoffice"
+import type { SheetBase, SheetBaseStore } from "./sheetBaseStore"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
@@ -55,6 +56,38 @@ const SAVED_FORM = { secciones: [{ ...FORM.secciones[0], titulo: "Datos generale
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const sdt = (alias: string, clave: string) => `<w:sdt><w:sdtPr><w:alias w:val="${alias}"/><w:tag w:val="${JSON.stringify({ clave }).replace(/"/g, "&quot;")}"/></w:sdtPr><w:sdtContent><w:r><w:t>${alias}</w:t></w:r></w:sdtContent></w:sdt>`
 
+const NO_SHEET_BASE = "No se pudo copiar al Formulario la alineación de la hoja: vuelva a abrir «Editar documento» y guarde"
+const OTHER_SHEET = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+const alignAttrs = (align?: string) => ({ colspan: 1, rowspan: 1, ...(align ? { textAlign: align } : {}) })
+const unitsGrid = (fixed?: string, answer?: string) => ({
+  type: "table",
+  content: [
+    {
+      type: "tableRow",
+      content: [
+        { type: "tableHeader", attrs: alignAttrs(fixed), content: [{ type: "paragraph", content: [{ type: "text", text: "Unidad" }] }] },
+        { type: "tableCell", attrs: alignAttrs(answer), content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "nombre", kind: "texto", options: [], value: null } }] }] },
+      ],
+    },
+  ],
+})
+const unitsForm = (fixed?: string, answer?: string) => ({ secciones: [{ clave: "datos", titulo: "Datos generales", ia_puede_leer: false, preguntas: [{ clave: "unidades", nombre: "Unidades", tipo: "tabla", obligatoria: true, ajustes: { cuadricula: unitsGrid(fixed, answer) } }] }] })
+const jcOf = (align: string) => (align ? `<w:pPr><w:jc w:val="${align}"/></w:pPr>` : "")
+const unitsCaption = `<w:tblPr><w:tblCaption w:val="{&quot;clave&quot;:&quot;formulario:unidades&quot;}"/></w:tblPr>`
+const unitsSheet = (fixed = "", answer = "", extra = "") =>
+  `<w:tbl>${unitsCaption}<w:tr><w:tc><w:p>${jcOf(fixed)}<w:r><w:t>Unidad</w:t></w:r></w:p></w:tc><w:tc><w:p>${jcOf(answer)}${sdt("Nombre", "formulario:unidades/nombre")}</w:p></w:tc>${extra}</w:tr></w:tbl>`
+
+async function sheetDocx(table: string): Promise<Buffer> {
+  const zip = new JSZip()
+  zip.file("word/document.xml", `<w:document ${WORD}><w:body>${table}<w:p/></w:body></w:document>`)
+  return zip.generateAsync({ type: "nodebuffer" })
+}
+
+async function sheetAligns(bytes: Buffer): Promise<Array<string | null>> {
+  const xml = await (await JSZip.loadAsync(bytes)).file("word/document.xml")!.async("string")
+  return [...xml.matchAll(/<w:tc>(.*?)<\/w:tc>/g)].map(([, cell]) => /<w:jc w:val="(\w+)"\/>/.exec(cell!)?.[1] ?? null)
+}
+
 async function docx(body: string[], header: string[] = []): Promise<Buffer> {
   const zip = new JSZip()
   zip.file("word/document.xml", `<w:document ${WORD}><w:body><w:p>${body.join("")}</w:p></w:body></w:document>`)
@@ -73,6 +106,8 @@ type State = {
   files: Map<string, Buffer>
   writes: string[]
   reads: string[]
+  sheets: Map<string, SheetBase>
+  redisDown: boolean
 }
 
 let app: NestExpressApplication
@@ -102,6 +137,17 @@ const forms: TemplateFormStore = {
       },
       deleteUnusedObject: async (id) => (state.writes.push(`delete:${id}`), state.sent !== id && state.objects.delete(id)),
     }),
+}
+
+const sheets: SheetBaseStore = {
+  put: async (sheet, base) => {
+    if (state.redisDown) throw new Error("Redis no responde")
+    state.sheets.set(sheet, structuredClone(base))
+  },
+  get: async (sheet) => {
+    if (state.redisDown) throw new Error("Redis no responde")
+    return structuredClone(state.sheets.get(sheet) ?? null)
+  },
 }
 
 const storage: StorageWriter = {
@@ -141,6 +187,8 @@ beforeEach(() => {
     files: new Map(),
     writes: [],
     reads: [],
+    sheets: new Map(),
+    redisDown: false,
   }
 })
 
@@ -165,6 +213,8 @@ beforeAll(async () => {
     .useValue({ store: forms })
     .overrideProvider(TEMPLATE_STORAGE)
     .useValue(storage)
+    .overrideProvider(TEMPLATE_SHEETS)
+    .useValue(sheets)
     .compile()
   app = moduleRef.createNestApplication<NestExpressApplication>(new WebResponseExpressAdapter(), { bodyParser: false })
   configureApi(app)
@@ -205,6 +255,16 @@ function download(withCookie = true) {
 
 function editor(withCookie = true) {
   return call("get", `${BASE}/document/editor`, undefined, withCookie)
+}
+
+function draftEditor(body?: unknown, withCookie = true) {
+  return call("post", `${BASE}/document/editor`, body, withCookie)
+}
+
+function uploadSheet(bytes: Buffer, hoja?: string) {
+  const pending = call("put", `${BASE}/document`)
+  if (hoja !== undefined) pending.field("hoja", hoja)
+  return pending.attach("documento", bytes, "plantilla.docx")
 }
 
 function previewUpload(bytes: Buffer, name = "plantilla.docx", withCookie = true) {
@@ -360,6 +420,8 @@ describe("PUT admin/template/{template}/document", () => {
           { clave: "nombre_carrera", origen: "sistema", alias: "Carrera" },
           { clave: "nombre_facultad", origen: "sistema", alias: "Facultad" },
         ],
+        avisos: [],
+        formulario_cambiado: false,
       },
     ])
     const saved = state.documento as StoredTemplateDocument
@@ -486,7 +548,8 @@ describe("GET admin/template/{template}/document/editor", () => {
       },
     })
     expect(jwtContent(token)).toEqual(configuracion)
-    expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, exp: NOW + 600 })
+    expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, hoja: configuracion.document.key, exp: NOW + 600 })
+    expect(state.sheets.get(configuracion.document.key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: {} })
     expect(state.writes).toEqual([])
   })
 
@@ -626,6 +689,136 @@ describe("GET onlyoffice/documento", () => {
   })
 })
 
+describe("POST admin/template/{template}/document/editor", () => {
+  const masked = (body: { configuracion: Record<string, unknown> & { document: Record<string, unknown> } }) => ({ ...body, configuracion: { ...body.configuracion, token: "", document: { ...body.configuracion.document, key: "", url: "" } } })
+
+  it("answers like the GET, and opens the sheet with the alignment of the draft form sent, kept as the base of that sheet", async () => {
+    state.formulario = unitsForm()
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("", "both")))
+
+    const answer = await draftEditor({ formulario: unitsForm("center", "right") })
+
+    expect([answer.status, answer.headers["cache-control"]]).toEqual([200, "no-store, private"])
+    expect(masked(answer.body)).toEqual(masked((await editor()).body))
+    const key = answer.body.configuracion.document.key
+    const url = new URL(answer.body.configuracion.document.url)
+    expect(key).toMatch(/^[A-Za-z0-9-]{1,100}$/)
+    expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, hoja: key, exp: NOW + 600 })
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") } })
+    const opened = await binary(request(app.getHttpServer()).get(`${url.pathname}${url.search}`))
+    expect(await sheetAligns(opened.body as Buffer)).toEqual(["center", "right"])
+    expect(state.formulario).toEqual(unitsForm())
+    expect(state.writes).toEqual([])
+  })
+
+  it("opens with the saved form without a draft, and answers 422 for a draft that is not valid, keeping nothing", async () => {
+    state.formulario = unitsForm("right")
+
+    const plain = await draftEditor()
+
+    expect(plain.status).toBe(200)
+    expect(state.sheets.get(plain.body.configuracion.document.key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("right") } })
+    state.sheets.clear()
+    const invalid = await draftEditor({ formulario: { secciones: "no" } })
+    expect([invalid.status, invalid.body.errors]).toEqual([422, { "formulario.secciones": ["Las secciones del formulario no son válidas"] }])
+    expect(state.sheets.size).toBe(0)
+  })
+
+  it("still opens the editor when Redis does not answer", async () => {
+    state.redisDown = true
+
+    expect((await draftEditor({ formulario: unitsForm("center") })).status).toBe(200)
+    expect((await editor()).status).toBe(200)
+  })
+})
+
+describe("the alignment of the form tables between the form and the Word sheet", () => {
+  const opening = async (draft: unknown = unitsForm()): Promise<string> => (await draftEditor({ formulario: draft })).body.configuracion.document.key
+
+  it("is the one of the saved form when the sheet is opened without its base, or Redis does not answer", async () => {
+    state.formulario = unitsForm("center", "justify")
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("right", "")))
+    state.sheets.set(OTHER_SHEET, { plantilla: OLD_ID, cuadriculas: { unidades: unitsGrid("right", "right") } })
+
+    for (const token of [documentToken(), documentToken({ hoja: OTHER_SHEET }), documentToken({ hoja: "*" })]) {
+      const answer = await binary(fromServer(`?token=${token}`))
+      expect([answer.status, await sheetAligns(answer.body as Buffer)]).toEqual([200, ["center", "both"]])
+    }
+    state.redisDown = true
+    const answer = await binary(fromServer(`?token=${documentToken({ hoja: OTHER_SHEET })}`))
+    expect([answer.status, await sheetAligns(answer.body as Buffer)]).toEqual([200, ["center", "both"]])
+  })
+
+  it("copies to the form what was aligned in the sheet, and keeps what changed only in the form", async () => {
+    state.formulario = unitsForm()
+    const key = await opening()
+    state.formulario = unitsForm(undefined, "right")
+
+    const saved = await uploadSheet(await sheetDocx(unitsSheet("center", "")), key)
+
+    expect([saved.status, saved.body.avisos, saved.body.formulario_cambiado]).toEqual([200, [], true])
+    expect(state.formulario).toEqual(unitsForm("center", "right"))
+    expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${state.documento!.id}`, `document:${state.documento!.id}`, `form:${TEMPLATE_ID}`])
+  })
+
+  it("follows the sheet across saves from the same opening: centered, then back to the left", async () => {
+    state.formulario = unitsForm()
+    const key = await opening()
+
+    const centered = await uploadSheet(await sheetDocx(unitsSheet("center", "")), key)
+    expect([centered.body.formulario_cambiado, state.formulario]).toEqual([true, unitsForm("center")])
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center") } })
+
+    const back = await uploadSheet(await sheetDocx(unitsSheet("left", "")), key)
+    expect([back.body.formulario_cambiado, state.formulario]).toEqual([true, unitsForm()])
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid() } })
+
+    state.writes = []
+    const again = await uploadSheet(await sheetDocx(unitsSheet("", "")), key)
+    expect([again.body.formulario_cambiado, state.writes.filter((write) => write.startsWith("form:"))]).toEqual([false, []])
+  })
+
+  it("saves the document without its base, leaves the form as it is and says so", async () => {
+    state.formulario = unitsForm()
+    state.sheets.set(OTHER_SHEET, { plantilla: OLD_ID, cuadriculas: { unidades: unitsGrid() } })
+
+    for (const hoja of [undefined, OTHER_SHEET, "6f1c2b3a-0000-4f60-8a7b-9c0d1e2f3a4b", "no es una clave"]) {
+      state.documento = null
+      const saved = await uploadSheet(await sheetDocx(unitsSheet("center", "right")), hoja)
+      expect([saved.status, saved.body.avisos, saved.body.formulario_cambiado], String(hoja)).toEqual([200, [NO_SHEET_BASE], false])
+      expect(state.documento).not.toBeNull()
+    }
+    const key = await opening()
+    state.redisDown = true
+    const saved = await uploadSheet(await sheetDocx(unitsSheet("center", "right")), key)
+    expect([saved.status, saved.body.avisos, saved.body.formulario_cambiado]).toEqual([200, [NO_SHEET_BASE], false])
+    expect(state.formulario).toEqual(unitsForm())
+    expect(state.writes.filter((write) => write.startsWith("form:"))).toEqual([])
+  })
+
+  it("copies only the fields of a table whose shape changed in the sheet, and says which table", async () => {
+    state.formulario = unitsForm()
+    const key = await opening()
+
+    const saved = await uploadSheet(await sheetDocx(unitsSheet("center", "right", `<w:tc><w:p>${jcOf("both")}<w:r><w:t>Nota</w:t></w:r></w:p></w:tc>`)), key)
+
+    expect([saved.status, saved.body.avisos, saved.body.formulario_cambiado]).toEqual([200, ["La tabla «Unidades» de la hoja ya no coincide con el Formulario: su texto fijo no se alineó"], true])
+    expect(state.formulario).toEqual(unitsForm(undefined, "right"))
+  })
+
+  it("is the one of the saved form in the PDF of the saved document", async () => {
+    const sent = stubGotenberg()
+    state.formulario = unitsForm("center")
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("", "right")))
+
+    expect((await binary(call("get", `${BASE}/document/pdf`))).status).toBe(200)
+    expect(await sheetAligns(Buffer.from(await sent[0]!.file.arrayBuffer()))).toEqual(["center", null])
+  })
+})
+
 describe("GET admin/template/{template}/document/pdf", () => {
   it("answers 404 while there is no Word document", async () => {
     const sent = stubGotenberg()
@@ -734,7 +927,7 @@ describe("form and document routes", () => {
   it("belong to Administration only", async () => {
     stubGotenberg()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
-    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
+    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
     for (const send of calls) expect((await send()).status).toBe(200)
     state.writes = []
     const files = [...state.files.keys()]
@@ -748,6 +941,7 @@ describe("form and document routes", () => {
     expect((await upload(bytes, "plantilla.docx", false)).status).toBe(401)
     expect((await download(false)).status).toBe(401)
     expect((await editor(false)).status).toBe(401)
+    expect((await draftEditor({ formulario: FORM }, false)).status).toBe(401)
     expect((await call("get", `${BASE}/document/pdf`, undefined, false)).status).toBe(401)
     expect((await previewUpload(bytes, "plantilla.docx", false)).status).toBe(401)
     expect(state.writes).toEqual([])

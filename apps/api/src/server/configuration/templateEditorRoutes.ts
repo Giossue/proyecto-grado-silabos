@@ -1,20 +1,25 @@
 import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { tableNotices, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { isUuid } from "../academic/structure"
 import type { AppSession } from "../auth/types"
 import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
 import { MODELS } from "../http/models"
-import { apiJson, jsonError } from "../http/responses"
+import { apiJson, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
+import { validateSchema } from "../http/schemaValidation"
 import { publicPath } from "../http/storage"
 import type { ProfileRepository } from "../identity/session"
 import { frontendUrl } from "../mail/config"
 import type { TemplateStore } from "../shared/templateStore"
+import { storedForm } from "./formTemplate"
 import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
 import { phpString } from "./phpValues"
+import { keepSheetBase, openedGrids } from "./sheetBaseStore"
+import { tableGrids, withTableAligns } from "./tableAlignmentDocx"
 import { inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom } from "./templateDocx"
-import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, NO_DOCUMENT, pdfResponse, storedDocument, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
+import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, jsonInput, NO_DOCUMENT, pdfResponse, storedDocument, templateFormBody, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 
 export const EDITOR_UNAVAILABLE = "El editor de Word no está disponible"
@@ -28,9 +33,9 @@ const DOCUMENT_USE = "documento"
 const DOCUMENT_SECONDS = 600
 const PDF_NAME = "documento-plantilla.pdf"
 
-export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now"> & { profiles: ProfileRepository }
+export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now" | "forms" | "sheets"> & { profiles: ProfileRepository }
 
-export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now"> & { templates: TemplateStore }
+export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now" | "sheets"> & { templates: TemplateStore }
 
 async function sheetNotices(templates: TemplateStore): Promise<Map<string, SheetNotice>> {
   const template = await templates.template()
@@ -38,17 +43,20 @@ async function sheetNotices(templates: TemplateStore): Promise<Map<string, Sheet
   return tableNotices(template.form, Object.fromEntries(variableCatalog(template.definition).map(({ key, label }) => [key, phpString(label) || key])))
 }
 
-export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
+export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TemplateForm | null = null): Promise<Response> {
   const { secret, documentUrl } = onlyofficeSettings()
   if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
+  const key = randomUUID()
+  const form = draft ?? storedForm((await deps.forms.parts(template.id))?.formulario)
+  await keepSheetBase(deps.sheets, key, { plantilla: template.id, cuadriculas: tableGrids(form) })
   const profile = await deps.profiles.find(session.user.id)
-  const access = signJwt({ uso: DOCUMENT_USE, plantilla: template.id, exp: deps.now() + DOCUMENT_SECONDS }, secret)
+  const access = signJwt({ uso: DOCUMENT_USE, plantilla: template.id, hoja: key, exp: deps.now() + DOCUMENT_SECONDS }, secret)
   const configuracion = {
     documentType: "word",
     document: {
       title: "Plantilla del sílabo.docx",
       fileType: "docx",
-      key: randomUUID(),
+      key,
       url: `${documentUrl}/api/v1/onlyoffice/documento?token=${access}`,
       permissions: { edit: true, download: true, print: false, comment: false, chat: false, review: false },
     },
@@ -66,6 +74,13 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
   return response
 }
 
+export async function draftDocumentEditorOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps): Promise<Response> {
+  const input = await jsonInput(request)
+  if (!Object.hasOwn(input, "formulario")) return templateDocumentEditorOf(session, template, deps)
+  const { data, errors } = await validateSchema(templateFormBody, input)
+  return errors !== null ? validationError(errors) : templateDocumentEditorOf(session, template, deps, data.formulario)
+}
+
 export async function onlyofficeDocument(request: Request, deps: StoredDocumentDeps): Promise<Response> {
   const { secret } = onlyofficeSettings()
   if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
@@ -76,7 +91,9 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   if (parts === null) return modelNotFound(MODELS.template, templateId)
   if (parts.documento === null) return docxResponse(await readFile(publicPath(BLANK_DOCUMENT)))
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : docxResponse(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, await sheetNotices(deps.templates)))))
+  if (bytes === null) return jsonError(404, NO_DOCUMENT)
+  const grids = (await openedGrids(deps.sheets, access?.hoja, templateId)) ?? tableGrids(storedForm(parts.formulario))
+  return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, await sheetNotices(deps.templates)))), grids))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {
@@ -96,7 +113,7 @@ export async function templateDocumentPdfOf(template: SyllabusTemplate, deps: Pi
   const parts = await deps.forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : pdfOf(bytes)
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : pdfOf(await withTableAligns(bytes, tableGrids(storedForm(parts.formulario))))
 }
 
 export async function uploadedDocumentPdfOf(request: Request): Promise<Response> {

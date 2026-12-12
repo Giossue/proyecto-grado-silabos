@@ -18,7 +18,15 @@ const VALIDATION = { description: "Errores por campo; también «Proceso activo�
 const MISSING = { description: "La plantilla o la pregunta no existe.", type: MessageDto }
 const NO_EDITOR = { description: "«El editor de Word no está disponible»: falta configurar ONLYOFFICE.", type: MessageDto }
 const NO_PREVIEW = { description: "«No se pudo preparar la vista previa».", type: MessageDto }
-const DOCUMENT_UPLOAD = { schema: { type: "object", required: ["documento"], properties: { documento: { type: "string", format: "binary", description: "Documento de Word (.docx), máximo 10 MB." } } } }
+const DOCUMENT_FILE = { type: "string", format: "binary", description: "Documento de Word (.docx), máximo 10 MB." }
+const DOCUMENT_UPLOAD = { schema: { type: "object", required: ["documento"], properties: { documento: DOCUMENT_FILE } } }
+const DOCUMENT_SAVE = {
+  schema: {
+    type: "object",
+    required: ["documento"],
+    properties: { documento: DOCUMENT_FILE, hoja: { type: "string", format: "uuid", description: "Clave del documento que dio «Editar documento» (`configuracion.document.key`). Con ella, lo que se alineó en las tablas de la hoja se copia al formulario." } },
+  },
+}
 
 @ApiTags("Plantilla")
 @Controller("admin/template")
@@ -107,8 +115,11 @@ export class TemplateController {
   @Authenticated(BOUND)
   @Roles(ADMIN)
   @ApiConsumes("multipart/form-data")
-  @ApiBody(DOCUMENT_UPLOAD)
-  @ApiOkResponse({ description: "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema." })
+  @ApiBody(DOCUMENT_SAVE)
+  @ApiOkResponse({
+    description:
+      "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema. Con «hoja», copia al formulario la alineación cambiada en las celdas de sus tablas («formulario_cambiado»); «avisos» dice lo que no se pudo copiar.",
+  })
   @ApiUnprocessableEntityResponse(VALIDATION)
   @ApiNotFoundResponse(MISSING)
   saveTemplateDocument(@WebRequest() request: Request, @CurrentSession() session: AppSession, @Preloaded() target: TemplateTarget) {
@@ -123,6 +134,18 @@ export class TemplateController {
   @ApiNotFoundResponse(MISSING)
   templateDocumentEditor(@CurrentSession() session: AppSession, @Preloaded() target: TemplateTarget) {
     return this.templates.templateDocumentEditor(session, target)
+  }
+
+  @Post(":template/document/editor")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiBody({ type: TemplateFormBodyDto, required: false })
+  @ApiOkResponse({ description: "Lo mismo que el GET, pero las tablas del formulario en la hoja toman la alineación del formulario enviado (el borrador); sin cuerpo, la del guardado." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiServiceUnavailableResponse(NO_EDITOR)
+  @ApiNotFoundResponse(MISSING)
+  draftDocumentEditor(@WebRequest() request: Request, @CurrentSession() session: AppSession, @Preloaded() target: TemplateTarget) {
+    return this.templates.draftDocumentEditor(request, session, target)
   }
 
   @Get(":template/document/pdf")

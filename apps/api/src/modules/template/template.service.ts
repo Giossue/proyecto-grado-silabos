@@ -2,7 +2,8 @@ import { Inject, Injectable } from "@nestjs/common"
 import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/configuration/logoRoutes"
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
-import { onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf } from "../../server/configuration/templateEditorRoutes"
+import type { SheetBaseStore } from "../../server/configuration/sheetBaseStore"
+import { draftDocumentEditorOf, onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf, type DocumentEditorDeps } from "../../server/configuration/templateEditorRoutes"
 import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormImpactOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { createTemplateOf } from "../../server/configuration/templateProvisioner"
@@ -19,7 +20,7 @@ import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateProvisionRepository } from "./template-provision.repository"
 import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
 import { TemplateRepository } from "./template.repository"
-import { TEMPLATE_IDS, TEMPLATE_STORAGE, type TemplateIds } from "./template.tokens"
+import { TEMPLATE_IDS, TEMPLATE_SHEETS, TEMPLATE_STORAGE, type TemplateIds } from "./template.tokens"
 
 @Injectable()
 export class TemplateService {
@@ -32,6 +33,7 @@ export class TemplateService {
     @Inject(TemplateFormRepository) private readonly forms: TemplateFormRepository,
     @Inject(TEMPLATE_IDS) private readonly ids: TemplateIds,
     @Inject(TEMPLATE_STORAGE) private readonly storage: StorageWriter,
+    @Inject(TEMPLATE_SHEETS) private readonly sheets: SheetBaseStore,
     @Inject(AUTH_BRIDGE) private readonly bridge: BridgeDeps,
     @Inject(PROFILE_REPOSITORY) private readonly profiles: ProfileRepository,
   ) {}
@@ -41,7 +43,11 @@ export class TemplateService {
   }
 
   private documentDeps(): TemplateDocumentDeps {
-    return { ...this.formDeps(), storage: this.storage, newObjectId: uuid7, now: () => this.bridge.now() }
+    return { ...this.formDeps(), storage: this.storage, newObjectId: uuid7, now: () => this.bridge.now(), sheets: this.sheets }
+  }
+
+  private editorDeps(): DocumentEditorDeps {
+    return { forms: this.forms.store, sheets: this.sheets, profiles: this.profiles, now: () => this.bridge.now() }
   }
 
   async index(request: Request): Promise<Response> {
@@ -85,7 +91,11 @@ export class TemplateService {
   }
 
   templateDocumentEditor(session: AppSession, target: TemplateTarget): Promise<Response> {
-    return templateDocumentEditorOf(session, target.template, { profiles: this.profiles, now: () => this.bridge.now() })
+    return templateDocumentEditorOf(session, target.template, this.editorDeps())
+  }
+
+  draftDocumentEditor(request: Request, session: AppSession, target: TemplateTarget): Promise<Response> {
+    return draftDocumentEditorOf(request, session, target.template, this.editorDeps())
   }
 
   templateDocumentPdf(target: TemplateTarget): Promise<Response> {

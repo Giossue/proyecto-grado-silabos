@@ -156,7 +156,7 @@ function fieldWritten(control: Element, document: Document, textOf: FieldText): 
   return true
 }
 
-async function rewritten(bytes: Buffer, rewrite: (xml: Document) => boolean): Promise<Buffer> {
+export async function rewritten(bytes: Buffer, rewrite: (xml: Document) => boolean): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes).catch(() => null)
   if (zip === null || zip.file(BODY) === null) return bytes
   let changed = false
@@ -175,7 +175,7 @@ export const withFieldsShown = (bytes: Buffer): Promise<Buffer> => withFieldText
 
 export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
 
-function elementsOf(node: Document | Element, name: string): Element[] {
+export function elementsOf(node: Document | Element, name: string): Element[] {
   const found = node.getElementsByTagNameNS(WORD, name)
   return Array.from({ length: found.length }, (_, index) => found.item(index)!)
 }

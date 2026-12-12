@@ -464,6 +464,16 @@
   },
   {
     "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/template/{template}/document/editor",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
       "GET",
       "HEAD"
     ],

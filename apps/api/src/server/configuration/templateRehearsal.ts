@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util"
+import { withoutCellAligns } from "@silabos/shared/lib/tableAlignment"
 import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
-import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import type { StoredAnswers } from "../syllabus/teacherAnswersStore"
 import { storedForm } from "./formTemplate"
 import { phpTrim, type PhpRecord } from "./phpValues"
@@ -71,10 +72,12 @@ function byteOrder(left: string, right: string): number {
   return Buffer.compare(Buffer.from(left), Buffer.from(right))
 }
 
+const unaligned = (question: FormQuestion): FormQuestion => (question.tipo === "tabla" ? { ...question, ajustes: { ...question.ajustes, cuadricula: withoutCellAligns(question.ajustes.cuadricula) } } : question)
+
 function sameForTeachers(current: TemplateForm, next: TemplateForm): boolean {
   const asked = (form: TemplateForm) => ({
     secciones: form.secciones.map(({ clave, titulo }) => ({ clave, titulo })),
-    preguntas: formQuestions(form).map(({ section, question }) => ({ ...question, seccion: section.clave })),
+    preguntas: formQuestions(form).map(({ section, question }) => ({ ...unaligned(question), seccion: section.clave })),
   })
   return isDeepStrictEqual(asked(current), asked(next))
 }
