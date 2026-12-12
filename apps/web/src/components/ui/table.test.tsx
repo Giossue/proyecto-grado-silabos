@@ -156,7 +156,8 @@ describe("espaciado de las tablas", () => {
   it("las listas dan 20 px a los lados sin cambiar la letra ni el color del encabezado", () => {
     const container = draw()
     expect(container.querySelector("table")).toHaveClass("text-base")
-    expect(container.querySelector("th")).toHaveClass("px-5", "py-3", "text-foreground", "font-medium")
+    expect(container.querySelector("th")).toHaveClass("px-5", "py-0", "h-10", "text-foreground", "font-medium")
+    expect(container.querySelector("th")).not.toHaveClass("py-3")
     expect(container.querySelector("th")).not.toHaveClass("text-xs", "text-muted-foreground")
     expect(container.querySelector("td")).toHaveClass("px-5", "py-4")
   })

@@ -197,7 +197,7 @@ function TableHead({ className, scope, ...props }: React.ComponentProps<"th">) {
       scope={scope}
       className={cn(
         "text-foreground h-10 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
-        list ? "px-5 py-3" : "px-2",
+        list ? "px-5 py-0" : "px-2",
         className
       )}
       {...props}

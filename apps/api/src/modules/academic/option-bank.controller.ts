@@ -18,10 +18,11 @@ const OPTION = { name: "option", format: "uuid" }
 const BODY = {
   schema: {
     type: "object",
-    required: ["options", "targets"],
+    required: ["options"],
     properties: {
+      name: { type: "string", nullable: true, maxLength: 120, description: "Nombre del grupo, opcional; vacío se guarda como nulo." },
       options: { type: "array", minItems: 1, maxItems: 50, items: { type: "string", minLength: 1, maxLength: 1000 }, description: "Textos que el docente puede pegar; se quitan los vacíos y los repetidos." },
-      targets: { type: "array", minItems: 1, items: { type: "string" }, description: "Ids de destino: clave del campo o clave/ruta de la columna." },
+      targets: { type: "array", items: { type: "string" }, description: "Ids de destino: clave del campo o clave/ruta de la columna. Sin ninguno, el grupo no aparece al docente." },
     },
   },
 }

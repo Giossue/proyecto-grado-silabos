@@ -20,6 +20,25 @@ describe("ClientFilterBar", () => {
     expect(select.closest('[data-slot="filter-sheet"]')).not.toBeNull()
   })
 
+  it("con solo orden, en pantallas anchas el panel no deja hueco junto al buscador", () => {
+    render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} />)
+
+    const sheet = document.body.querySelector('[data-slot="filter-sheet"]')
+    expect(sheet).toHaveClass("sm:hidden", "lg:hidden")
+    expect(sheet).not.toHaveClass("lg:flex")
+  })
+
+  it.each([
+    ["con filtros", { filters: <span>Filtro</span> }, filter],
+    ["con la búsqueda activa", {}, { ...filter, search: "x", active: true }],
+  ])("%s el panel sigue a la vista en pantallas anchas", (_, extra, current) => {
+    render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={current} sort={sort} {...extra} />)
+
+    const sheet = document.body.querySelector('[data-slot="filter-sheet"]')
+    expect(sheet).not.toHaveClass("sm:hidden")
+    expect(sheet).toHaveClass("lg:flex")
+  })
+
   it("respeta el id del selector de orden cuando se indica", () => {
     render(<ClientFilterBar inputId="probe-search" sortInputId="probe-sort" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} filters={<span>Filtro</span>} />)
 

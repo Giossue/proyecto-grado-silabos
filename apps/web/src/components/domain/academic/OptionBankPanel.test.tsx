@@ -65,6 +65,8 @@ const fill = async (options: string[]) => {
 const nameBox = () => within(dialog()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
 const box = (label: string) => within(dialog()).getByRole("checkbox", { name: label })
 const rows = () => [...document.querySelectorAll('[data-slot="table-body"] [data-slot="table-row"]')]
+const firstCell = (index: number) => [...rows()[index]!.querySelector("td")!.children].filter((item) => item.getAttribute("data-slot") !== "table-card-line").map((item) => item.textContent)
+const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar opciones" }), { target: { value } })
 
 describe("Banco de opciones", () => {
   beforeEach(() => {
@@ -82,10 +84,40 @@ describe("Banco de opciones", () => {
     expect([...document.querySelectorAll('[data-slot="table-header"] th')].map((cell) => cell.textContent)).toEqual(["Opciones", "Dónde aparece", "Acciones"])
     expect(rows()).toHaveLength(2)
     const first = rows()[0]!
-    expect(first.querySelector("td")?.textContent).toBe("4 opciones")
-    expect([...rows()[1]!.querySelector("td")!.children].map((item) => item.textContent)).toEqual(["Metodologías", "1 opción"])
+    expect(firstCell(0)).toEqual(["Trabajo en equipo", "4 opciones"])
+    expect(firstCell(1)).toEqual(["Metodologías", "1 opción"])
+    expect(document.body.textContent).not.toContain("Textos que el docente puede pegar")
     expect([...first.querySelectorAll("td:nth-child(2) li")].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Unidades · Contenidos"])
     expect(first.textContent).not.toContain("Datos generales")
+  })
+
+  it("busca por nombre del grupo, por opción o por campo, como las demás tablas", async () => {
+    await mount()
+
+    search("metodolog")
+    await flush()
+    expect(rows().map((_, index) => firstCell(index)[0])).toEqual(["Metodologías"])
+    search("empatía")
+    await flush()
+    expect(rows().map((_, index) => firstCell(index)[0])).toEqual(["Trabajo en equipo"])
+    search("contenidos")
+    await flush()
+    expect(rows().map((_, index) => firstCell(index)[0])).toEqual(["Trabajo en equipo"])
+    search("nada parecido")
+    await flush()
+    expect(document.body.textContent).toContain("Ninguna opción coincide con la búsqueda")
+    expect(screen.getByRole("navigation", { name: "Paginación del banco de opciones" })).toBeTruthy()
+  })
+
+  it("ordena por la columna «Opciones» y abre la edición al pulsar la fila", async () => {
+    await mount()
+
+    await press(within(document.querySelector('[data-slot="table-header"]') as HTMLElement).getByRole("button", { name: /Opciones/ }))
+    expect([0, 1].map((index) => firstCell(index)[0])).toEqual(["Metodologías", "Trabajo en equipo"])
+
+    await press(rows()[1]!.querySelector("td:nth-child(2)"))
+    expect(within(dialog()).getByRole("heading").textContent).toBe("Editar opciones")
+    expect(optionValues()).toEqual(["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"])
   })
 
   it("sin opciones invita a agregar las primeras", async () => {
@@ -114,7 +146,11 @@ describe("Banco de opciones", () => {
     expect(createOptionEntry).toHaveBeenCalledWith({ name: null, options: ["Una", "Otra"], targets: ["metodologia", "unidades/unidades.semanas.contenidos"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones agregadas.")
     expect(screen.queryByRole("dialog")).toBeNull()
-    expect(rows().map((row) => row.querySelector("td")?.textContent)).toEqual(["4 opciones", "Metodologías1 opción", "2 opciones"])
+    expect([0, 1, 2].map(firstCell)).toEqual([
+      ["Trabajo en equipo", "4 opciones"],
+      ["Metodologías", "1 opción"],
+      ["Una", "2 opciones"],
+    ])
   })
 
   it("muestra el contador de una opción solo cuando es larga", async () => {
@@ -209,7 +245,7 @@ describe("Banco de opciones", () => {
 
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Métodos", options: ["Una"], targets: [] }, null)
     const added = rows()[2]!
-    expect([...added.querySelector("td")!.children].map((item) => item.textContent)).toEqual(["Métodos", "1 opción"])
+    expect(firstCell(2)).toEqual(["Métodos", "1 opción"])
     expect(added.querySelector("td:nth-child(2)")?.textContent).toBe("En ningún campo; el docente no las ve")
   })
 
@@ -286,7 +322,7 @@ describe("Banco de opciones", () => {
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: null, options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
-    expect(rows()[0]!.querySelector("td")?.textContent).toBe("2 opciones")
+    expect(firstCell(0)).toEqual(["Trabajo colaborativo", "2 opciones"])
   })
 
   it("elimina las opciones después de confirmar, diciendo cuántas son", async () => {

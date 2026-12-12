@@ -7,6 +7,7 @@ import { SortSelect } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import type { TableSort } from "@/composables/useTableSort"
 
 type ClientFilterBarProps = {
@@ -36,7 +37,12 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
         </Field>
       </div>
       {filters || sort ? (
-        <MobileFilterSheet className="grid min-w-0 gap-3 sm:grid-cols-2 lg:flex lg:flex-none lg:items-end [&_[data-slot=select-trigger]]:w-full [&>[data-slot=field]]:min-w-0 lg:[&>[data-slot=field]]:w-44 lg:[&>[data-slot=field][data-wide]]:w-96">
+        <MobileFilterSheet
+          className={cn(
+            "grid min-w-0 gap-3 sm:grid-cols-2 lg:flex lg:flex-none lg:items-end [&_[data-slot=select-trigger]]:w-full [&>[data-slot=field]]:min-w-0 lg:[&>[data-slot=field]]:w-44 lg:[&>[data-slot=field][data-wide]]:w-96",
+            !filters && !filter.active && "sm:hidden lg:hidden",
+          )}
+        >
           {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
           {filters}
           {filter.active ? (

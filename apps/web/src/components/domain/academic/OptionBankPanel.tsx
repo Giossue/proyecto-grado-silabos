@@ -2,28 +2,34 @@
 
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useId, useRef, useState, type ClipboardEvent } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionTarget } from "@/api/option-bank"
+import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { TablePagination } from "@/components/domain/TablePagination"
+import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useClientFilter } from "@/composables/useClientFilter"
+import { useClientPagination } from "@/composables/useClientPagination"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
+import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { useShownWhileClosing } from "@/lib/dialogExit"
+import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
@@ -73,13 +79,10 @@ const pastedLines = (text: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line !== "")
 
-const INTRO = "Textos que el docente puede pegar en su sílabo. Marque en qué campos aparecen."
-
 export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
-      <Skeleton className="h-5 w-full max-w-xl" />
-      <LoadingSkeleton variant="table" rows={4} columns={actions ? 3 : 2} actions={actions} search={false} pagination={false} cellLines={[1, 1]} />
+      <LoadingSkeleton variant="table" rows={4} columns={actions ? 3 : 2} actions={actions} cellLines={[2, 1]} />
     </div>
   )
 }
@@ -101,18 +104,26 @@ export const placeName = (target: OptionTarget): string => {
 
 const entryLabel = (entry: NamedOptionEntry): string => entry.name ?? shortText(entry.options[0] ?? "")
 
-function EntryOptions({ entry }: { entry: NamedOptionEntry }) {
-  if (entry.name === null) return <span>{optionCount(entry.options.length)}</span>
+const placesOf = (entry: NamedOptionEntry, targets: readonly OptionTarget[]): OptionTarget[] => targets.filter((target) => entry.targets.includes(target.id))
+
+function EntryOptions({ entry, onOpen }: { entry: NamedOptionEntry; onOpen: (() => void) | null }) {
+  const label = entryLabel(entry)
   return (
     <>
-      <span className="block font-medium">{entry.name}</span>
+      {onOpen ? (
+        <button type="button" className={rowButtonClass} onClick={onOpen}>
+          {label}
+        </button>
+      ) : (
+        <span>{label}</span>
+      )}
       <span className="block text-sm text-muted-foreground">{optionCount(entry.options.length)}</span>
     </>
   )
 }
 
 function EntryTargets({ entry, targets }: { entry: NamedOptionEntry; targets: readonly OptionTarget[] }) {
-  const places = targets.filter((target) => entry.targets.includes(target.id))
+  const places = placesOf(entry, targets)
   if (places.length === 0) return <span className="text-muted-foreground">En ningún campo; el docente no las ve</span>
   return (
     <ul className="flex flex-col gap-0.5">
@@ -401,6 +412,18 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const [removeProcessing, setRemoveProcessing] = useState(false)
   const removingShown = useShownWhileClosing(removing)
   const dialogOpen = isAddOpen || editOpen
+  const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
+  const sortColumns = useMemo(
+    () =>
+      ({
+        label: { label: "Opciones", value: (entry: NamedOptionEntry) => entryLabel(entry) },
+        places: { label: "Dónde aparece", value: (entry: NamedOptionEntry) => placesOf(entry, targets).map(placeName)[0] ?? "" },
+      }) satisfies SortColumns<NamedOptionEntry>,
+    [targets],
+  )
+  const filter = useClientFilter(entries, searchable)
+  const sort = useTableSort(filter.items, sortColumns)
+  const pagination = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
 
   useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
 
@@ -457,30 +480,38 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
       ) : !loaded ? (
         <OptionBankSkeleton actions={editable} />
       ) : (
-        <>
-          <p className="text-muted-foreground">{INTRO}</p>
-          <Table label="Banco de opciones" style={{ tableLayout: "fixed" }}>
+        <div className="flex flex-col gap-4">
+          <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar opciones" placeholder="Buscar opciones" sort={sort} />
+          <Table label="Banco de opciones">
             <TableHeader>
               <TableRow>
-                <TableHead style={{ width: "50%" }}>Opciones</TableHead>
-                <TableHead>Dónde aparece</TableHead>
-                {editable ? <TableHead className="text-center" style={{ width: "6rem" }}>Acciones</TableHead> : null}
+                <SortableHead sort={sort} column="label">
+                  Opciones
+                </SortableHead>
+                <SortableHead sort={sort} column="places">
+                  Dónde aparece
+                </SortableHead>
+                {editable ? <TableHead className="text-center">Acciones</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {entries.length === 0 ? (
-                <TableEmpty colSpan={columns}>{EMPTY_TEXT}</TableEmpty>
+              {!pagination.items.length ? (
+                <TableEmpty colSpan={columns}>{filter.active ? "Ninguna opción coincide con la búsqueda" : EMPTY_TEXT}</TableEmpty>
               ) : (
-                entries.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="whitespace-normal align-top">
-                      <EntryOptions entry={entry} />
+                pagination.items.map((entry) => (
+                  <TableRow
+                    key={entry.id}
+                    className={editable ? clickableRowClass : undefined}
+                    onClick={editable ? (event) => activateRow(event.nativeEvent, () => openEdit(entry)) : undefined}
+                  >
+                    <TableCell className="whitespace-normal">
+                      <EntryOptions entry={entry} onOpen={editable ? () => openEdit(entry) : null} />
                     </TableCell>
-                    <TableCell className="whitespace-normal align-top">
+                    <TableCell className="whitespace-normal">
                       <EntryTargets entry={entry} targets={targets} />
                     </TableCell>
                     {editable ? (
-                      <TableCell className="text-center" data-card-no-label="true">
+                      <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
                         <IconTooltip label="Editar">
                           <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${entryLabel(entry)}`} onClick={() => openEdit(entry)}>
                             <Pencil aria-hidden="true" />
@@ -505,7 +536,9 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
               )}
             </TableBody>
           </Table>
-        </>
+          <SortStatus sort={sort} />
+          <TablePagination meta={pagination.meta} label="Paginación del banco de opciones" onPageChange={pagination.setPage} />
+        </div>
       )}
 
       {editable ? (
