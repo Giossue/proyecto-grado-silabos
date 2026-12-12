@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, LogOut, Moon, Settings, Sun } from "lucide-react"
+import { ArrowLeftRight, LogOut, Moon, Settings, Sun } from "lucide-react"
 import Link from "next/link"
 import { SCOPE_SWITCH_LABEL, useScopeSwitch } from "@/components/ScopeSwitchButton"
 import { UserInfo } from "@/components/UserInfo"
@@ -37,7 +37,7 @@ export function UserMenuContent({ user }: { user: User }) {
       ) : null}
       {canSwitchScope ? (
         <DropdownMenuItem data-test="switch-scope-menu" className="sm:hidden" onSelect={() => void switchScope()}>
-          <Building2 data-icon="inline-start" aria-hidden="true" />
+          <ArrowLeftRight data-icon="inline-start" aria-hidden="true" />
           {SCOPE_SWITCH_LABEL}
         </DropdownMenuItem>
       ) : null}

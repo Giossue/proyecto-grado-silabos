@@ -492,3 +492,4 @@ Entrega: en `main` (`AGENTS.md`), con un commit por unidad verificada, solo de m
   - `GET dashboard/deadline` ya no oculta a Administración el plazo de un proceso abierto (antes solo veía la pausa o el cierre).
 
   Pruebas: `api` 2921 y `web` 1700. Riesgo: ninguno.
+- L182c (2026-12-12) — «y el boton de cambiar desde ser como un icono de cambiar como el de arrow-left-right». «Cambiar carrera o rol» usa `ArrowLeftRight` en la barra superior y en el menú de usuario del celular. `web` 1700. Riesgo: ninguno.

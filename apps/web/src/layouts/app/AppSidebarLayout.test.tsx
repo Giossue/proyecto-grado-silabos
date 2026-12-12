@@ -378,12 +378,13 @@ describe("AppSidebarLayout", () => {
     const headerButton = document.querySelector<HTMLElement>('header [data-test="switch-scope"]')!
     expect(headerButton.getAttribute("aria-label")).toBe("Cambiar carrera o rol")
     expect(headerButton.textContent).toBe("")
-    expect(headerButton.querySelector("svg")).not.toBeNull()
+    expect(headerButton.querySelector("svg")).toHaveClass("lucide-arrow-left-right")
     await user.hover(headerButton)
     await waitFor(() => expect(document.body.querySelector('[role="tooltip"]')).toHaveTextContent("Cambiar carrera o rol"))
     await openUserMenu(user)
     expect(document.body.textContent).toContain("Cerrar sesión")
     expect(document.body.querySelector('[data-test="switch-scope-menu"]')!.classList.contains("sm:hidden")).toBe(true)
+    expect(document.body.querySelector('[data-test="switch-scope-menu"] svg')).toHaveClass("lucide-arrow-left-right")
 
     const logoutItem = document.body.querySelector<HTMLElement>('[data-test="logout-button"]')
     expect(logoutItem?.classList.contains("block")).toBe(false)

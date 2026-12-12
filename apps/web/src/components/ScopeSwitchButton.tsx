@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2 } from "lucide-react"
+import { ArrowLeftRight } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { leaveActiveRole } from "@/api/session"
 import { Button } from "@/components/ui/button"
@@ -32,7 +32,7 @@ export function ScopeSwitchButton() {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button type="button" variant="ghost" size="icon-sm" data-test="switch-scope" className="rounded-full" aria-label={SCOPE_SWITCH_LABEL} onClick={() => void switchScope()}>
-            <Building2 aria-hidden="true" />
+            <ArrowLeftRight aria-hidden="true" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">{SCOPE_SWITCH_LABEL}</TooltipContent>
