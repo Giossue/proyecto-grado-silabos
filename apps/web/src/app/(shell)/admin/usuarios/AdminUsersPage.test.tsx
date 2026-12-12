@@ -132,7 +132,7 @@ describe("AdminUsersPage", () => {
     const table = await renderRoles([])
 
     expect(table.text[0]).toContain("Sin rol vigente")
-    expect(table.text.slice(1, 3)).toEqual(["Sin rol vigente", "—"])
+    expect(table.text.slice(1, 3)).toEqual(["—", "—"])
   })
 
   it("lee los filtros de la dirección y «Quitar filtros» vuelve a cargar sin ellos", async () => {

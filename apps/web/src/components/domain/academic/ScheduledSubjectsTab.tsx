@@ -229,7 +229,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     {item.generates_syllabus === false ? <StatusBadge label="Sin sílabo" tone="info" /> : null}
                   </span>
                 </TableCell>
-                <TableCell className="text-center">{item.subject_cycle === null ? "Sin ciclo" : item.subject_cycle}</TableCell>
+                <TableCell className={cn("text-center", item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
                 <TableCell data-card-hide="true" className="py-0 text-center sm:min-w-0!">
                   {item.parallels.length ? (
                     <ul className="-mx-5 flex min-h-11 flex-col">
@@ -249,7 +249,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-muted-foreground">Sin paralelos</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell data-card-hide="true" className="py-0 text-center">
@@ -273,7 +273,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                           key={parallel.id}
                           className={cn("flex min-h-11 flex-1 items-center border-border px-5 py-2 not-first:border-t", !teacherByParallel.get(parallel.id) && "text-muted-foreground")}
                         >
-                          {teacherByParallel.get(parallel.id) ?? "Sin docente"}
+                          {teacherByParallel.get(parallel.id) ?? "—"}
                         </li>
                       ))}
                     </ul>

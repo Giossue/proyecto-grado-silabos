@@ -199,7 +199,7 @@ export default function AdminProcessesPage() {
                         <time dateTime={row.process.starts_at}>{formatDate(row.process.starts_at)}</time> → <time dateTime={row.process.due_at}>{formatDate(row.process.due_at)}</time>
                       </TableCell>
                     ) : (
-                      <TableCell className="text-muted-foreground">Sin fechas</TableCell>
+                      <TableCell className="text-muted-foreground">—</TableCell>
                     )}
                     <TableCell className="text-center" data-card-hide="true">
                       <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />

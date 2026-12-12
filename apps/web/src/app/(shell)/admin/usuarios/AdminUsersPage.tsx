@@ -336,7 +336,7 @@ export default function AdminUsersPage() {
                             ))}
                           </ul>
                         ) : (
-                          <span className="text-sm text-muted-foreground">Sin rol vigente</span>
+                          <span className="text-sm text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="h-px py-0" data-card-hide="true">

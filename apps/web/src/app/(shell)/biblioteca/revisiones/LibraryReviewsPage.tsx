@@ -254,7 +254,7 @@ export default function LibraryReviewsPage() {
                         {libraryStage(item) ? ` ${libraryStage(item)}` : ""}
                       </TableCardLine>
                     </TableCell>
-                    <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "Sin asignar"}</TableCell>
+                    <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
                     <TableCell className="text-center" data-card-hide="true">
                       <StatusBadge label={libraryStatusLabel(status)} tone={libraryStatusTone(status)} />
                       {libraryStage(item) ? <span className="mt-1 block text-xs text-muted-foreground">{libraryStage(item)}</span> : null}

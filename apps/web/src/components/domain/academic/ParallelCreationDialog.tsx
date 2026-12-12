@@ -290,7 +290,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                             {teacherEditable(parallel.id) ? (
                               <TeacherSelect className={TEACHER_SELECT} value={editTeacher} onValueChange={setEditTeacher} teachers={teacherChoices(parallel.id)} label={`Docente del paralelo ${parallel.code}`} />
                             ) : (
-                              <span>{assignmentOf(parallel.id)?.user_name ?? "Sin docente"}</span>
+                              <span className={assignmentOf(parallel.id) ? undefined : "text-muted-foreground"}>{assignmentOf(parallel.id)?.user_name ?? "—"}</span>
                             )}
                           </TableCell>
                           <TableCell className="text-right">
@@ -317,7 +317,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
                         <TableRow key={parallel.id}>
                           <TableCell>{parallel.code}</TableCell>
                           <TableCell>{shiftLabel(parallel.shift, shiftOptions)}</TableCell>
-                          <TableCell className={assignmentOf(parallel.id) ? "" : "text-muted-foreground"}>{assignmentOf(parallel.id)?.user_name ?? "Sin docente"}</TableCell>
+                          <TableCell className={assignmentOf(parallel.id) ? "" : "text-muted-foreground"}>{assignmentOf(parallel.id)?.user_name ?? "—"}</TableCell>
                           {showActions ? (
                             <TableCell className="text-right">
                               {canEditRow(parallel) ? (

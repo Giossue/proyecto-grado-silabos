@@ -149,7 +149,7 @@ export default function TeacherHistoryCareerPage() {
                       <TableCell className="text-center" data-card-hide="true">
                         <SyllabusStateBadge state={syllabus.state} />
                       </TableCell>
-                      <TableCell data-card-hide="true">{formatSavedAt(syllabus.guardado_en)}</TableCell>
+                      <TableCell data-card-hide="true" className={syllabus.guardado_en ? undefined : "text-muted-foreground"}>{syllabus.guardado_en ? formatSavedAt(syllabus.guardado_en) : "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
