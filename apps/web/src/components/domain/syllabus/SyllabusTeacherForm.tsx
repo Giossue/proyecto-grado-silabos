@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Lock, MessageSquareText } from "lucide-react"
+import { ArrowLeft, ArrowRight, LoaderCircle, Lock, MessageSquareText, SaveCheck } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
@@ -110,8 +110,8 @@ export function SyllabusTeacherForm({
 
   const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
     status ? (
-      <span data-save-status="" role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-        {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-3.5 animate-spin" aria-hidden="true" /> : <Check className="size-3.5" aria-hidden="true" />}
+      <span data-save-status="" role="status" className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-3 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-3" aria-hidden="true" />}
         {status === "saving" ? "Guardando…" : "Guardado"}
       </span>
     ) : null

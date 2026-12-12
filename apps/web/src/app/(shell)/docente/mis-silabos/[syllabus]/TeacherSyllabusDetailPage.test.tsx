@@ -347,6 +347,9 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(status("field-1")).toBe("Guardado")
     expect(status("field-2")).toBeUndefined()
     expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(1)
+    const saved = page.container.querySelector("[data-save-status]")!
+    expect(saved).toHaveClass("text-xs")
+    expect(saved.querySelector("svg")).toHaveClass("lucide-save-check", "size-3")
     expect(saveTeacherAnswer).not.toHaveBeenCalled()
   })
 
