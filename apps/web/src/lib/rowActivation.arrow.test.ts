@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest"
 
 const css = readFileSync(join("src", "app", "globals.css"), "utf8").replace(/\s+/g, " ")
 
-describe("flecha de las filas que se pueden pulsar", () => {
-  it("se dibuja en la última celda visible de cada fila marcada, no en la que es solo para celular", () => {
-    expect(css).toContain("table[data-slot='table'] > tbody > tr.cursor-pointer > :nth-last-child(1 of :not(.sm\\:hidden))::after,")
+describe("filas que se pueden pulsar", () => {
+  it("no llevan flecha al final: se nota que se abren porque su enlace se subraya al pasar el cursor", () => {
+    expect(css).not.toMatch(/tr\.cursor-pointer[^{]*::after/)
+    expect(css).not.toContain("data-row-arrow")
   })
 
   it("cada tabla o tarjeta que abre algo al pulsarla la marca con clickableRowClass o clickableCardClass, que traen cursor-pointer", () => {
@@ -18,11 +19,5 @@ describe("flecha de las filas que se pueden pulsar", () => {
 
     expect(sources.length).toBeGreaterThan(10)
     expect(sources.filter(({ source }) => !source.includes("clickableRowClass") && !source.includes("clickableCardClass")).map(({ path }) => path)).toEqual([])
-  })
-})
-
-describe("filas con su propia flecha", () => {
-  it("no dibujan además la del estilo", () => {
-    expect(css).toContain("table[data-slot='table'] > tbody > tr.cursor-pointer[data-row-arrow='none'] > :nth-last-child(1 of :not(.sm\\:hidden))::after,")
   })
 })
