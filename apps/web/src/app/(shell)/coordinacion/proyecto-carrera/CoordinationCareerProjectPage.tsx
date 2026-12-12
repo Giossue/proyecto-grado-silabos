@@ -21,7 +21,8 @@ import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/career
 
 const PAGE_TITLE = "Proyecto de carrera"
 const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
-const OPTIONS_TAB = "opciones"
+const BANK_TITLE = "Banco de opciones"
+const OPTIONS_TAB = "banco-de-opciones"
 const DOCUMENTS_TAB = "documentos"
 
 function TabsSkeleton() {
@@ -55,6 +56,11 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
   const [tab, setTab] = useState(() => (careerId === null && searchParams.get("tab") === DOCUMENTS_TAB ? DOCUMENTS_TAB : OPTIONS_TAB))
+  const tabAddress = (value: string): string => {
+    const address = new URLSearchParams(searchParams.toString())
+    address.set("tab", value)
+    return `${paths.coordination.careerProject}?${address.toString()}`
+  }
   const [uploadOpen, setUploadOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
@@ -68,20 +74,20 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
 
   const load = (): Promise<void> => Promise.all([scope.refetch(), query.refetch()]).then(() => undefined)
 
+  const shownTab = searchParams.get("tab")
+  useEffect(() => {
+    if (careerId === null && shownTab !== OPTIONS_TAB && shownTab !== DOCUMENTS_TAB) router.replace(tabAddress(tab))
+  })
+
   const changeTab = (value: string): void => {
     setTab(value)
-    const address = new URLSearchParams(searchParams.toString())
-    if (value === DOCUMENTS_TAB) address.set("tab", value)
-    else address.delete("tab")
-    const search = address.toString()
-    const base = adminCareer ? paths.admin.careerProject(adminCareer.code) : paths.coordination.careerProject
-    router.replace(search ? `${base}?${search}` : base)
+    router.replace(tabAddress(value))
   }
 
   const documents = tab === DOCUMENTS_TAB
   const profileLock = data?.career.profile_lock_reason ?? null
   const loading = !data && !loadError
-  const title = documents ? "Documentos de apoyo" : careerId && data ? `Proyecto de ${data.career.name}` : PAGE_TITLE
+  const title = documents ? "Documentos de apoyo" : careerId && data ? `Proyecto de ${data.career.name}` : careerId ? PAGE_TITLE : BANK_TITLE
   const bank = loadError ? (
     <LoadErrorState message={loadError} onRetry={() => void load()} />
   ) : data ? (

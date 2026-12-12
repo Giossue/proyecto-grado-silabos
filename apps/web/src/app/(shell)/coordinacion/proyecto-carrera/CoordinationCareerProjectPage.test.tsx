@@ -68,7 +68,8 @@ describe("Proyecto de carrera", () => {
     expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Banco de opciones")
     expect(document.querySelector('[data-testid="option-bank"]')).not.toBeNull()
     expect(bank.props).toMatchObject({ careerId: null, lockReason: null })
-    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Proyecto de carrera")
+    expect(document.querySelector('[data-tour="page-header"] h1')?.textContent).toBe("Banco de opciones")
+    expect(navigation.replace).toHaveBeenLastCalledWith("/coordinacion/proyecto-carrera?tab=banco-de-opciones")
     expect(document.body.textContent).not.toContain("Programación Básica")
     expect(document.body.textContent).not.toContain("Llenar un campo")
     expect(document.querySelector('[data-tour="malla-selector"]')).toBeNull()
@@ -121,8 +122,17 @@ describe("Proyecto de carrera", () => {
     expect(panel.uploadOpen).toBe(true)
 
     await pressTab("Banco de opciones")
-    expect(navigation.replace).toHaveBeenLastCalledWith("/coordinacion/proyecto-carrera")
+    expect(navigation.replace).toHaveBeenLastCalledWith("/coordinacion/proyecto-carrera?tab=banco-de-opciones")
+    expect(document.querySelector('[data-tour="page-header"] h1')?.textContent).toBe("Banco de opciones")
     expect(document.querySelector('[data-testid="option-bank"]')).not.toBeNull()
+  })
+
+  it("con ?tab=banco-de-opciones abre el banco sin volver a cambiar la dirección", async () => {
+    navigation.reset("/coordinacion/proyecto-carrera?tab=banco-de-opciones")
+    await mountPage()
+
+    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Banco de opciones")
+    expect(navigation.replace).not.toHaveBeenCalled()
   })
 
   it("abre directamente la pestaña de documentos con ?tab=documentos", async () => {
