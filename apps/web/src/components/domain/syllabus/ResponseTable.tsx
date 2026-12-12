@@ -7,6 +7,7 @@ import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/sylla
 import { cellProps, renderFreeText, tableColumnWidths } from "@/components/domain/syllabus/freeTextRender"
 import { LibraryCatalogSearch } from "@/components/domain/syllabus/LibraryCatalogSearch"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
@@ -32,7 +33,6 @@ type ResponseTableProps = {
 type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
   copy: TableCopy
   onAnswersChange: (answers: TableAnswers) => void
-  onRemove?: () => void
 }
 
 const COLUMN_REM = 5.5
@@ -56,6 +56,19 @@ const lettered = (node: DocumentNode): boolean => (node.type === "text" ? Boolea
 
 const variable = (id: string): string => templateRuntime().variables[id] ?? ""
 
+const copySummary = (copy: TableCopy): string => {
+  for (const line of copy.lines.filter((held) => !held.repeat))
+    for (const cell of line.row.content ?? [])
+      for (const response of tableResponses(cell)) {
+        const value = line.answers[responseId(response)]
+        if (typeof value === "string" && value.trim()) return value.trim()
+      }
+  return ""
+}
+
+const shifted = (open: string[], removed: number): string[] =>
+  open.map(Number).filter((index) => index !== removed).map((index) => String(index > removed ? index - 1 : index))
+
 const rowsIn = (copy: TableCopy, repeat: Repeat): TableAnswers[] => copy.lines.filter((line) => line.repeat?.id === repeat.id).map((line) => line.answers)
 
 const without = (answers: TableAnswers, ids: string[]): TableAnswers => Object.fromEntries(Object.entries(answers).filter(([id]) => !ids.includes(id)))
@@ -66,7 +79,7 @@ const withAnswer = (answers: TableAnswers, cell: ResponseAttrs, id: string, next
   return responseAnswered({ ...cell, value: next }) ? { ...others, [id]: next } : others
 }
 
-function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChange, onRemove }: CopyProps) {
+function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChange }: CopyProps) {
   const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
   const columns = Math.max(1, ...placedCells(table).map(({ column, colspan }) => column + colspan))
   const widths = tableColumnWidths(table) ?? Array.from({ length: columns }, () => 1)
@@ -160,7 +173,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
           ))}
         </TableBody>
       </Table>
-      {repeats.length > 0 || onRemove ? (
+      {repeats.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {repeats.map((repeat) => {
             const rows = rowsIn(copy, repeat)
@@ -176,12 +189,6 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
               </Fragment>
             )
           })}
-          {onRemove ? (
-            <Button type="button" variant="ghost" size="sm" className="ml-auto w-fit" disabled={disabled} aria-label={`Quitar ${copyName}`} onClick={onRemove}>
-              <Trash2 data-icon="inline-start" aria-hidden="true" />
-              Quitar tabla
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -192,6 +199,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
   const [removing, setRemoving] = useState<number | null>(null)
   const repeat = repeatOf(table)
   const copies = tableCopies(table, value)
+  const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : []))
   const answers = copies.map((copy) => copy.answers)
   const budgets = sumGoals(table, value)
     .map(({ label, goal, used }, index) => ({ path: `${goal}-${index}`, label, used, limit: variable(goal).trim() === "" ? null : parseNumber(variable(goal)) }))
@@ -203,29 +211,57 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
   }
   const remove = (index: number): void => {
     writeCopies(answers.filter((_, position) => position !== index))
+    setOpen((held) => shifted(held, index))
     setRemoving(null)
   }
+  const add = (): void => {
+    writeCopies([...answers, {}])
+    setOpen((held) => [...held, String(copies.length)])
+  }
+  const copyTable = (copy: TableCopy) => (
+    <CopyTable key={copy.index} {...shared} table={table} copy={copy} onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))} />
+  )
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-6", budgets.length > 0 && BELOW_HOURS)}>
       <HoursBudget budgets={budgets} />
-      {copies.map((copy) => (
-        <CopyTable
-          key={copy.index}
-          {...shared}
-          table={table}
-          copy={copy}
-          onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))}
-          onRemove={repeat && copies.length > 1 ? () => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index)) : undefined}
-        />
-      ))}
       {repeat ? (
-        <Button type="button" variant="outline" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={() => writeCopies([...answers, {}])}>
+        <Accordion type="multiple" value={open} onValueChange={setOpen} className="flex min-w-0 flex-col" data-table-copies="">
+          {copies.map((copy) => {
+            const summary = copySummary(copy)
+            return (
+              <AccordionItem key={copy.index} value={String(copy.index)} className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2 [&>h3]:min-w-0 [&>h3]:flex-1">
+                  <AccordionTrigger className="min-w-0 py-2 hover:no-underline">
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="shrink-0">Tabla {copy.index + 1}</span>
+                      {summary ? <span className="truncate font-normal text-muted-foreground">{summary}</span> : null}
+                    </span>
+                  </AccordionTrigger>
+                  {copies.length > 1 ? (
+                    <Button type="button" variant="ghost" size="sm" className="shrink-0" disabled={shared.disabled} aria-label={`Quitar tabla ${copy.index + 1}`} onClick={() => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index))}>
+                      <Trash2 data-icon="inline-start" aria-hidden="true" />
+                      Quitar tabla
+                    </Button>
+                  ) : null}
+                </div>
+                <AccordionContent forceMount hidden={!open.includes(String(copy.index))} className="pt-1 pb-4">
+                  {copyTable(copy)}
+                </AccordionContent>
+              </AccordionItem>
+            )
+          })}
+        </Accordion>
+      ) : (
+        copies.map(copyTable)
+      )}
+      {repeat ? (
+        <Button type="button" variant="outline" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Agregar tabla
         </Button>
       ) : null}
-      <AlertDialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null) }}>
+      <AlertDialog open={removing !== null} onOpenChange={(shown) => { if (!shown) setRemoving(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Quitar la tabla {(removing ?? 0) + 1}?</AlertDialogTitle>

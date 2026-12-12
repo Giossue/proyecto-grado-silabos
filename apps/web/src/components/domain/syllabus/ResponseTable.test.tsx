@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
@@ -293,6 +293,33 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     expect(written).toHaveBeenLastCalledWith({ tabla: [{ nombre: "Uno" }, {}] })
     fireEvent.click(screen.getByRole("button", { name: "Quitar tabla" }))
     expect(written).toHaveBeenLastCalledWith({ tabla: [{}] })
+  })
+
+  const fold = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) })
+
+  it("cada tabla se pliega con su número y lo primero escrito; una sola sale abierta y varias, cerradas", () => {
+    mount({ tabla: [{ nombre: "Uno" }] }, {}, units)
+    expect(fold("Tabla 1").getAttribute("aria-expanded")).toBe("true")
+    cleanup()
+    const { container } = mount(two, {}, units)
+    expect(fold("Tabla 1").getAttribute("aria-expanded")).toBe("false")
+    expect(fold("Tabla 2").getAttribute("aria-expanded")).toBe("false")
+    expect(fold("Tabla 1").textContent).toBe("Tabla 1Uno")
+    expect(fold("Tabla 2").textContent).toBe("Tabla 2Dos")
+    expect(container.querySelectorAll("table")).toHaveLength(2)
+    fireEvent.click(fold("Tabla 2"))
+    expect(fold("Tabla 2").getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getAllByRole("button", { name: "Agregar fila" })).toHaveLength(1)
+  })
+
+  it("la tabla que se agrega se abre y, al quitar una, las abiertas siguen abiertas", () => {
+    mount(two, {}, units)
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tabla" }))
+    expect(fold("Tabla 3").getAttribute("aria-expanded")).toBe("true")
+    fireEvent.click(screen.getByRole("button", { name: "Quitar tabla 1" }))
+    fireEvent.click(screen.getByRole("button", { name: "Quitar tabla" }))
+    expect(fold("Tabla 2").getAttribute("aria-expanded")).toBe("true")
+    expect(fold("Tabla 1").getAttribute("aria-expanded")).toBe("false")
   })
 
   it("muestra cuánto va de las horas de la asignatura", () => {
