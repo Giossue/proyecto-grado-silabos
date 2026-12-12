@@ -33,7 +33,7 @@ export function MallaToolbar({ mallas, selected, disabled, className, onSelect, 
   return (
     <div className={cn("w-full max-w-96", className)} data-tour="malla-selector">
       <Select value={selected.id} disabled={disabled} onValueChange={(value) => (value === NEW_MALLA ? onCreate?.() : onSelect(value))}>
-        <SelectTrigger id="malla-selector" aria-label="Malla" className="w-full border-surface-ring bg-card shadow-surface [--input-hover:var(--surface-ring)]">
+        <SelectTrigger id="malla-selector" aria-label="Malla" className="w-full bg-card">
           <SelectValue placeholder="Elija una malla" />
         </SelectTrigger>
         <SelectContent>

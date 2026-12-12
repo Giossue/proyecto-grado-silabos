@@ -21,7 +21,7 @@ import { scrollBehavior } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import type { TeacherComment } from "@/lib/reviewComments"
 
-const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input-hover:var(--border)] [&_.free-text-editor]:rounded-lg"
+const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--background)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--background),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input-hover:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:shadow-none [&_.free-text-editor]:rounded-lg"
 
 type Section = SyllabusDetail["sections"][number]
 

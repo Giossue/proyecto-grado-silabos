@@ -2070,3 +2070,11 @@ html[data-motion='none'] [class*='animate-spin'] {
         }
     }
 }
+
+@layer base {
+    :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='native-select'], [data-slot='input-group'], [data-slot='button'][data-variant='outline']) {
+        --input: var(--surface-ring);
+        --input-hover: var(--surface-ring);
+        box-shadow: var(--shadow-surface-value);
+    }
+}
