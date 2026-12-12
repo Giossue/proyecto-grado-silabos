@@ -1,5 +1,5 @@
 import type { QueuedMail } from "../mail/mailables"
-import { wantsEmail } from "../operations/emailNoticeCatalog"
+import { wantsDailyDigest } from "../operations/emailNoticeCatalog"
 
 export type DigestPerson = { id: string; name: string; email: string; preferences: unknown }
 
@@ -20,12 +20,6 @@ export type DigestDeps = {
   finish: (key: string) => Promise<void>
   mail: (mail: QueuedMail) => Promise<unknown>
   frontendUrl: string
-}
-
-const PREFERENCE: Record<string, string> = {
-  docente: "docente.resumen_diario",
-  coordinador: "coordinacion.resumen_diario",
-  bibliotecario: "biblioteca.resumen_diario",
 }
 
 /** A worker that was down at the chosen hour still sends this long after it, never later in the day. */
@@ -49,12 +43,15 @@ export async function runDailyDigest(deps: DigestDeps): Promise<number> {
   if (!enabled || moment.weekend || late < 0 || late >= CATCH_UP_MINUTES) return 0
   const day = `resumen:${moment.date}`
   if (await deps.finished(day)) return 0
-  const people = new Map<string, DigestPerson>()
+  const pendingRoles = new Map<string, { person: DigestPerson; roles: string[] }>()
   for (const { role, person } of await deps.pending(moment.date)) {
-    if (wantsEmail(person.preferences, PREFERENCE[role])) people.set(person.id, person)
+    const entry = pendingRoles.get(person.id) ?? { person, roles: [] }
+    entry.roles.push(role)
+    pendingRoles.set(person.id, entry)
   }
+  const people = [...pendingRoles.values()].filter(({ person, roles }) => wantsDailyDigest(person.preferences, roles)).map(({ person }) => person)
   let sent = 0
-  for (const person of people.values()) {
+  for (const person of people) {
     // Claimed per person: a retry, or a second worker, never repeats someone's email.
     const key = `${day}:${person.id}`
     if (!(await deps.claim(key))) continue

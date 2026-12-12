@@ -204,32 +204,34 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     return options.map((option) => `${option.type}:${option.enabled ? "si" : "no"}`)
   }
 
-  it("each role sees only its daily summary, on by default", async () => {
-    expect(await types("docente")).toEqual(["docente.resumen_diario:si"])
-    expect(await types("coordinador")).toEqual(["coordinacion.resumen_diario:si"])
-    expect(await types("bibliotecario")).toEqual(["biblioteca.resumen_diario:si"])
+  it("teachers, coordinators and librarians see the same daily summary, on by default", async () => {
+    expect(await types("docente")).toEqual(["resumen_diario:si"])
+    expect(await types("coordinador")).toEqual(["resumen_diario:si"])
+    expect(await types("bibliotecario")).toEqual(["resumen_diario:si"])
     expect(await types("administrador")).toEqual([])
   })
 
-  it("shows one summary per role of the account, each named by its role", async () => {
+  it("shows a single summary to an account with several roles", async () => {
     world.assignments = [makeAssignment({ id: "t", role: "docente" }), makeAssignment({ id: "c", role: "coordinador", careerId: "c" })]
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     const { options } = JSON.parse(await response.text()) as { options: { type: string; label: string; description: string }[] }
     expect(options.map(({ type, label, description }) => `${type} | ${label} | ${description}`)).toEqual([
-      "docente.resumen_diario | Docencia | Avisa si tiene sílabos por llenar, corregir o firmar",
-      "coordinacion.resumen_diario | Coordinación | Avisa si hay sílabos de su carrera por revisar",
+      "resumen_diario | Recibir el resumen diario | Un solo correo, aunque tenga pendientes en más de un rol",
     ])
   })
 
-  it("shows a summary turned off", async () => {
-    expect(await types("coordinador", { "coordinacion.resumen_diario": false })).toEqual(["coordinacion.resumen_diario:no"])
+  it("shows the summary turned off, also when it was turned off for each role before", async () => {
+    expect(await types("coordinador", { resumen_diario: false })).toEqual(["resumen_diario:no"])
+    expect(await types("coordinador", { "coordinacion.resumen_diario": false })).toEqual(["resumen_diario:no"])
+    expect(await types("coordinador", { "coordinacion.resumen_diario": false, resumen_diario: true })).toEqual(["resumen_diario:si"])
+    expect(await types("coordinador", { "docente.resumen_diario": false })).toEqual(["resumen_diario:si"])
   })
 
   it("renders the exact JSON", async () => {
     world.assignments = [makeAssignment({ id: "r", role: "bibliotecario", careerId: null })]
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     expect(await response.text()).toBe(
-      '{"options":[{"type":"biblioteca.resumen_diario","label":"Biblioteca","description":"Avisa si hay bibliografías por revisar","enabled":true}]}',
+      '{"options":[{"type":"resumen_diario","label":"Recibir el resumen diario","description":"Un solo correo, aunque tenga pendientes en más de un rol","enabled":true}]}',
     )
   })
 

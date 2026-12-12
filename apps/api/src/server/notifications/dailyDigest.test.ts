@@ -78,7 +78,7 @@ describe("daily pending summary", () => {
     expect(sent).toEqual([])
   })
 
-  it("respects the system switch and each person's own switch for that role", async () => {
+  it("respects the system switch and the old switch of each role", async () => {
     const off = setup({ enabled: false })
     await runDailyDigest(off.deps)
     expect(off.sent).toEqual([])
@@ -89,6 +89,17 @@ describe("daily pending summary", () => {
     const both = setup({ pending: [{ role: "docente", person: muted }, { role: "coordinador", person: muted }] })
     await runDailyDigest(both.deps)
     expect(both.sent).toHaveLength(1)
+  })
+
+  it("uses the single daily summary switch for every role, over the old switch of each role", async () => {
+    const off = { ...TEACHER, preferences: { resumen_diario: false } }
+    const allOff = setup({ pending: [{ role: "docente", person: off }, { role: "coordinador", person: off }, { role: "bibliotecario", person: off }] })
+    await runDailyDigest(allOff.deps)
+    expect(allOff.sent).toEqual([])
+    const on = { ...TEACHER, preferences: { resumen_diario: true, "docente.resumen_diario": false } }
+    const back = setup({ pending: [{ role: "docente", person: on }] })
+    await runDailyDigest(back.deps)
+    expect(back.sent).toHaveLength(1)
   })
 
   it("asks for what is pending on the institution's date, which is what the deadline is compared with", async () => {

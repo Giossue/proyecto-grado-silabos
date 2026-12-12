@@ -42,6 +42,24 @@ describe("Configuración › Notificaciones", () => {
     expect(saveButton()!.disabled).toBe(true)
   })
 
+  it("el resumen diario es un solo interruptor en su sección, para cualquier rol", async () => {
+    const digest = { type: "resumen_diario", label: "Recibir el resumen diario", description: "Un solo correo, aunque tenga pendientes en más de un rol", enabled: true }
+    vi.mocked(getEmailPreferences).mockResolvedValue({ options: [digest] })
+    vi.mocked(updateEmailPreferences).mockResolvedValue({ options: [{ ...digest, enabled: false }] })
+    renderWithProviders(<EmailPreferencesPage />)
+    await flush()
+
+    expect([...document.body.querySelectorAll('[data-slot="accordion-trigger"]')].map((item) => item.textContent)).toEqual(["Resumen diarioUn correo de lunes a viernes, solo si tiene pendientes"])
+    expect([...document.body.querySelectorAll('[role="switch"]')].map((item) => item.id)).toEqual(["email-notice-resumen_diario"])
+    expect(document.body.querySelector('label[for="email-notice-resumen_diario"]')!.textContent).toBe("Recibir el resumen diario")
+    fireEvent.click(document.body.querySelector<HTMLButtonElement>("#email-notice-resumen_diario")!)
+    await flush()
+    fireEvent.click(saveButton()!)
+    await flush()
+
+    expect(updateEmailPreferences).toHaveBeenCalledWith({ resumen_diario: false })
+  })
+
   it("si su rol no recibe correos, lo dice y no ofrece guardar", async () => {
     vi.mocked(getEmailPreferences).mockResolvedValue({ options: [] })
     renderWithProviders(<EmailPreferencesPage />)

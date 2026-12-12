@@ -1,5 +1,3 @@
-type NoticeTexts = { label: string; description: string }
-
 const SYLLABUS_RESTARTED = "silabo.reiniciado"
 
 const SWITCH_OF: Record<string, string> = {
@@ -8,11 +6,16 @@ const SWITCH_OF: Record<string, string> = {
   "proceso.plantilla_rehecho": "silabo.devuelto_borrador",
 }
 
-const BY_ROLE: [string, [string, NoticeTexts][]][] = [
-  ["docente", [["docente.resumen_diario", { label: "Docencia", description: "Avisa si tiene sílabos por llenar, corregir o firmar" }]]],
-  ["coordinador", [["coordinacion.resumen_diario", { label: "Coordinación", description: "Avisa si hay sílabos de su carrera por revisar" }]]],
-  ["bibliotecario", [["biblioteca.resumen_diario", { label: "Biblioteca", description: "Avisa si hay bibliografías por revisar" }]]],
-]
+export const DAILY_DIGEST = "resumen_diario"
+
+const DIGEST_BY_ROLE: Record<string, string> = {
+  docente: "docente.resumen_diario",
+  coordinador: "coordinacion.resumen_diario",
+  bibliotecario: "biblioteca.resumen_diario",
+}
+const DIGEST_TEXTS = { label: "Recibir el resumen diario", description: "Un solo correo, aunque tenga pendientes en más de un rol" }
+
+const chosen = (value: unknown): boolean | null => (value === undefined || value === null ? null : value !== false)
 
 export function wantsEmail(preferences: unknown, type: string): boolean {
   if (typeof preferences !== "object" || preferences === null) return true
@@ -22,11 +25,14 @@ export function wantsEmail(preferences: unknown, type: string): boolean {
   return value === undefined || value === null || value !== false
 }
 
+export function wantsDailyDigest(preferences: unknown, roles: string[]): boolean {
+  if (typeof preferences !== "object" || preferences === null || Array.isArray(preferences)) return true
+  const stored = preferences as Record<string, unknown>
+  const unified = chosen(stored[DAILY_DIGEST])
+  if (unified !== null) return unified
+  return roles.some((role) => Object.hasOwn(DIGEST_BY_ROLE, role) && chosen(stored[DIGEST_BY_ROLE[role]!]) !== false)
+}
+
 export function emailOptionsFor(roles: string[], preferences: unknown): { type: string; label: string; description: string; enabled: boolean }[] {
-  const types = new Map<string, NoticeTexts>()
-  for (const [role, notices] of BY_ROLE) {
-    if (!roles.includes(role)) continue
-    for (const [type, texts] of notices) types.set(type, texts)
-  }
-  return [...types].map(([type, texts]) => ({ type, ...texts, enabled: wantsEmail(preferences, type) }))
+  return roles.some((role) => Object.hasOwn(DIGEST_BY_ROLE, role)) ? [{ type: DAILY_DIGEST, ...DIGEST_TEXTS, enabled: wantsDailyDigest(preferences, roles) }] : []
 }

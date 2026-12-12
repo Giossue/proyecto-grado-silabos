@@ -19,6 +19,7 @@ import { errorMessage, queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { accountKeys, emailPreferencesQuery } from "@/queries/account"
 
+const DAILY_DIGEST = "resumen_diario"
 
 const chosenFrom = (options: EmailNoticeOption[]): Record<string, boolean> => Object.fromEntries(options.map((option) => [option.type, option.enabled]))
 
@@ -51,14 +52,14 @@ export default function EmailPreferencesPage() {
       title: "Resumen diario",
       description: "Un correo de lunes a viernes, solo si tiene pendientes",
       icon: CalendarClock,
-      options: all.filter((option) => option.type.endsWith(".resumen_diario")),
+      options: all.filter((option) => option.type === DAILY_DIGEST),
     },
     {
       value: "avisos",
       title: "Avisos por correo",
       description: "Elija qué avisos recibe también en su correo",
       icon: Mail,
-      options: all.filter((option) => !option.type.endsWith(".resumen_diario")),
+      options: all.filter((option) => option.type !== DAILY_DIGEST),
     },
   ].filter((group) => group.options.length > 0)
   const dirty = all.some((option) => chosen[option.type] !== option.enabled)
