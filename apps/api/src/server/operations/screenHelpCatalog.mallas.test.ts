@@ -15,7 +15,7 @@ describe("screen help about seeing one malla at a time", () => {
   })
 
   it.each(["/coordinacion/proyecto-carrera", "/admin/carreras/:career/proyecto-carrera"] as const)("%s explains the option bank, without mallas, group names or «Llenar un campo»", (path) => {
-    for (const part of ["banco de opciones", "«Agregar opciones»", "una opción en cada recuadro", "«+»", "dónde aparecen", "las pega y las puede cambiar"]) expect(catalog[path].content, part).toContain(part)
+    for (const part of ["banco de opciones", "«Agregar opciones»", "una opción en cada recuadro", "«Agregar otra opción»", "dónde aparecen", "las pega y las puede cambiar"]) expect(catalog[path].content, part).toContain(part)
     expect(catalog[path].content).not.toMatch(/Elija la malla|Llenar un campo|grupo|nombre/)
   })
 

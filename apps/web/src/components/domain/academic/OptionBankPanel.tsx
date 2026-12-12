@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckCheck, Pencil, Plus, Save, Trash2, X } from "lucide-react"
+import { Pencil, Plus, Save, Trash2, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState, type ClipboardEvent } from "react"
 import { z } from "zod"
@@ -13,7 +13,8 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -144,18 +145,23 @@ function OptionsList({ value, disabled, error, onChange }: OptionsListProps) {
   }
 
   return (
-    <FieldSet className="gap-2" data-invalid={Boolean(error)}>
+    <FieldSet className="gap-3" data-invalid={Boolean(error)}>
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
+      <FieldDescription>Escriba una en cada casilla. Si pega una lista, cada línea queda como una opción.</FieldDescription>
       <ol ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
-          <li key={index} className="flex items-start gap-1">
+          <li key={index} className="flex items-start gap-2">
+            <span aria-hidden="true" className="w-6 shrink-0 pt-2 text-right text-muted-foreground tabular-nums">
+              {index + 1}.
+            </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <Textarea
                 value={row}
                 rows={1}
                 aria-label={`Opción ${index + 1}`}
+                placeholder="Escriba la opción"
                 maxLength={OPTION_TEXT_MAX}
                 disabled={disabled}
                 className="min-h-9"
@@ -178,21 +184,71 @@ function OptionsList({ value, disabled, error, onChange }: OptionsListProps) {
           </li>
         ))}
       </ol>
-      <IconTooltip label="Agregar otra opción">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label="Agregar otra opción"
-          className="self-start"
-          disabled={disabled || rows.length >= OPTION_ENTRY_OPTIONS_MAX}
-          onClick={add}
-        >
-          <Plus aria-hidden="true" />
-        </Button>
-      </IconTooltip>
+      <Button type="button" variant="outline" size="sm" className="ml-8 self-start" disabled={disabled || rows.length >= OPTION_ENTRY_OPTIONS_MAX} onClick={add}>
+        <Plus data-icon="inline-start" aria-hidden="true" />
+        Agregar otra opción
+      </Button>
       {error ? <FieldError errors={[error]} /> : null}
     </FieldSet>
+  )
+}
+
+type CheckState = boolean | "indeterminate"
+
+const withoutNumber = (text: string): string => text.replace(/^\s*\d+(\.\d+)*\.?\s*/u, "").trim().toLocaleLowerCase("es")
+
+const markedText = (count: number): string => (count === 0 ? "Ningún campo marcado" : count === 1 ? "1 campo marcado" : `${count} campos marcados`)
+
+type PlaceGroupProps = {
+  group: TargetGroup
+  marked: readonly string[]
+  disabled: boolean
+  onToggle: (id: string, value: boolean) => void
+  onToggleGroup: (group: TargetGroup, value: boolean) => void
+}
+
+function PlaceRow({ target, label, checked, disabled, onToggle }: { target: OptionTarget; label: string; checked: boolean; disabled: boolean; onToggle: PlaceGroupProps["onToggle"] }) {
+  return (
+    <FieldLabel className="w-full cursor-pointer items-center gap-3 px-3 py-2.5 font-normal transition-colors hover:bg-muted/60 has-disabled:cursor-not-allowed">
+      <Checkbox checked={checked} disabled={disabled} onCheckedChange={(value) => onToggle(target.id, value === true)} />
+      {label}
+    </FieldLabel>
+  )
+}
+
+function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceGroupProps) {
+  const id = useId()
+  const [first] = group.targets
+  if (group.targets.length === 1 && first && withoutNumber(first.label) === withoutNumber(group.title)) {
+    return (
+      <div className="overflow-hidden rounded-lg border">
+        <PlaceRow target={first} label={group.title} checked={marked.includes(first.id)} disabled={disabled} onToggle={onToggle} />
+      </div>
+    )
+  }
+  const count = group.targets.filter((target) => marked.includes(target.id)).length
+  const all: CheckState = count === 0 ? false : count === group.targets.length ? true : "indeterminate"
+  return (
+    <div role="group" aria-labelledby={`${id}-title`} className="overflow-hidden rounded-lg border">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-3 py-2">
+        <span id={`${id}-title`} className="font-semibold">
+          {group.title}
+        </span>
+        {group.targets.length > 1 ? (
+          <FieldLabel className="shrink-0 cursor-pointer items-center gap-2 text-sm font-normal text-muted-foreground has-disabled:cursor-not-allowed has-data-[state=checked]:bg-transparent">
+            <Checkbox checked={all} disabled={disabled} onCheckedChange={(value) => onToggleGroup(group, value === true)} />
+            Todos
+          </FieldLabel>
+        ) : null}
+      </div>
+      <ul className="flex flex-col divide-y">
+        {group.targets.map((target) => (
+          <li key={target.id}>
+            <PlaceRow target={target} label={target.label} checked={marked.includes(target.id)} disabled={disabled} onToggle={onToggle} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -206,7 +262,6 @@ type EntryDialogProps = {
 }
 
 function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }: EntryDialogProps) {
-  const fieldId = useId()
   const form = useSchemaForm(entrySchema, { defaultValues: { options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
   const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
@@ -245,52 +300,34 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b p-4">
           <DialogTitle>{editing ? "Editar opciones" : "Agregar opciones"}</DialogTitle>
           <DialogDescription>El docente las pega en los campos que marque y las puede cambiar</DialogDescription>
         </DialogHeader>
-        <form className="flex flex-col gap-4" onSubmit={(event) => void save(event)} noValidate>
-          <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
-          <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
-            <FieldLegend variant="label" className="mb-0">
-              ¿Dónde aparece?
-            </FieldLegend>
-            <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones</FieldDescription>
-            {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
-            {groupsOf(targets).map((group) => {
-              const all = group.targets.every((target) => marked.includes(target.id))
-              return (
-                <FieldSet key={group.title} className="gap-2">
-                  <FieldLegend variant="label" className="mb-0 font-semibold">
-                    {group.title}
-                  </FieldLegend>
-                  <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={saving} onClick={() => toggleGroup(group, !all)}>
-                    <CheckCheck data-icon="inline-start" aria-hidden="true" />
-                    {all ? "Quitar todo el grupo" : "Marcar todo el grupo"}
-                  </Button>
-                  <div className="flex flex-col gap-2">
-                    {group.targets.map((target) => (
-                      <Field key={target.id} orientation="horizontal">
-                        <Checkbox
-                          id={`${fieldId}-${target.id}`}
-                          checked={marked.includes(target.id)}
-                          disabled={saving}
-                          onCheckedChange={(value) => toggle(target.id, value === true)}
-                        />
-                        <FieldLabel htmlFor={`${fieldId}-${target.id}`} className="font-normal">
-                          {target.label}
-                        </FieldLabel>
-                      </Field>
-                    ))}
-                  </div>
-                </FieldSet>
-              )
-            })}
-            {targetsError ? <FieldError errors={[targetsError]} /> : null}
-          </FieldSet>
-          {formError ? <FeedbackAlert message={formError} /> : null}
-          <DialogFooter>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void save(event)} noValidate>
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+            <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
+            <Separator />
+            <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
+              <FieldLegend variant="label" className="mb-0">
+                ¿Dónde aparece?
+              </FieldLegend>
+              <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones</FieldDescription>
+              {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
+              <div className="flex flex-col gap-3">
+                {groupsOf(targets).map((group) => (
+                  <PlaceGroup key={group.title} group={group} marked={marked} disabled={saving} onToggle={toggle} onToggleGroup={toggleGroup} />
+                ))}
+              </div>
+              {targetsError ? <FieldError errors={[targetsError]} /> : null}
+            </FieldSet>
+            {formError ? <FeedbackAlert message={formError} /> : null}
+          </div>
+          <DialogFooter className="mx-0 mb-0 sm:items-center">
+            <p className="text-sm text-muted-foreground sm:mr-auto" aria-live="polite">
+              {markedText(marked.length)}
+            </p>
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={saving}>
                 Cancelar

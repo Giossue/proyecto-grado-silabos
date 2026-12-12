@@ -148,15 +148,40 @@ describe("Banco de opciones", () => {
     expect(within(dialog()).queryByRole("button", { name: /^Quitar opción/ })).toBeNull()
   })
 
-  it("«Marcar todo el grupo» marca los campos de esa sección y luego los quita", async () => {
+  it("«Todos» marca los campos de esa sección y luego los quita", async () => {
     await mount()
     await openAdd()
 
     const group = within(dialog()).getByRole("group", { name: "2. Datos generales" })
-    await press(within(group).getByRole("button", { name: "Marcar todo el grupo" }))
+    const all = within(group).getByRole("checkbox", { name: "Todos" })
+    await press(box("Habilidades blandas"))
+    expect(all.getAttribute("aria-checked")).toBe("mixed")
+    await press(all)
     expect([box("Habilidades blandas"), box("7.1 Metodología"), box("Unidades · Contenidos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
-    await press(within(group).getByRole("button", { name: "Quitar todo el grupo" }))
-    expect(box("Habilidades blandas").getAttribute("aria-checked")).toBe("false")
+    expect(all.getAttribute("aria-checked")).toBe("true")
+    await press(all)
+    expect([box("Habilidades blandas"), box("7.1 Metodología")].map((item) => item.getAttribute("aria-checked"))).toEqual(["false", "false"])
+  })
+
+  it("una sección con un solo campo del mismo nombre va en una línea y abajo dice cuántos campos van marcados", async () => {
+    vi.mocked(getOptionBank).mockResolvedValue({
+      entries: [],
+      targets: [
+        { id: "descripcion", label: "Descripción de la asignatura", group: "2. Descripción de la asignatura" },
+        { id: "objetivo", label: "Objetivo General", group: "3. Objetivos de la asignatura" },
+      ],
+    })
+    await mount()
+    await openAdd()
+
+    expect(within(dialog()).queryByRole("group", { name: "2. Descripción de la asignatura" })).toBeNull()
+    expect(within(dialog()).getByRole("group", { name: "3. Objetivos de la asignatura" }).textContent).toContain("Objetivo General")
+    expect(within(dialog()).queryByRole("checkbox", { name: "Todos" })).toBeNull()
+    expect(dialog().textContent).toContain("Ningún campo marcado")
+    await press(box("2. Descripción de la asignatura"))
+    expect(dialog().textContent).toContain("1 campo marcado")
+    await press(box("Objetivo General"))
+    expect(dialog().textContent).toContain("2 campos marcados")
   })
 
   it("sin opciones ni campos marca cada error y no llama al servidor", async () => {
