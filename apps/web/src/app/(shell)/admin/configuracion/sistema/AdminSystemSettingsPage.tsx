@@ -160,7 +160,7 @@ export default function AdminSystemSettingsPage() {
             >
               <Field orientation="horizontal">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
-                <FieldLabel htmlFor="settings-emails" className="font-normal">
+                <FieldLabel htmlFor="settings-emails">
                   Enviar el resumen diario por correo
                 </FieldLabel>
               </Field>
@@ -201,7 +201,7 @@ export default function AdminSystemSettingsPage() {
                   aria-describedby="settings-teacher-assistant-help"
                 />
                 <FieldContent>
-                  <FieldLabel htmlFor="settings-teacher-assistant" className="font-normal">
+                  <FieldLabel htmlFor="settings-teacher-assistant">
                     Activar el asistente del docente
                   </FieldLabel>
                   <FieldDescription id="settings-teacher-assistant-help">

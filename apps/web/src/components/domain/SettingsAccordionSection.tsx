@@ -20,7 +20,7 @@ export function SettingsAccordionSection({ value, title, description, icon: Icon
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="flex flex-col gap-0.5">
             <span className="font-medium">{title}</span>
-            <span className="text-sm font-normal text-muted-foreground">{description}</span>
+            <span className="font-sans text-sm font-normal text-muted-foreground">{description}</span>
           </span>
         </span>
       </AccordionTrigger>

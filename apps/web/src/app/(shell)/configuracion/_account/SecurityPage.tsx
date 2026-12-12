@@ -57,7 +57,7 @@ export default function SecurityPage() {
             <p className="text-sm text-muted-foreground">Pida un enlace por correo para crear otra</p>
           </div>
         </header>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           Le enviaremos un enlace a {email ?? "su correo"}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos
         </p>
         <div>

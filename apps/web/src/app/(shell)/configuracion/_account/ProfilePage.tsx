@@ -21,7 +21,7 @@ export default function ProfilePage() {
           <header className="flex items-center gap-3 py-4">
             <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="flex flex-col gap-0.5">
-              <h2 id="profile-account-title" className="text-sm font-medium">
+              <h2 id="profile-account-title" className="font-medium">
                 Datos de la cuenta
               </h2>
               <p className="text-sm text-muted-foreground">Consulte su nombre y correo</p>
@@ -37,7 +37,7 @@ export default function ProfilePage() {
               <Label htmlFor="readonly-email">Correo electrónico</Label>
               <Input id="readonly-email" type="email" value={user.email} readOnly placeholder="Ej. maria.perez@ueb.edu.ec" disabled aria-describedby="identity-help" />
             </div>
-            <p id="identity-help" className="text-sm text-muted-foreground">
+            <p id="identity-help" className="text-muted-foreground">
               {user.can_edit_identity ? (
                 <>
                   Si su nombre o correo están mal, corríjalos en <TextLink href="/admin/usuarios">Usuarios</TextLink>
