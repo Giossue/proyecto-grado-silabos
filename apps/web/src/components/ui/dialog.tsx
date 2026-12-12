@@ -26,6 +26,9 @@ const DialogCloseContext = React.createContext<DialogCloseContextValue | null>(
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
 
+const FIELD =
+  'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea, [contenteditable="true"], [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]'
+
 const preventDefault = (event: Event): void => {
   event.preventDefault()
 }
@@ -134,7 +137,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid grid-cols-[minmax(0,1fr)] max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl ring-1 ring-surface-ring p-4 shadow-modal duration-(--motion-duration-instant) sm:max-w-lg",
+          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid grid-cols-[minmax(0,1fr)] max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto outline-hidden translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl ring-1 ring-surface-ring p-4 shadow-modal duration-(--motion-duration-instant) sm:max-w-lg",
           className,
           layerClass(layer)
         )}
@@ -158,7 +161,7 @@ function DialogContent({
           )
           if (!first) return
           event.preventDefault()
-          first.focus({ preventScroll: true })
+          ;(layer === "confirmation" || first.matches(FIELD) ? first : content).focus({ preventScroll: true })
         }}
         onInteractOutside={(event) => {
           onInteractOutside?.(event)

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import {
   Dialog,
   DialogContent,
@@ -115,6 +116,27 @@ describe("DialogContent", () => {
     render(<WithHeader onOpenChange={vi.fn()} />)
 
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Nombre")
+  })
+
+  it("al abrir, si lo primero no es un campo, el foco va a la ventana y ningún letrero se abre solo", () => {
+    render(
+      <Dialog open onOpenChange={vi.fn()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Paralelos</DialogTitle>
+          </DialogHeader>
+          <IconTooltip label="Editar paralelo">
+            <button type="button" aria-label="Editar paralelo A">
+              Lápiz
+            </button>
+          </IconTooltip>
+          <input aria-label="Nombre" />
+        </DialogContent>
+      </Dialog>
+    )
+
+    expect(document.activeElement?.getAttribute("data-slot")).toBe("dialog-content")
+    expect(document.body.querySelector('[data-slot="tooltip-content"]')).toBeNull()
   })
 })
 
