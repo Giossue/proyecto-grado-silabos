@@ -15,6 +15,7 @@ import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -209,8 +210,11 @@ export default function AdminSystemSettingsPage() {
                   </FieldDescription>
                 </FieldContent>
               </Field>
+              <Separator />
               <Field data-invalid={Boolean(siteMessage)}>
-                <FieldLabel htmlFor="settings-trusted-site">Páginas confiables</FieldLabel>
+                <FieldLabel htmlFor="settings-trusted-site" className="font-heading">
+                  Páginas confiables
+                </FieldLabel>
                 <FieldDescription id="settings-trusted-sites-help">El asistente del docente busca en internet solo en estas páginas y en sus subdominios</FieldDescription>
                 {teacherAssistant.trusted_sites.length === 0 ? (
                   <p className="text-muted-foreground">Sin páginas: el asistente no busca en internet</p>
@@ -249,15 +253,21 @@ export default function AdminSystemSettingsPage() {
                 </div>
                 {siteMessage ? <FieldError errors={[siteMessage]} /> : null}
               </Field>
-              <FieldSet>
-                <FieldLegend variant="label" className="mb-0">
+              <Separator />
+              <FieldSet className="gap-4">
+                <FieldLegend variant="label" className="mb-3 font-heading">
                   Instrucciones del asistente
                 </FieldLegend>
-                <FieldDescription>Lo que la IA sigue al responder. Escriba solo el contenido de cada parte; una parte vacía no se envía</FieldDescription>
-                {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }) => (
-                  <Field key={clave}>
+                <FieldDescription>Lo que la IA sigue al responder, en este orden. Escriba solo el contenido de cada parte; una parte vacía no se envía</FieldDescription>
+                {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }, index) => (
+                  <Field key={clave} data-slot="instruction-part" className="rounded-lg border bg-background/60 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"

@@ -189,7 +189,8 @@ describe("Configuración › Sistema", () => {
     const part = (clave: string): HTMLTextAreaElement => document.body.querySelector<HTMLTextAreaElement>(`#settings-instruction-${clave}`)!
     const restore = (nombre: string): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>(`button[aria-label="Restaurar el original de «${nombre}»"]`)!
     expect(document.body.querySelector('[data-slot="field-legend"]')!.textContent).toBe("Instrucciones del asistente")
-    expect(document.body.textContent).toContain("Lo que la IA sigue al responder. Escriba solo el contenido de cada parte; una parte vacía no se envía")
+    expect(document.body.textContent).toContain("Lo que la IA sigue al responder, en este orden. Escriba solo el contenido de cada parte; una parte vacía no se envía")
+    expect([...document.body.querySelectorAll('[data-slot="instruction-part"]')].map((item) => item.textContent?.match(/^\d+/)?.[0])).toEqual(["1", "2", "3", "4", "5", "6", "7"])
     expect([...document.body.querySelectorAll('label[for^="settings-instruction-"]')].map((label) => label.textContent)).toEqual([
       "Rol y objetivo",
       "Contexto",
