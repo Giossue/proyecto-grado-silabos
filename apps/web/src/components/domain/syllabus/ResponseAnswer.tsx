@@ -39,11 +39,15 @@ type ResponseAnswerProps = {
   label: string
   disabled?: boolean
   inCell?: boolean
+  /** Alignment of the table cell holding the answer, set in the template form. */
+  align?: unknown
   askFor?: string
   onValueChange: (value: unknown) => void
 }
 
 const IN_CELL = "rounded-none border-0 bg-transparent px-2 outline-none! not-aria-invalid:shadow-none!"
+const ALIGN_CLASS: Record<string, string> = { left: "text-left", center: "text-center", right: "text-right" }
+const alignClass = (align: unknown, fallback = ""): string => (typeof align === "string" && ALIGN_CLASS[align]) || fallback
 
 const isKey = (value: unknown): value is string => typeof value === "string" && value !== ""
 
@@ -59,7 +63,7 @@ const limitsOf = (attrs: ResponseAttrs): string => {
   return ""
 }
 
-function NumberAnswer({ attrs, label, disabled, optional, inCell, onValueChange }: { attrs: ResponseAttrs; label: string; disabled: boolean; optional: boolean; inCell: boolean; onValueChange: (value: number | null) => void }) {
+function NumberAnswer({ attrs, label, disabled, optional, inCell, align, onValueChange }: { attrs: ResponseAttrs; label: string; disabled: boolean; optional: boolean; inCell: boolean; align: unknown; onValueChange: (value: number | null) => void }) {
   const stored = typeof attrs.value === "number" ? attrs.value : null
   const written = stored === null ? "" : decimalComma(stored)
   const [typed, setTyped] = useState(written)
@@ -72,7 +76,7 @@ function NumberAnswer({ attrs, label, disabled, optional, inCell, onValueChange 
       <GuardedNumberInput
         schema={schema}
         inputMode={decimals > 0 ? "decimal" : "numeric"}
-        className={inCell ? cn("w-full text-center", IN_CELL) : "w-48"}
+        className={inCell ? cn("w-full", alignClass(align, "text-center"), IN_CELL) : "w-48"}
         placeholder={inCell ? attrs.help : undefined}
         aria-label={label}
         aria-required={!optional}
@@ -89,7 +93,7 @@ function NumberAnswer({ attrs, label, disabled, optional, inCell, onValueChange 
   )
 }
 
-export function ResponseAnswer({ attrs, label, disabled = false, inCell = false, askFor = "al coordinador", onValueChange }: ResponseAnswerProps) {
+export function ResponseAnswer({ attrs, label, disabled = false, inCell = false, align, askFor = "al coordinador", onValueChange }: ResponseAnswerProps) {
   const listId = useId()
   const schema = responseSchema(attrs.kind, attrs.options, attrs)
   const many = responseMany(attrs.kind)
@@ -144,7 +148,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : attrs.kind === TABLE_KIND ? (
         attrs.table ? <ResponseTable table={attrs.table} value={attrs.value} label={label} disabled={disabled} askFor={askFor} onValueChange={onValueChange} /> : null
       ) : attrs.kind === NUMBER_KIND ? (
-        <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} onValueChange={onValueChange} />
+        <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} align={align} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (
         <Input
           className="w-full"
@@ -157,7 +161,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
         />
       ) : text ? (
         <Textarea
-          className={cn("min-h-9 w-full", inCell && IN_CELL)}
+          className={cn("min-h-9 w-full", inCell && cn(IN_CELL, alignClass(align)))}
           placeholder={placeholder}
           aria-label={label}
           maxLength={maxLength}

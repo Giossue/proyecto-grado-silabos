@@ -91,6 +91,21 @@ describe("Responder una tabla", () => {
     expect(screen.getByRole("group", { name: "Inicio" })).toBeTruthy()
   })
 
+  it("lo que se escribe en una celda sigue la alineación de su columna; sin alineación, los números van al centro", () => {
+    const aligned: DocumentNode = {
+      type: "table",
+      content: [
+        row(text("Contenidos"), text("Horas"), text("Semanas")),
+        row({ ...cell("contenidos", "texto"), attrs: { textAlign: "center" } }, { ...cell("horas", "numero"), attrs: { textAlign: "right" } }, cell("semanas", "numero")),
+      ],
+    }
+    mount({}, {}, aligned)
+    expect(screen.getByLabelText("Contenidos")).toHaveClass("text-center")
+    expect(screen.getByLabelText("Horas")).toHaveClass("text-right")
+    expect(screen.getByLabelText("Horas")).not.toHaveClass("text-center")
+    expect(screen.getByLabelText("Semanas")).toHaveClass("text-center")
+  })
+
   it("una celda que se borra deja de contar como llena", () => {
     const { written } = mount({ nombre: "Fundamentos", horas: 3 })
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "" } })

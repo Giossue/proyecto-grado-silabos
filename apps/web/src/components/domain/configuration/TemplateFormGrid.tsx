@@ -3,12 +3,12 @@
 import type { ChainedCommands } from "@tiptap/core"
 import { isInTable, selectedRect } from "@tiptap/pm/tables"
 import { EditorContent, useEditor } from "@tiptap/react"
-import { ChevronDown, Columns3, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
+import { AlignCenter, ChevronDown, Columns3, Rows3, TableCellsMerge, TableCellsSplit, type LucideIcon } from "lucide-react"
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
 import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
-import { cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat } from "@/components/domain/configuration/templateGrid"
+import { alignColumns, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
 import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -28,6 +28,12 @@ type TemplateFormGridProps = {
 
 type Command = (chain: ChainedCommands) => ChainedCommands
 type MenuItem = { label: string; apply: Command; disabled?: boolean }
+
+const ALIGNS: { label: string; align: CellAlign }[] = [
+  { label: "Izquierda", align: "left" },
+  { label: "Centro", align: "center" },
+  { label: "Derecha", align: "right" },
+]
 
 const keepFocus = (event: MouseEvent): void => event.preventDefault()
 const documentOf = (table: DocumentNode): DocumentNode => ({ type: "doc", content: [plainTable(table)] })
@@ -115,6 +121,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
     { label: "Agregar abajo", apply: (chain) => chain.addRowAfter(), disabled: size.rows >= GRID_ROWS },
     { label: "Quitar", apply: (chain) => chain.deleteRow(), disabled: size.rows <= 1 },
   ]
+  const aligns: MenuItem[] = ALIGNS.map(({ label, align }) => ({ label, apply: (chain) => chain.command(alignColumns(align)) }))
   const columns: MenuItem[] = [
     { label: "Agregar a la izquierda", apply: (chain) => chain.addColumnBefore(), disabled: size.columns >= GRID_COLUMNS },
     { label: "Agregar a la derecha", apply: (chain) => chain.addColumnAfter(), disabled: size.columns >= GRID_COLUMNS },
@@ -135,6 +142,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
         <Divider />
         <GridMenu label="Fila" icon={Rows3} items={rows} disabled={!ready} onChoose={run} />
         <GridMenu label="Columna" icon={Columns3} items={columns} disabled={!ready} onChoose={run} />
+        <GridMenu label="Alinear" icon={AlignCenter} items={aligns} disabled={!ready} onChoose={run} />
         {formula.typing ? <p className="ml-auto text-sm text-muted-foreground" data-grid-formula-typing>Pulse las celdas que quiere sumar y luego Enter</p> : null}
       </div>
       <div ref={sheet} className="template-grid__sheet">

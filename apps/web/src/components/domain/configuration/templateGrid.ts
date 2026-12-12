@@ -1,4 +1,4 @@
-import { Extension, mergeAttributes, Node, type Editor } from "@tiptap/core"
+import { Extension, mergeAttributes, Node, type CommandProps, type Editor } from "@tiptap/core"
 import { Table, TableCell, TableHeader, TableRow, TableView } from "@tiptap/extension-table"
 import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state"
@@ -177,16 +177,35 @@ export const gridSize = (state: EditorState): { rows: number; columns: number } 
 }
 
 const LOOK = new Set(["backgroundColor", "textColor", "textAlign", "bold", "italic", "borderStyle"])
+const CELLS = new Set(["tableCell", "tableHeader"])
+
+export type CellAlign = "left" | "center" | "right"
 
 export const plainTable = ({ marks: _marks, attrs, content, ...node }: DocumentNode): DocumentNode => {
   void _marks
-  const kept = Object.fromEntries(Object.entries(attrs ?? {}).filter(([name]) => !LOOK.has(name)))
+  const kept = Object.fromEntries(Object.entries(attrs ?? {}).filter(([name, value]) => !LOOK.has(name) || (name === "textAlign" && CELLS.has(node.type) && value !== null && value !== "left")))
   return { ...node, ...(Object.keys(kept).length > 0 ? { attrs: kept as DocumentNode["attrs"] } : {}), ...(content ? { content: content.map(plainTable) } : {}) }
+}
+
+export const alignColumns = (align: CellAlign) => ({ tr, state }: CommandProps): boolean => {
+  if (!isInTable(state)) return false
+  const rect = selectedRect(state)
+  for (const offset of rect.map.cellsInRect({ left: rect.left, right: rect.right, top: 0, bottom: rect.map.height })) {
+    const pos = rect.tableStart + offset
+    tr.setNodeMarkup(pos, undefined, { ...tr.doc.nodeAt(pos)!.attrs, textAlign: align === "left" ? null : align })
+  }
+  return true
+}
+
+const withoutEmptyAlign = (node: DocumentNode): DocumentNode => {
+  const { textAlign, ...attrs } = node.attrs ?? {}
+  const kept = CELLS.has(node.type) && textAlign === null ? attrs : node.attrs
+  return { ...node, ...(kept ? { attrs: kept } : {}), ...(node.content ? { content: node.content.map(withoutEmptyAlign) } : {}) }
 }
 
 export const gridTable = (editor: Editor): DocumentNode => {
   const document = JSON.parse(JSON.stringify(editor.getJSON())) as DocumentNode
-  return document.content![0]!
+  return withoutEmptyAlign(document.content![0]!)
 }
 
 const tidyCells = (state: EditorState): Transaction | null => {
@@ -397,8 +416,23 @@ const GridTable = Table.extend({
     }
   },
 })
-const GridCell = TableCell.extend({ content: "paragraph+" })
-const GridHeader = TableHeader.extend({ content: "paragraph+" })
+const alignAttribute = {
+  default: null,
+  parseHTML: () => null,
+  renderHTML: (attrs: Record<string, unknown>) => (typeof attrs.textAlign === "string" ? { style: `text-align: ${attrs.textAlign}` } : {}),
+}
+const GridCell = TableCell.extend({
+  content: "paragraph+",
+  addAttributes() {
+    return { ...this.parent?.(), textAlign: alignAttribute }
+  },
+})
+const GridHeader = TableHeader.extend({
+  content: "paragraph+",
+  addAttributes() {
+    return { ...this.parent?.(), textAlign: alignAttribute }
+  },
+})
 
 const GridResponse = DocumentResponse.extend({
   renderHTML({ node, HTMLAttributes }) {

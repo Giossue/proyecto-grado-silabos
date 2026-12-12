@@ -130,19 +130,34 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(screen.getByRole("menuitem", { name: "Quitar" }).getAttribute("aria-disabled")).toBe("true")
   })
 
-  it("solo arma la tabla: sin negrita, cursiva, alinear ni color, aunque la tabla guardada los traiga", () => {
+  it("solo arma la tabla: sin negrita, cursiva ni color, aunque la tabla guardada los traiga; la alineación de la celda se conserva", () => {
     const painted = grid(["Unidad", ""], ["Horas", ""])
     const [first] = painted.content![0]!.content!
     Object.assign(first!.attrs!, { backgroundColor: "#C3D4EA", textColor: "#365F91", textAlign: "center", bold: true })
     Object.assign(first!.content![0]!, { attrs: { textAlign: "center" }, content: [{ type: "text", text: "Unidad", marks: [{ type: "bold" }] }] })
     const { editor, dom, choose, last } = mount(painted)
-    for (const name of ["Negrita", "Cursiva", "Alinear", "Color"]) expect(screen.queryByRole("button", { name })).toBeNull()
-    expect(dom.querySelector("td")!.getAttribute("style") ?? "").not.toMatch(/background|color|align|bold/)
+    for (const name of ["Negrita", "Cursiva", "Color"]) expect(screen.queryByRole("button", { name })).toBeNull()
+    expect(dom.querySelector("td")!.getAttribute("style") ?? "").not.toMatch(/background|color|bold/)
+    expect(dom.querySelector("td")!.getAttribute("style")).toContain("text-align: center")
     expect(dom.querySelector("strong")).toBeNull()
     expect(dom.textContent).toContain("Unidad")
     choose(3)
     act(() => void editor.commands.insertContent("Total"))
-    expect(JSON.stringify(last())).not.toMatch(/backgroundColor|textColor|textAlign|bold|marks/)
+    expect(JSON.stringify(last())).not.toMatch(/backgroundColor|textColor|bold|marks/)
+    expect(last().content![0]!.content![0]!.attrs!.textAlign).toBe("center")
+    expect(last().content![0]!.content![0]!.content![0]!.attrs?.textAlign).toBeUndefined()
+  })
+
+  it("«Alinear» pone a la izquierda, al centro o a la derecha toda la columna elegida", async () => {
+    const { choose, last } = mount(grid(["Contenidos", "Horas"], ["", ""], ["", ""]))
+    choose(1)
+    await menu("Alinear", "Centro")
+    const aligns = () => last().content!.map((line) => line.content!.map((cell) => cell.attrs?.textAlign ?? null))
+    expect(aligns()).toEqual([[null, "center"], [null, "center"], [null, "center"]])
+    await menu("Alinear", "Derecha")
+    expect(aligns()).toEqual([[null, "right"], [null, "right"], [null, "right"]])
+    await menu("Alinear", "Izquierda")
+    expect(aligns()).toEqual([[null, null], [null, null], [null, null]])
   })
 
   it("si empieza bloqueada y luego se puede editar, la tabla sigue dentro de su marco y sus columnas se ajustan", () => {
@@ -162,7 +177,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     choose(0)
     act(() => void editor.view.pasteHTML('<table><tr><td style="background:#C3D4EA;text-align:center"><p style="text-align:center"><b>Autor</b></p></td><td>Título</td></tr></table>', new Event("paste") as ClipboardEvent))
     expect(dom.textContent).toContain("Autor")
-    expect(JSON.stringify(editor.getJSON())).not.toMatch(/backgroundColor|textAlign|marks/)
+    expect(JSON.stringify(editor.getJSON())).not.toMatch(/backgroundColor|"textAlign":"|marks/)
   })
 
   it("al elegir una celda sale el botón «Opciones», que abre qué lleva, y se va al salir de la tabla", () => {

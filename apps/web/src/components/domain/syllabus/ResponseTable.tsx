@@ -75,7 +75,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
 
   const writeRows = (repeat: Repeat, rows: TableAnswers[]): void => onAnswersChange({ ...copy.answers, [repeat.id]: rows })
 
-  const answer = (response: DocumentNode, { row, answers, repeat, index }: TableLine) => {
+  const answer = (response: DocumentNode, { row, answers, repeat, index }: TableLine, align: unknown) => {
     const id = responseId(response)
     const cell: ResponseAttrs = { ...responseAttrs(response), value: answers[id] ?? null }
     const name = [cellName(table, id) || label, copyName, repeat ? `fila ${index + 1}` : ""].filter(Boolean).join(", ")
@@ -85,7 +85,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
       if (repeat) writeRows(repeat, rowsIn(copy, repeat).map((held, position) => (position === index ? written(held, next) : held)))
       else onAnswersChange(written(copy.answers, next))
     }
-    return <ResponseAnswer key={id} attrs={cell} label={name} inCell disabled={disabled} askFor={askFor} onValueChange={write} />
+    return <ResponseAnswer key={id} attrs={cell} label={name} inCell align={align} disabled={disabled} askFor={askFor} onValueChange={write} />
   }
 
   const fixed = (cell: DocumentNode, line: TableLine) =>
@@ -150,7 +150,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
                 const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
                 return (
                   <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
-                    {responses.length > 0 ? responses.map((response) => answer(response, line)) : fixed(cell, line)}
+                    {responses.length > 0 ? responses.map((response) => answer(response, line, cell.attrs?.textAlign)) : fixed(cell, line)}
                     {id ? joinButtons(cell, line, below) : null}
                   </TableCell>
                 )
