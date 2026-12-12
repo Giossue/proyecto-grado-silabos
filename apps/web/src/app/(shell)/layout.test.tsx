@@ -21,7 +21,7 @@ describe("página no encontrada dentro de la aplicación", () => {
   it("usa toda la pantalla: sin menú, sin barra y sin el contenido de antes", () => {
     show(true)
 
-    expect(screen.getByRole("heading", { name: "Página no encontrada" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /Página no encontrada/ })).toBeInTheDocument()
     expect(screen.queryByTestId("menu-y-barra")).toBeNull()
     expect(screen.queryByText("Contenido de la pantalla")).toBeNull()
   })
@@ -30,17 +30,17 @@ describe("página no encontrada dentro de la aplicación", () => {
     show(false)
 
     expect(screen.getByTestId("menu-y-barra")).toHaveTextContent("Contenido de la pantalla")
-    expect(screen.queryByRole("heading", { name: "Página no encontrada" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: /Página no encontrada/ })).toBeNull()
   })
 
   it("al ir a otra dirección vuelven el menú y la pantalla", () => {
     const view = show(true)
 
     view.rerender(<Layout><Pantalla falta={false} /></Layout>)
-    expect(screen.getByRole("heading", { name: "Página no encontrada" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /Página no encontrada/ })).toBeInTheDocument()
     act(() => navigation.set("/admin/estructura-academica"))
 
     expect(screen.getByTestId("menu-y-barra")).toHaveTextContent("Contenido de la pantalla")
-    expect(screen.queryByRole("heading", { name: "Página no encontrada" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: /Página no encontrada/ })).toBeNull()
   })
 })
