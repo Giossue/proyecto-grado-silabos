@@ -59,8 +59,6 @@ Coordinación puede cambiar la malla o el proyecto de carrera con el proceso abi
                      ▼
                   Worker ───── Gotenberg · Correo · Proveedor de IA
 
-        API ───── Piper (voz de «Lectura de texto»)
-
         packages/shared: validaciones y reglas comunes a la web y la API
 ```
 
@@ -95,7 +93,6 @@ Al enviar un sílabo, su contenido se congela con una huella **SHA-256**. Con es
 | Autenticación | Better Auth y, de forma opcional, Keycloak |
 | Archivos | MinIO u otro almacenamiento S3, o disco local |
 | Documentos | ONLYOFFICE Docs para armar la plantilla en Word, Gotenberg 8 para PDF y ExcelJS para Excel |
-| Voz | Piper 1.9.1 en el servidor, para «Lectura de texto» |
 | Correo | Nodemailer y React Email |
 | IA | Vercel AI SDK con DeepSeek |
 | Pruebas | Vitest, Testing Library, Supertest y Playwright |
@@ -120,7 +117,6 @@ compose.dokploy.yaml   Despliegue en Dokploy
 - pnpm 12. Con `corepack enable` se usa la versión fijada en `package.json`.
 - PostgreSQL 18 y Redis 7.
 - Gotenberg 8 (opcional en desarrollo).
-- Piper, para «Lectura de texto» (opcional en desarrollo): `podman build -t silabos-ueb-piper infra/piper` y `podman run -p 127.0.0.1:3030:5000 silabos-ueb-piper`.
 
 ## Configuración
 
@@ -136,7 +132,6 @@ Copie `.env.example` como `.env.local` en la raíz y complete sus valores. La AP
 | `API_PORT`, `API_INTERNAL_URL` | Puerto de la API (8000) y dirección que usa la web. La web la lee al compilar. |
 | `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_*` | Almacenamiento de archivos. |
 | `GOTENBERG_URL` | Conversión a PDF. |
-| `PIPER_URL`, `PIPER_TIMEOUT` | Voz de «Lectura de texto». |
 | `MAIL_*` | Correo. Con `MAIL_MAILER=log`, los mensajes se escriben en el registro. |
 | `AI_*` | Asistentes de IA. |
 | `CATALOG_DRIVER`, `KOHA_BASE_URL` | Catálogo de Biblioteca. |
@@ -207,7 +202,7 @@ pnpm worker    # en un proceso aparte
 
 ### Docker Compose
 
-`compose.yaml` levanta la web, la API, el *worker*, PostgreSQL, Redis, MinIO, Gotenberg y Piper, y aplica las migraciones al arrancar.
+`compose.yaml` levanta la web, la API, el *worker*, PostgreSQL, Redis, MinIO y Gotenberg, y aplica las migraciones al arrancar.
 
 ```bash
 cp .env.example .env      # complete los secretos
@@ -225,7 +220,7 @@ El proxy con HTTPS no está incluido: configúrelo en el servidor.
 
 ### Dokploy
 
-`compose.dokploy.yaml` despliega la web, la API, el *worker*, ONLYOFFICE y Piper (`silabos-piper`). PostgreSQL, Redis, Gotenberg y MinIO deben existir ya en el servidor, y el *bucket* se crea una vez en MinIO.
+`compose.dokploy.yaml` despliega solo la web, la API y el *worker*. PostgreSQL, Redis, Gotenberg y MinIO deben existir ya en el servidor, y el *bucket* se crea una vez en MinIO.
 
 **Aquí las migraciones no se ejecutan solas.** Respalde la base y ejecute en la terminal del servicio `silabos-api`:
 

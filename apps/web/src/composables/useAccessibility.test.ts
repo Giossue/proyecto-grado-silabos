@@ -22,7 +22,7 @@ describe("accesibilidad", () => {
   it("ignora valores guardados que no son válidos", () => {
     localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: "grande", theme: "rosa", readingMode: "sí", textSize: "999" }))
     initializeAccessibility()
-    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false })
 
     localStorage.setItem("silabos:accesibilidad", JSON.stringify({ fontScale: 9 }))
     initializeAccessibility()
@@ -52,13 +52,13 @@ describe("accesibilidad", () => {
     localStorage.setItem("silabos:accesibilidad", JSON.stringify({ highContrast: true, textSize: "130", noMotion: true, dyslexia: true }))
     initializeAccessibility()
 
-    expect(accessibilitySettings.value).toEqual({ fontScale: 1.3, theme: "high-contrast", readingMode: true, textSpacing: true, reduceEffects: true, speech: false })
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.3, theme: "high-contrast", readingMode: true, textSpacing: true, reduceEffects: true })
     expect(document.documentElement.dataset.motion).toBe("none")
     expect(document.documentElement.dataset.a11yReadingMode).toBe("true")
 
     accessibilitySettings.update({ readingMode: false })
     const saved = JSON.parse(localStorage.getItem("silabos:accesibilidad") ?? "{}")
-    expect(Object.keys(saved).sort()).toEqual(["fontScale", "readingMode", "reduceEffects", "speech", "textSpacing", "theme"])
+    expect(Object.keys(saved).sort()).toEqual(["fontScale", "readingMode", "reduceEffects", "textSpacing", "theme"])
     initializeAccessibility()
     expect(accessibilitySettings.value.readingMode).toBe(false)
   })

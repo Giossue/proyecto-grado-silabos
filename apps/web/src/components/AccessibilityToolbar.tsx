@@ -1,14 +1,14 @@
 "use client"
 
 import { useEffect } from "react"
-import { Minus, PersonStanding, Plus, RefreshCw, Type, UnfoldHorizontal, Volume2, WandSparkles, type LucideIcon } from "lucide-react"
+import { Minus, PersonStanding, Plus, RefreshCw, Type, UnfoldHorizontal, WandSparkles, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ACCESSIBILITY_SHORTCUTS, useAccessibility, type AccessibilityShortcut, type AccessibilityTheme } from "@/composables/useAccessibility"
 import { MAX_FONT_SCALE, MIN_FONT_SCALE } from "@/lib/accessibilityPreferences"
 import { useSignal } from "@/lib/signal"
-import { accessibilityAnnouncement, accessibilityPanelOpen } from "@/state/accessibilityPanel"
+import { accessibilityPanelOpen } from "@/state/accessibilityPanel"
 
 const colors: { value: AccessibilityTheme; label: string; swatch: string }[] = [
   { value: "deuteranopia", label: "Deuteranopia", swatch: "oklch(69.6% 0.17 162.48)" },
@@ -55,9 +55,8 @@ const keepOpen = (event: Event): void => {
 }
 
 export function AccessibilityToolbar({ floating = false }: { floating?: boolean }) {
-  const { settings, update, reset, changeFontScale, toggleSpeech } = useAccessibility()
+  const { settings, update, reset, changeFontScale } = useAccessibility()
   const open = useSignal(accessibilityPanelOpen)
-  const announcement = useSignal(accessibilityAnnouncement)
   useEffect(() => {
     accessibilityPanelOpen.value = false
     return () => { accessibilityPanelOpen.value = false }
@@ -116,16 +115,12 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
               <Row icon={toggle.icon} label={toggle.label} action={toggle.shortcut} />
             </DropdownMenuCheckboxItem>
           ))}
-          <DropdownMenuCheckboxItem {...checkbox("toggleSpeech")} checked={settings.speech} onCheckedChange={toggleSpeech}>
-            <Row icon={Volume2} label="Lectura de texto" action="toggleSpeech" />
-          </DropdownMenuCheckboxItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className={itemClassName} onSelect={reset} aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.reset.aria}>
             <Row icon={RefreshCw} label="Restablecer" action="reset" />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <span role="status" aria-live="polite" className="sr-only">{announcement}</span>
     </>
   )
 

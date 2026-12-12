@@ -12,7 +12,6 @@ export type AccessibilitySettings = {
     readingMode: boolean;
     textSpacing: boolean;
     reduceEffects: boolean;
-    speech: boolean;
 };
 
 export const DEFAULT_SETTINGS: AccessibilitySettings = {
@@ -21,7 +20,6 @@ export const DEFAULT_SETTINGS: AccessibilitySettings = {
     readingMode: false,
     textSpacing: false,
     reduceEffects: false,
-    speech: false,
 };
 
 const LEGACY_FONT_SCALES: Record<string, number> = { '100': 1, '115': 1.2, '130': 1.3, '150': 1.5 };
@@ -53,6 +51,5 @@ export const parseSettings = (raw: string | null): AccessibilitySettings => {
         readingMode: flag('readingMode', 'dyslexia'),
         textSpacing: flag('textSpacing', 'dyslexia'),
         reduceEffects: flag('reduceEffects', 'noMotion'),
-        speech: flag('speech'),
     };
 };

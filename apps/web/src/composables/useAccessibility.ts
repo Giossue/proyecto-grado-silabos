@@ -1,7 +1,6 @@
 import { signal, useSignal } from '@/lib/signal';
 import { clampFontScale, DEFAULT_SETTINGS, FONT_SCALE_STEP, parseSettings, STORAGE_KEY, THEME_CYCLE, type AccessibilitySettings, type AccessibilityTheme } from '@/lib/accessibilityPreferences';
-import { isSpeechSupported, speak, startReading } from '@/lib/speech';
-import { accessibilityAnnouncement, accessibilityPanelOpen } from '@/state/accessibilityPanel';
+import { accessibilityPanelOpen } from '@/state/accessibilityPanel';
 
 export type { AccessibilitySettings, AccessibilityTheme };
 
@@ -12,7 +11,6 @@ export const ACCESSIBILITY_SHORTCUTS = {
     toggleReadingMode: { code: 'KeyM', label: 'M', aria: 'Alt+M' },
     toggleTextSpacing: { code: 'KeyE', label: 'E', aria: 'Alt+E' },
     toggleReduceEffects: { code: 'KeyX', label: 'X', aria: 'Alt+X' },
-    toggleSpeech: { code: 'KeyL', label: 'L', aria: 'Alt+L' },
     reset: { code: 'KeyR', label: 'R', aria: 'Alt+R' },
     toggleMenu: { code: 'KeyJ', label: 'J', aria: 'Alt+J' },
 } as const;
@@ -44,16 +42,6 @@ export const applyAccessibility = (settings: AccessibilitySettings): void => {
     toggleAttribute('data-motion', settings.reduceEffects || systemReducesMotion ? 'none' : 'normal');
 };
 
-let stopReading: (() => void) | null = null;
-
-const syncReading = (enabled: boolean): void => {
-    if (enabled && !stopReading && isSpeechSupported()) stopReading = startReading();
-    if (!enabled && stopReading) {
-        stopReading();
-        stopReading = null;
-    }
-};
-
 const settings = signal<AccessibilitySettings>(DEFAULT_SETTINGS);
 
 const setSettings = (value: AccessibilitySettings): void => {
@@ -76,7 +64,6 @@ const withoutSaving = (apply: () => void): void => {
 settings.subscribe(() => {
     const value = settings.value;
     applyAccessibility(value);
-    syncReading(value.speech);
     if (external || clearing) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch { return; }
 });
@@ -99,7 +86,6 @@ export function initializeAccessibility(): void {
     systemReducesMotion = motion?.matches === true;
     setSettings(read());
     applyAccessibility(settings.value);
-    syncReading(settings.value.speech);
     if (listening) return;
     listening = true;
     motion?.addEventListener?.('change', followSystemMotion);
@@ -115,20 +101,8 @@ const changeFontScale = (steps: number): void => {
     update({ fontScale: clampFontScale(settings.value.fontScale + steps * FONT_SCALE_STEP) });
 };
 
-const toggleSpeech = (): void => {
-    const speech = !settings.value.speech;
-    if (speech && !isSpeechSupported()) {
-        accessibilityAnnouncement.value = 'Este navegador no admite lectura de texto.';
-        return;
-    }
-    update({ speech });
-    accessibilityAnnouncement.value = speech ? 'Lectura de texto activada.' : 'Lectura de texto desactivada.';
-    if (speech) speak('Lectura de texto activada');
-};
-
 const reset = (): void => {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* the defaults still apply */ }
-    accessibilityAnnouncement.value = '';
     clearing = true;
     try {
         setSettings(DEFAULT_SETTINGS);
@@ -144,7 +118,6 @@ const shortcutActions: Record<AccessibilityShortcut, () => void> = {
     toggleReadingMode: () => update({ readingMode: !settings.value.readingMode }),
     toggleTextSpacing: () => update({ textSpacing: !settings.value.textSpacing }),
     toggleReduceEffects: () => update({ reduceEffects: !settings.value.reduceEffects }),
-    toggleSpeech,
     reset,
     toggleMenu: () => { accessibilityPanelOpen.value = !accessibilityPanelOpen.value; },
 };
@@ -171,5 +144,5 @@ export const accessibilitySettings = {
 };
 
 export function useAccessibility() {
-    return { settings: useSignal(settings), update, reset, changeFontScale, toggleSpeech };
+    return { settings: useSignal(settings), update, reset, changeFontScale };
 }

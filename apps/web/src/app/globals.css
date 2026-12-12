@@ -1491,12 +1491,6 @@ html[data-motion='none'] [class*='animate-spin'] {
     animation-duration: 3s !important;
 }
 
-[data-a11y-speaking] {
-    outline: 3px solid var(--ring);
-    outline-offset: 2px;
-    border-radius: 2px;
-}
-
 :root[data-a11y-reading-mode='true'] {
     --ueb-font-heading: var(--ueb-font-legible);
 }

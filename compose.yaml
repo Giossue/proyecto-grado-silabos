@@ -26,7 +26,6 @@ x-api-environment: &api-environment
   REDIS_URL: redis://redis:6379/0
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: http://gotenberg:3000
-  PIPER_URL: http://piper:5000
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://api:8000}
   STORAGE_DRIVER: s3
@@ -128,16 +127,6 @@ services:
     image: gotenberg/gotenberg:8
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-
-  piper:
-    build: ./infra/piper
-    image: silabos-ueb-piper:latest
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4)"]
       interval: 10s
       timeout: 5s
       retries: 20

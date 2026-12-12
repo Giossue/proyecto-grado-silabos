@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { accessibilitySettings, initializeAccessibility } from "@/composables/useAccessibility"
 import { renderWithProviders } from "../test/render"
-import { stubSpeechServer } from "../test/speechServer"
 
 const KEY = "silabos:accesibilidad"
 const root = () => document.documentElement
@@ -46,13 +45,13 @@ describe("panel de accesibilidad", () => {
     const rows = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
     expect(rows.map((element) => element.querySelector("[data-label]")?.textContent)).toEqual([
       "Reducir texto", "Aumentar texto", "Deuteranopia", "Protanopia", "Tritanopia", "Alto contraste",
-      "Fuente legible", "Texto espaciado", "Reducir efectos", "Lectura de texto", "Restablecer",
+      "Fuente legible", "Texto espaciado", "Reducir efectos", "Restablecer",
     ])
     expect(rows.map((element) => element.getAttribute("aria-keyshortcuts"))).toEqual([
-      "Alt+ArrowDown", "Alt+ArrowUp", "Alt+C", "Alt+C", "Alt+C", "Alt+C", "Alt+M", "Alt+E", "Alt+X", "Alt+L", "Alt+R",
+      "Alt+ArrowDown", "Alt+ArrowUp", "Alt+C", "Alt+C", "Alt+C", "Alt+C", "Alt+M", "Alt+E", "Alt+X", "Alt+R",
     ])
     expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(3)
-    expect([...menu.querySelectorAll("kbd")].map((key) => key.textContent).join(" ")).toBe("Alt ↓ Alt ↑ Alt C Alt M Alt E Alt X Alt L Alt R")
+    expect([...menu.querySelectorAll("kbd")].map((key) => key.textContent).join(" ")).toBe("Alt ↓ Alt ↑ Alt C Alt M Alt E Alt X Alt R")
   })
 
   it("empieza en 115 % y cambia el tamaño del texto de 80 % a 150 % de cinco en cinco, lo guarda y no cierra el panel", async () => {
@@ -101,39 +100,19 @@ describe("panel de accesibilidad", () => {
     expect(stored()).toMatchObject({ [key]: false })
   })
 
-  it("avisa cuando el navegador no puede leer en voz alta", async () => {
-    vi.stubGlobal("Audio", undefined)
-    const user = await openPanel()
-    await user.click(row("Lectura de texto"))
-    expect(screen.getByText("Este navegador no admite lectura de texto.")).toBeInTheDocument()
-    expect(accessibilitySettings.value.speech).toBe(false)
-  })
-
-  it("lee en voz alta, con la voz del servidor, el bloque que recibe el foco y calla al desactivarse", async () => {
-    const server = stubSpeechServer()
-    renderWithProviders(<><AccessibilityToolbar /><button type="button">Guardar<span aria-hidden="true">oculto</span></button></>)
-
+  it("no ofrece la lectura de texto: ni la opción ni Alt + L", async () => {
+    await openPanel()
+    expect(screen.queryByText("Lectura de texto")).toBeNull()
     shortcut("KeyL")
-    await screen.findByText("Lectura de texto activada.")
-    expect(stored()).toMatchObject({ speech: true })
-    await vi.waitFor(() => expect(server.played).toHaveLength(1))
-    const button = screen.getByRole("button", { name: "Guardar" })
-    fireEvent.focusIn(button)
-    await vi.waitFor(() => expect(server.played).toHaveLength(2))
-    expect(server.sent.map((item) => item.text)).toEqual(["Lectura de texto activada", "Guardar"])
-    expect(button).toHaveAttribute("data-a11y-speaking", "true")
-
-    shortcut("KeyL")
-    await screen.findByText("Lectura de texto desactivada.")
-    expect(button).not.toHaveAttribute("data-a11y-speaking")
-    expect(server.paused).toBeGreaterThan(0)
+    expect(stored()?.speech).toBeUndefined()
+    expect(screen.queryByText("Lectura de texto activada.")).toBeNull()
   })
 
   it("restablece todo, borra lo guardado y cierra el panel", async () => {
     accessibilitySettings.update({ fontScale: 1.3, theme: "tritanopia", readingMode: true, textSpacing: true, reduceEffects: true })
     const user = await openPanel()
     await user.click(row("Restablecer"))
-    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false, speech: false })
+    expect(accessibilitySettings.value).toEqual({ fontScale: 1.15, theme: "default", readingMode: false, textSpacing: false, reduceEffects: false })
     expect(localStorage.getItem(KEY)).toBeNull()
     expect(root()).not.toHaveAttribute("data-a11y-theme")
     expect(screen.queryByRole("menu")).toBeNull()

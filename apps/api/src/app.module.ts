@@ -6,7 +6,6 @@ import { AuthModule } from "./modules/auth/auth.module"
 import { DashboardModule } from "./modules/dashboard/dashboard.module"
 import { ExportsModule } from "./modules/exports/exports.module"
 import { FallbackModule } from "./modules/fallback/fallback.module"
-import { AccessibilityModule } from "./modules/accessibility/accessibility.module"
 import { HelpModule } from "./modules/help/help.module"
 import { LibraryModule } from "./modules/library/library.module"
 import { MailModule } from "./modules/mail/mail.module"
@@ -32,7 +31,6 @@ import { PrismaModule } from "./prisma/prisma.module"
     LibraryModule,
     DashboardModule,
     HelpModule,
-    AccessibilityModule,
     ExportsModule,
     UsersModule,
     SettingsModule,

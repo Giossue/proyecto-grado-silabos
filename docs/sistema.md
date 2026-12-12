@@ -359,7 +359,6 @@ El worker es `apps/api/src/worker.ts`: un contexto de aplicación Nest (`WorkerM
 | Servicio | Uso | Configuración |
 |---|---|---|
 | Gotenberg | Word → PDF | `GOTENBERG_URL` |
-| Piper 1.9.1 (`infra/piper`) | Voz de «Lectura de texto», México, hombre (`es_MX-claude-high`). Corre en el servidor; el texto no sale de la universidad | `PIPER_URL`, `PIPER_TIMEOUT` (15 s) |
 | SMTP | Notificaciones por correo | `MAIL_*` |
 | DeepSeek (por el AI SDK) | Asistente del docente. Con `AI_DRIVER=baseline` funciona sin IA externa | `AI_*` |
 | Koha (OPAC) | Búsqueda en el catálogo de Biblioteca para la bibliografía | `CATALOG_DRIVER`, `KOHA_BASE_URL` |
@@ -425,7 +424,7 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
 | Datos | `DATABASE_URL`, `REDIS_URL`, `REDIS_PREFIX`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 | Archivos | `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE`, `MINIO_IMAGE`, `MINIO_MC_IMAGE`, `MINIO_CONSOLE_PORT` |
 | Colas | `QUEUE_MAX_TIME`, `QUEUE_RETRY_AFTER` |
-| Servicios | `GOTENBERG_URL`, `PIPER_URL`, `PIPER_TIMEOUT`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` |
+| Servicios | `GOTENBERG_URL`, `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` |
 | IA y catálogo | `AI_DRIVER`, `AI_BASE_URL`, `AI_MODEL`, `AI_TEMPLATE_MODEL`, `AI_API_KEY`, `AI_CONNECT_TIMEOUT`, `AI_TIMEOUT`, `AI_REASONING_EFFORT`, `CATALOG_DRIVER`, `KOHA_BASE_URL` |
 | Firma | `SIGNATURE_TRUSTED_CA_BUNDLE`, `SIGNATURE_TEST_CERT_SHA256` |
 
@@ -441,7 +440,7 @@ Lee `STORAGE_PATH` (carpetas `private` y `public`) y usa las variables `S3_*`; e
 - **Accesibilidad y web moderna:**
   - guías *Modern Web Guidance* de Google Chrome, con objetivo Baseline 2024;
   - navegación con teclado, lectores de pantalla y movimiento reducido;
-  - panel de accesibilidad en un botón flotante, igual al de la plantilla de la UEB: tamaño del texto (de 80 % a 150 %, de cinco en cinco; empieza en 115 % para quien no lo cambió, y «Restablecer» vuelve a 115 %), colores (deuteranopia, protanopia, tritanopia y alto contraste), fuente legible (Atkinson Hyperlegible Next), texto espaciado, reducir efectos, lectura de texto en voz alta y restablecer, con atajos de teclado (Alt + J abre el panel; no actúan mientras se escribe). No cambia la letra ni la maqueta del documento del sílabo y las preferencias se guardan solo en el navegador. La lectura de texto no usa las voces del equipo ni las de Google: la web manda cada frase (hasta 1000 caracteres) a `POST accessibility/speech` y reproduce el WAV que devuelve Piper, una voz que corre en nuestro servidor (`lib/speech.ts`, `server/accessibility/speech.ts`). Así suena igual en cualquier equipo. La API guarda en memoria las últimas 300 frases y la web las últimas 100, para no pedirlas otra vez; acepta 120 frases por minuto por persona. Si Piper no responde, sale el aviso «La lectura de texto no está disponible en este momento». Las contraseñas y los campos marcados como secretos no se leen;
+  - panel de accesibilidad en un botón flotante, igual al de la plantilla de la UEB: tamaño del texto (de 80 % a 150 %, de cinco en cinco; empieza en 115 % para quien no lo cambió, y «Restablecer» vuelve a 115 %), colores (deuteranopia, protanopia, tritanopia y alto contraste), fuente legible (Atkinson Hyperlegible Next), texto espaciado, reducir efectos y restablecer, con atajos de teclado (Alt + J abre el panel; no actúan mientras se escribe). No hay lectura de texto en voz alta. No cambia la letra ni la maqueta del documento del sílabo y se guarda solo en el navegador, sin pasar por el servidor;
   - tema claro al entrar, sin seguir el del sistema operativo, y tema oscuro a elección: «Tema oscuro» / «Tema claro» en el menú de usuario (también en «Más» del editor de la plantilla) y el botón de sol o luna en las pantallas de ingreso y de cuenta y en el historial de una revisión. La elección se guarda en el navegador (`localStorage` y cookie `appearance`) y se aplica antes de pintar la pantalla (`preferencesScript`), así que no parpadea al recargar. Funciona junto con los colores del panel de accesibilidad. La hoja del sílabo y el PDF no cambian con el tema: siguen en el formato oficial. Los colores del oscuro (`.dark` en `globals.css`) cumplen contraste AA, comprobado en `globals.colors.test.ts`;
   - tablas ordenables;
   - diseño adaptable a celular.
