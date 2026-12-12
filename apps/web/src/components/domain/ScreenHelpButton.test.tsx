@@ -45,7 +45,7 @@ describe("ScreenHelpButton", () => {
     expect(popover.textContent).toContain("Segundo párrafo.")
   })
 
-  it("con elementos en pantalla, empieza por el texto de la pantalla y recorre cada elemento con su avance", async () => {
+  it("con elementos en pantalla, empieza señalando el primero, sin texto previo, y recorre cada elemento con su avance", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
     document.body.insertAdjacentHTML("beforeend", '<div data-tour="page-actions">Acciones</div><div data-slot="table-container">Tabla</div>')
@@ -56,12 +56,14 @@ describe("ScreenHelpButton", () => {
 
     await user.click(button())
     let popover = await openedPopover()
-    expect(popover.textContent).toContain("Primer párrafo.")
-    expect(popover.textContent).not.toContain("Segundo párrafo.")
+    expect(popover.textContent).toContain("Crear cuentas")
+    expect(popover.textContent).toContain("1 de 2")
+    expect(popover.textContent).not.toContain("Primer párrafo.")
+    expect(document.body.querySelector('[data-tour="page-actions"]')!.classList).toContain("driver-active-element")
     ;(popover.querySelector(".driver-popover-next-btn") as HTMLElement).click()
     popover = document.body.querySelector(".driver-popover")!
-    expect(popover.textContent).toContain("Crear cuentas")
-    expect(popover.textContent).toContain("2 de 3")
+    expect(popover.textContent).toContain("Cuentas")
+    expect(popover.textContent).toContain("2 de 2")
   })
 
   it("no muestra el botón si la pantalla no tiene ayuda", async () => {

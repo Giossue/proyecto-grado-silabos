@@ -57,11 +57,9 @@ export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
     const found = (screenTours[screen] ?? [])
       .map((item) => ({ item, element: visible(item.selector) }))
       .filter((entry): entry is { item: (typeof entry)["item"]; element: HTMLElement } => entry.element !== null)
-    const intro = found.length === 0 ? paragraphs : paragraphs.slice(0, 1)
-    const steps: DriveStep[] = [
-      { popover: { title, description: intro.map(escape).join("<br><br>") } },
-      ...found.map(({ item, element }) => ({ element, popover: { title: item.title, description: escape(item.description), side: item.side ?? "bottom", align: "center" as const } })),
-    ]
+    const steps: DriveStep[] = found.length === 0
+      ? [{ popover: { title, description: paragraphs.map(escape).join("<br><br>") } }]
+      : found.map(({ item, element }) => ({ element, popover: { title: item.title, description: escape(item.description), side: item.side ?? "bottom", align: "center" as const } }))
     tour.current = driver({
       steps,
       popoverClass: "setup-popover screen-tour",
