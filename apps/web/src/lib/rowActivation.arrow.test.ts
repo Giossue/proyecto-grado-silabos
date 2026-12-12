@@ -10,14 +10,14 @@ describe("flecha de las filas que se pueden pulsar", () => {
     expect(css).toContain("table[data-slot='table'] > tbody > tr.cursor-pointer > :nth-last-child(1 of :not(.sm\\:hidden))::after,")
   })
 
-  it("cada tabla que abre algo al pulsar una fila la marca con clickableRowClass, que trae cursor-pointer", () => {
+  it("cada tabla o tarjeta que abre algo al pulsarla la marca con clickableRowClass o clickableCardClass, que traen cursor-pointer", () => {
     const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((path) => path.endsWith(".tsx") && !path.includes(".test."))
       .map((path) => ({ path, source: readFileSync(join("src", path), "utf8") }))
       .filter(({ source }) => source.includes("activateRow("))
 
     expect(sources.length).toBeGreaterThan(10)
-    expect(sources.filter(({ source }) => !source.includes("clickableRowClass")).map(({ path }) => path)).toEqual([])
+    expect(sources.filter(({ source }) => !source.includes("clickableRowClass") && !source.includes("clickableCardClass")).map(({ path }) => path)).toEqual([])
   })
 })
 

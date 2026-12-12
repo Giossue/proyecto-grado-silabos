@@ -17,11 +17,11 @@
     },
     "/admin/estructura-academica": {
         "title": "Facultades y carreras",
-        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades», con el logo de cada una, y «Carreras», en una tabla.\n\nPulse una tarjeta o una fila para cambiar sus datos. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una tarjeta para cambiar sus datos; en una carrera, «Abrir carrera» abre su malla. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/estructura-academica/:section": {
         "title": "Facultades y carreras",
-        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades», con el logo de cada una, y «Carreras», en una tabla.\n\nPulse una tarjeta o una fila para cambiar sus datos. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una tarjeta para cambiar sus datos; en una carrera, «Abrir carrera» abre su malla. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/carreras/:career/malla": {
         "title": "Malla de la carrera",

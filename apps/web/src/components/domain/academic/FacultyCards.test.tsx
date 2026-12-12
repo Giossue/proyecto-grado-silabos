@@ -42,6 +42,29 @@ describe("FacultyCards", () => {
     expect(document.body.querySelector<HTMLInputElement>("#edit-name-f1")?.value).toBe("Ciencias")
   })
 
+  it("busca por nombre y filtra por estado", async () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+    const names = (): string[] => cards().map((card) => card.querySelector(".font-medium")?.textContent ?? "")
+
+    fireEvent.change(screen.getByLabelText("Buscar facultad"), { target: { value: "sal" } })
+    await flush()
+    expect(names()).toEqual(["Salud"])
+
+    fireEvent.change(screen.getByLabelText("Buscar facultad"), { target: { value: "zzz" } })
+    await flush()
+    expect(screen.queryByRole("list", { name: "Facultades" })).toBeNull()
+    expect(document.body.textContent).toContain("Ninguna facultad coincide con la búsqueda")
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }))
+    await flush()
+    expect(screen.getByLabelText("Estado").textContent).toBe("Todos los estados")
+    fireEvent.click(screen.getByLabelText("Estado"))
+    await flush()
+    fireEvent.click(screen.getByRole("option", { name: "Inactiva" }))
+    await flush()
+    expect(names()).toEqual(["Salud"])
+  })
+
   it("sin facultades lo dice", () => {
     renderWithProviders(<FacultyCards catalogs={{ ...catalogs, faculties: [], careers: [] }} onChanged={vi.fn()} />)
 

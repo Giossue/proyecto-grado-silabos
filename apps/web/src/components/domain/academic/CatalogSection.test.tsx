@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { flush, renderWithProviders } from "@/test/render"
@@ -6,114 +6,121 @@ import type { AcademicStructureProps } from "@/types/academic"
 
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn(), setAcademicRecordStatus: vi.fn(), deleteAcademicRecord: vi.fn() }))
 
+type Catalogs = AcademicStructureProps["catalogs"]
+
 const catalogs = {
   faculties: [
     { id: "f1", nombre: "Ciencias", activo: true, logo_url: "/logos/f1.png" },
     { id: "f2", nombre: "Salud", activo: false, logo_url: null },
   ],
-  careers: [
-    { id: "c1", faculty_id: "f1", coordinator: null, code: "SW", name: "Software", cycle_count: 9, active: true },
-  ],
+  careers: [{ id: "c1", faculty_id: "f1", coordinator: null, code: "SW", name: "Software", cycle_count: 9, active: true }],
   periods: [],
-} as AcademicStructureProps["catalogs"]
+} as Catalogs
 
-type Catalogs = AcademicStructureProps["catalogs"]
+const more = {
+  ...catalogs,
+  careers: [
+    ...catalogs.careers,
+    { id: "c2", faculty_id: "f2", coordinator: null, code: "EN", name: "Enfermería", cycle_count: 9, active: false },
+    { id: "c3", faculty_id: "f1", coordinator: null, code: "AD", name: "Administración", cycle_count: 9, active: true },
+  ],
+} as Catalogs
 
-const renderTable = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} onChanged={vi.fn()} />)
-const cellsOf = (row: HTMLElement): HTMLTableCellElement[] => [...row.querySelectorAll("td")]
-// [faculty, career] of every body row
-const table = (): string[][] =>
-  screen
-    .getAllByRole("row")
-    .slice(1)
-    .map((row) => cellsOf(row).slice(0, 2).map((cell) => cell.querySelector("button")?.textContent ?? cell.textContent!))
+const renderCards = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} onChanged={vi.fn()} />)
+const cards = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[data-slot="career-card"]')]
+const names = (): string[] => cards().map((card) => card.querySelector("button")!.textContent!)
 const facultyField = (id: string) => document.body.querySelector<HTMLInputElement>(`#edit-name-${id}`)
 const careerField = () => document.body.querySelector<HTMLInputElement>("#edit-code-c1")
 
 describe("CatalogSection", () => {
-  it("la tabla muestra solo las carreras, cada una después de su facultad", () => {
-    renderTable()
+  it("muestra una tarjeta por carrera, con el logo de su facultad, su código, su facultad y si está inactiva", () => {
+    renderCards(more)
 
-    expect(table()).toEqual([["Ciencias", "Software"]])
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Facultad", "Carrera", "Estado", "Trabajo de la carrera"])
-    expect(screen.queryByRole("combobox", { name: "Modalidad" })).toBeNull()
-    expect(document.body.textContent).not.toContain("Salud")
-    expect(cellsOf(screen.getAllByRole("row")[1]!)).toHaveLength(4)
-    expect(cellsOf(screen.getAllByRole("row")[1]!)[1]!.textContent).toBe("Software")
-    expect(cellsOf(screen.getAllByRole("row")[1]!)[2]!.textContent).toBe("Activa")
-    expect(document.body.textContent).not.toMatch(/campus/i)
+    expect(within(screen.getByRole("list", { name: "Carreras" })).getAllByRole("listitem")).toHaveLength(3)
+    expect(names()).toEqual(["Administración", "Software", "Enfermería"])
+    expect(cards()[1]!.querySelector("img")?.getAttribute("src")).toBe("/logos/f1.png")
+    expect(cards()[1]!.textContent).toContain("SW · Ciencias")
+    expect(cards()[2]!.querySelector("img")).toBeNull()
+    expect(cards()[2]!.textContent).toContain("EN · Salud")
+    expect(cards()[2]!.textContent).toContain("Inactiva")
+    expect(cards()[1]!.textContent).not.toContain("Inactiva")
+    expect(document.querySelector("table")).toBeNull()
   })
 
-  it("la fila de una carrera abre la ficha de la carrera, no la de su facultad", async () => {
-    renderTable()
-    const name = screen.getByRole("button", { name: "Software" })
-    expect(name.closest("tr")!.hasAttribute("tabindex")).toBe(false)
+  it("pulsar la tarjeta o el nombre de una carrera abre la ficha de la carrera, no la de su facultad", async () => {
+    renderCards()
 
-    fireEvent.click(name.closest("tr")!)
+    fireEvent.click(cards()[0]!)
     await flush()
-
     expect(careerField()!.value).toBe("SW")
     expect(facultyField("f1")).toBeNull()
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+    await flush()
+    fireEvent.click(screen.getByRole("button", { name: "Software" }))
+    await flush()
+    expect(careerField()!.value).toBe("SW")
   })
 
-  it("busca por carrera o por facultad", async () => {
-    renderTable()
+  it("cada carrera activa ofrece «Abrir carrera», que lleva a su malla sin abrir la ficha", async () => {
+    renderCards(more)
+
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Abrir carrera Administración", "Abrir carrera Software"])
+    const open = screen.getByRole("link", { name: "Abrir carrera Software" })
+    expect(open.textContent).toBe("Abrir carrera")
+    expect(open.getAttribute("href")).toBe("/admin/carreras/sw/malla")
+
+    fireEvent.click(open)
+    await flush()
+    expect(careerField()).toBeNull()
+  })
+
+  it("busca por carrera, por código o por facultad", async () => {
+    renderCards(more)
     const search = screen.getByLabelText("Buscar facultad o carrera")
 
     fireEvent.change(search, { target: { value: "cien" } })
     await flush()
-    expect(table()).toEqual([["Ciencias", "Software"]])
+    expect(names()).toEqual(["Administración", "Software"])
 
-    fireEvent.change(search, { target: { value: "sal" } })
+    fireEvent.change(search, { target: { value: "salud" } })
     await flush()
-    expect(document.querySelector("tbody")?.textContent).toBe("Ninguna carrera coincide con la búsqueda")
+    expect(names()).toEqual(["Enfermería"])
 
-    fireEvent.change(search, { target: { value: "soft" } })
+    fireEvent.change(search, { target: { value: "sw" } })
     await flush()
-    expect(table()).toEqual([["Ciencias", "Software"]])
+    expect(names()).toEqual(["Software"])
 
+    fireEvent.change(search, { target: { value: "zzz" } })
+    await flush()
+    expect(cards()).toEqual([])
+    expect(document.body.textContent).toContain("Ninguna carrera coincide con la búsqueda")
   })
 
-  it("ordena al pulsar los encabezados y marca aria-sort", () => {
-    const more = {
-      ...catalogs,
-      careers: [...catalogs.careers, { ...catalogs.careers[0]!, id: "c2", faculty_id: "f3", code: "EN", name: "Enfermería" }],
-      faculties: [...catalogs.faculties, { id: "f3", nombre: "Zootecnia", activo: true, logo_url: null }],
-    } as Catalogs
-    renderTable(more)
+  it("filtra por facultad y por estado, y «Quitar filtros» vuelve a mostrarlas todas", async () => {
+    renderCards(more)
 
-    fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([, career]) => career)).toEqual(["Enfermería", "Software"])
-    fireEvent.click(screen.getByRole("button", { name: "Carrera" }))
-    expect(table().map(([, career]) => career)).toEqual(["Software", "Enfermería"])
+    expect(screen.getByLabelText("Facultad").textContent).toBe("Todas las facultades")
+    expect(screen.getByLabelText("Estado").textContent).toBe("Todos los estados")
 
-    fireEvent.click(screen.getByRole("button", { name: "Facultad" }))
-    expect(table().map(([faculty]) => faculty)).toEqual(["Ciencias", "Zootecnia"])
-    expect(screen.getByRole("columnheader", { name: "Facultad" }).getAttribute("aria-sort")).toBe("ascending")
-    expect(screen.getByRole("columnheader", { name: "Carrera" }).hasAttribute("aria-sort")).toBe(false)
+    fireEvent.click(screen.getByLabelText("Facultad"))
+    await flush()
+    fireEvent.click(screen.getByRole("option", { name: "Salud" }))
+    await flush()
+    expect(names()).toEqual(["Enfermería"])
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }))
+    await flush()
+    fireEvent.click(screen.getByLabelText("Estado"))
+    await flush()
+    fireEvent.click(screen.getByRole("option", { name: "Activa" }))
+    await flush()
+    expect(names()).toEqual(["Administración", "Software"])
   })
 
-  it("cada carrera activa ofrece un solo botón que abre su trabajo en la pestaña Malla", () => {
-    const withInactive = { ...catalogs, careers: [...catalogs.careers, { ...catalogs.careers[0], id: "c2", code: "RD", name: "Redes", active: false }] } as AcademicStructureProps["catalogs"]
-    renderWithProviders(<CatalogSection catalogs={withInactive} onChanged={vi.fn()} />)
-    expect(screen.getByRole("button", { name: "Redes" }).closest("tr")!.querySelectorAll("td")[2]!.textContent).toBe("Inactiva")
-    expect(screen.getByRole("button", { name: "Redes" }).closest("td")!.textContent).toBe("Redes")
+  it("sin carreras lo dice", () => {
+    renderCards({ ...catalogs, careers: [] })
 
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Abrir carrera Software"])
-    expect(screen.getByRole("link", { name: "Abrir carrera Software" }).getAttribute("href")).toBe(`/admin/carreras/${catalogs.careers[0]!.code.toLowerCase()}/malla`)
-  })
-
-  it("un clic dentro de los diálogos de una carrera no llega a su fila", () => {
-    renderTable()
-
-    expect(screen.getAllByRole("row")[1]!.querySelector(".contents")).toBeNull()
-  })
-
-  it("el enlace a la carrera es la única flecha de su fila y no se añade la del estilo", () => {
-    renderTable()
-    const link = screen.getByRole("link", { name: "Abrir carrera Software" })
-
-    expect(link.querySelector(".lucide-chevron-right")).not.toBeNull()
-    expect(screen.getAllByRole("row").slice(1).map((row) => row.getAttribute("data-row-arrow"))).toEqual(["none"])
+    expect(document.body.textContent).toContain("No existen carreras registradas")
   })
 })

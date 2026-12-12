@@ -36,11 +36,11 @@ export const screenTours: Record<string, TourStep[]> = {
     ...basics,
   ],
   '/admin/estructura-academica': [
-    step(TABS, 'Pestañas', 'En «Facultades» ve cada facultad con su logo. En «Carreras», la tabla de carreras', 'bottom'),
+    step(TABS, 'Pestañas', 'En «Facultades» y en «Carreras» ve una tarjeta por cada una', 'bottom'),
     step(ACTIONS, 'Crear', 'Cree una facultad o, en «Carreras», una carrera. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
     step('[aria-label="Facultades"]', 'Facultades', 'Pulse una tarjeta para cambiar el nombre o el logo de la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
-    step(FILTERS, 'Buscar', 'Busque por facultad o por carrera', 'bottom'),
-    step(TABLE, 'Carreras', 'Pulse una carrera para editarla. La flecha abre la carrera', 'top'),
+    step(FILTERS, 'Buscar', 'Busque por nombre y filtre por estado. En «Carreras», también por facultad', 'bottom'),
+    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para editarla. «Abrir carrera» abre su malla', 'top'),
   ],
   '/admin/usuarios': [
     step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),
