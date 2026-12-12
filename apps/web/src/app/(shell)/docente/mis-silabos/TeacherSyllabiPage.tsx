@@ -19,6 +19,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
+import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { useSignal } from "@/lib/signal"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
@@ -167,14 +168,14 @@ export default function TeacherSyllabiPage() {
           {result.syllabi.data.map((syllabus) => (
             <li key={syllabus.id}>
               <Card
-                className="h-full cursor-pointer transition-interactive hover:bg-muted/50 outline-hidden focus-ring"
+                className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50 outline-hidden focus-ring`}
                 tabIndex={0}
                 aria-label={`Abrir sílabo de ${syllabus.subject}`}
                 onClick={() => openSyllabus(syllabus.id, syllabus.state)}
                 onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
               >
                 <CardHeader>
-                  <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
+                  <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
                     {syllabus.subject}
                   </h2>
                   <p className="text-sm text-muted-foreground">

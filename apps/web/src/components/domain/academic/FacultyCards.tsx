@@ -5,6 +5,7 @@ import { useState } from "react"
 import { CatalogActions } from "@/components/domain/academic/CatalogActions"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { Card } from "@/components/ui/card"
+import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import type { AcademicStructureProps } from "@/types/academic"
 
 type FacultyCardsProps = Pick<AcademicStructureProps, "catalogs"> & {
@@ -32,7 +33,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
             <Card className="flex-1 gap-0 overflow-hidden p-0 transition-interactive hover:bg-accent/40">
               <button
                 type="button"
-                className="flex h-full w-full cursor-pointer flex-col text-left outline-hidden focus-ring"
+                className={`${clickableCardClass} flex h-full w-full flex-col text-left outline-hidden focus-ring`}
                 aria-label={`Abrir la facultad ${faculty.nombre}`}
                 onClick={() => setEditingId(faculty.id)}
               >
@@ -45,7 +46,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
                   )}
                 </span>
                 <span className="flex flex-1 flex-col gap-1 p-4">
-                  <span className="font-medium">{faculty.nombre}</span>
+                  <span className={`${cardTitleClass} font-medium`}>{faculty.nombre}</span>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     {careerCount(counts.get(faculty.id) ?? 0)}
                     {!faculty.activo ? <StatusBadge label="Inactiva" tone="neutral" /> : null}
