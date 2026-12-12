@@ -15,7 +15,8 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -315,15 +316,18 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
       description="El docente las pega en los campos que marque y las puede cambiar"
       wide
       fit
+      ownScroll
     >
       {({ close }) => (
-        <form onSubmit={(event) => void save(event)} noValidate>
-          <FieldGroup>
-            <div className="grid items-start gap-6 md:grid-cols-2">
-              <div data-slot="option-list" className="md:sticky md:top-0">
+        <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={(event) => void save(event)} noValidate>
+          <div className="flex min-h-0 flex-1 flex-col gap-6 max-md:overflow-y-auto md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)]">
+            <ScrollArea className="max-md:shrink-0">
+              <div className="p-1 md:pr-4">
                 <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
               </div>
-              <div data-slot="option-places" className="max-md:border-t max-md:pt-6 md:border-l md:pl-6">
+            </ScrollArea>
+            <ScrollArea className="max-md:shrink-0 max-md:border-t max-md:pt-6 md:border-l md:pl-5">
+              <div className="p-1 md:pr-4">
                 <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
                   <FieldLegend variant="label" className="mb-0">
                     ¿Dónde aparece?
@@ -338,9 +342,9 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
                   {targetsError ? <FieldError errors={[targetsError]} /> : null}
                 </FieldSet>
               </div>
-            </div>
-            {formError ? <FeedbackAlert message={formError} /> : null}
-          </FieldGroup>
+            </ScrollArea>
+          </div>
+          {formError ? <FeedbackAlert message={formError} /> : null}
           <FormDialogActions
             close={close}
             processing={saving}

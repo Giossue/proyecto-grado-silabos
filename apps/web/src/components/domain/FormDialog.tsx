@@ -18,6 +18,7 @@ type FormDialogProps = {
   fit?: boolean
   wide?: boolean
   noFooter?: boolean
+  ownScroll?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
   trigger?: ReactNode
@@ -35,6 +36,7 @@ export function FormDialog({
   fit = false,
   wide = false,
   noFooter = false,
+  ownScroll = false,
   open,
   onOpenChange,
   trigger,
@@ -74,9 +76,13 @@ export function FormDialog({
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <ScrollArea className="min-h-0 flex-1">
-            <div className={cn("px-4 pt-1", noFooter ? "pb-4" : "pb-28")}>{typeof children === "function" ? children({ close }) : children}</div>
-          </ScrollArea>
+          {ownScroll ? (
+            <div className={cn("flex min-h-0 flex-1 flex-col px-4 pt-1", noFooter ? "pb-4" : "pb-20")}>{typeof children === "function" ? children({ close }) : children}</div>
+          ) : (
+            <ScrollArea className="min-h-0 flex-1">
+              <div className={cn("px-4 pt-1", noFooter ? "pb-4" : "pb-28")}>{typeof children === "function" ? children({ close }) : children}</div>
+            </ScrollArea>
+          )}
         </div>
       </DialogContent>
     </Dialog>
