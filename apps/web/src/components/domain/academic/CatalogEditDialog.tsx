@@ -14,26 +14,23 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
 import { askPurge, purgeMessageOf } from "@/lib/purgeNotice"
 import { prepareLogoFile } from "@/lib/logoPrepare"
-import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
-import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
+import { facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
+import type { GovernanceCatalogEntity } from "@/types/academic"
 
-type Option = { value: string; label: string }
 type EditForm = { nombre: string; code: string; faculty_id: string; starts_on: string; ends_on: string }
 
 type CatalogEditDialogProps = {
-  entity: GovernanceCatalogEntity
+  entity: Exclude<GovernanceCatalogEntity, "carrera">
   recordId: string
   recordName: string
   recordCode?: string | null
   facultyId?: string | null
   startsOn?: string | null
   endsOn?: string | null
-  faculties: CatalogRecord[]
   lockReason?: string | null
   logoUrl?: string | null
   showTrigger?: boolean
@@ -46,9 +43,9 @@ type CatalogEditDialogProps = {
 
 const NO_ACTIONS: DialogAction[] = []
 const FIELD_ERRORS = ["nombre", "code", "faculty_id", "starts_on", "ends_on", "logo"]
-const ENTITY_LABELS: Record<GovernanceCatalogEntity, string> = { facultad: "facultad", carrera: "carrera", periodo: "periodo académico" }
-const editSchema = (entity: GovernanceCatalogEntity, values: EditForm) =>
-  entity === "facultad" ? facultySchema({ updating: true }) : entity === "carrera" ? careerSchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
+const ENTITY_LABELS: Record<Exclude<GovernanceCatalogEntity, "carrera">, string> = { facultad: "facultad", periodo: "periodo académico" }
+const editSchema = (entity: Exclude<GovernanceCatalogEntity, "carrera">, values: EditForm) =>
+  entity === "facultad" ? facultySchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
 
 const LOGO_HINT = "PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente"
 
@@ -60,7 +57,6 @@ export function CatalogEditDialog({
   facultyId,
   startsOn,
   endsOn,
-  faculties,
   lockReason,
   logoUrl,
   showTrigger = true,
@@ -93,7 +89,6 @@ export function CatalogEditDialog({
   const currentLogo = Boolean(logoUrl)
   const entityLabel = ENTITY_LABELS[entity]
   const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1)
-  const facultyOptions = faculties.filter((faculty) => faculty.activo || faculty.id === facultyId)
 
   const reset = (): void => {
     setViewing(true)
@@ -142,7 +137,7 @@ export function CatalogEditDialog({
     setProcessing(true)
     const payload = new FormData()
     for (const [key, value] of Object.entries(editForm.getValues())) {
-      if (key === "code" && entity !== "carrera") continue
+      if (key === "code") continue
       payload.set(key, String(value ?? ""))
     }
     if (logo) payload.set("logo", logo)
@@ -174,33 +169,10 @@ export function CatalogEditDialog({
     void submit()
   }
 
-  const selectField = (key: keyof EditForm, id: string, label: string, placeholder: string, options: Option[]) => (
-    <Field data-invalid={Boolean(errors[key])}>
-      <FieldLabel htmlFor={id} required>
-        {label}
-      </FieldLabel>
-      <Select value={form[key]} onValueChange={(value) => setField(key, value)} required disabled={readOnly}>
-        <SelectTrigger id={id}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {options.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <FieldError errors={errors[key]} />
-    </Field>
-  )
-
   const nameField = (
     <Field data-invalid={Boolean(errors.nombre)}>
       <FieldLabel htmlFor={`edit-name-${recordId}`} required>
-        {entity === "facultad" ? "Nombre de facultad" : "Nombre de carrera"}
+        Nombre de facultad
       </FieldLabel>
       <Input id={`edit-name-${recordId}`} value={form.nombre} onChange={(event) => setField("nombre", event.target.value)} aria-required="true" disabled={readOnly} />
       <FieldError errors={errors.nombre} />
@@ -271,25 +243,6 @@ export function CatalogEditDialog({
                   )}
                   {!currentLogo ? <FieldDescription>{LOGO_HINT}</FieldDescription> : null}
                   <FieldError errors={errors.logo} />
-                </Field>
-              </>
-            ) : null}
-            {entity === "carrera" ? (
-              <>
-                {selectField(
-                  "faculty_id",
-                  `edit-faculty-${recordId}`,
-                  "Facultad asociada",
-                  "Seleccione una facultad",
-                  facultyOptions.map((faculty) => ({ value: faculty.id, label: faculty.activo ? faculty.nombre : `${faculty.nombre} (inactiva)` })),
-                )}
-                {nameField}
-                <Field data-invalid={Boolean(errors.code)}>
-                  <FieldLabel htmlFor={`edit-code-${recordId}`} required>
-                    Código de carrera
-                  </FieldLabel>
-                  <Input id={`edit-code-${recordId}`} value={form.code} onChange={(event) => setField("code", event.target.value)} aria-required="true" disabled={readOnly} />
-                  <FieldError errors={errors.code} />
                 </Field>
               </>
             ) : null}

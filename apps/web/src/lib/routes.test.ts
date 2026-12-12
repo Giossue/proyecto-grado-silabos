@@ -88,6 +88,7 @@ describe('contrato de rutas', () => {
     expect(paths.admin.careerSchedule('SW')).toBe('/admin/carreras/sw/materias-asignaciones');
     expect(paths.admin.careerTeachers('SW')).toBe('/admin/carreras/sw/docentes');
     expect(paths.admin.careerProject('SW')).toBe('/admin/carreras/sw/proyecto-carrera');
+    expect(paths.admin.careerData('SW')).toBe('/admin/carreras/sw/datos');
     expect(paths.teacher.historyCareer('SW')).toBe('/docente/historial/sw');
     const adminCareer = routeRegistry.filter((route) => route.path.startsWith('/admin/carreras/'));
     expect(adminCareer.map((route) => [route.path, route.component])).toEqual([
@@ -95,6 +96,7 @@ describe('contrato de rutas', () => {
       ['/admin/carreras/:career/materias-asignaciones', 'CoordinationAcademicStructurePage'],
       ['/admin/carreras/:career/docentes', 'CoordinationAcademicStructurePage'],
       ['/admin/carreras/:career/proyecto-carrera', 'CoordinationCareerProjectPage'],
+      ['/admin/carreras/:career/datos', 'CareerDataPage'],
     ]);
     expect(adminCareer.every((route) => route.roles?.join() === 'administrador')).toBe(true);
   });

@@ -41,6 +41,7 @@ export const paths = {
     careerSchedule: (career: string): string => `/admin/carreras/${codeSegment(career)}/materias-asignaciones`,
     careerTeachers: (career: string): string => `/admin/carreras/${codeSegment(career)}/docentes`,
     careerProject: (career: string): string => `/admin/carreras/${codeSegment(career)}/proyecto-carrera`,
+    careerData: (career: string): string => `/admin/carreras/${codeSegment(career)}/datos`,
   },
   coordination: {
     root: '/coordinacion',
@@ -215,6 +216,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-career-schedule', path: '/admin/carreras/:career/materias-asignaciones', component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Paralelos de la carrera', ...admin },
   { name: 'admin-career-teachers', path: '/admin/carreras/:career/docentes', component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes de la carrera', ...admin },
   { name: 'admin-career-project', path: '/admin/carreras/:career/proyecto-carrera', component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de la carrera', ...admin },
+  { name: 'admin-career-data', path: '/admin/carreras/:career/datos', component: 'CareerDataPage', breadcrumb: 'Datos de la carrera', ...admin },
 
   { name: 'coordination-notifications', path: paths.coordination.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...coordinator },
   { name: 'coordination-profile', path: paths.coordination.profile, component: 'ProfilePage', shortcut: 'profile', ...coordinator },

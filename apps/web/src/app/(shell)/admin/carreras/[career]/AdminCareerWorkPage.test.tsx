@@ -24,7 +24,12 @@ vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPa
   default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`project ${adminCareer.id} ${adminCareer.code}`}</p>,
 }))
 
-const governance = (careers: Array<{ id: string; code: string }>) => ({ catalogs: { careers } }) as unknown as AcademicGovernance
+vi.mock("@/components/domain/academic/CareerDataPage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/domain/academic/CareerDataPage")>()),
+  CareerDataPage: ({ career, faculties }: { career: { id: string; code: string }; faculties: unknown[] }) => <p data-testid="work">{`data ${career.id} ${career.code} ${faculties.length}`}</p>,
+}))
+
+const governance = (careers: Array<{ id: string; code: string; active?: boolean; name?: string }>) => ({ catalogs: { careers, faculties: [] } }) as unknown as AcademicGovernance
 const mount = (work: AdminCareerWork, queryClient = createTestQueryClient()) =>
   renderWithProviders(<NotFoundBoundary><AdminCareerWorkPage work={work} /></NotFoundBoundary>, { queryClient })
 
@@ -41,6 +46,22 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
     mount(work)
     await flush()
     expect(screen.getByTestId("work").textContent).toBe(`${work} career-9 SW`)
+  })
+
+  it("«Datos» recibe la carrera completa y las facultades, sin pedir nada más a la API", async () => {
+    mount("data")
+    await flush()
+    expect(screen.getByTestId("work").textContent).toBe("data career-9 SW 0")
+  })
+
+  it("una carrera inactiva no abre su malla, materias, docentes ni proyecto: avisa y lleva a «Datos»", async () => {
+    vi.mocked(getAcademicGovernance).mockResolvedValue(governance([{ id: "career-9", code: "SW", name: "Software", active: false }]))
+    mount("curriculum")
+    await flush()
+
+    expect(screen.queryByTestId("work")).toBeNull()
+    expect(document.body.textContent).toContain("La carrera está inactiva")
+    expect(screen.getByRole("link", { name: "Ir a «Datos»" }).getAttribute("href")).toBe("/admin/carreras/sw/datos")
   })
 
   it("la dirección en minúsculas abre la carrera aunque su código esté en mayúsculas", async () => {

@@ -22,7 +22,6 @@ const base: DialogProps = {
   entity: "facultad",
   recordId: "faculty-1",
   recordName: "Facultad de Ciencias",
-  faculties: [],
   logoUrl: "https://api.example.test/logos/faculty-1.png",
   showTrigger: false,
 }

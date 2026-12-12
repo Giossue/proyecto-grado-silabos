@@ -120,7 +120,7 @@ export default function AcademicGovernancePage() {
               <FacultyCards catalogs={data.catalogs} onChanged={(message) => void changed(message)} />
             </TabsContent>
             <TabsContent value="carreras">
-              <CatalogSection catalogs={data.catalogs} onChanged={(message) => void changed(message)} />
+              <CatalogSection catalogs={data.catalogs} />
             </TabsContent>
           </Tabs>
         ) : null}

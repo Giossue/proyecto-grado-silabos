@@ -27,7 +27,6 @@ const base: Omit<ActionsProps, "editOpen" | "onEditOpenChange"> = {
   entity: "facultad",
   recordId: "r1",
   recordName: "Software",
-  faculties: [],
   active: true,
   onChanged: changed,
 }
@@ -83,26 +82,6 @@ describe("CatalogActions", () => {
     expect(document.body.textContent).toContain("No se puede desactivar: tiene 2 carreras activas")
   })
 
-  it("al desactivar una carrera avisa cuántos usuarios se retirarán", async () => {
-    await open({ entity: "carrera", deactivateUsers: { coordinators: 1, teachers: 12 } })
-
-    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar carrera"]')!)
-    await flush()
-
-    expect(document.body.textContent).toContain(
-      "«Software» dejará de participar en nuevos procesos de sílabos. Se retirarán 1 coordinador y 12 docentes de esta carrera; quien tenga rol en otra carrera lo conserva. Su historial se conserva y podrá reactivarla después",
-    )
-  })
-
-  it("una carrera activa muestra desactivar, sin coordinador, eliminar ni menú", async () => {
-    await open({ entity: "carrera" })
-
-    expect(document.body.querySelector('button[aria-label="Acciones para Software"]')).toBeNull()
-    expect(document.body.querySelector('button[aria-label$="coordinador"]')).toBeNull()
-    expect(document.body.querySelector('button[aria-label="Desactivar carrera"]')).not.toBeNull()
-    expect(document.body.querySelector('button[aria-label="Eliminar"]')).toBeNull()
-  })
-
   it("con un proceso de sílabos bloqueando no se abre la hoja ni hay acciones", async () => {
     await open({ entity: "facultad", lockReason: "Proceso de sílabos activo" })
 
@@ -129,25 +108,5 @@ describe("CatalogActions", () => {
 
     expect(document.body.querySelector('button[aria-label="Eliminar"]')).not.toBeNull()
     expect(document.body.querySelector('button[aria-label^="Desactivar"]')).toBeNull()
-  })
-
-  it("una carrera se desactiva con confirmación y una inactiva ofrece Reactivar", async () => {
-    const view = await open({ entity: "carrera" })
-
-    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar carrera"]')!)
-    await flush()
-    vi.useFakeTimers()
-    fireEvent.click(buttonWithText("Desactivar")!)
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(DIALOG_EXIT_MS)
-    })
-    vi.useRealTimers()
-
-    expect(setAcademicRecordStatus).toHaveBeenCalledWith("carrera", "r1", false)
-    expect(changed.mock.calls[0]).toEqual(["Registro desactivado sin borrar su historial."])
-    view.unmount()
-
-    await open({ entity: "carrera", active: false })
-    expect(document.body.querySelector('button[aria-label="Reactivar carrera"]')).not.toBeNull()
   })
 })

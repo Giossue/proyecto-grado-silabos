@@ -40,7 +40,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(ACTIONS, 'Crear', 'Cree una facultad o, en «Carreras», una carrera. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
     step('[aria-label="Facultades"]', 'Facultades', 'Pulse una tarjeta para cambiar el nombre o el logo de la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
     step(FILTERS, 'Buscar', 'Busque por nombre y filtre por estado. En «Carreras», también por facultad', 'bottom'),
-    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para editarla. «Abrir carrera» abre su malla', 'top'),
+    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para abrir su malla. Sus datos se cambian en su pestaña «Datos»', 'top'),
   ],
   '/admin/usuarios': [
     step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),
@@ -163,6 +163,10 @@ screenTours['/admin/estructura-academica/:section'] = screenTours['/admin/estruc
 for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
   screenTours[`/admin/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
+screenTours['/admin/carreras/:career/datos'] = [
+  step('[data-tour="career-data"]', 'Datos', 'Cambie la facultad, el nombre o el código y pulse «Guardar cambios»', 'right'),
+  step('[data-tour="career-status"]', 'Estado', 'Desactive la carrera si ya no se usa. Su historial se conserva y la puede reactivar aquí', 'top'),
+];
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Agregar opciones', 'Escriba las opciones, una en cada recuadro, y marque en qué campos las verá el docente', 'left'),
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila dice cuántas opciones hay y en qué campos aparecen. El docente las pega en su sílabo y las puede cambiar', 'top'),

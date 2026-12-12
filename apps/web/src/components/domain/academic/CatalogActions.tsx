@@ -12,11 +12,11 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { afterDialogExit } from "@/lib/dialogExit"
-import type { CatalogRecord, GovernanceCatalogEntity } from "@/types/academic"
+import type { GovernanceCatalogEntity } from "@/types/academic"
 
 
 type CatalogActionsProps = {
-  entity: GovernanceCatalogEntity
+  entity: Exclude<GovernanceCatalogEntity, "carrera">
   recordId: string
   logoUrl?: string | null
   recordName: string
@@ -26,10 +26,8 @@ type CatalogActionsProps = {
   startsOn?: string | null
   endsOn?: string | null
   institutionalProcess?: { id: string; state: "abierto" | "pausado" | "cerrado" } | null
-  faculties: CatalogRecord[]
   lockReason?: string | null
   deactivateBlockedReason?: string | null
-  deactivateUsers?: { coordinators: number; teachers: number } | null
   editOpen: boolean
   onEditOpenChange: (open: boolean) => void
   onChanged: (message: string) => void
@@ -47,10 +45,8 @@ export function CatalogActions({
   startsOn,
   endsOn,
   institutionalProcess,
-  faculties,
   lockReason,
   deactivateBlockedReason,
-  deactivateUsers,
   editOpen,
   onEditOpenChange,
   onChanged,
@@ -61,8 +57,8 @@ export function CatalogActions({
   const [statusOpen, setStatusOpen] = useState(false)
   const [changingStatus, setChangingStatus] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const statusEntity = entity === "facultad" || entity === "carrera"
-  const noun = entity === "facultad" ? "facultad" : "carrera"
+  const statusEntity = entity === "facultad"
+  const noun = "facultad"
 
   const changedAfterExit = async (message: string): Promise<void> => {
     await afterDialogExit()
@@ -99,24 +95,11 @@ export function CatalogActions({
     }
   }
 
-  const statusDescription = (): string => {
-    if (entity === "facultad") {
-      return active
-        ? `«${recordName}» no se podrá elegir para carreras nuevas. Su historial se conserva y podrá reactivarla después`
-        : `«${recordName}» volverá a estar disponible`
-    }
-    if (!active) return `«${recordName}» volverá a participar en los próximos procesos de sílabos`
-    const { coordinators = 0, teachers = 0 } = deactivateUsers ?? {}
-    const people = [coordinators && `${coordinators} ${coordinators === 1 ? "coordinador" : "coordinadores"}`, teachers && `${teachers} ${teachers === 1 ? "docente" : "docentes"}`]
-      .filter(Boolean)
-      .join(" y ")
-    const retire = people ? `. Se retirarán ${people} de esta carrera; quien tenga rol en otra carrera lo conserva` : ""
-
-    return `«${recordName}» dejará de participar en nuevos procesos de sílabos${retire}. Su historial se conserva y podrá reactivarla después`
-  }
+  const statusDescription = (): string =>
+    active ? `«${recordName}» no se podrá elegir para carreras nuevas. Su historial se conserva y podrá reactivarla después` : `«${recordName}» volverá a estar disponible`
 
   const changeStatus = async (): Promise<void> => {
-    if (entity !== "facultad" && entity !== "carrera") return
+    if (entity !== "facultad") return
     setChangingStatus(true)
     setError(null)
     try {
@@ -171,7 +154,6 @@ export function CatalogActions({
         logoUrl={logoUrl}
         startsOn={startsOn}
         endsOn={endsOn}
-        faculties={faculties}
         showTrigger={false}
         actions={sheetActions}
         onAction={runAction}

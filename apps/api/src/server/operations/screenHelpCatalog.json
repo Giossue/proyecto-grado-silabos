@@ -17,11 +17,11 @@
     },
     "/admin/estructura-academica": {
         "title": "Facultades y carreras",
-        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una tarjeta para cambiar sus datos; en una carrera, «Abrir carrera» abre su malla. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una facultad para cambiar sus datos. Pulse una carrera para abrir su malla; sus datos se cambian en su pestaña «Datos». Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/estructura-academica/:section": {
         "title": "Facultades y carreras",
-        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una tarjeta para cambiar sus datos; en una carrera, «Abrir carrera» abre su malla. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las facultades y las carreras de la universidad, en dos pestañas: «Facultades» y «Carreras», con una tarjeta por cada una. Arriba puede buscar y filtrar por estado y, en «Carreras», por facultad.\n\nPulse una facultad para cambiar sus datos. Pulse una carrera para abrir su malla; sus datos se cambian en su pestaña «Datos». Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar. Las carreras también se pueden subir con un Excel.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/carreras/:career/malla": {
         "title": "Malla de la carrera",
@@ -34,6 +34,10 @@
     "/admin/carreras/:career/docentes": {
         "title": "Docentes de la carrera",
         "content": "Aquí están los docentes de la carrera que eligió.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Pulse un docente para reenviarle la invitación, desactivarlo o reactivarlo. El desactivado sigue en la lista como «Inactivo»."
+    },
+    "/admin/carreras/:career/datos": {
+        "title": "Datos de la carrera",
+        "content": "Aquí cambia la facultad, el nombre y el código de la carrera, y pulsa «Guardar cambios». El código va en la dirección de sus páginas.\n\nEn «Estado» puede desactivar la carrera si ya no se usa: deja de participar en los procesos de sílabos y se retiran sus coordinadores y docentes. Su historial se conserva y la puede reactivar aquí. Mientras está inactiva, sus otras pestañas no se abren."
     },
     "/admin/carreras/:career/proyecto-carrera": {
         "title": "Proyecto de la carrera",

@@ -85,7 +85,6 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
           recordName={faculty.nombre}
           active={faculty.activo}
           logoUrl={faculty.logo_url}
-          faculties={catalogs.faculties}
           deactivateBlockedReason={faculty.deactivate_block ?? null}
           lockReason={faculty.lock_reason ?? null}
           editOpen={editingId === faculty.id}
