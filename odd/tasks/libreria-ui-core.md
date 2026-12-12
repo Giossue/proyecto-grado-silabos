@@ -53,3 +53,4 @@ Rama: main (commits locales, sin push). Pruebas: vitest en `apps/web`. Entrega: 
   - el botón es un enlace (el patrón de la plantilla, `Button render`, lo anunciaba como botón).
 
   Revisado lado a lado con la plantilla. Riesgo: ninguno.
+- L8 (2026-12-12) — «No era que quites el tooltip de acá». El `SidebarTrigger` de la librería no trae texto emergente y se anuncia con un texto oculto en inglés, «Toggle Sidebar». Ahora va dentro del `Tooltip` de la librería, con nombre «Ocultar menú» o «Mostrar menú» según el estado, como antes de `3b5316f`. Revisado en pantalla. Riesgo: ninguno.

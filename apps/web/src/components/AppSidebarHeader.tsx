@@ -13,8 +13,21 @@ import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { SetupChecklist } from "@/components/domain/SetupChecklist"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger, useSidebar } from "@ueb-development/ui-core/components/sidebar"
+import { Tooltip } from "@ueb-development/ui-core/components/tooltip"
 import { matchRoute } from "@/lib/routeTable"
 import type { BreadcrumbItem } from "@/types"
+
+function SidebarToggle() {
+  const { state } = useSidebar()
+  const label = state === "collapsed" ? "Mostrar menú" : "Ocultar menú"
+
+  return (
+    <Tooltip>
+      <Tooltip.Trigger render={<SidebarTrigger className="-ml-1 max-sm:hidden" aria-label={label} />} />
+      <Tooltip.Content side="bottom">{label}</Tooltip.Content>
+    </Tooltip>
+  )
+}
 
 type AppSidebarHeaderProps = {
   breadcrumbs?: BreadcrumbItem[]
@@ -35,7 +48,7 @@ export function AppSidebarHeader({ sidebar = true }: AppSidebarHeaderProps) {
             <InstitutionalLogo />
           </div>
         ) : null}
-        {sidebar ? <SidebarTrigger className="-ml-1 max-sm:hidden" /> : null}
+        {sidebar ? <SidebarToggle /> : null}
         {sidebar ? (
           <Button type="button" variant="ghost" className="h-12 min-w-16 flex-col gap-0.5 px-3 order-3 sm:hidden" aria-label="Abrir el menú" onClick={toggleSidebar}>
             <Menu className="size-5" aria-hidden="true" />

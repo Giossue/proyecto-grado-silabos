@@ -208,6 +208,19 @@ describe("AppSidebarLayout", () => {
     expect(sessionState.current.value?.active_role).toBeNull()
   })
 
+  it("el botón para plegar el menú dice en español qué hace y lo muestra al pasar el cursor", async () => {
+    const user = userEvent.setup()
+    await mountShell()
+    const toggle = screen.getByRole("button", { name: "Ocultar menú" })
+
+    expect(toggle.closest("header[data-app-header]")).not.toBeNull()
+    expect(screen.queryByRole("button", { name: /Toggle Sidebar/ })).toBeNull()
+    await user.hover(toggle)
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("Ocultar menú"), { timeout: 3000 })
+    await user.click(toggle)
+    expect(screen.getByRole("button", { name: "Mostrar menú" })).toBe(toggle)
+  })
+
   it("en celular el tutorial y la accesibilidad van en la barra, sin botón flotante", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
