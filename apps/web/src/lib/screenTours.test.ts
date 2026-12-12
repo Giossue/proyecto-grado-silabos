@@ -42,7 +42,7 @@ describe('screenTours', () => {
   });
 
   it('la guía de «Sistema» ya no habla de conectar un proveedor de IA', () => {
-    expect((screenTours['/admin/configuracion/sistema'] ?? []).map((item) => item.title)).toEqual(['Correos', 'Asistente del docente', 'Biblioteca']);
+    expect((screenTours['/admin/configuracion/sistema'] ?? []).map((item) => item.title)).toEqual(['Correos', 'Asistente del docente']);
   });
 
   it('en «Sistema» se señala el interruptor del asistente del docente', () => {

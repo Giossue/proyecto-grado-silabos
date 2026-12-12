@@ -1,13 +1,12 @@
 "use client"
 
-import { Bell, GraduationCap, Library, PlugZap, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
+import { Bell, GraduationCap, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type KeyboardEvent } from "react"
 import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { ApiError } from "@/api/client"
-import { testSystemConnection, updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
-import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog"
+import { updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -16,7 +15,6 @@ import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -27,19 +25,18 @@ import { withoutFinalPeriod } from "@/lib/utils"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
-type LibraryForm = { driver: string; base_url: string }
 type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[]; instructions: AssistantInstructions }
-type Forms = { notifications: NotificationsForm; library: LibraryForm; teacherAssistant: TeacherAssistantForm }
-type Snapshot = { notifications: string; library: string; teacherAssistant: string }
+// The Koha catalogue is configured on the server (CATALOG_DRIVER, KOHA_BASE_URL); this screen no longer shows it.
+type Forms = { notifications: NotificationsForm; teacherAssistant: TeacherAssistantForm }
+type Snapshot = { notifications: string; teacherAssistant: string }
 
-const EMPTY_SNAPSHOT: Snapshot = { notifications: "", library: "", teacherAssistant: "" }
+const EMPTY_SNAPSHOT: Snapshot = { notifications: "", teacherAssistant: "" }
 
 const formsFrom = (value: SystemSettings): Forms => ({
   notifications: {
     emails: value.notifications.emails.value ?? true,
     digest_time: value.notifications.digest_time.value ?? "08:00",
   },
-  library: { driver: value.library.driver.value ?? "disabled", base_url: value.library.base_url.value ?? "" },
   teacherAssistant: {
     enabled: value.teacher_assistant.enabled.value === true,
     trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value),
@@ -47,13 +44,11 @@ const formsFrom = (value: SystemSettings): Forms => ({
   },
 })
 
-const snapshot = ({ notifications, library, teacherAssistant }: Forms): Snapshot => ({
+const snapshot = ({ notifications, teacherAssistant }: Forms): Snapshot => ({
   notifications: JSON.stringify(notifications),
-  library: JSON.stringify(library),
   teacherAssistant: JSON.stringify(teacherAssistant),
 })
 
-const DEFAULT_CONFIRM_DESCRIPTION = "Por seguridad, confirme su contraseña actual para guardar"
 const INVALID_SITE = "Escriba una dirección válida (ejemplo: scielo.org)"
 const REPEATED_SITE = "Esa página ya está en la lista"
 const TOO_MANY_SITES = withoutFinalPeriod(TRUSTED_SITES_TOO_MANY)
@@ -64,13 +59,10 @@ export default function AdminSystemSettingsPage() {
   const [settings, setSettings] = useState<SystemSettings | null>(null)
   const loadError = queryErrorMessage(query, "No se pudo cargar la configuración del sistema")
   const [saving, setSaving] = useState<SettingsSection | null>(null)
-  const [testing, setTesting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [requestError, setRequestError] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState(false)
   const [openSection, setOpenSection] = useState("notificaciones")
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
-  const [library, setLibrary] = useState<LibraryForm>({ driver: "disabled", base_url: "" })
   const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
   const [siteDraft, setSiteDraft] = useState("")
   const [siteError, setSiteError] = useState<string | null>(null)
@@ -81,7 +73,6 @@ export default function AdminSystemSettingsPage() {
     const forms = formsFrom(query.data)
     setSettings(query.data)
     setNotifications(forms.notifications)
-    setLibrary(forms.library)
     setTeacherAssistant(forms.teacherAssistant)
     setBaseline(snapshot(forms))
   }
@@ -90,32 +81,27 @@ export default function AdminSystemSettingsPage() {
     void query.refetch()
   }
 
-  const current = snapshot({ notifications, library, teacherAssistant })
+  const current = snapshot({ notifications, teacherAssistant })
   const dirty = {
     notificaciones: current.notifications !== baseline.notifications,
-    biblioteca: current.library !== baseline.library,
     "asistente-docente": current.teacherAssistant !== baseline.teacherAssistant,
   }
 
-  const save = async (section: SettingsSection, currentPassword?: string): Promise<void> => {
+  const save = async (section: SettingsSection): Promise<void> => {
     setSaving(section)
     setErrors({})
     setRequestError(null)
-    const body: Record<string, unknown> =
-      section === "notificaciones" ? { ...notifications } : section === "asistente-docente" ? { ...teacherAssistant } : { ...library, current_password: currentPassword }
+    const body: Record<string, unknown> = section === "notificaciones" ? { ...notifications } : { ...teacherAssistant }
     try {
       queryClient.setQueryData(configurationKeys.systemSettings(), await updateSystemSettings(section, body))
-      setConfirming(false)
       toast.success("Ajustes guardados")
     } catch (reason) {
       if (reason instanceof ApiError) {
         const failed: Record<string, string> = Object.fromEntries(Object.entries(reason.errors).map(([key, values]) => [key, values[0] ?? reason.message]))
         setErrors(failed)
         if (Object.keys(failed).length === 0) setRequestError(reason.message)
-        if (!failed.current_password) setConfirming(false)
       } else {
         setRequestError("No se pudieron guardar los ajustes")
-        setConfirming(false)
       }
     } finally {
       setSaving(null)
@@ -151,33 +137,8 @@ export default function AdminSystemSettingsPage() {
   const writeInstruction = (clave: keyof AssistantInstructions, text: string): void =>
     setTeacherAssistant((previous) => ({ ...previous, instructions: { ...previous.instructions, [clave]: text } }))
 
-  const openConfirm = (): void => {
-    setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== "current_password")))
-    setConfirming(true)
-  }
-
-  const test = async (): Promise<void> => {
-    setTesting(true)
-    try {
-      const result = await testSystemConnection("biblioteca")
-      if (result.ok) toast.success(result.message)
-      else toast.error(result.message)
-    } catch (reason) {
-      toast.error(reason instanceof ApiError ? reason.message : "No se pudo probar la conexión")
-    } finally {
-      setTesting(false)
-    }
-  }
-
   const saveIcon = (section: SettingsSection) =>
     saving === section ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />
-
-  const testButton = (
-    <Button type="button" variant="outline" disabled={testing} onClick={() => void test()}>
-      {testing ? <Spinner data-icon="inline-start" /> : <PlugZap data-icon="inline-start" aria-hidden="true" />}
-      Probar conexión
-    </Button>
-  )
 
   return (
     <SettingsLayout loading={!settings && !loadError}>
@@ -329,65 +290,9 @@ export default function AdminSystemSettingsPage() {
                 </Button>
               </div>
             </SettingsAccordionSection>
-
-            <SettingsAccordionSection
-              value="biblioteca"
-              data-tour="settings-library"
-              title="Biblioteca (Koha)"
-              description="Catálogo donde los docentes buscan los libros de la bibliografía"
-              icon={Library}
-            >
-              <Field>
-                <FieldLabel htmlFor="settings-library-driver" required>
-                  Búsqueda en el catálogo
-                </FieldLabel>
-                <Select value={library.driver} onValueChange={(driver) => setLibrary((previous) => ({ ...previous, driver }))}>
-                  <SelectTrigger id="settings-library-driver">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="disabled">Desactivada</SelectItem>
-                      <SelectItem value="koha">Koha</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-              {library.driver === "koha" ? (
-                <Field data-invalid={Boolean(errors.base_url)}>
-                  <FieldLabel htmlFor="settings-library-url" required>
-                    Dirección del catálogo
-                  </FieldLabel>
-                  <Input
-                    id="settings-library-url"
-                    value={library.base_url}
-                    onChange={(event) => setLibrary((previous) => ({ ...previous, base_url: event.target.value }))}
-                    placeholder="Ej. http://biblioteca.ueb.edu.ec"
-                    autoComplete="off"
-                    aria-required="true"
-                  />
-                </Field>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" disabled={saving !== null || !dirty.biblioteca} onClick={openConfirm}>
-                  {saveIcon("biblioteca")}
-                  Guardar
-                </Button>
-                {testButton}
-              </div>
-            </SettingsAccordionSection>
           </Accordion>
         </>
       )}
-
-      <PasswordConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title="Guardar la biblioteca"
-        description={errors.current_password ?? DEFAULT_CONFIRM_DESCRIPTION}
-        confirmLabel="Guardar"
-        onConfirm={(password) => void save("biblioteca", password)}
-      />
     </SettingsLayout>
   )
 }

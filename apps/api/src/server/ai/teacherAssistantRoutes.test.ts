@@ -129,11 +129,22 @@ describe("availability and conversation", () => {
 
     expect(response.json).toMatchObject({ available: true, busy: false })
     expect(messagesOf(response)).toEqual([
-      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [] },
-      { id: expect.any(String), role: "asistente", status: "completado", content: "Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [] },
+      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], progress: [] },
+      { id: expect.any(String), role: "asistente", status: "completado", content: "Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], progress: [] },
     ])
     expect(JSON.stringify(response.json)).not.toContain("traza")
     expect(world.messages.at(-1)!.content).not.toHaveProperty("propuestas")
+  })
+
+  it("while an answer is being prepared, returns the tools it already used, in order, so the teacher sees its progress", async () => {
+    const sent = await send("Mejore")
+    const open = world.messages.find((message) => message.id === sent.json.assistant_message_id)!
+    open.state = "en_ejecucion"
+    open.content = { texto: "", progreso: ["leer_campos", "leer_malla", "herramienta_desconocida", 3] }
+
+    const [, shown] = messagesOf(await show())
+
+    expect(shown).toMatchObject({ status: "en_ejecucion", progress: ["leer_campos", "leer_malla"] })
   })
 
   it("returns the pages of each answer with their number, site, title, address and summary", async () => {

@@ -11,6 +11,8 @@ export type TeacherAssistantMessage = {
   error: string | null
   created_at: string
   sources: TeacherAssistantSource[]
+  /** While it is prepared, the tools the assistant already used, in order. */
+  progress?: string[]
 }
 
 export type TeacherAssistantChat =

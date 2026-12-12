@@ -112,6 +112,22 @@ describe("the job that answers the teacher", () => {
     expect(answerOf(id).oldProposals).toEqual([])
   })
 
+  it("while it works, saves after each tool which tools it already used, so the teacher sees its progress", async () => {
+    script(read("descripcion"), call("leer_malla", { ciclo: 1 }), read("objetivo_general"), reply("Listo."))
+    const id = asks("Mejore la descripción")
+    const seen: unknown[] = []
+    const step = gateway.step
+    gateway.step = async (request) => {
+      seen.push(answerOf(id).content.progreso ?? null)
+      return step(request)
+    }
+
+    await answerTeacherAssistant(id, deps())
+
+    expect(seen).toEqual([null, ["leer_campos"], ["leer_campos", "leer_malla"], ["leer_campos", "leer_malla", "leer_campos"]])
+    expect(answerOf(id).content).not.toHaveProperty("progreso")
+  })
+
   it("offers the internet search with the trusted pages it is given, built with the config of the job", async () => {
     const built: AiConfig[] = []
     const web = { sites: ["scielo.org"], search: async () => [], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }

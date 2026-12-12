@@ -86,6 +86,14 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
   })
 }
 
+async function saveProgress(messageId: string, used: string[], deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
+  await deps.store.transaction(async (tx) => {
+    const message = await tx.lockMessage(messageId)
+    if (!isOpen(message)) return
+    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: used }, sentFields: [], errorCode: null, completedAt: null })
+  })
+}
+
 export async function answerTeacherAssistant(messageId: string, deps: TeacherAnswerDeps): Promise<void> {
   const message = await deps.store.transaction(async (tx) => {
     const locked = await tx.lockMessage(messageId)
@@ -103,7 +111,13 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
   }
   const config = deps.config()
   const outcome = await runTeacherAssistant(
-    { gateway: deps.gateway(config), config, permitted: async () => (await editableSyllabus(message, deps)) !== null, web: (await deps.web?.(config)) ?? null },
+    {
+      gateway: deps.gateway(config),
+      config,
+      permitted: async () => (await editableSyllabus(message, deps)) !== null,
+      web: (await deps.web?.(config)) ?? null,
+      progress: (used) => saveProgress(messageId, used, deps),
+    },
     snapshot,
     String(question.content.texto ?? ""),
     await deps.store.earlierTurns(question, HISTORY_TURNS),

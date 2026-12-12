@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client"
 import { sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage } from "@/api/teacherAssistant"
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageContent } from "@/components/ai-elements/message"
+import { AnswerProgress } from "@/components/domain/ai/AnswerProgress"
 import { AssistantButton, AssistantWindow } from "@/components/domain/ai/AssistantWindow"
 import { RobotAvatar } from "@/components/domain/ai/avatar/RobotAvatar"
 import { useAvatarController } from "@/components/domain/ai/avatar/useAvatarController"
@@ -142,7 +143,10 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
   const messages = available?.messages ?? []
   const busy = available?.busy === true
   const waitingAnswer = sending.isPending || busy
-  const received = messages.filter((item) => item.role === "asistente" && item.status === "completado").length
+  // Each finished answer and each step of the one being prepared make the avatar «speak» for a moment.
+  const received =
+    messages.filter((item) => item.role === "asistente" && item.status === "completado").length +
+    messages.reduce((steps, item) => steps + (item.status === "en_ejecucion" ? (item.progress?.length ?? 0) : 0), 0)
   const avatar = useAvatarController({ userEngaged: engaged, awaitingModel: waitingAnswer, receivedCount: received })
   const lastAnswer = [...messages].reverse().find((item) => item.role === "asistente")
   const answerKey = lastAnswer ? `${lastAnswer.id}:${lastAnswer.status}` : null
@@ -266,10 +270,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                       </Button>
                     ) : null}
                     {item.status === "pendiente" || item.status === "en_ejecucion" ? (
-                      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Spinner />
-                        Preparando la respuesta…
-                      </p>
+                      <AnswerProgress createdAt={item.created_at} progress={item.progress ?? []} />
                     ) : null}
                     {item.status === "fallido" ? (
                       <Alert variant="destructive">

@@ -64,7 +64,6 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/configuracion/sistema': [
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
     step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'Enciéndalo para que los docentes pidan ideas a la IA. Empieza apagado. En «Páginas confiables» elija dónde puede buscar en internet y en «Instrucciones del asistente», cómo responde', 'bottom'),
-    step('[data-tour="settings-library"]', 'Biblioteca', 'Conecte el catálogo de la biblioteca para que los docentes busquen libros', 'top'),
   ],
   '/coordinacion/revisiones': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),

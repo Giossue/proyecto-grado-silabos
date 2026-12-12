@@ -56,7 +56,16 @@ export type TeacherOutcome = {
 }
 
 /** `web` searches the trusted pages; null (or absent) when the list is empty or there is no provider. */
-export type TeacherAssistantDeps = { gateway: AiAgentGateway; config: AiConfig; permitted?: () => Promise<boolean>; now?: () => number; randomId?: () => string; web?: WebSearch | null }
+export type TeacherAssistantDeps = {
+  gateway: AiAgentGateway
+  config: AiConfig
+  permitted?: () => Promise<boolean>
+  now?: () => number
+  randomId?: () => string
+  web?: WebSearch | null
+  /** Called after each tool that does not end the answer, with every tool used so far, so the teacher sees the progress. */
+  progress?: (used: string[]) => Promise<void>
+}
 
 export function teacherHistory(turns: HistoryTurn[], snapshot: AssistantSnapshot): HistoryTurn[] {
   const readable = new Set(snapshot.fields.map((item) => item.field.id))
@@ -123,6 +132,7 @@ export async function runTeacherAssistant(
   let usage: AiUsage = { prompt: 0, completion: 0, cached: 0 }
   let gatewayVersion = ""
   let errors = 0
+  const used: string[] = []
 
   const outcome = (status: TeacherOutcome["status"], message: string, errorCode: string | null, steps: number): TeacherOutcome => ({
     status,
@@ -174,6 +184,8 @@ export async function runTeacherAssistant(
       reply ??= result.terminal === null ? null : result.message
     }
     if (reply !== null) return outcome("completado", reply, null, step)
+    used.push(...calls.map((call) => call.name))
+    await deps.progress?.([...used])
     errors = wrong ? errors + 1 : 0
     if (errors > deps.config.maxConsecutiveErrors) return failed(TOO_MANY_ERRORS, step)
   }

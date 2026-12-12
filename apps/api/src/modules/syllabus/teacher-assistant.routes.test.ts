@@ -123,7 +123,7 @@ describe("the teacher assistant routes served by Nest", () => {
 
     const shown = await call("get", PATH)
 
-    expect(shown.body.messages[1]).toEqual({ id: "b1", role: "asistente", status: "completado", content: "Hecho.\n\n**Descripción**\n\nEstudia redes.", error: null, created_at: expect.any(String), sources: [] })
+    expect(shown.body.messages[1]).toEqual({ id: "b1", role: "asistente", status: "completado", content: "Hecho.\n\n**Descripción**\n\nEstudia redes.", error: null, created_at: expect.any(String), sources: [], progress: [] })
   })
 
   it("start a new chat with DELETE, so the conversation shows empty", async () => {

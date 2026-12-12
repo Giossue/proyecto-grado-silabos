@@ -438,6 +438,22 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     page.unmount()
   })
 
+  it("mientras prepara la respuesta muestra lo que ya hizo, sin repetir, y cuántos segundos lleva", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-11-27T10:00:12Z"))
+    const working = answer({ status: "en_ejecucion", content: "", created_at: "2026-11-27T10:00:05Z", progress: ["leer_campos", "leer_malla", "leer_campos", "buscar_en_internet"] })
+    vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ busy: true, messages: [question, working] }))
+    const page = await open()
+    await openPanel(page)
+
+    const steps = [...panel()!.querySelectorAll('[aria-label="Lo que ya hizo"] li')].map((item) => item.textContent)
+    expect(steps).toEqual(["Leyó lo que escribió en el sílabo", "Revisó la malla", "Buscó en internet"])
+    expect(panel()!.querySelector('[role="status"]')!.textContent).toBe("Preparando la respuesta…7 s")
+    await advance(3000)
+    expect(panel()!.querySelector('[role="status"]')!.textContent).toBe("Preparando la respuesta…10 s")
+    page.unmount()
+  })
+
   const face = (): string | null => document.querySelector('[data-robot-avatar]')?.getAttribute("data-emotion") ?? null
 
   it.each([

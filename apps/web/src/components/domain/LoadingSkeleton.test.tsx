@@ -158,8 +158,10 @@ describe("LoadingSkeleton", () => {
   it("muestra los ajustes del sistema como un acordeón con la primera sección abierta", () => {
     const { container } = render(<LoadingSkeleton variant="settings" settingsSection="system" />)
 
-    expect(all(container, '[data-skeleton="settings-accordion-item"]')).toHaveLength(3)
+    const items = all(container, '[data-skeleton="settings-accordion-item"]')
+    expect(items).toHaveLength(2)
     expect(all(container, '[data-skeleton="settings-accordion-content"]')).toHaveLength(1)
+    expect(items[0]!.querySelector('[data-skeleton="settings-accordion-content"]')).not.toBeNull()
     expect(container.querySelector('[data-skeleton="settings-field"]')).toBeNull()
   })
 

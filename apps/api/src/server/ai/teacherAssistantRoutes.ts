@@ -96,6 +96,14 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
+// The tools the teacher can see as progress; anything else stored in the message is left out.
+const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "buscar_en_documentos", "buscar_en_internet", "leer_pagina"])
+
+const progressOf = (message: TeacherMessage): string[] => {
+  const stored = message.content.progreso
+  return Array.isArray(stored) ? stored.filter((tool): tool is string => typeof tool === "string" && PROGRESS_TOOLS.has(tool)) : []
+}
+
 const isoDate = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 
 function messageView(message: TeacherMessage, now: number): PhpRecord {
@@ -108,6 +116,7 @@ function messageView(message: TeacherMessage, now: number): PhpRecord {
     error: abandoned ? TEACHER_UNAVAILABLE : (message.content.error ?? null),
     created_at: isoDate(message.createdAt),
     sources: sourcesOf(message).map((source) => ({ n: source.n, title: source.titulo, url: source.url, site: source.sitio, summary: source.resumen })),
+    progress: isOpen(message) && !abandoned ? progressOf(message) : [],
   }
 }
 

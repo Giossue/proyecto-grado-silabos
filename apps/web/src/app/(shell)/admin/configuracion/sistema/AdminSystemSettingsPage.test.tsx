@@ -1,9 +1,9 @@
-import { fireEvent, waitFor } from "@testing-library/react"
+import { fireEvent } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { ApiError } from "@/api/client"
-import { getSystemSettings, testSystemConnection, updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
+import { getSystemSettings, updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import AdminSystemSettingsPage from "./AdminSystemSettingsPage"
 import { toast } from "@/lib/toast"
 import { navigation } from "@/test/nextNavigation"
@@ -35,18 +35,6 @@ const setInput = async (id: string, value: string): Promise<void> => {
   fireEvent.change(document.body.querySelector<HTMLInputElement>(`#${id}`)!, { target: { value } })
   await flush()
 }
-const submitConfirmation = async (password: string): Promise<void> => {
-  await setInput("confirm-current-password", password)
-  fireEvent.submit(document.body.querySelector<HTMLFormElement>('[role="dialog"] form')!)
-  await flush()
-}
-const simulateExitAnimation = (): void => {
-  const style = document.createElement("style")
-  style.dataset.exit = ""
-  style.textContent = '[data-state="closed"] { animation-name: exit; }'
-  document.head.append(style)
-}
-
 describe("Configuración › Sistema", () => {
   afterEach(() => document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove()))
   beforeEach(() => {
@@ -71,12 +59,18 @@ describe("Configuración › Sistema", () => {
 
     expect(
       [...document.body.querySelectorAll('[data-slot="accordion-trigger"]')].map((item) => item.textContent?.trim().split(/Resumen|Ayuda|Catálogo/)[0]),
-    ).toEqual(["Notificaciones", "Asistente del docente", "Biblioteca (Koha)"])
+    ).toEqual(["Notificaciones", "Asistente del docente"])
     expect(document.body.querySelector("#settings-digest-time")).not.toBeNull()
-    expect(document.body.querySelector("#settings-library-url")).toBeNull()
-    await openSection("Biblioteca")
-    expect(document.body.querySelector("#settings-library-url")).not.toBeNull()
-    expect(document.body.querySelector("#settings-digest-time")).toBeNull()
+  })
+
+  it("no muestra la biblioteca (Koha): se configura en el servidor", async () => {
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+
+    expect(document.body.textContent).not.toContain("Koha")
+    expect(document.body.textContent).not.toContain("Biblioteca")
+    expect(document.body.querySelector('[id^="settings-library"]')).toBeNull()
+    expect(button("Probar conexión")).toHaveLength(0)
   })
 
   it("«Guardar» se activa solo con cambios y las notificaciones se guardan sin contraseña", async () => {
@@ -88,23 +82,6 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledWith("notificaciones", { emails: true, digest_time: "07:30" })
-    expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
-  })
-
-  it("la biblioteca pide la contraseña antes de guardar", async () => {
-    renderWithProviders(<AdminSystemSettingsPage />)
-    await flush()
-    await openSection("Biblioteca")
-    expect(saveIn("Biblioteca").disabled).toBe(true)
-    await setInput("settings-library-url", "http://koha.ueb.edu.ec")
-
-    fireEvent.click(saveIn("Biblioteca"))
-    await flush()
-    expect(updateSystemSettings).not.toHaveBeenCalled()
-    expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain("Guardar la biblioteca")
-    await submitConfirmation("Demo-2026!")
-
-    expect(updateSystemSettings).toHaveBeenCalledWith("biblioteca", { driver: "koha", base_url: "http://koha.ueb.edu.ec", current_password: "Demo-2026!" })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
   })
 
@@ -267,46 +244,5 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(document.body.querySelector('[data-slot="field-error"]')!.textContent).toBe("La página 2 no es una dirección válida (ejemplo: scielo.org)")
-  })
-
-  it("«Probar conexión» avisa el resultado", async () => {
-    vi.mocked(testSystemConnection)
-      .mockResolvedValueOnce({ ok: true, message: "Conexión correcta: 3 bibliotecas" })
-      .mockResolvedValueOnce({ ok: false, message: "No se pudo consultar el catálogo de la biblioteca" })
-    renderWithProviders(<AdminSystemSettingsPage />)
-    await flush()
-
-    await openSection("Biblioteca")
-    fireEvent.click(button("Probar conexión")[0]!)
-    await flush()
-    expect(testSystemConnection).toHaveBeenCalledTimes(1)
-    expect(toast.success).toHaveBeenCalledWith("Conexión correcta: 3 bibliotecas")
-
-    fireEvent.click(button("Probar conexión")[0]!)
-    await flush()
-    expect(toast.error).toHaveBeenCalledWith("No se pudo consultar el catálogo de la biblioteca")
-  })
-
-  it("al cerrar la confirmación conserva su título y su aviso, y al abrirla de nuevo el aviso vuelve a empezar", async () => {
-    simulateExitAnimation()
-    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { current_password: ["La contraseña no es correcta"] }))
-    renderWithProviders(<AdminSystemSettingsPage />)
-    await flush()
-    await openSection("Biblioteca")
-    await setInput("settings-library-url", "http://koha.ueb.edu.ec")
-    fireEvent.click(saveIn("Biblioteca"))
-    await flush()
-    await submitConfirmation("mala")
-    const dialog = (): HTMLElement => document.body.querySelector<HTMLElement>('[role="dialog"]')!
-    await waitFor(() => expect(dialog().textContent).toContain("La contraseña no es correcta"))
-
-    fireEvent.click(button("Cancelar")[0]!)
-    await waitFor(() => expect(dialog().dataset.state).toBe("closed"))
-    expect(dialog().textContent).toContain("Guardar la biblioteca")
-    expect(dialog().textContent).toContain("La contraseña no es correcta")
-
-    fireEvent.click(saveIn("Biblioteca"))
-    await waitFor(() => expect(dialog().dataset.state).toBe("open"))
-    expect(dialog().textContent).toContain("Por seguridad, confirme su contraseña actual para guardar")
   })
 })
