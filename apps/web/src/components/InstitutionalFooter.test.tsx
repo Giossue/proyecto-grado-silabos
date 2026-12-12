@@ -5,12 +5,14 @@ import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { renderWithProviders } from "@/test/render"
 
 describe("marca institucional de la barra lateral", () => {
-  it("deja solo el lema en el pie, sin año ni dirección, y lo oculta con la barra colapsada", () => {
+  it("muestra el lema, el copyright del año y la Carrera de Software, y lo oculta con la barra colapsada", () => {
     renderWithProviders(<InstitutionalFooter />)
     const motto = screen.getByText("La Universidad que Queremos")
     expect(motto).toHaveClass("font-(family-name:--ueb-font-brand)")
     expect(motto.parentElement).toHaveClass("group-data-[collapsible=icon]:hidden")
-    expect(document.body.textContent).not.toMatch(/Copyright|Dirección de TIC/)
+    expect(screen.getByText(`Copyright © ${new Date().getFullYear()}`)).toBeTruthy()
+    expect(screen.getByText("Carrera de Software")).toBeTruthy()
+    expect(document.body.textContent).not.toContain("Dirección de TIC")
   })
 
   it("muestra el logo horizontal de la guía, en blanco, y deja solo el escudo al colapsar", () => {
