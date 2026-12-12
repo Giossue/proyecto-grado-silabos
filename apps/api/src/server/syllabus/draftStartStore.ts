@@ -38,8 +38,8 @@ export function draftStartTx(executor: Executor): DraftStartTx {
       await executor.$executeRaw`update silabos set iniciado_en = ${fromEpoch(now)}, guardado_en = ${fromEpoch(now)}, version_borrador = 1
         where silabos.silabo_id = ${syllabusId}::uuid`
     },
-    async copied(syllabusId, version, now) {
-      await executor.$executeRaw`update silabos set estado_silabo = 'borrador', iniciado_en = coalesce(silabos.iniciado_en, ${fromEpoch(now)}), guardado_en = ${fromEpoch(now)},
+    async copied(syllabusId, version, now, state) {
+      await executor.$executeRaw`update silabos set estado_silabo = ${state}, iniciado_en = coalesce(silabos.iniciado_en, ${fromEpoch(now)}), guardado_en = ${fromEpoch(now)},
           version_borrador = ${version}
         where silabos.silabo_id = ${syllabusId}::uuid`
     },

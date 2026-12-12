@@ -875,6 +875,16 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("también ofrece copiar desde otro paralelo con la corrección pedida", async () => {
+    const corrected = syllabus("correccion_solicitada")
+    corrected.copy_sources = [{ id: "syllabus-2", parallel: "B", state: "borrador" }]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: corrected })
+    const page = mountPage()
+    await flush()
+    expect(buttonNamed(page, "Copiar desde paralelo B")).toBeDefined()
+    page.unmount()
+  })
+
   it("copia el contenido desde otro paralelo del docente tras confirmar", async () => {
     const draft = syllabus("borrador")
     draft.copy_sources = [{ id: "syllabus-2", parallel: "B", state: "borrador" }]

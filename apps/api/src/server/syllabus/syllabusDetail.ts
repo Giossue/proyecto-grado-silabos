@@ -1,3 +1,4 @@
+import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -79,7 +80,6 @@ export function defaultSyllabusDetailDeps(prisma: PrismaService): SyllabusDetail
 
 const REVIEWED_STATES = ["en_revision", "aprobado"]
 const TEACHER_RESPONSIBLES = ["docente", "carrera"]
-const COPYABLE_STATES = ["sin_iniciar", "borrador"]
 
 export function reviewStageOf(revision: Pick<DetailRevision, "approval" | "verified" | "finalTeacherSignature">): string | null {
   return reviewStage({ approved: revision.approval !== null, verified: revision.verified, finalTeacherSignature: revision.finalTeacherSignature === true })

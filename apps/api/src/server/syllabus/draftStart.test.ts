@@ -24,7 +24,7 @@ const SUBJECT = "a0000000-0000-4000-8000-000000000001"
 const CONVOCATION = "b0000000-0000-4000-8000-000000000001"
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
 const NOW_ISO = new Date(NOW * 1000).toISOString().replace(/\.000Z$/, "+00:00")
-const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."
+const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura que tenga algo escrito, y solo hacia un sílabo que todavía puede editar."
 
 type Row = DetailSyllabus & { answers: Record<string, unknown> }
 type ResponseBody = { message?: string; syllabus?: Record<string, unknown>; errors?: Record<string, string[]> }
@@ -137,10 +137,10 @@ function tx(): DraftStartTx {
       log.push("start")
       Object.assign(rows.get(syllabusId)!, { startedAt: iso(now), savedAt: iso(now), version: 1 })
     },
-    async copied(syllabusId, version, now) {
+    async copied(syllabusId, version, now, state) {
       log.push("copied")
       const found = rows.get(syllabusId)!
-      Object.assign(found, { state: "borrador", startedAt: found.startedAt ?? iso(now), savedAt: iso(now), version })
+      Object.assign(found, { state, startedAt: found.startedAt ?? iso(now), savedAt: iso(now), version })
     },
   }
 }
@@ -342,6 +342,14 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     const response = await copy({ version_bloqueo: 1 })
     expect(response).toMatchObject({ status: 409, json: { message: "El borrador cambió en otra sesión. Recarga antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 2 } })
     expect(rows.get(TARGET)!.version).toBe(2)
+  })
+
+  it("copies into a syllabus with a correction requested and keeps it there", async () => {
+    rows.get(TARGET)!.state = "correccion_solicitada"
+    const response = await copy({ version_bloqueo: 2 })
+    expect(response.status).toBe(200)
+    expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "correccion_solicitada", version_bloqueo: 3 })
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster"), entrega: "2026-12-11" })
   })
 
   it("rejects copying from a parallel that was not started", async () => {

@@ -54,6 +54,7 @@ import { handleUnauthorized } from "@/lib/unauthorized"
 import { teacherKeys, teacherSyllabusQuery } from "@/queries/teacher"
 import { assistantRefused, teacherAssistantKeys, teacherAssistantQuery } from "@/queries/teacherAssistant"
 import { scrollBehavior } from "@/lib/motion"
+import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
 
 type ValidationResult = { field_id: string | null; code: string; severity: string; message: string }
 type CopySource = { id: string; parallel: string }
@@ -220,7 +221,7 @@ export default function TeacherSyllabusDetailPage() {
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const emptyParts = allFields.filter((field) => field.required && isTeacherField(field)).filter(isFieldEmpty).length
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
-  const copySources = canEdit && (syllabus?.state === "borrador" || syllabus?.state === "sin_iniciar") ? (syllabus.copy_sources ?? []) : []
+  const copySources = canEdit && syllabus && COPYABLE_STATES.includes(syllabus.state) ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0)
   const activeSectionId = visibleSections.find((section) => section.id === chosenSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const loading = (!syllabus || canStart) && !error && !loadError
@@ -906,7 +907,7 @@ export default function TeacherSyllabusDetailPage() {
             <DialogHeader>
               <DialogTitle>¿Copiar desde el paralelo {shownCopySource?.parallel}?</DialogTitle>
               <DialogDescription>
-                Todo lo que escribió en este sílabo se reemplazará por lo del paralelo {shownCopySource?.parallel}. Cada paralelo se envía y se firma por separado
+                Todo lo que escribió en este sílabo se reemplazará por lo del paralelo {shownCopySource?.parallel}. Cada paralelo se envía, se revisa y se firma por separado
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

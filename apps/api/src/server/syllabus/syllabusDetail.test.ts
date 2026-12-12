@@ -279,7 +279,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       review_stage: null,
       review_comments: comments,
       unchanged_since_correction: true,
-      copy_sources: [],
+      copy_sources: [{ id: SOURCE, parallel: "B", state: "borrador" }],
     })
     syllabus = draft({ state: "correccion_solicitada", version: 6 })
     expect((await show()).json!.syllabus.unchanged_since_correction).toBe(false)

@@ -1,3 +1,4 @@
+import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
 import { acceptedAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { HttpFailure, Missing, reportedServerError } from "../http/failures"
@@ -35,7 +36,7 @@ export interface DraftStartTx extends Pick<AnswersTx, "templateForm" | "storedAn
   lockSyllabus(id: string): Promise<LockedDraft | null>
   previousPeriodSource(syllabusId: string, subjectId: string, userId: string): Promise<string | null>
   start(syllabusId: string, now: number): Promise<void>
-  copied(syllabusId: string, version: number, now: number): Promise<void>
+  copied(syllabusId: string, version: number, now: number, state: string): Promise<void>
 }
 
 export type DraftStartDeps = {
@@ -58,7 +59,6 @@ export function defaultDraftStartDeps(prisma: PrismaService): DraftStartDeps {
 }
 
 const CONFLICT = "El borrador cambió en otra sesión. Recarga antes de continuar."
-const COPYABLE_STATES = ["sin_iniciar", "borrador"]
 
 class Rejected extends Error {
   constructor(readonly response: Response) {
@@ -169,13 +169,13 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
         if (current === null) throw new Missing(MODELS.syllabus, locked.id)
         const sources = COPYABLE_STATES.includes(locked.state) ? await tx.detail.copySources(current, session.user.id) : []
         if (!sources.some((candidate) => candidate.id === source.id)) {
-          throw new Rejected(validationError({ syllabus: ["Solo puede copiar desde otro paralelo suyo de la misma asignatura, y solo hacia un sílabo que aún no ha enviado."] }))
+          throw new Rejected(validationError({ syllabus: ["Solo puede copiar desde otro paralelo suyo de la misma asignatura que tenga algo escrito, y solo hacia un sílabo que todavía puede editar."] }))
         }
         if (locked.version !== lockVersion) throw new Rejected(conflict(original, locked.version))
         await tx.saveAnswers(locked.id, acceptedAnswers(await formOf(tx), await tx.storedAnswers(source.id)))
         const version = locked.version + 1
         const now = deps.now()
-        await tx.copied(locked.id, version, now)
+        await tx.copied(locked.id, version, now, locked.state === "correccion_solicitada" ? locked.state : "borrador")
         return payloadWithin(tx, request, session, locked.id, deps)
       })
       return apiJson(phpShape({ message: `Contenido copiado desde el paralelo ${source.parallel}.`, syllabus: payload }))
