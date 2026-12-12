@@ -1,10 +1,10 @@
 "use client"
 
-import { GraduationCap, Power, PowerOff, Save } from "lucide-react"
+import { Pencil, Power, PowerOff, Save, X } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { setAcademicRecordStatus, updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareerScreen } from "@/components/domain/academic/AdminCareerNavigation"
@@ -12,16 +12,15 @@ import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
+import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { sameCode } from "@/composables/useCodeLookup"
@@ -63,6 +62,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
   const form = useSchemaForm(() => careerSchema({ updating: true }), { defaultValues: initial })
   const errors = errorMap(form.formState.errors)
   const values: CareerForm = { ...initial, ...(form.watch() as Partial<CareerForm>) }
+  const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const [changingStatus, setChangingStatus] = useState(false)
@@ -124,82 +124,107 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
     }
   }
 
+  const facultyName = faculties.find((faculty) => faculty.id === career.faculty_id)?.nombre ?? "Facultad no disponible"
+  const statusAction: DialogAction = career.active
+    ? { key: "status", label: "Desactivar carrera", icon: PowerOff, destructive: true, disabled: Boolean(career.deactivate_block), disabledReason: career.deactivate_block ?? undefined }
+    : { key: "status", label: "Reactivar carrera", icon: Power }
+
+  const cancel = (): void => {
+    form.reset(initial)
+    setEditing(false)
+  }
+
   return (
-    <PageFrame title={`Datos de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />}>
-      <AdminCareerTabs careerCode={career.code} current="data" />
-      <Card className="w-full max-w-2xl gap-12 px-(--card-spacing)">
-        <SettingsSection id="career-data-title" data-tour="career-data" icon={GraduationCap} title="Datos de la carrera" description="Facultad, nombre y código">
-          <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
-            <Field data-invalid={Boolean(errors.faculty_id)}>
-              <FieldLabel htmlFor="career-faculty" required>
-                Facultad asociada
-              </FieldLabel>
-              <Select value={values.faculty_id} onValueChange={(value) => setField("faculty_id", value)}>
-                <SelectTrigger id="career-faculty" aria-required="true" className="w-full">
-                  <SelectValue placeholder="Seleccione una facultad" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {facultyOptions.map((faculty) => (
-                      <SelectItem key={faculty.id} value={faculty.id}>
-                        {faculty.activo ? faculty.nombre : `${faculty.nombre} (inactiva)`}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <FieldError errors={errors.faculty_id} />
-            </Field>
-            <Field data-invalid={Boolean(errors.nombre)}>
-              <FieldLabel htmlFor="career-name" required>
-                Nombre de carrera
-              </FieldLabel>
-              <Input id="career-name" value={values.nombre} onChange={(event) => setField("nombre", event.target.value)} aria-required="true" />
-              <FieldError errors={errors.nombre} />
-            </Field>
-            <Field data-invalid={Boolean(errors.code)}>
-              <FieldLabel htmlFor="career-code" required>
-                Código de carrera
-              </FieldLabel>
-              <Input id="career-code" value={values.code} onChange={(event) => setField("code", event.target.value)} aria-required="true" aria-describedby="career-code-help" />
-              <FieldDescription id="career-code-help">Va en la dirección de las páginas de la carrera</FieldDescription>
-              <FieldError errors={errors.code} />
-            </Field>
-            {generalError ? (
-              <Alert variant="destructive">
-                <AlertDescription>{generalError}</AlertDescription>
-              </Alert>
-            ) : null}
-            <div>
-              <Button type="submit" disabled={saving || unchanged}>
-                {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-                Guardar cambios
-              </Button>
-            </div>
-          </form>
-        </SettingsSection>
-        <Separator className="-my-6" />
-        <SettingsSection id="career-status-title" data-tour="career-status" icon={career.active ? Power : PowerOff} title="Estado" description={career.active ? "La carrera participa en los procesos de sílabos" : "La carrera no participa en los procesos de sílabos"}>
-          <div>
-            <StatusBadge label={career.active ? "Activa" : "Inactiva"} tone={career.active ? "success" : "neutral"} />
-          </div>
-          {career.active && career.deactivate_block ? <p className="text-muted-foreground">{career.deactivate_block}</p> : null}
-          <div>
-            <Button
-              type="button"
-              variant={career.active ? "outline" : "default"}
-              className={career.active ? "text-destructive-text" : undefined}
-              disabled={career.active && Boolean(career.deactivate_block)}
-              onClick={() => {
+    <PageFrame
+      title={`Datos de ${career.name}`}
+      size="wide"
+      eyebrow={<AdminCareerBackLink />}
+      actions={
+        editing ? (
+          <>
+            <Button type="button" variant="outline" disabled={saving} onClick={cancel}>
+              <X data-icon="inline-start" aria-hidden="true" />
+              Cancelar
+            </Button>
+            <Button type="submit" form="career-data-form" disabled={saving || unchanged}>
+              {saving ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
+              {saving ? "Guardando…" : "Guardar cambios"}
+            </Button>
+          </>
+        ) : (
+          <>
+            <DialogActions
+              actions={[statusAction]}
+              onSelect={() => {
                 setStatusError(null)
                 setStatusOpen(true)
               }}
-            >
-              {career.active ? <PowerOff data-icon="inline-start" aria-hidden="true" /> : <Power data-icon="inline-start" aria-hidden="true" />}
-              {career.active ? "Desactivar carrera" : "Reactivar carrera"}
+            />
+            <Button type="button" onClick={() => setEditing(true)}>
+              <Pencil data-icon="inline-start" aria-hidden="true" />
+              Editar datos
             </Button>
-          </div>
-        </SettingsSection>
+          </>
+        )
+      }
+    >
+      <AdminCareerTabs careerCode={career.code} current="data" />
+      <Card data-tour="career-data" className="gap-0 px-(--card-spacing) py-2">
+        <form id="career-data-form" onSubmit={submit} noValidate>
+          <dl className="divide-y">
+            <DataRow label="Facultad asociada" htmlFor={editing ? "career-faculty" : undefined}>
+              {editing ? (
+                <Field data-invalid={Boolean(errors.faculty_id)}>
+                  <Select value={values.faculty_id} onValueChange={(value) => setField("faculty_id", value)}>
+                    <SelectTrigger id="career-faculty" aria-required="true" className="w-full">
+                      <SelectValue placeholder="Seleccione una facultad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {facultyOptions.map((faculty) => (
+                          <SelectItem key={faculty.id} value={faculty.id}>
+                            {faculty.activo ? faculty.nombre : `${faculty.nombre} (inactiva)`}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FieldError errors={errors.faculty_id} />
+                </Field>
+              ) : (
+                facultyName
+              )}
+            </DataRow>
+            <DataRow label="Nombre de carrera" htmlFor={editing ? "career-name" : undefined}>
+              {editing ? (
+                <Field data-invalid={Boolean(errors.nombre)}>
+                  <Input id="career-name" value={values.nombre} onChange={(event) => setField("nombre", event.target.value)} aria-required="true" />
+                  <FieldError errors={errors.nombre} />
+                </Field>
+              ) : (
+                career.name
+              )}
+            </DataRow>
+            <DataRow label="Código de carrera" htmlFor={editing ? "career-code" : undefined}>
+              {editing ? (
+                <Field data-invalid={Boolean(errors.code)}>
+                  <Input id="career-code" value={values.code} onChange={(event) => setField("code", event.target.value)} aria-required="true" />
+                  <FieldError errors={errors.code} />
+                </Field>
+              ) : (
+                career.code
+              )}
+            </DataRow>
+            <DataRow label="Estado">
+              <StatusBadge label={career.active ? "Activa" : "Inactiva"} tone={career.active ? "success" : "neutral"} />
+            </DataRow>
+          </dl>
+          {generalError ? (
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>{generalError}</AlertDescription>
+            </Alert>
+          ) : null}
+        </form>
       </Card>
       <Dialog open={statusOpen} onOpenChange={setStatusOpen}>
         <DialogContent>
@@ -224,6 +249,24 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
     </PageFrame>
   )
 }
+
+function DataRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-2 py-4 sm:grid-cols-[minmax(10rem,14rem)_1fr] sm:items-start sm:gap-6">
+      <dt className="sm:pt-[calc((var(--control-height)-1.5rem)/2)]">
+        {htmlFor ? (
+          <FieldLabel htmlFor={htmlFor} required>
+            {label}
+          </FieldLabel>
+        ) : (
+          <span className="text-muted-foreground">{label}</span>
+        )}
+      </dt>
+      <dd className="min-w-0 sm:pt-[calc((var(--control-height)-1.5rem)/2)] has-[input,button]:pt-0">{children}</dd>
+    </div>
+  )
+}
+
 
 export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (

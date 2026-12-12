@@ -164,8 +164,8 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
   screenTours[`/admin/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
 screenTours['/admin/carreras/:career/datos'] = [
-  step('[data-tour="career-data"]', 'Datos', 'Cambie la facultad, el nombre o el código y pulse «Guardar cambios»', 'right'),
-  step('[data-tour="career-status"]', 'Estado', 'Desactive la carrera si ya no se usa. Su historial se conserva y la puede reactivar aquí', 'top'),
+  step('[data-tour="career-data"]', 'Datos', 'Aquí ve la facultad, el nombre, el código y el estado de la carrera', 'top'),
+  step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar carrera» la saca de los procesos de sílabos; su historial se conserva', 'left'),
 ];
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Agregar opciones', 'Escriba las opciones, una en cada recuadro, y marque en qué campos las verá el docente', 'left'),

@@ -37,7 +37,7 @@
     },
     "/admin/carreras/:career/datos": {
         "title": "Datos de la carrera",
-        "content": "Aquí cambia la facultad, el nombre y el código de la carrera, y pulsa «Guardar cambios». El código va en la dirección de sus páginas.\n\nEn «Estado» puede desactivar la carrera si ya no se usa: deja de participar en los procesos de sílabos y se retiran sus coordinadores y docentes. Su historial se conserva y la puede reactivar aquí. Mientras está inactiva, sus otras pestañas no se abren."
+        "content": "Aquí están la facultad, el nombre, el código y el estado de la carrera. Pulse «Editar datos» para cambiarlos y luego «Guardar cambios»; el código va en la dirección de sus páginas.\n\nCon «Desactivar carrera» deja de participar en los procesos de sílabos y se retiran sus coordinadores y docentes. Su historial se conserva y la puede reactivar aquí con «Reactivar carrera». Mientras está inactiva, sus otras pestañas no se abren."
     },
     "/admin/carreras/:career/proyecto-carrera": {
         "title": "Proyecto de la carrera",

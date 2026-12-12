@@ -22,6 +22,11 @@ const career: AdminCareerRecord = { id: "c1", faculty_id: "11111111-1111-4111-81
 const show = (record: Partial<AdminCareerRecord> = {}) => renderWithProviders(<CareerDataPage career={{ ...career, ...record }} faculties={faculties} />)
 const input = (id: string): HTMLInputElement => document.body.querySelector<HTMLInputElement>(`#${id}`)!
 const saveButton = (): HTMLButtonElement => screen.getByRole("button", { name: "Guardar cambios" })
+const rows = (): string[] => [...document.body.querySelectorAll("dl > div")].map((row) => `${row.querySelector("dt")!.textContent} | ${row.querySelector("dd")!.textContent}`)
+const edit = async (): Promise<void> => {
+  fireEvent.click(screen.getByRole("button", { name: "Editar datos" }))
+  await flush()
+}
 const sent = (): Record<string, string> => Object.fromEntries([...(vi.mocked(updateAcademicRecord).mock.calls.at(-1)![2] as FormData).entries()].map(([key, value]) => [key, String(value)]))
 
 beforeEach(() => {
@@ -32,13 +37,26 @@ beforeEach(() => {
 })
 
 describe("CareerDataPage", () => {
-  it("muestra los datos de la carrera en su pestaña «Datos», sin ventana, y «Guardar cambios» se activa al cambiar algo", async () => {
+  it("muestra los datos de la carrera en una lista, con «Desactivar carrera» y «Editar datos» arriba, sin ventana", async () => {
     show()
     await flush()
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Datos de Software")
     expect(screen.getByRole("tab", { name: "Datos" })).toHaveAttribute("aria-selected", "true")
     expect(screen.queryByRole("dialog")).toBeNull()
+    expect(rows()).toEqual(["Facultad asociada | Ciencias", "Nombre de carrera | Software", "Código de carrera | SW", "Estado | Activa"])
+    expect(document.body.querySelector("input")).toBeNull()
+    expect(screen.getByRole("button", { name: "Desactivar carrera" })).toBeEnabled()
+    expect(screen.queryByRole("button", { name: "Guardar cambios" })).toBeNull()
+  })
+
+  it("«Editar datos» cambia los valores por campos en el mismo lugar; «Guardar cambios» se activa al cambiar algo y «Cancelar» vuelve sin guardar", async () => {
+    show()
+    await flush()
+    await edit()
+
+    expect(screen.queryByRole("button", { name: "Editar datos" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Desactivar carrera" })).toBeNull()
     expect(screen.getByLabelText(/Facultad asociada/).textContent).toBe("Ciencias")
     expect(input("career-name").value).toBe("Software")
     expect(input("career-code").value).toBe("SW")
@@ -53,11 +71,17 @@ describe("CareerDataPage", () => {
     fireEvent.change(input("career-name"), { target: { value: "Ingeniería de Software" } })
     await flush()
     expect(saveButton().disabled).toBe(false)
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }))
+    await flush()
+    expect(rows()[1]).toBe("Nombre de carrera | Software")
+    expect(updateAcademicRecord).not.toHaveBeenCalled()
   })
 
   it("guarda la facultad, el nombre y el código, y se queda en la misma dirección si el código no cambia", async () => {
     show()
     await flush()
+    await edit()
     fireEvent.change(input("career-name"), { target: { value: "Ingeniería de Software" } })
     fireEvent.click(saveButton())
     await flush()
@@ -71,6 +95,7 @@ describe("CareerDataPage", () => {
   it("al cambiar el código lleva a la dirección nueva de la carrera", async () => {
     show()
     await flush()
+    await edit()
     fireEvent.change(input("career-code"), { target: { value: "ISW" } })
     fireEvent.click(saveButton())
     await flush()
@@ -83,6 +108,7 @@ describe("CareerDataPage", () => {
     vi.mocked(updateAcademicRecord).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { code: ["Ya existe una carrera con ese código."] }))
     show()
     await flush()
+    await edit()
     fireEvent.change(input("career-code"), { target: { value: "EN" } })
     fireEvent.click(saveButton())
     await flush()
