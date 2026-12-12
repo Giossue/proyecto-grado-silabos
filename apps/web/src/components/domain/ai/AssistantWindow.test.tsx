@@ -22,24 +22,21 @@ describe("ventana del asistente", () => {
     view.unmount()
   })
 
-  it("al abrirse entra desde la derecha", () => {
+  it("al abrirse entra desde la derecha con un fundido", () => {
     const view = render(<AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>)
 
-    expect(assistantWindow()!).toHaveClass("assistant-window")
-    expect(assistantWindow()!).not.toHaveAttribute("data-closing")
+    expect(assistantWindow()!.className.split(" ")).toEqual(expect.arrayContaining(["animate-in", "fade-in-0", "slide-in-from-right-8", "duration-(--motion-duration-slow)", "ease-out"]))
     view.unmount()
   })
 
-  it("al cerrarse sale hacia la derecha y después se oculta", () => {
-    const style = document.createElement("style")
-    style.textContent = ".assistant-window { animation-name: assistant-enter; }"
-    document.head.append(style)
+  it("al cerrarse sale hacia la derecha con un fundido y después se oculta", () => {
     const view = render(<AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>)
     view.rerender(<AssistantWindow id="assistant" open={false} onClose={vi.fn()}>Conversación</AssistantWindow>)
     const aside = assistantWindow()!
 
     expect(aside.style.display).toBe("")
-    expect(aside).toHaveAttribute("data-closing")
+    expect(aside.className.split(" ")).toEqual(expect.arrayContaining(["animate-out", "fade-out-0", "slide-out-to-right-8"]))
+    expect(aside.className.split(" ")).not.toContain("animate-in")
     expect(aside).toHaveAttribute("inert")
     fireEvent.animationEnd(aside)
     expect(aside.style.display).toBe("none")
@@ -47,16 +44,8 @@ describe("ventana del asistente", () => {
 
     view.rerender(<AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>)
     expect(aside.style.display).toBe("")
-    expect(aside).not.toHaveAttribute("data-closing")
+    expect(aside.className.split(" ")).toContain("animate-in")
     expect(aside).not.toHaveAttribute("inert")
-    view.unmount()
-    style.remove()
-  })
-
-  it("con «Reducir efectos» se oculta al cerrar sin esperar", () => {
-    const view = render(<AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>)
-    view.rerender(<AssistantWindow id="assistant" open={false} onClose={vi.fn()}>Conversación</AssistantWindow>)
-    expect(assistantWindow()!.style.display).toBe("none")
     view.unmount()
   })
 

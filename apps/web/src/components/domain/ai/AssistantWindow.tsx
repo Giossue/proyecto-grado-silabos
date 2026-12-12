@@ -44,10 +44,6 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
     const hide = (event?: Event): void => {
       if (!event || event.target === element) setShown(false)
     }
-    if (getComputedStyle(element).animationName === "none") {
-      setShown(false)
-      return
-    }
     const timer = window.setTimeout(hide, CLOSE_FALLBACK_MS)
     element.addEventListener("animationend", hide)
     return () => {
@@ -65,8 +61,10 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
       data-assistant-window={shown ? "" : undefined}
       inert={closing || undefined}
       style={shown ? undefined : { display: "none" }}
-      data-closing={closing || undefined}
-      className="assistant-window fixed inset-0 scroll-lock-offset z-50 flex min-h-0 min-w-0 flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-card-foreground outline-hidden xl:static xl:z-auto xl:w-(--layout-assistant-width) xl:shrink-0 xl:border-l xl:pt-0 xl:pb-0"
+      className={cn(
+        "fixed inset-0 scroll-lock-offset z-50 flex min-h-0 min-w-0 flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-card-foreground outline-hidden xl:static xl:z-auto xl:w-(--layout-assistant-width) xl:shrink-0 xl:border-l xl:pt-0 xl:pb-0 duration-(--motion-duration-slow)",
+        closing ? "animate-out fade-out-0 slide-out-to-right-8 ease-in" : "animate-in fade-in-0 slide-in-from-right-8 ease-out",
+      )}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return
         if (onEscape) onEscape()
