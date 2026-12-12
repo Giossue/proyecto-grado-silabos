@@ -1059,6 +1059,50 @@ html[data-motion='none'] .ai-button {
   animation: none !important;
 }
 
+/* Assistant window: on phones it slides in over the screen; from 1280 px it grows from the right edge so the content narrows smoothly. */
+.assistant-window {
+  animation: assistant-enter var(--motion-duration-slow) ease-out;
+}
+.assistant-window[data-closing] {
+  animation: assistant-exit var(--motion-duration-slow) ease-in forwards;
+}
+@keyframes assistant-enter {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes assistant-exit {
+  to {
+    translate: 100% 0;
+  }
+}
+@media (width >= 80rem) {
+  .assistant-window {
+    overflow: hidden;
+    align-items: flex-end;
+    animation-name: assistant-dock-enter;
+  }
+  .assistant-window[data-closing] {
+    animation-name: assistant-dock-exit;
+  }
+  .assistant-window > * {
+    width: var(--layout-assistant-width);
+  }
+}
+@keyframes assistant-dock-enter {
+  from {
+    width: 0;
+  }
+}
+@keyframes assistant-dock-exit {
+  to {
+    width: 0;
+  }
+}
+html[data-motion='none'] .assistant-window {
+  animation: none !important;
+}
+
 @property --angle-1 {
   syntax: "<angle>";
   inherits: false;
