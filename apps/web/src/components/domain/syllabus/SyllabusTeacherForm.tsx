@@ -113,7 +113,7 @@ export function SyllabusTeacherForm({
     status ? (
       <IconTooltip label={status === "saving" ? "Guardando…" : "Guardado"}>
         <span data-save-status="" role="status" className="inline-flex items-center text-muted-foreground">
-          {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-3 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-3" aria-hidden="true" />}
+          {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-4 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-4" aria-hidden="true" />}
           <span className="sr-only">{status === "saving" ? "Guardando…" : "Guardado"}</span>
         </span>
       </IconTooltip>

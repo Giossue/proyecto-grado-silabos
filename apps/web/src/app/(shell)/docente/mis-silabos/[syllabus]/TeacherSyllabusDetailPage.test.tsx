@@ -348,7 +348,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(status("field-2")).toBeUndefined()
     expect([...page.container.querySelectorAll("[data-save-status]")]).toHaveLength(1)
     const saved = page.container.querySelector<HTMLElement>("[data-save-status]")!
-    expect(saved.querySelector("svg")).toHaveClass("lucide-save-check", "size-3")
+    expect(saved.querySelector("svg")).toHaveClass("lucide-save-check", "size-4")
     expect(saved.querySelector(".sr-only")?.textContent).toBe("Guardado")
     expect([...saved.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)).toHaveLength(0)
     fireEvent.pointerMove(saved)
