@@ -1,14 +1,13 @@
 "use client"
 
 import { ArrowLeft, Bell, Server, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import type { ReactNode } from "react"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { areaEmailNotices, areaForPath, areaSetting, paths, roleHome } from "@/lib/routes"
-import { cn } from "@/lib/utils"
 import { sessionState } from "@/state/session"
 import { settingsReturn } from "@/state/settingsReturn"
 
@@ -28,6 +27,10 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
     ...(area === "admin" ? [{ title: "Sistema", href: paths.admin.system, icon: Server }] : []),
   ]
 
+  const go = (href: string): void => {
+    if (href !== pathname) router.push(href)
+  }
+
   const goBack = (): void => {
     router.push(settingsReturn.value ?? roleHome(sessionState.current.value?.active_role?.code))
   }
@@ -41,22 +44,16 @@ export function SettingsLayout({ loading, children }: { loading?: boolean; child
       eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >
       <div className="flex min-w-0 flex-col gap-6">
-        <nav className="mx-auto flex h-11 w-full items-center justify-start gap-2 border-b" style={{ maxWidth: `${CONTENT_WIDTH}px` }} aria-label="Configuración">
-          {sidebarNavItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "text-muted-foreground inline-flex h-full items-center gap-2 border-b-2 border-transparent px-4 text-sm font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground focus-ring-inset [&_svg]:size-4 [&_svg]:shrink-0",
-                pathname === item.href && "border-foreground font-semibold text-foreground",
-              )}
-              aria-current={pathname === item.href ? "page" : undefined}
-            >
-              <item.icon aria-hidden="true" />
-              {item.title}
-            </Link>
-          ))}
-        </nav>
+        <Tabs value={pathname} onValueChange={go} className="mx-auto w-full" style={{ maxWidth: `${CONTENT_WIDTH}px` }}>
+          <TabsList className="justify-start" aria-label="Configuración">
+            {sidebarNavItems.map(({ href, title, icon: Icon }) => (
+              <TabsTrigger key={href} value={href} aria-controls={undefined} className="flex-none gap-2 px-3">
+                <Icon aria-hidden="true" />
+                {title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         <Card className="mx-auto w-full min-w-0 gap-12 px-(--card-spacing)" style={{ maxWidth: `${CONTENT_WIDTH}px` }}>
           {children}

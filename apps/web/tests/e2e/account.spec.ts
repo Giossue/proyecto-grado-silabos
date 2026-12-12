@@ -84,8 +84,8 @@ test.describe.serial("account", () => {
 
   test("settings no longer have the «Perfil docente» tab: the formation is written in the syllabus", async ({ page, issues }) => {
     await page.goto("/docente/configuracion/perfil")
-    await expect(page.getByRole("link", { name: "Seguridad" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Perfil docente" })).toHaveCount(0)
+    await expect(page.getByRole("tab", { name: "Seguridad" })).toBeVisible()
+    await expect(page.getByRole("tab", { name: "Perfil docente" })).toHaveCount(0)
     await expect(page.getByText("Formación y experiencia")).toHaveCount(0)
     issues.expectClean()
   })

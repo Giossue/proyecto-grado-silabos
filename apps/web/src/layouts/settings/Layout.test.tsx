@@ -23,7 +23,7 @@ const visit = (href: string): void => {
   previous = href
 }
 
-const tabs = (): HTMLElement => screen.getByRole("navigation", { name: "Configuración" })
+const tabs = (): HTMLElement => screen.getByRole("tablist", { name: "Configuración" })
 
 describe("Configuración: Volver", () => {
   beforeEach(() => {
@@ -56,7 +56,7 @@ describe("Configuración: Volver", () => {
     expect(navigation.fullPath).toBe(paths.coordination.reviews)
   })
 
-  it("solo Administración tiene la pestaña «Sistema»", () => {
+  it("solo Administración tiene la pestaña «Sistema», y lleva a su pantalla", async () => {
     visit(paths.coordination.security)
     const coordinator = renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
     expect(tabs().textContent).not.toContain("Sistema")
@@ -64,13 +64,15 @@ describe("Configuración: Volver", () => {
 
     visit(paths.admin.security)
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    expect(screen.getByRole("link", { name: "Sistema" })).toHaveAttribute("href", "/admin/configuracion/sistema")
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Sistema" }))
+    expect(navigation.fullPath).toBe("/admin/configuracion/sistema")
   })
 
-  it("Coordinación, Docente y Biblioteca tienen la pestaña «Notificaciones»; Administración no", () => {
+  it("Coordinación, Docente y Biblioteca tienen la pestaña «Notificaciones»; Administración no", async () => {
     visit(paths.coordination.security)
     const coordinator = renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    expect(screen.getByRole("link", { name: "Notificaciones" })).toHaveAttribute("href", "/coordinacion/configuracion/notificaciones")
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Notificaciones" }))
+    expect(navigation.fullPath).toBe("/coordinacion/configuracion/notificaciones")
     coordinator.unmount()
 
     visit(paths.admin.security)
@@ -78,12 +80,15 @@ describe("Configuración: Volver", () => {
     expect(tabs().textContent).not.toContain("Notificaciones")
   })
 
-  it("marca la pestaña de la pantalla actual", () => {
+  it("usa las pestañas del sistema y marca la de la pantalla actual", async () => {
     visit(paths.coordination.security)
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
-    expect(screen.getByRole("link", { name: "Seguridad" })).toHaveAttribute("aria-current", "page")
-    expect(screen.getByRole("link", { name: "Perfil" })).not.toHaveAttribute("aria-current")
+    expect(tabs().getAttribute("data-slot")).toBe("tabs-list")
+    expect(screen.getByRole("tab", { name: "Seguridad" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute("aria-selected", "false")
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Seguridad" }))
+    expect(navigation.fullPath).toBe(paths.coordination.security)
   })
 })
 
