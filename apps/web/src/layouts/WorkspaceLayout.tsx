@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { AppSidebarHeader } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
-import { SidebarProvider } from "@/components/ui/sidebar"
+import { SidebarProvider } from "@ueb-development/ui-core/components/sidebar"
 import { PageTitleContext } from "@/composables/usePageBreadcrumbs"
 
 export function WorkspaceLayout({ children }: { children: ReactNode }) {

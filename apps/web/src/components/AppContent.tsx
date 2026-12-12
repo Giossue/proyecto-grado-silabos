@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { SidebarInset } from "@/components/ui/sidebar"
+import { SidebarInset } from "@ueb-development/ui-core/components/sidebar"
 import { cn } from "@/lib/utils"
 import type { AppVariant } from "@/types"
 

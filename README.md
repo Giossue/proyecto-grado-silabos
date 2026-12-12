@@ -141,6 +141,12 @@ La lista completa está en `.env.example` y en la sección de despliegue de [`do
 
 ## Desarrollo
 
+La interfaz usa la librería de la UEB `@ueb-development/ui-core`, publicada en el registro de paquetes de GitHub de UEB-DEVELOPMENT. El archivo `.npmrc` del proyecto solo indica ese registro; para instalar hace falta un token con permiso de lectura de paquetes, fuera del repositorio:
+
+```bash
+echo "//npm.pkg.github.com/:_authToken=<token>" >> ~/.npmrc   # o NPM_CONFIG_USERCONFIG en el servidor
+```
+
 ```bash
 corepack enable
 pnpm install --frozen-lockfile   # también genera el cliente de Prisma

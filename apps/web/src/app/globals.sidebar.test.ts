@@ -4,26 +4,24 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 
 const css = readFileSync(path.join(__dirname, "globals.css"), "utf8")
-const sidebar = readFileSync(path.join(__dirname, "../components/ui/sidebar.tsx"), "utf8")
-const appSidebar = readFileSync(path.join(__dirname, "../components/AppSidebar.tsx"), "utf8")
+const source = (file: string) => readFileSync(path.join(__dirname, "..", file), "utf8")
+const SIDEBAR_FILES = ["components/AppShell.tsx", "components/AppSidebar.tsx", "components/AppSidebarHeader.tsx", "components/AppContent.tsx", "components/NavMain.tsx", "components/NavFooter.tsx", "layouts/WorkspaceLayout.tsx"]
 
-describe("animación del menú lateral de la plantilla de la UEB", () => {
-  it("anima el borde, el destello, el hundimiento y el texto de la opción activa", () => {
-    expect(css).toContain("--glass-time: 400ms;")
-    expect(css).toContain("transition: --angle-1 500ms ease;")
-    expect(css).toContain("transform: scale(0.95);")
-    expect(css).toContain("transform: translateX(3px) scale(1.03);")
-    expect(css).not.toContain("--sidebar-lens-angle")
+describe("barra lateral de la librería de la UEB", () => {
+  it("carga la hoja de la librería antes que la propia", () => {
+    expect(css.startsWith('@import "@ueb-development/ui-core/globals.css";')).toBe(true)
+    expect(css).not.toContain('@import "tailwindcss";')
   })
 
-  it("desliza el icono con transición al pasar el cursor", () => {
-    expect(sidebar).toContain("[&>svg:first-child]:transition-transform")
-    expect(sidebar).not.toContain("[&>svg:first-child]:transition-surface")
-    expect(css).not.toMatch(/\[data-sidebar="menu-button"\] > svg:first-child \{\s*transition:/)
+  it("usa el Sidebar de la librería y no una copia propia", () => {
+    expect(existsSync(path.join(__dirname, "../components/ui/sidebar.tsx"))).toBe(false)
+    for (const file of SIDEBAR_FILES) expect(source(file), file).not.toContain("@/components/ui/sidebar")
+    expect(source("components/AppSidebar.tsx")).toContain('from "@ueb-development/ui-core/components/sidebar"')
   })
 
-  it("dibuja la cuadrícula tenue al pie de la barra", () => {
-    expect(existsSync(path.join(__dirname, "../../public/sidebar-grid.svg"))).toBe(true)
-    expect(appSidebar).toContain("/sidebar-grid.svg")
+  it("no copia el efecto de la opción activa ni la cuadrícula: los pone la librería", () => {
+    expect(css).not.toContain('[data-sidebar="menu-button"][data-active="true"]::before')
+    expect(css).not.toContain("--sidebar-grid-opacity")
+    expect(source("components/AppSidebar.tsx")).not.toContain("sidebar-grid.svg")
   })
 })

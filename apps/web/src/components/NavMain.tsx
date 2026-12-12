@@ -15,7 +15,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar,
-} from "@/components/ui/sidebar"
+} from "@ueb-development/ui-core/components/sidebar"
 import { useCurrentUrl } from "@/composables/useCurrentUrl"
 import { toUrl } from "@/lib/utils"
 import type { NavItem } from "@/types"
@@ -38,11 +38,13 @@ export function NavMain({ items }: { items: NavItem[] }) {
           <SidebarMenuItem key={item.title}>
             {!item.items?.length ? (
               <>
-                <SidebarMenuButton asChild isActive={isItemActive(item)} tooltip={item.title}>
-                  <Link href={toUrl(item.href)} aria-current={isCurrentUrl(item.href) ? "page" : undefined}>
-                    {item.icon ? <item.icon aria-hidden="true" /> : null}
-                    <span>{item.title}</span>
-                  </Link>
+                <SidebarMenuButton
+                  render={<Link href={toUrl(item.href)} aria-current={isCurrentUrl(item.href) ? "page" : undefined} />}
+                  isActive={isItemActive(item)}
+                  tooltip={item.title}
+                >
+                  {item.icon ? <item.icon aria-hidden="true" /> : null}
+                  <span>{item.title}</span>
                 </SidebarMenuButton>
                 {item.badge ? <SidebarMenuBadge>{item.badge > 99 ? "99+" : item.badge}</SidebarMenuBadge> : null}
               </>
@@ -77,8 +79,11 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   <SidebarMenuSub>
                     {item.items.map((child) => (
                       <SidebarMenuSubItem key={child.title}>
-                        <SidebarMenuSubButton asChild isActive={isCurrentOrParentUrl(child.href)}>
-                          <Link href={toUrl(child.href)} aria-current={isCurrentUrl(child.href) ? "page" : undefined}><span>{child.title}</span></Link>
+                        <SidebarMenuSubButton
+                          render={<Link href={toUrl(child.href)} aria-current={isCurrentUrl(child.href) ? "page" : undefined} />}
+                          isActive={isCurrentOrParentUrl(child.href)}
+                        >
+                          <span>{child.title}</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                     ))}

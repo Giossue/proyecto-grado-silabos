@@ -11,7 +11,7 @@ import { ScopeSwitchButton } from "@/components/ScopeSwitchButton"
 import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { SetupChecklist } from "@/components/domain/SetupChecklist"
 import { Button } from "@/components/ui/button"
-import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
+import { SidebarTrigger, useSidebar } from "@ueb-development/ui-core/components/sidebar"
 import { matchRoute } from "@/lib/routeTable"
 import type { BreadcrumbItem } from "@/types"
 

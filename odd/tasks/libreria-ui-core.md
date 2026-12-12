@@ -1,0 +1,39 @@
+# Librería de la UEB (`@ueb-development/ui-core`)
+
+Reutilizar la librería de la guía de estilos de la UEB en vez de copiarla a mano, migrando por partes.
+Rama: main (commits locales, sin push). Pruebas: vitest en `apps/web`. Entrega: un commit por parte.
+
+## Specs
+
+- S1 — «estás haciendo uno desde cero o estás retulizandolo? porque la idea es reutilizar o no puedes decargar la plantilla y ahi usarlo?» y la opción elegida «Instalar y migrar por partes (Recomendado)»: instalar `@ueb-development/ui-core` desde el registro de GitHub de UEB-DEVELOPMENT y usar sus componentes en lugar de los propios, por partes.
+- S2 — Credenciales: «Puedes entrar al repositorio, las credenciales están acá @…/temp/keycloack.md». El token (`TOKEN_NPM_CARRERA_SOFTWARE`) va solo en el `~/.npmrc` del usuario o en una variable de entorno; nunca en el repositorio, commits ni respuestas.
+- S3 — Primera parte: la barra lateral, empezando por la cuadrícula del pie («lo que tiene en el menu ese fondo de cuadrícula como que no se ve igual al de la plantilla»).
+- S4 — Se conservan las diferencias aprobadas con la plantilla (2026-12-12, «si es solo dejemoslo» y «dejalo nomás»): letra al 115 %, fondo `#ebedef`, tarjetas y ventanas sin blanco puro, tema oscuro propio; y lo pedido en esta sesión: campos y botones con borde como las tablas, pie con «Copyright © año» y «Carrera de Software».
+- S5 — Supuesto: versión 1.0.0, la más reciente del registro. La plantilla local que mira el usuario usa la 0.8.0.
+
+## Tasks
+
+- [x] T1 (S1, S2, S4, S5) — en línea (mismo commit que T2): instalar la librería, registro del ámbito en `.npmrc` del proyecto, hoja de estilos de la librería cargada antes de la propia, documentación del token para desplegar.
+- [x] T2 (S3, S4) — en línea: barra lateral con el `Sidebar` de la librería.
+- [ ] T3 — pendiente: siguientes componentes, uno por commit, a definir con el usuario.
+
+## Log
+
+- L1 (2026-12-12) — «estás haciendo uno desde cero o estás retulizandolo? porque la idea es reutilizar o no puedes decargar la plantilla y ahi usarlo?». Respuesta: se reutilizaban los componentes propios copiando a mano los valores; la librería no se instaló el 2026-11-29 (decisión del agente) por pedir token al desplegar. El usuario eligió «Instalar y migrar por partes (Recomendado)».
+- L2 (2026-12-12) — El token del archivo da acceso al registro: versiones 0.7.0, 0.8.0, 0.9.0 y 1.0.0. Guardado en `~/.npmrc` (permisos 600). La librería usa Base UI e iconos Tabler; la app usa Radix y Lucide (Lucide fue pedido en guia-diseno-ueb L7).
+- L3 (2026-12-12) — T1 y T2 juntas: cargar solo la hoja de la librería daba a todas las opciones del menú el efecto de la activa (sus reglas esperan su `Sidebar`). Hecho:
+  - instalada la 1.0.0;
+  - `.npmrc` del proyecto con el ámbito;
+  - `globals.css` importa la hoja de la librería primero;
+  - `components/ui/sidebar.tsx` y `public/sidebar-grid.svg` borrados;
+  - `NavMain` y `NavFooter` usan `render` en vez de `asChild`;
+  - `AppShell` recuerda el estado plegado con la cookie;
+  - quitada la copia propia del efecto de la opción activa y de la opacidad de la cuadrícula.
+
+  Comprobado:
+  - pruebas: `web` 1692 y `tsc` sin errores;
+  - capturas: fuera de la barra solo cambia el ícono de plegarla;
+  - barra plegada: recuerda su estado y muestra el texto emergente;
+  - celular: el menú se abre.
+
+  Riesgo: item 5 (dependencia nueva que pide token al instalar y desplegar) e item 3 (hoja global compartida).

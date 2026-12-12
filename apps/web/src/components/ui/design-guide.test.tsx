@@ -7,7 +7,6 @@ import { badgeVariants } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { sidebarMenuButtonVariants } from "@/components/ui/sidebar"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -75,14 +74,6 @@ describe("estados de la guía de diseño de la UEB", () => {
     expect(screen.getByRole("tablist", { name: "Píldora" })).toHaveClass("bg-muted", "rounded-lg")
     expect(screen.getByRole("tab", { name: "Uno" })).toHaveClass("aria-selected:bg-primary", "aria-selected:text-primary-foreground", "aria-selected:shadow-surface", "hover:text-foreground", "focus-ring")
     expect(screen.getByRole("tab", { name: "Dos" })).toHaveClass("border-b-2", "aria-selected:border-primary", "aria-selected:text-primary")
-  })
-
-  it("pinta el elemento de la barra lateral como la guía", () => {
-    expect(classes(sidebarMenuButtonVariants())).toEqual(
-      expect.arrayContaining(["rounded-lg", "hover:bg-sidebar-hover", "active:bg-sidebar-pressed", "focus-ring-inset", "data-[active=true]:bg-sidebar-accent"])
-    )
-    expect(css).toContain('[data-sidebar="menu-button"][data-active="true"]::before')
-    expect(css).toContain('[data-sidebar="menu-sub-button"][data-active="true"]::before')
   })
 
   it("deja las filas sin franjas, con el cursor encima y la selección de la guía", () => {

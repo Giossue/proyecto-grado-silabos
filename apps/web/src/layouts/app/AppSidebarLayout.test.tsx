@@ -80,13 +80,13 @@ describe("AppSidebarLayout", () => {
     sessionState.clear()
   })
 
-  it("al pie de la barra lateral se ve la cuadrícula de la UEB con su velo, como en ui-core", async () => {
+  it("al pie de la barra lateral va la cuadrícula de la librería de la UEB, con su velo", async () => {
     await mountShell()
-    const layer = document.querySelector('[data-slot="sidebar-grid-layer"]')!
+    const layer = document.querySelector('[data-sidebar="sidebar"] [data-slot="sidebar-grid-layer"]')!
 
     expect(layer).toHaveAttribute("aria-hidden", "true")
-    expect(layer.querySelector('img[src*="sidebar-grid.svg"]')).toHaveClass("opacity-(--sidebar-grid-opacity)")
-    expect(layer.querySelector('[data-slot="sidebar-grid-veil"]')).toHaveClass("bg-(image:--sidebar-grid-veil)", "backdrop-blur-(--sidebar-grid-blur)")
+    expect(layer.querySelector('[data-slot="sidebar-grid"]')).not.toBeNull()
+    expect(layer.querySelector('[data-slot="sidebar-grid-veil"]')).not.toBeNull()
   })
 
   it("muestra el aviso de plazo bajo la barra superior en cualquier pantalla del coordinador, y no a Administración", async () => {
@@ -151,7 +151,7 @@ describe("AppSidebarLayout", () => {
     expect(sidebar.textContent).not.toContain("Panel")
     expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-blanco")
     const current = sidebar.querySelector('a[href="/admin/periodos"]')!
-    expect(current.getAttribute("data-active")).toBe("true")
+    expect(current).toHaveAttribute("data-active")
     expect(current.getAttribute("aria-current")).toBe("page")
     expect(sidebar.textContent).not.toContain("Configuración")
     expect(sidebar.querySelector('[aria-label="Rol y carrera activos"]')).toBeNull()
