@@ -53,7 +53,7 @@
     },
     "/biblioteca/configuracion/notificaciones": {
         "title": "Avisos por correo",
-        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Es un solo correo, aunque tenga más de un rol. En el sistema verá siempre los avisos."
+        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
     },
     "/biblioteca/configuracion/perfil": {
         "title": "Perfil",
@@ -81,7 +81,7 @@
     },
     "/coordinacion/configuracion/notificaciones": {
         "title": "Avisos por correo",
-        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Es un solo correo, aunque tenga más de un rol. En el sistema verá siempre los avisos."
+        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
     },
     "/coordinacion/configuracion/perfil": {
         "title": "Perfil",
@@ -133,7 +133,7 @@
     },
     "/docente/configuracion/notificaciones": {
         "title": "Avisos por correo",
-        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Es un solo correo, aunque tenga más de un rol. En el sistema verá siempre los avisos."
+        "content": "Active o apague el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
     },
     "/docente/configuracion/perfil": {
         "title": "Perfil",

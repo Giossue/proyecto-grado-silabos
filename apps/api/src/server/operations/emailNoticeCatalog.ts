@@ -13,7 +13,17 @@ const DIGEST_BY_ROLE: Record<string, string> = {
   coordinador: "coordinacion.resumen_diario",
   bibliotecario: "biblioteca.resumen_diario",
 }
-const DIGEST_TEXTS = { label: "Recibir el resumen diario", description: "Un solo correo, aunque tenga pendientes en más de un rol" }
+const DIGEST_PENDING: Record<string, string> = {
+  docente: "tiene sílabos por llenar, corregir o firmar",
+  coordinador: "hay sílabos de su carrera por revisar",
+  bibliotecario: "hay bibliografías por revisar",
+}
+
+const digestDescription = (roles: string[]): string =>
+  `Le avisa si ${Object.keys(DIGEST_PENDING)
+    .filter((role) => roles.includes(role))
+    .map((role) => DIGEST_PENDING[role])
+    .join(", o si ")}`
 
 const chosen = (value: unknown): boolean | null => (value === undefined || value === null ? null : value !== false)
 
@@ -34,5 +44,5 @@ export function wantsDailyDigest(preferences: unknown, roles: string[]): boolean
 }
 
 export function emailOptionsFor(roles: string[], preferences: unknown): { type: string; label: string; description: string; enabled: boolean }[] {
-  return roles.some((role) => Object.hasOwn(DIGEST_BY_ROLE, role)) ? [{ type: DAILY_DIGEST, ...DIGEST_TEXTS, enabled: wantsDailyDigest(preferences, roles) }] : []
+  return roles.some((role) => Object.hasOwn(DIGEST_BY_ROLE, role)) ? [{ type: DAILY_DIGEST, label: "Recibir el resumen diario", description: digestDescription(roles), enabled: wantsDailyDigest(preferences, roles) }] : []
 }

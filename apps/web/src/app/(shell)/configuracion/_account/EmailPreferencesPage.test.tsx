@@ -43,7 +43,7 @@ describe("Configuración › Notificaciones", () => {
   })
 
   it("el resumen diario es un solo interruptor en su sección, para cualquier rol", async () => {
-    const digest = { type: "resumen_diario", label: "Recibir el resumen diario", description: "Un solo correo, aunque tenga pendientes en más de un rol", enabled: true }
+    const digest = { type: "resumen_diario", label: "Recibir el resumen diario", description: "Le avisa si hay sílabos de su carrera por revisar", enabled: true }
     vi.mocked(getEmailPreferences).mockResolvedValue({ options: [digest] })
     vi.mocked(updateEmailPreferences).mockResolvedValue({ options: [{ ...digest, enabled: false }] })
     renderWithProviders(<EmailPreferencesPage />)
