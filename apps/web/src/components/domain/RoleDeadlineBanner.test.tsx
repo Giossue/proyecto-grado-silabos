@@ -14,17 +14,19 @@ const deadline: DashboardDeadline = {
   classes_ended: false,
 }
 
-const current: { deadline: DashboardDeadline | null } = { deadline }
+const current: { deadline: DashboardDeadline | null; noProcess: boolean; audience: string } = { deadline, noProcess: false, audience: "coordinador" }
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/coordinacion/revisiones" }))
 vi.mock("@/state/deadline", () => ({
   deadlineState: { refresh: () => Promise.resolve() },
-  useDeadline: () => ({ deadline: current.deadline, audience: "coordinador" }),
+  useDeadline: () => ({ deadline: current.deadline, audience: current.audience, noProcess: current.noProcess }),
 }))
 
 describe("RoleDeadlineBanner", () => {
   beforeEach(() => {
     current.deadline = deadline
+    current.noProcess = false
+    current.audience = "coordinador"
   })
 
   it("con el plazo en curso, la franja se ve en todas las pantallas y la guía la señala", () => {
@@ -49,5 +51,22 @@ describe("RoleDeadlineBanner", () => {
     const { container } = render(<RoleDeadlineBanner />)
 
     expect(container.textContent).toBe("")
+  })
+
+  it("cuando todavía no hay proceso abierto, la franja lo avisa a cada rol con su texto", () => {
+    current.deadline = null
+    current.noProcess = true
+    const expected: Record<string, string> = {
+      docente: "Cuando Administración lo abra, aquí verá sus sílabos",
+      coordinador: "Cuando Administración lo abra, aquí verá los sílabos de su carrera",
+      bibliotecario: "Cuando Administración lo abra, aquí verá los sílabos por revisar",
+      administrador: "Puede abrir uno desde Periodos académicos",
+    }
+    for (const [audience, detail] of Object.entries(expected)) {
+      current.audience = audience
+      const { container, unmount } = render(<RoleDeadlineBanner />)
+      expect(container.querySelector('[role="status"]')?.textContent).toBe(`Todavía no hay un proceso de sílabos abierto${detail}`)
+      unmount()
+    }
   })
 })

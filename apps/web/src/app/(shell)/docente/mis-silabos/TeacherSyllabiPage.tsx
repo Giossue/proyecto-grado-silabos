@@ -21,12 +21,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
-import { useSignal } from "@/lib/signal"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { SYLLABUS_STATE_OPTIONS } from "@silabos/shared/lib/syllabusStates"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { teacherSyllabiQuery } from "@/queries/teacher"
-import { deadlineState } from "@/state/deadline"
 
 type Filters = { q: string; state: string }
 
@@ -35,7 +33,6 @@ const SENT_STATES = ["en_revision", "aprobado"]
 export default function TeacherSyllabiPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const deadline = useSignal(deadlineState.deadline)
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
     return { filters: { q: queryText(query.q), state: queryText(query.state) || "all" }, page: queryPage(query.page) }
@@ -80,10 +77,8 @@ export default function TeacherSyllabiPage() {
     void load(1, cleared)
   }
 
-  const emptyCopy = (): { title: string; description?: string } => {
+  const emptyCopy = (): { title: string } => {
     if (result?.filters.q || result?.filters.state) return { title: "Ningún sílabo coincide con la búsqueda" }
-    if (deadline?.state === "paused") return { title: "No tiene sílabos asignados" }
-    if (result?.convocation_open === false) return { title: "Todavía no hay un proceso de sílabos abierto", description: "Cuando Administración lo abra, aquí verá sus sílabos" }
     return { title: "No tiene sílabos asignados" }
   }
 

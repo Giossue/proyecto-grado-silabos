@@ -64,8 +64,24 @@ export const deadlineState = {
     update,
 };
 
+const settled = (): boolean => {
+    const key = queryKeyOf(sessionKey());
+
+    return key !== null && getQueryClient().getQueryData(key) !== undefined;
+};
+
+const loaded: ReadonlySignal<boolean> = {
+    get value() {
+        return settled();
+    },
+    subscribe: (listener) => deadline.subscribe(listener),
+};
+
 export const useDeadline = () => {
     const { session } = useSession();
+    const current = useSignal(deadline);
+    const answered = useSignal(loaded);
+    const audience = audienceOf(session);
 
-    return { deadline: useSignal(deadline), audience: audienceOf(session) };
+    return { deadline: current, audience, noProcess: audience !== null && current === null && answered };
 };

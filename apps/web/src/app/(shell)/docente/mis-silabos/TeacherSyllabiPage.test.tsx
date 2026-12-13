@@ -108,28 +108,16 @@ describe("TeacherSyllabiPage", () => {
     expect(container.querySelector('[aria-label="Paginación de mis sílabos"]')).not.toBeNull()
   })
 
-  it("sin proceso de sílabos abierto explica por qué no hay sílabos", async () => {
+  it("sin sílabos la tarjeta solo dice que no tiene sílabos asignados, con o sin proceso abierto", async () => {
     const empty = { ...syllabi.syllabi, data: [], total: 0, from: null, to: null }
-    vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: empty, convocation_open: false })
-    const closed = await mountPage()
-    expect(closed.container.textContent).toContain("Todavía no hay un proceso de sílabos abierto")
-    expect(closed.container.textContent).not.toContain("No tiene sílabos asignados")
-    closed.unmount()
-
-    vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: empty, convocation_open: true })
-    const open = await mountPage()
-    expect(open.container.textContent).toContain("No tiene sílabos asignados")
-    expect(open.container.textContent).not.toContain("Todavía no hay un proceso de sílabos abierto")
-  })
-
-  it("con el proceso de sílabos en pausa y sin sílabos dice que no tiene sílabos asignados", async () => {
-    deadline.value = { state: "paused" } as DashboardDeadline
-    vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: { ...syllabi.syllabi, data: [], total: 0, from: null, to: null }, convocation_open: false })
-    const { container } = await mountPage()
-
-    expect(container.textContent).toContain("No tiene sílabos asignados")
-    expect(container.textContent).not.toContain("Cuando se reanude")
-    expect(container.textContent).not.toContain("Todavía no hay un proceso de sílabos abierto")
+    for (const convocation_open of [false, true]) {
+      vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: empty, convocation_open })
+      const { container, unmount } = await mountPage()
+      expect(container.textContent).toContain("No tiene sílabos asignados")
+      expect(container.textContent).not.toContain("Todavía no hay un proceso de sílabos abierto")
+      expect(container.textContent).not.toContain("Cuando Administración lo abra")
+      unmount()
+    }
   })
 
   it("vuelve a pedir los sílabos al filtrar", async () => {

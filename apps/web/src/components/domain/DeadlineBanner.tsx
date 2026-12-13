@@ -53,10 +53,20 @@ export const noticeFor = (deadline: DashboardDeadline, audience: Audience): Noti
   return { headline: `${toDue === 1 ? "Queda 1 día" : `Quedan ${toDue} días`} para ${task}`, detail: `Plazo máximo: ${due}` }
 }
 
-export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; "data-tour"?: string }) {
-  const overdue = deadline.state === "overdue"
-  const notice = noticeFor(deadline, audience)
+const noProcessDetail: Record<Audience, string> = {
+  docente: "Cuando Administración lo abra, aquí verá sus sílabos",
+  coordinador: "Cuando Administración lo abra, aquí verá los sílabos de su carrera",
+  bibliotecario: "Cuando Administración lo abra, aquí verá los sílabos por revisar",
+  administrador: "Puede abrir uno desde Periodos académicos",
+}
 
+export const noProcessNotice = (audience: Audience): Notice => ({ headline: "Todavía no hay un proceso de sílabos abierto", detail: noProcessDetail[audience] })
+
+export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; "data-tour"?: string }) {
+  return <NoticeStrip notice={noticeFor(deadline, audience)} overdue={deadline.state === "overdue"} {...props} />
+}
+
+export function NoticeStrip({ notice, overdue = false, ...props }: { notice: Notice; overdue?: boolean; "data-tour"?: string }) {
   return (
     <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
       <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
