@@ -6,6 +6,16 @@ export const numberOf = (text: string): number | null => {
   return written === "" || Number.isNaN(Number(written)) ? null : Number(written)
 }
 
+export const SYSTEM_RULE_LABELS: Record<SystemRule["regla"], string> = {
+  existe: "existe",
+  diferente: "es diferente de",
+  igual: "es igual a",
+  mayor: "es mayor que",
+  menor: "es menor que",
+}
+
+export const comparesNumbers = (regla: SystemRule["regla"]): boolean => regla === "mayor" || regla === "menor"
+
 const sameText = (left: string, right: string): boolean => left.trim().toLocaleLowerCase("es") === right.trim().toLocaleLowerCase("es")
 
 export const ruleHolds = ({ dato, regla, valor = "" }: SystemRule, data: Record<string, string>): boolean => {
@@ -33,8 +43,9 @@ export const isFixedTable = (question: FormQuestion): boolean => question.tipo =
 
 type Outcome = { option: string; condition: FormQuestion["mostrar_si"] }
 
-export const syllabusForm = (form: TemplateForm, data: Record<string, string>): TemplateForm => {
-  if (!formQuestions(form).some(({ question }) => systemRule(question) !== null)) return form
+type Decide = (question: FormQuestion, rule: SystemRule) => boolean | null
+
+const answeredForm = (form: TemplateForm, decide: Decide): TemplateForm => {
   const answered = new Map<string, Outcome>()
   const hidden = new Set<string>()
 
@@ -49,11 +60,17 @@ export const syllabusForm = (form: TemplateForm, data: Record<string, string>): 
     void _asked
     const kept = (outcome ? { ...rest, ...(outcome.condition ? { mostrar_si: outcome.condition } : {}) } : question) as FormQuestion
     const rule = systemRule(kept)
-    if (rule === null || kept.tipo !== "opciones") return [kept]
-    answered.set(kept.clave, { option: kept.ajustes.opciones[ruleHolds(rule, data) ? 0 : 1] ?? "", condition: kept.mostrar_si })
+    const holds = rule === null ? null : decide(kept, rule)
+    if (holds === null || kept.tipo !== "opciones") return [kept]
+    answered.set(kept.clave, { option: kept.ajustes.opciones[holds ? 0 : 1] ?? "", condition: kept.mostrar_si })
     return []
   }
 
   const secciones = form.secciones.map((section) => ({ ...section, preguntas: section.preguntas.flatMap(shown) }))
   return { secciones: secciones.filter((section, index) => section.preguntas.length > 0 || form.secciones[index]!.preguntas.length === 0) }
 }
+
+export const syllabusForm = (form: TemplateForm, data: Record<string, string>): TemplateForm =>
+  formQuestions(form).some(({ question }) => systemRule(question) !== null) ? answeredForm(form, (_, rule) => ruleHolds(rule, data)) : form
+
+export const decidedForm = (form: TemplateForm, decided: Record<string, boolean>): TemplateForm => answeredForm(form, (question) => decided[question.clave] ?? null)

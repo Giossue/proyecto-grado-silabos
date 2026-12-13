@@ -3,7 +3,7 @@ import path from "node:path"
 import { act, fireEvent, render } from "@testing-library/react"
 import { createRef, useEffect, useEffectEvent, type ComponentProps, type RefObject } from "react"
 import { expect, vi } from "vitest"
-import type { TemplateDraftPayload, TemplatePayload, TemplatePreset } from "@/api/template"
+import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { chooseMenuItem, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { TemplateFormBuilder, type TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
@@ -157,9 +157,9 @@ export const mountForm = async (props: FormProps) => {
   return { handle, ...callbacks, payload: () => handle.current!.payload(), unmount: view.unmount }
 }
 
-type CardProps = { template: Template; fieldId: string; presets?: TemplatePreset[] }
+type CardProps = { template: Template; fieldId: string }
 
-function CardHarness({ template, fieldId, presets, draftRef }: CardProps & { draftRef: RefObject<TemplateDraft | null> }) {
+function CardHarness({ template, fieldId, draftRef }: CardProps & { draftRef: RefObject<TemplateDraft | null> }) {
   const draft = useTemplateDraft({ template })
   const begin = useEffectEvent((): void => draft.start())
   useEffect(() => {
@@ -180,7 +180,6 @@ function CardHarness({ template, fieldId, presets, draftRef }: CardProps & { dra
       problems={[]}
       selected
       autoFocus={false}
-      presets={presets}
       onSelect={() => {}}
       onCreated={() => {}}
       onRemoved={() => {}}

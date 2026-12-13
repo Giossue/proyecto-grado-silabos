@@ -1,17 +1,18 @@
 import { useMemo, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { getTemplateFormImpact, saveTemplateDocument, saveTemplateForm } from "@/api/template"
-import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplatePreset, TemplateSectionPayload } from "@/api/template"
-import { conditionProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import { clone, copyField, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
+import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplateSectionPayload } from "@/api/template"
+import { draftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
+import { clone, copyField, copyFields, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } from "@/lib/documentLayout"
-import { blockEnd, movedBlock, shownBy } from "@/components/domain/configuration/templateFormNesting"
+import { blockEnd, movedBlock, responseOf, shownBy, withoutChoices } from "@/components/domain/configuration/templateFormNesting"
 import { newResponseId, responseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateData"
+import { useTemplateGoals } from "@/lib/templateGoals"
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -69,7 +70,9 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     }
   }
 
-  const problems = useMemo(() => (editing ? conditionProblems(sections) : NO_PROBLEMS), [editing, sections])
+  const goals = useTemplateGoals()
+  const numeric = useMemo(() => new Set(goals.map((goal) => goal.key)), [goals])
+  const problems = useMemo(() => (editing ? draftProblems(sections, numeric) : NO_PROBLEMS), [editing, sections, numeric])
   const shownSections = !editing && !awaitingReload ? template.sections : sections
   const unsaved = editing && (dirty || documentChanged)
   const editable = editing && !previewing && !locked && !busy
@@ -276,7 +279,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     record()
     const used = [...usedFieldKeys]
     const responses = new Set(usedResponseIds)
-    const copy: TemplateSectionPayload = { ...clone(section), id: temporaryId(), key: uniqueKey(section.key, "seccion", usedSectionKeys), title: `${section.title.trim()} (copia)`, fields: section.fields.map((item) => copyField(item, used, item.label, responses)) }
+    const copy: TemplateSectionPayload = { ...clone(section), id: temporaryId(), key: uniqueKey(section.key, "seccion", usedSectionKeys), title: `${section.title.trim()} (copia)`, fields: copyFields(section.fields, used, responses) }
     update((current) => inserted(current, index + 1, copy))
     touched()
     return copy.id
@@ -325,7 +328,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     const used = [...usedFieldKeys]
     const responses = new Set(usedResponseIds)
     const copy = copyField(place.field, used, place.field.label.trim() ? `${place.field.label.trim()} (copia)` : "", responses)
-    updateSection(place.section.id, (section) => ({ ...section, fields: inserted(section.fields, place.index + 1, copy) }))
+    updateSection(place.section.id, (section) => ({ ...section, fields: inserted(section.fields, blockEnd(section.fields, place.index), copy) }))
     touched()
     return copy.id
   }
@@ -379,7 +382,14 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     updateSection(place.section.id, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? { ...field, show_if } : field)) }))
     touched()
   }
-  const applyPreset = (fieldId: string, preset: TemplatePreset): void => patchField(fieldId, { quien_llena: preset.quien_llena, teacher_only: preset.teacher_only, content: clone(preset.content) })
+  const changeChoices = (fieldId: string, changes: Partial<TemplateField>, dropped: string[]): void => {
+    const place = fieldPlace(fieldId)
+    if (!place) return
+    const response = responseOf(place.field)
+    record()
+    update((current) => current.map((section) => ({ ...section, fields: section.fields.map((field) => (field.id === fieldId ? { ...field, ...changes } : response ? withoutChoices(field, response, dropped) : field)) })))
+    touched()
+  }
 
   const setVariables = (next: VariableDrafts, base: VariableDrafts | null): void => {
     record()
@@ -400,7 +410,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, save, confirmImpact, dismissImpact, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, setSectionAiReads, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, claimSource, applyPreset,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, changeChoices, claimSource,
     setVariables, setPresets,
   }
 }

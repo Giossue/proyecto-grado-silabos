@@ -53,7 +53,6 @@ type TemplateFormBuilderProps = {
   processLock?: string | null
   logos?: TemplatePayload["logos"]
   variables?: TemplatePayload["variables"]
-  presets?: TemplatePayload["presets"]
   onChanged?: () => void
   loadedAt?: number
   onDirty?: (value: boolean) => void
@@ -259,7 +258,7 @@ function useSteadyDraft(draft: TemplateDraft, template: Template, locked: boolea
 
 export type BuilderView = "formulario" | "documento"
 
-export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, presets, onChanged, onDirty, onLeave, teacherAction, notice, replacement, view = "formulario", ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, onChanged, onDirty, onLeave, teacherAction, notice, replacement, view = "formulario", ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
   const [sheetBack, setSheetBack] = useState<OfficeBack>(null)
   const wordEditor = useRef<WordEditorHandle>(null)
@@ -539,7 +538,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                         problems={grouped.fields[field.id] ?? NO_PROBLEMS}
                         selected={selection?.kind === "field" && selection.id === field.id}
                         autoFocus={focusId === field.id}
-                        presets={presets}
                         variables={variables}
                         onSelect={select}
                         onCreated={focusOn}

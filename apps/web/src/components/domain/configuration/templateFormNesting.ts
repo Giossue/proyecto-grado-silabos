@@ -1,5 +1,5 @@
 import type { TemplateField } from "@/api/template"
-import { conditionSources } from "@/lib/responseConditions"
+import { conditionSources, responseIds } from "@/lib/responseConditions"
 
 type Nested = Pick<TemplateField, "id" | "label" | "content" | "show_if">
 
@@ -51,4 +51,18 @@ export const movedBlock = <F extends Nested>(fields: F[], index: number, directi
 export const shownBy = <F extends Nested>(fields: F[], id: string): F[] => {
   const field = fields.find((item) => item.id === id)
   return field ? fields.filter((item) => isUnder(fields, item, field)) : []
+}
+
+export const responseOf = (field: Pick<TemplateField, "content">): string | null => responseIds([field.content])[0] ?? null
+
+export const shownWith = <F extends Nested>(fields: F[], field: F, options: string[]): F[] => {
+  const response = responseOf(field)
+  return response ? fields.filter(({ show_if }) => show_if?.response === response && show_if.options.some((option) => options.includes(option))) : []
+}
+
+export const withoutChoices = <F extends Nested>(field: F, response: string, dropped: string[]): F => {
+  const condition = field.show_if
+  if (condition?.response !== response || !condition.options.some((option) => dropped.includes(option))) return field
+  const options = condition.options.filter((option) => !dropped.includes(option))
+  return { ...field, show_if: options.length ? { ...condition, options } : null }
 }

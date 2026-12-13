@@ -4,7 +4,9 @@ import type { ReactNode } from "react"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { isSignatureVariable } from "@/lib/signatureVariables"
+import { useTemplateGoals } from "@/lib/templateGoals"
 import { isSheetMark } from "@silabos/shared/lib/sheetMarks"
+import { comparesNumbers, SYSTEM_RULE_LABELS } from "@silabos/shared/lib/systemRules"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import type { SystemRule } from "@silabos/shared/schemas/templateForm"
@@ -18,13 +20,7 @@ type TemplateFormRuleProps = {
   unmet: ReactNode
 }
 
-const RULES: Array<[SystemRule["regla"], string]> = [
-  ["existe", "existe"],
-  ["diferente", "es diferente de"],
-  ["igual", "es igual a"],
-  ["mayor", "es mayor que"],
-  ["menor", "es menor que"],
-]
+const RULE_ORDER: SystemRule["regla"][] = ["existe", "diferente", "igual", "mayor", "menor"]
 export const NEW_RULE: SystemRule = { dato: "", regla: "diferente", valor: "0" }
 
 const ruleData = (variables: TemplateVariable[]): TemplateVariable[] =>
@@ -42,6 +38,9 @@ function Branch({ name, title, children }: { name: string; title: string; childr
 }
 
 export function TemplateFormRule({ value, variables = [], disabled = false, onValueChange, met, unmet }: TemplateFormRuleProps) {
+  const goals = useTemplateGoals()
+  const numeric = goals.some((goal) => goal.key === value.dato)
+  const rules = RULE_ORDER.filter((regla) => numeric || !comparesNumbers(regla) || regla === value.regla)
   const write = (change: Partial<SystemRule>): void => onValueChange({ ...value, ...change })
 
   return (
@@ -64,7 +63,7 @@ export function TemplateFormRule({ value, variables = [], disabled = false, onVa
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {RULES.map(([regla, label]) => <SelectItem key={regla} value={regla}>{label}</SelectItem>)}
+              {rules.map((regla) => <SelectItem key={regla} value={regla}>{SYSTEM_RULE_LABELS[regla]}</SelectItem>)}
             </SelectGroup>
           </SelectContent>
         </Select>

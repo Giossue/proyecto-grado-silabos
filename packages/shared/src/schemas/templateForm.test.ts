@@ -134,7 +134,8 @@ describe("formulario de la plantilla", () => {
 
     expect(templateFormSchema.parse(formOf(choice({ dato: "horas_practicas", regla: "diferente", valor: " 0 " }))).secciones[0]!.preguntas[0]!.ajustes).toEqual({ opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } })
     expect(templateFormSchema.safeParse(formOf(choice({ dato: "horas_practicas", regla: "existe" }))).success).toBe(true)
-    expect(await problem({ dato: "", regla: "existe" })).toEqual(["Elija el dato del sistema"])
+    expect(await problem({ dato: "", regla: "existe" })).toEqual(["Elija el dato del sistema en «Tema»"])
+    expect(await problem({ dato: " ", regla: "igual", valor: "0" })).toEqual(["Elija el dato del sistema en «Tema»"])
     expect(await problem({ dato: "horas_practicas", regla: "parecido" })).toEqual(["Elija cómo se compara el dato"])
     expect(await problem({ dato: "horas_practicas", regla: "igual", valor: "" })).toEqual(["Escriba con qué se compara el dato en «Tema»"])
     expect(await problem({ dato: "horas_practicas", regla: "mayor", valor: "diez" })).toEqual(["Escriba un número para comparar el dato en «Tema»"])

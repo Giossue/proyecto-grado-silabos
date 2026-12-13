@@ -22,6 +22,7 @@ import {
   type ResponseAttrs,
   type ResponseDisplay,
   type ResponseOption,
+  type ResponseSettingName,
   type ResponseSettings,
 } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -92,6 +93,14 @@ const settingsOf = (attrs: ResponseAttrs | null): ResponseSettings => {
   return settings
 }
 
+const KIND_SETTINGS: Array<[string, ResponseSettingName[]]> = [[LIST_KIND, ["minEntries", "maxEntries"]], [NUMBER_KIND, ["decimals"]], [TABLE_KIND, ["table"]]]
+
+const settingsFor = (settings: ResponseSettings, kind: string): ResponseSettings => {
+  const kept = { ...settings }
+  for (const [owner, names] of KIND_SETTINGS) if (owner !== kind) for (const name of names) delete kept[name]
+  return kept
+}
+
 const TABLE_START = { rows: 3, columns: 3 }
 const blankCell = (): DocumentNode => ({ type: "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [{ type: "paragraph" }] })
 const blankTable = (): DocumentNode => ({
@@ -134,7 +143,7 @@ export const withQuestion = (source: DocumentNode, question: Question, { setting
   if (openText(question, next)) return withInline(content, [])
   const settings: ResponseSettings = {
     ...(kind === TABLE_KIND ? { table: blankTable() } : {}),
-    ...settingsOf(question.attrs),
+    ...settingsFor(settingsOf(question.attrs), kind),
     ...changed,
     required: next.required,
     ...(next.type.display ? { display: next.type.display } : {}),
@@ -156,6 +165,8 @@ export const changeType = (question: Question, type: QuestionType): QuestionChan
 const untouchedOptions = (options: ResponseOption[]): boolean => options.every((option) => option.title === NEW_OPTION.title)
 export const losesTable = (question: Question, type: QuestionType): boolean => question.type.kind === TABLE_KIND && type.kind !== TABLE_KIND && Boolean(question.attrs?.table && written(question.attrs.table))
 export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && !untouchedOptions(question.options)
+export const losesLimits = (question: Question, type: QuestionType): boolean => question.type.kind === LIST_KIND && type.kind !== LIST_KIND && Boolean(question.attrs?.minEntries || question.attrs?.maxEntries)
+export const losesDecimals = (question: Question, type: QuestionType): boolean => question.type.kind === NUMBER_KIND && type.kind !== NUMBER_KIND && question.attrs?.decimals === true
 
 export const changedSections = (before: TemplateSectionPayload[], after: TemplateSectionPayload[]): string[] => {
   if (!before.length) return []

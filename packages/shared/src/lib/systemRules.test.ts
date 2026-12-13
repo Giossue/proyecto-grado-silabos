@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { formQuestions, templateFormSchema, type TemplateForm } from "../schemas/templateForm"
-import { ruleHolds, syllabusForm } from "./systemRules"
+import { decidedForm, ruleHolds, syllabusForm } from "./systemRules"
 
 const base = { obligatoria: true }
 const asked = (clave: string, rest: Record<string, unknown>) => ({ ...base, clave, nombre: clave, ...rest })
@@ -63,5 +63,17 @@ describe("syllabusForm", () => {
       ],
     })
     expect(syllabusForm(form, {}).secciones.map(({ clave }) => clave)).toEqual(["vacia"])
+  })
+})
+
+describe("decidedForm", () => {
+  it("shows the case chosen for each question the system answers, and leaves the others as they are", () => {
+    const other = asked("taller", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: practices } })
+    const under = asked("detalle", { tipo: "corta", mostrar_si: { pregunta: "taller", opciones: ["Sí"] } })
+    const form = formOf(asked("tema", { tipo: "corta" }), ...branches(practices), other, under)
+
+    expect(keys(decidedForm(form, { practicas: true }))).toEqual([["tema", null], ["con", null], ["taller", null], ["detalle", "taller"]])
+    expect(keys(decidedForm(form, { practicas: false, taller: true }))).toEqual([["tema", null], ["sin", null], ["detalle", null]])
+    expect(keys(syllabusForm(decidedForm(form, { practicas: false }), { horas_practicas: "0" }))).toEqual([["tema", null], ["sin", null]])
   })
 })

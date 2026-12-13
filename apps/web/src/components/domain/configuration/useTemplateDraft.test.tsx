@@ -310,6 +310,31 @@ describe("useTemplateDraft", () => {
     expect(body.sections.map((section) => section.key).slice(-2)).toEqual(["revision", "revision_2"])
   })
 
+  it("duplicar una sección deja sus preguntas condicionadas atadas a las preguntas de la copia", async () => {
+    const asks: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "usa_lab", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } as never }] }] }
+    const plain: DocumentNode = { type: "doc", content: [{ type: "paragraph" }] }
+    const linked: Template = {
+      id: "t1", name: "Plantilla", description: null, titleBlock: { text: "SÍLABO" },
+      sections: [
+        { id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
+          { id: "f1", key: "laboratorio", label: "Laboratorio", quien_llena: "carrera", content: asks },
+          { id: "f2", key: "cual", label: "Cuál", quien_llena: "carrera", content: plain, show_if: { response: "usa_lab", options: ["o1"] } },
+        ] },
+        { id: "s2", key: "dos", title: "Dos", orientation: "portrait", fields: [{ id: "f3", key: "otra", label: "Otra", quien_llena: "carrera", content: plain, show_if: { response: "usa_lab", options: ["o2"] } }] },
+      ],
+    }
+    const { result } = await mount({ template: linked })
+    act(() => void result.current.duplicateSection("s1"))
+    const [original, copy, other] = result.current.payload().sections
+    const copied = (copy!.fields[0]!.content.content![0]!.content![0]!.attrs as { id: string }).id
+
+    expect(copy!.title).toBe("Uno (copia)")
+    expect(copied).toMatch(/^r_[a-z0-9]+$/)
+    expect(copy!.fields[1]!.show_if).toEqual({ response: copied, options: ["o1"] })
+    expect(original!.fields[1]!.show_if).toEqual({ response: "usa_lab", options: ["o1"] })
+    expect(other!.fields[0]!.show_if).toEqual({ response: "usa_lab", options: ["o2"] })
+  })
+
   it("agrega un campo con sus datos iniciales en un solo paso de deshacer", async () => {
     const { result } = await mount()
     const before = JSON.stringify(result.current.payload())

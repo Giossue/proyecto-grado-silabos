@@ -360,6 +360,31 @@ describe("PUT admin/template/{template}/form", () => {
   })
 })
 
+describe("PUT admin/template/{template}/form with a question the system answers", () => {
+  const ruled = (segun: Record<string, unknown>) => ({ secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun } }] }] })
+  const rejected = async (segun: Record<string, unknown>) => {
+    const answer = await call("put", `${BASE}/form`, { formulario: ruled(segun) })
+    expect(answer.status).toBe(422)
+    return answer.body.errors
+  }
+
+  it("rejects data the system does not have, data known only after approval and «mayor»/«menor» with data that is not a number, naming the question", async () => {
+    expect(await rejected({ dato: "no_existe", regla: "existe" })).toEqual({ formulario: ["«Modalidad» usa un dato del sistema que no existe"] })
+    expect(await rejected({ dato: "fecha_entrega", regla: "existe" })).toEqual({ formulario: ["«Modalidad» usa «Fecha de entrega del sílabo», que se conoce solo al aprobar el sílabo"] })
+    expect(await rejected({ dato: "nombre_asignatura", regla: "mayor", valor: "3" })).toEqual({ formulario: ["En «Modalidad», «es mayor que» solo sirve con datos numéricos"] })
+    expect(await rejected({ dato: "nombre_asignatura", regla: "menor", valor: "3" })).toEqual({ formulario: ["En «Modalidad», «es menor que» solo sirve con datos numéricos"] })
+    expect(await rejected({ dato: "", regla: "existe" })).toEqual({ "formulario.secciones.0.preguntas.0.ajustes.segun.dato": ["Elija el dato del sistema en «Modalidad»"] })
+    expect(state.writes).toEqual([])
+  })
+
+  it("saves a rule with a number compared to a number, or with any data compared as a text", async () => {
+    for (const segun of [{ dato: "horas_practicas", regla: "menor", valor: "4" }, { dato: "nombre_asignatura", regla: "igual", valor: "Física" }]) {
+      const answer = await call("put", `${BASE}/form`, { formulario: ruled(segun) })
+      expect([answer.status, answer.body.formulario]).toEqual([200, ruled(segun)])
+    }
+  })
+})
+
 describe("POST admin/template/{template}/form/preview", () => {
   const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
   const choice = (valor: string) => ({ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun: { dato: "nombre_asignatura", regla: "igual", valor } } })

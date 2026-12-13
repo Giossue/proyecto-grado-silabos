@@ -97,6 +97,30 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
   })
 
+  it("una condición con una opción que ya no existe se marca en la tarjeta y no deja guardar, sin borrarla", async () => {
+    const options = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
+    const choice: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "tiene", options, value: null } as never }] }] }
+    const fields = [{ ...field("f1", "Tiene"), content: choice }, { ...field("f2", "Cuál"), show_if: { response: "tiene", options: ["o1"] } }]
+    const { payload } = await mountForm({ template: { ...template, sections: [{ ...template.sections[0]!, fields }, template.sections[1]!] } })
+    const problems = () => [...card("f2").querySelectorAll("[data-problem]")].map((item) => item.textContent)
+    const firstOption = () => card("f1").querySelector("[data-card-options] input")
+    const condition = () => payload().sections[0]!.fields[1]!.show_if
+    expect(problems()).toEqual([])
+
+    await typeIn(firstOption(), "")
+    expect(problems()).toEqual(["La opción de la condición ya no existe"])
+    expect(card("f2").querySelector("[data-condition-tag]")!.textContent!.trim()).toBe("La opción de la condición ya no existe")
+    expect(card("f2").querySelector("[data-condition-remove]")).not.toBeNull()
+    await save()
+    expect(body().querySelector('[role="alert"]')?.textContent).toContain("La opción de la condición ya no existe")
+    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
+    expect(condition()).toEqual({ response: "tiene", options: ["o1"] })
+
+    await typeIn(firstOption(), "Sí")
+    expect(problems()).toEqual([])
+    expect(condition()).toEqual({ response: "tiene", options: ["o1"] })
+  })
+
   it("si el borrador no se puede guardar, muestra el error sin preguntar", async () => {
     vi.mocked(templateApi.getTemplateFormImpact).mockRejectedValue(new ApiError("Datos inválidos", 422, { "formulario.secciones.0.titulo": ["El título de la sección es obligatorio."] }))
     await mountEditing()

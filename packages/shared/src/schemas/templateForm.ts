@@ -56,7 +56,7 @@ const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optiona
 const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), decimales: z.boolean(settingsError).optional() }, settingsError).optional()
 export const SYSTEM_RULES = ["existe", "igual", "diferente", "mayor", "menor"] as const
 const missingData = "Elija el dato del sistema"
-const ruleSchema = z.object({ dato: z.string(missingData).min(1, missingData).max(FORM_KEY_MAX, missingData), regla: z.enum(SYSTEM_RULES, "Elija cómo se compara el dato"), valor: z.string(settingsError).trim().optional() }, settingsError)
+const ruleSchema = z.object({ dato: z.string(missingData).trim().max(FORM_KEY_MAX, missingData), regla: z.enum(SYSTEM_RULES, "Elija cómo se compara el dato"), valor: z.string(settingsError).trim().optional() }, settingsError)
 export type SystemRule = z.output<typeof ruleSchema>
 const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]), segun: ruleSchema.optional() }, settingsError).default({ opciones: [] })
 const scaleLabel = z.string(settingsError).trim().optional()
@@ -108,6 +108,7 @@ const ruleProblems = (rule: SystemRule | undefined, opciones: string[], tipo: st
   if (rule === undefined) return []
   const problem = (key: string, message: string): Problem[] => [{ path: ["ajustes", "segun", key], message }]
   if (tipo !== "opciones") return problem("dato", "Solo «Elegir y mostrar» puede usar un dato del sistema")
+  if (rule.dato === "") return problem("dato", `${missingData} en ${label}`)
   if (opciones.length !== 2) return problem("dato", `La condición de ${label} necesita dos opciones`)
   if (rule.regla === "existe") return []
   if (!rule.valor) return problem("valor", `Escriba con qué se compara el dato en ${label}`)

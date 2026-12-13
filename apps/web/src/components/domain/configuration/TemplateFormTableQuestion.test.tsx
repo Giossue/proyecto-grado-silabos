@@ -95,6 +95,22 @@ describe("«Tabla» en el constructor", () => {
     expect(JSON.stringify(question)).toContain('"singleLine":true')
   })
 
+  it("en una tabla de solo texto no salen «Obligatoria» ni «Ayuda para el docente»; con una celda del docente, sí", async () => {
+    await mountForm({ template: officialTemplate() })
+    const items = async (): Promise<string[]> => {
+      await openMenu(card(ID).querySelector('[aria-label="Ajustes"]'))
+      const shown = [...body().querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())
+      fireEvent.keyDown(body().querySelector('[role="menu"]')!, { key: "Escape" })
+      await settle()
+      return shown
+    }
+    await chooseType("Tabla")
+    expect(await items()).toEqual(["El docente puede agregar más tablas como esta", "Duplicar", "Eliminar"])
+
+    await fillFirstCell()
+    expect(await items()).toEqual(["Obligatoria", "Ayuda para el docente", "El docente puede agregar más tablas como esta", "Duplicar", "Eliminar"])
+  })
+
   it("cambiar de tipo avisa antes de perder la tabla, y una en blanco cambia sin preguntar", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     await chooseType("Tabla")

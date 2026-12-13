@@ -214,6 +214,19 @@ describe("AdminTemplatePage", () => {
     expect(card("field-2").querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
   })
 
+  it("«Contenido predefinido» no está en el Formulario: con contenidos guardados, la pregunta no tiene «Más ajustes…»", async () => {
+    const content = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "text", text: "Texto guardado" }] }] }
+    vi.mocked(getTemplate).mockResolvedValue({ ...payload, presets: [{ key: "guardado", field_key: "descripcion", label: "Texto guardado", quien_llena: "carrera", content }] })
+    await mountPage()
+    await startEditing()
+
+    fireEvent.pointerDown(card("field-1"))
+    fireEvent.keyDown(card("field-1").querySelector("[data-card-settings-open]")!, { key: "Enter" })
+    await settle()
+    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Duplicar", "Eliminar"])
+    expect(body().textContent).not.toContain("Contenido predefinido")
+  })
+
   it("al editar va la cabecera de siempre: a la izquierda volver y el título, y a la derecha «Ver como docente» y «Guardar», sin «Ajustes», «Más» ni tema", async () => {
     await mountPage()
     expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
@@ -400,6 +413,32 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("section.teacher-form")).toBeNull()
     expect(buttonWithText("Ver como docente")).toBeDefined()
     expect(body().querySelectorAll("[data-field-card]")).toHaveLength(2)
+  })
+
+  it("«Ver como docente» deja elegir qué caso ver en cada pregunta que responde el sistema", async () => {
+    const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
+    const choice = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "practicas", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } as never }] }] }
+    const fields = [
+      { id: "f-practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera" as const, content: choice, segun: { dato: "horas_practicas", regla: "diferente" as const, valor: "0" } },
+      { id: "f-con", key: "con", label: "Con prácticas", quien_llena: "carrera" as const, content: doc, show_if: { response: "practicas", options: ["o1"] } },
+      { id: "f-sin", key: "sin", label: "Sin prácticas", quien_llena: "carrera" as const, content: doc, show_if: { response: "practicas", options: ["o2"] } },
+    ]
+    vi.mocked(getTemplate).mockResolvedValue({ ...payload, variables: [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }], template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, fields }] } })
+    vi.mocked(previewTemplateForm).mockReset().mockResolvedValue({ sections: [] } as never)
+    await mountPage()
+    await startEditing()
+
+    await click(buttonWithText("Ver como docente"))
+    const sent = (): string[] => vi.mocked(previewTemplateForm).mock.lastCall![1].secciones[0]!.preguntas.map((question) => question.clave)
+    const rule = one("[data-teacher-rule='practicas']")
+    const option = (label: string): HTMLElement => [...rule.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.trim() === label)!
+    expect(sent()).toEqual(["con"])
+    expect(rule.textContent).toContain("Prácticas")
+    expect([option("Se cumple").getAttribute("aria-checked"), option("No se cumple").getAttribute("aria-checked")]).toEqual(["true", "false"])
+
+    await click(option("No se cumple"))
+    expect(sent()).toEqual(["sin"])
+    expect(one("[data-teacher-rule='practicas'] [aria-checked='true']").textContent?.trim()).toBe("No se cumple")
   })
 
   it("«Ver como docente» muestra el formulario del docente con la plantilla guardada, y se puede volver", async () => {

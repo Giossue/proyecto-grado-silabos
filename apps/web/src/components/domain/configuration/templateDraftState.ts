@@ -1,7 +1,7 @@
 import type { TemplateDraftPayload, TemplateField, TemplateSectionPayload } from "@/api/template"
 import { uniqueKey } from "@/components/domain/configuration/templateStructure"
 import type { DocumentLayout, DocumentStyleDraft } from "@/lib/documentLayout"
-import { withNewResponseIds } from "@/lib/responseConditions"
+import { responseIds, withNewResponseIds } from "@/lib/responseConditions"
 import type { PresetDraft, VariableDrafts } from "@/lib/templateData"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -30,6 +30,20 @@ export const copyField = (field: TemplateField, used: string[], label: string, r
   const key = uniqueKey(field.key, "campo", used)
   used.push(key)
   return { ...clone(field), id: temporaryId(), key, label, content: withNewResponseIds(clone(field.content), responses) }
+}
+
+export const copyFields = (fields: TemplateField[], used: string[], responses: Set<string>): TemplateField[] => {
+  const renamed = new Map<string, string>()
+  const copies = fields.map((field) => {
+    const copy = copyField(field, used, field.label, responses)
+    const ids = responseIds([copy.content])
+    responseIds([field.content]).forEach((id, index) => renamed.set(id, ids[index]!))
+    return copy
+  })
+  return copies.map((field) => {
+    const response = field.show_if ? renamed.get(field.show_if.response) : undefined
+    return response ? { ...field, show_if: { ...field.show_if!, response } } : field
+  })
 }
 
 export const draftSections = (sections: DraftSections): TemplateDraftPayload["sections"] => sections.map((section) => ({

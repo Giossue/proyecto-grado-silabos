@@ -2,7 +2,9 @@
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
+import { quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -14,9 +16,12 @@ type TemplateFormOptionsProps = {
   value: ResponseOption[]
   marker: OptionMarker
   disabled?: boolean
-  onValueChange: (value: ResponseOption[]) => void
+  onValueChange: (value: ResponseOption[], removed?: string) => void
   below?: (option: ResponseOption) => ReactNode
+  shownWith?: (option: ResponseOption) => string[]
 }
+
+type AskedRemoval = { option: ResponseOption; names: string[] }
 
 const tidy = (title: string): string => title.replace(/\s+/g, " ").trim()
 const sameTitle = (left: string, right: string): boolean => tidy(left).toLowerCase() === tidy(right).toLowerCase()
@@ -33,8 +38,15 @@ function Marker({ marker }: { marker: OptionMarker }) {
   return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 }
 
-export function TemplateFormOptions({ value, marker, disabled = false, onValueChange, below }: TemplateFormOptionsProps) {
+function RemovalText({ names }: { names: string[] }) {
+  const many = names.length > 1
+  return <>{`${quotedNames(names)} ${many ? "se muestran" : "se muestra"} con esta opción. ${many ? "Dejarán" : "Dejará"} de depender de ella. Puede deshacerlo con Ctrl+Z.`}</>
+}
+
+export function TemplateFormOptions({ value, marker, disabled = false, onValueChange, below, shownWith }: TemplateFormOptionsProps) {
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
+  const [asked, setAsked] = useState<AskedRemoval | null>(null)
+  const [asking, setAsking] = useState(false)
   const [synced, setSynced] = useState(() => JSON.stringify(value))
   const [dragged, setDragged] = useState<number | null>(null)
   const titleId = useId()
@@ -53,13 +65,13 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     focusAt.current = null
   }, [rows])
 
-  const publish = (next: ResponseOption[], focus: number | null = null): void => {
+  const publish = (next: ResponseOption[], focus: number | null = null, removed?: string): void => {
     setRows(next)
     focusAt.current = focus
     const cleaned = clean(next)
     if (JSON.stringify(cleaned) !== JSON.stringify(clean(rows))) {
       setSynced(JSON.stringify(cleaned))
-      onValueChange(cleaned)
+      onValueChange(cleaned, removed)
     }
   }
   const full = rows.length >= RESPONSE_MAX_OPTIONS
@@ -69,9 +81,21 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     if (full) return
     publish([...rows.slice(0, index + 1), { const: nextOptionKey(rows), title: "" }, ...rows.slice(index + 1)], index + 1)
   }
-  const remove = (index: number): void => {
+  const removeAt = (index: number, removed?: string): void => {
     const next = rows.filter((_, position) => position !== index)
-    publish(next.length ? next : rowsOf([]), Math.max(0, index - 1))
+    publish(next.length ? next : rowsOf([]), Math.max(0, index - 1), removed)
+  }
+  const remove = (index: number): void => {
+    const row = rows[index]!
+    const names = value.some((option) => option.const === row.const) ? (shownWith?.(row) ?? []) : []
+    if (!names.length) return removeAt(index)
+    setAsked({ option: { const: row.const, title: tidy(row.title) }, names })
+    setAsking(true)
+  }
+  const confirmRemove = (): void => {
+    const index = asked ? rows.findIndex((row) => row.const === asked.option.const) : -1
+    setAsking(false)
+    if (index >= 0) removeAt(index, rows[index]!.const)
   }
   const move = (from: number, to: number): void => {
     if (to < 0 || to >= rows.length || from === to) return
@@ -155,6 +179,23 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar opción
       </Button>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`¿Quitar la opción «${asked?.option.title ?? ""}»?`}</AlertDialogTitle>
+            <AlertDialogDescription>
+              <RemovalText names={asked?.names ?? []} />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmRemove}>
+              <X data-icon="inline-start" aria-hidden="true" />
+              Quitar opción
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

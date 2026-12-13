@@ -2,6 +2,7 @@
 
 import { CornerDownRight, Plus } from "lucide-react"
 import type { TemplateField } from "@/api/template"
+import { questionName } from "@/components/domain/configuration/templateConditionSources"
 import { blockEnd } from "@/components/domain/configuration/templateFormNesting"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
@@ -15,8 +16,6 @@ type TemplateFormShownProps = {
   option: ResponseOption
   onCreated: (id: string) => void
 }
-
-const nameOf = (field: TemplateField): string => field.label.trim() || "Pregunta sin nombre"
 
 export function TemplateFormShown({ draft, sectionId, field, option, onCreated }: TemplateFormShownProps) {
   const [source] = conditionSources([field])
@@ -34,7 +33,7 @@ export function TemplateFormShown({ draft, sectionId, field, option, onCreated }
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-12 text-sm text-muted-foreground" data-option-shows={option.const}>
       <CornerDownRight className="size-4 shrink-0" aria-hidden="true" />
-      {shown.length > 0 ? <span className="min-w-0 break-words">Muestra {shown.map((item) => `«${nameOf(item)}»`).join(", ")}</span> : null}
+      {shown.length > 0 ? <span className="min-w-0 break-words">Muestra {shown.map((item) => `«${questionName(item)}»`).join(", ")}</span> : null}
       <Button type="button" variant="ghost" size="sm" disabled={!draft.editable} aria-label={`Agregar una pregunta que sale con «${option.title}»`} onClick={create}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar pregunta

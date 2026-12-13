@@ -1,6 +1,7 @@
 import { initialText } from "@silabos/shared/lib/formDocuments"
 import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { cellKeys } from "@silabos/shared/lib/sheetTable"
+import { comparesNumbers, systemRule, SYSTEM_RULE_LABELS } from "@silabos/shared/lib/systemRules"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
@@ -37,6 +38,7 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 const DOCUMENT_DISK = "private"
+const APPROVAL_SOURCE = "approval."
 export const DOCUMENT_NAME = "documento-plantilla.docx"
 const DOCUMENT_CLASSIFICATION = "documento_plantilla"
 export const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
@@ -132,10 +134,22 @@ function initialTextProblems(form: TemplateForm): string[] {
   })
 }
 
+function ruleDataProblems(form: TemplateForm, template: SyllabusTemplate): string[] {
+  const variables = template.definition.variables
+  return formQuestions(form).flatMap(({ question }) => {
+    const rule = systemRule(question)
+    if (rule === null) return []
+    const variable = Object.hasOwn(variables, rule.dato) ? variables[rule.dato]! : null
+    if (variable === null) return [`«${question.nombre}» usa un dato del sistema que no existe`]
+    if (phpString(variable.source).startsWith(APPROVAL_SOURCE)) return [`«${question.nombre}» usa «${phpString(variable.label) || rule.dato}», que se conoce solo al aprobar el sílabo`]
+    return comparesNumbers(rule.regla) && variable.format !== "number" ? [`En «${question.nombre}», «${SYSTEM_RULE_LABELS[rule.regla]}» solo sirve con datos numéricos`] : []
+  })
+}
+
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
   const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
   if (errors !== null) return validationError(errors)
-  const problems = initialTextProblems(data.formulario)
+  const problems = [...initialTextProblems(data.formulario), ...ruleDataProblems(data.formulario, template)]
   if (problems.length > 0) return validationError({ formulario: problems })
   const locked = await processLock(deps)
   if (locked !== null) return locked

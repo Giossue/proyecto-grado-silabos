@@ -1,6 +1,5 @@
 import type { TemplatePreset, TemplatePresetDraft, TemplateSectionPayload, TemplateVariableDraft } from "@/api/template"
 import type { BlockDefinition } from "@silabos/shared/lib/blocks/types"
-import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
 export type VariableDraft = TemplateVariableDraft
 export type VariableDrafts = Record<string, VariableDraft>
@@ -45,20 +44,6 @@ export function dataKey(label: string, taken: string[]): string {
   let index = 2
   while (taken.includes(`${base}_${index}`)) index += 1
   return `${base}_${index}`
-}
-
-export function presetsFromCatalog(presets: TemplatePreset[] = []): PresetDraft[] {
-  return presets.map((preset) => ({ key: preset.key, label: preset.label, field: preset.field_key }))
-}
-
-export function presetCatalog(drafts: PresetDraft[], saved: TemplatePreset[], sections: TemplateSectionPayload[]): TemplatePreset[] {
-  const fields = new Map(sections.flatMap((section) => section.fields).map((field) => [field.key, field]))
-  return drafts.flatMap((draft) => {
-    const field = fields.get(draft.field)
-    const before = saved.find((preset) => preset.key === draft.key && preset.field_key === draft.field)
-    if (!field) return before ? [{ ...before, label: draft.label }] : []
-    return [{ key: draft.key, field_key: draft.field, label: draft.label, quien_llena: field.quien_llena, ...(field.teacher_only ? { teacher_only: true } : {}), content: JSON.parse(JSON.stringify(field.content)) as DocumentNode }]
-  })
 }
 
 function mentions(value: unknown, key: string): boolean {

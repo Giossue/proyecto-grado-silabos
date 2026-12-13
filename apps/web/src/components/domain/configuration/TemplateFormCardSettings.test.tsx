@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs"
-import path from "node:path"
 import { act } from "@testing-library/react"
 import type { Editor } from "@tiptap/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
-import type { TemplatePayload, TemplatePreset } from "@/api/template"
+import type { TemplatePayload } from "@/api/template"
 import { body, click, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
 import { buttonIn, card, chooseInCardMenu, mountCard, mountForm, officialTemplate, openCardMenu, openSettings, pick } from "@/components/domain/configuration/templateFormTesting"
+import { LIST_KIND, emptyResponse } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template", async (original) => ({
@@ -18,14 +17,7 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 type Template = NonNullable<TemplatePayload["template"]>
 type Field = Template["sections"][number]["fields"][number]
 
-const folder = path.resolve(process.cwd(), "../api/src/server/configuration")
-const officialJson = JSON.parse(readFileSync(path.join(folder, "officialTemplate.json"), "utf8")) as { contenidos_predefinidos: Array<{ clave: string; etiqueta: string; campo: string }> }
 const official = officialTemplate()
-const officialFields = official.sections.flatMap((section) => section.fields)
-const presets: TemplatePreset[] = officialJson.contenidos_predefinidos.map((preset) => {
-  const field = officialFields.find((item) => item.key === preset.campo)!
-  return { key: preset.clave, field_key: preset.campo, label: preset.etiqueta, quien_llena: field.quien_llena, content: field.content }
-})
 
 const yesNo = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
 const question: DocumentNode = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: yesNo, value: null } as never }] }] }
@@ -35,6 +27,12 @@ const conditional: Template = {
   sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
     { id: "f1", key: "laboratorio", label: "Laboratorio", quien_llena: "carrera", content: question } as Field,
     { id: "f2", key: "tecnicas", label: "Técnicas", quien_llena: "carrera", content: plain } as Field,
+  ] }],
+}
+const listing: Template = {
+  id: "t2", name: "Plantilla", description: null, titleBlock: { text: "SÍLABO" },
+  sections: [{ id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
+    { id: "f1", key: "temas", label: "Temas", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph", content: [emptyResponse(LIST_KIND)] }] } },
   ] }],
 }
 
@@ -81,7 +79,7 @@ describe("«Ajustes» de la tarjeta", () => {
   })
 
   it("la tarjeta elegida no muestra sus ajustes en el cuerpo: van en el menú «Ajustes», un icono junto al tipo de pregunta", async () => {
-    await mountForm({ template: official, presets })
+    await mountForm({ template: official })
     await pick(card("f-descripcion"))
 
     const shown = card("f-descripcion")
@@ -94,19 +92,19 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Duplicar", "Eliminar"])
     expect(settingsPanel()).toBeNull()
   })
 
   it("«Más ajustes…» abre una ventana con cada ajuste en una lista, en orden y con su explicación corta", async () => {
-    await mountForm({ template: official, presets })
-    await openSettings("f-descripcion")
+    await mountForm({ template: listing })
+    await openSettings("f1")
 
     const panel = settingsPanel()!
     expect(panel.getAttribute("role")).toBe("dialog")
-    expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Descripción»")
-    expect(titles()).toEqual(["Contenido predefinido"])
-    expect(hints()).toEqual(["Reemplaza el texto por uno guardado en «Datos»"])
+    expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Temas»")
+    expect(titles()).toEqual(["Cuántas respuestas"])
+    expect(hints()).toEqual(["Deje vacío lo que no quiera limitar"])
     expect(panel.querySelector('[data-slot^="accordion"], [data-slot^="collapsible"], [role="tablist"]')).toBeNull()
 
     await click(buttonIn(panel, "Cerrar"))
@@ -114,9 +112,9 @@ describe("«Ajustes» de la tarjeta", () => {
   })
 
   it("sin nombre la ventana dice «Ajustes de esta tarjeta»", async () => {
-    const view = await mountCard({ template: official, fieldId: "f-descripcion", presets })
-    act(() => view.draft().renameField("f-descripcion", ""))
-    await openSettings("f-descripcion")
+    const view = await mountCard({ template: listing, fieldId: "f1" })
+    act(() => view.draft().renameField("f1", ""))
+    await openSettings("f1")
     expect(settingsPanel()!.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de esta tarjeta")
   })
 
@@ -141,10 +139,10 @@ describe("«Ajustes» de la tarjeta", () => {
   })
 
   it("abrir y cerrar «Más ajustes…» sin tocar nada deja la plantilla idéntica y sin pasos de deshacer", async () => {
-    const view = await mountCard({ template: official, fieldId: "f-descripcion", presets })
+    const view = await mountCard({ template: listing, fieldId: "f1" })
     const untouched = JSON.stringify(view.payload())
 
-    await openSettings("f-descripcion")
+    await openSettings("f1")
     expect(settingsPanel()).toBeTruthy()
     await click(buttonIn(settingsPanel()!, "Cerrar"))
     expect(settingsPanel()).toBeNull()

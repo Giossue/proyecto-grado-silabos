@@ -2,9 +2,8 @@
 
 import { CircleAlert, Copy, Ellipsis, Settings2, Trash2 } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
-import type { TemplateField, TemplatePreset, TemplateSectionPayload } from "@/api/template"
+import type { TemplateField, TemplateSectionPayload } from "@/api/template"
 import { TemplateConditionTag } from "@/components/domain/configuration/TemplateConditionBadge"
-import { formPresets } from "@/components/domain/configuration/TemplateFormData"
 import { TemplateFormGrid } from "@/components/domain/configuration/TemplateFormGrid"
 import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
@@ -15,20 +14,11 @@ import { TemplateFormShown } from "@/components/domain/configuration/TemplateFor
 import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
-import { shownBy } from "@/components/domain/configuration/templateFormNesting"
+import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
+import { questionName, quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import {
-  cardLabel,
-  cardOf,
-  changeType,
-  losesOptions,
-  losesTable,
-  withQuestion,
-  YES_NO,
-  type Question,
-  type QuestionChange,
-  type QuestionType,
-} from "@/components/domain/configuration/templateFormModel"
+import { typeChange } from "@/components/domain/configuration/templateTypeChange"
+import { cardLabel, cardOf, withQuestion, YES_NO, type Question, type QuestionChange, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { InfoTooltip } from "@/components/domain/InfoTooltip"
@@ -58,7 +48,7 @@ import {
   responseScale,
   type ResponseOption,
 } from "@silabos/shared/lib/responseKinds"
-import { repeatOf } from "@silabos/shared/lib/responseTable"
+import { repeatOf, tableResponses } from "@silabos/shared/lib/responseTable"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
@@ -71,7 +61,6 @@ type TemplateFormCardProps = {
   selected: boolean
   autoFocus: boolean
   handle?: ReactNode
-  presets?: TemplatePreset[]
   variables?: TemplateVariable[]
   onSelect: () => void
   onCreated: (id: string) => void
@@ -151,29 +140,42 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
   return card.kind === "pregunta" ? <QuestionCard {...props} question={card.question} /> : <EarlierCard {...props} />
 }
 
-function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, presets, variables, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
+function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(false)
   const [textOpen, setTextOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
+  const [typeWarning, setTypeWarning] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [askingRule, setAskingRule] = useState(false)
+  const [ruleLoses, setRuleLoses] = useState<string[]>([])
   const kind = question.type.kind
   const gridTable = kind === TABLE_KIND ? (question.attrs?.table ?? null) : null
   const editable = draft.editable
-  const moreSettings = kind === LIST_KIND || formPresets(draft, presets).length > 0
-  const helpShown = helpOpen || Boolean(field.help)
+  const fixedTable = gridTable !== null && tableResponses(gridTable).length === 0
+  const helpShown = !fixedTable && (helpOpen || Boolean(field.help))
   const takesRule = question.type.id === "opciones"
   const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
+  const fields = draft.sections.flatMap((item) => item.fields)
+  const dependents = (options: string[]): string[] => shownWith(fields, field, options).map(questionName)
+  const ruleDropped = question.options.length === 2 ? [] : question.options.map((option) => option.const).filter((option) => !YES_NO.some((yes) => yes.const === option))
+  const ruleDependents = takesRule && !rule ? dependents(ruleDropped) : []
 
   const writeQuestion = (change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, question, change))
   const setScale = (name: ScaleSettingName, value: string): void => writeQuestion({ settings: { [name]: SCALE_NUMBERS.includes(name) ? Number(value) : value } })
-  const applyType = (type: QuestionType): void => writeQuestion(changeType(question, type))
+  const applyType = (type: QuestionType): void => {
+    const { content, cleared, dropped, dependents: lost } = typeChange(field, question, type, fields)
+    if (Object.keys(cleared).length || lost.length) draft.changeChoices(field.id, { content, ...cleared }, dropped)
+    else draft.setFieldContent(field.id, content)
+  }
   const chooseType = (type: QuestionType): void => {
-    if (losesOptions(question, type) || losesTable(question, type)) setPendingType(type)
-    else applyType(type)
+    const { warning } = typeChange(field, question, type, fields)
+    if (!warning) return applyType(type)
+    setTypeWarning(warning)
+    setPendingType(type)
   }
   const confirmType = (): void => {
     if (pendingType) applyType(pendingType)
@@ -189,6 +191,19 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   }
   const shows = (option: ResponseOption | undefined): ReactNode => (option ? <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : null)
   const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
+  const toggleRule = (on: boolean): void => {
+    if (!on || !ruleDependents.length) return setRule(on ? NEW_RULE : undefined)
+    setRuleLoses(ruleDependents)
+    setAskingRule(true)
+  }
+  const confirmRule = (): void => {
+    setAskingRule(false)
+    draft.changeChoices(field.id, { segun: NEW_RULE, content: withQuestion(field.content, question, { options: YES_NO }) }, ruleDropped)
+  }
+  const writeOptions = (options: ResponseOption[], removed?: string): void => {
+    if (removed) draft.changeChoices(field.id, { content: withQuestion(field.content, question, { options }) }, [removed])
+    else writeQuestion({ options })
+  }
   const duplicate = (): void => {
     const created = draft.duplicateField(field.id)
     if (created) onCreated(created)
@@ -218,14 +233,25 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             name={field.label.trim()}
             entries={kind === LIST_KIND ? { minEntries: question.attrs?.minEntries, maxEntries: question.attrs?.maxEntries, onChange: (settings) => writeQuestion({ settings }) } : null}
             format={kind === FREE_TEXT_KIND && !question.type.singleLine ? { checked: question.format, onChange: (format) => writeQuestion({ format }) } : null}
-            presets={presets}
           />
           <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} questions={shownBy(draft.sections.flatMap((item) => item.fields), field.id).length} onConfirm={remove} />
+          <AlertDialog open={askingRule} onOpenChange={setAskingRule}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Responde el sistema?</AlertDialogTitle>
+                <AlertDialogDescription>{`Quedan solo dos casos: se cumple o no se cumple. ${quotedNames(ruleLoses)} ${ruleLoses.length > 1 ? "se muestran" : "se muestra"} con una opción que se quitará y ${ruleLoses.length > 1 ? "dejarán" : "dejará"} de depender de ella. Puede deshacerlo con Ctrl+Z.`}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmRule}>Responde el sistema</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>¿Cambiar el tipo de respuesta?</AlertDialogTitle>
-                <AlertDialogDescription>{kind === TABLE_KIND ? "Se perderá la tabla de esta pregunta. Puede recuperarla con Ctrl+Z." : "Se perderán las opciones de esta pregunta. Puede recuperarlas con Ctrl+Z."}</AlertDialogDescription>
+                <AlertDialogDescription>{typeWarning}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -271,11 +297,11 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuGroup>
               {takesRule ? (
-                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={(on) => setRule(on ? NEW_RULE : undefined)}>
+                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={toggleRule}>
                   Responde el sistema
                 </DropdownMenuCheckboxItem>
               ) : null}
-              {rule ? null : (
+              {rule || fixedTable ? null : (
                 <>
                   <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion({ required })}>
                     Obligatoria
@@ -292,7 +318,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              {moreSettings ? (
+              {kind === LIST_KIND ? (
                 <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
                   <Settings2 aria-hidden="true" />
                   Más ajustes…
@@ -355,8 +381,9 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             value={question.options}
             marker={MARKERS[question.type.id]!}
             disabled={!editable}
-            onValueChange={(options) => writeQuestion({ options })}
+            onValueChange={writeOptions}
             below={takesRule ? shows : undefined}
+            shownWith={(option) => dependents([option.const])}
           />
         ) : kind === NUMBER_KIND ? (
           <Field orientation="horizontal" className="w-fit gap-2">

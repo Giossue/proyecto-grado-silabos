@@ -6,6 +6,14 @@ type SourceField = { id: string; label: string; content: DocumentNode }
 type SourceSection = { fields: SourceField[] }
 
 export const STALE_CONDITION = "La pregunta de la condición ya no está antes de esta"
+export const STALE_OPTION = "La opción de la condición ya no existe"
+
+export const questionName = (field: { label: string }): string => field.label.trim() || "Pregunta sin nombre"
+
+export const quotedNames = (names: string[]): string => {
+  const quoted = names.map((name) => `«${name}»`)
+  return quoted.length > 1 ? `${quoted.slice(0, -1).join(", ")} y ${quoted.at(-1)}` : (quoted[0] ?? "")
+}
 
 export const conditionSourcesBefore = (sections: SourceSection[], fieldId: string): ConditionSource[] => {
   const fields = sections.flatMap((section) => section.fields)
@@ -15,6 +23,12 @@ export const conditionSourcesBefore = (sections: SourceSection[], fieldId: strin
 
 export const conditionSourceOf = (condition: ResponseCondition | null | undefined, sources: ConditionSource[]): ConditionSource | null =>
   condition ? sources.find((source) => source.id === condition.response) ?? null : null
+
+export const conditionProblem = (condition: ResponseCondition, sources: ConditionSource[]): string | null => {
+  const source = conditionSourceOf(condition, sources)
+  if (!source) return STALE_CONDITION
+  return condition.options.every((option) => source.options.some((item) => item.const === option)) ? null : STALE_OPTION
+}
 
 export const conditionText = (source: ConditionSource, options: string[]): string => {
   const titles = source.options.filter((option) => options.includes(option.const)).map((option) => `«${option.title}»`)

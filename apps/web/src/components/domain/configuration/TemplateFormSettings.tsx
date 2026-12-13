@@ -1,9 +1,7 @@
 "use client"
 
 import { useId, type ReactNode } from "react"
-import type { TemplateField, TemplatePayload } from "@/api/template"
-import { formPresets } from "@/components/domain/configuration/TemplateFormData"
-import { TemplatePresetTool } from "@/components/domain/configuration/TemplateSelectionTools"
+import type { TemplateField } from "@/api/template"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -23,10 +21,8 @@ type TemplateFormSettingsProps = {
   name: string
   format?: FormatSetting | null
   entries?: EntriesSetting | null
-  presets?: TemplatePayload["presets"]
 }
 
-const PRESET_HINT = "Reemplaza el texto por uno guardado en «Datos»"
 const ENTRIES_HINT = "Deje vacío lo que no quiera limitar"
 
 type SettingProps = { name: string; title: string; hint: string; children: ReactNode }
@@ -66,9 +62,8 @@ function EntryCount({ minEntries, maxEntries, disabled, onChange }: EntriesSetti
   )
 }
 
-export function TemplateFormSettings({ open, onOpenChange, draft, field, name, entries, presets }: TemplateFormSettingsProps) {
+export function TemplateFormSettings({ open, onOpenChange, draft, field, name, entries }: TemplateFormSettingsProps) {
   const disabled = !draft.editable
-  const shownPresets = formPresets(draft, presets)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -82,11 +77,6 @@ export function TemplateFormSettings({ open, onOpenChange, draft, field, name, e
           {entries ? (
             <Setting name="cuantas" title="Cuántas respuestas" hint={ENTRIES_HINT}>
               <EntryCount {...entries} disabled={disabled} />
-            </Setting>
-          ) : null}
-          {shownPresets?.length ? (
-            <Setting name="predefinido" title="Contenido predefinido" hint={PRESET_HINT}>
-              <TemplatePresetTool presets={shownPresets} allowed disabled={disabled} onPreset={(preset) => draft.applyPreset(field.id, preset)} />
             </Setting>
           ) : null}
         </div>
