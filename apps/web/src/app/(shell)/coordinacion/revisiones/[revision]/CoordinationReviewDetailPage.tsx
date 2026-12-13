@@ -394,11 +394,13 @@ export default function CoordinationReviewDetailPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <DockedPanel id={HISTORY_PANEL} title="Historial de versiones" open={historyOpen} onClose={() => setHistoryOpen(false)}>
-            <ScrollArea type="auto" className="min-h-0 flex-1">
-              <ReviewVersions data={data} selectedId={viewed?.id ?? data.revision.id} onSelect={(id) => setViewing(id === data.revision.id ? null : id)} />
-            </ScrollArea>
-          </DockedPanel>
+          {historyOpen ? (
+            <DockedPanel id={HISTORY_PANEL} title="Historial de versiones" open onClose={() => setHistoryOpen(false)}>
+              <ScrollArea type="auto" className="min-h-0 flex-1">
+                <ReviewVersions data={data} selectedId={viewed?.id ?? data.revision.id} onSelect={(id) => setViewing(id === data.revision.id ? null : id)} />
+              </ScrollArea>
+            </DockedPanel>
+          ) : null}
         </PageFrame>
       </>
     )
