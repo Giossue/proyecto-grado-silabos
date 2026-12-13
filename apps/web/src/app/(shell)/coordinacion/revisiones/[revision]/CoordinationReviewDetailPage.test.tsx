@@ -381,7 +381,7 @@ describe("CoordinationReviewDetailPage", () => {
     route.params = { revision: "revision-1" }
   })
 
-  it("al pulsar una versión anterior muestra su PDF, solo para consulta y sin acciones", async () => {
+  it("al pulsar una versión anterior muestra su PDF sin estado, sin aviso y sin acciones", async () => {
     vi.mocked(getReview).mockResolvedValue(secondRevision())
     route.params = { revision: "revision-2" }
     await mountPage()
@@ -393,7 +393,8 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
 
     expect(getReviewPdf).toHaveBeenLastCalledWith("revision-1")
-    expect(document.body.textContent).toContain("Versión 1 (anterior) · solo consulta")
+    expect(document.body.textContent).not.toContain("solo consulta")
+    expect(document.body.textContent).not.toContain("En revisión")
     expect(buttonNamed("Solicitar corrección")).toBeUndefined()
     route.params = { revision: "revision-1" }
   })

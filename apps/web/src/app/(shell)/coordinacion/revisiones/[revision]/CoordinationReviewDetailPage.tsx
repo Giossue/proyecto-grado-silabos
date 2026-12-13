@@ -112,9 +112,7 @@ export default function CoordinationReviewDetailPage() {
   const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
   const statusNotes: string[] = []
   if (data) {
-    if (viewed) statusNotes.push(`Versión ${viewed.number} (anterior) · solo consulta`)
-    else if (!data.revision.is_current) statusNotes.push(`Versión ${data.revision.number} (anterior) · solo consulta`)
-    if (data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
+    if (!viewed && data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
   }
   const request = data?.correction_request
   const correctionComments =
@@ -241,7 +239,7 @@ export default function CoordinationReviewDetailPage() {
           eyebrow={backLink}
           titleBadge={
             <>
-              <SyllabusStateBadge state={data.syllabus.state} />
+              {viewed || !data.revision.is_current ? null : <SyllabusStateBadge state={data.syllabus.state} />}
               {statusNotes.map((note) => (
                 <span key={note} className="text-sm text-muted-foreground">
                   {note}

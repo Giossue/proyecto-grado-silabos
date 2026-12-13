@@ -233,7 +233,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(versions).toContainText("Biblioteca firmó la bibliografía")
     await expect(versions).toContainText("Revise los resultados de aprendizaje de la unidad 2")
     await versions.getByRole("button", { name: /^Versión 1 · Primer envío/ }).click()
-    await expect(page.getByText("Versión 1 (anterior) · solo consulta")).toBeVisible()
+    await expect(versions.getByRole("button", { name: /^Versión 1 · Primer envío/ })).toHaveAttribute("aria-current", "true")
     await expect(page.getByRole("region", { name: "Documento del sílabo" })).toBeVisible()
     await versions.getByRole("button", { name: "Cerrar" }).click()
     await expect(versions).toBeHidden()
