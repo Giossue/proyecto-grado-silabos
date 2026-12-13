@@ -39,10 +39,10 @@ describe("CatalogSection", () => {
     ])
   })
 
-  it("la fila abre la página de la carrera: la malla si está activa y sus datos si está inactiva, sin ventana", () => {
+  it("la fila abre los datos de la carrera, esté activa o inactiva, sin ventana", () => {
     renderCards()
 
-    expect(screen.getByRole("link", { name: "Abrir la carrera Software" }).getAttribute("href")).toBe("/admin/carreras/sw/malla")
+    expect(screen.getByRole("link", { name: "Abrir la carrera Software" }).getAttribute("href")).toBe("/admin/carreras/sw/datos")
     expect(screen.getByRole("link", { name: "Abrir la carrera Enfermería" }).getAttribute("href")).toBe("/admin/carreras/en/datos")
     expect(screen.getAllByRole("link")).toHaveLength(3)
     fireEvent.click(screen.getByRole("link", { name: "Abrir la carrera Software" }))

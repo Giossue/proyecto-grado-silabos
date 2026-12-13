@@ -47,7 +47,7 @@ const SORT_COLUMNS = {
   status: { label: "Estado", value: (item: CareerCardItem) => (item.career.active ? "Activa" : "Inactiva") },
 } satisfies SortColumns<CareerCardItem>
 
-const careerHref = (career: Career): string => (career.active ? paths.admin.careerCurriculum(career.code) : paths.admin.careerData(career.code))
+const careerHref = (career: Career): string => paths.admin.careerData(career.code)
 
 export function CatalogSection({ catalogs }: CatalogSectionProps) {
   const items = useMemo(() => careerItems(catalogs), [catalogs])

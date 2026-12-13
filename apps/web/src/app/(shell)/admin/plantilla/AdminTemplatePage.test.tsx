@@ -463,7 +463,9 @@ describe("AdminTemplatePage", () => {
     expect(navigation.fullPath).toBe("/admin/plantilla?ver=docente")
     expect(getTemplateForm).toHaveBeenCalledWith("template-1")
     expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
-    expect(body().textContent).toContain("Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda")
+    expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
+    expect(body().querySelector('[role="alert"]')).toBeNull()
+    expect([...body().querySelectorAll("p")].some((paragraph) => paragraph.textContent === "Así verá el formulario el docente. Lo que escriba aquí no se guarda")).toBe(true)
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(body().querySelector("[data-template-home], [data-template-view]")).toBeNull()
 

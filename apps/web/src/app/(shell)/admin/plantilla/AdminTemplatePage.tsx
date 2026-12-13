@@ -212,6 +212,8 @@ export default function AdminTemplatePage() {
       </>
     ) : undefined
 
+  const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
+
   const teacherContent = teacherView ? (
     <div className={cn("mx-auto flex w-full max-w-screen-2xl flex-col gap-6", editing && "[--hours-top:5rem]")}>
       {teacherError ? (
@@ -222,13 +224,11 @@ export default function AdminTemplatePage() {
         <LoadingSkeleton variant="syllabus" />
       ) : (
         <>
-          <Alert>
-            <AlertDescription>
-              {editing
-                ? "Vista de prueba del borrador sin guardar: así verá el formulario el docente. Lo que escriba aquí no se guarda"
-                : "Vista de prueba: así verá el formulario el docente. Lo que escriba aquí no se guarda"}
-            </AlertDescription>
-          </Alert>
+          {editing ? (
+            <Alert>
+              <AlertDescription>Vista de prueba del borrador sin guardar: así verá el formulario el docente. Lo que escriba aquí no se guarda</AlertDescription>
+            </Alert>
+          ) : null}
           {shownRules.length ? (
             <section aria-label="Preguntas que responde el sistema" className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-teacher-rules>
               <div className="flex flex-col gap-1">
@@ -260,7 +260,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title="Plantilla de sílabo" size="wide" headerWidth={formatView ? SHEET_WIDTH : undefined} loading>
+        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size="wide" headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
@@ -269,9 +269,10 @@ export default function AdminTemplatePage() {
         </PageFrame>
       ) : template ? (
         <PageFrame
-          title="Plantilla de sílabo"
+          title={teacherView && !editing ? "Vista previa" : "Plantilla de sílabo"}
           size="wide"
           headerWidth={formatView ? SHEET_WIDTH : undefined}
+          description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : undefined}
           banner={editing ? undefined : banner}
