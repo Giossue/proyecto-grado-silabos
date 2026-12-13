@@ -150,6 +150,7 @@ describe("AdminTemplatePage", () => {
 
     await mountPage()
     expect(sheet().textContent).toBe("template-1")
+    expect(body().querySelector("h1")?.textContent).toBe("Formato de sílabo")
     for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
     await click(buttonWithText("Volver a la plantilla"))
     expectHome()

@@ -47,6 +47,8 @@ const teacherRules = (form: TemplateForm, chosen: Record<string, boolean>, sampl
     return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples) }] : []
   })
 
+const pageTitle = (teacherView: boolean, formatView: boolean): string => (teacherView ? "Vista previa" : formatView ? "Formato de sílabo" : "Plantilla de sílabo")
+
 const PREVIEW_WIDTH = "mx-auto w-full max-w-screen-2xl"
 
 const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
@@ -258,7 +260,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size={teacherView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
@@ -267,7 +269,7 @@ export default function AdminTemplatePage() {
         </PageFrame>
       ) : template ? (
         <PageFrame
-          title={teacherView && !editing ? "Vista previa" : "Plantilla de sílabo"}
+          title={editing ? "Plantilla de sílabo" : pageTitle(teacherView, formatView)}
           size={teacherView && !editing ? "full" : "wide"}
           headerWidth={formatView ? SHEET_WIDTH : undefined}
           description={teacherView && !editing ? teacherDescription : undefined}
