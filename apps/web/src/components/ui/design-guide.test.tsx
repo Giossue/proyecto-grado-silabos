@@ -34,7 +34,7 @@ describe("estados de la guía de diseño de la UEB", () => {
   it("da a los botones el foco, el cursor encima y el estado abierto de la guía", () => {
     expect(classes(buttonVariants())).toEqual(expect.arrayContaining(["rounded-lg", "transition-interactive", "focus-ring", "hover:bg-button-primary/80", "disabled:opacity-50"]))
     expect(classes(buttonVariants({ variant: "outline" }))).toEqual(expect.arrayContaining(["bg-control", "hover:bg-control-hover", "aria-expanded:bg-control-hover"]))
-    expect(classes(buttonVariants({ variant: "ghost" }))).toEqual(expect.arrayContaining(["hover:bg-muted", "aria-expanded:bg-muted"]))
+    expect(classes(buttonVariants({ variant: "ghost" }))).toEqual(expect.arrayContaining(["hover:bg-foreground/10", "aria-expanded:bg-foreground/10"]))
     expect(classes(buttonVariants({ variant: "destructive" }))).toContain("[--focus-ring:var(--destructive-text)]")
   })
 
