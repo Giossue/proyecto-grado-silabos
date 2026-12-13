@@ -14,20 +14,20 @@ beforeEach(() => {
 })
 
 describe("S3 storage writer", () => {
-  it("maps disks to the same folders as the local disk layout", () => {
-    expect(objectKey("private", "logos/a.png")).toBe("private/logos/a.png")
-    expect(objectKey("local", "./x/../y.pdf")).toBe("private/y.pdf")
+  it("keeps private files at the root of the bucket and public ones in public/", () => {
+    expect(objectKey("private", "logos/a.png")).toBe("logos/a.png")
+    expect(objectKey("local", "./x/../y.pdf")).toBe("y.pdf")
     expect(objectKey("public", "")).toBe("public")
     expect(() => objectKey("tmp", "a")).toThrow(UnknownDisk)
     expect(() => objectKey("private", "../a")).toThrow(PathTraversal)
     expect(storage.root).toBe("s3://silabos")
-    expect(storage.path("private", "a/b.pdf")).toBe("s3://silabos/private/a/b.pdf")
+    expect(storage.path("private", "a/b.pdf")).toBe("s3://silabos/a/b.pdf")
   })
 
   it("stores, reads, sizes and streams objects", async () => {
     await storage.put("private", "exports/a.pdf", "%PDF-1.7")
     await storage.put("public", "img.png", Buffer.from([1, 2, 3]))
-    expect([...bucket.objects.keys()].sort()).toEqual(["private/exports/a.pdf", "public/img.png"])
+    expect([...bucket.objects.keys()].sort()).toEqual(["exports/a.pdf", "public/img.png"])
     expect((await storage.get("private", "exports/a.pdf")).toString()).toBe("%PDF-1.7")
     expect(await storage.size("public", "img.png")).toBe(3)
     expect(await storage.stat("private", "exports/a.pdf")).toEqual({ size: 8, modifiedAt: new Date("2026-11-25T10:00:00Z"), isFile: true })
@@ -60,6 +60,6 @@ describe("S3 storage writer", () => {
     expect(await storage.exists("private", "docs/1/original.pdf")).toBe(false)
     await storage.deleteDirectory("private", "docs/1")
     await storage.deleteDirectory("private", "docs/none")
-    expect([...bucket.objects.keys()]).toEqual(["private/docs/10/original.pdf"])
+    expect([...bucket.objects.keys()]).toEqual(["docs/10/original.pdf"])
   })
 })

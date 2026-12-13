@@ -3,7 +3,7 @@ import type { FileStorage } from "../http/storageWriter"
 import type { StorageStat } from "./fileSource"
 import type { ObjectBucket } from "./objectBucket"
 
-const DISK_FOLDERS: Record<string, string> = { private: "private", local: "private", public: "public" }
+const DISK_FOLDERS: Record<string, string> = { private: "", local: "", public: "public" }
 
 export class MissingStoredObject extends Error {
   readonly code = "ENOENT"
@@ -17,8 +17,11 @@ export function objectKey(disk: string, relative: string): string {
   const folder = DISK_FOLDERS[disk]
   if (folder === undefined) throw new UnknownDisk(disk)
   const normalized = normalizeStoragePath(relative)
+  if (folder === "") return normalized
   return normalized === "" ? folder : `${folder}/${normalized}`
 }
+
+const insideOf = (key: string): string => (key === "" ? "" : `${key}/`)
 
 export function createS3StorageWriter(bucket: ObjectBucket): FileStorage {
   const root = `s3://${bucket.name}`
@@ -26,7 +29,7 @@ export function createS3StorageWriter(bucket: ObjectBucket): FileStorage {
     const key = objectKey(disk, relative)
     const head = await bucket.head(key)
     if (head !== null) return { size: head.size, modifiedAt: head.modifiedAt, isFile: true }
-    return (await bucket.list(`${key}/`, 1)).length > 0 ? { size: 0, modifiedAt: new Date(0), isFile: false } : null
+    return (await bucket.list(insideOf(key), 1)).length > 0 ? { size: 0, modifiedAt: new Date(0), isFile: false } : null
   }
   return {
     root,
@@ -63,7 +66,7 @@ export function createS3StorageWriter(bucket: ObjectBucket): FileStorage {
       await bucket.delete([objectKey(disk, relative)])
     },
     async deleteDirectory(disk, relative) {
-      const keys = await bucket.list(`${objectKey(disk, relative)}/`)
+      const keys = await bucket.list(insideOf(objectKey(disk, relative)))
       if (keys.length > 0) await bucket.delete(keys)
     },
   }

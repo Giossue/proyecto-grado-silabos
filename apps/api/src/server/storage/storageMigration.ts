@@ -3,7 +3,12 @@ import { readdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import type { ObjectBucket } from "./objectBucket"
 
-const FOLDERS = ["private", "public"] as const
+const FOLDERS = [
+  { folder: "private", prefix: "" },
+  { folder: "public", prefix: "public" },
+] as const
+
+const LEGACY_PRIVATE = "private/"
 
 export type MigrationOutcome = "uploaded" | "skipped" | "pending"
 
@@ -23,7 +28,7 @@ async function* localFiles(directory: string, prefix: string): AsyncGenerator<{ 
   }
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
     const absolute = path.join(/*turbopackIgnore: true*/ directory, entry.name)
-    const key = `${prefix}/${entry.name}`
+    const key = prefix === "" ? entry.name : `${prefix}/${entry.name}`
     if (entry.isDirectory()) yield* localFiles(absolute, key)
     else if (entry.isFile()) yield { absolute, key }
   }
@@ -37,8 +42,8 @@ function sameObject(local: Buffer, remote: { size: number; etag: string | null }
 
 export async function migrateLocalStorage(options: MigrationOptions): Promise<MigrationReport> {
   const report: MigrationReport = { entries: [], uploaded: 0, skipped: 0, pending: 0, bytes: 0 }
-  for (const folder of FOLDERS) {
-    for await (const file of localFiles(path.join(/*turbopackIgnore: true*/ options.root, folder), folder)) {
+  for (const { folder, prefix } of FOLDERS) {
+    for await (const file of localFiles(path.join(/*turbopackIgnore: true*/ options.root, folder), prefix)) {
       const size = (await stat(/*turbopackIgnore: true*/ file.absolute)).size
       const remote = await options.bucket.head(file.key)
       let outcome: MigrationOutcome
@@ -62,4 +67,26 @@ export function migrationArguments(argv: string[]): { dryRun: boolean } {
   const unknown = argv.filter((argument) => argument !== "--dry-run" && argument !== "--")
   if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")} (use --dry-run).`)
   return { dryRun: argv.includes("--dry-run") }
+}
+
+export type LegacyMove = { from: string; to: string; outcome: "moved" | "pending" }
+
+export async function moveLegacyPrivateKeys(bucket: ObjectBucket, dryRun: boolean, onMove?: (move: LegacyMove) => void): Promise<LegacyMove[]> {
+  const moves: LegacyMove[] = []
+  for (const from of await bucket.list(LEGACY_PRIVATE)) {
+    const to = from.slice(LEGACY_PRIVATE.length)
+    if (to === "") continue
+    let outcome: LegacyMove["outcome"] = "pending"
+    if (!dryRun) {
+      const content = await bucket.get(from)
+      if (content === null) continue
+      await bucket.put(to, content)
+      await bucket.delete([from])
+      outcome = "moved"
+    }
+    const move = { from, to, outcome }
+    moves.push(move)
+    onMove?.(move)
+  }
+  return moves
 }
