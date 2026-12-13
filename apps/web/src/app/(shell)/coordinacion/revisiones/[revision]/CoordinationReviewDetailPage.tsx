@@ -256,7 +256,7 @@ export default function CoordinationReviewDetailPage() {
                   </Button>
                 </IconTooltip>
               ) : null}
-              <Button type="button" variant={historyOpen ? "secondary" : "outline"} aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
+              <Button type="button" variant={historyOpen ? "secondary" : "ghost"} aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
                 <History data-icon="inline-start" aria-hidden="true" />
                 Historial
               </Button>
