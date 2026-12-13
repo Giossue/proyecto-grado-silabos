@@ -7,7 +7,7 @@ import { keepToolbar, prepareOffice } from "@/components/domain/configuration/te
 import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { EditorOpening } from "@/components/domain/loading/EditorOpening"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { passReloadKey } from "@/composables/useReloadKey"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
@@ -126,14 +126,23 @@ const dressTheme = (frame: HTMLIFrameElement | null): boolean => {
   return true
 }
 
-const keepTheme = (frame: HTMLIFrameElement | null): (() => void) => {
+const keepTheme = (frame: HTMLIFrameElement | null, settled: () => void): (() => void) => {
   let tries = 0
+  let told = false
+  const tell = (): void => {
+    if (told) return
+    told = true
+    settled()
+  }
   const apply = (): void => {
     tries = 0
     window.clearInterval(timer)
     timer = window.setInterval(() => {
       tries += 1
-      if (dressTheme(frame) || tries >= 40) window.clearInterval(timer)
+      if (dressTheme(frame) || tries >= 40) {
+        window.clearInterval(timer)
+        tell()
+      }
     }, 250)
   }
   let timer = 0
@@ -167,6 +176,7 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
   const unsaved = useRef(false)
   const settling = useRef(false)
   const [broken, setBroken] = useState(false)
+  const [ready, setReady] = useState(false)
   const [openedForm] = useState(form)
   const setup = useQuery({ queryKey: ["template", "editor", templateId], queryFn: () => openTemplateEditor(templateId, openedForm), staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false })
   const sheetKey = keyOf(setup.data?.configuracion)
@@ -205,7 +215,7 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
             onDocumentReady: () => {
               editor.current = opened
               stopTheme()
-              stopTheme = keepTheme(holder.querySelector("iframe"))
+              stopTheme = keepTheme(holder.querySelector("iframe"), () => setReady(true))
             },
             onDocumentStateChange: ({ data }: OfficeEvent<boolean>) => stateChanged(data),
             onDownloadAs: ({ data }: OfficeEvent<{ url: string }>) => download.current?.(data.url),
@@ -294,9 +304,9 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
     )
   }
   return (
-    <div className="h-full" inert={disabled} data-word-editor>
-      {setup.data ? null : <div className="p-4 sm:p-6"><LoadingSkeleton variant="template" /></div>}
-      <div ref={place} className="h-full" />
+    <div className="relative h-full" inert={disabled} data-word-editor>
+      <div ref={place} className={ready ? "h-full" : "h-full opacity-0"} />
+      {ready ? null : <EditorOpening />}
     </div>
   )
 }

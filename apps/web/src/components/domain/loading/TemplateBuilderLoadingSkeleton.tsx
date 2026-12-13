@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { EditorOpening } from "@/components/domain/loading/EditorOpening"
 import { range } from "@/components/domain/loading/range"
 import { Skeleton } from "@/components/ui/skeleton"
 import { templateEditorState } from "@/state/templateEditor"
@@ -37,7 +37,7 @@ export function TemplateBuilderLoadingSkeleton({ document = false }: { document?
   if (document) {
     return (
       <div data-skeleton="template-builder-document" aria-busy="true">
-        <LoadingSkeleton variant="template" />
+        <EditorOpening />
       </div>
     )
   }
