@@ -11,7 +11,7 @@ import type { SystemRule, TemplateForm } from '@silabos/shared/schemas/templateF
 import { setAfterApproval, setTemplateGoals, type TemplateGoal } from '@/lib/templateGoals';
 import { sectionsFromForm } from '@/lib/templateSections';
 
-export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string; texto_inicial?: DocumentNode; segun?: SystemRule };
+export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; help?: string; texto_inicial?: DocumentNode; segun?: SystemRule };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; orientation: 'portrait' | 'landscape'; ai_reads?: boolean; fields: TemplateField[] };
@@ -53,7 +53,7 @@ export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | nul
   if (formulario) body.append('formulario', JSON.stringify(formulario));
   return api<SavedTemplateDocument>(`/admin/template/${id}/document`, { method: 'PUT', body });
 };
-export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string }> }>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };
+export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; help?: string }> }>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };
 export type TemplateVariableDraft = { etiqueta: string; fuente: string; ejemplo?: string; formato?: string; igual_a?: string };
 export type TemplatePresetDraft = { key: string; label: string; field: string };
 export type TemplateDraftImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number };

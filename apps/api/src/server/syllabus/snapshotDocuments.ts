@@ -110,7 +110,6 @@ export function presentSnapshot(snapshot: PhpRecord, options: { origins?: boolea
         required: false,
         value: document,
         document: options.origins ? documentWithOrigins(document, variables, definition) : resolveDocument(document, variables, definition),
-        ...(field.label_in_document === false ? { label_in_document: false } : {}),
       }
     })
     return { ...section, id: section.id ?? section.key ?? null, orientation: section.orientation ?? "portrait", fields }

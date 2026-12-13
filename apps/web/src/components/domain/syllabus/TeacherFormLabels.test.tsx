@@ -42,30 +42,34 @@ describe("Formulario del docente", () => {
     expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-border")
   })
 
-  it("no muestra el nombre del campo que la plantilla no muestra en el documento, ni el que repite el título de la sección", async () => {
-    const hidden = sections("conducta_etica", "Conducta y comportamiento ético")
-    hidden[0]!.fields[0] = { ...hidden[0]!.fields[0]!, label_in_document: false }
-    hidden[0]!.fields.push({ ...hidden[0]!.fields[0]!, id: "f2", key: "titulo_repetido", label: "identificación", label_in_document: undefined })
-    const { container } = render(<SyllabusTeacherForm sections={hidden} />)
+  it("muestra el nombre del campo aunque sea idéntico al título de la sección o venga marcado como oculto en datos guardados", async () => {
+    const repeated = sections("titulo_repetido", "identificación")
+    repeated[0]!.fields.push({ ...repeated[0]!.fields[0]!, id: "f2", key: "oculto_guardado", label: "Conducta", ...({ label_in_document: false } as object) })
+    const { container } = render(<SyllabusTeacherForm sections={repeated} />)
     await flush()
 
-    for (const key of ["conducta_etica", "titulo_repetido"]) {
-      const field = container.querySelector(`[data-field-key="${key}"]`)!
-      expect(field.querySelector("h3")).toBeNull()
-      expect(field.querySelector('[data-slot="field-label"]')).toHaveClass("sr-only")
-    }
-    expect(container.querySelector('[data-field-key="conducta_etica"] [data-slot="field-label"]')!.textContent).toContain("Conducta y comportamiento ético")
+    expect(container.querySelector('[data-field-key="titulo_repetido"] h3 span')!.textContent).toBe("identificación")
+    expect(container.querySelector('[data-field-key="oculto_guardado"] h3 span')!.textContent).toBe("Conducta")
   })
 
-  it("el asterisco rojo de obligatorio pasa al título de la sección cuando el campo no muestra su nombre", async () => {
-    const hidden = sections("conducta_etica", "Conducta y comportamiento ético")
-    hidden[0]!.fields[0] = { ...hidden[0]!.fields[0]!, label_in_document: false }
-    const { container } = render(<SyllabusTeacherForm sections={hidden} />)
+  it("el ícono de guardado queda junto al nombre del campo", async () => {
+    const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Identificación")} saveStatus={() => "saved"} />)
     await flush()
-    const mark = container.querySelector("section.teacher-form h2 [data-required-mark]")!
-    expect(mark.textContent).toBe("*")
-    expect(mark).toHaveClass("text-destructive-text")
-    expect(mark.getAttribute("aria-hidden")).toBe("true")
+    const heading = container.querySelector('[data-field-key="formacion_docente"] h3')!
+    expect(heading.parentElement!.querySelector("[data-save-status]")).not.toBeNull()
+    expect(container.querySelectorAll("[data-save-status]")).toHaveLength(1)
+  })
+
+  it("un campo sin nombre toma el título de la sección, sin encabezado propio, y el asterisco pasa al título de la sección", async () => {
+    const unnamed = sections("conducta_etica", "")
+    const { container } = render(<SyllabusTeacherForm sections={unnamed} saveStatus={() => "saved"} />)
+    await flush()
+    const field = container.querySelector('[data-field-key="conducta_etica"]')!
+    expect(field.querySelector("h3")).toBeNull()
+    expect(field.querySelector('[data-slot="field-label"]')).toHaveClass("sr-only")
+    expect(field.querySelector('[data-slot="field-label"]')!.textContent).toContain("Identificación")
+    expect(field.querySelector("[data-save-status]")).not.toBeNull()
+    expect(container.querySelector("section.teacher-form h2 [data-required-mark]")!.textContent).toBe("*")
   })
 
   it("con el nombre del campo a la vista, el asterisco sigue junto al nombre y no en el título de la sección", async () => {
@@ -78,7 +82,7 @@ describe("Formulario del docente", () => {
   it("un campo que el servidor no exige no lleva asterisco, ni junto a su nombre ni en el título de la sección", async () => {
     const optional = sections("formacion_docente", "Formación")
     optional[0]!.fields[0] = { ...optional[0]!.fields[0]!, required: false }
-    optional[0]!.fields.push({ ...optional[0]!.fields[0]!, id: "f2", key: "conducta_etica", label: "Conducta", label_in_document: false })
+    optional[0]!.fields.push({ ...optional[0]!.fields[0]!, id: "f2", key: "conducta_etica", label: "Conducta" })
     const { container } = render(<SyllabusTeacherForm sections={optional} />)
     await flush()
 

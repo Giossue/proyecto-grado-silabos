@@ -101,18 +101,16 @@ describe("official template seed", () => {
     for (const text of ["Semanas", "DOCENCIA", "ESTUDIANTE", "ACD", "APE", "AA"]) expect(cellOf(text), text).toContain('"fontSize":8')
   })
 
-  it("justifies the content and prints the field names the official format prints, without repeating a section title", () => {
+  it("justifies the content and carries no hidden field names: every named field is shown, even when it repeats its section title", () => {
     const seed = JSON.parse(file("officialTemplate.json")) as PhpRecord
     expect(((seed.documento as PhpRecord).texto as PhpRecord).alineacion).toBe("justificado")
-    expect(officialDefinition().hidden_labels).toEqual(["conducta_etica", "contribucion_perfil", "descripcion", "firmas", "habilidades_blandas", "resultados_aprendizaje", "unidades"])
+    expect(officialDefinition()).not.toHaveProperty("hidden_labels")
+    expect(file("officialTemplate.json")).not.toContain("etiqueta_en_documento")
+    expect(JSON.stringify(officialSections())).not.toContain("label_in_document")
     const sections = officialSections()
-    const named = (key: string) => sections.find((section) => section.key === key)!.fields.filter((field) => field.label_in_document !== false && (field.label ?? "").trim() !== "").map((field) => field.label)
+    const named = (key: string) => sections.find((section) => section.key === key)!.fields.filter((field) => (field.label ?? "").trim() !== "").map((field) => field.label)
     expect(named("objetivos")).toEqual(["Objetivo general", "Objetivos específicos"])
-    expect(named("revision")).toEqual([])
-    for (const section of sections) {
-      const shown = section.fields.filter((field) => field.label_in_document !== false && (field.label ?? "").trim() !== "")
-      expect(shown.every((field) => field.label!.trim().toLowerCase() !== section.title.trim().toLowerCase()), section.key).toBe(true)
-    }
+    expect(named("revision")).toEqual(["12. Revisión y aprobación"])
   })
 
   it("answers the contribution level of point 9 with a circle in the form", () => {

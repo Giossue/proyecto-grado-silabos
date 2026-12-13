@@ -64,6 +64,16 @@ describe("teacherPreviewOf", () => {
     template = { ...goldenTemplate(), definition: officialDefinition() }
     expect(preview().status).toBe(200)
   })
+
+  it("loads a stored definition that still has «hidden_labels» and sends every field with its name and no mark", async () => {
+    const official = officialDefinition()
+    template = { ...goldenTemplate(), definition: { ...official, hidden_labels: ["descripcion", "firmas"] } as typeof official }
+    const response = await read(preview())
+    expect(response.status).toBe(200)
+    expect(response.text).not.toContain("label_in_document")
+    const fields = (JSON.parse(response.text) as { sections: { fields: { key: string; label: string }[] }[] }).sections.flatMap((section) => section.fields)
+    expect(fields.find((field) => field.key === "descripcion")!.label).toBe("Descripción")
+  })
 })
 
 describe("templateExport", () => {

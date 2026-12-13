@@ -205,8 +205,7 @@ export function SyllabusTeacherForm({
           <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">
               {section.title}
-              {/* A required field shown without its name takes its mark here. */}
-              {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field, section)) ? (
+              {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field)) ? (
                 <RequiredMark />
               ) : null}
             </h2>
@@ -218,7 +217,7 @@ export function SyllabusTeacherForm({
               {shownFields(section).map((field) => {
                 const fieldErrors = errorsOf(field, section)
                 const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
-                const titled = labelShown(field, section)
+                const titled = labelShown(field)
                 const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
                 return (
                   <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">

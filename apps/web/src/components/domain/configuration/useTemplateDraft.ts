@@ -338,7 +338,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     if (filler === "institucional") patchField(fieldId, { quien_llena: filler, teacher_only: undefined })
     else patchField(fieldId, { quien_llena: "carrera", teacher_only: true })
   }
-  const setFieldLabelVisible = (fieldId: string, shown: boolean): void => patchField(fieldId, { label_in_document: shown ? undefined : false })
   const claimSource = (source: ConditionSource): string | null => {
     if (source.id) return source.id
     const section = sections.find((item) => item.fields.some((field) => field.id === source.field))
@@ -384,7 +383,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, save, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, setSectionAiReads, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, changeChoices, claimSource,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldCondition, changeChoices, claimSource,
     setVariables, setPresets,
   }
 }

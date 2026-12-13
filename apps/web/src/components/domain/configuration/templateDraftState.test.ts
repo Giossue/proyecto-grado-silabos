@@ -16,7 +16,7 @@ describe("draftPayload", () => {
     const style = { paper: "letter" } as unknown as DocumentStyleDraft
     const body = draftPayload(state({
       sections: [section([
-        field("fijo", { label: "  Fijo  ", quien_llena: "institucional", help: "  Ayuda  ", label_in_document: false }),
+        field("fijo", { label: "  Fijo  ", quien_llena: "institucional", help: "  Ayuda  ", ...({ label_in_document: false } as object) }),
         field(created, { key: "nuevo", show_if: { response: "r1", options: ["si"] } }),
       ])],
       title: "   ",
@@ -30,7 +30,7 @@ describe("draftPayload", () => {
     expect(body.title).toBe("Título guardado")
     expect(body.document).toBe(style)
     expect(body.sections).toEqual([{ key: "uno", title: "Uno", orientation: "portrait", fields: [
-      { key: "fijo", label: "Fijo", quien_llena: "institucional", content, label_in_document: false, help: "Ayuda" },
+      { key: "fijo", label: "Fijo", quien_llena: "institucional", content, help: "Ayuda" },
       { key: "nuevo", label: created, quien_llena: "carrera", content, show_if: { response: "r1", options: ["si"] } },
     ] }])
     expect(body.teacher_fields).toEqual(["nuevo"])

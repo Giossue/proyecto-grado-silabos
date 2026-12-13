@@ -3,7 +3,7 @@ import { embeddedLogos } from "../configuration/institutionalLogos"
 import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpCount, record, type PhpRecord } from "../configuration/phpValues"
 import { conditionResponses, conditionShows, evaluateConditions, clearHidden, type Answers } from "../configuration/responseConditions"
-import { labelInDocument, resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
+import { resolveVariables, type SyllabusTemplate } from "../configuration/templatePresentation"
 import { fieldConditions, INSTITUTIONAL, normalizeFieldDocument, resolveDocument, withoutOwnOptionsDocument, type TemplateDefinition } from "../configuration/templateRuntime"
 import { dataGet, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
 import { failModelNotFound } from "../http/failures"
@@ -27,7 +27,7 @@ const LINES = ["paragraph", "heading", "listItem"]
 const CELLS = ["tableCell", "tableHeader"]
 const LISTS = ["bulletList", "orderedList"]
 
-type SnapshotField = { definition_id: string; key: string; label: string; quien_llena: string; document: unknown; value?: unknown; label_in_document?: false }
+type SnapshotField = { definition_id: string; key: string; label: string; quien_llena: string; document: unknown; value?: unknown }
 type SnapshotSection = { key: string; title: string; orientation: string; fields: SnapshotField[] }
 
 function onlyHidden(node: unknown, answers: Answers): boolean {
@@ -92,7 +92,6 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
           label: field.label,
           quien_llena: field.responsible,
           document: withoutOwnOptionsDocument(normalizeFieldDocument(stored, definition)),
-          ...labelInDocument(definition, field.key),
         }
       }),
     ),

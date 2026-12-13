@@ -523,40 +523,31 @@ describe("the whole template JSON in Spanish", () => {
     expect(JSON.stringify(errors)).not.toContain("límite de caracteres")
   })
 
-  it("writes «etiqueta_en_documento: false» only on the fields whose name the document leaves out, reads it back and rejects another value", async () => {
+  it("no longer writes or reads «etiqueta_en_documento»: a stored «hidden_labels» is ignored and saving drops it", async () => {
     const official = officialDefinition()
     const fieldsOf = (payload: PhpRecord) => (payload.secciones as PhpRecord[]).flatMap((section) => section.campos as PhpRecord[])
-    const definition = { ...official, hidden_labels: ["descripcion", "objetivo_general"] } as TemplateDefinition
+    const stored = { ...official, hidden_labels: ["descripcion", "objetivo_general"] } as TemplateDefinition
 
-    const payload = exported(definition)
+    const payload = exported(stored)
     const byKey = (key: string) => fieldsOf(payload).find((item) => item.clave === key) as PhpRecord
-    expect(byKey("descripcion")).toMatchObject({ etiqueta_en_documento: false })
-    expect(Object.keys(byKey("descripcion"))).toEqual(["clave", "etiqueta", "quien_llena", "contenido", "etiqueta_en_documento"])
-    expect(byKey("bibliografia")).not.toHaveProperty("etiqueta_en_documento")
-    expect(imported(payload, definition).hidden_labels).toEqual(["descripcion", "objetivo_general"])
-    expect(imported(payload, definition)).toEqual(definition)
+    for (const item of fieldsOf(payload)) expect(item, String(item.clave)).not.toHaveProperty("etiqueta_en_documento")
+    expect(Object.keys(byKey("descripcion"))).toEqual(["clave", "etiqueta", "quien_llena", "contenido"])
+    expect(imported(payload, stored)).toEqual(official)
 
-    byKey("descripcion").etiqueta_en_documento = true
-    expect(imported(payload, definition).hidden_labels).toEqual(["objetivo_general"])
-    byKey("objetivo_general").etiqueta_en_documento = true
-    expect(imported(payload, definition)).not.toHaveProperty("hidden_labels")
+    byKey("descripcion").etiqueta_en_documento = false
+    expect(imported(payload, stored)).not.toHaveProperty("hidden_labels")
+    expect(await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), stored).errors()).toEqual({})
 
-    const visual = (hidden: string[]) => ({
+    const visual = {
       version: 1,
       sections: officialSections().map((section) => ({
         key: section.key,
         title: section.title,
         orientation: section.orientation,
-        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(hidden.includes(item.key) ? { label_in_document: false } : {}), ...(item.help === undefined ? {} : { help: item.help }) })),
+        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(item.key === "descripcion" ? { label_in_document: false } : {}), ...(item.help === undefined ? {} : { help: item.help }) })),
       })),
-    })
-    expect(new DraftRequest(prepareDraft(toRuntime(visual(["descripcion", "objetivo_general"])) as PhpRecord), definition).definition()).toEqual(definition)
-    expect(new DraftRequest(prepareDraft(toRuntime(visual([])) as PhpRecord), definition).definition()).not.toHaveProperty("hidden_labels")
-
-    byKey("descripcion").etiqueta_en_documento = "no"
-    const errors = await new DraftRequest(prepareDraft(toRuntime(payload) as PhpRecord), definition).errors()
-    const index = (payload.secciones as PhpRecord[]).findIndex((section) => (section.campos as PhpRecord[]).some((item) => item.clave === "descripcion"))
-    expect(errors[`secciones.${index}.campos.0.etiqueta_en_documento`]).toEqual(["«Mostrar el nombre en el documento» debe ser verdadero o falso."])
+    }
+    expect(new DraftRequest(prepareDraft(toRuntime(visual) as PhpRecord), stored).definition()).not.toHaveProperty("hidden_labels")
   })
 
   it("writes «ayuda» only on the fields that have one, reads it back, drops it when empty and rejects more than 200 characters", async () => {
@@ -580,7 +571,7 @@ describe("the whole template JSON in Spanish", () => {
         key: section.key,
         title: section.title,
         orientation: section.orientation,
-        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(item.label_in_document === false ? { label_in_document: false } : {}), ...(item.key in help ? { help: help[item.key] } : {}) })),
+        fields: section.fields.map((item) => ({ key: item.key, label: item.label ?? "", quien_llena: item.responsible, content: item.content, ...(item.key in help ? { help: help[item.key] } : {}) })),
       })),
     })
     expect(new DraftRequest(prepareDraft(toRuntime(visual(definition.field_help as Record<string, string>)) as PhpRecord), definition).definition()).toEqual(definition)

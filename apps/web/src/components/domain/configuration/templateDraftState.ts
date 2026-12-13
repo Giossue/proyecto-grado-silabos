@@ -56,7 +56,6 @@ export const draftSections = (sections: DraftSections): TemplateDraftPayload["se
     quien_llena: field.quien_llena,
     content: field.content,
     ...(field.show_if ? { show_if: field.show_if } : {}),
-    ...(field.label_in_document === false ? { label_in_document: false as const } : {}),
     ...(field.help?.trim() ? { help: field.help.trim() } : {}),
   })),
 }))

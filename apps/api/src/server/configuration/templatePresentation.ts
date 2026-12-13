@@ -151,19 +151,6 @@ export function teacherEditable(field: TemplateField, templates: Record<string, 
   return teacherEdits(templates[field.id]) || openTemplate(templates[field.id])
 }
 
-export function hiddenLabels(definition: TemplateDefinition): Set<string> {
-  return new Set(list(definition.hidden_labels ?? []).filter((key): key is string => typeof key === "string"))
-}
-
-export function labelInDocument(definition: TemplateDefinition, key: string): PhpRecord {
-  return hiddenLabels(definition).has(key) ? { label_in_document: false } : {}
-}
-
-export function withHiddenLabels(definition: TemplateDefinition, keys: string[]): TemplateDefinition {
-  const rest = Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "hidden_labels")) as TemplateDefinition
-  return keys.length === 0 ? rest : ({ ...rest, hidden_labels: [...new Set(keys)].sort() } as TemplateDefinition)
-}
-
 export function fieldHelp(definition: TemplateDefinition): Record<string, string> {
   return Object.fromEntries(Object.entries(record(definition.field_help)).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== ""))
 }
@@ -231,7 +218,6 @@ export function syllabusSectionPayload(
           value: held === null ? null : document,
           document: resolveDocument(document, variables, definition),
           ...conditionOf(definition, field),
-          ...labelInDocument(definition, field.key),
           ...teacherHelpOf(definition, field, source),
         }
       }),

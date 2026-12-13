@@ -16,7 +16,7 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 type Template = NonNullable<TemplatePayload["template"]>
 type FormProps = Omit<ComponentProps<typeof TemplateFormBuilder>, "ref">
 type Notation = Record<string, unknown> & { tipo?: string }
-type OfficialField = { clave: string; etiqueta: string; quien_llena: FieldResponsible; contenido: Notation[]; etiqueta_en_documento?: boolean; ayuda?: string }
+type OfficialField = { clave: string; etiqueta: string; quien_llena: FieldResponsible; contenido: Notation[]; ayuda?: string }
 type OfficialSection = { clave: string; titulo: string; orientacion: "vertical" | "horizontal"; campos: OfficialField[] }
 type Official = { documento: { titulo: { texto: string } }; tablas: Record<string, Notation>; secciones: OfficialSection[]; campos_docente: string[] }
 
@@ -70,7 +70,6 @@ export const officialTemplate = (): Template => ({
       quien_llena: field.quien_llena,
       ...(official.campos_docente.includes(field.clave) ? { teacher_only: true } : {}),
       content: { type: "doc", content: field.contenido.map(block) },
-      ...(field.etiqueta_en_documento === false ? { label_in_document: false as const } : {}),
       ...(field.ayuda ? { help: field.ayuda } : {}),
     })),
   })),

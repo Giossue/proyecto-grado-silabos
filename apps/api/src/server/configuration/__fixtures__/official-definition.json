@@ -7239,15 +7239,6 @@
     "bibliografia",
     "bibliografia_complementaria"
   ],
-  "hidden_labels": [
-    "conducta_etica",
-    "contribucion_perfil",
-    "descripcion",
-    "firmas",
-    "habilidades_blandas",
-    "resultados_aprendizaje",
-    "unidades"
-  ],
   "field_help": {
     "correquisitos_asignatura": "Si la asignatura no tiene correquisitos, escriba «Ninguno»."
   }

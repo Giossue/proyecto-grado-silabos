@@ -22,13 +22,12 @@ import { DEFINITION_KEYS, defineTemplate, defineVariables, listLimitsOf, teacher
 import { legacyUnitsDocument } from "./legacyUnits"
 import { linkProblems } from "./blockLinks"
 import { errorsInSpanish, templateFromAnyLanguage, writtenInSpanish } from "./templateSpanish"
-import { withFieldHelp, withHiddenLabels } from "./templatePresentation"
+import { withFieldHelp } from "./templatePresentation"
 
 export const FORMAT_VERSION = 2
 export { KEY_PATTERN, RESPONSIBLES }
 const ROOT_KEYS = DEFINITION_KEYS
 const SOURCE_KINDS = ["una", "varias"]
-const LABEL_IN_DOCUMENT = "«Mostrar el nombre en el documento» debe ser verdadero o falso."
 const INSTITUTIONAL_RESPONSES = "Un campo «Nadie (texto fijo)» no lleva tipos de respuesta. Cambie «¿Quién lo llena?» o quite la respuesta."
 
 
@@ -156,6 +155,10 @@ export function withoutFieldLimits(definition: TemplateDefinition): TemplateDefi
   return Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "field_limits")) as TemplateDefinition
 }
 
+function withoutHiddenLabels(definition: TemplateDefinition): TemplateDefinition {
+  return Object.fromEntries(Object.entries(definition).filter(([key]) => key !== "hidden_labels")) as TemplateDefinition
+}
+
 export function withCodeBlocks(definition: TemplateDefinition, code: unknown): TemplateDefinition {
   const found = entries(code)
   if (found.length > CODE_BLOCKS_MAX) throw new TemplateValidationError({ block_code: [`Se pueden aplicar hasta ${CODE_BLOCKS_MAX} tablas desde «Código» antes de guardar.`] })
@@ -268,15 +271,6 @@ export class DraftRequest {
     return conditions
   }
 
-  hiddenLabels(): string[] {
-    return this.sectionList().flatMap((section) =>
-      list(fieldsOf(section)).flatMap((field) => {
-        const key = given(field, "key")
-        return isPhpArray(field) && typeof key === "string" && given(field, "label_in_document") === false ? [key] : []
-      }),
-    )
-  }
-
   fieldHelp(): Record<string, string> {
     return Object.fromEntries(
       this.sectionList().flatMap((section) =>
@@ -337,7 +331,7 @@ export class DraftRequest {
     const links = linkProblems(shaped.blocks, sources.flatMap((section) => section.fields))
     if (links.length > 0) throw new TemplateValidationError({ definition: links })
     const definition = this.sent("presets") ? withDraftPresets(shaped, this.input.presets ?? [], sources) : shaped.presets === undefined ? shaped : withDraftPresets(shaped, list(shaped.presets), sources)
-    return withFieldHelp(withHiddenLabels(withoutFieldLimits(withFieldConditions(definition, this.fieldConditions())), this.hiddenLabels()), this.fieldHelp())
+    return withFieldHelp(withoutHiddenLabels(withoutFieldLimits(withFieldConditions(definition, this.fieldConditions()))), this.fieldHelp())
   }
 
   private draftDefinition(): TemplateDefinition {
@@ -354,7 +348,7 @@ export class DraftRequest {
       const missing = list(wanted).filter((key) => !keys.includes(phpString(key)))
       if (missing.length > 0) throw new TemplateValidationError({ definition: [`«${name}» nombra secciones que no están en la plantilla: ${missing.map(phpString).join(", ")}.`] })
     }
-    return definingErrors(() => withFieldHelp(withHiddenLabels(withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions())), this.hiddenLabels()), this.fieldHelp()))
+    return definingErrors(() => withFieldHelp(withoutFieldLimits(withFieldConditions(this.withTitleAndLayout(defined), this.fieldConditions())), this.fieldHelp()))
   }
 
   definition(): TemplateDefinition {
@@ -448,12 +442,6 @@ export class DraftRequest {
       if (!messages.includes(message)) errors[key] = [...messages, message]
     }
     for (const problem of catalogProblems(this.input)) add(problem.path, problem.message)
-    this.sectionList().forEach((section, sectionIndex) =>
-      list(fieldsOf(section)).forEach((field, fieldIndex) => {
-        const shown = given(field, "label_in_document")
-        if (shown !== null && typeof shown !== "boolean") add(`sections.${sectionIndex}.fields.${fieldIndex}.label_in_document`, LABEL_IN_DOCUMENT)
-      }),
-    )
     const definition = this.validDefinition()
     if (definition === null) {
       for (const message of this.definitionErrors ?? []) add("definition", message)
@@ -464,7 +452,7 @@ export class DraftRequest {
   }
 }
 
-export type DraftField = { key: string; label: string | null; responsible: string; content: PhpRecord; created?: boolean; label_in_document?: false; help?: string }
+export type DraftField = { key: string; label: string | null; responsible: string; content: PhpRecord; created?: boolean; help?: string }
 
 function helpText(value: unknown): string | undefined {
   return typeof value === "string" && phpTrim(value) !== "" ? phpTrim(value) : undefined
@@ -487,7 +475,6 @@ export function validatedSections(input: PhpRecord): DraftSection[] {
       responsible: phpString(given(field, "quien_llena")),
       content: record(fieldDocument(given(field, "content"))),
       ...(created.has(given(field, "key")) ? { created: true } : {}),
-      ...(given(field, "label_in_document") === false ? { label_in_document: false as const } : {}),
       ...(helpText(given(field, "help")) === undefined ? {} : { help: helpText(given(field, "help")) }),
     })),
   }))

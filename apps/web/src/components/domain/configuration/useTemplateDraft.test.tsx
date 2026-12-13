@@ -20,7 +20,7 @@ import definition from "@silabos/shared/test/fixtures/template-definition.json"
 vi.mock("@/api/template")
 
 type Template = NonNullable<TemplatePayload["template"]>
-type OfficialField = { clave: string; etiqueta: string; quien_llena: FieldResponsible; contenido: Record<string, unknown>[]; etiqueta_en_documento?: boolean; ayuda?: string }
+type OfficialField = { clave: string; etiqueta: string; quien_llena: FieldResponsible; contenido: Record<string, unknown>[]; ayuda?: string }
 type OfficialSection = { clave: string; titulo: string; orientacion: "vertical" | "horizontal"; campos: OfficialField[] }
 const folder = path.resolve(process.cwd(), "../api/src/server/configuration")
 const official = JSON.parse(readFileSync(path.join(folder, "officialTemplate.json"), "utf8")) as { documento: { titulo: { texto: string } }; secciones: OfficialSection[]; campos_docente: string[] }
@@ -34,7 +34,6 @@ const template: Template = {
       id: `f-${field.clave}`, key: field.clave, label: field.etiqueta, quien_llena: field.quien_llena,
       ...(official.campos_docente.includes(field.clave) ? { teacher_only: true } : {}),
       content: contentOf(field),
-      ...(field.etiqueta_en_documento === false ? { label_in_document: false as const } : {}),
       ...(field.ayuda ? { help: field.ayuda } : {}),
     })),
   })),
@@ -49,7 +48,6 @@ const officialPayload = (): TemplateDraftPayload => ({
     key: section.clave, title: section.titulo.trim(), orientation: orientationOf(section),
     fields: section.campos.map((field) => ({
       key: field.clave, label: field.etiqueta.trim(), quien_llena: field.quien_llena, content: contentOf(field),
-      ...(field.etiqueta_en_documento === false ? { label_in_document: false as const } : {}),
       ...(field.ayuda?.trim() ? { help: field.ayuda.trim() } : {}),
     })),
   })),
@@ -287,7 +285,6 @@ describe("useTemplateDraft", () => {
     expect(added).toMatch(/^nuevo-/)
     act(() => result.current.setFieldContent(added!, { type: "doc", content: [{ type: "paragraph" }] }))
     act(() => result.current.setFieldHelp(added!, "  Escriba aquí  "))
-    act(() => result.current.setFieldLabelVisible(added!, false))
     act(() => result.current.setFieldFiller("f-descripcion", "institucional"))
     act(() => void result.current.duplicateField("f-objetivo_general"))
     act(() => result.current.moveFieldTo("f-objetivo_general", "s-descripcion", 0))
@@ -299,7 +296,7 @@ describe("useTemplateDraft", () => {
 
     expect(body.new_fields).toEqual(["campo", "objetivo_general_2", "firmas_2"])
     expect(descripcion.fields.map((field) => field.key)).toEqual(["objetivo_general", "descripcion", "campo"])
-    expect(descripcion.fields[2]).toEqual({ key: "campo", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] }, label_in_document: false, help: "Escriba aquí" })
+    expect(descripcion.fields[2]).toEqual({ key: "campo", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] }, help: "Escriba aquí" })
     expect(body.teacher_fields).not.toContain("descripcion")
     expect(body.sections.flatMap((section) => section.fields).map((field) => field.key)).not.toContain("formacion_docente")
     expect(body.sections.find((section) => section.key === "etica")!.title).toBe("10. Ética")
@@ -373,20 +370,6 @@ describe("useTemplateDraft", () => {
     act(() => result.current.undo())
     expect(field().label).toBe(original)
     expect(field().help).toBeUndefined()
-    expect(result.current.canUndo).toBe(false)
-  })
-
-  it("mostrar u ocultar el nombre en el documento deja un solo paso de deshacer", async () => {
-    const { result } = await mount()
-    const before = JSON.stringify(result.current.payload())
-    const field = () => result.current.sections.flatMap((section) => section.fields).find((item) => item.id === "f-objetivo_general")!
-
-    act(() => result.current.setFieldLabelVisible("f-objetivo_general", false))
-    expect(field().label_in_document).toBe(false)
-
-    act(() => result.current.undo())
-    expect(field().label_in_document).toBeUndefined()
-    expect(JSON.stringify(result.current.payload())).toBe(before)
     expect(result.current.canUndo).toBe(false)
   })
 

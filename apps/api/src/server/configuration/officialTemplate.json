@@ -1825,8 +1825,7 @@
                         {
                             "tipo": "parrafo"
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -1872,8 +1871,7 @@
                             "tipo": "tabla_definida",
                             "tabla": "resultados_aprendizaje"
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -1890,8 +1888,7 @@
                         {
                             "tipo": "parrafo"
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -1909,8 +1906,7 @@
                             "tipo": "tabla_definida",
                             "tabla": "unidades"
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -2127,8 +2123,7 @@
                             "tipo": "tabla_definida",
                             "tabla": "contribucion_perfil"
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -2290,8 +2285,7 @@
                                 }
                             ]
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         },
@@ -2444,8 +2438,7 @@
                                 }
                             ]
                         }
-                    ],
-                    "etiqueta_en_documento": false
+                    ]
                 }
             ]
         }

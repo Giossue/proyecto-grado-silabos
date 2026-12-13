@@ -118,8 +118,7 @@
               "type": "paragraph"
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -182,8 +181,7 @@
               }
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -203,8 +201,7 @@
               "type": "paragraph"
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -229,8 +226,7 @@
               }
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -857,8 +853,7 @@
               }
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -1213,8 +1208,7 @@
               ]
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   },
@@ -1497,8 +1491,7 @@
               ]
             }
           ]
-        },
-        "label_in_document": false
+        }
       }
     ]
   }

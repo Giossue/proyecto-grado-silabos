@@ -15,7 +15,6 @@ export type DocumentField = {
     teacher_edits?: boolean;
     required?: boolean;
     show_if?: ResponseCondition | null;
-    label_in_document?: false;
     help?: string | null;
 };
 export type FieldFiller = FieldResponsible | 'docente';

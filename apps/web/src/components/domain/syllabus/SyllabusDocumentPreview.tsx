@@ -145,7 +145,7 @@ export function SyllabusDocumentPreview({ presentation, sections, changed, origi
                             </span>
                           ) : null}
                           <div className="flex min-w-0 flex-col gap-1">
-                            {labelShown(field, section) ? (
+                            {labelShown(field) ? (
                               <div data-field-label>
                                 <h4 className="min-w-0 font-bold [overflow-wrap:anywhere]">{field.label}</h4>
                               </div>

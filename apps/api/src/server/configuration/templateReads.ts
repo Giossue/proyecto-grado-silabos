@@ -12,7 +12,7 @@ import { encodeElements, notationNames } from "./templateNotation"
 import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 import { fieldConditions, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
-import { helpOf, IDENTIFICATION_SAMPLE, labelInDocument, resolveVariables, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
+import { helpOf, IDENTIFICATION_SAMPLE, resolveVariables, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
 import { modelNotFound } from "../http/router"
@@ -138,7 +138,6 @@ export function templateExport(request: Request, template: SyllabusTemplate, def
           quien_llena: field.responsible,
           content: encodeElements(list(contents.get(field)?.content ?? []), names),
           ...(field.key in conditions ? { show_if: conditions[field.key] } : {}),
-          ...labelInDocument(definition, field.key),
           ...helpOf(definition, field.key),
         })),
       ),

@@ -180,15 +180,20 @@ describe("SyllabusSnapshot::build", () => {
     expect("word_document" in (await buildSyllabusSnapshot(SYLLABUS, source()))).toBe(false)
   })
 
-  it("marks the fields whose name the template leaves out of the document, and the shown snapshot keeps the mark", async () => {
+  it("ignores «hidden_labels» of a stored definition and «label_in_document» of a stored snapshot: the name is kept and no mark is written", async () => {
     const [hidden, shown] = [{ key: "temas" }, { key: "nota" }]
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => ({ ...template(), definition: { ...template().definition, hidden_labels: [hidden.key] } }) })
     const stored = (snapshot.sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
-    expect(stored.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
-    expect(stored.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
-    const presented = (presentSnapshot(snapshot).sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
-    expect(presented.find((field) => field.key === hidden.key)).toMatchObject({ label_in_document: false })
-    expect(presented.find((field) => field.key === shown.key)).not.toHaveProperty("label_in_document")
+    for (const field of stored) expect(field).not.toHaveProperty("label_in_document")
+    expect(stored.find((field) => field.key === hidden.key)?.label).toBeTruthy()
+
+    const old = JSON.parse(JSON.stringify(snapshot)) as PhpRecord
+    const oldFields = (old.sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
+    for (const field of oldFields) if (field.key === hidden.key) field.label_in_document = false
+    const presented = (presentSnapshot(old).sections as PhpRecord[]).flatMap((section) => section.fields as PhpRecord[])
+    expect(presented.find((field) => field.key === hidden.key)).toMatchObject({ label: stored.find((field) => field.key === hidden.key)?.label })
+    for (const field of presented) expect(field).not.toHaveProperty("label_in_document")
+    expect(presented.find((field) => field.key === shown.key)?.label).toBe(stored.find((field) => field.key === shown.key)?.label)
   })
 
   it("answers Laravel's model 404 when the institutional template does not exist", async () => {

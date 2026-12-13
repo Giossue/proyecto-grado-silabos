@@ -57,14 +57,15 @@ describe("SyllabusDocumentPreview", () => {
     unmount()
   })
 
-  it("no muestra el nombre de un campo que la plantilla deja fuera del documento, pero sí su contenido", async () => {
-    const unlabeled = [{ ...sections[0]!, fields: [{ ...sections[0]!.fields[0]!, label_in_document: false }, sections[0]!.fields[1]!] }] as unknown as SyllabusDetail["sections"]
-    const { container, unmount } = render(<SyllabusDocumentPreview presentation={presentation} sections={unlabeled} />)
+  it("muestra el nombre del campo aunque sea idéntico al título de la sección o los datos guardados lo marquen como oculto", async () => {
+    const same = [{ ...sections[0]!, title: "Descripción", fields: [{ ...sections[0]!.fields[0]!, label_in_document: false }, sections[0]!.fields[1]!] }] as unknown as SyllabusDetail["sections"]
+    const { container, unmount } = render(<SyllabusDocumentPreview presentation={presentation} sections={same} />)
     await flush()
 
-    expect(container.querySelector('[data-field="f1"] [data-field-label]')).toBeNull()
+    expect(container.querySelector('[data-field="f1"] [data-field-label]')?.textContent).toBe("Descripción")
     expect(container.textContent).toContain("Texto del docente")
     expect(container.querySelector('[data-field="f2"] [data-field-label]')?.textContent).toBe("Pendiente")
+    expect(container.querySelector('[data-field="f3"] [data-field-label]')).toBeNull()
 
     unmount()
   })
