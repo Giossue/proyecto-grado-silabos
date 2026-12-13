@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { getDashboard } from "@/api/dashboard"
@@ -55,9 +56,9 @@ describe("LibraryReviewsPage", () => {
     vi.mocked(getDashboard).mockReset()
     vi.mocked(getDashboard).mockResolvedValue({
       metrics: [
-        { key: "library_pending", label: "En revisión", value: 2, suffix: null, hint: "Enviados por los docentes; falta verificar la bibliografía" },
-        { key: "library_signed", label: "Firmados", value: 3, suffix: null, hint: "Bibliografía aprobada y firmada" },
-        { key: "library_commented", label: "Corrección solicitada", value: 1, suffix: null, hint: "Con observaciones para el docente" },
+        { key: "library_pending", label: "Pendiente", value: 2, suffix: null, hint: "Esperan su firma" },
+        { key: "library_reviewed", label: "Revisado", value: 3, suffix: null, hint: "Ya los atendió" },
+        { key: "library_approved", label: "Aprobado", value: 1, suffix: null, hint: "Con todas las firmas" },
       ],
       setup: null,
       deadline: { period: "2026-2027", starts_at: "2026-10-01", due_at: "2026-11-15", state: "active", days_until_start: 0, days_until_due: 19, convocation_id: null, classes_ended: false },
@@ -72,9 +73,9 @@ describe("LibraryReviewsPage", () => {
     vi.mocked(getLibraryReviews).mockResolvedValue(page())
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("En revisión")
-    expect(container.textContent).toContain("Firmados")
-    expect(container.textContent).toContain("Corrección solicitada")
+    expect(container.textContent).toContain("Pendiente")
+    expect(container.textContent).toContain("Revisado")
+    expect(container.textContent).toContain("Aprobado")
 
     fireEvent.submit(container.querySelector("form")!)
     await flush()
@@ -102,7 +103,8 @@ describe("LibraryReviewsPage", () => {
     const badge = container.querySelector('[data-slot="badge"]')
     expect(badge !== null && badge.textContent!.startsWith("Período")).toBe(false)
     expect(row.textContent).not.toContain("N.º")
-    expect(row.textContent).toContain("Corrección solicitada")
+    expect(row.textContent).toContain("Revisado")
+    expect(row.textContent).not.toContain("Corrección solicitada")
     expect(container.querySelector('[aria-label="Historial"]')!.getAttribute("href")).toBe("/biblioteca/historial")
     expect(container.querySelector('[aria-label="Historial"]')!.textContent).toBe("Historial")
 
@@ -110,19 +112,44 @@ describe("LibraryReviewsPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revisiones/revision-2")
   })
 
-  it("un envío firmado por Biblioteca sigue «En revisión» hasta la firma del docente y solo dice «Aprobado» cuando lo está el sílabo", async () => {
+  it("la tabla y el filtro de estado solo dicen «Pendiente», «Revisado» o «Aprobado»", async () => {
     const base = page()
     const item = base.reviews.data[0]!
     vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 4, to: 4, data: [
-      { ...item, revision_id: "r-1", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
-      { ...item, revision_id: "r-2", outcome: null, state: "pendiente", syllabus_state: "en_revision", review_stage: "biblioteca" },
-      { ...item, revision_id: "r-3", outcome: "devuelto", syllabus_state: "en_revision", review_stage: "coordinacion" },
-      { ...item, revision_id: "r-4", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
+      { ...item, revision_id: "r-1", state: "atendido", outcome: "firmado", syllabus_state: "borrador", review_stage: null },
+      { ...item, revision_id: "r-2", state: "pendiente", outcome: null, syllabus_state: "en_revision", review_stage: "biblioteca" },
+      { ...item, revision_id: "r-3", state: "atendido", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
+      { ...item, revision_id: "r-4", state: "firmado", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
     ] } })
     const { container } = await mountPage()
 
     const states = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!.textContent)
-    expect(states).toEqual(["En revisiónFirma del docente", "En revisiónEn biblioteca", "En revisiónEn coordinación", "Aprobado"])
+    expect(states).toEqual(["Revisado", "Pendiente", "Revisado", "Aprobado"])
+    await userEvent.setup().click(screen.getByRole("combobox", { name: "Estado" }))
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Todos los estados", "Pendiente", "Revisado", "Aprobado"])
+  })
+
+  it("«Revisado» dice con el teclado o el cursor por qué: falta la firma del docente o se devolvió al docente", async () => {
+    const base = page()
+    const item = base.reviews.data[0]!
+    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 4, to: 4, data: [
+      { ...item, revision_id: "r-1", state: "atendido", syllabus_state: "en_revision", library_note: "Falta la firma del docente" },
+      { ...item, revision_id: "r-2", state: "atendido", syllabus_state: "correccion_solicitada", library_note: "Devuelto al docente" },
+      { ...item, revision_id: "r-3", state: "pendiente", syllabus_state: "en_revision", library_note: null },
+      { ...item, revision_id: "r-4", state: "firmado", syllabus_state: "aprobado", library_note: null },
+    ] } })
+    const { container } = await mountPage()
+    const cells = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!)
+
+    expect(cells.map((cell) => cell.querySelector('[tabindex="0"]') !== null)).toEqual([true, true, false, false])
+    const [signed, returned] = cells.slice(0, 2).map((cell) => cell.querySelector<HTMLElement>('[tabindex="0"]')!)
+    expect([signed!.textContent, returned!.textContent]).toEqual(["Revisado", "Revisado"])
+    const actor = userEvent.setup()
+    for (let step = 0; step < 40 && document.activeElement !== signed; step++) await actor.tab()
+    expect(document.activeElement).toBe(signed)
+    await waitFor(() => expect(screen.getByRole("tooltip").textContent).toBe("Falta la firma del docente"))
+    await actor.hover(returned!)
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((tooltip) => tooltip.textContent)).toContain("Devuelto al docente"))
   })
 
   it("recuerda la facultad que cada bibliotecario eligió y la usa al volver", async () => {

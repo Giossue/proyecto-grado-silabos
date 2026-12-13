@@ -33,6 +33,7 @@ export type ReviewRow = {
   outcome: string | null
   syllabusState: string
   reviewStage: string | null
+  libraryNote: string | null
 }
 
 export type SyllabusSummary = {
@@ -131,9 +132,10 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
       signed_by: item.signedBy,
       responsible: item.responsibleId === null ? null : (names.get(item.responsibleId) ?? null),
       state: item.state,
-      outcome: item.state === "atendido" && typeof item.outcome === "string" ? item.outcome : null,
+      outcome: item.state !== "pendiente" && typeof item.outcome === "string" ? item.outcome : null,
       syllabus_state: item.syllabusState,
       review_stage: item.reviewStage,
+      library_note: item.libraryNote,
     }
   })
   return {

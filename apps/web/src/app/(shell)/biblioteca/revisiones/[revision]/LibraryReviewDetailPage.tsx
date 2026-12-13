@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
-import { libraryStage, libraryStatus, libraryStatusLabel, libraryStatusTone } from "@silabos/shared/lib/libraryStates"
+import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
@@ -90,10 +90,9 @@ export default function LibraryReviewDetailPage() {
     orientation: section.orientation,
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
-  const superseded = review !== null && (review.outcome === "reemplazado" || review.newer_submission === true)
+  const superseded = review?.newer_submission === true
   const stateBadge: { label: string; tone: StatusTone } | null =
-    review === null || review.outcome === null || superseded ? null : { label: libraryStatusLabel(libraryStatus(review)), tone: libraryStatusTone(libraryStatus(review)) }
-  const stage = review === null || review.outcome === null || superseded ? null : libraryStage(review)
+    review === null || !libraryListed(review.syllabus_state) ? null : { label: libraryStateLabel(review.state), tone: libraryStateTone(review.state) }
 
   const leaveWith = (message: string): void => {
     router.replace(paths.library.reviews)
@@ -210,15 +209,14 @@ export default function LibraryReviewDetailPage() {
         size="narrow"
         eyebrow={backLink}
         titleBadge={
-          superseded ? (
-            <span className="text-sm text-muted-foreground">Hay un envío más reciente · solo consulta</span>
-          ) : stateBadge ? (
+          stateBadge || superseded ? (
             <>
-              <StatusBadge label={stateBadge.label} tone={stateBadge.tone} />
-              {stage ? <span className="text-sm text-muted-foreground">{stage}</span> : null}
+              {stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
+              {superseded ? <span className="text-sm text-muted-foreground">Hay un envío más reciente · solo consulta</span> : null}
             </>
           ) : null
         }
+        meta={review.library_note ? <p className="text-sm text-muted-foreground">{review.library_note}</p> : undefined}
         tools={
           approvedDocument ? (
             <Button type="button" variant="outline" data-labeled-tool disabled={openingPdf} onClick={() => void openPdf(approvedDocument.revision_id)}>

@@ -101,7 +101,7 @@ const repository = (): DashboardRepository => ({
     return finalized
   },
   async libraryCounts() {
-    return { pendiente: 3, biblioteca: 2, firmado: 0, devuelto: 2, reemplazado: 1 }
+    return { pendiente: 3, atendido: 2, firmado: 1 }
   },
 })
 
@@ -233,15 +233,15 @@ describe("dashboard", () => {
     expect(response.status).toBe(200)
     expect(response.json).toEqual({
       metrics: [
-        { key: "library_pending", label: "En revisión", value: 3, suffix: null, hint: "2 por revisar en Biblioteca y 1 con Coordinación o el docente" },
-        { key: "library_signed", label: "Aprobados", value: 0, suffix: null, hint: "Con todas las firmas" },
-        { key: "library_commented", label: "Corrección solicitada", value: 2, suffix: null, hint: "Devueltos al docente para que los corrija" },
+        { key: "library_pending", label: "Pendiente", value: 3, suffix: null, hint: "Puede firmarlos ahora" },
+        { key: "library_commented", label: "Revisado", value: 2, suffix: null, hint: "Ya los atendió" },
+        { key: "library_signed", label: "Aprobado", value: 1, suffix: null, hint: "Con todas las firmas" },
       ],
       setup: null,
       deadline: deadline(),
       coordination_convocation: null,
     })
-    expect(response.text).toContain('"label":"En revisión"')
+    expect(response.text).toContain('"label":"Pendiente"')
   })
 
   it("serves the teacher dashboard without metrics", async () => {

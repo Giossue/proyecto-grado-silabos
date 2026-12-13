@@ -1,3 +1,4 @@
+import { libraryNote } from "@silabos/shared/lib/libraryStates"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import { HttpFailure } from "../http/failures"
 import type { AppSession } from "../auth/types"
@@ -68,6 +69,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
     const responsible = submission.responsibleId === null ? null : await deps.store.userName(submission.responsibleId)
     const block = decisionBlock(syllabus)
     const reviewable = submission.state === "pendiente" && syllabus.state === "en_revision" && revisionStage(entry) === LIBRARY && block === null
+    const newer = history.some((item) => item.number > bound.number)
     const latest = history.reduce<HistoryEntry | undefined>((found, item) => (found === undefined || item.number > found.number ? item : found), undefined)
     const signatures = await deps.store.signatures(syllabus.id, bound.id)
     const snapshot = presentSnapshot(record(await deps.store.snapshot(bound.id)))
@@ -89,10 +91,11 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         sent_at: isoFromSeconds(submission.sentAt),
         sent_by: submission.sentBy,
         state: submission.state,
-        outcome: submission.state === "atendido" && typeof submission.outcome === "string" ? submission.outcome : null,
+        outcome: submission.state !== "pendiente" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,
         review_stage: syllabus.state === "en_revision" ? revisionStage(latest) : null,
-        newer_submission: history.some((item) => item.number > bound.number),
+        newer_submission: newer,
+        library_note: libraryNote({ state: submission.state, syllabusState: syllabus.state, verified: submission.verifiedAt !== null, newer }),
         responsible,
         assigned_to_other: submission.state === "pendiente" && submission.responsibleId !== null && submission.responsibleId !== session.user.id,
         can_comment: reviewable,

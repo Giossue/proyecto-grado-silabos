@@ -102,6 +102,7 @@ const row = (overrides: Partial<ReviewRow> = {}): ReviewRow => ({
   outcome: "pendiente",
   syllabusState: "en_revision",
   reviewStage: "biblioteca",
+  libraryNote: null,
   ...overrides,
 })
 
@@ -466,6 +467,29 @@ describe("library reviews served by Nest answer exactly like the route handlers 
     const [answer] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
     expect(answer.status).toBe(200)
     expect(JSON.parse(answer.body).review).toMatchObject({ responsible: "Bibliotecaria Ana", assigned_to_other: true, can_verify: true })
+  })
+
+  it("pone una nota corta a lo «Revisado» y ninguna a lo que puede firmar o ya no sale en la lista", async () => {
+    const [pending] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(pending.body).review).toMatchObject({ state: "pendiente", library_note: null })
+    scenario = (base) => {
+      base.submission = { ...base.submission!, state: "atendido", outcome: "firmado", verifiedAt: "2026-11-20T10:00:00+00:00", verifiedBy: "Bibliotecaria Ana" }
+    }
+    const [signed] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(signed.body).review.library_note).toBe("Falta la firma del docente")
+    scenario = (base) => {
+      base.submission = { ...base.submission!, state: "atendido", outcome: "devuelto" }
+      base.syllabus = { ...base.syllabus!, state: "correccion_solicitada" }
+      base.history = [{ ...base.history[0]!, correction: { stage: "biblioteca", at: "2026-11-20T10:00:00+00:00", by: "Bibliotecaria Ana", justification: null } }]
+    }
+    const [returned] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(returned.body).review.library_note).toBe("Devuelto al docente")
+    scenario = (base) => {
+      base.submission = { ...base.submission!, state: "atendido", outcome: "firmado", verifiedAt: "2026-11-20T10:00:00+00:00", verifiedBy: "Bibliotecaria Ana" }
+      base.syllabus = { ...base.syllabus!, state: "borrador" }
+    }
+    const [draft] = await expectSame(get(`/api/v1/library/reviews/${REVISION}`))
+    expect(JSON.parse(draft.body).review).toMatchObject({ syllabus_state: "borrador", library_note: null })
   })
 
   it("dice si el sílabo ya tiene un envío más reciente que esta revisión", async () => {

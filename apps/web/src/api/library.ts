@@ -27,6 +27,7 @@ export type LibraryReviewItem = {
   /** Estado del sílabo, el mismo que ven docente y coordinación. */
   syllabus_state: string;
   review_stage?: ReviewStage | null;
+  library_note?: string | null;
 };
 
 export type LibraryComment = {

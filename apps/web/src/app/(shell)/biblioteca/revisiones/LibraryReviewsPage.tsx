@@ -11,7 +11,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MetricTiles } from "@/components/domain/MetricTiles"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { StatusBadge } from "@/components/domain/StatusBadge"
+import { LibraryStateBadge } from "@/components/domain/library/LibraryStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
-import { LIBRARY_STATE_FILTERS, libraryStage, libraryStatus, libraryStatusLabel, libraryStatusTone } from "@silabos/shared/lib/libraryStates"
+import { LIBRARY_STATE_LABELS } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
@@ -43,7 +43,7 @@ const SORT_COLUMNS = {
   state: { label: "Estado" },
 } satisfies ServerSortColumns
 
-const STATE_OPTIONS = Object.entries(LIBRARY_STATE_FILTERS).map(([value, label]) => ({ value, label }))
+const STATE_OPTIONS = Object.entries(LIBRARY_STATE_LABELS).map(([value, label]) => ({ value, label }))
 
 export default function LibraryReviewsPage() {
   const router = useRouter()
@@ -232,36 +232,30 @@ export default function LibraryReviewsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.reviews.data.map((item) => {
-                const status = libraryStatus(item)
-
-                return (
-                  <TableRow
-                    key={item.revision_id}
-                    className={clickableRowClass}
-                    onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
-                  >
-                    <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>
-                    <TableCell data-card-hide="true">{item.career}</TableCell>
-                    <TableCell>
-                      <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
-                      <TableCardLine>
-                        {item.faculty ? `${item.faculty} · ` : ""}
-                        {item.career}
-                      </TableCardLine>
-                      <TableCardLine>
-                        <StatusBadge label={libraryStatusLabel(status)} tone={libraryStatusTone(status)} />
-                        {libraryStage(item) ? ` ${libraryStage(item)}` : ""}
-                      </TableCardLine>
-                    </TableCell>
-                    <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
-                    <TableCell className="text-center" data-card-hide="true">
-                      <StatusBadge label={libraryStatusLabel(status)} tone={libraryStatusTone(status)} />
-                      {libraryStage(item) ? <span className="mt-1 block text-xs text-muted-foreground">{libraryStage(item)}</span> : null}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
+              {data.reviews.data.map((item) => (
+                <TableRow
+                  key={item.revision_id}
+                  className={clickableRowClass}
+                  onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
+                >
+                  <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>
+                  <TableCell data-card-hide="true">{item.career}</TableCell>
+                  <TableCell>
+                    <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                    <TableCardLine>
+                      {item.faculty ? `${item.faculty} · ` : ""}
+                      {item.career}
+                    </TableCardLine>
+                    <TableCardLine>
+                      <LibraryStateBadge state={item.state} note={item.library_note} />
+                    </TableCardLine>
+                  </TableCell>
+                  <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
+                  <TableCell className="text-center" data-card-hide="true">
+                    <LibraryStateBadge state={item.state} note={item.library_note} />
+                  </TableCell>
+                </TableRow>
+              ))}
               {data.reviews.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
             </TableBody>
           </Table>

@@ -31,6 +31,7 @@ const row = (overrides: Partial<ReviewRow> = {}): ReviewRow => ({
   outcome: "devuelto",
   syllabusState: "correccion_solicitada",
   reviewStage: null,
+  libraryNote: "Devuelto al docente",
   ...overrides,
 })
 
@@ -108,7 +109,7 @@ describe("GET /api/v1/library/reviews", () => {
         `"syllabus_id":"${SYLLABUS}","subject":"Cálculo","code":"MAT-101","faculty":"Facultad de Ingeniería","career":"Software · SW-1",` +
         '"period":"2026-2","parallels":["A"],"teachers":["Docente Uno","Docente Dos"],"revision_number":1,' +
         `"revision_id":"${REVISION}","sent_at":"2026-11-20T14:00:00+00:00","sent_by":"Docente Uno","signed_by":null,` +
-        '"responsible":"Bibliotecaria Ñ","state":"atendido","outcome":"devuelto","syllabus_state":"correccion_solicitada","review_stage":null}],' +
+        '"responsible":"Bibliotecaria Ñ","state":"atendido","outcome":"devuelto","syllabus_state":"correccion_solicitada","review_stage":null,"library_note":"Devuelto al docente"}],' +
         '"first_page_url":"http://localhost:3000/api/v1/library/reviews?page=1","from":1,"last_page":1,' +
         '"last_page_url":"http://localhost:3000/api/v1/library/reviews?page=1",' +
         '"links":[{"url":null,"label":"pagination.previous","page":null,"active":false},' +
@@ -122,6 +123,13 @@ describe("GET /api/v1/library/reviews", () => {
     rows = [row({ state: "pendiente", outcome: "pendiente", responsibleId: null, syllabusState: "en_revision", reviewStage: "biblioteca" })]
     const [item] = ((await get(libraryReviews, "/api/v1/library/reviews")).json.reviews as { data: Record<string, unknown>[] }).data
     expect(item).toMatchObject({ state: "pendiente", outcome: null, responsible: null, review_stage: "biblioteca" })
+  })
+
+  it("tells an approved syllabus apart and keeps what the library did with it", async () => {
+    rows = [row({ state: "firmado", outcome: "firmado", syllabusState: "aprobado" })]
+    const [item] = ((await get(libraryReviews, "/api/v1/library/reviews?state=firmado")).json.reviews as { data: Record<string, unknown>[] }).data
+    expect(item).toMatchObject({ state: "firmado", outcome: "firmado" })
+    expect(pages[0].filters.state).toBe("firmado")
   })
 
   it("filters by faculty, state and text, keeping «0» as a search but not as the q filter", async () => {

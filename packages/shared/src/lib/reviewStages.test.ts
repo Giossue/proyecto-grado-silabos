@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { libraryStage } from './libraryStates';
 import { reviewStage, reviewStageLabel } from './reviewStages';
 
 describe('etapa de una revisión enviada', () => {
@@ -20,18 +19,5 @@ describe('etapa de una revisión enviada', () => {
 
   it('nombra cada etapa', () => {
     expect(['coordinacion', 'biblioteca', 'docente', null, 'otra'].map(reviewStageLabel)).toEqual(['En coordinación', 'En biblioteca', 'Firma del docente', '', '']);
-  });
-});
-
-describe('etapa que ve Biblioteca en su lista', () => {
-  it('dice dónde está el sílabo mientras sigue en revisión', () => {
-    expect(libraryStage({ outcome: null, syllabus_state: 'en_revision', review_stage: 'biblioteca' })).toBe('En biblioteca');
-    expect(libraryStage({ outcome: 'firmado', syllabus_state: 'en_revision', review_stage: 'docente' })).toBe('Firma del docente');
-    expect(libraryStage({ outcome: 'devuelto', syllabus_state: 'en_revision', review_stage: 'coordinacion' })).toBe('En coordinación');
-  });
-
-  it('no dice etapa fuera de revisión ni en un envío anterior', () => {
-    expect(libraryStage({ outcome: 'firmado', syllabus_state: 'aprobado', review_stage: null })).toBeNull();
-    expect(libraryStage({ outcome: 'reemplazado', syllabus_state: 'en_revision', review_stage: 'biblioteca' })).toBeNull();
   });
 });

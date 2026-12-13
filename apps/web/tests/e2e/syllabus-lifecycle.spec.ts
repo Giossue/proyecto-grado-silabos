@@ -15,7 +15,7 @@ const CATALOG_UNAVAILABLE = [/^http 503: GET \S+\/api\/v1\/teacher\/library-cata
 async function openPendingLibraryReview(page: Page): Promise<void> {
   await page.goto("/biblioteca/revisiones")
   await expect(page.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
-  await rowNamed(page, subject).filter({ hasText: "En biblioteca" }).getByRole("link", { name: subject, exact: true }).click()
+  await rowNamed(page, subject).filter({ hasText: "Pendiente" }).getByRole("link", { name: subject, exact: true }).click()
 }
 
 async function finishLeftoverReview(actor: (key: AccountKey) => Promise<Page>): Promise<void> {
@@ -171,7 +171,7 @@ test.describe.serial("syllabus lifecycle", () => {
     const librarian = await actor("librarian")
     await librarian.goto("/biblioteca/revisiones")
     await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
-    await expect(rowNamed(librarian, subject).filter({ hasText: "En coordinación" }).first()).toBeVisible()
+    await expect(rowNamed(librarian, subject).filter({ hasText: "Revisado" }).first()).toBeVisible()
 
     const page = await actor("coordinator")
     const health = watchPage(page)
@@ -264,7 +264,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(librarian.getByRole("heading", { level: 1, name: "Historial" })).toBeVisible()
     await librarian.goto("/biblioteca/revisiones")
     await librarian.getByRole("combobox", { name: "Estado" }).click()
-    await librarian.getByRole("option", { name: "Aprobados" }).click()
+    await librarian.getByRole("option", { name: "Aprobado", exact: true }).click()
     await rowNamed(librarian, subject).first().getByRole("link", { name: subject, exact: true }).click()
     await expect(librarian.getByRole("heading", { level: 1, name: subject })).toBeVisible()
     await librarian.goto(`/revisiones/${revision}/documentos`)
@@ -317,7 +317,7 @@ test.describe.serial("syllabus lifecycle", () => {
     const librarian = await actor("librarian")
     await librarian.goto("/biblioteca/revisiones")
     await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
-    const libraryRow = rowNamed(librarian, subject).filter({ hasText: "En biblioteca" }).first()
+    const libraryRow = rowNamed(librarian, subject).filter({ hasText: "Pendiente" }).first()
     if (await libraryRow.isVisible()) {
       await libraryRow.getByRole("link", { name: subject, exact: true }).click()
       await signBibliography(librarian, accounts.librarian)
