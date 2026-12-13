@@ -30,7 +30,6 @@ import { decidedForm, ruleHolds, systemRule } from "@silabos/shared/lib/systemRu
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
-import { cn } from "@/lib/utils"
 import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
 const TemplateFormBuilder = lazy(() => import("@/components/domain/configuration/TemplateFormBuilder").then((module) => ({ default: module.TemplateFormBuilder })))
@@ -215,7 +214,7 @@ export default function AdminTemplatePage() {
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
   const teacherContent = teacherView ? (
-    <div className={cn("mx-auto flex w-full max-w-screen-2xl flex-col gap-6", editing && "[--hours-top:5rem]")}>
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6">
       {teacherError ? (
         <Alert variant="destructive">
           <AlertDescription>{teacherError}</AlertDescription>
@@ -224,11 +223,6 @@ export default function AdminTemplatePage() {
         <LoadingSkeleton variant="syllabus" />
       ) : (
         <>
-          {editing ? (
-            <Alert>
-              <AlertDescription>Vista de prueba del borrador sin guardar: así verá el formulario el docente. Lo que escriba aquí no se guarda</AlertDescription>
-            </Alert>
-          ) : null}
           {shownRules.length ? (
             <section aria-label="Preguntas que responde el sistema" className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-teacher-rules>
               <div className="flex flex-col gap-1">
@@ -316,7 +310,6 @@ export default function AdminTemplatePage() {
                 view={editsDocument ? "documento" : "formulario"}
                 teacherAction={draftToggle}
                 notice={lockNotice}
-                replacement={teacherContent ?? undefined}
               />
             </Suspense>
           ) : teacherView ? (

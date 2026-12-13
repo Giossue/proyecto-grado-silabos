@@ -59,7 +59,6 @@ type TemplateFormBuilderProps = {
   onLeave?: (to?: string) => void
   teacherAction?: ReactNode
   notice?: ReactNode
-  replacement?: ReactNode
   view?: BuilderView
   ref?: Ref<TemplateFormBuilderHandle>
 }
@@ -258,7 +257,7 @@ function useSteadyDraft(draft: TemplateDraft, template: Template, locked: boolea
 
 export type BuilderView = "formulario" | "documento"
 
-export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, onChanged, onDirty, onLeave, teacherAction, notice, replacement, view = "formulario", ref }: TemplateFormBuilderProps) {
+export function TemplateFormBuilder({ template, loadedAt, processLock = null, variables, onChanged, onDirty, onLeave, teacherAction, notice, view = "formulario", ref }: TemplateFormBuilderProps) {
   const locked = Boolean(processLock)
   const [sheetBack, setSheetBack] = useState<OfficeBack>(null)
   const wordEditor = useRef<WordEditorHandle>(null)
@@ -439,7 +438,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     return () => document.removeEventListener("keydown", keydown)
   }, [])
 
-  const documentShown = view === "documento" && !replacement
+  const documentShown = view === "documento"
   const fullScreen = documentShown && !notice && !draft.error && !problems.length && sheetBack !== "broken"
   useEffect(() => {
     templateEditorState.setDocumentOpen(documentShown)
@@ -456,7 +455,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
       {fullScreen ? null : (
         <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
-          <div className={cn("mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3", replacement ? "max-w-screen-2xl" : "max-w-5xl")}>
+          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex flex-col items-start gap-2">
               <Button type="button" variant="link" size="sm" className="h-auto px-0" data-tour="template-back" onClick={leave}>
                 <ArrowLeft aria-hidden="true" />
@@ -489,72 +488,69 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         </Alert>
       ) : null}
 
-      {replacement}
-      {replacement ? null : (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
-          <ProblemList problems={grouped.general} target="general" />
-          {view !== "documento" && draft.shownSections.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
-              <p>La plantilla no tiene secciones</p>
-              <Button type="button" variant="outline" disabled={!editable} onClick={() => addSection()}>
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                Agregar sección
-              </Button>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
+        <ProblemList problems={grouped.general} target="general" />
+        {view !== "documento" && draft.shownSections.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
+            <p>La plantilla no tiene secciones</p>
+            <Button type="button" variant="outline" disabled={!editable} onClick={() => addSection()}>
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              Agregar sección
+            </Button>
+          </div>
+        ) : null}
+        {view === "documento" ? null : draft.shownSections.map((section, sectionIndex) => {
+          const selected = selection?.kind === "section" && selection.id === section.id
+          const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
+          const open = isOpen(section.id)
+          const count = draft.shownSections.length
+          const contentId = `${contentPrefix}-${sectionIndex}`
+          const hiddenProblems = section.fields.reduce((total, field) => total + (grouped.fields[field.id]?.length ?? 0), grouped.sections[section.id]?.length ?? 0)
+          const rail = cn("ml-4 border-l-2 pl-4 sm:pl-6", current ? "border-primary/40" : "border-border")
+          return (
+            <div key={section.id} className="relative flex min-w-0 flex-col gap-2" data-form-section={section.id}>
+              <SectionCard
+                draft={steady}
+                section={section}
+                index={sectionIndex}
+                count={count}
+                problems={grouped.sections[section.id] ?? NO_PROBLEMS}
+                selected={selected}
+                current={current}
+                autoFocus={focusId === section.id}
+                open={open}
+                contentId={contentId}
+                hiddenProblems={hiddenProblems}
+                onToggle={toggleSection}
+                onSelect={select}
+                onRemoved={removed}
+                onAddSection={addSection}
+              />
+              <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
+                {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
+                  <NestedField key={field.id} depth={nestingOf(section.fields, index)} current={current}>
+                    <FieldCard
+                      draft={steady}
+                      section={section}
+                      field={field}
+                      index={index}
+                      sections={sections}
+                      problems={grouped.fields[field.id] ?? NO_PROBLEMS}
+                      selected={selection?.kind === "field" && selection.id === field.id}
+                      autoFocus={focusId === field.id}
+                      variables={variables}
+                      onSelect={select}
+                      onCreated={focusOn}
+                      onRemoved={removedCard}
+                    />
+                  </NestedField>
+                ))}
+                <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
+              </TemplateFormFold>
             </div>
-          ) : null}
-          {view === "documento" ? null : draft.shownSections.map((section, sectionIndex) => {
-            const selected = selection?.kind === "section" && selection.id === section.id
-            const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
-            const open = isOpen(section.id)
-            const count = draft.shownSections.length
-            const contentId = `${contentPrefix}-${sectionIndex}`
-            const hiddenProblems = section.fields.reduce((total, field) => total + (grouped.fields[field.id]?.length ?? 0), grouped.sections[section.id]?.length ?? 0)
-            const rail = cn("ml-4 border-l-2 pl-4 sm:pl-6", current ? "border-primary/40" : "border-border")
-            return (
-              <div key={section.id} className="relative flex min-w-0 flex-col gap-2" data-form-section={section.id}>
-                <SectionCard
-                  draft={steady}
-                  section={section}
-                  index={sectionIndex}
-                  count={count}
-                  problems={grouped.sections[section.id] ?? NO_PROBLEMS}
-                  selected={selected}
-                  current={current}
-                  autoFocus={focusId === section.id}
-                  open={open}
-                  contentId={contentId}
-                  hiddenProblems={hiddenProblems}
-                  onToggle={toggleSection}
-                  onSelect={select}
-                  onRemoved={removed}
-                  onAddSection={addSection}
-                />
-                <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
-                  {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
-                    <NestedField key={field.id} depth={nestingOf(section.fields, index)} current={current}>
-                      <FieldCard
-                        draft={steady}
-                        section={section}
-                        field={field}
-                        index={index}
-                        sections={sections}
-                        problems={grouped.fields[field.id] ?? NO_PROBLEMS}
-                        selected={selection?.kind === "field" && selection.id === field.id}
-                        autoFocus={focusId === field.id}
-                        variables={variables}
-                        onSelect={select}
-                        onCreated={focusOn}
-                        onRemoved={removedCard}
-                      />
-                    </NestedField>
-                  ))}
-                  <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
-                </TemplateFormFold>
-              </div>
-            )
-          })}
-        </div>
-      )}
+          )
+        })}
+      </div>
       {documentView}
       {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={leave} />, sheetBack) : null}
 

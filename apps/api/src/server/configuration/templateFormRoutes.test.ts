@@ -267,10 +267,6 @@ function uploadSheet(bytes: Buffer, hoja?: string) {
   return pending.attach("documento", bytes, "plantilla.docx")
 }
 
-function previewUpload(bytes: Buffer, name = "plantilla.docx", withCookie = true) {
-  return call("post", `${BASE}/document/pdf`, undefined, withCookie).attach("documento", bytes, name)
-}
-
 function fromServer(query: string) {
   return request(app.getHttpServer()).get(`/api/v1/onlyoffice/documento${query}`)
 }
@@ -923,48 +919,6 @@ describe("GET admin/template/{template}/document/pdf", () => {
   })
 })
 
-describe("POST admin/template/{template}/document/pdf", () => {
-  it("shows the PDF of a document not saved yet, with any field and with a process open, and saves nothing", async () => {
-    const sent = stubGotenberg()
-    state.locked = true
-    const bytes = await docx([sdt("Pregunta nueva", "formulario:todavia_no_existe")])
-
-    const answer = await binary(previewUpload(bytes))
-
-    expect(answer.status).toBe(200)
-    expect(answer.headers).toMatchObject({ "content-type": "application/pdf", "content-disposition": "inline; filename=documento-plantilla.pdf", "cache-control": "no-store, private" })
-    expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
-    expect(Buffer.compare(Buffer.from(await sent[0].file.arrayBuffer()), bytes)).toBe(0)
-    expect(state.writes).toEqual([])
-    expect(state.files.size).toBe(0)
-  })
-
-  it("accepts only a .docx file of at most 10 MB", async () => {
-    const sent = stubGotenberg()
-    const notWord = { message: "El documento debe ser un archivo de Word (.docx).", errors: { documento: ["El documento debe ser un archivo de Word (.docx)."] } }
-    const valid = await docx([])
-
-    const pdf = await previewUpload(Buffer.from("%PDF-1.7"), "plantilla.pdf")
-    expect([pdf.status, pdf.body]).toEqual([422, notWord])
-    const broken = await previewUpload(Buffer.from("no soy un zip"))
-    expect([broken.status, broken.body]).toEqual([422, notWord])
-    const big = await previewUpload(Buffer.concat([valid, Buffer.alloc(10 * 1024 * 1024 + 1 - valid.length)]))
-    expect([big.status, big.body.message]).toEqual([422, "El documento no puede pesar más de 10 MB."])
-    const missing = await call("post", `${BASE}/document/pdf`).field("otro", "valor")
-    expect([missing.status, missing.body.message]).toEqual([422, "Adjunte el documento de Word (.docx)."])
-    expect(sent).toEqual([])
-  })
-
-  it("says the preview could not be prepared when the converter fails", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined)
-    stubGotenberg(() => new Response("nope", { status: 503 }))
-
-    const answer = await previewUpload(await docx([]))
-
-    expect([answer.status, answer.body]).toEqual([503, { message: "No se pudo preparar la vista previa" }])
-  })
-})
-
 describe("form and document routes", () => {
   it("keep the form and the document while a syllabus process is open", async () => {
     state.locked = true
@@ -983,7 +937,7 @@ describe("form and document routes", () => {
   it("belong to Administration only", async () => {
     stubGotenberg()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
-    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`), () => previewUpload(bytes)]
+    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`)]
     for (const send of calls) expect((await send()).status).toBe(200)
     state.writes = []
     const files = [...state.files.keys()]
@@ -999,7 +953,6 @@ describe("form and document routes", () => {
     expect((await editor(false)).status).toBe(401)
     expect((await draftEditor({ formulario: FORM }, false)).status).toBe(401)
     expect((await call("get", `${BASE}/document/pdf`, undefined, false)).status).toBe(401)
-    expect((await previewUpload(bytes, "plantilla.docx", false)).status).toBe(401)
     expect(state.writes).toEqual([])
     expect([...state.files.keys()]).toEqual(files)
   })

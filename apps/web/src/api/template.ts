@@ -45,11 +45,6 @@ export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id
 export const openTemplateEditor = (id: string, formulario: TemplateForm) =>
   api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
-export const previewTemplateDocument = (id: string, file: Blob) => {
-  const body = new FormData();
-  body.append('documento', file, 'documento.docx');
-  return apiBlob(`/admin/template/${id}/document/pdf`, { method: 'POST', body });
-};
 export type SavedTemplateDocument = { message: string; campos: Array<{ clave: string; origen: string; alias: string }>; avisos: string[]; formulario_cambiado: boolean };
 export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null) => {
   const body = new FormData();

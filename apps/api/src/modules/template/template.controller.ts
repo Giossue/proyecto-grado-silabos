@@ -161,20 +161,6 @@ export class TemplateController {
     return this.templates.templateDocumentPdf(target)
   }
 
-  @Post(":template/document/pdf")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiConsumes("multipart/form-data")
-  @ApiBody(DOCUMENT_UPLOAD)
-  @ApiProduces("application/pdf")
-  @ApiOkResponse({ description: "PDF de un documento de Word todavía sin guardar. No guarda nada ni exige que sus campos existan." })
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  @ApiServiceUnavailableResponse(NO_PREVIEW)
-  @ApiNotFoundResponse(MISSING)
-  uploadedDocumentPdf(@WebRequest() request: Request) {
-    return this.templates.uploadedDocumentPdf(request)
-  }
-
   @Post(":template/logo")
   @Authenticated(BOUND)
   @Roles(ADMIN)

@@ -3,7 +3,7 @@ import { facultyLogo, institutionLogo, publicSyllabusImage } from "../../server/
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import type { SheetBaseStore } from "../../server/configuration/sheetBaseStore"
-import { draftDocumentEditorOf, onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, uploadedDocumentPdfOf, type DocumentEditorDeps } from "../../server/configuration/templateEditorRoutes"
+import { draftDocumentEditorOf, onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, type DocumentEditorDeps } from "../../server/configuration/templateEditorRoutes"
 import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormImpactOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { createTemplateOf } from "../../server/configuration/templateProvisioner"
@@ -100,10 +100,6 @@ export class TemplateService {
 
   templateDocumentPdf(target: TemplateTarget): Promise<Response> {
     return templateDocumentPdfOf(target.template, this.documentDeps())
-  }
-
-  uploadedDocumentPdf(request: Request): Promise<Response> {
-    return uploadedDocumentPdfOf(request)
   }
 
   onlyofficeDocument(request: Request): Promise<Response> {

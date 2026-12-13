@@ -4,11 +4,11 @@ import { ApiError } from "@/api/client"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { createWrapper } from "@/test/render"
 
-const templateApi = vi.hoisted(() => ({ getTemplatePdf: vi.fn(), previewTemplateDocument: vi.fn() }))
+const templateApi = vi.hoisted(() => ({ getTemplatePdf: vi.fn() }))
 vi.mock("@/api/template", () => templateApi)
 
-const open = async (exportDocument?: () => Promise<Blob | null>) => {
-  const view = render(<TemplateDocumentPdf templateId="oficial" exportDocument={exportDocument} />, { wrapper: createWrapper() })
+const open = async () => {
+  const view = render(<TemplateDocumentPdf templateId="oficial" />, { wrapper: createWrapper() })
   const frame = await waitFor(() => {
     const found = view.container.querySelector("iframe")
     expect(found).not.toBeNull()
@@ -20,7 +20,6 @@ const open = async (exportDocument?: () => Promise<Blob | null>) => {
 beforeEach(() => {
   vi.clearAllMocks()
   templateApi.getTemplatePdf.mockResolvedValue(new Blob(["guardado"]))
-  templateApi.previewTemplateDocument.mockResolvedValue(new Blob(["sin guardar"]))
   URL.createObjectURL = vi.fn(() => "blob:pdf")
   URL.revokeObjectURL = vi.fn()
 })
@@ -33,16 +32,6 @@ describe("TemplateDocumentPdf", () => {
     expect(frame.getAttribute("src")).toBe("blob:pdf#toolbar=0&navpanes=0&view=FitH")
     view.unmount()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:pdf")
-  })
-
-  it("en la vista previa muestra lo que aún no se guardó, o lo guardado si la hoja no se abrió", async () => {
-    const file = new Blob(["docx"])
-    await open(async () => file)
-    expect(templateApi.previewTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file)
-    expect(templateApi.getTemplatePdf).not.toHaveBeenCalled()
-
-    await open(async () => null)
-    expect(templateApi.getTemplatePdf).toHaveBeenCalledOnce()
   })
 
   it("si el navegador no muestra documentos dentro de la página, ofrece abrirlo aparte", async () => {
