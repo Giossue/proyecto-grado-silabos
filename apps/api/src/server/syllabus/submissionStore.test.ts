@@ -52,7 +52,7 @@ describe("submission store", () => {
     const { db, queries } = recordingDb(() => [{ id: "r2", number: 2, fingerprint: "f", approvalId: "a1" }])
     const tx = await submissionTx(db)
     expect(await tx.finalRevision(SYLLABUS)).toEqual({ id: "r2", number: 2, fingerprint: "f", approvalId: "a1" })
-    expect(text(queries[0])).toMatch(/join aprobaciones aprobacion on aprobacion\.revision_silabo_id = revision\.revision_silabo_id/)
+    expect(text(queries[0])).toMatch(/join aprobaciones_silabo aprobacion on aprobacion\.revision_silabo_id = revision\.revision_silabo_id/)
     expect(text(queries[0])).toMatch(/join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
     expect(text(queries[0])).toMatch(/revision\.firma_docente_final = true/)
   })

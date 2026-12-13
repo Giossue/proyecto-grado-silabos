@@ -134,7 +134,7 @@ export async function approvedCareerRevisionOf(coordinatorEmail: string): Promis
   const [row] = await query<{ id: string }>(
     `select r.revision_silabo_id::text as id
        from revisiones_silabo r
-       join aprobaciones ap on ap.revision_silabo_id = r.revision_silabo_id
+       join aprobaciones_silabo ap on ap.revision_silabo_id = r.revision_silabo_id
        join exportaciones_silabo ex on ex.revision_silabo_id = r.revision_silabo_id
        join silabos s on s.silabo_id = r.silabo_id
        join paralelos p on p.paralelo_id = s.paralelo_id

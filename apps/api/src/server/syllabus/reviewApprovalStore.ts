@@ -37,23 +37,12 @@ export function reviewApprovalTx(executor: Db, afterCommit: AfterCommit, now: nu
     latestRevisionId: decisions.latestRevisionId,
     revisionStage: decisions.revisionStage,
     async approvalExists(revisionId) {
-      const [row] = await rowsOf<{ id: string }>(executor, Prisma.sql`select "aprobacion_id"::text as id from "aprobaciones" where "aprobaciones"."revision_silabo_id" = ${revisionId}::uuid limit 1`)
+      const [row] = await rowsOf<{ id: string }>(executor, Prisma.sql`select "aprobacion_id"::text as id from "aprobaciones_silabo" where "aprobaciones_silabo"."revision_silabo_id" = ${revisionId}::uuid limit 1`)
       return row !== undefined
     },
-    async coordinationReviewId(revisionId) {
-      const [row] = await rowsOf<{ id: string }>(
-        executor,
-        Prisma.sql`select "revision_coordinacion_id"::text as id from "revisiones_coordinacion" where "revisiones_coordinacion"."revision_silabo_id" = ${revisionId}::uuid limit 1`,
-      )
-      return row?.id ?? null
-    },
-    async insertCoordinationReview(row) {
-      await executor.$executeRaw`insert into "revisiones_coordinacion" ("revision_coordinacion_id", "revision_silabo_id", "revisado_por", "revisado_en", "fecha_revision")
-        values (${row.id}::uuid, ${row.revisionId}::uuid, ${row.reviewerId}::uuid, ${fromEpoch(row.at)}, ${row.reviewDate}::date)`
-    },
     async insertApproval(row) {
-      await executor.$executeRaw`insert into "aprobaciones" ("aprobacion_id", "revision_silabo_id", "clave_solicitud", "hash_contenido", "aprobado_por", "aprobado_en")
-        values (${row.id}::uuid, ${row.revisionId}::uuid, ${row.key}::uuid, ${row.fingerprint}, ${row.approverId}::uuid, ${fromEpoch(row.at)})`
+      await executor.$executeRaw`insert into "aprobaciones_silabo" ("aprobacion_id", "revision_silabo_id", "clave_solicitud", "hash_contenido", "aprobado_por", "aprobado_en", "fecha_revision")
+        values (${row.id}::uuid, ${row.revisionId}::uuid, ${row.key}::uuid, ${row.fingerprint}, ${row.approverId}::uuid, ${fromEpoch(row.at)}, ${row.reviewDate}::date)`
     },
     async markApproved(syllabusId, version) {
       await executor.$executeRaw`update "silabos" set "estado_silabo" = 'aprobado', "version_borrador" = ${version} where "silabos"."silabo_id" = ${syllabusId}::uuid`

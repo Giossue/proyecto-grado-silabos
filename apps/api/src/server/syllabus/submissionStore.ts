@@ -38,7 +38,7 @@ async function finalRevision(executor: Executor, syllabusId: string) {
     select revision.revision_silabo_id::text as id, revision.numero_revision as number, revision.hash_contenido as fingerprint,
       aprobacion.aprobacion_id::text as "approvalId"
     from revisiones_silabo revision
-      join aprobaciones aprobacion on aprobacion.revision_silabo_id = revision.revision_silabo_id
+      join aprobaciones_silabo aprobacion on aprobacion.revision_silabo_id = revision.revision_silabo_id
       join envios_biblioteca envio on envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null
     where revision.silabo_id = ${syllabusId}::uuid and revision.firma_docente_final = true
       and revision.revision_silabo_id = (select r.revision_silabo_id from revisiones_silabo r where r.silabo_id = ${syllabusId}::uuid order by r.numero_revision desc limit 1)

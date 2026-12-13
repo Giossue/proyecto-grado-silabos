@@ -33,7 +33,7 @@ export const RESPONSIBLE_SQL = Prisma.raw(`COALESCE(
         )`)
 
 const reachedLibrary = (revision: string, submission: string, approval: string): Prisma.Sql =>
-  Prisma.raw(`(exists (select 1 from aprobaciones as ${approval} where ${approval}.revision_silabo_id = ${revision}.revision_silabo_id)
+  Prisma.raw(`(exists (select 1 from aprobaciones_silabo as ${approval} where ${approval}.revision_silabo_id = ${revision}.revision_silabo_id)
       or ${submission}.verificado_en is not null or ${revision}.correccion_etapa = 'biblioteca')`)
 
 export const REACHED_LIBRARY_SQL = reachedLibrary("revision", "envios_biblioteca", "aprobacion_envio")
@@ -42,7 +42,7 @@ export const LIBRARY_PENDING_SQL = Prisma.sql`(${OUTCOME_SQL}) = 'pendiente' and
 
 const LATEST_OF_SYLLABUS = Prisma.raw(`from revisiones_silabo as ultima where ultima.silabo_id = revision.silabo_id order by ultima.numero_revision desc limit 1`)
 
-const LATEST_APPROVED_SQL = Prisma.sql`(select exists (select 1 from aprobaciones where aprobaciones.revision_silabo_id = ultima.revision_silabo_id) ${LATEST_OF_SYLLABUS})`
+const LATEST_APPROVED_SQL = Prisma.sql`(select exists (select 1 from aprobaciones_silabo where aprobaciones_silabo.revision_silabo_id = ultima.revision_silabo_id) ${LATEST_OF_SYLLABUS})`
 
 const LATEST_VERIFIED_SQL = Prisma.sql`(select exists (select 1 from envios_biblioteca as envio_ultima
   where envio_ultima.revision_silabo_id = ultima.revision_silabo_id and envio_ultima.verificado_en is not null) ${LATEST_OF_SYLLABUS})`

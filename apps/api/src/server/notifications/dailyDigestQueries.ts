@@ -32,7 +32,7 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
       where docentes_vigentes_silabo.usuario_id = usuarios.usuario_id and
         (silabos.estado_silabo in ('sin_iniciar', 'borrador', 'correccion_solicitada') or
           (silabos.estado_silabo = 'en_revision' and exists (
-            select 1 from revisiones_silabo revision join aprobaciones on aprobaciones.revision_silabo_id = revision.revision_silabo_id
+            select 1 from revisiones_silabo revision join aprobaciones_silabo on aprobaciones_silabo.revision_silabo_id = revision.revision_silabo_id
               join envios_biblioteca envio on envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null
             where revision.silabo_id = silabos.silabo_id and revision.firma_docente_final
               and revision.revision_silabo_id = (select r.revision_silabo_id from revisiones_silabo r where r.silabo_id = silabos.silabo_id order by r.numero_revision desc limit 1)

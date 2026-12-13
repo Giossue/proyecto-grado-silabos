@@ -116,7 +116,7 @@ async function reviewQueues(executor: Executor, syllabusIds: string[]): Promise<
   const rows = await rowsOf<{ id: string; approved: boolean; verified: boolean }>(
     executor,
     Prisma.sql`select revision.silabo_id::text as id,
-        exists (select 1 from aprobaciones where aprobaciones.revision_silabo_id = revision.revision_silabo_id) as approved,
+        exists (select 1 from aprobaciones_silabo where aprobaciones_silabo.revision_silabo_id = revision.revision_silabo_id) as approved,
         exists (select 1 from envios_biblioteca envio where envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null) as verified
       from revisiones_silabo revision
       where revision.silabo_id in (${uuidList(syllabusIds)})

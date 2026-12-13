@@ -7,7 +7,7 @@ import type { SyllabusImpact } from "./templateImpact"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000201"
 const NOW = 1_800_000_000
-const HISTORY = /revisiones_silabo|firmas_silabo|aprobaciones|exportaciones_silabo|envios_biblioteca|revisiones_coordinacion|archivos|notificaciones/
+const HISTORY = /revisiones_silabo|firmas_silabo|aprobaciones_silabo|exportaciones_silabo|envios_biblioteca|archivos|notificaciones/
 
 async function applied(state: string, impact: SyllabusImpact) {
   const statements: { text: string; values: unknown[] }[] = []

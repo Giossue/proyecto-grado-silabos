@@ -33,9 +33,7 @@ export interface ReviewApprovalTx extends SignatureTx {
   approvalExists(revisionId: string): Promise<boolean>
   latestRevisionId(syllabusId: string): Promise<string | null>
   revisionStage(revisionId: string): Promise<string | null>
-  coordinationReviewId(revisionId: string): Promise<string | null>
-  insertCoordinationReview(row: { id: string; revisionId: string; reviewerId: string; at: number; reviewDate: string }): Promise<void>
-  insertApproval(row: { id: string; revisionId: string; key: string; fingerprint: string; approverId: string; at: number }): Promise<void>
+  insertApproval(row: { id: string; revisionId: string; key: string; fingerprint: string; approverId: string; at: number; reviewDate: string }): Promise<void>
   markApproved(syllabusId: string, version: number): Promise<void>
 }
 
@@ -126,9 +124,6 @@ export async function approveReviewFor(request: Request, { session, revision, sy
       const signedRevision = { id: revision.id, syllabusId: revision.syllabusId, number: revision.number, fingerprint: revision.fingerprint }
       await signDecision(tx, { revision: signedRevision, role: COORDINATION, signature, actor, now: deps.now() }, settings, deps.verify)
       const approvedAt = deps.now()
-      if ((await tx.coordinationReviewId(revision.id)) === null) {
-        await tx.insertCoordinationReview({ id: deps.newId(), revisionId: revision.id, reviewerId: actor.id, at: approvedAt, reviewDate })
-      }
       const key = deps.newKey()
       const fingerprint = canonicalHash({
         revision_id: revision.id,
@@ -138,7 +133,7 @@ export async function approveReviewFor(request: Request, { session, revision, sy
         idempotency_key: key,
       })
       const approvalId = deps.newId()
-      await tx.insertApproval({ id: approvalId, revisionId: revision.id, key, fingerprint, approverId: actor.id, at: approvedAt })
+      await tx.insertApproval({ id: approvalId, revisionId: revision.id, key, fingerprint, approverId: actor.id, at: approvedAt, reviewDate })
       if (!(await tx.libraryVerified(revision.id))) {
         await scheduleWorkflowNotification(tx.notifications, {
           syllabusId: locked.id,

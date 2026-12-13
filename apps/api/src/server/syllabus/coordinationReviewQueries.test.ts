@@ -32,7 +32,7 @@ describe("coordination list order", () => {
   it("always groups the history by period end before the chosen column", () => {
     const history = render(historyOrder({ column: "approved", direction: "asc" }))
     expect(history.startsWith(render([PERIOD_END]))).toBe(true)
-    expect(history).toMatch(/aprobaciones\.aprobado_en[\s\S]* asc nulls last, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
+    expect(history).toMatch(/aprobaciones_silabo\.aprobado_en[\s\S]* asc nulls last, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
   })
 })
 
@@ -40,7 +40,7 @@ describe("coordination review queue", () => {
   it("holds every syllabus whose latest revision coordination has not approved yet, before the library", () => {
     const where = reviewConditions({ careerId: null, search: "" }).text.replace(/\s+/g, " ")
     expect(where).toContain("silabos.estado_silabo = 'en_revision'")
-    expect(where).toMatch(/not exists \(select 1 from aprobaciones where revisiones_silabo\.revision_silabo_id = aprobaciones\.revision_silabo_id\) and numero_revision = \(select max/)
+    expect(where).toMatch(/not exists \(select 1 from aprobaciones_silabo where revisiones_silabo\.revision_silabo_id = aprobaciones_silabo\.revision_silabo_id\) and numero_revision = \(select max/)
     expect(where).not.toContain("envios_biblioteca")
   })
 })

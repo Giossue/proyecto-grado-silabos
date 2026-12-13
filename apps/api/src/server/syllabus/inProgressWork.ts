@@ -503,8 +503,7 @@ export class InProgressWork {
     })
     if (revisionIds.length === 0) return []
     await executor.$executeRaw(Prisma.sql`delete from envios_biblioteca where revision_silabo_id in (${uuidList(revisionIds)})`)
-    await executor.$executeRaw(Prisma.sql`delete from revisiones_coordinacion where revision_silabo_id in (${uuidList(revisionIds)})`)
-    await executor.$executeRaw(Prisma.sql`delete from aprobaciones where revision_silabo_id in (${uuidList(revisionIds)})`)
+    await executor.$executeRaw(Prisma.sql`delete from aprobaciones_silabo where revision_silabo_id in (${uuidList(revisionIds)})`)
     const ordered = await rowsOf<{ id: string }>(
       executor,
       Prisma.sql`select revision_silabo_id::text as id from revisiones_silabo where revision_silabo_id in (${uuidList(revisionIds)}) order by numero_revision desc`,

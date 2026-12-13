@@ -99,7 +99,7 @@ export function convocationRepositoryOn(executor: Db): ConvocationRepository {
         executor,
         Prisma.sql`select distinct on (revisiones_silabo.silabo_id) revisiones_silabo.silabo_id::text as "syllabusId", revisiones_silabo.revision_silabo_id::text as id,
             revisiones_silabo.correccion_etapa as stage,
-            exists (select aprobaciones.aprobacion_id from aprobaciones where aprobaciones.revision_silabo_id = revisiones_silabo.revision_silabo_id) as approved,
+            exists (select aprobaciones_silabo.aprobacion_id from aprobaciones_silabo where aprobaciones_silabo.revision_silabo_id = revisiones_silabo.revision_silabo_id) as approved,
             exists (select envios_biblioteca.envio_biblioteca_id from envios_biblioteca
               where (envios_biblioteca.revision_silabo_id = revisiones_silabo.revision_silabo_id and envios_biblioteca.verificado_en is not null)) as verified
           from revisiones_silabo where revisiones_silabo.silabo_id in (${uuidList(ids)})

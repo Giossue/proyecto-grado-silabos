@@ -26,7 +26,7 @@ describe("library list order", () => {
 })
 
 const compact = (text: string) => text.replace(/\s+/g, " ")
-const REACHED = /exists \(select 1 from aprobaciones as aprobacion_envio where aprobacion_envio\.revision_silabo_id = revision\.revision_silabo_id\) or envios_biblioteca\.verificado_en is not null or revision\.correccion_etapa = 'biblioteca'/
+const REACHED = /exists \(select 1 from aprobaciones_silabo as aprobacion_envio where aprobacion_envio\.revision_silabo_id = revision\.revision_silabo_id\) or envios_biblioteca\.verificado_en is not null or revision\.correccion_etapa = 'biblioteca'/
 
 describe("library list in the review order", () => {
   it("lists a delivery only once coordination approved it or the library already acted on it", async () => {
@@ -34,7 +34,7 @@ describe("library list in the review order", () => {
     await createLibraryReviewRepository(db).page({ state: null, search: null, facultyId: null, period: "actual", periodId: null, handledBy: null }, 1, 20)
     const where = compact(queries[1].text)
     expect(where).toMatch(REACHED)
-    expect(where).toMatch(/exists \(select 1 from aprobaciones as aprobacion_posterior where aprobacion_posterior\.revision_silabo_id = posterior\.revision_silabo_id\) or envio_posterior\.verificado_en is not null or posterior\.correccion_etapa = 'biblioteca'/)
+    expect(where).toMatch(/exists \(select 1 from aprobaciones_silabo as aprobacion_posterior where aprobacion_posterior\.revision_silabo_id = posterior\.revision_silabo_id\) or envio_posterior\.verificado_en is not null or posterior\.correccion_etapa = 'biblioteca'/)
   })
 
   it("a delivery whose syllabus went back to draft is no longer pending: it counts as the previous one", async () => {

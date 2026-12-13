@@ -19,9 +19,9 @@ export function documentStoreOn(executor: Db): DocumentStore {
     async approval(revisionId) {
       const [row] = await rowsOf<{ approvedAt: string; approvedBy: string | null }>(
         executor,
-        Prisma.sql`select ${iso8601(Prisma.raw('"aprobaciones"."aprobado_en"'))} as "approvedAt", "usuarios"."nombre_usuario" as "approvedBy"
-        from "aprobaciones" left join "usuarios" on "usuarios"."usuario_id" = "aprobaciones"."aprobado_por"
-        where "aprobaciones"."revision_silabo_id" = ${revisionId}::uuid limit 1`,
+        Prisma.sql`select ${iso8601(Prisma.raw('"aprobaciones_silabo"."aprobado_en"'))} as "approvedAt", "usuarios"."nombre_usuario" as "approvedBy"
+        from "aprobaciones_silabo" left join "usuarios" on "usuarios"."usuario_id" = "aprobaciones_silabo"."aprobado_por"
+        where "aprobaciones_silabo"."revision_silabo_id" = ${revisionId}::uuid limit 1`,
       )
       return row ? { approvedAt: row.approvedAt, approvedBy: row.approvedBy ?? "" } : null
     },

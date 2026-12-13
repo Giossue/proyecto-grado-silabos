@@ -82,7 +82,7 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
     async revisionStage(id) {
       const [row] = await rowsOf<{ approved: boolean; verified: boolean; final: boolean }>(
         executor,
-        Prisma.sql`select exists (select 1 from aprobaciones where revision_silabo_id = ${id}::uuid) as approved,
+        Prisma.sql`select exists (select 1 from aprobaciones_silabo where revision_silabo_id = ${id}::uuid) as approved,
           exists (select 1 from envios_biblioteca where revision_silabo_id = ${id}::uuid and verificado_en is not null) as verified,
           coalesce((select firma_docente_final from revisiones_silabo where revision_silabo_id = ${id}::uuid), true) as final`,
       )

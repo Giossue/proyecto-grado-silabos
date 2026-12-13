@@ -85,8 +85,8 @@ export async function revisionsOf(executor: Executor, syllabusId: string): Promi
         revisiones_silabo.hash_contenido as fingerprint, revisiones_silabo.firma_docente_final as final_teacher_signature
       from revisiones_silabo
         left join usuarios remitente on remitente.usuario_id = revisiones_silabo.enviado_por
-        left join lateral (select aprobaciones.aprobado_en, aprobaciones.aprobado_por from aprobaciones
-          where aprobaciones.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) aprobacion on true
+        left join lateral (select aprobaciones_silabo.aprobado_en, aprobaciones_silabo.aprobado_por from aprobaciones_silabo
+          where aprobaciones_silabo.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) aprobacion on true
         left join usuarios aprobador on aprobador.usuario_id = aprobacion.aprobado_por
       where revisiones_silabo.silabo_id = ${syllabusId}::uuid order by revisiones_silabo.numero_revision`,
   )
@@ -116,13 +116,13 @@ export async function revisionSnapshotOf(executor: Executor, revisionId: string)
 export async function signedFactsOf(executor: Executor, syllabusId: string, revision: Pick<DetailRevision, "id" | "number">) {
   const [coordination] = await rowsOf<{ reviewer: string | null; at: string; review_date: string | null }>(
     executor,
-    Prisma.sql`select usuarios.nombre_usuario as reviewer, ${epochText(Prisma.raw("revisiones_coordinacion.revisado_en"))} as at,
-        to_char(revisiones_coordinacion.fecha_revision, 'YYYY-MM-DD') as review_date
-      from revisiones_coordinacion
-        inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = revisiones_coordinacion.revision_silabo_id
-        left join usuarios on usuarios.usuario_id = revisiones_coordinacion.revisado_por
+    Prisma.sql`select usuarios.nombre_usuario as reviewer, ${epochText(Prisma.raw("aprobaciones_silabo.aprobado_en"))} as at,
+        to_char(aprobaciones_silabo.fecha_revision, 'YYYY-MM-DD') as review_date
+      from aprobaciones_silabo
+        inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones_silabo.revision_silabo_id
+        left join usuarios on usuarios.usuario_id = aprobaciones_silabo.aprobado_por
       where revisiones_silabo.silabo_id = ${syllabusId}::uuid and revisiones_silabo.numero_revision <= ${revision.number}
-      order by revisiones_coordinacion.revisado_en desc limit 1`,
+      order by aprobaciones_silabo.aprobado_en desc limit 1`,
   )
   const [verification] = await rowsOf<{ verifier: string | null; at: string }>(
     executor,

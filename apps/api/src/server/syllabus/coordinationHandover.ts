@@ -13,8 +13,7 @@ async function coordinationActed(executor: Executor, syllabus: WorkSyllabus, rev
   if (syllabus.state === "aprobado") return true
   const [row] = await rowsOf<{ acted: boolean }>(
     executor,
-    Prisma.sql`select exists (select 1 from aprobaciones where revision_silabo_id = ${revisionId}::uuid)
-        or exists (select 1 from revisiones_coordinacion where revision_silabo_id = ${revisionId}::uuid)
+    Prisma.sql`select exists (select 1 from aprobaciones_silabo where revision_silabo_id = ${revisionId}::uuid)
         or exists (select 1 from firmas_silabo where revision_silabo_id = ${revisionId}::uuid and firmado_como = ${ROLE_COORDINATION}) as acted`,
   )
   return row?.acted === true
@@ -48,8 +47,7 @@ async function undoDecisions(executor: Executor, afterCommit: AfterCommit, revis
   await executor.$executeRaw(Prisma.sql`delete from firmas_silabo where revision_silabo_id = ${revisionId}::uuid and firmado_como = ${ROLE_COORDINATION}`)
   await executor.$executeRaw(Prisma.sql`delete from exportaciones_silabo where revision_silabo_id = ${revisionId}::uuid`)
   if (objectIds.length > 0) await executor.$executeRaw(Prisma.sql`delete from archivos where archivo_id in (${uuidList(objectIds)})`)
-  await executor.$executeRaw(Prisma.sql`delete from aprobaciones where revision_silabo_id = ${revisionId}::uuid`)
-  await executor.$executeRaw(Prisma.sql`delete from revisiones_coordinacion where revision_silabo_id = ${revisionId}::uuid`)
+  await executor.$executeRaw(Prisma.sql`delete from aprobaciones_silabo where revision_silabo_id = ${revisionId}::uuid`)
   await executor.$executeRaw(Prisma.sql`SET LOCAL app.reinicio_institucional = 'off'`)
   afterCommit(async () => {
     for (const object of objects) {

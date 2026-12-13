@@ -50,10 +50,10 @@ describe("pending work in the review order", () => {
     const [teachers] = queries
     const coordination = queries.find((query) => query.startsWith("select 1 from silabos"))!
     const library = queries.find((query) => query.includes("'bibliotecario'"))!
-    expect(teachers).toMatch(/join aprobaciones on aprobaciones\.revision_silabo_id = revision\.revision_silabo_id join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
-    expect(coordination).toContain("not exists (select 1 from aprobaciones")
+    expect(teachers).toMatch(/join aprobaciones_silabo on aprobaciones_silabo\.revision_silabo_id = revision\.revision_silabo_id join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
+    expect(coordination).toContain("not exists (select 1 from aprobaciones_silabo")
     expect(coordination).not.toContain("envios_biblioteca")
-    expect(library).toContain("exists (select 1 from aprobaciones as aprobacion_envio where aprobacion_envio.revision_silabo_id = revision.revision_silabo_id)")
+    expect(library).toContain("exists (select 1 from aprobaciones_silabo as aprobacion_envio where aprobacion_envio.revision_silabo_id = revision.revision_silabo_id)")
   })
 })
 

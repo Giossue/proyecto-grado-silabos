@@ -31,15 +31,13 @@ let lockedBlock: string | null
 let locked: { id: string; state: string; version: number; convocationId: string; parallelId: string } | null
 let latest: string | null
 let stage: string | null
-let review: string | null
 let approved: boolean
 let verified: boolean
 let notices: NotificationWorld
 let signedRoles: string[]
 let log: string[]
 let signatures: SignatureRow[]
-let reviews: { id: string; revisionId: string; reviewerId: string; at: number }[]
-let approvals: { id: string; revisionId: string; key: string; fingerprint: string; approverId: string; at: number }[]
+let approvals: { id: string; revisionId: string; key: string; fingerprint: string; approverId: string; at: number; reviewDate: string }[]
 let artifacts: { id: string; revisionId: string; key: string; requestedBy: string; requestedAt: number }[]
 let dispatched: string[]
 let ids: number
@@ -62,7 +60,7 @@ function deps(): ReviewApprovalDeps {
     newId: () => `0a000000-0000-7000-8000-${String(++ids).padStart(12, "0")}`,
     newKey: () => KEY,
     async transaction(work) {
-      const staged = { signatures: [] as SignatureRow[], reviews: [] as typeof reviews, approvals: [] as typeof approvals, artifacts: [] as typeof artifacts, dispatched: [] as string[], log: [] as string[] }
+      const staged = { signatures: [] as SignatureRow[], approvals: [] as typeof approvals, artifacts: [] as typeof artifacts, dispatched: [] as string[], log: [] as string[] }
       const result = await fakeNotificationTransaction(notices, NOW, (notifications) => work({
         notifications,
         teachersFor: async () => [TEACHER],
@@ -79,8 +77,6 @@ function deps(): ReviewApprovalDeps {
         approvalExists: async () => approved,
         latestRevisionId: async () => latest,
         revisionStage: async () => stage,
-        coordinationReviewId: async () => review,
-        insertCoordinationReview: async (row) => void staged.reviews.push(row),
         insertApproval: async (row) => void staged.approvals.push(row),
         markApproved: async (id, version) => void staged.log.push(`syllabus:${id}:aprobado:${version}`),
         signed: async (_id, role) => signedRoles.includes(role),
@@ -101,7 +97,6 @@ function deps(): ReviewApprovalDeps {
         },
       }))
       signatures.push(...staged.signatures)
-      reviews.push(...staged.reviews)
       approvals.push(...staged.approvals)
       artifacts.push(...staged.artifacts)
       dispatched.push(...staged.dispatched)
@@ -155,7 +150,6 @@ beforeEach(() => {
   locked = { id: SYLLABUS, state: "en_revision", version: 7, convocationId: syllabus.convocationId, parallelId: "d0000000-0000-4000-8000-000000000001" }
   latest = REVISION
   stage = "coordinacion"
-  review = null
   approved = false
   verified = true
   notices = notificationWorld({
@@ -166,7 +160,6 @@ beforeEach(() => {
   signedRoles = ["docente", "biblioteca"]
   log = []
   signatures = []
-  reviews = []
   approvals = []
   artifacts = []
   dispatched = []
@@ -179,8 +172,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     verified = false
     expect(await approve(signature())).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."}' })
     expect(signatures.map((row) => row.role)).toEqual(["coordinacion"])
-    expect(reviews).toEqual([expect.objectContaining({ reviewDate: REVIEW_DATE })])
-    expect(approvals).toHaveLength(1)
+    expect(approvals).toEqual([expect.objectContaining({ reviewDate: REVIEW_DATE })])
     expect([artifacts, dispatched]).toEqual([[], []])
     expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
     expect(notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title])).toEqual([[`${LIBRARIAN.slice(0, 4)}@ueb.edu.ec`, "Sílabo aprobado por Coordinación"]])
@@ -207,21 +199,20 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect(notices.notifications.map((row) => [row.userId, row.type])).toEqual([[TEACHER, "silabo.pendiente_firma"]])
   })
 
-  it("signs, records the review and the approval, approves the syllabus and requests the PDF after commit", async () => {
+  it("signs, records the approval with its review date, approves the syllabus and requests the PDF after commit", async () => {
     expect(await approve(signature())).toEqual({ status: 200, text: APPROVED })
     expect(log).toEqual([`verify:${STATEMENT}`, "lock:process+convocation", `lock:syllabus:${SYLLABUS}`, `syllabus:${SYLLABUS}:aprobado:8`])
     expect(signatures).toEqual([expect.objectContaining({ syllabusId: SYLLABUS, revisionId: REVISION, role: "coordinacion", userId: golden.userId, statement: STATEMENT, holder: "MARIA JOSE PEREZ LOPEZ", signedAt: NOW })])
-    expect(reviews).toEqual([{ id: "0a000000-0000-7000-8000-000000000001", revisionId: REVISION, reviewerId: golden.userId, at: NOW, reviewDate: REVIEW_DATE }])
     const fingerprint = canonicalHash({ revision_id: REVISION, revision_fingerprint: FINGERPRINT, approved_by: golden.userId, approved_at: ISO_NOW, idempotency_key: KEY })
-    expect(approvals).toEqual([{ id: "0a000000-0000-7000-8000-000000000002", revisionId: REVISION, key: KEY, fingerprint, approverId: golden.userId, at: NOW }])
-    expect(artifacts).toEqual([{ id: "0a000000-0000-7000-8000-000000000003", revisionId: REVISION, key: approvals[0].id, requestedBy: golden.userId, requestedAt: NOW }])
+    expect(approvals).toEqual([{ id: "0a000000-0000-7000-8000-000000000001", revisionId: REVISION, key: KEY, fingerprint, approverId: golden.userId, at: NOW, reviewDate: REVIEW_DATE }])
+    expect(artifacts).toEqual([{ id: "0a000000-0000-7000-8000-000000000002", revisionId: REVISION, key: approvals[0].id, requestedBy: golden.userId, requestedAt: NOW }])
     expect(dispatched).toEqual([artifacts[0].id])
   })
 
   it("is idempotent once the revision is approved", async () => {
     approved = true
     expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: APPROVED })
-    expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
+    expect([signatures, approvals, artifacts, dispatched]).toEqual([[], [], [], []])
   })
 
   it("answers a repeated approval with where the syllabus went, without writing again", async () => {
@@ -231,16 +222,14 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."}' })
     verified = true
     expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: '{"message":"Sílabo aprobado. Queda pendiente la firma del docente."}' })
-    expect([signatures, reviews, approvals, artifacts, dispatched, notices.mails]).toEqual([[], [], [], [], [], []])
+    expect([signatures, approvals, artifacts, dispatched, notices.mails]).toEqual([[], [], [], [], []])
   })
 
-  it("keeps an existing coordination review and its signature when coordination approves its own submission", async () => {
-    review = "0e000000-0000-4000-8000-000000000001"
+  it("keeps its signature when coordination approves its own submission", async () => {
     signedRoles = ["docente", "biblioteca", "coordinacion"]
     expect(await approve({ fecha_revision: REVIEW_DATE })).toEqual({ status: 200, text: APPROVED })
-    expect(reviews).toEqual([])
     expect(signatures).toEqual([])
-    expect(approvals.map((row) => row.approverId)).toEqual([golden.userId])
+    expect(approvals.map((row) => [row.approverId, row.reviewDate])).toEqual([[golden.userId, REVIEW_DATE]])
     expect(artifacts.map((row) => row.key)).toEqual([approvals[0].id])
   })
 
@@ -253,7 +242,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
       status: 422,
       text: '{"message":"La declaración firmada no corresponde. Vuelva a firmar.","errors":{"signature":["La declaración firmada no corresponde. Vuelva a firmar."]}}',
     })
-    expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
+    expect([signatures, approvals, artifacts, dispatched]).toEqual([[], [], [], []])
   })
 
   it("pide la fecha de revisión del calendario antes de firmar y no guarda nada sin ella", async () => {
@@ -264,7 +253,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
       })
     }
     expect(log).toEqual([])
-    expect([signatures, reviews, approvals, artifacts, dispatched]).toEqual([[], [], [], [], []])
+    expect([signatures, approvals, artifacts, dispatched]).toEqual([[], [], [], []])
   })
 
   it("validates the signature shape like Laravel", async () => {

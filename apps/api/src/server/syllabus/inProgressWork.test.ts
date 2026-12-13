@@ -83,8 +83,7 @@ describe("InProgressWork locking", () => {
       "SET LOCAL app.reinicio_institucional = 'on'",
       "delete from firmas_silabo where revision_silabo_id = $1::uuid and firmado_como = $2",
       "delete from exportaciones_silabo where revision_silabo_id = $1::uuid",
-      "delete from aprobaciones where revision_silabo_id = $1::uuid",
-      "delete from revisiones_coordinacion where revision_silabo_id = $1::uuid",
+      "delete from aprobaciones_silabo where revision_silabo_id = $1::uuid",
       "SET LOCAL app.reinicio_institucional = 'off'",
       "update silabos set estado_silabo = 'en_revision', version_borrador = $1 where silabo_id = $2::uuid",
     ])

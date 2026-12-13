@@ -21,7 +21,7 @@ function libraryDecisionTx(db: Db, afterCommit: AfterCommit, now: number, mail?:
     exports: exportRequestTxOn(db, afterCommit, dispatchSyllabusExport),
     markApproved: approvals.markApproved,
     async approvalId(revisionId) {
-      const [row] = await db.$queryRaw<{ id: string }[]>`select aprobacion_id::text as id from aprobaciones where revision_silabo_id = ${revisionId}::uuid limit 1`
+      const [row] = await db.$queryRaw<{ id: string }[]>`select aprobacion_id::text as id from aprobaciones_silabo where revision_silabo_id = ${revisionId}::uuid limit 1`
       return row?.id ?? null
     },
     async lockSubmission(revisionId) {

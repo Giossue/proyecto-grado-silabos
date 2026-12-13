@@ -55,7 +55,7 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
         executor,
         Prisma.sql`select revisiones_silabo.revision_silabo_id::text as id, revisiones_silabo.numero_revision as number,
             ${iso8601(Prisma.raw("revisiones_silabo.enviado_en"))} as submitted_at, remitente.nombre_usuario as submitted_by,
-            ${iso8601(Prisma.raw("revision_coordinacion.revisado_en"))} as reviewed_at, revision_coordinacion.revisado_por::text as reviewer_id, revisor.nombre_usuario as reviewer,
+            ${iso8601(Prisma.raw("aprobacion.aprobado_en"))} as reviewed_at, aprobacion.aprobado_por::text as reviewer_id, aprobador.nombre_usuario as reviewer,
             ${iso8601(Prisma.raw("aprobacion.aprobado_en"))} as approved_at, aprobacion.aprobado_por::text as approver_id, aprobador.nombre_usuario as approver,
             envio.envio_biblioteca_id is not null as has_submission, ${iso8601(Prisma.raw("envio.verificado_en"))} as verified_at, verificador.nombre_usuario as verifier,
             envio.verificacion_heredada as inherited, revisiones_silabo.correccion_etapa as correction_stage,
@@ -64,9 +64,7 @@ export function reviewDetailStoreOn(executor: Db): ReviewDetailStore {
             ${iso8601(Prisma.raw("firma_final.firmado_en"))} as teacher_signed_at, firmante.nombre_usuario as teacher_signer
           from revisiones_silabo
             left join usuarios remitente on remitente.usuario_id = revisiones_silabo.enviado_por
-            left join lateral (select * from revisiones_coordinacion where revisiones_coordinacion.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) revision_coordinacion on true
-            left join usuarios revisor on revisor.usuario_id = revision_coordinacion.revisado_por
-            left join lateral (select * from aprobaciones where aprobaciones.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) aprobacion on true
+            left join lateral (select * from aprobaciones_silabo where aprobaciones_silabo.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) aprobacion on true
             left join usuarios aprobador on aprobador.usuario_id = aprobacion.aprobado_por
             left join lateral (select * from envios_biblioteca where envios_biblioteca.revision_silabo_id = revisiones_silabo.revision_silabo_id limit 1) envio on true
             left join usuarios verificador on verificador.usuario_id = envio.verificado_por

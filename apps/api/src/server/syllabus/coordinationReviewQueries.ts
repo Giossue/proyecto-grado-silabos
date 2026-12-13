@@ -19,7 +19,7 @@ export function reviewConditions(filters: { careerId: string | null; search: str
     SYLLABUS_EXISTS,
     Prisma.sql`silabos.estado_silabo = 'en_revision'`,
     Prisma.sql`exists (select 1 from revisiones_silabo where silabos.silabo_id = revisiones_silabo.silabo_id
-      and not exists (select 1 from aprobaciones where revisiones_silabo.revision_silabo_id = aprobaciones.revision_silabo_id)
+      and not exists (select 1 from aprobaciones_silabo where revisiones_silabo.revision_silabo_id = aprobaciones_silabo.revision_silabo_id)
       and numero_revision = (select max(latest.numero_revision) from revisiones_silabo latest where latest.silabo_id = revisiones_silabo.silabo_id)
       and ${REVISION_EXISTS})`,
   ]
@@ -33,7 +33,7 @@ function historyConditions(filters: Pick<HistoryFilters, "careerId">): Prisma.Sq
       Prisma.sql`silabos.estado_silabo = 'aprobado'`,
       IN_PAST_PERIOD,
       convocationWhere(Prisma.sql`convocatoria_filtro.carrera_id = ${filters.careerId}::uuid`),
-      Prisma.sql`exists (select 1 from aprobaciones inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones.revision_silabo_id
+      Prisma.sql`exists (select 1 from aprobaciones_silabo inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones_silabo.revision_silabo_id
         where silabos.silabo_id = revisiones_silabo.silabo_id)`,
       SYLLABUS_EXISTS,
     ],
@@ -58,7 +58,7 @@ const REVIEW_SORT_KEYS: Record<CoordinationReviewSort, Prisma.Sql> = {
 }
 
 const LATEST_APPROVED = (column: Prisma.Sql): Prisma.Sql => Prisma.sql`(select ${column} from revisiones_silabo
-  inner join aprobaciones on aprobaciones.revision_silabo_id = revisiones_silabo.revision_silabo_id
+  inner join aprobaciones_silabo on aprobaciones_silabo.revision_silabo_id = revisiones_silabo.revision_silabo_id
   where revisiones_silabo.silabo_id = silabos.silabo_id and ${REVISION_EXISTS}
   order by revisiones_silabo.numero_revision desc limit 1)`
 
@@ -67,7 +67,7 @@ const HISTORY_SORT_KEYS: Record<CoordinationHistorySort, Prisma.Sql> = {
   code: SUBJECT_OF(SUBJECT_CODE),
   parallel: Prisma.sql`(select ${PARALLEL_CODE} from paralelos paralelo where paralelo.paralelo_id = silabos.paralelo_id)`,
   author: LATEST_APPROVED(Prisma.sql`(select usuarios.nombre_usuario from usuarios where usuarios.usuario_id = revisiones_silabo.enviado_por)`),
-  approved: LATEST_APPROVED(Prisma.sql`aprobaciones.aprobado_en`),
+  approved: LATEST_APPROVED(Prisma.sql`aprobaciones_silabo.aprobado_en`),
 }
 
 const SILABO_ID_ASC = Prisma.sql`"silabos"."silabo_id" asc`
@@ -97,7 +97,7 @@ export function historyOrder(sort: ListSort<CoordinationHistorySort>): Prisma.Sq
   ]
 }
 
-const APPROVED = Prisma.sql`exists (select "aprobacion_id" from "aprobaciones" where "aprobaciones"."revision_silabo_id" = "revisiones_silabo"."revision_silabo_id")`
+const APPROVED = Prisma.sql`exists (select "aprobacion_id" from "aprobaciones_silabo" where "aprobaciones_silabo"."revision_silabo_id" = "revisiones_silabo"."revision_silabo_id")`
 
 type LatestRevision = { syllabusId: string; id: string; number: number; submittedAt: string; approved: boolean; verified: boolean }
 type LatestApproved = { syllabusId: string; id: string; author: string | null; approvedAt: string | null }
@@ -122,7 +122,7 @@ async function latestApproved(executor: Executor, ids: string[]): Promise<Map<st
     executor,
     Prisma.sql`select distinct on ("revisiones_silabo"."silabo_id") "revisiones_silabo"."silabo_id"::text as "syllabusId", "revisiones_silabo"."revision_silabo_id"::text as id,
       (select "nombre_usuario" from "usuarios" where "usuarios"."usuario_id" = "revisiones_silabo"."enviado_por") as author,
-      (select ${isoText(Prisma.raw('"aprobaciones"."aprobado_en"'))} from "aprobaciones" where "aprobaciones"."revision_silabo_id" = "revisiones_silabo"."revision_silabo_id" limit 1) as "approvedAt"
+      (select ${isoText(Prisma.raw('"aprobaciones_silabo"."aprobado_en"'))} from "aprobaciones_silabo" where "aprobaciones_silabo"."revision_silabo_id" = "revisiones_silabo"."revision_silabo_id" limit 1) as "approvedAt"
     from "revisiones_silabo"
     where ("revisiones_silabo"."silabo_id" in (${uuidList(ids)}) and ${REVISION_EXISTS} and ${APPROVED})
     order by "revisiones_silabo"."silabo_id", "revisiones_silabo"."numero_revision" desc`,
