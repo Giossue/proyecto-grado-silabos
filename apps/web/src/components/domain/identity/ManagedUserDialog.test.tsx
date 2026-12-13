@@ -49,7 +49,7 @@ describe("ManagedUserDialog", () => {
     expect(document.querySelector("#managed-user-career")).not.toBeNull()
   })
 
-  it("revisa nombres y apellidos antes de enviar y manda los dos campos en mayúsculas", async () => {
+  it("revisa nombres y apellidos antes de enviar y manda los dos campos tal como se escribieron", async () => {
     createCareerTeacher.mockResolvedValue({ message: "Docente creado" })
     renderWithProviders(<ManagedUserDialog open teacherCareer={teacherCareer} />)
     await flush()
@@ -69,9 +69,9 @@ describe("ManagedUserDialog", () => {
     expect(document.body.textContent).toContain("Los nombres solo admiten letras, espacios, apóstrofo y guion")
     expect(document.body.textContent).toContain("Los apellidos son obligatorios")
 
-    await type("nombres", "maría  josé")
-    await type("apellidos", "de la cruz-o'neil")
+    await type("nombres", "María  José")
+    await type("apellidos", "De la Cruz-O'Neil")
     await submit()
-    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "MARÍA JOSÉ", apellidos: "DE LA CRUZ-O'NEIL", correo_electronico: "ana@ueb.edu.ec" })
+    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "María José", apellidos: "De la Cruz-O'Neil", correo_electronico: "ana@ueb.edu.ec" })
   })
 })

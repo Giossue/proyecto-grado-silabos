@@ -50,9 +50,9 @@ describe("POST /api/v1/admin/users", () => {
     const created = test.identity.accounts.at(-1)
     expect(response.status).toBe(201)
     expect(await response.text()).toBe(
-      `{"message":"Cuenta creada con su rol inicial.","user":{"id":"${created?.id}","nombre":"NUEVA LUZ DOCENTE PRUEBA","correo_electronico":"nueva.docente@silabos.test"}}`,
+      `{"message":"Cuenta creada con su rol inicial.","user":{"id":"${created?.id}","nombre":"Nueva Luz Docente Prueba","correo_electronico":"nueva.docente@silabos.test"}}`,
     )
-    expect(created).toMatchObject({ name: "NUEVA LUZ DOCENTE PRUEBA", email: "nueva.docente@silabos.test", active: true, verified: false, passwordHash: "hashed:64" })
+    expect(created).toMatchObject({ name: "Nueva Luz Docente Prueba", email: "nueva.docente@silabos.test", active: true, verified: false, passwordHash: "hashed:64" })
     expect(test.identity.grants.at(-1)).toMatchObject({ userId: created?.id, role: "docente", careerId: CAREER, active: true })
     expect(test.identity.invitations).toEqual([
       { userId: created?.id, hash: TOKEN_HASH, expiresAt: NOW + 7 * 86400, issuerId: ACTOR, createdAt: NOW, usedAt: null, invalidatedAt: null },
@@ -61,7 +61,7 @@ describe("POST /api/v1/admin/users", () => {
       {
         mailable: "activation",
         to: "nueva.docente@silabos.test",
-        data: { name: "NUEVA LUZ DOCENTE PRUEBA", roleName: "Docente", activationUrl: `http://localhost:3000/activar-cuenta?token=${"a".repeat(64)}`, careerName: "Software" },
+        data: { name: "Nueva Luz Docente Prueba", roleName: "Docente", activationUrl: `http://localhost:3000/activar-cuenta?token=${"a".repeat(64)}`, careerName: "Software" },
       },
     ])
   })
@@ -113,7 +113,7 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
     test.identity.parallels.push({ id: "p-1", grantId: TEACHER_ROLE, active: true })
     const response = await update(test, TEACHER, { nombre: "Ana María Pérez Gómez", correo_electronico: "docente@silabos.test", active: false })
     expect(await response.text()).toBe('{"message":"Cuenta actualizada."}')
-    expect(test.identity.accounts.find((row) => row.id === TEACHER)).toMatchObject({ name: "ANA MARÍA PÉREZ GÓMEZ", active: false })
+    expect(test.identity.accounts.find((row) => row.id === TEACHER)).toMatchObject({ name: "Ana María Pérez Gómez", active: false })
     expect(test.identity.sessions.map((row) => row.userId)).not.toContain(TEACHER)
     expect(test.identity.parallels[0].active).toBe(false)
   })
@@ -135,7 +135,7 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
   it("changes nothing else when only the identity changes", async () => {
     const test = seeded()
     await update(test, TEACHER, { nombre: "Luisa Fernanda Mora Díaz", correo_electronico: "docente@silabos.test", active: true })
-    expect(test.identity.accounts.find((row) => row.id === TEACHER)).toMatchObject({ name: "LUISA FERNANDA MORA DÍAZ", email: "docente@silabos.test", active: true })
+    expect(test.identity.accounts.find((row) => row.id === TEACHER)).toMatchObject({ name: "Luisa Fernanda Mora Díaz", email: "docente@silabos.test", active: true })
     expect(test.identity.grants.filter((row) => row.userId === TEACHER && row.active).map((row) => row.role)).toEqual(["docente"])
     expect(test.identity.sessions.map((row) => row.userId)).toContain(TEACHER)
     expect(test.identity.mails).toEqual([])

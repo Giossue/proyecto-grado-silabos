@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
-import { cleanParts, NAME_PARTS, upperName } from "@/lib/personName"
+import { cleanParts, NAME_PARTS } from "@/lib/personName"
 import { roleNeedsCareer } from "@/lib/roles"
 import { managedUserFormSchema, type ManagedUserFormValues } from "@silabos/shared/schemas/people"
 
@@ -94,7 +94,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                           autoCapitalize="characters"
                           placeholder={part.placeholder}
                           aria-required="true"
-                          onChange={(event) => field.onChange(upperName(event.target.value))}
+                          onChange={(event) => field.onChange(event.target.value)}
                         />
                         <FieldError errors={errorMessages(fieldState.error)} />
                       </Field>

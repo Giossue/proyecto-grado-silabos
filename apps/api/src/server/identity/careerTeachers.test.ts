@@ -37,7 +37,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
     const first = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "  Nueva.Docente@Silabos.test " })
     expect(await first.text()).toBe('{"message":"Docente creado para su carrera. Recibirá un enlace de activación por correo."}')
     const created = test.identity.accounts.at(-1)
-    expect(created).toMatchObject({ name: "NUEVA DOCENTE UNO", email: "nueva.docente@silabos.test", verified: false })
+    expect(created).toMatchObject({ name: "Nueva Docente Uno", email: "nueva.docente@silabos.test", verified: false })
     expect(test.identity.grants.filter((row) => row.userId === created?.id).map((row) => [row.role, row.careerId, row.active])).toEqual([["docente", CAREER, true]])
     expect(test.identity.mails.map((mail) => [mail.to, mail.data])).toEqual([
       ["nueva.docente@silabos.test", expect.objectContaining({ roleName: "Docente", careerName: "Software" })],

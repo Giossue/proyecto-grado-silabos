@@ -26,7 +26,7 @@ export function roleCombinationConflicts(incoming: string, current: string[]): b
 export { collapseName, isValidFullName, isValidNamePart, NAME_MAX_LENGTH } from "@silabos/shared/schemas/people"
 
 export function normalizeName(value: string): string {
-  return collapseName(value).toUpperCase()
+  return collapseName(value)
 }
 
 export function fullName(names: string, surnames: string): string {

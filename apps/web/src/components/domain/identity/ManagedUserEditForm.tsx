@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
-import { joinName, NAME_PARTS, splitName, upperName } from "@/lib/personName"
+import { joinName, NAME_PARTS, splitName } from "@/lib/personName"
 import { roleNeedsCareer } from "@/lib/roles"
 import { managedUserEditFormSchema, type ManagedUserEditFormValues } from "@silabos/shared/schemas/people"
 
@@ -125,7 +125,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                       autoCapitalize="characters"
                       placeholder={part.placeholder}
                       aria-required="true"
-                      onChange={(event) => field.onChange(upperName(event.target.value))}
+                      onChange={(event) => field.onChange(event.target.value)}
                     />
                   </Field>
                 )}

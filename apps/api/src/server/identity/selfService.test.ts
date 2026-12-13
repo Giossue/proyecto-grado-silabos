@@ -20,8 +20,8 @@ describe("PUT /api/v1/authentication/profile", () => {
   it("corrects the own name and answers the session payload", async () => {
     const test = harness()
     const response = await put(test, { nombre: "carlos  ruiz", correo_electronico: "admin@silabos.test" })
-    expect(await response.json()).toEqual(payload("CARLOS RUIZ"))
-    expect(test.identity.accounts.find((row) => row.id === ACTOR)?.name).toBe("CARLOS RUIZ")
+    expect(await response.json()).toEqual(payload("carlos ruiz"))
+    expect(test.identity.accounts.find((row) => row.id === ACTOR)?.name).toBe("carlos ruiz")
   })
 
   it("keeps the email of the activated account and validates like ProfileUpdateRequest", async () => {

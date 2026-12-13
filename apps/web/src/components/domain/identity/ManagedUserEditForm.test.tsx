@@ -71,12 +71,12 @@ describe("ManagedUserEditForm", () => {
     expect(document.body.textContent).not.toContain("Primer y segundo nombre, primer y segundo apellido")
     expect(document.body.querySelector("#managed-edit-name-u1")).toBeNull()
 
-    fireEvent.change(field("apellidos"), { target: { value: "pérez gómez" } })
+    fireEvent.change(field("apellidos"), { target: { value: "Pérez Gómez" } })
     await flush()
     fireEvent.submit(document.body.querySelector("form")!)
     await flush()
 
-    expect(update).toHaveBeenCalledWith("u1", expect.objectContaining({ nombre: "ANA MARÍA PÉREZ GÓMEZ" }))
+    expect(update).toHaveBeenCalledWith("u1", expect.objectContaining({ nombre: "ANA MARÍA Pérez Gómez" }))
   })
 
   it("al quitar un rol, el aviso sigue nombrando ese rol mientras se cierra", async () => {

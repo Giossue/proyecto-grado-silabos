@@ -285,7 +285,7 @@ describe("Keycloak login", () => {
 
     expect(response.headers.location).toBe(`${ORIGIN}/rol`)
     const user = current.world.db.user.find((entry) => entry.email === "nueva.docente@ueb.edu.ec")
-    expect(user).toMatchObject({ name: "NUEVA DOCENTE", active: true })
+    expect(user).toMatchObject({ name: "Nueva Docente", active: true })
     expect(current.world.assignments.filter((role) => role.userId === user?.id)).toEqual([])
     expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
   })
@@ -299,7 +299,7 @@ describe("Keycloak login", () => {
 
     expect(response.headers.location).toBe(`${ORIGIN}/rol`)
     const user = current.world.db.user.find((entry) => entry.email === "administrativo@ueb.edu.ec")
-    expect(user).toMatchObject({ name: "PERSONA ADMINISTRATIVA", active: true })
+    expect(user).toMatchObject({ name: "Persona Administrativa", active: true })
     expect(current.world.assignments).toHaveLength(roles)
     expect(current.world.db.session.map((session) => session.userId)).toEqual([user?.id])
     expect(current.world.db.session[0].activeRoleAssignmentId ?? null).toBeNull()

@@ -50,8 +50,8 @@ describe("POST /api/v1/admin/users/import", () => {
     const file = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "Ana.Uno@silabos.test", "Docente", "software"], ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "bibliotecario", ""]])
     const preview = await users(test, file)
     expect(await preview.text()).toBe(
-      '{"rows":[{"line":2,"values":{"nombre":"ANA LUZ UNO CINCO","correo":"Ana.Uno@silabos.test","rol":"Docente","carrera":"software"},"errors":[]},' +
-        '{"line":3,"values":{"nombre":"LUIS PEDRO DOS TRES","correo":"luis.dos@silabos.test","rol":"bibliotecario","carrera":""},"errors":[]}],"valid":true,"created":0}',
+      '{"rows":[{"line":2,"values":{"nombre":"Ana Luz Uno Cinco","correo":"Ana.Uno@silabos.test","rol":"Docente","carrera":"software"},"errors":[]},' +
+        '{"line":3,"values":{"nombre":"Luis Pedro Dos Tres","correo":"luis.dos@silabos.test","rol":"bibliotecario","carrera":""},"errors":[]}],"valid":true,"created":0}',
     )
     expect(emails(test)).not.toContain("ana.uno@silabos.test")
     const created = await json(await users(test, file, { confirm: "1" }))

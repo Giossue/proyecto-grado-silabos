@@ -1,13 +1,10 @@
 export const NAME_PARTS = [
-    { key: 'nombres', label: 'Nombres', placeholder: 'Ej. ANA MARÍA' },
-    { key: 'apellidos', label: 'Apellidos', placeholder: 'Ej. PÉREZ LÓPEZ' },
+    { key: 'nombres', label: 'Nombres', placeholder: 'Ej. Ana María' },
+    { key: 'apellidos', label: 'Apellidos', placeholder: 'Ej. Pérez López' },
 ] as const;
 
 export type NamePartKey = (typeof NAME_PARTS)[number]['key'];
 export type NameParts = Record<NamePartKey, string>;
-
-/** Los nombres se escriben en mayúsculas, como en el alta. */
-export const upperName = (value: string | number): string => String(value).normalize('NFC').toLocaleUpperCase('es-EC');
 
 const collapse = (value: string): string => value.trim().replace(/\s+/gu, ' ');
 

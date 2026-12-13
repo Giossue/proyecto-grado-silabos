@@ -21,9 +21,10 @@ describe("emailShape", () => {
 })
 
 describe("person names", () => {
-  it("collapses whitespace and uppercases like PersonName::normalize", () => {
+  it("collapses whitespace and keeps the case it was written in", () => {
     expect(collapseName("  Ana\u00a0 María \n Pérez ")).toBe("Ana María Pérez")
-    expect(normalizeName("ana maría pérez gómez")).toBe("ANA MARÍA PÉREZ GÓMEZ")
+    expect(normalizeName("  Ana  María   Pérez Gómez ")).toBe("Ana María Pérez Gómez")
+    expect(normalizeName("ana maría pérez gómez")).toBe("ana maría pérez gómez")
   })
 
   it("accepts letters joined by a space, apostrophe or hyphen", () => {
