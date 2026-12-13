@@ -322,4 +322,15 @@ describe("syllabus generation while the career process is open", () => {
     expect(await work.generateConvocation(CONVOCATION, { skipIncomplete: true })).toBe(1)
     expect(generate.mock.calls.map((call) => (call[2] as { id: string }).id)).toEqual(["p-teacher"])
   })
+
+  it("a confirmed change that redoes the syllabi skips a parallel without a teacher instead of failing", async () => {
+    const { work, generate } = stubbed()
+    const internals = work as unknown as Record<"count" | "regenerate", (...values: unknown[]) => Promise<unknown>>
+    vi.spyOn(internals, "count").mockResolvedValue(1)
+    const regenerate = vi.spyOn(internals, "regenerate")
+    vi.spyOn(work as unknown as { syllabi: () => Promise<unknown[]> }, "syllabi").mockResolvedValue([])
+    await expect(work.replace(true, async () => "hecho", { periodId: PERIOD }, "cambió el período académico")).resolves.toBe("hecho")
+    expect(regenerate).toHaveBeenCalledWith({ periodId: PERIOD }, "cambió el período académico", true)
+    expect(generate).not.toHaveBeenCalled()
+  })
 })

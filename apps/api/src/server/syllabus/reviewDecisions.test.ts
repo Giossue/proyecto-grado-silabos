@@ -72,6 +72,9 @@ function deps(): ReviewDecisionDeps {
               log.push(`restart:${target.id}:${target.convocationId}:${target.parallelId}`)
               return FRESH
             },
+            startBlank: async (id, now) => {
+              log.push(`blank:${id}:${now}`)
+            },
             lockSyllabus: async (id) => {
               log.push(`lock:syllabus:${id}`)
               return locked
@@ -321,7 +324,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
     const response = await reset({})
     expect(response.status).toBe(200)
     expect(response.text).toBe(JSON.stringify({ message: "Sílabo reiniciado." }))
-    expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `restart:${SYLLABUS}:${syllabus.convocationId}:d0000000-0000-4000-8000-000000000001`, "commit"])
+    expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `restart:${SYLLABUS}:${syllabus.convocationId}:d0000000-0000-4000-8000-000000000001`, `blank:${FRESH}:${NOW}`, "commit"])
     const message = "Coordinación eliminó el sílabo aprobado de Biología. Se borró lo que había escrito; complételo de nuevo."
     expect(notices.notifications).toMatchObject([
       { userId: TEACHER, key: `flujo:silabo.eliminado:${FRESH}`, type: "silabo.eliminado", title: "Su sílabo cambió", message, resourceType: "silabo", resourceId: FRESH },

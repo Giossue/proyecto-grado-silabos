@@ -30,6 +30,7 @@ export interface ReviewDecisionTx {
   lockedDecisionBlock(syllabusId: string): Promise<string | null>
   decisionBlock(syllabusId: string): Promise<string | null>
   restartSyllabus(syllabus: DecisionSyllabus): Promise<string>
+  startBlank(syllabusId: string, now: number): Promise<void>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
   lockRevision(id: string): Promise<DecisionRevision | null>
@@ -182,6 +183,7 @@ export async function resetSyllabusFor(request: Request, session: AppSession, sy
       if (current !== null) reject(current)
       const teachers = await tx.teachersFor(locked.id)
       const fresh = await tx.restartSyllabus(locked)
+      await tx.startBlank(fresh, deps.now())
       await scheduleWorkflowNotification(tx.notifications, {
         syllabusId: fresh,
         eventType: "silabo.eliminado",

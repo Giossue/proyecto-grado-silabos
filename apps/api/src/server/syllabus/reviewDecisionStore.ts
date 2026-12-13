@@ -12,6 +12,7 @@ import { rowsOf } from "./teacherSyllabusQueries"
 import { createTemplateStore } from "../shared/templateStore"
 import { templateFields } from "../configuration/templatePresentation"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
+import { draftStartTx } from "./draftStartStore"
 
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -53,6 +54,7 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
     lockedDecisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId),
     decisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId, false),
     restartSyllabus: (syllabus) => work.restartSyllabus(syllabus),
+    startBlank: (syllabusId, now) => draftStartTx(executor).start(syllabusId, now),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; convocationId: string; parallelId: string }>(
         executor,

@@ -154,7 +154,7 @@ export class InProgressWork {
   async replace<T>(confirmed: boolean, change: () => Promise<T>, scope: WorkScope = {}, reason: string | null = null): Promise<T> {
     const count = await this.requireConfirmation(confirmed, scope)
     const result = await change()
-    if (count > 0) await this.regenerate(scope, reason)
+    if (count > 0) await this.regenerate(scope, reason, true)
     return result
   }
 
