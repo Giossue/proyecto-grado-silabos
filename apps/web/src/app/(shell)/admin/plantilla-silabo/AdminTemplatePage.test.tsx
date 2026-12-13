@@ -397,6 +397,17 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
   })
 
+  it("la vista previa del docente trae «Editar formulario», que lleva al formulario", async () => {
+    vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
+    await mountPage()
+    await click(choice("docente"))
+
+    await click(buttonWithText("Editar formulario"))
+
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formulario")
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+  })
+
   it("«Ver como docente» oculta el menú lateral y «Volver a la plantilla» lo devuelve", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()

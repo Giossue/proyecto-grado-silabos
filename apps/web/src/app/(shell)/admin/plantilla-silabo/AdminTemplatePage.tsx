@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Eye, RotateCcw } from "lucide-react"
+import { ArrowLeft, Eye, Pencil, RotateCcw } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
@@ -274,6 +274,14 @@ export default function AdminTemplatePage() {
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
           banner={editing ? undefined : banner}
+          actions={
+            previewing ? (
+              <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-teacher-edit onClick={() => open("formulario")}>
+                <Pencil data-icon="inline-start" aria-hidden="true" />
+                <span>Editar formulario</span>
+              </Button>
+            ) : undefined
+          }
           eyebrow={
             !editing && (teacherView || formatView) ? (
               <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goHome()}>
