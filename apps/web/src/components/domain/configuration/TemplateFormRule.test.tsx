@@ -3,7 +3,7 @@ import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload, TemplatePayload } from "@/api/template"
 import { body, click, undoShortcut } from "@/components/domain/configuration/templateBuilderTesting"
 import { buttonIn, card, chooseInCardMenu, mountForm, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
-import { setTemplateGoals } from "@/lib/templateGoals"
+import { setAfterApproval, setTemplateGoals } from "@/lib/templateGoals"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 vi.mock("@/api/template")
@@ -100,5 +100,14 @@ describe("«Responde el sistema»", () => {
     await chooseIn("data", "Ciclo")
     expect(control("kind")!.textContent).toBe("es mayor que")
     expect(problems()).toEqual(["«es mayor que» solo sirve con datos numéricos"])
+  })
+
+  it("no ofrece los datos que se conocen solo al aprobar el sílabo", async () => {
+    setAfterApproval(["fecha_entrega"])
+    await mountForm({ template: templateWith(field("practicas", "Prácticas", { content: asks(choices.slice(0, 2)) })), variables: [...variables, { key: "fecha_entrega", label: "Fecha de entrega", sample: "" }] })
+    await chooseInCardMenu("practicas", "Responde el sistema")
+    await openMenu(control("data"))
+    expect(listed().map((item) => item.textContent)).toEqual(["Ciclo", "Horas de prácticas (APE)"])
+    setAfterApproval([])
   })
 })

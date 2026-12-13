@@ -54,7 +54,8 @@ describe("GET admin/template and admin/template/{template}", () => {
     const response = await show()
     const { status, body } = await json(response.clone())
     expect(status).toBe(200)
-    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "goals", "presets", "definition", "blockDesigns", "logos", "template"])
+    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "goals", "afterApproval", "presets", "definition", "blockDesigns", "logos", "template"])
+    expect(body.afterApproval).toEqual(["fecha_entrega", "nombre_coordinador", "fecha_revision", "nombre_bibliotecario", "fecha_verificacion"])
     expect([body.processLock, body.processLockDetail, body.templateChangedDuringPause]).toEqual([null, null, false])
     expect(body.goals).toEqual([
       { key: "horas_docencia", label: "Horas de docencia (ACD)" },

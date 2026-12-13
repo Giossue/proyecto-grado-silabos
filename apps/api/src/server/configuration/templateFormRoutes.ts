@@ -21,7 +21,7 @@ import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStor
 import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
-import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
+import { afterApprovalVariables, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { rehearseImpact, type RehearsalStore } from "./templateRehearsal"
@@ -38,7 +38,6 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 const DOCUMENT_DISK = "private"
-const APPROVAL_SOURCE = "approval."
 export const DOCUMENT_NAME = "documento-plantilla.docx"
 const DOCUMENT_CLASSIFICATION = "documento_plantilla"
 export const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
@@ -141,7 +140,7 @@ function ruleDataProblems(form: TemplateForm, template: SyllabusTemplate): strin
     if (rule === null) return []
     const variable = Object.hasOwn(variables, rule.dato) ? variables[rule.dato]! : null
     if (variable === null) return [`«${question.nombre}» usa un dato del sistema que no existe`]
-    if (phpString(variable.source).startsWith(APPROVAL_SOURCE)) return [`«${question.nombre}» usa «${phpString(variable.label) || rule.dato}», que se conoce solo al aprobar el sílabo`]
+    if (afterApprovalVariables(template.definition).includes(rule.dato)) return [`«${question.nombre}» usa «${phpString(variable.label) || rule.dato}», que se conoce solo al aprobar el sílabo`]
     return comparesNumbers(rule.regla) && variable.format !== "number" ? [`En «${question.nombre}», «${SYSTEM_RULE_LABELS[rule.regla]}» solo sirve con datos numéricos`] : []
   })
 }

@@ -9,3 +9,11 @@ export const setTemplateGoals = (next: TemplateGoal[] | null | undefined): void 
 }
 
 export const useTemplateGoals = (): TemplateGoal[] => useSignal(goals)
+
+const afterApproval = signal<string[]>([])
+
+export const setAfterApproval = (next: string[] | null | undefined): void => {
+  afterApproval.value = next ?? []
+}
+
+export const useAfterApproval = (): string[] => useSignal(afterApproval)

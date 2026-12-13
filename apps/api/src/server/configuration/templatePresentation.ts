@@ -102,6 +102,12 @@ export function variableCatalog(definition: TemplateDefinition): { key: string; 
   })
 }
 
+export function afterApprovalVariables(definition: TemplateDefinition): string[] {
+  return Object.entries(definition.variables)
+    .filter(([, variable]) => phpString(variable.source).startsWith("approval."))
+    .map(([key]) => key)
+}
+
 export function numericVariables(definition: TemplateDefinition): { key: string; label: string }[] {
   return Object.entries(definition.variables)
     .filter(([, variable]) => variable.format === "number")

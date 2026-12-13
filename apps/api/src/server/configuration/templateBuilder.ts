@@ -3,7 +3,7 @@ import { apiJson } from "../http/responses"
 import { defaultFacultyUrl, institutionUrl } from "./institutionalLogos"
 import { list, phpIntCast, phpShape, record, type PhpRecord } from "./phpValues"
 import { blockDesigns } from "./repeatableTable"
-import { documentAppearance, isTeacherField, numericVariables, presentDefinition, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
+import { afterApprovalVariables, documentAppearance, isTeacherField, numericVariables, presentDefinition, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { boundTemplate, FORBIDDEN, managesTemplates, type TemplateReadDeps } from "./templateReads"
 import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
 
@@ -62,6 +62,7 @@ async function builderProps(request: Request, template: SyllabusTemplate, defini
     templateChangedDuringPause: await deps.locks.changedDuringPause(template.id),
     variables: variableCatalog(definition),
     goals: numericVariables(definition),
+    afterApproval: afterApprovalVariables(definition),
     presets: presets(definition),
     definition: presentDefinition(definition),
     blockDesigns: blockDesigns(definition),
