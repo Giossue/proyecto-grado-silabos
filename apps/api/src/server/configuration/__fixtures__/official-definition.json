@@ -218,7 +218,7 @@
       "sample": "Ing. Galuth García"
     },
     "fecha_revision": {
-      "label": "Fecha de aprobación de coordinación",
+      "label": "Fecha de revisión de coordinación",
       "source": "approval.approved_on",
       "sample": "14-08-2026"
     },

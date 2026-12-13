@@ -139,6 +139,18 @@ export function shownRun(control: Element): Element | null {
 
 type FieldText = (field: DocxField, now: string) => string
 
+type FieldName = (field: DocxField) => string | null
+
+function aliasWritten(control: Element, document: Document, nameOf: FieldName): boolean {
+  const field = fieldOf(control)
+  const wanted = field === null ? null : nameOf(field)
+  if (field === null || wanted === null || wanted === field.alias) return false
+  const properties = wordChild(control, "sdtPr")!
+  const alias = wordChild(properties, "alias") ?? (properties.insertBefore(document.createElementNS(WORD, "w:alias"), properties.firstChild) as Element)
+  alias.setAttributeNS(WORD, "w:val", wanted)
+  return true
+}
+
 function fieldWritten(control: Element, document: Document, textOf: FieldText): boolean {
   const field = fieldOf(control)
   if (field === null || field.origen === "") return false
@@ -169,9 +181,13 @@ export async function rewritten(bytes: Buffer, rewrite: (xml: Document) => boole
   return changed ? zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) : bytes
 }
 
-const withFieldText = (bytes: Buffer, textOf: FieldText): Promise<Buffer> => rewritten(bytes, (xml) => controlsOf(xml).filter((control) => fieldWritten(control, xml, textOf)).length > 0)
+const withFieldText = (bytes: Buffer, textOf: FieldText, nameOf: FieldName = () => null): Promise<Buffer> =>
+  rewritten(bytes, (xml) => controlsOf(xml).filter((control) => [aliasWritten(control, xml, nameOf), fieldWritten(control, xml, textOf)].includes(true)).length > 0)
 
-export const withFieldsShown = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + now.trimStart()))
+export const withFieldsShown = (bytes: Buffer, names: ReadonlyMap<string, string> = new Map()): Promise<Buffer> => {
+  const nameOf = (field: DocxField): string | null => (field.origen === "sistema" && !isSheetMark(field.origen, field.clave) ? (names.get(field.clave) ?? null) : null)
+  return withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + (nameOf(field) ?? now.trimStart())), nameOf)
+}
 
 export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
 

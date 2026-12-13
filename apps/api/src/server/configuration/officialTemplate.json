@@ -356,7 +356,7 @@
             "ejemplo": "Ing. Galuth García"
         },
         "fecha_revision": {
-            "etiqueta": "Fecha de aprobación de coordinación",
+            "etiqueta": "Fecha de revisión de coordinación",
             "fuente": "aprobacion.aprobado_el",
             "ejemplo": "14-08-2026"
         },

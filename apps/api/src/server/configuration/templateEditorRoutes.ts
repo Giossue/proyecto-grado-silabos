@@ -36,10 +36,10 @@ export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now" | "forms" | "s
 
 export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now" | "sheets"> & { templates: TemplateStore }
 
-async function sheetNotices(templates: TemplateStore): Promise<Map<string, SheetNotice>> {
+async function sheetData(templates: TemplateStore): Promise<{ names: Map<string, string>; notices: Map<string, SheetNotice> }> {
   const template = await templates.template()
-  if (template?.form === undefined) return new Map()
-  return tableNotices(template.form, Object.fromEntries(variableCatalog(template.definition).map(({ key, label }) => [key, phpString(label) || key])))
+  const names = new Map(template === null ? [] : variableCatalog(template.definition).map(({ key, label }): [string, string] => [key, phpString(label) || key]))
+  return { names, notices: template?.form === undefined ? new Map() : tableNotices(template.form, Object.fromEntries(names)) }
 }
 
 export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TableGrids | null = null): Promise<Response> {
@@ -97,7 +97,8 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   const bytes = await storedDocument(parts.documento, deps.storage)
   if (bytes === null) return jsonError(404, NO_DOCUMENT)
   const grids = (await openedGrids(deps.sheets, access?.hoja, templateId)) ?? tableGrids(storedForm(parts.formulario))
-  return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, await sheetNotices(deps.templates)))), grids))
+  const { names, notices } = await sheetData(deps.templates)
+  return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, notices), names)), grids))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {
