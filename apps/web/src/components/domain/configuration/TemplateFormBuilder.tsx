@@ -346,14 +346,14 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     leaveTo.current = to
     if (dirty) setLeaveOpen(true)
     else {
-      draft.cancel()
+      if (to === undefined) draft.cancel()
       onLeave?.(to)
     }
   }
   const leave = (): void => leaveAt()
   const discardAndLeave = (): void => {
     setLeaveOpen(false)
-    draft.cancel()
+    if (leaveTo.current === undefined) draft.cancel()
     onLeave?.(leaveTo.current)
   }
   /** Names of sections and questions, and a help text once added, are required: saving stops at the first empty one. */
