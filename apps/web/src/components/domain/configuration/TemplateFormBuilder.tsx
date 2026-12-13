@@ -462,7 +462,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 <ArrowLeft aria-hidden="true" />
                 Volver
               </Button>
-              <h1 className="text-xl font-semibold text-balance">Plantilla de sílabo</h1>
+              <h1 className="text-xl font-semibold text-balance">Formulario</h1>
             </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Acciones de la plantilla">
               {problems.length ? (

@@ -236,7 +236,7 @@ describe("AdminTemplatePage", () => {
     await startEditing()
 
     expect(one('[data-tour="page-header"]').className).toContain("hidden")
-    expect(topBar().querySelector("h1")!.textContent).toBe("Plantilla de sílabo")
+    expect(topBar().querySelector("h1")!.textContent).toBe("Formulario")
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
     expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
