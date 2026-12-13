@@ -5,6 +5,7 @@ import { getReview, getReviewPdf, type ReviewDetail } from "@/api/reviews"
 import CoordinationReviewHistoryPage from "./CoordinationReviewHistoryPage"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
+import { sidebarHidden } from "@/state/sidebarHidden"
 
 const route = vi.hoisted(() => ({ params: { revision: "r2" } as Record<string, string> }))
 
@@ -112,6 +113,18 @@ describe("CoordinationReviewHistoryPage", () => {
     expect(approved).toBeGreaterThanOrEqual(0)
     expect(signed).toBeGreaterThan(approved)
     expect(items[signed]).toMatch(/\d{2}:\d{2}/)
+  })
+
+  it("usa la cabecera de siempre: sin menú lateral, con «Volver a la revisión» y el título de la versión", async () => {
+    const view = await mountPage()
+
+    expect(sidebarHidden.value).toBe(1)
+    expect(document.querySelector('header[aria-label="Herramientas del historial"]')).toBeNull()
+    expect(document.querySelector("h1")?.textContent).toBe("Calidad de Software")
+    fireEvent.click([...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Volver a la revisión")!)
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revisiones/r2")
+    view.unmount()
+    expect(sidebarHidden.value).toBe(0)
   })
 
   it("al elegir otra versión abre ese envío", async () => {

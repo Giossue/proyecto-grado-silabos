@@ -237,7 +237,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(page.getByRole("button", { name: "Resaltar cambios" })).toHaveCount(0)
     await versions.getByRole("button", { name: /^Versión 1 · Primer envío/ }).click()
     await expect(page.getByText(new RegExp(`^${subject}\\s*Versión 1`))).toBeVisible()
-    await page.getByRole("link", { name: "Volver al sílabo" }).click()
+    await page.getByRole("button", { name: "Volver a la revisión" }).click()
     await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
     health.expectClean()
   })

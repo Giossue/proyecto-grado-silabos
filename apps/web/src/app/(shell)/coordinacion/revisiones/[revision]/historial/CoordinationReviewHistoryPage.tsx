@@ -1,7 +1,6 @@
 "use client"
 
 import { ArrowLeft } from "lucide-react"
-import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
@@ -9,13 +8,10 @@ import { ApiError } from "@/api/client"
 import { getReviewPdf, type ReviewDetail, type ReviewTimelineEvent } from "@/api/reviews"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
-import { AppearanceToggle } from "@/components/AppearanceToggle"
-import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
+import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { Badge } from "@/components/ui/badge"
-import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,6 +19,7 @@ import { formatDateDisplay } from "@/lib/dateDisplay"
 import { libraryCommentLines } from "@/lib/reviewComment"
 import { reviewAreaPaths } from "@/lib/routes"
 import { cn } from "@/lib/utils"
+import { useHiddenSidebar } from "@/state/sidebarHidden"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
@@ -72,6 +69,7 @@ const versionLabel = (version: Version): string => {
 }
 
 export default function CoordinationReviewHistoryPage() {
+  useHiddenSidebar()
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
   const area = reviewAreaPaths()
@@ -123,53 +121,35 @@ export default function CoordinationReviewHistoryPage() {
   const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
 
   return (
-    <>
-      <header className="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-5" aria-label="Herramientas del historial">
-        <IconTooltip label="Volver al sílabo">
-          <Button asChild variant="ghost" size="icon" aria-label="Volver al sílabo">
-            <Link href={area.review(currentVersion?.id ?? revisionId)}>
-              <ArrowLeft aria-hidden="true" />
-            </Link>
-          </Button>
-        </IconTooltip>
-        {firstLoad ? (
-          <div className="flex min-w-0 flex-col gap-1.5" data-skeleton="history-title">
-            <Skeleton className="h-4 w-48 max-w-full" />
-            <Skeleton className="h-3.5 w-32 max-w-full" />
-          </div>
-        ) : (
-          <div className="flex min-w-0 flex-col leading-tight">
-            <h1 className="truncate font-medium">{data?.syllabus.subject ?? ""}</h1>
-            <span className="truncate text-sm text-muted-foreground">{title}</span>
-          </div>
-        )}
-        <span className="flex-1" />
-        <ScreenHelpButton />
-        <AppearanceToggle />
-      </header>
-      <RoleDeadlineBanner />
+    <PageFrame
+      title={data?.syllabus.subject ?? ""}
+      description={title}
+      loading={firstLoad}
+      eyebrow={
+        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => router.push(area.review(currentVersion?.id ?? revisionId))}>
+          <ArrowLeft aria-hidden="true" />
+          Volver a la revisión
+        </Button>
+      }
+    >
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={load} />
       ) : (
-        <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col lg:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <ScrollArea type="auto" className="h-full lg:h-[calc(100dvh-3.5rem)]">
-              <div className="flex flex-col gap-4 p-4 sm:p-6">
-                {loading && !data ? (
-                  <PreviewLoading />
-                ) : data ? (
-                  <>
-                    <div role="region" aria-label="Documento de la versión" data-history-document="">
-                      <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento de la versión" loading={<PreviewLoading />} missing={<SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} />} />
-                    </div>
-                    {pdfFailed ? <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} /> : null}
-                  </>
-                ) : null}
-              </div>
-            </ScrollArea>
+        <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-6 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {loading && !data ? (
+              <PreviewLoading />
+            ) : data ? (
+              <>
+                <div role="region" aria-label="Documento de la versión" data-history-document="">
+                  <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento de la versión" loading={<PreviewLoading />} missing={<SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} />} />
+                </div>
+                {pdfFailed ? <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} /> : null}
+              </>
+            ) : null}
           </div>
           <aside
-            className="flex w-full shrink-0 flex-col border-t bg-card lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:w-80 lg:border-t-0 lg:border-l"
+            className="flex w-full shrink-0 flex-col rounded-lg border bg-card lg:sticky lg:top-4 lg:w-80"
             aria-label="Historial de versiones"
           >
             {loading && !data ? (
@@ -195,7 +175,7 @@ export default function CoordinationReviewHistoryPage() {
               <h2 className="p-4 pb-2 text-base font-medium">Historial de versiones</h2>
             )}
             {data ? (
-              <ScrollArea type="auto" className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[calc(100dvh-6.5rem)]">
+              <ScrollArea type="auto" className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[calc(100dvh-14rem)]">
                 <div className="flex flex-col gap-1 px-4 pb-4">
                   {days.map((day) => (
                     <section key={day.label} className="flex flex-col gap-1">
@@ -249,6 +229,6 @@ export default function CoordinationReviewHistoryPage() {
           </aside>
         </div>
       )}
-    </>
+    </PageFrame>
   )
 }
