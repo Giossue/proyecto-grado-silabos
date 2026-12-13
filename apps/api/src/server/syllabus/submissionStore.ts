@@ -67,13 +67,13 @@ function submissionTx(executor: Executor, notifications: SubmissionTx["notificat
     },
     revisionByKey: (syllabusId, key) => revisionByKey(executor, syllabusId, key),
     async lockLatestRevision(syllabusId) {
-      const [row] = await rowsOf<{ id: string; number: number; stage: string | null; destination: string | null }>(
+      const [row] = await rowsOf<{ id: string; number: number; stage: string | null }>(
         executor,
-        Prisma.sql`select revisiones_silabo.revision_silabo_id as id, revisiones_silabo.numero_revision as number, revisiones_silabo.correccion_etapa as stage, revisiones_silabo.correccion_destino as destination
+        Prisma.sql`select revisiones_silabo.revision_silabo_id as id, revisiones_silabo.numero_revision as number, revisiones_silabo.correccion_etapa as stage
           from revisiones_silabo where revisiones_silabo.silabo_id = ${syllabusId}::uuid
           order by revisiones_silabo.numero_revision desc limit 1 for update`,
       )
-      return row ? { id: row.id, number: Number(row.number), correctionStage: row.stage, correctionDestination: row.destination } : null
+      return row ? { id: row.id, number: Number(row.number), correctionStage: row.stage } : null
     },
     snapshot: (syllabusId) => buildSyllabusSnapshot(syllabusId, snapshotSourceOn(executor)),
     async createRevision(row) {
@@ -82,25 +82,9 @@ function submissionTx(executor: Executor, notifications: SubmissionTx["notificat
         values (${row.id}::uuid, ${row.syllabusId}::uuid, ${row.previousId}::uuid, ${row.number}, ${row.key}::uuid,
           ${row.version}, ${jsonbValue(canonicalJson(row.snapshot))}, ${row.fingerprint}, ${row.submittedBy}::uuid, ${fromEpoch(row.submittedAt)}, true)`
     },
-    async lastVerification(syllabusId) {
-      const [row] = await rowsOf<{ verifiedBy: string | null; verifiedAt: string | null; snapshot: string | null; originRevisionId: string }>(
-        executor,
-        Prisma.sql`select envios_biblioteca.verificado_por as "verifiedBy", ${epochText(Prisma.raw("envios_biblioteca.verificado_en"))} as "verifiedAt",
-            ${jsonText(Prisma.raw("revisiones_silabo.contenido_enviado"))} as snapshot,
-            coalesce(envios_biblioteca.verificacion_origen_id,
-              (select firma.revision_silabo_id from firmas_silabo firma where firma.silabo_id = revisiones_silabo.silabo_id
-                and firma.firmado_como = 'biblioteca' and firma.usuario_id = envios_biblioteca.verificado_por
-                and firma.firmado_en = envios_biblioteca.verificado_en limit 1), revisiones_silabo.revision_silabo_id)::text as "originRevisionId"
-          from envios_biblioteca inner join revisiones_silabo on revisiones_silabo.revision_silabo_id = envios_biblioteca.revision_silabo_id
-          where revisiones_silabo.silabo_id = ${syllabusId}::uuid and envios_biblioteca.verificado_en is not null
-          order by revisiones_silabo.numero_revision desc limit 1`,
-      )
-      if (!row) return null
-      return { verifiedBy: row.verifiedBy ?? "", verifiedAt: Number(row.verifiedAt), snapshot: phpJsonDecode(row.snapshot), originRevisionId: row.originRevisionId }
-    },
     async createLibrarySubmission(row) {
-      await executor.$executeRaw`insert into envios_biblioteca (envio_biblioteca_id, revision_silabo_id, verificado_por, verificado_en, verificacion_heredada, verificacion_origen_id)
-        values (${uuid7()}::uuid, ${row.revisionId}::uuid, ${row.verifiedBy}::uuid, ${row.verifiedAt === null ? null : fromEpoch(row.verifiedAt)}, ${row.inherited}, ${row.originRevisionId ?? null}::uuid)`
+      await executor.$executeRaw`insert into envios_biblioteca (envio_biblioteca_id, revision_silabo_id, verificado_por, verificado_en, verificacion_heredada)
+        values (${uuid7()}::uuid, ${row.revisionId}::uuid, ${row.verifiedBy}::uuid, ${row.verifiedAt === null ? null : fromEpoch(row.verifiedAt)}, ${row.inherited})`
     },
     async markSubmitted(syllabusId, version, at) {
       await executor.$executeRaw`update silabos set estado_silabo = 'en_revision', version_borrador = ${version}, guardado_en = ${fromEpoch(at)}

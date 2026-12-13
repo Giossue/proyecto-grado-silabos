@@ -14,7 +14,7 @@ describe("syllabus schemas", () => {
 
   it("validate review decisions", async () => {
     expect(await schemaErrors(changeRequestSchema, { justification: "corto" })).toEqual({ justification: ["El campo nota general debe tener al menos 10 caracteres."] })
-    expect(await schemaErrors(changeRequestSchema, { justification: "Revise la bibliografía del curso.", correction_destination: "coordinacion" })).toEqual({})
+    expect(await schemaErrors(changeRequestSchema, { justification: "Revise la bibliografía del curso." })).toEqual({})
   })
 
   it("asks for at least one comment or the general note, and checks each anchored comment", async () => {

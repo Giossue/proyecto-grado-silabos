@@ -77,7 +77,6 @@ function deps(): SubmissionDeps {
             lockLatestRevision: async () => latest,
             snapshot: async () => snapshot(),
             createRevision: async (row) => void staged.revisions.push(row),
-            lastVerification: async () => verification,
             createLibrarySubmission: async (row) => void staged.submissions.push(row),
             markSubmitted: async (id, version, now) => void log.push(`submitted:${id}:${version}:${now}`),
             finalRevision: async () => finalCandidate,
@@ -331,16 +330,15 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(revisions).toEqual([])
   })
 
-  it("carries the library verification when coordination returned it and the bibliography did not change", async () => {
+  it.each(["coordinacion", "biblioteca"] as const)("never carries the library verification to a new version: a correction asked by %s starts without it, even if the bibliography did not change", async (stage) => {
     signedRoles = ["docente"]
     syllabus = draft({ state: "correccion_solicitada" })
     locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
-    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion" }
+    latest = { id: PREVIOUS, number: 2, correctionStage: stage }
     verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: structuredClone(SNAPSHOT) }
     await submit({ version_bloqueo: 7, idempotency_key: KEY })
     expect(revisions[0]).toMatchObject({ previousId: PREVIOUS, number: 3 })
-    expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: VERIFIER, verifiedAt: NOW - 100, inherited: true }])
-    expect(notices.notifications).toEqual([])
+    expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
     expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido para revisar", "El docente corrigió el sílabo de Biología, revisión 3. Revíselo de nuevo."]])
   })
 
@@ -354,42 +352,6 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
     expect(log).toContain(`submitted:${SYLLABUS}:8:${NOW}`)
     expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido para revisar", "El docente corrigió el sílabo de Biología, revisión 3. Revíselo de nuevo."]])
-  })
-
-  it("goes back to the library when the bibliography changed or the library asked for the correction", async () => {
-    signedRoles = ["docente"]
-    syllabus = draft({ state: "correccion_solicitada" })
-    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
-    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion" }
-    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: { ...SNAPSHOT, sections: [{ key: "bibliografia", fields: [{ key: "basica", quien_llena: "docente", value: "Otro" }] }] } }
-    await submit({ version_bloqueo: 7, idempotency_key: KEY })
-    expect(submissions[0]).toMatchObject({ verifiedBy: null, inherited: false })
-    expect(notices.notifications).toEqual([])
-    latest = { id: PREVIOUS, number: 2, correctionStage: "biblioteca" }
-    notices.notifications = []
-    await submit({ version_bloqueo: 7, idempotency_key: KEY })
-    expect(notices.notifications).toEqual([])
-  })
-
-  it.each(["biblioteca", "coordinacion"] as const)("follows coordination's explicit destination: %s", async (destination) => {
-    signedRoles = ["docente"]
-    syllabus = draft({ state: "correccion_solicitada" })
-    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
-    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion", correctionDestination: destination }
-    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: { ...SNAPSHOT, sections: [] } }
-    await submit({ version_bloqueo: 7, idempotency_key: KEY })
-    expect(submissions[0]).toMatchObject(destination === "coordinacion"
-      ? { verifiedBy: VERIFIER, inherited: true }
-      : { verifiedBy: null, inherited: false })
-  })
-
-  it("keeps the original library revision when coordination sends a correction directly back to itself", async () => {
-    syllabus = draft({ state: "correccion_solicitada" })
-    locked = { id: SYLLABUS, state: "correccion_solicitada", version: 7 }
-    latest = { id: PREVIOUS, number: 2, correctionStage: "coordinacion", correctionDestination: "coordinacion" }
-    verification = { verifiedBy: VERIFIER, verifiedAt: NOW - 100, snapshot: SNAPSHOT, originRevisionId: PREVIOUS }
-    await submit({ version_bloqueo: 7, idempotency_key: KEY })
-    expect(submissions[0]).toMatchObject({ inherited: true, originRevisionId: PREVIOUS })
   })
 
   it("re-checks the version and the state under the lock", async () => {

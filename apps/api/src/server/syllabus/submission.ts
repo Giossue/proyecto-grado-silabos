@@ -29,9 +29,8 @@ import { requireBound, type Binder } from "./boundSession"
 
 export type SubmissionSchedule = { convocationState: string; processState: string; startsOn: string; dueOn: string }
 export type KeyedRevision = { id: string; number: number; submittedBy: string }
-export type LatestRevision = { id: string; number: number; correctionStage: string | null; correctionDestination?: string | null }
+export type LatestRevision = { id: string; number: number; correctionStage: string | null }
 export type LockedSubmission = { id: string; state: string; version: number; started?: boolean }
-export type Verification = { verifiedBy: string; verifiedAt: number; snapshot: unknown; originRevisionId?: string }
 export type FinalRevision = { id: string; number: number; fingerprint: string; approvalId: string }
 
 export type RevisionRow = {
@@ -47,7 +46,7 @@ export type RevisionRow = {
   submittedAt: number
 }
 
-export type LibrarySubmissionRow = { revisionId: string; verifiedBy: string | null; verifiedAt: number | null; inherited: boolean; originRevisionId?: string | null }
+export type LibrarySubmissionRow = { revisionId: string; verifiedBy: string | null; verifiedAt: number | null; inherited: boolean }
 
 export interface SubmissionTx extends SignatureTx {
   exports: ExportRequestTx
@@ -58,7 +57,6 @@ export interface SubmissionTx extends SignatureTx {
   lockLatestRevision(syllabusId: string): Promise<LatestRevision | null>
   snapshot(syllabusId: string): Promise<PhpRecord>
   createRevision(row: RevisionRow): Promise<void>
-  lastVerification(syllabusId: string): Promise<Verification | null>
   createLibrarySubmission(row: LibrarySubmissionRow): Promise<void>
   markSubmitted(syllabusId: string, version: number, now: number): Promise<void>
   finalRevision(syllabusId: string): Promise<FinalRevision | null>
@@ -182,25 +180,6 @@ async function settled(original: Request, deps: SubmissionDeps, work: () => Prom
   }
 }
 
-function bibliographyAnswers(snapshot: PhpRecord): PhpRecord[] {
-  const keys = list(snapshotDefinition(snapshot).library_sections ?? [])
-  const answers: PhpRecord[] = []
-  for (const section of list(snapshot.sections ?? [])) {
-    if (!isPhpArray(section) || !keys.includes(record(section).key ?? null)) continue
-    for (const field of list(isPhpArray(record(section).fields) ? record(section).fields : [])) {
-      if (!isPhpArray(field) || record(field).quien_llena === "institucional") continue
-      answers.push({ section: record(section).key ?? null, field: record(field).key ?? null, value: record(field).value ?? null })
-    }
-  }
-  return answers
-}
-
-async function unchangedVerification(tx: SubmissionTx, syllabusId: string, snapshot: PhpRecord): Promise<Verification | null> {
-  const verified = await tx.lastVerification(syllabusId)
-  if (verified === null) return null
-  return canonicalHash(bibliographyAnswers(record(verified.snapshot))) === canonicalHash(bibliographyAnswers(snapshot)) ? verified : null
-}
-
 async function sent(request: Request, session: AppSession, syllabusId: string, number: number, deps: SubmissionDeps): Promise<Response> {
   return apiJson({ message: `Revisión ${number} enviada.`, syllabus: await deps.payload(request, session, syllabusId) })
 }
@@ -302,12 +281,7 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
         submittedAt: now,
       }
       await tx.createRevision(revision)
-      const carried = previous?.correctionStage !== "coordinacion" || previous.correctionDestination === "biblioteca"
-        ? null
-        : previous.correctionDestination === "coordinacion"
-          ? await tx.lastVerification(locked.id)
-          : await unchangedVerification(tx, locked.id, snapshot)
-      await tx.createLibrarySubmission({ revisionId: revision.id, verifiedBy: carried?.verifiedBy ?? null, verifiedAt: carried?.verifiedAt ?? null, inherited: carried !== null, ...(carried?.originRevisionId ? { originRevisionId: carried.originRevisionId } : {}) })
+      await tx.createLibrarySubmission({ revisionId: revision.id, verifiedBy: null, verifiedAt: null, inherited: false })
       await tx.markSubmitted(locked.id, locked.version + 1, now)
       const event = previous?.correctionStage ? "silabo.reenviado_coordinacion" : "silabo.enviado"
       await scheduleWorkflowNotification(tx.notifications, {

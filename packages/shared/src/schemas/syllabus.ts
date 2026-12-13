@@ -41,7 +41,6 @@ export const changeRequestSchema = z
   .object({
     justification: field<string | null>("nota general"),
     comments: field<CorrectionCommentInput[]>("comentarios", [is.array(), is.max(CORRECTION_COMMENTS_MAX)]),
-    correction_destination: sometimesField("destino de la corrección", [is.oneOf(["biblioteca", "coordinacion"])]),
   })
   .superRefine(async (input, context) => {
     const note = isBlank(input.justification) ? null : input.justification

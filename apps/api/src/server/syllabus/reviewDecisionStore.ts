@@ -88,9 +88,9 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
       )
       return reviewStage({ approved: row.approved === true, verified: row.verified === true, finalTeacherSignature: row.final !== false })
     },
-    async requestCorrection(revisionId, justification, stage, actorId, at, destination, comments) {
+    async requestCorrection(revisionId, justification, stage, actorId, at, comments) {
       await executor.$executeRaw`update "revisiones_silabo" set "correccion_justificacion" = ${justification}, "correccion_etapa" = ${stage},
-        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)}, "correccion_destino" = ${destination ?? null},
+        "correccion_solicitada_por" = ${actorId}::uuid, "correccion_solicitada_en" = ${fromEpoch(at)},
         "correccion_comentarios" = ${comments && comments.length > 0 ? JSON.stringify(comments) : null}::jsonb
         where "revisiones_silabo"."revision_silabo_id" = ${revisionId}::uuid`
     },

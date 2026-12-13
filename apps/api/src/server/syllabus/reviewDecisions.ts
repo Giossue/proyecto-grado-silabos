@@ -35,7 +35,7 @@ export interface ReviewDecisionTx {
   latestRevisionId(syllabusId: string): Promise<string | null>
   lockRevision(id: string): Promise<DecisionRevision | null>
   revisionStage(id: string): Promise<string | null>
-  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, destination?: string, comments?: CorrectionComment[] | null): Promise<void>
+  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, comments?: CorrectionComment[] | null): Promise<void>
   markCorrectionRequested(syllabusId: string, version: number, now: number): Promise<void>
 }
 
@@ -136,7 +136,6 @@ export async function requestCorrectionFor(request: Request, { session, revision
         COORDINATION,
         session.user.id,
         now,
-        typeof input.correction_destination === "string" ? input.correction_destination : undefined,
         comments.length > 0 ? comments : null,
       )
       await tx.markCorrectionRequested(locked.id, locked.version + 1, now)

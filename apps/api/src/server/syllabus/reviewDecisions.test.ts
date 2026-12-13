@@ -85,9 +85,8 @@ function deps(): ReviewDecisionDeps {
               return lockedRevision
             },
             revisionStage: async () => stage,
-            requestCorrection: async (id, justification, requestedStage, actor, now, destination, comments) => {
+            requestCorrection: async (id, justification, requestedStage, actor, now, comments) => {
               log.push(`correction:${id}:${requestedStage}:${actor}:${now}:${justification}`)
-              if (destination) log.push(`destination:${destination}`)
               if (comments) log.push(`comments:${JSON.stringify(comments)}`)
             },
             markCorrectionRequested: async (id, version, now) => {
@@ -159,11 +158,11 @@ beforeEach(() => {
 })
 
 describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () => {
-  it.each(["biblioteca", "coordinacion"])("records the chosen destination %s while returning the syllabus to the teacher", async (destination) => {
-    const response = await post({ justification: JUSTIFICATION, correction_destination: destination })
+  it("returns the syllabus to the teacher, and a destination sent by an old client changes nothing", async () => {
+    const response = await post({ justification: JUSTIFICATION, correction_destination: "coordinacion" })
     expect(response.status).toBe(200)
-    expect(log).toContain(`destination:${destination}`)
     expect(log).toContain(`syllabus:${SYLLABUS}:correccion_solicitada:5:${NOW}`)
+    expect(log.some((line) => line.startsWith("destination:"))).toBe(false)
   })
 
   it("requests the correction, bumps the draft version and notifies the teacher after commit", async () => {
@@ -220,7 +219,7 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
   it("stores the anchored comments and writes the justification from them when there is no general note", async () => {
     const comment = { section_key: "objetivos", field_key: "objetivos_especificos", part: " Objetivo 2 ", quote: "Analizar  los\ndatos", text: " Use un verbo medible. " }
     const second = { section_key: "objetivos", field_key: "objetivos_especificos", text: "Agregue un tercer objetivo." }
-    const response = await post({ justification: "", comments: [comment, second], correction_destination: "coordinacion" })
+    const response = await post({ justification: "", comments: [comment, second] })
     expect(response.status).toBe(200)
     const stored = [
       { section_key: "objetivos", field_key: "objetivos_especificos", label: "Objetivos específicos", part: "Objetivo 2", quote: "Analizar  los\ndatos", text: "Use un verbo medible." },
@@ -228,7 +227,6 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     ]
     expect(log).toContain(`correction:${REVISION}:coordinacion:${golden.userId}:${NOW}:Objetivos específicos › Objetivo 2: Use un verbo medible.\nObjetivos específicos: Agregue un tercer objetivo.`)
     expect(log).toContain(`comments:${JSON.stringify(stored)}`)
-    expect(log).toContain("destination:coordinacion")
     expect(log).toContain(`syllabus:${SYLLABUS}:correccion_solicitada:5:${NOW}`)
   })
 
