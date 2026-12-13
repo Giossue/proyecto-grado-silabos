@@ -13,6 +13,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { ReloadDialog } from "@/components/domain/ReloadDialog"
+import { templateEditorState } from "@/state/templateEditor"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import type { TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
@@ -75,6 +76,12 @@ export default function AdminTemplatePage() {
   const formatView = shown === "formato"
   const teacherView = shown === "docente"
   const cards = useRef<TemplateFormBuilderHandle>(null)
+  const previewing = teacherView && !editing
+  useEffect(() => {
+    if (!previewing) return
+    templateEditorState.setOpen(true)
+    return () => templateEditorState.setOpen(false)
+  }, [previewing])
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
 

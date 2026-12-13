@@ -9,6 +9,7 @@ import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
+import { templateEditorState } from "@/state/templateEditor"
 import AdminTemplatePage from "./AdminTemplatePage"
 import "@/components/domain/syllabus/SyllabusTeacherForm"
 
@@ -394,6 +395,18 @@ describe("AdminTemplatePage", () => {
     expect(navigation.fullPath).toBe("/admin/plantilla-silabo/vista-docente")
     expect(body().querySelector("[data-form-builder]")).toBeNull()
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
+  })
+
+  it("«Ver como docente» oculta el menú lateral y «Volver a la plantilla» lo devuelve", async () => {
+    vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
+    await mountPage()
+    expect(templateEditorState.open.value).toBe(false)
+
+    await click(choice("docente"))
+    expect(templateEditorState.open.value).toBe(true)
+
+    await click(buttonWithText("Volver a la plantilla"))
+    expect(templateEditorState.open.value).toBe(false)
   })
 
   it("al editar con cambios, «Ver como docente» avisa antes de salir y no se va si se sigue editando", async () => {
