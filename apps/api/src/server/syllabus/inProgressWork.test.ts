@@ -123,7 +123,7 @@ describe("InProgressWork generation", () => {
       if (text.startsWith("select convocatoria.carrera_id::text as career_id")) return [{ career_id: CAREER, period_id: PERIOD }]
       if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, subject_id: CAREER, code: "A", shift: "matutina", subject: "Cálculo", campus: null, modality: "presencial", teachers: 1 }]
       if (text.startsWith("select asignatura.asignatura_id::text as id")) return [{ id: CAREER, code: "C1", name: "Cálculo", cycle: 1, position: 1, unit: null, credits: "2.00", hours_ac: "1.00", hours_pae: "1.00", hours_aa: "1.00", career_id: CAREER, career_code: "SW", career_name: "Software", cycle_count: 8, faculty_id: null, faculty: null, faculty_logo: null }]
-      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1", weeks: 16 }]
+      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1" }]
       return []
     }
     const db = {
@@ -157,7 +157,7 @@ describe("InProgressWork generation across mallas", () => {
       if (text.startsWith("select convocatoria.carrera_id::text as career_id")) return [{ career_id: CAREER, period_id: PERIOD }]
       if (text.startsWith("select paralelo.paralelo_id::text as id")) return parallels.map((row) => ({ ...row, code: "A", shift: "matutina", modality: "presencial", teachers: 1 }))
       if (text.startsWith("select asignatura.asignatura_id::text as id")) return [subjects[String(query.values[0])]]
-      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1", weeks: 16 }]
+      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1" }]
       return []
     }
     const toSql = (query: TemplateStringsArray | Prisma.Sql, values: unknown[]) => (query instanceof Prisma.Sql ? query : Prisma.sql(query, ...values))
@@ -207,7 +207,7 @@ describe("InProgressWork academic context", () => {
       if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, subject_id: CAREER, code: "A", shift: "matutina", subject: "Cálculo", modality: "presencial", teachers: 1 }]
       if (text.startsWith("select asignatura.asignatura_id::text as id")) return [{ id: CAREER, code: "C1", name: "Cálculo", cycle: 1, position: 1, unit: null, credits: "2.00", hours_ac: "1.00", hours_pae: "1.00", hours_aa: "1.00", career_id: CAREER, career_code: "SW", career_name: "Software", cycle_count: 8, faculty_id: null, faculty: null, faculty_logo: null }]
       if (text.startsWith("select previa.codigo_asignatura as code")) return [{ code: "M0" }]
-      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1", weeks: 16 }]
+      if (text.startsWith("select codigo_periodo_academico as code")) return [{ code: "2026-1" }]
       return []
     }
     const db = {
@@ -219,7 +219,7 @@ describe("InProgressWork academic context", () => {
       $executeRaw: async () => 1,
     } as unknown as Db
     const built = await new InProgressWork(db, () => {}).contextOf(PARALLEL, PERIOD)
-    expect(built?.context.scheduled_subject).toEqual({ period: "2026-1", teaching_weeks: 16, modality: "Presencial" })
+    expect(built?.context.scheduled_subject).toEqual({ period: "2026-1", modality: "Presencial" })
     expect(built?.context.subject).toMatchObject({ prerequisites: ["M0"] })
     expect(built?.context.subject).not.toHaveProperty("corequisites")
     expect(queries.join(" ")).not.toMatch(/campus|tipo_requisito/)

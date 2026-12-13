@@ -106,8 +106,8 @@ beforeEach(() => {
   ]
   careers = [career(), career({ id: IDLE_CAREER, facultyId: OTHER_FACULTY, coordinator: null, code: "AG-1", name: "Agronomía", cycleCount: null, active: false })]
   periods = [
-    { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12", teachingWeeks: 16 },
-    { id: OLD_PERIOD, code: "Mayo-Septiembre 2026", startsOn: "2026-05-04", endsOn: "2026-09-11", teachingWeeks: null },
+    { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12" },
+    { id: OLD_PERIOD, code: "Mayo-Septiembre 2026", startsOn: "2026-05-04", endsOn: "2026-09-11" },
   ]
   running = [CAREER]
   roleCounts = [
@@ -177,7 +177,6 @@ describe("GET admin/academic/{section?}", () => {
       code: "Noviembre-Marzo 2026-2027",
       starts_on: "2026-11-02",
       ends_on: "2027-03-12",
-      teaching_weeks: 16,
       status: "en_curso",
       status_label: "En curso",
       institutional_process: { id: PROCESS, state: "abierto" },

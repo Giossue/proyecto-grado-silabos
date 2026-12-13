@@ -14,7 +14,7 @@ import { useFormSteps } from "@/composables/useFormSteps"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
-import { periodSchema, TEACHING_WEEKS_MAX } from "@silabos/shared/schemas/academic"
+import { periodSchema } from "@silabos/shared/schemas/academic"
 import { processCreationSchema } from "@silabos/shared/schemas/syllabus"
 
 type ConvocationPeriodDialogProps = {
@@ -31,11 +31,6 @@ const PERIOD_FIELDS = ["starts_on", "ends_on"] as const
 const schema = periodSchema({ startsOn: null, creating: true })
   .pick({ starts_on: true, ends_on: true })
   .extend(processCreationSchema().pick({ starts_at: true, due_at: true }).shape)
-
-const monday = (iso: string): number => {
-  const date = new Date(`${iso}T00:00:00Z`)
-  return date.getTime() - ((date.getUTCDay() + 6) % 7) * 86_400_000
-}
 
 export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, onSaved }: ConvocationPeriodDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
@@ -65,9 +60,6 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   const dueMinimum = form.starts_at > todayIso ? form.starts_at : todayIso
   const periodEnd = form.ends_on || undefined
   const periodComplete = Boolean(form.starts_on && form.ends_on)
-  const calendarWeeks = periodComplete ? Math.round((monday(form.ends_on) - monday(form.starts_on)) / 604_800_000) + 1 : null
-  const tooLong = calendarWeeks !== null && calendarWeeks > TEACHING_WEEKS_MAX
-  const endErrors = tooLong ? [`El período no puede superar ${TEACHING_WEEKS_MAX} semanas calendario`] : errors.ends_on
   const processComplete = Boolean(form.starts_at && form.due_at)
   const periodCreated = createdPeriodId !== null
 
@@ -86,7 +78,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (step === 1) {
-      if (periodComplete && !tooLong) goTo(2)
+      if (periodComplete) goTo(2)
       return
     }
     if (processComplete) void submitOrReturn(event)
@@ -143,19 +135,14 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                       <DatePicker id="convocation-period-starts" value={form.starts_on} onValueChange={(value) => update("starts_on", value)} disabled={periodCreated} required ariaInvalid={Boolean(errors.starts_on)} />
                       <FieldError errors={errors.starts_on} />
                     </Field>
-                    <Field data-invalid={Boolean(endErrors?.length)}>
+                    <Field data-invalid={Boolean(errors.ends_on?.length)}>
                       <FieldLabel htmlFor="convocation-period-ends" required>
                         Fin de clases
                       </FieldLabel>
-                      <DatePicker id="convocation-period-ends" value={form.ends_on} onValueChange={(value) => update("ends_on", value)} minValue={periodEndMinimum} disabled={periodCreated} required ariaInvalid={Boolean(endErrors?.length)} />
-                      <FieldError errors={endErrors} />
+                      <DatePicker id="convocation-period-ends" value={form.ends_on} onValueChange={(value) => update("ends_on", value)} minValue={periodEndMinimum} disabled={periodCreated} required ariaInvalid={Boolean(errors.ends_on?.length)} />
+                      <FieldError errors={errors.ends_on} />
                     </Field>
                   </div>
-                  {calendarWeeks ? (
-                    <p className="text-sm text-muted-foreground">
-                      Serían {calendarWeeks} {calendarWeeks === 1 ? "semana" : "semanas"} de clase entre las fechas
-                    </p>
-                  ) : null}
                 </FieldSet>
               ) : (
                 <FieldSet key="syllabus" className={stepClassName}>
@@ -191,7 +178,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                 </Button>
               )}
               {step === 1 ? (
-                <Button type="submit" disabled={!periodComplete || tooLong}>
+                <Button type="submit" disabled={!periodComplete}>
                   Siguiente
                   <ArrowRight data-icon="inline-end" aria-hidden="true" />
                 </Button>

@@ -243,7 +243,7 @@ const everyData: PhpRecord = {
     responde: { type: "string", oneOf: [{ const: "si", title: "Sí" }, { const: "no", title: "No" }] },
     nivel: { type: "string", title: "Nivel", oneOf: [{ const: "alto", title: "Alto" }, { const: "bajo", title: "Bajo" }], keep_if: { value: "responde", equals: "si" } },
     detalle: { type: "string", keep_if: { value: "normal", empty: false } },
-    grupo: { type: "object", title: "Grupo", properties: { dentro: { type: "number", keep_if: { variable: "semanas_periodo", zero: false } } } },
+    grupo: { type: "object", title: "Grupo", properties: { dentro: { type: "number", keep_if: { variable: "horas_totales", zero: false } } } },
     filas: {
       type: "array",
       title: "fila",
@@ -258,13 +258,13 @@ const everyData: PhpRecord = {
   },
   rules: [
     { code: "una_regla", on: "submit", message: "Complete las filas.", hint: "Cada fila necesita su libro", checks: [{ label: "Libros", filled: "filas.*.libro", equals: { count: "filas" } }] },
-    { code: "otra_regla", on: "save", message: "Pasa el límite.", checks: [{ count: "filas", max: 5 }, { sum: "cantidad", min: 0 }, { count: "notas", max: { variable: "semanas_periodo" } }] },
+    { code: "otra_regla", on: "save", message: "Pasa el límite.", checks: [{ count: "filas", max: 5 }, { sum: "cantidad", min: 0 }, { count: "notas", max: { variable: "horas_totales" } }] },
   ],
   catalog: { list: "filas", map: { title: "libro" } },
   layout: [
     {
       type: "group",
-      attrs: { repeat: { value: "filas", as: "fila", at_least: 2, note: "(Una tabla por fila)" }, when: { variable: "semanas_periodo", zero: false } },
+      attrs: { repeat: { value: "filas", as: "fila", at_least: 2, note: "(Una tabla por fila)" }, when: { variable: "horas_totales", zero: false } },
       content: [
         {
           type: "table",
@@ -489,7 +489,7 @@ describe("JSON de la plantilla en español", () => {
     const paragraph = (extra: PhpRecord) => ({ tipo: "parrafo", texto: "Hola", ...extra })
     const row = (extra: PhpRecord, cell: PhpRecord = {}) => ({ tipo: "tabla", filas: [{ ...extra, celdas: [{ texto: "a", ...cell }] }] })
     const cases: [unknown, string][] = [
-      [paragraph({ visible_si: { variable: "semanas_periodo", es_cero: true } }), "contenido.0.visible_si"],
+      [paragraph({ visible_si: { variable: "horas_totales", es_cero: true } }), "contenido.0.visible_si"],
       [paragraph({ repetir_por: "zzz" }), "contenido.0.repetir_por"],
       [row({ color_alterno: "azul_claro" }), "contenido.0.filas.0.color_alterno"],
       [row({}, { alias: "x" }), "contenido.0.filas.0.celdas.0.alias"],

@@ -456,7 +456,6 @@ model periodos_academicos {
   codigo_periodo_academico  String                     @unique(map: "periodos_academicos_codigo_periodo_academico_unica") @db.VarChar(40)
   fecha_inicio_periodo      DateTime                   @db.Date
   fecha_fin_periodo         DateTime                   @db.Date
-  cantidad_semanas_lectivas Int                        @default(16) @db.SmallInt
   creado_en                 DateTime                   @default(now()) @db.Timestamptz(6)
   actualizado_en            DateTime                   @default(now()) @db.Timestamptz(6)
   convocatorias_universidad convocatorias_universidad?

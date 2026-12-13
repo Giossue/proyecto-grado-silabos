@@ -61,7 +61,6 @@ describe("GET admin/template and admin/template/{template}", () => {
       { key: "horas_docencia", label: "Horas de docencia (ACD)" },
       { key: "horas_practicas", label: "Horas de prácticas (APE)" },
       { key: "horas_autonomas", label: "Horas de aprendizaje autónomo (AA)" },
-      { key: "semanas_periodo", label: "Semanas de clase del período" },
       { key: "horas_totales", label: "Total de horas del período" },
       { key: "creditos_asignatura", label: "Créditos de la asignatura" },
     ])

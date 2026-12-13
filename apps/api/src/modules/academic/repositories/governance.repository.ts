@@ -64,7 +64,7 @@ export class GovernancePrismaRepository implements GovernanceRepository {
 
   async periods(): Promise<GovernancePeriod[]> {
     const found = await this.prisma.periodos_academicos.findMany({
-      select: { periodo_academico_id: true, codigo_periodo_academico: true, fecha_inicio_periodo: true, fecha_fin_periodo: true, cantidad_semanas_lectivas: true },
+      select: { periodo_academico_id: true, codigo_periodo_academico: true, fecha_inicio_periodo: true, fecha_fin_periodo: true },
       orderBy: { fecha_inicio_periodo: "desc" },
     })
     return found.map((row) => ({
@@ -72,7 +72,6 @@ export class GovernancePrismaRepository implements GovernanceRepository {
       code: row.codigo_periodo_academico,
       startsOn: plainDate(row.fecha_inicio_periodo),
       endsOn: plainDate(row.fecha_fin_periodo),
-      teachingWeeks: row.cantidad_semanas_lectivas,
     }))
   }
 

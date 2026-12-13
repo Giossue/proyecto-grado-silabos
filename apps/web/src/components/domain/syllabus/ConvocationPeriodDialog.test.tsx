@@ -92,22 +92,14 @@ describe("ConvocationPeriodDialog", () => {
     unmount()
   })
 
-  it("con más de 52 semanas lo avisa en el primer paso y no deja avanzar; con 52 avanza", async () => {
+  it("un periodo largo no muestra semanas ni se bloquea", async () => {
     const { unmount } = await mountDialog()
     const [starts, ends] = pickers()
     const next = (): HTMLButtonElement => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes("Siguiente"))!
     choose(starts!, "2026-10-05")
     choose(ends!, "2027-10-04")
     await flush()
-    expect(document.body.textContent).toContain("Serían 53 semanas")
-    expect(document.body.textContent).toContain("El período no puede superar 52 semanas calendario")
-    expect(next().disabled).toBe(true)
-    await submitForm()
-    expect(document.body.textContent).toContain("Periodo lectivo")
-
-    choose(ends!, "2027-10-01")
-    await flush()
-    expect(document.body.textContent).not.toContain("no puede superar")
+    expect(document.body.textContent).not.toMatch(/semanas?/i)
     expect(next().disabled).toBe(false)
     await submitForm()
     expect(document.body.textContent).toContain("Elaboración de sílabos")
@@ -185,7 +177,7 @@ describe("ConvocationPeriodDialog", () => {
     unmount()
   })
 
-  it("muestra las semanas entre las fechas sin permitir editarlas", async () => {
+  it("no muestra las semanas entre las fechas ni deja editarlas", async () => {
     api.createAcademicRecord.mockResolvedValue({ message: "Registro institucional creado.", id: "p1" })
     api.createProcess.mockResolvedValue({ message: "Periodo académico abierto." })
     const { unmount } = await mountDialog()
@@ -194,7 +186,7 @@ describe("ConvocationPeriodDialog", () => {
     choose(ends!, "2027-02-26")
     await flush()
     expect(document.querySelector("#convocation-period-weeks")).toBeNull()
-    expect(document.body.textContent).toContain("Serían 21 semanas de clase entre las fechas")
+    expect(document.body.textContent).not.toMatch(/semanas?/i)
     await fillSteps()
     await submitForm()
 

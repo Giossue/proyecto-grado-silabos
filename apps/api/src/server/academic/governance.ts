@@ -19,7 +19,7 @@ export type GovernanceCareer = {
   cycleCount: number | null
   active: boolean
 }
-export type GovernancePeriod = { id: string; code: string; startsOn: string; endsOn: string; teachingWeeks: number | null }
+export type GovernancePeriod = { id: string; code: string; startsOn: string; endsOn: string }
 export type CareerRoleCount = { careerId: string; role: string; total: number }
 
 export interface GovernanceRepository {
@@ -105,7 +105,6 @@ async function governancePayload(request: Request, deps: GovernanceDeps): Promis
           code: period.code,
           starts_on: period.startsOn,
           ends_on: period.endsOn,
-          teaching_weeks: period.teachingWeeks,
           status,
           status_label: label,
           institutional_process: process === undefined ? null : { id: process.id, state: process.state },

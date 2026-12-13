@@ -95,7 +95,6 @@ export function buildIdentification(context: unknown, parallels: string[], teach
     hours_aa: identificationNumber(get("subject.hours_aa")),
     total_hours: identificationNumber(get("subject.total_hours")),
     credits: identificationNumber(get("subject.credits")),
-    teaching_weeks: identificationNumber(scheduled(context, "teaching_weeks")),
     teacher: join(teachers),
     email: join(emails),
     disability:

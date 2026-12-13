@@ -46,7 +46,7 @@ const mountDialog = (state: SyllabusProcess["state"], blockReason: string | null
       onAction={onAction}
       row={{
         id: "period-1", code: "Octubre-Enero 2026-2027", starts_on: "2026-10-01", ends_on: "2027-03-01",
-        teaching_weeks: 16, status: "proximo", status_label: "Próximo", institutional_process: null, lock_reason: null,
+        status: "proximo", status_label: "Próximo", institutional_process: null, lock_reason: null,
         process: process(state, blockReason),
       }}
     />,

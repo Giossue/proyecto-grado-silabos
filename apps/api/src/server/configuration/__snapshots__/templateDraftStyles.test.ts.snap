@@ -6,21 +6,21 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes_locked» draft 1`] = `"error: {"definition":["La tabla «Distribución y planificación de las unidades» no se puede cambiar desde el editor. Para cambiarla use la pestaña «Código»."]}"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes» draft 1`] = `"6022fa910d1dd46610f9ae926dc676591730175f0329fa96d21c5ca9677cabd9"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «block_changes» draft 1`] = `"c6ba11ac0327a916b9227f40f52eede42bb516e9da9c387fcf921e36494c3eb4"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «condition_problems» draft 1`] = `"7b331132480b5f69683040d8835de56a3038e6a1a194f1ecb690c673abc7dc5f"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «condition_problems» draft 1`] = `"2acc8d9a052dcde89b3e58bdca5b40421af15f57f313bec7e2d8b420a6ddab1a"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «conditions» draft 1`] = `"981d9c981687c0d3dd58ae2a7d93b687dc9ba5069694b1e6ea6d1579b5f53696"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «conditions» draft 1`] = `"8892d2091264ef961d1b480c20c0b34d1d1242eb2bc8e9c0525733cd73c8d5b7"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «html_content» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «html_content» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «html_ok» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «html_ok» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «institutional_response» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «institutional_response» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «invalid_rules» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «invalid_rules» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «legacy_responsible» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «legacy_responsible» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_bad_limits» draft 1`] = `"error: {"definition":["«unidad»: el máximo debe ser al menos 1 y no menor que el mínimo."]}"`;
 
@@ -28,14 +28,14 @@ exports[`version-1 drafts without document styles > builds the same definition a
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_bad_start» draft 1`] = `"error: {"definition":["«libro»: «Al empezar» debe estar entre el mínimo y el máximo."]}"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_ok» draft 1`] = `"eae0ab83120c3a8a64a6c2e410aadc18b4b9c8618f19a24f1fcc2045cf2b87e1"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_ok» draft 1`] = `"75974711315d77ae0568f27bf10c36fef6bc4706428c39d6406c06a8019a9192"`;
 
 exports[`version-1 drafts without document styles > builds the same definition as before for the «lists_unknown_block» draft 1`] = `"error: {"definition":["«nada» no es un bloque de la plantilla."]}"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «lists» draft 1`] = `"2e0175e95eef3bf527e3a4c97eac825334005fa4122bb7b1439e98a621e93918"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «lists» draft 1`] = `"164c87181aa9db81e46952237707db67a7389f63258c9a6b3fa813dbceca97ac"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «missing_and_empty» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «missing_and_empty» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «no_sections» draft 1`] = `"01ab5086cf2a615dc5a35396aa63c46667a19f41cbd4a4282941b62e8dd74b04"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «no_sections» draft 1`] = `"46369e5f75f078c1b6ff2ed254e7d43beea1658534aa7b595d75d140ed21629f"`;
 
-exports[`version-1 drafts without document styles > builds the same definition as before for the «official» draft 1`] = `"c5b7124e6d5aa2cadfb3a3977236faf43bd8e253278bff1f5cd53888b5739670"`;
+exports[`version-1 drafts without document styles > builds the same definition as before for the «official» draft 1`] = `"99f6ac4bf5c4e8dc2e57349794fccf9ad3b52c2ed8b83990c90e286f912d25d8"`;

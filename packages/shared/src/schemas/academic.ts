@@ -64,8 +64,6 @@ export function isCalendarDay(value: string): boolean {
   return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() === Number(match[2]) - 1 && date.getUTCDate() === Number(match[3])
 }
 
-export const TEACHING_WEEKS_MAX = 52
-
 export function periodSchema({ startsOn, creating }: { startsOn: unknown; creating: boolean }) {
   const notBeforeStart: Check = {
     test: (value) => {
@@ -76,7 +74,6 @@ export function periodSchema({ startsOn, creating }: { startsOn: unknown; creati
   return z.object({
     starts_on: requiredField("fecha de inicio", [is.date()]),
     ends_on: requiredField("fecha de fin", [is.date(), ...(creating ? [] : [notBeforeStart])]),
-    teaching_weeks: nullableField("teaching weeks", [is.integer(), is.min(1), is.max(TEACHING_WEEKS_MAX)]),
     ...(creating ? {} : { confirm_purge: purge() }),
   })
 }

@@ -34,7 +34,7 @@ export const academicContext = {
     organization_unit: "Unidad profesional",
   },
   parallel: { id: "p-1", code: "A", shift: "matutina" },
-  scheduled_subject: { period: "2026-2027", teaching_weeks: 16, modality: "Presencial" },
+  scheduled_subject: { period: "2026-2027", modality: "Presencial" },
   teacher: { name: TEACHER_NAME, email: TEACHER_EMAIL },
 }
 

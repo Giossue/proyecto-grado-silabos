@@ -32,7 +32,7 @@ describe("identification card", () => {
           total_hours: 96,
           credits: 2,
         },
-        scheduled_subject: { period: "Marzo – Julio 2026", modality: "Presencial", teaching_weeks: 16 },
+        scheduled_subject: { period: "Marzo – Julio 2026", modality: "Presencial" },
       },
       ["A"],
       ["NOMBRE DEL DOCENTE"],

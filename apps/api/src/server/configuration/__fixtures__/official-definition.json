@@ -158,12 +158,6 @@
       "sample": "48",
       "format": "number"
     },
-    "semanas_periodo": {
-      "label": "Semanas de clase del período",
-      "source": "identification.teaching_weeks",
-      "sample": "16",
-      "format": "number"
-    },
     "horas_totales": {
       "label": "Total de horas del período",
       "source": "identification.total_hours",

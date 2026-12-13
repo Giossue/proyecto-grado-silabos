@@ -50,16 +50,8 @@ describe("what the teacher assistant is given about the subject", () => {
       horas_autonomas: "64",
       horas_totales: "144",
       creditos: "3",
-      semanas: "16",
     })
     expect(snapshot.fields).toEqual([])
-  })
-
-  it("takes the weeks of a syllabus that stored them with the earlier name", async () => {
-    const world = teacherWorld()
-    world.context = { subject: { name: "Redes" }, offering: { teaching_weeks: 15 } }
-
-    expect((await snapshotOf(world)).subject.semanas).toBe("15")
   })
 
   it("takes the prerequisites from the stored codes when the curriculum cannot be read", async () => {

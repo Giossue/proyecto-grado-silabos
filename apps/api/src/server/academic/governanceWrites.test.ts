@@ -13,7 +13,6 @@ import {
   createGovernanceRecord,
   periodLabel,
   postGovernanceRecord,
-  periodWeeks,
   setGovernanceStatus,
   updateGovernanceRecord,
   type CareerData,
@@ -135,7 +134,7 @@ beforeEach(() => {
     [OTHER_FACULTY, { id: OTHER_FACULTY, name: "Facultad Nueva", active: true }],
   ])
   careers = new Map([[CAREER, { id: CAREER, facultyId: FACULTY, code: "SW-8", name: "Software", active: true, roles: false, inProgress: false }]])
-  periods = new Map([[PERIOD, { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12", weeks: 16, running: false }]])
+  periods = new Map([[PERIOD, { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12", running: false }]])
 })
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
@@ -228,27 +227,19 @@ describe("POST /api/v1/admin/academic/{entity}", () => {
     expect(log).toEqual([])
   })
 
-  it("creates a period whose weeks come from the dates unless corrected, named after its months", async () => {
-    expect(periodWeeks("2027-04-05", "2027-08-20")).toBe(20)
+  it("creates a period named after its months, with no weeks", async () => {
     expect(periodLabel("2026-11-02", "2027-03-12")).toBe("NOVIEMBRE-MARZO 2026-2027")
     expect(periodLabel("2026-08-03", "2026-12-18")).toBe("AGOSTO-DICIEMBRE 2026")
     expect((await create("periodo", { starts_on: "2027-04-05", ends_on: "2027-08-20" })).status).toBe(201)
-    expect((await create("periodo", { starts_on: "2027-04-05", ends_on: "2027-08-20", teaching_weeks: 16 })).status).toBe(201)
-    expect(created).toEqual([
-      { code: "ABRIL-AGOSTO 2027", startsOn: "2027-04-05", endsOn: "2027-08-20", weeks: 20 },
-      { code: "ABRIL-AGOSTO 2027", startsOn: "2027-04-05", endsOn: "2027-08-20", weeks: 16 },
-    ])
+    expect(created).toEqual([{ code: "ABRIL-AGOSTO 2027", startsOn: "2027-04-05", endsOn: "2027-08-20" }])
   })
 
-  it("rejects inverted dates, a range longer than 52 calendar weeks and more class weeks than the range", async () => {
+  it("rejects inverted dates and invalid days, and accepts a range longer than 52 calendar weeks", async () => {
     expect((await create("periodo", { starts_on: "2027-08-05", ends_on: "2027-04-20" })).json?.errors).toEqual({
       ends_on: ["La fecha de fin debe ser igual o posterior a la fecha de inicio."],
     })
-    expect((await create("periodo", { starts_on: "2027-01-04", ends_on: "2028-02-20" })).json?.errors).toEqual({ ends_on: ["El período no puede superar 52 semanas calendario."] })
-    expect((await create("periodo", { starts_on: "2027-04-05", ends_on: "2027-05-20", teaching_weeks: 20 })).json?.errors).toEqual({
-      teaching_weeks: ["Las semanas de clase no pueden superar las 7 semanas entre las fechas."],
-    })
     expect((await create("periodo", { starts_on: "2027-02-30", ends_on: "2027-03-20" })).json?.errors).toEqual({ starts_on: ["El campo fecha de inicio debe ser una fecha válida."] })
+    expect((await create("periodo", { starts_on: "2027-01-04", ends_on: "2028-02-20" })).status).toBe(201)
   })
 
   it("is forbidden for a coordinator and reads dates like the date rule and Carbon", async () => {
@@ -315,8 +306,8 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-12" })).json?.errors).toEqual({ process: ["Proceso de sílabos activo"] })
     periods.set(PERIOD, { ...(periods.get(PERIOD) as PeriodRow & { running: boolean }), running: false })
     purge = purgeRequired(3)
-    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-12", teaching_weeks: 15 })).json?.errors).toEqual(purge)
-    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-12", teaching_weeks: 15, confirm_purge: "1" })).status).toBe(200)
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19" })).json?.errors).toEqual(purge)
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19", confirm_purge: "1" })).status).toBe(200)
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2026-10-12" })).json?.errors).toEqual({
       ends_on: ["El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio."],
     })

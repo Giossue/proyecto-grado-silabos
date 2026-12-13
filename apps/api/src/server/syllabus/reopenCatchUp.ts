@@ -39,7 +39,6 @@ type ReviewQueue = "coordinacion" | "biblioteca"
 type PlannedSyllabus = WorkSyllabus & {
   careerId: string
   periodCode: string | null
-  periodWeeks: number | null
   parallelCode: string | null
   parallelShift: string | null
   subjectId: string
@@ -239,14 +238,13 @@ export class ReopenCatchUp {
       const [row] = await rowsOf<{
         career_id: string
         period_code: string | null
-        period_weeks: number | null
         parallel_code: string | null
         parallel_shift: string | null
         subject_id: string
         generates: boolean
       }>(
         this.executor,
-        Prisma.sql`select convocatoria.carrera_id::text as career_id, periodo.codigo_periodo_academico as period_code, periodo.cantidad_semanas_lectivas as period_weeks,
+        Prisma.sql`select convocatoria.carrera_id::text as career_id, periodo.codigo_periodo_academico as period_code,
             paralelo.codigo_paralelo as parallel_code, paralelo.jornada_paralelo as parallel_shift, paralelo.asignatura_id::text as subject_id,
             (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates
           from convocatorias_carreras convocatoria
@@ -260,7 +258,6 @@ export class ReopenCatchUp {
         ...syllabus,
         careerId: row.career_id,
         periodCode: row.period_code,
-        periodWeeks: row.period_weeks === null ? null : Number(row.period_weeks),
         parallelCode: row.parallel_code,
         parallelShift: row.parallel_shift,
         subjectId: row.subject_id,
@@ -320,9 +317,7 @@ export class ReopenCatchUp {
       syllabi.map((syllabus) => syllabus.parallelId),
       processId,
     )
-    const period = syllabi.some(
-      (syllabus) => differs(syllabus.context, "scheduled_subject.period", syllabus.periodCode) || differs(syllabus.context, "scheduled_subject.teaching_weeks", syllabus.periodWeeks),
-    )
+    const period = syllabi.some((syllabus) => differs(syllabus.context, "scheduled_subject.period", syllabus.periodCode))
     const subjects = syllabi.filter((syllabus) => !syllabus.generates)
     const teachers: PlannedSyllabus[] = []
     for (const syllabus of syllabi) if (await this.teacherChanged(syllabus, assignments.get(syllabus.parallelId), finalized)) teachers.push(syllabus)

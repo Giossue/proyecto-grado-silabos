@@ -62,8 +62,8 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
     insertObject: (row) => insertStoredObject(db, row),
     async createPeriod(data) {
       const id = uuid7()
-      await db.$executeRaw`insert into periodos_academicos (periodo_academico_id, codigo_periodo_academico, fecha_inicio_periodo, fecha_fin_periodo, cantidad_semanas_lectivas)
-        values (${id}::uuid, ${data.code}, ${data.startsOn}, ${data.endsOn}, ${data.weeks})`
+      await db.$executeRaw`insert into periodos_academicos (periodo_academico_id, codigo_periodo_academico, fecha_inicio_periodo, fecha_fin_periodo)
+        values (${id}::uuid, ${data.code}, ${data.startsOn}, ${data.endsOn})`
       return id
     },
     lockFaculty: (id) =>
@@ -80,14 +80,12 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
           from carreras where carreras.carrera_id = ${id}::uuid limit 1 for update`,
       ),
     async lockPeriod(id) {
-      const row = await first<{ id: string; code: string; startsOn: string; endsOn: string; weeks: number | null }>(
+      return first<{ id: string; code: string; startsOn: string; endsOn: string }>(
         db,
         Prisma.sql`select periodos_academicos.periodo_academico_id::text as id, periodos_academicos.codigo_periodo_academico as code,
-            to_char(periodos_academicos.fecha_inicio_periodo, 'YYYY-MM-DD') as "startsOn", to_char(periodos_academicos.fecha_fin_periodo, 'YYYY-MM-DD') as "endsOn",
-            periodos_academicos.cantidad_semanas_lectivas as weeks
+            to_char(periodos_academicos.fecha_inicio_periodo, 'YYYY-MM-DD') as "startsOn", to_char(periodos_academicos.fecha_fin_periodo, 'YYYY-MM-DD') as "endsOn"
           from periodos_academicos where periodos_academicos.periodo_academico_id = ${id}::uuid limit 1 for update`,
       )
-      return row ? { ...row, weeks: row.weeks === null ? null : Number(row.weeks) } : null
     },
     async lockActiveFaculty(id) {
       const row = await first<{ active: boolean }>(

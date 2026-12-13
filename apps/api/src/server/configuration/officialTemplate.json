@@ -296,12 +296,6 @@
             "ejemplo": "48",
             "formato": "numero"
         },
-        "semanas_periodo": {
-            "etiqueta": "Semanas de clase del período",
-            "fuente": "identificacion.semanas_clase",
-            "ejemplo": "16",
-            "formato": "numero"
-        },
         "horas_totales": {
             "etiqueta": "Total de horas del período",
             "fuente": "identificacion.horas_totales",

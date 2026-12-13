@@ -212,7 +212,7 @@ describe("official template seed", () => {
     expect(corequisites.ayuda).toBe("Si la asignatura no tiene correquisitos, escriba «Ninguno».")
   })
 
-  it("keeps the six known rules by name", () => {
-    expect(Object.keys(RULE_CATALOG)).toEqual(["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden", "libros_sin_titulo"])
+  it("keeps the four known rules by name", () => {
+    expect(Object.keys(RULE_CATALOG)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden", "libros_sin_titulo"])
   })
 })

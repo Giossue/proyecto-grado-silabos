@@ -91,7 +91,7 @@ describe("what the teacher assistant sends first", () => {
 
     const opening = gateway.requests[0].messages.at(-1)!.content!
     expect(gateway.requests[0].messages).toHaveLength(1)
-    expect(opening).toContain('{"asignatura":"Redes de computadoras","codigo":"SW-701","ciclo":"7","carrera":"Software","malla":"Malla SW-8","prerrequisitos":["SW-601 Sistemas operativos"],"horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3","semanas":"16"}')
+    expect(opening).toContain('{"asignatura":"Redes de computadoras","codigo":"SW-701","ciclo":"7","carrera":"Software","malla":"Malla SW-8","prerrequisitos":["SW-601 Sistemas operativos"],"horas_docencia":"48","horas_practicas":"32","horas_autonomas":"64","horas_totales":"144","creditos":"3"}')
     expect(opening).toMatch(/^- descripcion \| .+ \| Descripción$/m)
     expect(opening).toMatch(/^- unidades \| .+ \| Unidades$/m)
     expect(opening).not.toContain("propuestas")

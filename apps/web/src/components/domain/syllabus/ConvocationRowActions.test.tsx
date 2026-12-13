@@ -52,7 +52,7 @@ const period = (lockReason: string | null = null): ConvocationRow => ({
   code: "Octubre-Enero 2026-2027",
   starts_on: "2026-10-01",
   ends_on: "2027-03-01",
-  teaching_weeks: 16,
+ 
   status: "proximo",
   status_label: "Próximo",
   institutional_process: null,
@@ -125,7 +125,7 @@ describe("ConvocationRowActions", () => {
     await flush()
 
     const text = view.container.querySelector("[data-dialog]")!.textContent
-    expect(text).toContain("sus fechas y sus semanas lectivas")
+    expect(text).toContain("sus fechas. Las materias")
     expect(text).toContain("no se borran")
     expect(text).toContain("Si el periodo ya se abrió, el sistema no permitirá eliminarlo")
 

@@ -22,9 +22,9 @@ import { unmatchedRoute } from "../http/router"
 
 export type FacultyRow = { id: string; name: string }
 export type CareerRow = { id: string; facultyId: string; code: string; name: string }
-export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string; weeks: number | null }
+export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string }
 export type CareerData = { facultyId: string; code: string; name: string }
-export type PeriodData = { code: string; startsOn: string; endsOn: string; weeks: number }
+export type PeriodData = { code: string; startsOn: string; endsOn: string }
 export type FacultyData = { name: string }
 export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string; newLogoId: () => string }
 
@@ -109,18 +109,6 @@ const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
 const END_BEFORE_START = "La fecha de fin debe ser igual o posterior a la fecha de inicio."
 
-function dayNumber(day: string): number {
-  return Date.parse(`${day}T00:00:00Z`) / 86_400_000
-}
-
-export function periodWeeks(startsOn: string, endsOn: string): number {
-  const monday = (day: string) => {
-    const days = dayNumber(day)
-    return days - ((new Date(days * 86_400_000).getUTCDay() + 6) % 7)
-  }
-  return Math.floor((monday(endsOn) - monday(startsOn)) / 7) + 1
-}
-
 export function periodLabel(startsOn: string, endsOn: string): string {
   const [startYear, startMonth] = startsOn.split("-").map(Number)
   const [endYear, endMonth] = endsOn.split("-").map(Number)
@@ -143,10 +131,6 @@ function periodAfter(errors: Record<string, string[]>, input: PhpArray, creating
   const startsOn = typeof input.starts_on === "string" && DATE_ONLY.test(input.starts_on) ? input.starts_on : null
   const endsOn = typeof input.ends_on === "string" && DATE_ONLY.test(input.ends_on) ? input.ends_on : null
   if (creating && startsOn !== null && endsOn !== null && endsOn < startsOn) mergeErrors(errors, "ends_on", [END_BEFORE_START])
-  if (errors.starts_on || errors.ends_on || startsOn === null || endsOn === null) return
-  const weeks = periodWeeks(startsOn, endsOn)
-  if (weeks > 52) mergeErrors(errors, "ends_on", ["El período no puede superar 52 semanas calendario."])
-  if (phpIntCast(input.teaching_weeks ?? 0) > weeks) mergeErrors(errors, "teaching_weeks", [`Las semanas de clase no pueden superar las ${weeks} semanas entre las fechas.`])
 }
 
 
@@ -229,8 +213,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
           } else {
             const startsOn = input.starts_on as string
             const endsOn = input.ends_on as string
-            const weeks = input.teaching_weeks === undefined || input.teaching_weeks === null ? periodWeeks(startsOn, endsOn) : phpIntCast(input.teaching_weeks)
-            created = await tx.createPeriod({ code: periodLabel(startsOn, endsOn), startsOn, endsOn, weeks })
+            created = await tx.createPeriod({ code: periodLabel(startsOn, endsOn), startsOn, endsOn })
           }
           return created
         },
@@ -286,12 +269,10 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
         if (await tx.periodRunning(period.id)) throw new Rejected(validationError({ process: [CONVOCATION_LOCK_REASON] }))
         const startsOn = input.starts_on as string
         const endsOn = input.ends_on as string
-        const weeks = input.teaching_weeks === undefined || input.teaching_weeks === null ? periodWeeks(startsOn, endsOn) : phpIntCast(input.teaching_weeks)
         const columns: [string, unknown, unknown][] = [
           ["codigo_periodo_academico", period.code, periodLabel(startsOn, endsOn)],
           ["fecha_inicio_periodo", period.startsOn, startsOn],
           ["fecha_fin_periodo", period.endsOn, endsOn],
-          ["cantidad_semanas_lectivas", period.weeks, weeks],
         ]
         await tx.replace(
           confirmed,

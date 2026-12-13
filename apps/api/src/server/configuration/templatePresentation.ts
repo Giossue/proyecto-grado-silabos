@@ -259,7 +259,6 @@ export const IDENTIFICATION_SAMPLE: Record<string, string> = {
   hours_aa: "48",
   total_hours: "96",
   credits: "2",
-  teaching_weeks: "16",
   teacher: "NOMBRE DEL DOCENTE",
   email: "docente@ueb.edu.ec",
   disability: "no",

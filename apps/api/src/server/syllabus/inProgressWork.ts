@@ -539,15 +539,15 @@ export class InProgressWork {
 
   async academicContext(parallel: ParallelRow, periodId: string): Promise<PhpRecord> {
     const subject = await loadSubjectContext(this.executor, parallel.subject_id)
-    const [period] = await rowsOf<{ code: string; weeks: number | null }>(
+    const [period] = await rowsOf<{ code: string }>(
       this.executor,
-      Prisma.sql`select codigo_periodo_academico as code, cantidad_semanas_lectivas as weeks from periodos_academicos where periodo_academico_id = ${periodId}::uuid limit 1`,
+      Prisma.sql`select codigo_periodo_academico as code from periodos_academicos where periodo_academico_id = ${periodId}::uuid limit 1`,
     )
     if (subject === null || !period || parallel.modality === null) failServerError()
     return {
       ...subject,
       parallel: { id: parallel.id, code: parallel.code, shift: parallel.shift },
-      scheduled_subject: { period: period.code, teaching_weeks: period.weeks === null ? null : Number(period.weeks), modality: studyModalityLabel(parallel.modality) },
+      scheduled_subject: { period: period.code, modality: studyModalityLabel(parallel.modality) },
     }
   }
 

@@ -69,7 +69,7 @@ vi.mock("@/components/ui/select", async (importOriginal) => {
 })
 
 const period = (id: string, code: string, process: { id: string; state: "abierto" | "pausado" | "cerrado" } | null, lockReason: string | null = null) => ({
-  id, code, starts_on: "2026-09-29", ends_on: "2027-03-01", teaching_weeks: 23, status: "en_curso", status_label: "En curso", institutional_process: process, lock_reason: lockReason,
+  id, code, starts_on: "2026-09-29", ends_on: "2027-03-01", status: "en_curso", status_label: "En curso", institutional_process: process, lock_reason: lockReason,
 })
 const processOf = (state: "abierto" | "cerrado") => ({ id: "pr1", name: "Convocatoria", state, template: "x", period_id: "p1", period_name: "Septiembre-Marzo 2026-2027", starts_at: "2026-10-01", due_at: "2026-10-20", convocations_count: 0, configurable: true, deletable: true, extensions_used: 0, extensions_max: 2, extension_limit_on: "2027-03-31", extension_block_reason: null })
 const closedProcess = processOf("cerrado")

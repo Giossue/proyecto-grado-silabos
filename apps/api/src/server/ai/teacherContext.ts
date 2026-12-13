@@ -49,7 +49,6 @@ export type SubjectData = {
   horas_autonomas: string
   horas_totales: string
   creditos: string
-  semanas: string
 }
 
 export type SnapshotSource = {
@@ -123,7 +122,6 @@ function subjectData(context: unknown, curriculum: Curriculum | null, definition
     horas_autonomas: safe(found.hours_aa),
     horas_totales: safe(found.total_hours),
     creditos: safe(found.credits),
-    semanas: safe(found.teaching_weeks),
   }
 }
 

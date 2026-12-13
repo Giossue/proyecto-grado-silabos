@@ -213,13 +213,19 @@ describe("template JSON blocks in short form", () => {
   it("keeps a rule that differs from the catalog as a full object", () => {
     const official = officialDefinition()
     const units = official.blocks.unidades as PhpRecord
-    const rules = [{ ...RULE_CATALOG.semanas_maximas, message: "Hay más semanas que en el período." }, ...(structuredClone(units.rules) as PhpRecord[])]
+    const rules = [{ ...RULE_CATALOG.unidades_sin_semanas, message: "Falta una semana." }, ...(structuredClone(units.rules) as PhpRecord[]).filter((rule) => rule.code !== "unidades_sin_semanas")]
     const definition: TemplateDefinition = { ...official, blocks: { ...official.blocks, unidades: { ...units, rules } } }
 
     const reglas = blocksOf(exported(definition)).unidades.reglas as unknown[]
 
-    expect(reglas[0]).toEqual({ codigo: "semanas_maximas", al: "guardar", mensaje: "Hay más semanas que en el período.", comprobaciones: [{ contar: "unidades.*.semanas", maximo: { variable: "semanas_periodo" } }] })
-    expect(reglas.slice(1)).toEqual(["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden"])
+    expect(reglas[0]).toEqual({
+      codigo: "unidades_sin_semanas",
+      al: "enviar",
+      mensaje: "Falta una semana.",
+      ayuda: "Cada unidad necesita al menos una semana para poder enviar",
+      comprobaciones: [{ etiqueta: "Unidades con semanas", llenos: "unidades.*.semanas", igual: { contar: "unidades" } }],
+    })
+    expect(reglas.slice(1)).toEqual(["unidades_sin_nombre", "horas_unidades_no_coinciden"])
     expect(imported(exported(definition), definition).blocks).toEqual(definition.blocks)
   })
 
@@ -237,7 +243,7 @@ describe("template JSON blocks in short form", () => {
     expect(define(table({ titulo: "x".repeat(301) }))).toEqual(["blocks.practicas.campos.filas.columnas.tema.titulo: escriba un texto de hasta 300 caracteres."])
     expect(define(table({ tipo: "número", decimales: 9 }))).toEqual(["blocks.practicas.campos.filas.columnas.tema.decimales: use un número entero de 0 a 6."])
     expect(define({ ...table("texto"), reglas: ["inventada"] })).toEqual([
-      "blocks.practicas.reglas.0: «inventada» no es una regla conocida. Use semanas_maximas, unidades_sin_nombre, unidades_sin_semanas, semanas_unidades_incompletas, horas_unidades_no_coinciden o libros_sin_titulo, o escriba la regla completa.",
+      "blocks.practicas.reglas.0: «inventada» no es una regla conocida. Use unidades_sin_nombre, unidades_sin_semanas, horas_unidades_no_coinciden o libros_sin_titulo, o escriba la regla completa.",
     ])
     expect(define({ ...table("texto"), titulo: "" })).toEqual(["blocks.practicas.titulo: escriba el nombre del bloque (hasta 120 caracteres)."])
     expect(define({ ...table("texto"), diseño: null })).toEqual(["blocks.practicas.diseño: el diseño es una lista de líneas HTML o de nodos."])

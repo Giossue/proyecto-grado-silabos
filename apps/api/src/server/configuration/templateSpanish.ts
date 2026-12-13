@@ -25,7 +25,6 @@ const SOURCES: Record<string, string> = {
   "identification.hours_aa": "identificacion.horas_aa",
   "identification.total_hours": "identificacion.horas_totales",
   "identification.credits": "identificacion.creditos",
-  "identification.teaching_weeks": "identificacion.semanas_clase",
   "identification.teacher": "identificacion.docente",
   "identification.email": "identificacion.correo",
   "identification.formation": "identificacion.formacion",

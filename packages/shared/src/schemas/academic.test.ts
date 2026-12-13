@@ -41,9 +41,8 @@ describe("academic schemas", () => {
   })
 
   it("validate period dates, and the order of the dates when editing", async () => {
-    expect(await schemaErrors(periodSchema({ startsOn: "2026-05-01", creating: false }), { starts_on: "2026-05-01", ends_on: "2026-04-01", teaching_weeks: 53 })).toEqual({
+    expect(await schemaErrors(periodSchema({ startsOn: "2026-05-01", creating: false }), { starts_on: "2026-05-01", ends_on: "2026-04-01" })).toEqual({
       ends_on: ["El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio."],
-      teaching_weeks: ["El campo teaching weeks no debe ser mayor que 52."],
     })
     expect(await schemaErrors(periodSchema({ startsOn: "x", creating: true }), { starts_on: "x" })).toEqual({
       starts_on: ["El campo fecha de inicio debe ser una fecha válida."],
