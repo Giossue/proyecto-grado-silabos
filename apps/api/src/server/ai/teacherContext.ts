@@ -290,7 +290,7 @@ function careerOptions(source: SnapshotSource, field: TemplateField): CareerOpti
   if (bank.length === 0) return []
   const definition = source.template.definition
   return templateOptionTargets(definition, source.template.sections)
-    .filter((target) => target.id === field.key || target.id.startsWith(`${field.key}/`))
+    .filter((target) => target.id === field.key)
     .map((target) => ({ label: sendable(target.label, definition), options: optionsForTarget(bank, target.id).map((option) => sendable(option, definition)) }))
     .filter((found) => found.options.length > 0)
 }

@@ -19,11 +19,11 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info:
 const TARGETS = [
   { id: "habilidades", label: "Habilidades blandas", group: "2. Datos generales" },
   { id: "metodologia", label: "7.1 Metodología", group: "2. Datos generales" },
-  { id: "unidades/unidades.semanas.contenidos", label: "Unidades · Contenidos", group: "Planificación" },
+  { id: "contenidos", label: "Contenidos temáticos", group: "Planificación" },
 ]
 const BANK: OptionBank = {
   entries: [
-    { id: "o1", name: null, options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "unidades/unidades.semanas.contenidos"] },
+    { id: "o1", name: null, options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"] },
     { id: "o2", name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"] },
   ],
   targets: TARGETS,
@@ -87,7 +87,7 @@ describe("Banco de opciones", () => {
     expect(firstCell(0)).toEqual(["Trabajo en equipo", "4 opciones"])
     expect(firstCell(1)).toEqual(["Metodologías", "1 opción"])
     expect(document.body.textContent).not.toContain("Textos que el docente puede pegar")
-    expect([...first.querySelectorAll("td:nth-child(2) li")].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Unidades · Contenidos"])
+    expect([...first.querySelectorAll("td:nth-child(2) li")].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Contenidos temáticos"])
     expect(first.textContent).not.toContain("Datos generales")
   })
 
@@ -140,10 +140,10 @@ describe("Banco de opciones", () => {
     await press(button("Agregar otra opción", dialog()))
     expect(optionValues()).toEqual(["  Una  ", "Otra", ""])
     await press(box("7.1 Metodología"))
-    await press(box("Unidades · Contenidos"))
+    await press(box("Contenidos temáticos"))
     await press(button("Guardar", dialog()))
 
-    expect(createOptionEntry).toHaveBeenCalledWith({ name: null, options: ["Una", "Otra"], targets: ["metodologia", "unidades/unidades.semanas.contenidos"] }, null)
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: null, options: ["Una", "Otra"], targets: ["metodologia", "contenidos"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones agregadas.")
     expect(screen.queryByRole("dialog")).toBeNull()
     expect([0, 1, 2].map(firstCell)).toEqual([
@@ -194,7 +194,7 @@ describe("Banco de opciones", () => {
     await press(box("Habilidades blandas"))
     expect(all.getAttribute("aria-checked")).toBe("mixed")
     await press(all)
-    expect([box("Habilidades blandas"), box("7.1 Metodología"), box("Unidades · Contenidos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
+    expect([box("Habilidades blandas"), box("7.1 Metodología"), box("Contenidos temáticos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
     expect(all.getAttribute("aria-checked")).toBe("true")
     await press(all)
     expect([box("Habilidades blandas"), box("7.1 Metodología")].map((item) => item.getAttribute("aria-checked"))).toEqual(["false", "false"])
@@ -313,11 +313,11 @@ describe("Banco de opciones", () => {
     expect(within(dialog()).getByRole("heading").textContent).toBe("Editar opciones")
     expect(optionValues()).toEqual(["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"])
     expect(box("Habilidades blandas").getAttribute("aria-checked")).toBe("true")
-    expect(box("Unidades · Contenidos").getAttribute("aria-checked")).toBe("true")
+    expect(box("Contenidos temáticos").getAttribute("aria-checked")).toBe("true")
     typeOption(1, "Trabajo colaborativo")
     await press(button("Quitar opción 4", dialog()))
     await press(button("Quitar opción 3", dialog()))
-    await press(box("Unidades · Contenidos"))
+    await press(box("Contenidos temáticos"))
     await press(button("Guardar", dialog()))
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: null, options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades"] }, null)

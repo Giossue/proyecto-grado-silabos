@@ -285,7 +285,7 @@ describe("the order of the sections the teacher fills", () => {
 })
 
 describe("the options Coordination prepared for the career", () => {
-  it("are given for the field and for each text column of its table, in order and without repeats", async () => {
+  it("are given for the question where the teacher writes, in order and without repeats, never for the columns of a table", async () => {
     const world = teacherWorld(["habilidades_blandas", "unidades", "descripcion"])
     world.optionBank = [
       { id: "o1", options: ["Trabajo en equipo", "Comunicación"], targets: ["habilidades_blandas"] },
@@ -295,7 +295,7 @@ describe("the options Coordination prepared for the career", () => {
     const snapshot = await snapshotOf(world)
 
     expect(readableOf(snapshot, "habilidades_blandas").options).toEqual([{ label: "Habilidades blandas", options: ["Trabajo en equipo", "Comunicación", "Liderazgo"] }])
-    expect(readableOf(snapshot, "unidades").options).toEqual([{ label: "Unidades — Contenidos temáticos", options: ["Comunicación", "Liderazgo"] }])
+    expect(readableOf(snapshot, "unidades").options).toEqual([])
     expect(readableOf(snapshot, "descripcion").options).toEqual([])
   })
 })

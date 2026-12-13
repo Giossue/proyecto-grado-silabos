@@ -3,16 +3,16 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FreeTextEditor } from "@/components/domain/syllabus/FreeTextEditor"
+import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { OptionBankProvider, OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
-import { optionTargetId } from "@silabos/shared/lib/optionBank"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { flush, renderWithProviders as render } from "@/test/render"
 
 const doc = (text: string): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
-const contents = optionTargetId("unidades", "units.semanas.contenidos")
 const bank = [
   { id: "o1", options: ["Aula invertida"], targets: ["metodologia"] },
-  { id: "o2", options: ["Introducción a los datos"], targets: [contents] },
+  { id: "o2", options: ["Introducción a los datos"], targets: ["tema", "metodos"] },
 ]
 const opciones = () => screen.queryByRole("button", { name: "Opciones" })
 
@@ -80,3 +80,34 @@ describe("opciones del banco en el editor de texto del docente", () => {
   })
 })
 
+describe("opciones del banco en las otras preguntas donde el docente escribe", () => {
+  it("en «Respuesta corta» muestra «Opciones» al enfocar y pega la elegida en el cursor", async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(withBank("tema", <ResponseAnswer attrs={{ kind: "texto", options: [], value: "Tema:", singleLine: true }} label="Tema" onValueChange={onValueChange} />))
+    const input = screen.getByRole("textbox", { name: "Tema" })
+    expect(opciones()).toBeNull()
+    await user.click(input)
+    await user.click(opciones()!)
+    await user.click(screen.getByRole("button", { name: "Introducción a los datos" }))
+    expect(onValueChange).toHaveBeenLastCalledWith("Tema: Introducción a los datos")
+  })
+
+  it("en «Varias respuestas» muestra «Opciones» en el recuadro enfocado y pega ahí la elegida", async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(withBank("metodos", <ResponseEntries value={["Uno", "Dos"]} label="Métodos" max={5} onValueChange={onValueChange} />))
+    expect(opciones()).toBeNull()
+    await user.click(screen.getByRole("textbox", { name: "Métodos, respuesta 2" }))
+    await user.click(opciones()!)
+    await user.click(screen.getByRole("button", { name: "Introducción a los datos" }))
+    expect(onValueChange).toHaveBeenLastCalledWith(["Uno", "Dos Introducción a los datos"])
+  })
+
+  it("una pregunta sin opciones en el banco no muestra el botón", async () => {
+    const user = userEvent.setup()
+    render(withBank("otra", <ResponseAnswer attrs={{ kind: "texto", options: [], value: "", singleLine: true }} label="Otra" onValueChange={vi.fn()} />))
+    await user.click(screen.getByRole("textbox", { name: "Otra" }))
+    expect(opciones()).toBeNull()
+  })
+})

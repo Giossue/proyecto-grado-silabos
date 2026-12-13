@@ -2,6 +2,8 @@
 
 import { Plus, X } from "lucide-react"
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react"
+import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
+import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { RESPONSE_TEXT_LENGTH, writtenEntries } from "@silabos/shared/lib/responseKinds"
@@ -25,6 +27,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const [crowded, setCrowded] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
+  const bankOptions = useFieldOptions()
 
   if (synced !== incomingKey) {
     setSynced(incomingKey)
@@ -44,6 +47,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
     const entries = writtenEntries(next)
     if (JSON.stringify(entries) !== JSON.stringify(writtenEntries(rows))) onValueChange(entries)
   }
+  const write = (index: number, text: string): void => publish(rows.map((row, position) => (position === index ? oneLine(text) : row)))
   const full = rows.length >= max
   const insertAfter = (index: number): void => {
     if (!full) publish([...rows.slice(0, index + 1), "", ...rows.slice(index + 1)], index + 1)
@@ -75,17 +79,19 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
       <ul ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
           <li key={index} className="flex min-w-0 items-start gap-2">
-            <Textarea
-              className="min-h-(--control-height) min-w-0 flex-1 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
-              rows={1}
-              value={row}
-              aria-label={`${label}, respuesta ${index + 1}`}
-              maxLength={RESPONSE_TEXT_LENGTH}
-              disabled={disabled}
-              onChange={(event) => publish(rows.map((text, position) => (position === index ? oneLine(event.target.value) : text)))}
-              onKeyDown={(event) => keyDown(event, index)}
-              onPaste={(event) => paste(event, index)}
-            />
+            <TextOptionsField options={disabled ? [] : bankOptions} className="flex-1" onValueChange={(next) => write(index, next.slice(0, RESPONSE_TEXT_LENGTH))}>
+              <Textarea
+                className="min-h-(--control-height) w-full min-w-0 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
+                rows={1}
+                value={row}
+                aria-label={`${label}, respuesta ${index + 1}`}
+                maxLength={RESPONSE_TEXT_LENGTH}
+                disabled={disabled}
+                onChange={(event) => write(index, event.target.value)}
+                onKeyDown={(event) => keyDown(event, index)}
+                onPaste={(event) => paste(event, index)}
+              />
+            </TextOptionsField>
             <Button type="button" variant="ghost" size="sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
               <X data-icon="inline-start" aria-hidden="true" />
               Quitar

@@ -23,7 +23,7 @@ import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
 import { RESPONSE_NODE, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { cn } from "@/lib/utils"
-import { useOptionsFor } from "@/components/domain/syllabus/OptionBankContext"
+import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
 import { OptionsButton, useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { emptyDocument } from "@/types/configuration"
 import "./FreeTextEditor.css"
@@ -203,7 +203,7 @@ export function FreeTextEditor({
   ref,
 }: FreeTextEditorProps) {
   const [slash, setSlash] = useState<Slash>(CLOSED)
-  const optionsFor = useOptionsFor()
+  const bankOptions = useFieldOptions()
   const { focused, focusProps } = useFocusWithin()
   const pasted = useRef<{ from: number; to: number; text: string } | null>(null)
 
@@ -350,7 +350,6 @@ export function FreeTextEditor({
     const end = editor.state.selection.from
     pasted.current = { from: end - text.length, to: end, text }
   }
-  const bankOptions = optionsFor()
   const offered = bankOptions.length > 0 && !readOnly
   const pickBankOption = (text: string): void => {
     if (editor && !readOnly) pasteText(editor, text, false)

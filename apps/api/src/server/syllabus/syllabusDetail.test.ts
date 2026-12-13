@@ -220,7 +220,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(shown.find((field) => field.key === plain.key)).not.toHaveProperty("help")
   })
 
-  it("brings the option bank of the syllabus' career, not of another one", async () => {
+  it("brings the option bank of the syllabus' career, not of another one, only in the questions where the teacher writes", async () => {
     const own = [
       { id: "0a000000-0000-4000-8000-000000000001", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "unidades/unidades.semanas.contenidos"] },
       { id: "0a000000-0000-4000-8000-000000000002", options: ["Clase invertida"], targets: ["metodologia"] },
@@ -231,7 +231,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     ])
     const { status, json } = await show()
     expect(status).toBe(200)
-    expect(json!.syllabus.option_bank).toEqual(own)
+    expect(json!.syllabus.option_bank).toEqual([{ ...own[0], targets: ["habilidades_blandas"] }, own[1]])
   })
 
   it("forbids a teacher of another career", async () => {

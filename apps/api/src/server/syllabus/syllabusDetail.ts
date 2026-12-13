@@ -27,7 +27,8 @@ import { createSyllabusDetailStore } from "./syllabusDetailQueries"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
-import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
+import { withKnownTargets, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
+import { templateOptionTargets } from "../academic/optionBank"
 
 export type DetailSyllabus = DraftSyllabus & {
   convocationId: string
@@ -217,7 +218,7 @@ export async function syllabusPayload(
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
     unchanged_since_correction: syllabus.state === "correccion_solicitada" && latest !== null && latest.correctionRequested && syllabus.version === latest.versionOrigin + 2,
-    option_bank: (await deps.store.optionBank?.(syllabus.careerId)) ?? [],
+    option_bank: withKnownTargets((await deps.store.optionBank?.(syllabus.careerId)) ?? [], templateOptionTargets(current, template.sections)),
   }
 }
 

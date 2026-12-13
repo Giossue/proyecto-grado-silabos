@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX, optionTargets, type NamedOptionEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
+import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX, optionTargets, withKnownTargets, type NamedOptionEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
 import { requireSession } from "../auth/requireSession"
 import type { AppSession, BridgeDeps } from "../auth/types"
 import { careerProfileLockReason } from "../configuration/subjectProfile"
@@ -55,7 +55,7 @@ export function templateOptionTargets(definition: TemplateDefinition, sections: 
       block.fields.map((field) => ({ key: field.key, label: field.label, quien_llena: field.responsible, content: fieldContent(field.content, definition) })),
     ),
   }))
-  return optionTargets(definition, shaped)
+  return optionTargets(shaped)
 }
 
 async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]> {
@@ -110,7 +110,7 @@ export async function showOptionBank(request: Request, deps: OptionBankDeps, req
   const scope = await scoped(request, deps, requestedCareerId)
   if (scope instanceof Response) return scope
   const [entries, targets] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates)])
-  return apiJson({ entries: entries.map(presented), targets })
+  return apiJson({ entries: withKnownTargets(entries, targets).map(presented), targets })
 }
 
 export async function storeOptionBankEntry(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {

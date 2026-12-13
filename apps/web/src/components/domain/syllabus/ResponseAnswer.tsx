@@ -6,6 +6,8 @@ import { DatePicker } from "@/components/DatePicker"
 import { ClearChoice } from "@/components/domain/ChoiceGroup"
 import { GuardedNumberInput } from "@/components/domain/GuardedNumberInput"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
+import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
+import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { ResponseTable } from "@/components/domain/syllabus/ResponseTable"
 import { Button } from "@/components/ui/button"
@@ -100,6 +102,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
   const optional = !responseRequired(attrs)
   const limits = limitsOf(attrs)
   const dateId = useId()
+  const bankOptions = useFieldOptions()
   const text = attrs.kind === FREE_TEXT_KIND && schema?.type === "string" && !("oneOf" in schema && schema.oneOf) ? schema : null
   const oneLine = text !== null && attrs.singleLine === true
   const written = typeof attrs.value === "string" ? attrs.value : ""
@@ -150,15 +153,17 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : attrs.kind === NUMBER_KIND ? (
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} align={align} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (
-        <Input
-          className="w-full"
-          placeholder={placeholder}
-          aria-label={label}
-          maxLength={maxLength}
-          value={written}
-          disabled={disabled}
-          onChange={(event) => onValueChange(event.target.value)}
-        />
+        <TextOptionsField options={disabled ? [] : bankOptions} className="w-full" onValueChange={(next) => onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))}>
+          <Input
+            className="w-full"
+            placeholder={placeholder}
+            aria-label={label}
+            maxLength={maxLength}
+            value={written}
+            disabled={disabled}
+            onChange={(event) => onValueChange(event.target.value)}
+          />
+        </TextOptionsField>
       ) : text ? (
         <Textarea
           className={cn("min-h-9 w-full", inCell && cn(IN_CELL, alignClass(align)))}

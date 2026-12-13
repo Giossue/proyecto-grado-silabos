@@ -36,46 +36,33 @@ const FORBIDDEN = { message: "" }
 const VALID = { options: ["Uno"], targets: ["metodologia"] }
 const EDIT = { name: "Conducta", options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
 
-const OFFICIAL_TARGETS = [
-  "asignatura/disability.type",
-  "asignatura/disability.description",
-  "correquisitos_asignatura",
-  "formacion_docente",
-  "descripcion",
-  "objetivo_general",
-  "objetivos_especificos/objetivos",
-  "resultados_aprendizaje/resultados",
-  "habilidades_blandas",
-  "unidades/unidades.nombre",
-  "unidades/unidades.resultado",
-  "unidades/unidades.semanas.contenidos",
-  "unidades/unidades.semanas.acd",
-  "unidades/unidades.semanas.ape",
-  "unidades/unidades.semanas.aa",
-  "unidades/unidades.semanas.evaluacion",
-  "metodologia",
-  "tecnicas_ensenanza",
-  "recursos_medios",
-  "herramientas_tic",
-  "ambientes_aprendizaje",
-  "contribucion_perfil/filas.resultado",
-  "contribucion_perfil/filas.perfil",
-  "conducta_etica",
-  "bibliografia/libros.autor",
-  "bibliografia/libros.titulo",
-  "bibliografia/libros.anio",
-  "bibliografia/libros.ciudad",
-  "bibliografia/libros.editorial",
-  "bibliografia/libros.isbn",
-  "bibliografia/libros.codigo",
-  "bibliografia_complementaria/libros.autor",
-  "bibliografia_complementaria/libros.titulo",
-  "bibliografia_complementaria/libros.anio",
-  "bibliografia_complementaria/libros.ciudad",
-  "bibliografia_complementaria/libros.editorial",
-  "bibliografia_complementaria/libros.isbn",
-  "bibliografia_complementaria/libros.codigo",
-]
+const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ...rest })
+
+const FORM = templateFormSchema.parse({
+  secciones: [
+    {
+      clave: "perfil",
+      titulo: "Perfil",
+      preguntas: [
+        question("habilidades_blandas", "Habilidades blandas", { tipo: "parrafo" }),
+        question("descripcion", "Descripción", { tipo: "parrafo", obligatoria: true }),
+        question("conducta_etica", "Conducta ética", { tipo: "corta" }),
+      ],
+    },
+    {
+      clave: "metodo",
+      titulo: "Metodología",
+      preguntas: [
+        question("metodologia", "Metodología", { tipo: "parrafo" }),
+        question("objetivos", "Objetivos", { tipo: "lista" }),
+        question("componentes_evaluacion", "Componentes", { tipo: "opciones", ajustes: { opciones: ["Examen", "Proyecto"] } }),
+        question("horas", "Horas", { tipo: "numero" }),
+      ],
+    },
+  ],
+})
+
+const FORM_TARGETS = ["habilidades_blandas", "descripcion", "conducta_etica", "metodologia", "objetivos"]
 
 function officialTemplate(): SyllabusTemplate {
   return {
@@ -153,73 +140,40 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [],
   }
-  templateWorld = { template: officialTemplate() }
+  templateWorld = { template: formTemplate(officialTemplate(), FORM) }
   activeCareers = new Set([CAREER, OTHER])
   blocks = new Map()
   rows = [
-    { id: FIRST, careerId: CAREER, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] },
+    { id: FIRST, careerId: CAREER, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "ya_no_esta"] },
     { id: FOREIGN, careerId: OTHER, name: null, options: ["Otra"], targets: ["descripcion"] },
   ]
 })
 
 describe("option targets of the form", () => {
-  it("are the questions answered with free text, under the name of the section and of the question", () => {
-    const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ...rest })
-    const form = templateFormSchema.parse({
-      secciones: [
-        {
-          clave: "plan",
-          titulo: "Plan",
-          preguntas: [
-            question("resumen", "Resumen", { tipo: "parrafo" }),
-            question("sintesis", "Síntesis", { tipo: "parrafo", obligatoria: true }),
-            question("tema", "Tema", { tipo: "corta" }),
-            question("metodos", "Métodos", { tipo: "lista" }),
-            question("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
-            question("horas", "Horas", { tipo: "numero" }),
-          ],
-        },
-      ],
-    })
-    const template = formTemplate(officialTemplate(), form)
+  it("are the questions where the teacher writes text, under the name of the section and of the question", () => {
+    const template = formTemplate(officialTemplate(), FORM)
 
     expect(templateOptionTargets(template.definition, template.sections)).toEqual([
-      { id: "resumen", label: "Resumen", group: "Plan" },
-      { id: "sintesis", label: "Síntesis", group: "Plan" },
-      { id: "tema", label: "Tema", group: "Plan" },
+      { id: "habilidades_blandas", label: "Habilidades blandas", group: "Perfil" },
+      { id: "descripcion", label: "Descripción", group: "Perfil" },
+      { id: "conducta_etica", label: "Conducta ética", group: "Perfil" },
+      { id: "metodologia", label: "Metodología", group: "Metodología" },
+      { id: "objetivos", label: "Objetivos", group: "Metodología" },
     ])
-  })
-})
-
-describe("option targets of the official template", () => {
-  it("lists every free text field and every text column of the block tables, without institutional fields, choices or hours", () => {
-    const template = officialTemplate()
-    const targets = templateOptionTargets(template.definition, template.sections)
-    expect(targets.map((target) => target.id)).toEqual(OFFICIAL_TARGETS)
-    expect(targets.find((target) => target.id === "unidades/unidades.semanas.contenidos")).toEqual({
-      id: "unidades/unidades.semanas.contenidos",
-      label: "Unidades — Contenidos temáticos",
-      group: "6. Distribución y planificación de las unidades curriculares",
-    })
-    expect(targets.find((target) => target.id === "asignatura/disability.description")).toEqual({
-      id: "asignatura/disability.description",
-      label: "1. Identificación institucional — Breve descripción",
-      group: "1. Identificación institucional",
-    })
   })
 })
 
 describe("GET /api/v1/coordination/option-bank", () => {
   const path = "/api/v1/coordination/option-bank"
 
-  it("answers the entries of the coordinator's career and the targets of the current template", async () => {
+  it("answers the entries of the coordinator's career, without the questions no longer in the template, and the targets of the current template", async () => {
     asRole("coordinador")
     const { status, json } = await read(await showOptionBank(apiRequest(path, { cookie }), deps()))
     expect(status).toBe(200)
     const body = json as { entries: unknown[]; targets: Array<{ id: string }> }
     expect(Object.keys(body)).toEqual(["entries", "targets"])
     expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] }])
-    expect(body.targets.map((target) => target.id)).toEqual(OFFICIAL_TARGETS)
+    expect(body.targets.map((target) => target.id)).toEqual(FORM_TARGETS)
   })
 
   it("answers 403 to a teacher, to the library and to an inactive career, and 401 without a session", async () => {
@@ -254,13 +208,13 @@ describe("POST /api/v1/coordination/option-bank", () => {
     asRole("coordinador")
     const body = {
       options: ["  Aprendizaje basado en problemas  ", "", "   ", "Estudio de casos", "Aprendizaje basado en problemas"],
-      targets: ["metodologia", "unidades/unidades.semanas.acd", "metodologia"],
+      targets: ["metodologia", "objetivos", "metodologia"],
     }
     expect(await read(await storeOptionBankEntry(send(path, "POST", body), deps()))).toEqual({
       status: 200,
       json: {
         message: "Opciones agregadas.",
-        entry: { id: CREATED, name: null, options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "unidades/unidades.semanas.acd"] },
+        entry: { id: CREATED, name: null, options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"] },
       },
     })
     expect(rows.find((row) => row.id === CREATED)).toMatchObject({ careerId: CAREER, options: ["Aprendizaje basado en problemas", "Estudio de casos"] })
@@ -276,7 +230,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
     [{ name: "x".repeat(121), options: ["Uno"], targets: ["metodologia"] }, { name: [OPTION_NAME_TOO_LONG] }],
     [{ options: ["Uno"], targets: ["metodologia", "no_existe"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
     [{ options: ["Uno"], targets: ["componentes_evaluacion"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
-    [{ options: ["Uno"], targets: ["unidades/unidades.semanas.acd_h"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
+    [{ options: ["Uno"], targets: ["horas"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
     [{ options: ["Uno"], targets: [3] }, { targets: [OPTION_TARGET_UNKNOWN] }],
   ])("rejects %j with Spanish messages and saves nothing", async (body, errors) => {
     asRole("coordinador")
