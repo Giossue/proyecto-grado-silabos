@@ -481,7 +481,7 @@
                     "description": "Nombre de una regla conocida o la regla completa.",
                     "items": {
                         "anyOf": [
-                            { "enum": ["semanas_maximas", "unidades_sin_nombre", "unidades_sin_semanas", "semanas_unidades_incompletas", "horas_unidades_no_coinciden", "libros_sin_titulo"] },
+                            { "enum": ["unidades_sin_nombre", "unidades_sin_semanas", "horas_unidades_no_coinciden", "libros_sin_titulo"] },
                             { "$ref": "#/$defs/regla" },
                             { "$ref": "#/$defs/rule" }
                         ]
