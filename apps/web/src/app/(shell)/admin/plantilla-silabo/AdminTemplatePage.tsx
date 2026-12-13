@@ -249,7 +249,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size="wide" headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size={teacherView ? "full" : "wide"} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
@@ -259,7 +259,7 @@ export default function AdminTemplatePage() {
       ) : template ? (
         <PageFrame
           title={teacherView && !editing ? "Vista previa" : "Plantilla de sílabo"}
-          size="wide"
+          size={teacherView && !editing ? "full" : "wide"}
           headerWidth={formatView ? SHEET_WIDTH : undefined}
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
