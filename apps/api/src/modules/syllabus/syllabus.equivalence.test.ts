@@ -22,7 +22,8 @@ import { copySyllabusContent, startDraft, type DraftStartDeps } from "../../serv
 import { validateDraft, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { approveReview, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
 import { requestCorrection, resetSyllabus, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
-import { coordinationReviewDetail, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
+import { coordinationReviewDetail, coordinationReviewPdf, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
+import type { SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { submissionStatement, submitSyllabus, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetail, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { teacherHistory, teacherHistoryCareer, teacherSyllabi, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
@@ -47,6 +48,7 @@ import {
   REVIEW_DETAIL_DEPS,
   SUBMISSION_DEPS,
   SYLLABUS_DETAIL_DEPS,
+  SYLLABUS_PDF_DEPS,
   TEACHER_RESOURCES,
   TEACHER_SYLLABUS_DEPS,
 } from "./syllabus.tokens"
@@ -399,6 +401,7 @@ function deps() {
       throw new Error("no se esperaba una transacción")
     },
   }
+  const pdfs = recorder<SyllabusPdfDeps>("pdfs", {})
   const resources: TeacherResources = {
     supportDocuments: (web) =>
       teacherSupportDocuments(web, {
@@ -410,7 +413,7 @@ function deps() {
       }),
     catalogSearch: (web) => searchCatalog(web, { bridge, limiter: state.limiter, settings: async () => ({}) as never, fetch: (async () => new Response("{}")) as never }),
   }
-  return { convocation, reviews, details, decisions, approvals, teacher, detail, starts, fields, validations, submissions, documents, documentRequests, resources }
+  return { convocation, reviews, details, decisions, approvals, teacher, detail, starts, fields, validations, submissions, documents, documentRequests, resources, pdfs }
 }
 
 let current: ReturnType<typeof deps>
@@ -423,6 +426,7 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/coordination\/reviews$/, (web) => coordinationReviews(web, current.reviews)],
   ["GET", /^\/api\/v1\/coordination\/history$/, (web) => coordinationHistory(web, current.reviews)],
   ["GET", /^\/api\/v1\/coordination\/reviews\/([^/]+)$/, (web, m) => coordinationReviewDetail(web, m[1], current.details)],
+  ["GET", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/pdf$/, (web, m) => coordinationReviewPdf(web, m[1], current.details, current.pdfs)],
   ["GET", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/compare\/([^/]+)$/, (web, m) => compareRevisions(web, m[1], m[2], current.reviews)],
   ["POST", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/request-correction$/, (web, m) => requestCorrection(web, m[1], current.decisions)],
   ["POST", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/approve$/, (web, m) => approveReview(web, m[1], current.approvals)],
@@ -565,6 +569,8 @@ beforeAll(async () => {
     .useValue(live(() => current.validations))
     .overrideProvider(SUBMISSION_DEPS)
     .useValue(live(() => current.submissions))
+    .overrideProvider(SYLLABUS_PDF_DEPS)
+    .useValue(live(() => current.pdfs))
     .overrideProvider(TEACHER_RESOURCES)
     .useValue(live(() => current.resources))
     .overrideProvider(DOCUMENT_DEPS)
@@ -655,6 +661,17 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
         { method: "GET", path: `/api/v1/coordination/reviews/${MISSING}` },
         { method: "GET", path: "/api/v1/coordination/reviews/no-es-uuid" },
         { method: "GET", path: `/api/v1/coordination/reviews/${REVISION}`, cookie: false },
+      )
+      expect(statuses(answers)).toEqual([403, 404, 404, 401])
+    })
+
+    it("answers the review PDF for missing revisions, other careers and guests the same way", async () => {
+      scenario = () => ({ ...asCoordinator(), facts: facts({ careerId: OTHER_CAREER, state: "en_revision" }) })
+      const answers = await expectSame(
+        { method: "GET", path: `/api/v1/coordination/reviews/${REVISION}/pdf` },
+        { method: "GET", path: `/api/v1/coordination/reviews/${MISSING}/pdf` },
+        { method: "GET", path: "/api/v1/coordination/reviews/no-es-uuid/pdf" },
+        { method: "GET", path: `/api/v1/coordination/reviews/${REVISION}/pdf`, cookie: false },
       )
       expect(statuses(answers)).toEqual([403, 404, 404, 401])
     })

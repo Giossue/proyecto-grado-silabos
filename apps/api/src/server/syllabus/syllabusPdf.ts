@@ -76,11 +76,15 @@ export async function teacherSyllabusPdfFor(session: AppSession, syllabus: Detai
     if (error instanceof TemplateValidationError) return validationError(error.errors)
     throw error
   }
+  return snapshotPdfResponse(snapshot, syllabus.state === "en_revision" ? "current" : "pinned", deps.pdf, { syllabus: syllabus.id })
+}
+
+export async function snapshotPdfResponse(snapshot: PhpRecord, word: WordChoice, pdf: SyllabusPdfDeps["pdf"], context: Record<string, string>): Promise<Response> {
   if (!isPhpArray(snapshot.word_document)) return jsonError(404, NO_DOCUMENT)
   try {
-    return pdfResponse(await deps.pdf(snapshot, syllabus.state === "en_revision" ? "current" : "pinned"), "silabo.pdf")
+    return pdfResponse(await pdf(snapshot, word), "silabo.pdf")
   } catch (error) {
-    console.warn("No se pudo preparar la vista previa del sílabo.", { syllabus: syllabus.id, error: error instanceof Error ? error.message : String(error) })
+    console.warn("No se pudo preparar la vista previa del sílabo.", { ...context, error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)
   }
 }

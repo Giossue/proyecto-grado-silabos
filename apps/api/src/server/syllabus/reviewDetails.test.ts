@@ -2,14 +2,16 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { goldenTemplate } from "../configuration/testing"
 import type { LibraryReviewRepository } from "../library/reviews"
-import { coordinationReviewDetail, libraryReviewDetail, type HistoryEntry, type ReviewDetailStore, type ReviewRevision } from "./reviewDetails"
+import { coordinationReviewDetail, coordinationReviewPdf, libraryReviewDetail, type HistoryEntry, type ReviewDetailStore, type ReviewRevision } from "./reviewDetails"
 import type { DetailRevision, DetailSyllabus, ReviewComment } from "./syllabusDetail"
 import type { SignatureRecord } from "./snapshotDocuments"
+import type { ApprovedPdf, SyllabusPdfDeps } from "./syllabusPdf"
+import type { WordChoice } from "../documents/syllabusExportStore"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -350,6 +352,99 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(await coordination()).toMatchObject({ status: 403, text: EMPTY_403 })
     expect(await coordination("70000000-0000-4000-8000-000000000099")).toMatchObject({ status: 404, text: MISSING_RECORD })
     expect(await coordination("x")).toMatchObject({ status: 404, text: MISSING_RECORD })
+  })
+})
+
+describe("GET coordination/reviews/{revision}/pdf", () => {
+  const WORD = { id: "d0000000-0000-4000-8000-000000000001", sha256: "f".repeat(64) }
+  const PDF = Buffer.from("%PDF-1.7\nrevisión\n%%EOF\n")
+  const STORED = Buffer.from("%PDF-1.7\nguardado al aprobar\n%%EOF\n")
+  let printed: { snapshot: Record<string, unknown>; word: WordChoice }[]
+  let stored: ApprovedPdf
+  let asked: string[]
+
+  const documents = (overrides: Partial<SyllabusPdfDeps> = {}): Pick<SyllabusPdfDeps, "pdf" | "approvedPdf"> => ({
+    pdf: async (snapshot, word) => (printed.push({ snapshot, word }), PDF),
+    approvedPdf: async (revisionId) => (asked.push(revisionId), stored),
+    ...overrides,
+  })
+  const pdf = (id = FIRST, overrides: Partial<SyllabusPdfDeps> = {}) => coordinationReviewPdf(apiRequest(`/api/v1/coordination/reviews/${id}/pdf`, { cookie }), id, deps(), documents(overrides))
+  const message = async (response: Response) => [response.status, await response.text()]
+
+  beforeEach(() => {
+    printed = []
+    stored = null
+    asked = []
+    shownSnapshot = { ...snapshot, word_document: WORD }
+  })
+
+  it("gives the coordinator of the career the PDF of the revision in review, with the current Word and the signatures and dates the review shows", async () => {
+    shownSnapshot = { ...snapshot, word_document: WORD, delivery_date: "2026-11-17" }
+    facts = { coordination: { reviewer: "Coordinadora", at: Date.parse("2026-11-20T15:00:00Z") / 1000, reviewDate: "2026-11-19" }, verification: null }
+    signatures = [{ role: "docente", certificateName: "ANA PEREZ", serial: "123", issuer: "CN=Entidad", signedAt: Date.parse("2026-11-18T11:06:00Z") / 1000 } as SignatureRecord]
+    const response = await pdf()
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe("application/pdf")
+    expect(response.headers.get("cache-control")).toBe("no-store, private")
+    expect(response.headers.get("content-disposition")).toBe("inline; filename=silabo.pdf")
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(PDF)
+    expect(printed.map((item) => item.word)).toEqual(["current"])
+    const shown = (await coordination()).json!.revision.snapshot.template_variables
+    const variables = printed[0]!.snapshot.template_variables as Record<string, string>
+    expect(variables).toEqual(shown)
+    expect(variables.fecha_revision).toBe("19-11-2026")
+    expect(variables.firma_docente).toContain("Firmado electrónicamente por ANA PEREZ")
+  })
+
+  it("prints an earlier revision of the syllabus with the Word it was sent with", async () => {
+    revisions = [revision(), revision({ id: SECOND, number: 2 })]
+    history = [entry({ correction: { stage: "coordinacion", at: "2026-11-19T10:00:00+00:00", by: "Coordinadora", justification: "Corregir" } }), entry({ id: SECOND, number: 2 })]
+    snapshots = new Map([[FIRST, { ...snapshot, word_document: WORD, answers: { tema: "Primera" } }]])
+    expect((await pdf(FIRST)).status).toBe(200)
+    expect((await pdf(SECOND)).status).toBe(200)
+    expect(printed.map((item) => [item.snapshot.answers, item.word])).toEqual([
+      [{ tema: "Primera" }, "pinned"],
+      [undefined, "current"],
+    ])
+  })
+
+  it("serves the PDF stored when the revision was approved, without converting it again", async () => {
+    syllabus = { ...syllabus, state: "aprobado" }
+    history = [entry(APPROVED)]
+    stored = { state: "ready", pdf: STORED }
+    const response = await pdf()
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe("application/pdf")
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(STORED)
+    expect(asked).toEqual([FIRST])
+    expect(printed).toEqual([])
+    stored = { state: "preparing" }
+    expect((await pdf()).status).toBe(200)
+    expect(printed.map((item) => item.word)).toEqual(["pinned"])
+  })
+
+  it("forbids the PDF to a coordinator of another career, a teacher and the library, and answers unknown revisions like the review", async () => {
+    world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
+    expect(await message(await pdf())).toEqual([403, EMPTY_403])
+    world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
+    syllabus = { ...syllabus, currentTeacher: true, writtenByUser: true }
+    expect((await pdf()).status).toBe(403)
+    world.assignments = [makeAssignment({ role: "bibliotecario", careerId: null })]
+    expect((await pdf()).status).toBe(403)
+    expect(printed).toEqual([])
+    world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
+    expect(await message(await pdf("70000000-0000-4000-8000-000000000099"))).toEqual([404, MISSING_RECORD])
+    expect(await message(await pdf("x"))).toEqual([404, MISSING_RECORD])
+  })
+
+  it("says when the PDF could not be prepared or the revision has no document", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    expect(await message(await pdf(FIRST, { pdf: () => Promise.reject(new Error("sin servicio")) }))).toEqual([503, JSON.stringify({ message: "No se pudo preparar la vista previa" })])
+    expect(warned).toHaveBeenCalledOnce()
+    warned.mockRestore()
+    shownSnapshot = snapshot
+    expect(await message(await pdf())).toEqual([404, JSON.stringify({ message: "Todavía no hay documento." })])
+    expect(printed).toEqual([])
   })
 })
 

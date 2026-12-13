@@ -15,7 +15,7 @@ import { libraryReviewPayload, type LibraryReviewDetailDeps } from "../library/r
 import { authorizeListing, type LibraryReviewRepository } from "../library/reviews"
 import { isoFromSeconds } from "./draftField"
 import { dataGet } from "./identificationCard"
-import { convocationAllowsDecisions, decisionBlock, mayReview } from "./policy"
+import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
 import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
 import { teacherEditableKeys } from "./reviewDecisionStore"
@@ -26,6 +26,8 @@ import { createReviewDetailStore } from "./reviewDetailQueries"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
+import { pdfResponse } from "../configuration/templateFormRoutes"
+import { snapshotPdfResponse, type SyllabusPdfDeps } from "./syllabusPdf"
 
 export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string; finalTeacherSignature?: boolean }
 
@@ -165,6 +167,19 @@ async function bindRevision(revisionId: string, deps: Pick<ReviewDetailDeps, "st
   return revision === null || syllabus === null ? null : { revision, syllabus }
 }
 
+async function signedReviewSnapshot(
+  store: ReviewDetailStore,
+  syllabus: DetailSyllabus,
+  revision: ReviewRevision,
+  current: HistoryEntry | undefined,
+  signatures: SignatureRecord[],
+  fotografia: PhpRecord,
+): Promise<PhpRecord> {
+  const facts = await store.signedFacts(syllabus.id, revision)
+  const approval = current?.approval ? { approver: current.approval.approver, at: Date.parse(current.approval.at) / 1000 } : null
+  return { ...fotografia, template_variables: signedDocumentVariables(fotografia, { ...facts, submittedAt: revision.submittedAt, approval, signatures }) }
+}
+
 async function respond(request: Request, deps: ReviewDetailDeps, build: () => Promise<PhpRecord>): Promise<Response> {
   try {
     return apiJson(phpShape(await build()))
@@ -208,10 +223,7 @@ export async function coordinationReviewDetailFor(
     const ownComments =
       correction?.stage === COORDINATION ? ((await deps.store.comments(syllabus.id, COORDINATION)).find((item) => item.revision_number === revision.number)?.field_comments ?? null) : null
     const editable = deps.editableFields ? await deps.editableFields(syllabus) : new Set<string>()
-    const facts = await deps.store.signedFacts(syllabus.id, revision)
-    const approval = current?.approval ? { approver: current.approval.approver, at: Date.parse(current.approval.at) / 1000 } : null
-    // Como en el PDF: las firmas ya hechas y las fechas elegidas se ven en el documento que revisa Coordinación.
-    const shown = { ...fotografia, template_variables: signedDocumentVariables(fotografia, { ...facts, submittedAt: revision.submittedAt, approval, signatures }) }
+    const shown = await signedReviewSnapshot(deps.store, syllabus, revision, current, signatures, fotografia)
     return {
       syllabus: {
         id: syllabus.id,
@@ -269,6 +281,42 @@ export async function coordinationReviewDetailFor(
       },
     }
   })
+}
+
+export type ReviewPdfDocuments = Pick<SyllabusPdfDeps, "pdf" | "approvedPdf">
+
+export async function coordinationReviewPdf(request: Request, revisionId: string, deps: ReviewDetailDeps, documents: ReviewPdfDocuments): Promise<Response> {
+  const bound = await requireBound(request, reviewDetailBinder(revisionId, deps), deps.bridge)
+  if (bound instanceof Response) return bound
+  return coordinationReviewPdfFor(bound.session, bound.bound, deps, documents)
+}
+
+export async function coordinationReviewPdfFor(
+  session: AppSession,
+  { revision, syllabus }: { revision: ReviewRevision; syllabus: DetailSyllabus },
+  deps: Pick<ReviewDetailDeps, "store">,
+  documents: ReviewPdfDocuments,
+): Promise<Response> {
+  if (!hasRole(session, ROLE_COORDINATOR) || !mayReview(session, syllabus)) return aborted(403)
+  let shown: PhpRecord
+  let latest: HistoryEntry | undefined
+  try {
+    const history = byNumber(await deps.store.history(syllabus.id))
+    latest = history[history.length - 1]
+    const current = history.find((item) => item.id === revision.id)
+    if (current?.approval) {
+      const stored = await documents.approvedPdf(revision.id)
+      if (stored?.state === "ready") return pdfResponse(stored.pdf, "silabo.pdf")
+    }
+    const fotografia = record(await deps.store.snapshot(revision.id))
+    shown = await signedReviewSnapshot(deps.store, syllabus, revision, current, await deps.store.signatures(syllabus.id, revision.id), fotografia)
+  } catch (error) {
+    if (error instanceof HttpFailure) return error.response
+    if (error instanceof TemplateValidationError) return validationError(error.errors)
+    throw error
+  }
+  const word = syllabus.state === "en_revision" && latest?.id === revision.id ? "current" : "pinned"
+  return snapshotPdfResponse(shown, word, documents.pdf, { syllabus: syllabus.id, revision: revision.id })
 }
 
 export async function libraryReviewDetail(request: Request, revisionId: string, deps: ReviewDetailDeps & Pick<LibraryReviewDetailDeps, "syllabusStore">): Promise<Response> {

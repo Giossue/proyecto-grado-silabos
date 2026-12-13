@@ -576,6 +576,17 @@
   },
   {
     "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/coordination/reviews/{revision}/pdf",
+    "wheres": {},
+    "bindings": {
+      "revision": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\SyllabusRevision"
+    }
+  },
+  {
+    "methods": [
       "POST"
     ],
     "uri": "api/v1/coordination/reviews/{revision}/request-correction",

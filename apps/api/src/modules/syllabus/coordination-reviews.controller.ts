@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Post, Req } from "@nestjs/common"
-import { ApiBody, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiBody, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { COORDINATION_HISTORY_SORTS, COORDINATION_REVIEW_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
@@ -9,12 +9,13 @@ import type { AppSession } from "../../server/auth/types"
 import { compareRevisionsFor, coordinationHistoryFor, coordinationReviewsFor, type CoordinationReviewDeps, type RevisionRecord } from "../../server/syllabus/coordinationReviews"
 import { approveReviewFor, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
 import { requestCorrectionFor, resetSyllabusFor, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
-import { coordinationReviewDetailFor, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
+import { coordinationReviewDetailFor, coordinationReviewPdfFor, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
+import type { SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import type { DetailSyllabus } from "../../server/syllabus/syllabusDetail"
 import { ChangeRequestDto, CoordinationApprovalDto } from "./dto/syllabus.dto"
 import { respond } from "./queued-response"
 import { ApprovalRevisionPreloader, ComparisonPreloader, DecisionRevisionPreloader, DecisionSyllabusPreloader, ReviewDetailPreloader } from "./syllabus.preloaders"
-import { COORDINATION_REVIEW_DEPS, REVIEW_APPROVAL_DEPS, REVIEW_DECISION_DEPS, REVIEW_DETAIL_DEPS } from "./syllabus.tokens"
+import { COORDINATION_REVIEW_DEPS, REVIEW_APPROVAL_DEPS, REVIEW_DECISION_DEPS, REVIEW_DETAIL_DEPS, SYLLABUS_PDF_DEPS } from "./syllabus.tokens"
 
 const VALIDATION = { description: "Errores por campo.", type: ValidationErrorDto }
 const ACTIVE_ROLE = { verified: true, activeRole: "required" } as const
@@ -30,6 +31,7 @@ export class CoordinationReviewsController {
     @Inject(REVIEW_DETAIL_DEPS) private readonly details: ReviewDetailDeps,
     @Inject(REVIEW_DECISION_DEPS) private readonly decisions: ReviewDecisionDeps,
     @Inject(REVIEW_APPROVAL_DEPS) private readonly approvals: ReviewApprovalDeps,
+    @Inject(SYLLABUS_PDF_DEPS) private readonly documents: SyllabusPdfDeps,
   ) {}
 
   @Get("reviews")
@@ -64,6 +66,18 @@ export class CoordinationReviewsController {
   @ApiNotFoundResponse(MISSING_REVISION)
   detail(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: RevisionWithSyllabus) {
     return respond(request, (web) => coordinationReviewDetailFor(web, session, bound, this.details))
+  }
+
+  @Get("reviews/:revision/pdf")
+  @Authenticated({ ...ACTIVE_ROLE, preload: ReviewDetailPreloader })
+  @ApiParam({ name: "revision", format: "uuid" })
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ description: "PDF de la revisión tal como saldrá: el Word de la plantilla con lo enviado, las firmas y las fechas que ya tiene. Si se aprobó, el PDF guardado." })
+  @ApiForbiddenResponse({ description: "Solo para el coordinador de la carrera del sílabo.", type: MessageDto })
+  @ApiNotFoundResponse({ description: "La revisión no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiServiceUnavailableResponse({ description: "No se pudo preparar la vista previa.", type: MessageDto })
+  pdf(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: RevisionWithSyllabus) {
+    return respond(request, () => coordinationReviewPdfFor(session, bound, this.details, this.documents))
   }
 
   @Get("reviews/:revision/compare/:after")

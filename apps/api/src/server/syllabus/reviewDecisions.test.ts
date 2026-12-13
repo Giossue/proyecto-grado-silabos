@@ -210,7 +210,7 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     expect((await post({ justification: "Corto" })).text).toBe(
       JSON.stringify({ message: "El campo nota general debe tener al menos 10 caracteres.", errors: { justification: ["El campo nota general debe tener al menos 10 caracteres."] } }),
     )
-    expect((await post({})).json).toEqual({ message: "Deje al menos un comentario o la nota general.", errors: { justification: ["Deje al menos un comentario o la nota general."] } })
+    expect((await post({})).json).toEqual({ message: "Escriba la nota para el docente.", errors: { justification: ["Escriba la nota para el docente."] } })
     expect((await post({ justification: ["x"] })).json?.errors).toEqual({
       justification: ["El campo nota general debe ser una cadena de texto.", "El campo nota general debe tener al menos 10 caracteres."],
     })
