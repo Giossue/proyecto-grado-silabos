@@ -323,7 +323,7 @@ export class InProgressWork {
     const rows = await rowsOf<{ id: string }>(
       this.executor,
       Prisma.sql`select silabos.paralelo_id::text as id from silabos where ${inProgressFilter()} and ${idsIn(Prisma.sql`silabos.paralelo_id`, parallelIds)}
-        and (silabos.estado_silabo != 'sin_iniciar' or silabos.iniciado_en is not null)`,
+        and (silabos.estado_silabo != 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb)`,
     )
     return [...new Set(rows.map((row) => row.id))]
   }

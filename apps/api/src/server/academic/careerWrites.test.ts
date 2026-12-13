@@ -156,6 +156,7 @@ function deps(): CareerWriteDeps {
           generateParallelSyllabus: async (convocationId, parallelId) => void log.push(`generate:${convocationId}:${parallelId}`),
           generateSubjectSyllabi: async (convocationId, subjectId) => void log.push(`generate-subject:${convocationId}:${subjectId}`),
           activeTeacherAssignment: async (id) => assignments.find((assignment) => assignment.parallelId === id)?.id ?? null,
+          activeTeacherUser: async (id) => grants.find((grant) => grant.id === assignments.find((assignment) => assignment.parallelId === id)?.roleId)?.userId ?? null,
           lockTeacherAssignment: async (id, careerId) => {
             const assignment = assignments.find((item) => item.id === id)
             return assignment && subjects.get(parallels.get(assignment.parallelId)?.subjectId as string)?.careerId === careerId ? assignment.id : null
@@ -652,13 +653,21 @@ describe("PUT /api/v1/coordination/academic/parallels/{parallel}/teacher", () =>
     ])
   })
 
-  it("warns first when the syllabus was started or a finalized process is reached, leaving the assignment as it was", async () => {
+  it("choosing the teacher it already has changes nothing, not even a started syllabus", async () => {
     assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: TEACHER_ROLE }]
+    started.add(PARALLEL)
+    expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).text).toBe('{"message":"El paralelo ya tenía ese docente."}')
+    expect(log).toEqual(["begin", "commit"])
+    expect(assignments).toEqual([{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: TEACHER_ROLE }])
+  })
+
+  it("warns first when the syllabus was started or a finalized process is reached, leaving the assignment as it was", async () => {
+    assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c499" }]
     started.add(PARALLEL)
     expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).json?.errors).toEqual({ purge_required: [PURGE_STARTED], purge_count: ["1"] })
     expect(log).toEqual(["begin", `unassign:${CURRENT_ASSIGNMENT}`, "rollback"])
     started.clear()
-    assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: TEACHER_ROLE }]
+    assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c499" }]
     finalized = true
     expect((await replaceTeacher(PARALLEL, { user_id: TEACHER })).json?.errors).toEqual(FINALIZED)
   })

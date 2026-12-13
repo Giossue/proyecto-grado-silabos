@@ -302,6 +302,16 @@ describe("aviso de sílabos que vuelven a borrador", () => {
   })
 })
 
+describe("a parallel whose syllabus already has work", () => {
+  it("counts only a syllabus with something written or already moved on, not one that was only opened", async () => {
+    const { db, statements } = recordingDb(() => [])
+    await new InProgressWork(db, () => {}).parallelsWithStartedSyllabus(["0195e7a0-0000-7000-8000-0000000000aa"])
+    const text = statements[0]!.text.replace(/\s+/g, " ")
+    expect(text).toContain("silabos.estado_silabo != 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb")
+    expect(text).not.toContain("iniciado_en")
+  })
+})
+
 describe("syllabus generation while the career process is open", () => {
   const SUBJECT = "0195e7a0-0000-7000-8000-00000000000a"
   const parallelOf = (id: string, teachers: number) => ({ id, subject_id: SUBJECT, code: "A", shift: "matutina", subject: "Materia", modality: "presencial", teachers })

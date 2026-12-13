@@ -184,6 +184,15 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
       )
       return row?.id ?? null
     },
+    async activeTeacherUser(parallelId) {
+      const row = await first<{ id: string }>(
+        db,
+        Prisma.sql`select asignacion_rol.usuario_id::text as id from asignaciones_paralelo
+          inner join asignaciones_rol asignacion_rol on asignacion_rol.asignacion_rol_id = asignaciones_paralelo.asignacion_rol_id
+          where ${ACTIVE_ASSIGNMENT(parallelId)} limit 1`,
+      )
+      return row?.id ?? null
+    },
     async lockTeacherAssignment(assignmentId, careerId) {
       return (await deletions.lockTeacherAssignment(assignmentId, careerId))?.id ?? null
     },
