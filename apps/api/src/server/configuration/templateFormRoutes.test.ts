@@ -134,7 +134,14 @@ const forms: TemplateFormStore = {
         const row = state.objects.get(objectId) as StoredObjectInput
         state.documento = { id: row.id, disk: row.disk, path: row.path }
       },
-      deleteReplacedObject: async (id) => (state.writes.push(`delete:${id}`), void state.objects.delete(id)),
+      deleteOtherDocuments: async (keep) => {
+        const others = [...state.objects.values()].filter((row) => row.classification === "documento_plantilla" && row.id !== keep)
+        for (const row of others) {
+          state.writes.push(`delete:${row.id}`)
+          state.objects.delete(row.id)
+        }
+        return others.map((row) => ({ id: row.id, disk: row.disk, path: row.path }))
+      },
     }),
 }
 
@@ -487,6 +494,19 @@ describe("PUT admin/template/{template}/document", () => {
     expect((await upload(await docx([sdt("Descripción", "formulario:descripcion")]))).status).toBe(200)
     expect(state.documento?.id).not.toBe(OLD_ID)
     expect(state.objects.has(OLD_ID)).toBe(false)
+    expect([...state.files.keys()]).toEqual([`private:${state.documento!.path}`])
+  })
+
+  it("also deletes the Word documents kept from before, so only the one just saved remains", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    const kept = { id: "01a2bbbb-0000-7000-8000-00000000d0c1", disk: "private", path: "plantillas/plantilla-vieja.docx" }
+    state.objects.set(kept.id, { ...state.objects.get(OLD_ID)!, ...kept })
+    state.files.set(`private:${kept.path}`, Buffer.from("guardado antes"))
+
+    expect((await upload(await docx([sdt("Descripción", "formulario:descripcion")]))).status).toBe(200)
+
+    expect([...state.objects.values()].filter((row) => row.classification === "documento_plantilla").map((row) => row.id)).toEqual([state.documento!.id])
     expect([...state.files.keys()]).toEqual([`private:${state.documento!.path}`])
   })
 

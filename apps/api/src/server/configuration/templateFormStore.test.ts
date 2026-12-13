@@ -59,14 +59,15 @@ describe("template form store", () => {
     ])
   })
 
-  it("records the new file, points the template to it and always deletes the replaced file record", async () => {
-    const { db, statements, created } = recordingDb()
+  it("records the new file, points the template to it and deletes every other template Word record, returning them", async () => {
+    const old = { id: OLD_OBJECT_ID, disk: "private", path: "plantillas/vieja.docx" }
+    const { db, statements, created } = recordingDb({ delete: [old] })
     const tx = templateFormTxOn(db)
     const row = { id: OBJECT_ID, disk: "private", path: "plantillas/x.docx", name: "documento-plantilla.docx", mime: "application/docx", size: 3, sha256: "a".repeat(64), classification: "documento_plantilla", ownerId: null, storedAt: 1_765_000_000 }
 
     await tx.insertObject(row)
     await tx.saveDocument(TEMPLATE_ID, OBJECT_ID)
-    await tx.deleteReplacedObject(OLD_OBJECT_ID)
+    expect(await tx.deleteOtherDocuments(OBJECT_ID)).toEqual([old])
 
     expect(created).toEqual([
       {
@@ -86,7 +87,10 @@ describe("template form store", () => {
     ])
     expect(statements).toEqual([
       { sql: "update plantilla_silabo set documento_archivo_id = ?::uuid where plantilla_id = ?::uuid", values: [OBJECT_ID, TEMPLATE_ID] },
-      { sql: "delete from archivos where archivo_id = ?::uuid", values: [OLD_OBJECT_ID] },
+      {
+        sql: "delete from archivos where categoria = 'documento_plantilla' and archivo_id <> ?::uuid returning archivo_id::text as id, disco as disk, ruta_archivo as path",
+        values: [OBJECT_ID],
+      },
     ])
   })
 

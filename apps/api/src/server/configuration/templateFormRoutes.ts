@@ -50,7 +50,7 @@ export type SystemVariable = { clave: string; nombre: string }
 
 type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null }
 
-type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null; saved: TemplateForm | null }
+type DocumentSave = { response: Response; replaced: StoredTemplateDocument[]; saved: TemplateForm | null }
 
 const tableMismatch = (name: string): string => `La tabla «${name}» de la hoja ya no coincide con el Formulario: su texto fijo no se alineó`
 
@@ -121,11 +121,13 @@ function unknownFields(fields: DocxField[], storedForm: unknown, template: Sylla
   return fields.filter((field) => !known.has(`${field.origen}:${field.clave}`)).map((field) => `El campo «${field.alias}» no existe en el formulario ni en los datos del sistema`)
 }
 
-async function removeReplaced(document: StoredTemplateDocument, storage: StorageWriter): Promise<void> {
-  try {
-    await storage.delete(document.disk, document.path)
-  } catch (error) {
-    console.warn("No se pudo borrar el documento anterior de la plantilla.", { archivo_id: document.id, error: error instanceof Error ? error.message : String(error) })
+async function removeReplaced(documents: StoredTemplateDocument[], storage: StorageWriter): Promise<void> {
+  for (const document of documents) {
+    try {
+      await storage.delete(document.disk, document.path)
+    } catch (error) {
+      console.warn("No se pudo borrar el documento anterior de la plantilla.", { archivo_id: document.id, error: error instanceof Error ? error.message : String(error) })
+    }
   }
 }
 
@@ -217,10 +219,10 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   try {
     saved = await deps.forms.transaction(async (tx): Promise<DocumentSave> => {
       const current = await tx.lockedTemplate(template.id)
-      if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: null, saved: null }
+      if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: [], saved: null }
       const base = sent ?? current.formulario
       const unknown = unknownFields(campos, base, template)
-      if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: null, saved: null }
+      if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: [], saved: null }
       await deps.storage.put(DOCUMENT_DISK, path, bytes)
       written = true
       await tx.insertObject({
@@ -238,14 +240,14 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
       await tx.saveDocument(template.id, objectId)
       const { avisos, form, changed } = alignedForm(base, read)
       if (changed || sent !== null) await tx.saveForm(template.id, form)
-      if (current.documento !== null) await tx.deleteReplacedObject(current.documento.id)
-      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced: current.documento, saved: form }
+      const replaced = await tx.deleteOtherDocuments(objectId)
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced, saved: form }
     })
   } catch (error) {
     if (written) await deps.storage.delete(DOCUMENT_DISK, path)
     throw error
   }
-  if (saved.replaced !== null) await removeReplaced(saved.replaced, deps.storage)
+  await removeReplaced(saved.replaced, deps.storage)
   if (opened !== null && saved.saved !== null) await keepSheetBase(deps.sheets, hoja!, { plantilla: template.id, cuadriculas: tableGrids(saved.saved) })
   return saved.response
 }
