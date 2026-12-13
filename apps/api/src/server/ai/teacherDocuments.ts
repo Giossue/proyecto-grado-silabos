@@ -113,10 +113,10 @@ export async function supportDocumentsOn(db: Db, syllabusId: string): Promise<Su
     async outline(number) {
       const id = idOf(number)
       if (id === null) return []
-      const [row] = await db.$queryRaw<{ sections: string }[]>`select indice.secciones_indice::text as sections
-        from indices_documento_apoyo indice
-          inner join documentos_apoyo documento on documento.documento_apoyo_id = indice.documento_apoyo_id and indice.archivo_id = documento.archivo_id
-        where indice.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa`
+      const [row] = await db.$queryRaw<{ sections: string }[]>`select documento.indice_documento::text as sections
+        from documentos_apoyo documento
+        where documento.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa
+          and documento.indice_archivo_id = documento.archivo_id`
       return row ? sectionsOf(row.sections) : []
     },
     async pages(number, from, to) {

@@ -55,7 +55,6 @@ model archivos {
   exportaciones_silabo                                         exportaciones_silabo?
   facultades                                                   facultades[]
   fragmentos_documento_apoyo                                   fragmentos_documento_apoyo[]
-  indices_documento_apoyo                                      indices_documento_apoyo[]
   plantilla_silabo                                             plantilla_silabo[]
 
   @@unique([disco, ruta_archivo], map: "archivos_disco_ruta_archivo_unica")
@@ -210,6 +209,8 @@ model documentos_apoyo {
   archivo_vista_id                                     String?   @db.Uuid
   estado_vista                                         String    @default("pendiente") @db.VarChar(20)
   lectura_ia_activa                                    Boolean   @default(true)
+  indice_documento                                     Json?
+  indice_archivo_id                                    String?   @db.Uuid
   subido_por                                           String    @db.Uuid
   subido_en                                            DateTime  @default(now()) @db.Timestamptz(0)
   actualizado_en                                       DateTime  @default(now()) @db.Timestamptz(6)
@@ -218,7 +219,6 @@ model documentos_apoyo {
   carreras                                             carreras  @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "documentos_apoyo_carrera_id_fk")
   usuarios                                             usuarios  @relation(fields: [subido_por], references: [usuario_id], onUpdate: NoAction, map: "documentos_apoyo_subido_por_fk")
   fragmentos_documento_apoyo                           fragmentos_documento_apoyo[]
-  indices_documento_apoyo                              indices_documento_apoyo?
 
   @@index([archivo_vista_id])
   @@index([carrera_id, subido_en])
@@ -274,18 +274,6 @@ model fragmentos_documento_apoyo {
   @@unique([documento_apoyo_id, posicion_fragmento], map: "fragmentos_documento_apoyo_posicion_unica")
   @@index([archivo_id])
   @@index([busqueda_fragmento], map: "fragmentos_documento_apoyo_busqueda_idx", type: Gin)
-}
-
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model indices_documento_apoyo {
-  documento_apoyo_id String           @id @db.Uuid
-  archivo_id         String           @db.Uuid
-  secciones_indice   Json
-  creado_en          DateTime         @default(now()) @db.Timestamptz(6)
-  documentos_apoyo   documentos_apoyo @relation(fields: [documento_apoyo_id], references: [documento_apoyo_id], onDelete: Cascade, onUpdate: NoAction, map: "indices_documento_apoyo_documento_apoyo_id_fk")
-  archivos           archivos         @relation(fields: [archivo_id], references: [archivo_id], onDelete: Cascade, onUpdate: NoAction, map: "indices_documento_apoyo_archivo_id_fk")
-
-  @@index([archivo_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

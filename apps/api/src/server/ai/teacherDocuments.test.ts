@@ -93,7 +93,7 @@ describe("the support documents the assistant reads", () => {
       { title: "Capítulo 2. Recuperación", from: 5, to: 9, summary: "Quién rinde el examen de recuperación." },
     ])
     expect(queries[2].values).toContain(RULES)
-    expect(queries[2].sql).toContain("indice.archivo_id = documento.archivo_id")
+    expect(queries[2].sql).toContain("documento.indice_archivo_id = documento.archivo_id")
     expect(await documents.outline(1)).toEqual([])
     expect(await documents.outline(3)).toEqual([])
     expect(queries).toHaveLength(4)
