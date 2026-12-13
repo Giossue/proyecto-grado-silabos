@@ -1,18 +1,20 @@
 "use client"
 
-import { Building2, GraduationCap } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useMemo } from "react"
 import { CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
-import { LogoCardBody, logoCardClass } from "@/components/domain/academic/LogoCardBody"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { SortableHead, SortStatus } from "@/components/domain/TableSort"
+import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
-import { Card } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
-import { clickableCardClass } from "@/lib/rowActivation"
+import { useTableSort, type SortColumns } from "@/composables/useTableSort"
+import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
 
@@ -39,27 +41,21 @@ const careerFilters: Record<string, ClientFilterDefinition<CareerCardItem>> = {
   estado: { matches: (item, value) => statusMatches(item.career.active, value) },
 }
 
-function CareerCard({ item }: { item: CareerCardItem }) {
-  const { career, faculty } = item
+const SORT_COLUMNS = {
+  career: { label: "Carrera", value: (item: CareerCardItem) => item.career.name },
+  faculty: { label: "Facultad", value: (item: CareerCardItem) => facultyNameOf(item) },
+  status: { label: "Estado", value: (item: CareerCardItem) => (item.career.active ? "Activa" : "Inactiva") },
+} satisfies SortColumns<CareerCardItem>
 
-  return (
-    <Card data-slot="career-card" className={logoCardClass}>
-      <Link
-        href={career.active ? paths.admin.careerCurriculum(career.code) : paths.admin.careerData(career.code)}
-        className={`${clickableCardClass} flex h-full w-full flex-col text-left outline-hidden focus-ring`}
-        aria-label={`Abrir la carrera ${career.name}`}
-      >
-        <LogoCardBody logoUrl={faculty?.logo_url ?? null} fallbackIcon={GraduationCap} title={career.name} detailIcon={Building2} detail={facultyNameOf(item)} inactive={!career.active} />
-      </Link>
-    </Card>
-  )
-}
+const careerHref = (career: Career): string => (career.active ? paths.admin.careerCurriculum(career.code) : paths.admin.careerData(career.code))
 
 export function CatalogSection({ catalogs }: CatalogSectionProps) {
   const items = useMemo(() => careerItems(catalogs), [catalogs])
   const faculties = useMemo(() => [...catalogs.faculties].sort((left, right) => byName(left.nombre, right.nombre)), [catalogs.faculties])
+  const router = useRouter()
   const filter = useClientFilter(items, careerSearch, careerFilters)
-  const page = useClientPagination(filter.items, 20, filter.criteria)
+  const sort = useTableSort(filter.items, SORT_COLUMNS)
+  const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,6 +64,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
         inputId="careers-search"
         label="Buscar facultad o carrera"
         placeholder="Buscar por facultad o carrera"
+        sort={sort}
         filters={
           <>
             <Field data-wide>
@@ -94,17 +91,35 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
           </>
         }
       />
-      {page.items.length === 0 ? (
-        <p className="py-10 text-center text-muted-foreground">{filter.active ? "Ninguna carrera coincide con la búsqueda" : "No existen carreras registradas"}</p>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Carreras">
-          {page.items.map((item) => (
-            <li key={item.id} className="flex">
-              <CareerCard item={item} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <Table label="Carreras">
+        <TableHeader>
+          <TableRow>
+            <SortableHead sort={sort} column="career">Carrera</SortableHead>
+            <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
+            <SortableHead sort={sort} column="status" className="text-center">Estado</SortableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {page.items.length === 0 ? (
+            <TableEmpty colSpan={3}>{filter.active ? "Ninguna carrera coincide con la búsqueda" : "No existen carreras registradas"}</TableEmpty>
+          ) : (
+            page.items.map((item) => (
+              <TableRow key={item.id} className={clickableRowClass} onClick={(event) => activateRow(event.nativeEvent, () => router.push(careerHref(item.career)))}>
+                <TableCell>
+                  <Link href={careerHref(item.career)} className={rowLinkClass} aria-label={`Abrir la carrera ${item.career.name}`}>
+                    {item.career.name}
+                  </Link>
+                </TableCell>
+                <TableCell>{facultyNameOf(item)}</TableCell>
+                <TableCell className="text-center" data-card-no-label="true">
+                  <StatusBadge label={item.career.active ? "Activa" : "Inactiva"} tone={item.career.active ? "success" : "neutral"} />
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+      <SortStatus sort={sort} />
       <TablePagination meta={page.meta} label="Paginación de carreras" onPageChange={page.setPage} />
     </div>
   )

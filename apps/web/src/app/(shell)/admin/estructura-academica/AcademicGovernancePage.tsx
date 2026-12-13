@@ -8,6 +8,7 @@ import { CatalogRecordDialog } from "@/components/domain/academic/CatalogRecordD
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { FacultyCards } from "@/components/domain/academic/FacultyCards"
 import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDialog"
+import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { Button } from "@/components/ui/button"
@@ -80,27 +81,30 @@ export default function AcademicGovernancePage() {
       >
         {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
         {loading && !data && !error ? (
-          <div className="flex flex-col gap-4" data-skeleton={tab === "carreras" ? "career-cards" : "faculty-cards"}>
+          <div className="flex flex-col gap-4" data-skeleton={tab === "carreras" ? "career-table" : "faculty-cards"}>
             <Skeleton className="h-9 w-64 max-w-full" />
             <div className="flex gap-3">
               <Skeleton className="h-(--control-height) min-w-0 flex-1" />
               {tab === "carreras" ? <Skeleton className="h-(--control-height) w-96 max-lg:hidden" /> : null}
               <Skeleton className="h-(--control-height) w-44 max-lg:hidden" />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {[0, 1, 2].map((index) => (
-                <div key={index} className="overflow-hidden rounded-xl border bg-card">
-                  <div className="flex h-32 items-center justify-center border-b p-4">
-                    <Skeleton className="h-16 w-32" />
+            {tab === "carreras" ? (
+              <LoadingSkeleton variant="table-body" columns={3} rows={3} search={false} actions={false} pagination={false} badges={[3]} />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {[0, 1, 2].map((index) => (
+                  <div key={index} className="overflow-hidden rounded-xl border bg-card">
+                    <div className="flex h-32 items-center justify-center border-b p-4">
+                      <Skeleton className="h-16 w-32" />
+                    </div>
+                    <div className="flex flex-col gap-2 p-4">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3.5 w-20" />
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-2 p-4">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3.5 w-20" />
-                    {tab === "carreras" ? <Skeleton className="mt-3 h-(--control-height-sm) w-32" /> : null}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : null}
 

@@ -1,8 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { flush, renderWithProviders } from "@/test/render"
 import type { AcademicStructureProps } from "@/types/academic"
+
+vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 
 type Catalogs = AcademicStructureProps["catalogs"]
 
@@ -20,23 +22,24 @@ const catalogs = {
 } as Catalogs
 
 const renderCards = (value: Catalogs = catalogs) => renderWithProviders(<CatalogSection catalogs={value} />)
-const cards = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[data-slot="career-card"]')]
-const names = (): string[] => cards().map((card) => card.querySelector(".font-medium")!.textContent!)
+const rows = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>("tbody tr")]
+const names = (): string[] => rows().map((row) => row.querySelector("a")!.textContent!)
 
 describe("CatalogSection", () => {
-  it("muestra una tarjeta por carrera, con el logo y el nombre de su facultad y si está inactiva, sin su código", () => {
+  it("lista las carreras en una tabla: carrera, facultad y estado, sin logo ni código", () => {
     renderCards()
 
-    expect(within(screen.getByRole("list", { name: "Carreras" })).getAllByRole("listitem")).toHaveLength(3)
+    expect(document.querySelector("ul[aria-label='Carreras']")).toBeNull()
+    expect(document.querySelector("img")).toBeNull()
     expect(names()).toEqual(["Administración", "Software", "Enfermería"])
-    expect(cards()[1]!.querySelector("img")?.getAttribute("src")).toBe("/logos/f1.png")
-    expect(cards()[1]!.textContent).toBe("SoftwareCiencias")
-    expect(cards()[2]!.querySelector("img")).toBeNull()
-    expect(cards()[2]!.textContent).toBe("EnfermeríaSaludInactiva")
-    expect(document.querySelector("table")).toBeNull()
+    expect(rows().map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent))).toEqual([
+      ["Administración", "Ciencias", "Activa"],
+      ["Software", "Ciencias", "Activa"],
+      ["Enfermería", "Salud", "Inactiva"],
+    ])
   })
 
-  it("la tarjeta abre la página de la carrera: la malla si está activa y sus datos si está inactiva, sin ventana", () => {
+  it("la fila abre la página de la carrera: la malla si está activa y sus datos si está inactiva, sin ventana", () => {
     renderCards()
 
     expect(screen.getByRole("link", { name: "Abrir la carrera Software" }).getAttribute("href")).toBe("/admin/carreras/sw/malla")
@@ -44,6 +47,18 @@ describe("CatalogSection", () => {
     expect(screen.getAllByRole("link")).toHaveLength(3)
     fireEvent.click(screen.getByRole("link", { name: "Abrir la carrera Software" }))
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("ordena por la columna que se pulsa", async () => {
+    renderCards()
+
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /Carrera/ }))
+    await flush()
+    expect(names()).toEqual(["Administración", "Enfermería", "Software"])
+
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /Carrera/ }))
+    await flush()
+    expect(names()).toEqual(["Software", "Enfermería", "Administración"])
   })
 
   it("busca por carrera o por facultad, no por el código que ya no se muestra", async () => {
@@ -60,8 +75,7 @@ describe("CatalogSection", () => {
 
     fireEvent.change(search, { target: { value: "sw" } })
     await flush()
-    expect(cards()).toEqual([])
-    expect(document.body.textContent).toContain("Ninguna carrera coincide con la búsqueda")
+    expect(rows().map((row) => row.textContent)).toEqual(["Ninguna carrera coincide con la búsqueda"])
   })
 
   it("filtra por facultad y por estado, y «Quitar filtros» vuelve a mostrarlas todas", async () => {
