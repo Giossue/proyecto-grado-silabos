@@ -51,8 +51,8 @@ describe('screenTours', () => {
   });
 
   it('en la plantilla se explican «Editar documento» y «Ver como docente»', () => {
-    expect(stepOf('/admin/plantilla', '[data-tour="template-document"]')?.description).toContain('«{{»');
-    expect(stepOf('/admin/plantilla', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
+    expect(stepOf('/admin/plantilla-silabo', '[data-tour="template-document"]')?.description).toContain('«{{»');
+    expect(stepOf('/admin/plantilla-silabo', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
   it('el docente ve en la guía cómo responder y usar el asistente', () => {
@@ -88,7 +88,7 @@ describe('screenTours', () => {
   });
 
   it('la guía de la plantilla no señala ningún asistente: termina en «Guardar»', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
+    const steps = screenTours['/admin/plantilla-silabo'] ?? [];
     const titles = steps.map((item) => item.title);
     expect(titles.at(-1)).toBe('Guardar');
     expect(titles.filter((title) => /asistente/i.test(title))).toEqual([]);
@@ -103,7 +103,7 @@ describe('screenTours', () => {
   });
 
   it('la guía de la plantilla no señala «Ajustes», «Datos», «Diseño», «Más» ni el JSON', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
+    const steps = screenTours['/admin/plantilla-silabo'] ?? [];
     const selectors = steps.map((item) => item.selector);
     expect(selectors).not.toContain('[aria-label="Opciones avanzadas"]');
     for (const gone of ['[data-tour="template-settings"]', '[data-tour="template-data"]', '[data-tour="template-design"]', '[data-tour="template-more"]']) expect(selectors).not.toContain(gone);
@@ -111,27 +111,27 @@ describe('screenTours', () => {
   });
 
   it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
+    const steps = screenTours['/admin/plantilla-silabo'] ?? [];
     expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-add]', description: 'Agrega una pregunta al final de la sección' });
     expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });
 
   it('la guía de la plantilla señala el botón «Ajustes» de la tarjeta', () => {
-    const steps = screenTours['/admin/plantilla'] ?? [];
+    const steps = screenTours['/admin/plantilla-silabo'] ?? [];
     expect(steps.find((item) => item.title === 'Ajustes')).toMatchObject({ selector: '[data-card-settings-open]', description: 'Si es obligatoria, si la IA la lee y la ayuda para el docente' });
   });
 
   it('la guía de la plantilla empieza en sus cuatro opciones, y luego recorre las tarjetas y su barra', () => {
-    expect((screenTours['/admin/plantilla'] ?? []).map((item) => item.title)).toEqual([
+    expect((screenTours['/admin/plantilla-silabo'] ?? []).map((item) => item.title)).toEqual([
       'Editar formulario', 'Editar documento', 'Ver como docente', 'Ver formato', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Guardar',
     ]);
   });
 
   it('la guía de la plantilla ya no señala las partes de la hoja editable', () => {
-    const selectors = (screenTours['/admin/plantilla'] ?? []).map((item) => item.selector);
+    const selectors = (screenTours['/admin/plantilla-silabo'] ?? []).map((item) => item.selector);
     for (const gone of ['[aria-label="Formato del texto"]', '[data-tour="template-selection"]', '[data-tour="template-properties"]', '[data-tour="template-layout"]', '[data-tour="template-code"]']) expect(selectors).not.toContain(gone);
-    expect(JSON.stringify(screenTours['/admin/plantilla'])).not.toMatch(/Escriba directo|Editar JSON|Dato automático/);
+    expect(JSON.stringify(screenTours['/admin/plantilla-silabo'])).not.toMatch(/Escriba directo|Editar JSON|Dato automático/);
   });
 
   it('«Mis sílabos» resalta la lista de tarjetas, no una tabla que no existe', () => {
@@ -153,7 +153,7 @@ describe('screenTours', () => {
   });
 
   it('la guía de la plantilla no habla de si un campo se puede editar', () => {
-    expect(JSON.stringify(screenTours['/admin/plantilla'])).not.toMatch(/puede editar|editable/);
+    expect(JSON.stringify(screenTours['/admin/plantilla-silabo'])).not.toMatch(/puede editar|editable/);
   });
 
   it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {

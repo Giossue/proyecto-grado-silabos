@@ -21,7 +21,7 @@ const CAREER_PROJECT_SCREENS = [
 
 describe("screen help about who fills each field", () => {
   it("never names removed controls in the template or the career project", () => {
-    for (const path of ["/admin/plantilla", ...CAREER_PROJECT_SCREENS] as const) {
+    for (const path of ["/admin/plantilla-silabo", ...CAREER_PROJECT_SCREENS] as const) {
       expect(JSON.stringify(catalog[path])).not.toMatch(/editable|Se puede editar|Acciones masivas|Restaurar texto original|El docente puede editar este texto|El docente llena esta tabla|Usar el texto de la plantilla|Que lo escriba el docente|«Elegir una» o/i)
     }
   })
@@ -37,7 +37,7 @@ describe("screen help about the options", () => {
 
 describe("screen help about what the teacher assistant may read", () => {
   it("explains the switch of each section, that changing it needs the period paused and what is never read", () => {
-    const text = catalog["/admin/plantilla"].content
+    const text = catalog["/admin/plantilla-silabo"].content
     expect(text).not.toContain("«Lo que lee la IA»")
     for (const part of ["«Más opciones de la sección»", "«La IA puede leerla»", "o para cambiar lo que lee la IA, pause el proceso de sílabos", "estudiantes con discapacidad"]) expect(text).toContain(part)
   })

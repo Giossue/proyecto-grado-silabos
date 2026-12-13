@@ -162,7 +162,7 @@ describe("navegación por ámbito activo", () => {
   it.each([
     ["administrador", "/coordinacion/malla", "/admin/periodos"],
     ["coordinador", "/admin/usuarios", "/coordinacion/revisiones"],
-    ["docente", "/admin/plantilla", "/docente/mis-silabos"],
+    ["docente", "/admin/plantilla-silabo", "/docente/mis-silabos"],
     ["docente", "/biblioteca/revisiones", "/docente/mis-silabos"],
     ["bibliotecario", "/coordinacion/revisiones", "/biblioteca/revisiones"],
   ] as const)("redirige una ruta de otro rol al panel de %s", async (code, target, expected) => {

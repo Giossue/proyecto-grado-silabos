@@ -30,7 +30,8 @@ export const paths = {
     academicWithSection: (section: string): string =>
       `/admin/estructura-academica?seccion=${encodeURIComponent(section)}`,
     convocations: '/admin/periodos',
-    template: '/admin/plantilla',
+    template: '/admin/plantilla-silabo',
+    templateSection: (section: string): string => `/admin/plantilla-silabo/${segment(section)}`,
     profile: '/admin/configuracion/perfil',
     security: '/admin/configuracion/seguridad',
     system: '/admin/configuracion/sistema',
@@ -208,6 +209,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-academic-section', path: '/admin/estructura-academica/:section', component: 'AcademicGovernancePage', breadcrumb: 'Facultades y carreras', ...admin },
   { name: 'admin-convocations', path: paths.admin.convocations, component: 'AdminProcessesPage', breadcrumb: 'Periodos académicos', ...admin },
   { name: 'admin-template', path: paths.admin.template, component: 'AdminTemplatePage', states: ['indice', 'lectura', 'edicion'], breadcrumb: 'Plantilla', ...admin },
+  { name: 'admin-template-section', path: '/admin/plantilla-silabo/:section', component: 'AdminTemplatePage', states: ['lectura', 'edicion'], breadcrumb: 'Plantilla', ...admin },
   { name: 'admin-profile', path: paths.admin.profile, component: 'ProfilePage', shortcut: 'profile', ...admin },
   { name: 'admin-security', path: paths.admin.security, component: 'SecurityPage', shortcut: 'security', ...admin },
   { name: 'admin-system-settings', path: paths.admin.system, component: 'AdminSystemSettingsPage', breadcrumb: 'Sistema', ...admin },

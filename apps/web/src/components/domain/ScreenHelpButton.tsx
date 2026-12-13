@@ -34,7 +34,8 @@ export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
   const fullPath = useCurrentFullPath()
   const button = useRef<HTMLButtonElement | null>(null)
   const tour = useRef<Driver | null>(null)
-  const screen = matchRoute(pathname).record.path
+  const matched = matchRoute(pathname).record
+  const screen = matched.screen ?? matched.path
   const help = useScreenHelp(screen)
   const title = helpScreens.find((item) => item.key === screen)?.label ?? help?.title ?? ""
   const paragraphs = (help?.content ?? "").split(/\n{2,}/).map((text) => text.trim()).filter(Boolean)

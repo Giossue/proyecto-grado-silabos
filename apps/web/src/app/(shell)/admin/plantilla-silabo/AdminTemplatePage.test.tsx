@@ -113,12 +113,12 @@ const expectHome = (): void => {
   expect(body().querySelector("[data-form-builder], [data-template-view], section.teacher-form")).toBeNull()
   expect([...body().querySelectorAll("[data-template-choice]")].map((item) => item.getAttribute("data-template-choice"))).toEqual(["formulario", "documento", "docente", "formato"])
   expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
-  expect(navigation.fullPath).toBe("/admin/plantilla")
+  expect(navigation.fullPath).toBe("/admin/plantilla-silabo")
 }
 
 describe("AdminTemplatePage", () => {
   beforeEach(() => {
-    navigation.reset("/admin/plantilla")
+    navigation.reset("/admin/plantilla-silabo")
     vi.mocked(getSession).mockResolvedValue({
       user: { id: "admin-1", name: "Administración", email: "admin@ueb.edu.ec", email_verified: true, can_edit_identity: true },
       active_role: { id: "role-1", code: "administrador", career_id: null, career_name: null },
@@ -143,7 +143,7 @@ describe("AdminTemplatePage", () => {
   it("«Ver formato» muestra el PDF del documento guardado, y nada del Formulario; al recargar sigue ahí y «Volver» regresa", async () => {
     const first = await mountPage()
     await click(choice("formato"))
-    expect(navigation.fullPath).toBe("/admin/plantilla?ver=formato")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formato")
     first.unmount()
 
     await mountPage()
@@ -168,7 +168,7 @@ describe("AdminTemplatePage", () => {
   it("la edición queda en la dirección: al recargar sigue en las tarjetas, y «Volver» la quita", async () => {
     const first = await mountPage()
     await startEditing()
-    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formulario")
     first.unmount()
 
     await mountPage()
@@ -181,14 +181,14 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     await click(choice("documento"))
-    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1&parte=documento")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/documento")
     expect(body().querySelector("[data-field-card]")).toBeNull()
     await click(one("[data-word-double] a"))
     expectHome()
   })
 
-  it("con «parte=documento» en la dirección abre directamente «Documento»", async () => {
-    navigation.reset("/admin/plantilla?editar=1&parte=documento")
+  it("con «/documento» en la dirección abre directamente «Documento»", async () => {
+    navigation.reset("/admin/plantilla-silabo/documento")
     await mountPage()
 
     expect(body().querySelector("[data-form-topbar]")).toBeNull()
@@ -196,13 +196,13 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("[data-field-card]")).toBeNull()
   })
 
-  it("con un proceso de sílabos abierto, «?editar=1» no abre las tarjetas y se quita de la dirección", async () => {
-    navigation.reset("/admin/plantilla?editar=1")
+  it("con un proceso de sílabos abierto, «/formulario» no abre las tarjetas y se quita de la dirección", async () => {
+    navigation.reset("/admin/plantilla-silabo/formulario")
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
 
     expect(body().querySelector("[data-form-builder]")).toBeNull()
-    expect(navigation.fullPath).toBe("/admin/plantilla")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo")
   })
 
   it("las tarjetas listan las secciones con sus campos, incluso el que no tiene nombre", async () => {
@@ -347,7 +347,7 @@ describe("AdminTemplatePage", () => {
     expect(saveTemplateForm).toHaveBeenCalledTimes(1)
     expect(vi.mocked(saveTemplateForm).mock.calls[0]![1].secciones[0]!.preguntas[0]).toMatchObject({ clave: "descripcion", nombre: "Resumen" })
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
-    expect(navigation.fullPath).toBe("/admin/plantilla?editar=1")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formulario")
     expect(one("[data-save-status]").textContent).toBe("Guardado")
     const name = card("field-1").querySelector<HTMLInputElement>("[data-card-name]")!
     expect(name.value).toBe("Resumen")
@@ -460,7 +460,7 @@ describe("AdminTemplatePage", () => {
     await mountPage()
 
     await click(choice("docente"))
-    expect(navigation.fullPath).toBe("/admin/plantilla?ver=docente")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/vista-docente")
     expect(getTemplateForm).toHaveBeenCalledWith("template-1")
     expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
@@ -497,7 +497,7 @@ describe("AdminTemplatePage", () => {
   })
 
   it("pone la hoja directo sobre el fondo de la página, sin contenedor gris", async () => {
-    navigation.reset("/admin/plantilla?ver=formato")
+    navigation.reset("/admin/plantilla-silabo/formato")
     await mountPage()
 
     const view = one("[data-template-view]")
@@ -519,7 +519,7 @@ describe("AdminTemplatePage", () => {
   })
 
   it("sincroniza una mutación sin desmontar la hoja", async () => {
-    navigation.reset("/admin/plantilla?ver=formato")
+    navigation.reset("/admin/plantilla-silabo/formato")
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate)
       .mockResolvedValueOnce(payload)
@@ -591,14 +591,14 @@ describe("AdminTemplatePage", () => {
     expect(one('[data-skeleton="template-home"]').children).toHaveLength(4)
     first.unmount()
 
-    navigation.reset("/admin/plantilla?ver=formato")
+    navigation.reset("/admin/plantilla-silabo/formato")
     await mountPage()
     expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
     expect(body().querySelector('[data-skeleton="template-home"], [data-form-builder]')).toBeNull()
   })
 
   it("cada paso de la guía señala algo de la pantalla: las opciones al entrar, la barra y las tarjetas al editar", async () => {
-    const steps = screenTours["/admin/plantilla"] ?? []
+    const steps = screenTours["/admin/plantilla-silabo"] ?? []
     const shown = (selector: string): boolean => {
       const element = body().querySelector(selector)
       return element !== null && element.closest("[hidden]") === null

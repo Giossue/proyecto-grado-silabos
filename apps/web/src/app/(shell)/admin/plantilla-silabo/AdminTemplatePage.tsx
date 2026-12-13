@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowLeft, Eye, Pencil, RotateCcw } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import type { SyllabusField } from "@/api/syllabi"
@@ -24,6 +24,7 @@ import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { useReloadKey } from "@/composables/useReloadKey"
 import { reloadPage } from "@/lib/reloadPage"
 import { paths } from "@/lib/routes"
+import type { TemplatePage } from "@/lib/templatePages"
 import { decidedForm, ruleHolds, systemRule } from "@silabos/shared/lib/systemRules"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
@@ -45,20 +46,17 @@ const teacherRules = (form: TemplateForm, chosen: Record<string, boolean>, sampl
     return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples) }] : []
   })
 
-const EDIT_PARAM = "editar"
-const VIEW_PARAM = "parte"
-const SHOW_PARAM = "ver"
-const ADDRESS: Record<TemplateChoice, string> = {
-  formulario: `${EDIT_PARAM}=1`,
-  documento: `${EDIT_PARAM}=1&${VIEW_PARAM}=documento`,
-  docente: `${SHOW_PARAM}=docente`,
-  formato: `${SHOW_PARAM}=formato`,
+const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
+  formulario: "formulario",
+  documento: "documento",
+  docente: "vista-docente",
+  formato: "formato",
 }
 
 export default function AdminTemplatePage() {
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const current = pathname.split("/")[3] ?? ""
   const queryClient = useQueryClient()
   const query = useQuery(adminTemplateQuery())
   const payload = query.data ?? null
@@ -71,10 +69,10 @@ export default function AdminTemplatePage() {
   const [branches, setBranches] = useState<Record<string, boolean>>({})
   const [teacherSection, setTeacherSection] = useState("")
   const [unsaved, setUnsaved] = useState(false)
-  const editRequested = searchParams.get(EDIT_PARAM) === "1"
+  const editRequested = current === "formulario" || current === "documento"
   const editing = editRequested && Boolean(template) && (!payload?.processLock || unsaved)
-  const shown = editing ? null : searchParams.get(SHOW_PARAM)
-  const editsDocument = searchParams.get(VIEW_PARAM) === "documento"
+  const shown = editing ? null : current === "vista-docente" ? "docente" : current === "formato" ? "formato" : null
+  const editsDocument = current === "documento"
   const formatView = shown === "formato"
   const teacherView = editing ? draftAsTeacher : shown === "docente"
   const cards = useRef<TemplateFormBuilderHandle>(null)
@@ -125,17 +123,17 @@ export default function AdminTemplatePage() {
   }, [queryClient])
 
   useEffect(() => {
-    if (editRequested && payload?.processLock && !unsaved) router.replace(pathname, { scroll: false })
-  }, [editRequested, payload?.processLock, unsaved, pathname, router])
+    if (editRequested && payload?.processLock && !unsaved) router.replace(paths.admin.template, { scroll: false })
+  }, [editRequested, payload?.processLock, unsaved, router])
 
-  const open = (choice: TemplateChoice): void => router.replace(`${pathname}?${ADDRESS[choice]}`, { scroll: false })
+  const open = (choice: TemplateChoice): void => router.replace(paths.admin.templateSection(PAGE_OF[choice]), { scroll: false })
   const goHome = useCallback((): void => {
-    router.replace(pathname, { scroll: false })
+    router.replace(paths.admin.template, { scroll: false })
     setUnsaved(false)
     setDraftAsTeacher(false)
     setTried({})
     setBranches({})
-  }, [pathname, router])
+  }, [router])
 
   const toggleDraftAsTeacher = (): void => {
     setDraftAsTeacher(!draftAsTeacher)

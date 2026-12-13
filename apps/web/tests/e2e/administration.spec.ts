@@ -286,7 +286,7 @@ test.describe.serial("administration: convocations, settings and template", () =
   })
 
   test("admin views the template, its lock reason and the teacher preview", async ({ page, issues }) => {
-    await page.goto("/admin/plantilla")
+    await page.goto("/admin/plantilla-silabo")
     await expect(page.getByRole("heading", { level: 1, name: "Plantilla de sílabo" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Editar" })).toBeDisabled()

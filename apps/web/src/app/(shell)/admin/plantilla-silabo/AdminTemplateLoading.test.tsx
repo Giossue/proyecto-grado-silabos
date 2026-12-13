@@ -28,8 +28,8 @@ describe("AdminTemplatePage mientras carga", () => {
     templateEditorState.setOpen(false)
   })
 
-  it("al recargar en el constructor («?editar=1») el esqueleto es el del constructor, sin menú lateral ni hoja", async () => {
-    navigation.reset("/admin/plantilla?editar=1")
+  it("al recargar en el constructor («/formulario») el esqueleto es el del constructor, sin menú lateral ni hoja", async () => {
+    navigation.reset("/admin/plantilla-silabo/formulario")
     const view = renderWithProviders(<AdminTemplatePage />)
 
     const skeleton = body().querySelector('[data-skeleton="template-builder"]')
@@ -44,7 +44,7 @@ describe("AdminTemplatePage mientras carga", () => {
   })
 
   it("al recargar en «Documento» el esqueleto es el de la hoja, sin la barra del constructor ni las tarjetas", async () => {
-    navigation.reset("/admin/plantilla?editar=1&parte=documento")
+    navigation.reset("/admin/plantilla-silabo/documento")
     renderWithProviders(<AdminTemplatePage />)
 
     expect(body().querySelector('[data-skeleton="template-builder-document"]')).not.toBeNull()
@@ -53,8 +53,8 @@ describe("AdminTemplatePage mientras carga", () => {
     expect(templateEditorState.documentOpen.value).toBe(true)
   })
 
-  it("sin «?editar=1» sigue el esqueleto de la hoja, con el menú lateral", async () => {
-    navigation.reset("/admin/plantilla")
+  it("sin «/formulario» sigue el esqueleto de la hoja, con el menú lateral", async () => {
+    navigation.reset("/admin/plantilla-silabo")
     renderWithProviders(<AdminTemplatePage />)
 
     expect(body().querySelector('[data-skeleton="template-builder"]')).toBeNull()

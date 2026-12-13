@@ -48,7 +48,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por rol, carrera o estado', 'bottom'),
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
-  '/admin/plantilla': [
+  '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Editar formulario', 'Cambie lo que responde el docente. Si hay un proceso de sílabos abierto, primero páuselo', 'bottom'),
     step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),

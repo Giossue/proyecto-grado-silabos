@@ -14,6 +14,7 @@ export type RouteMeta = {
 
 export type RouteRecord = {
   path: string;
+  screen?: string;
   meta: RouteMeta;
   redirect?: string;
 };
@@ -47,7 +48,8 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/estructura-academica/:section', meta: { ...admin, title: 'Facultades y carreras' } },
   { path: '/admin/periodos', meta: { ...admin, title: 'Periodos académicos' } },
   { path: '/admin/convocatorias', meta: {}, redirect: '/admin/periodos' },
-  { path: '/admin/plantilla', meta: { ...admin, title: 'Plantilla' } },
+  { path: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
+  { path: '/admin/plantilla-silabo/:section', screen: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
   { path: '/admin/configuracion/perfil', meta: { ...admin, title: 'Perfil' } },
   { path: '/admin/configuracion/seguridad', meta: { ...admin, title: 'Seguridad' } },
   { path: '/admin/configuracion/sistema', meta: { ...admin, title: 'Sistema' } },
