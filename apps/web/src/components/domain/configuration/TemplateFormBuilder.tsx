@@ -42,7 +42,7 @@ const NO_PROBLEMS: DraftProblem[] = []
 
 export type TemplateFormBuilderHandle = {
   askEdit: () => void
-  leave: () => void
+  leave: (to?: string) => void
   payload: () => TemplateDraftPayload
   form: () => TemplateForm
   save: () => void
@@ -56,7 +56,7 @@ type TemplateFormBuilderProps = {
   onChanged?: () => void
   loadedAt?: number
   onDirty?: (value: boolean) => void
-  onLeave?: () => void
+  onLeave?: (to?: string) => void
   teacherAction?: ReactNode
   notice?: ReactNode
   replacement?: ReactNode
@@ -341,17 +341,20 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   })
   const removedCard = useStableCallback((): void => removed("Pregunta eliminada"))
 
-  const leave = (): void => {
+  const leaveTo = useRef<string | undefined>(undefined)
+  const leaveAt = (to?: string): void => {
+    leaveTo.current = to
     if (dirty) setLeaveOpen(true)
     else {
       draft.cancel()
-      onLeave?.()
+      onLeave?.(to)
     }
   }
+  const leave = (): void => leaveAt()
   const discardAndLeave = (): void => {
     setLeaveOpen(false)
     draft.cancel()
-    onLeave?.()
+    onLeave?.(leaveTo.current)
   }
   /** Names of sections and questions, and a help text once added, are required: saving stops at the first empty one. */
   const saveChecked = (): void => {
@@ -385,7 +388,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     setTimeout(() => document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" }), 0)
   }
 
-  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave, payload: draft.payload, form: () => formFromSections(draft.shownSections), save: () => void draft.save() }))
+  useImperativeHandle(ref, () => ({ askEdit: () => draft.start(), leave: leaveAt, payload: draft.payload, form: () => formFromSections(draft.shownSections), save: () => void draft.save() }))
 
   const begin = useEffectEvent((): void => {
     if (!locked && !draft.editing) draft.start()

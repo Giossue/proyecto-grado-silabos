@@ -17,7 +17,7 @@ import { onlyofficeSettings, signJwt, verifyJwt } from "./onlyoffice"
 import { phpString } from "./phpValues"
 import { keepSheetBase, openedGrids } from "./sheetBaseStore"
 import { draftGrids, tableGrids, withTableAligns, type TableGrids } from "./tableAlignmentDocx"
-import { inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom } from "./templateDocx"
+import { inSpanishOfSpain, withFieldsShown, withNotices, withoutFields, withoutIconRoom } from "./templateDocx"
 import { DOCUMENT_HEADERS, DOCUMENT_NAME, docxResponse, jsonInput, NO_DOCUMENT, pdfResponse, storedDocument, templateFormBody, uploadedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 
@@ -101,12 +101,12 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, notices), names)), grids))
 }
 
-async function pdfOf(docx: Buffer): Promise<Response> {
+async function pdfOf(docx: Buffer, convert: (docx: Buffer) => Promise<Buffer> = withoutIconRoom): Promise<Response> {
   const settings = gotenbergSettings()
   if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
   let pdf: Buffer
   try {
-    pdf = await convertFile(await withoutIconRoom(docx), DOCUMENT_NAME, settings)
+    pdf = await convertFile(await convert(docx), DOCUMENT_NAME, settings)
   } catch (error) {
     console.warn("No se pudo convertir a PDF el documento de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)
@@ -118,7 +118,7 @@ export async function templateDocumentPdfOf(template: SyllabusTemplate, deps: Pi
   const parts = await deps.forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
   const bytes = await storedDocument(parts.documento, deps.storage)
-  return bytes === null ? jsonError(404, NO_DOCUMENT) : pdfOf(await withTableAligns(bytes, tableGrids(storedForm(parts.formulario))))
+  return bytes === null ? jsonError(404, NO_DOCUMENT) : pdfOf(await withTableAligns(bytes, tableGrids(storedForm(parts.formulario))), withoutFields)
 }
 
 export async function uploadedDocumentPdfOf(request: Request): Promise<Response> {

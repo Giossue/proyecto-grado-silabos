@@ -7,11 +7,11 @@ import type { OfficeBack } from "@/components/domain/configuration/templateOffic
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { wordFields } from "@/components/domain/configuration/templateWordFields"
 import type { DraftSections } from "@/components/domain/configuration/templateDraftState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { EditorOpening } from "@/components/domain/loading/EditorOpening"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
 const NO_SYSTEM: TemplateVariable[] = []
-const TemplateWordEditor = dynamic(() => import("@/components/domain/configuration/TemplateWordEditor"), { ssr: false, loading: () => <div className="p-4 sm:p-6"><LoadingSkeleton variant="template" /></div> })
+const TemplateWordEditor = dynamic(() => import("@/components/domain/configuration/TemplateWordEditor"), { ssr: false, loading: () => <EditorOpening /> })
 
 type TemplateDocumentEditorProps = {
   templateId: string

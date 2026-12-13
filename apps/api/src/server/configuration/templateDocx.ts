@@ -191,6 +191,29 @@ export const withFieldsShown = (bytes: Buffer, names: ReadonlyMap<string, string
 
 export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
 
+function fieldEmptied(control: Element, document: Document): boolean {
+  const field = fieldOf(control)
+  if (field === null || field.origen === "") return false
+  let changed = false
+  for (const name of ["drawing", "pict"]) {
+    for (const picture of elementsOf(control, name)) {
+      picture.parentNode?.removeChild(picture)
+      changed = true
+    }
+  }
+  const texts = elementsOf(control, "t")
+  for (const text of texts) {
+    if ((text.textContent ?? "") === "") continue
+    text.removeChild(text.firstChild!)
+    text.appendChild(document.createTextNode(""))
+    changed = true
+  }
+  return changed
+}
+
+export const withoutFields = (bytes: Buffer): Promise<Buffer> =>
+  rewritten(bytes, (xml) => controlsOf(xml).filter((control) => fieldEmptied(control, xml)).length > 0)
+
 export function elementsOf(node: Document | Element, name: string): Element[] {
   const found = node.getElementsByTagNameNS(WORD, name)
   return Array.from({ length: found.length }, (_, index) => found.item(index)!)

@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields, inSpanishOfSpain, withFieldsShown, withNotices, withoutIconRoom, withoutNotices } from "./templateDocx"
+import { docxFields, inSpanishOfSpain, withFieldsShown, withNotices, withoutFields, withoutIconRoom, withoutNotices } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -134,6 +134,33 @@ describe("withFieldsShown", () => {
     expect(await withFieldsShown(bytes)).toBe(bytes)
     const other = Buffer.from("documento anterior")
     expect(await withFieldsShown(other)).toBe(other)
+  })
+})
+
+describe("withoutFields", () => {
+  const control = (clave: string, value: string) => `<w:sdt><w:sdtPr><w:tag w:val="${attribute(JSON.stringify({ clave }))}"/></w:sdtPr><w:sdtContent><w:r><w:t>${value}</w:t></w:r></w:sdtContent></w:sdt>`
+  const picture = `<w:r><w:drawing/></w:r>`
+  const logo = `<w:sdt><w:sdtPr><w:tag w:val="${attribute(JSON.stringify({ clave: "sistema:logo_facultad" }))}"/></w:sdtPr><w:sdtContent>${picture}</w:sdtContent></w:sdt>`
+
+  it("empties the text and the pictures of every field and leaves the rest of the document as it is", async () => {
+    const fixed = `<w:r><w:t>Carrera:</w:t></w:r>`
+    const bytes = await docx({
+      "word/document.xml": body(fixed, control("formulario:becas", "Becas"), control("formulario:becas=Sí", "X"), logo, control("sin_origen", "Otro")),
+      "word/header1.xml": header(control("sistema:nombre_docente", "Nombre")),
+    })
+
+    const zip = await JSZip.loadAsync(await withoutFields(bytes))
+
+    const document = await zip.file("word/document.xml")!.async("string")
+    expect(document).not.toMatch(/Becas|<w:drawing>|>X</)
+    expect(document).toContain(fixed)
+    expect(document).toContain("Otro")
+    expect(await zip.file("word/header1.xml")!.async("string")).not.toContain("Nombre")
+  })
+
+  it("returns the same bytes when there are no fields to empty", async () => {
+    const bytes = await docx({ "word/document.xml": body(`<w:r><w:t>Texto</w:t></w:r>`) })
+    expect(await withoutFields(bytes)).toBe(bytes)
   })
 })
 

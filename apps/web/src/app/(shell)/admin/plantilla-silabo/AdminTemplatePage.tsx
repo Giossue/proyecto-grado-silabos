@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Eye, Pencil, RotateCcw } from "lucide-react"
+import { ArrowLeft, Eye, RotateCcw } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
@@ -64,7 +64,6 @@ export default function AdminTemplatePage() {
   const loadError = query.data === undefined && failedQuery(query) ? errorMessage(query.error, "No se pudo cargar la plantilla") : null
   const [actionError, setActionError] = useState<string | null>(null)
   const template = payload?.template ?? null
-  const [draftAsTeacher, setDraftAsTeacher] = useState(false)
   const [tried, setTried] = useState<Record<string, DocumentNode>>({})
   const [branches, setBranches] = useState<Record<string, boolean>>({})
   const [teacherSection, setTeacherSection] = useState("")
@@ -74,7 +73,7 @@ export default function AdminTemplatePage() {
   const shown = editing ? null : current === "vista-docente" ? "docente" : current === "formato" ? "formato" : null
   const editsDocument = current === "documento"
   const formatView = shown === "formato"
-  const teacherView = editing ? draftAsTeacher : shown === "docente"
+  const teacherView = shown === "docente"
   const cards = useRef<TemplateFormBuilderHandle>(null)
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
@@ -127,27 +126,21 @@ export default function AdminTemplatePage() {
   }, [editRequested, payload?.processLock, unsaved, router])
 
   const open = (choice: TemplateChoice): void => router.replace(paths.admin.templateSection(PAGE_OF[choice]), { scroll: false })
-  const goHome = useCallback((): void => {
-    router.replace(paths.admin.template, { scroll: false })
+  const goHome = useCallback((to?: string): void => {
+    router.replace(typeof to === "string" ? to : paths.admin.template, { scroll: false })
     setUnsaved(false)
-    setDraftAsTeacher(false)
     setTried({})
     setBranches({})
   }, [router])
 
-  const toggleDraftAsTeacher = (): void => {
-    setDraftAsTeacher(!draftAsTeacher)
-    setTried({})
-    setBranches({})
-  }
   const templateId = template?.id ?? ""
   const samples = Object.fromEntries((payload?.variables ?? []).map((variable) => [variable.key, variable.sample]))
-  const teacherKey: QueryKey = ["template", "teacher-view", templateId, editing, teacherView]
+  const teacherKey: QueryKey = ["template", "teacher-view", templateId, teacherView]
   const teacherForm = useQuery({
     queryKey: [...teacherKey, branches],
     enabled: teacherView && templateId !== "",
     queryFn: async () => {
-      const form = (editing ? cards.current?.form() : undefined) ?? (await getTemplateForm(templateId)).formulario
+      const form = (await getTemplateForm(templateId)).formulario
       const rules = teacherRules(form, branches, samples)
       const shown = rules.length ? decidedForm(form, Object.fromEntries(rules.map((rule) => [rule.clave, rule.holds]))) : form
       return { sections: (await previewTemplateForm(templateId, shown)).sections, rules }
@@ -184,12 +177,10 @@ export default function AdminTemplatePage() {
     }
   }, [reloadFromMutation])
 
-  // El texto dice qué hace el botón; por eso no lleva aria-pressed, que exige un nombre fijo.
-  const DraftToggleIcon = draftAsTeacher ? Pencil : Eye
   const draftToggle = (
-    <Button type="button" variant="outline" data-tour="template-teacher-view" data-draft-teacher-view onClick={toggleDraftAsTeacher}>
-      <DraftToggleIcon data-icon="inline-start" aria-hidden="true" />
-      <span>{draftAsTeacher ? "Volver a editar" : "Ver como docente"}</span>
+    <Button type="button" variant="outline" data-tour="template-teacher-view" data-draft-teacher-view onClick={() => cards.current?.leave(paths.admin.templateSection(PAGE_OF.docente))}>
+      <Eye data-icon="inline-start" aria-hidden="true" />
+      <span>Ver como docente</span>
     </Button>
   )
 
@@ -276,7 +267,7 @@ export default function AdminTemplatePage() {
           banner={editing ? undefined : banner}
           eyebrow={
             !editing && (teacherView || formatView) ? (
-              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goHome}>
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goHome()}>
                 <ArrowLeft aria-hidden="true" />
                 Volver a la plantilla
               </Button>

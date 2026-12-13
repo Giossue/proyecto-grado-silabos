@@ -890,6 +890,19 @@ describe("GET admin/template/{template}/document/pdf", () => {
     expect(Buffer.compare(Buffer.from(await sent[0].file.arrayBuffer()), OLD_BYTES)).toBe(0)
   })
 
+  it("sends the stored format without the text of its fields", async () => {
+    const sent = stubGotenberg()
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet()))
+
+    expect((await binary(call("get", `${BASE}/document/pdf`))).status).toBe(200)
+
+    const xml = await (await JSZip.loadAsync(Buffer.from(await sent[0]!.file.arrayBuffer()))).file("word/document.xml")!.async("string")
+    expect(xml).toContain("Unidad")
+    expect(xml).toContain("<w:t></w:t>")
+    expect(xml).not.toContain("<w:t>Nombre</w:t>")
+  })
+
   it("says the preview could not be prepared when the converter fails or is not configured", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
     storeOld()

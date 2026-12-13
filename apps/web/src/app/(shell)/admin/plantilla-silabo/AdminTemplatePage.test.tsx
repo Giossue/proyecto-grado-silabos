@@ -8,6 +8,7 @@ import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
+import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import AdminTemplatePage from "./AdminTemplatePage"
 import "@/components/domain/syllabus/SyllabusTeacherForm"
 
@@ -383,52 +384,53 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).not.toContain("No se pudo cargar la plantilla")
   })
 
-  it("al editar, «Ver como docente» muestra el formulario del borrador sin guardar", async () => {
-    const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
-    vi.mocked(previewTemplateForm).mockResolvedValue({
-      sections: [
-        {
-          id: "nuevo",
-          key: "descripcion",
-          title: "Descripción del borrador",
-          description: null,
-          orientation: "portrait",
-          fields: [{ id: "nuevo-1", key: "descripcion", label: "Descripción", quien_llena: "carrera", teacher_editable: true, required: true, value: doc, document: doc }],
-        },
-      ],
-    } as never)
-    vi.mocked(getTemplateForm).mockClear()
+  it("al editar, «Ver como docente» lleva a la página de la vista del docente", async () => {
+    vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
     await startEditing()
 
     await click(buttonWithText("Ver como docente"))
 
-    expect(getTemplateForm).not.toHaveBeenCalled()
-    expect(previewTemplateForm).toHaveBeenCalledWith("template-1", { secciones: [expect.objectContaining({ clave: "descripcion", preguntas: [expect.objectContaining({ nombre: "Descripción", tipo: "parrafo" }), expect.anything()] })] })
-    expect(body().textContent).toContain("Vista de prueba del borrador sin guardar")
-    expect(one("section.teacher-form").textContent).toContain("Descripción del borrador")
-    expect(body().querySelector("[data-field-card]")).toBeNull()
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/vista-docente")
+    expect(body().querySelector("[data-form-builder]")).toBeNull()
+    expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
+  })
 
-    await click(buttonWithText("Volver a editar"))
-    expect(body().querySelector("section.teacher-form")).toBeNull()
-    expect(buttonWithText("Ver como docente")).toBeDefined()
-    expect(body().querySelectorAll("[data-field-card]")).toHaveLength(2)
+  it("al editar con cambios, «Ver como docente» avisa antes de salir y no se va si se sigue editando", async () => {
+    vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+
+    await click(buttonWithText("Ver como docente"))
+    const dialog = one('[role="alertdialog"], [role="dialog"]')
+    expect(dialog.textContent).toContain("Hay cambios sin guardar")
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formulario")
+
+    await click(buttonWithText("Seguir editando", dialog))
+    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
+
+    await click(buttonWithText("Ver como docente"))
+    await click(buttonWithText("Volver y descartar cambios", one('[role="alertdialog"], [role="dialog"]')))
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/vista-docente")
+    expect(saveTemplateForm).not.toHaveBeenCalled()
   })
 
   it("«Ver como docente» deja elegir qué caso ver en cada pregunta que responde el sistema", async () => {
     const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
-    const choice = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "practicas", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } as never }] }] }
+    const answer = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "practicas", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } as never }] }] }
     const fields = [
-      { id: "f-practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera" as const, content: choice, segun: { dato: "horas_practicas", regla: "diferente" as const, valor: "0" } },
+      { id: "f-practicas", key: "practicas", label: "Prácticas", quien_llena: "carrera" as const, content: answer, segun: { dato: "horas_practicas", regla: "diferente" as const, valor: "0" } },
       { id: "f-con", key: "con", label: "Con prácticas", quien_llena: "carrera" as const, content: doc, show_if: { response: "practicas", options: ["o1"] } },
       { id: "f-sin", key: "sin", label: "Sin prácticas", quien_llena: "carrera" as const, content: doc, show_if: { response: "practicas", options: ["o2"] } },
     ]
-    vi.mocked(getTemplate).mockResolvedValue({ ...payload, variables: [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }], template: { ...payload.template!, sections: [{ ...payload.template!.sections[0]!, fields }] } })
+    const sections = [{ ...payload.template!.sections[0]!, fields }]
+    vi.mocked(getTemplate).mockResolvedValue({ ...payload, variables: [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }], template: { ...payload.template!, sections } })
+    vi.mocked(getTemplateForm).mockResolvedValue({ formulario: formFromSections(sections as never), variables_sistema: [], tiene_documento: false })
     vi.mocked(previewTemplateForm).mockReset().mockResolvedValue({ sections: [] } as never)
     await mountPage()
-    await startEditing()
 
-    await click(buttonWithText("Ver como docente"))
+    await click(choice("docente"))
     const sent = (): string[] => vi.mocked(previewTemplateForm).mock.lastCall![1].secciones[0]!.preguntas.map((question) => question.clave)
     const rule = one("[data-teacher-rule='practicas']")
     const option = (label: string): HTMLElement => [...rule.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.trim() === label)!
