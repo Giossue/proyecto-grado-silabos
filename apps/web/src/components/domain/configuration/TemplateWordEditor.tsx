@@ -53,6 +53,99 @@ const dress = (frame: HTMLIFrameElement): void => {
   if (frame.contentWindow) passReloadKey(frame.contentWindow)
 }
 
+type OfficeThemes = { map: () => Record<string, { src?: unknown } | undefined>; setTheme: (id: string) => void; currentThemeId: () => string }
+
+const LIGHT_THEME = "theme-ueb"
+const DARK_THEME = "theme-ueb-dark"
+const NEUTRAL_THEME = "theme-classic-light"
+const CHOICE_KEY = "silabos-tema-editor"
+
+const officeThemes = (frame: HTMLIFrameElement | null): OfficeThemes | null => {
+  const frameWindow = frame?.contentWindow as { Common?: { UI?: { Themes?: OfficeThemes } } } | null | undefined
+  return frameWindow?.Common?.UI?.Themes ?? null
+}
+
+const savedChoice = (): string | null => {
+  try {
+    return window.localStorage.getItem(CHOICE_KEY)
+  } catch {
+    return null
+  }
+}
+
+let applying = false
+const watched = new WeakSet<OfficeThemes>()
+
+const rememberChoices = (themes: OfficeThemes): void => {
+  if (watched.has(themes)) return
+  watched.add(themes)
+  const original = themes.setTheme.bind(themes)
+  themes.setTheme = (id: string): void => {
+    if (!applying) {
+      try {
+        window.localStorage.setItem(CHOICE_KEY, id)
+      } catch {
+        return original(id)
+      }
+    }
+    original(id)
+  }
+}
+
+const switchTheme = (themes: OfficeThemes, ids: string[]): void => {
+  applying = true
+  try {
+    for (const id of ids) themes.setTheme(id)
+  } finally {
+    applying = false
+  }
+}
+
+const strengthenTheme = (frame: HTMLIFrameElement | null, id: string): void => {
+  const page = frame?.contentDocument
+  const source = page?.getElementById(id)
+  if (!page || !source?.textContent || page.getElementById(`${id}-fuerte`)) return
+  const style = page.createElement("style")
+  style.id = `${id}-fuerte`
+  style.textContent = source.textContent.replace(":root .", ":root body.")
+  page.head.append(style)
+}
+
+const dressTheme = (frame: HTMLIFrameElement | null): boolean => {
+  const themes = officeThemes(frame)
+  if (!themes) return false
+  const known = themes.map()
+  const chosen = savedChoice()
+  const wanted = chosen !== null && known[chosen] !== undefined ? chosen : document.documentElement.classList.contains("dark") ? DARK_THEME : LIGHT_THEME
+  const found = known[wanted]
+  if (!found) return false
+  rememberChoices(themes)
+  if (themes.currentThemeId() !== wanted) switchTheme(themes, [wanted])
+  else if (found.src) switchTheme(themes, [NEUTRAL_THEME, wanted])
+  strengthenTheme(frame, wanted)
+  return true
+}
+
+const keepTheme = (frame: HTMLIFrameElement | null): (() => void) => {
+  let tries = 0
+  const apply = (): void => {
+    tries = 0
+    window.clearInterval(timer)
+    timer = window.setInterval(() => {
+      tries += 1
+      if (dressTheme(frame) || tries >= 40) window.clearInterval(timer)
+    }, 250)
+  }
+  let timer = 0
+  apply()
+  const watcher = new MutationObserver(apply)
+  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+  return () => {
+    window.clearInterval(timer)
+    watcher.disconnect()
+  }
+}
+
 const loadOffice = (source: string): Promise<Office> =>
   new Promise((resolve, reject) => {
     if (window.DocsAPI) return resolve(window.DocsAPI)
@@ -96,6 +189,7 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
     let gone = false
     let opened: OfficeEditor | null = null
     let stopLooking = (): void => undefined
+    let stopTheme = (): void => undefined
     loadOffice(opening.script).then(
       (office) => {
         if (gone) return
@@ -110,6 +204,8 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
           events: {
             onDocumentReady: () => {
               editor.current = opened
+              stopTheme()
+              stopTheme = keepTheme(holder.querySelector("iframe"))
             },
             onDocumentStateChange: ({ data }: OfficeEvent<boolean>) => stateChanged(data),
             onDownloadAs: ({ data }: OfficeEvent<{ url: string }>) => download.current?.(data.url),
@@ -130,6 +226,7 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
     return () => {
       gone = true
       stopLooking()
+      stopTheme()
       backPlaced(null)
       editor.current = null
       plugin.current = null

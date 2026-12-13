@@ -64,7 +64,7 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
       lang: "es",
       region: "es-ES",
       user: { id: session.user.id, name: profile?.name ?? "" },
-      customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
+      customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false, uiTheme: "theme-ueb" },
       plugins: { autostart: [FIELDS_PLUGIN], pluginsData: [`${frontendUrl().replace(/\/+$/, "")}/onlyoffice-campos/config.json`] },
     },
   }

@@ -566,7 +566,7 @@ describe("GET admin/template/{template}/document/editor", () => {
           lang: "es",
           region: "es-ES",
           user: { id: makeUser().id, name: "Ana Pérez" },
-          customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false },
+          customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false, uiTheme: "theme-ueb" },
           plugins: { autostart: ["asc.{9D4A2B7E-6C31-4F58-8E0B-5A7C1D2E3F40}"], pluginsData: ["https://silabos.ueb.edu.ec/onlyoffice-campos/config.json"] },
         },
         token,

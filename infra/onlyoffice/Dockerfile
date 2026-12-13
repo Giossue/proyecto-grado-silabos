@@ -1,6 +1,10 @@
 FROM docker.io/onlyoffice/documentserver:10.0.0.1 AS recorte
 
 COPY cabeceras.conf /etc/onlyoffice/documentserver/nginx/includes/silabos-cabeceras.conf
+COPY tema-ueb.json /var/www/onlyoffice/documentserver/web-apps/apps/common/main/resources/themes/theme-ueb.json
+COPY tema-ueb-oscuro.json /var/www/onlyoffice/documentserver/web-apps/apps/common/main/resources/themes/theme-ueb-dark.json
+COPY temas.json /var/www/onlyoffice/documentserver/web-apps/apps/common/main/resources/themes/themes.json
+RUN gzip -kf /var/www/onlyoffice/documentserver/web-apps/apps/common/main/resources/themes/themes.json
 COPY recortar.sh iconos.js /tmp/
 RUN sh /tmp/recortar.sh && rm /tmp/recortar.sh /tmp/iconos.js
 
