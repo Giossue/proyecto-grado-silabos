@@ -152,7 +152,7 @@ describe("AdminTemplatePage", () => {
     expect(sheet().textContent).toBe("template-1")
     expect(body().querySelector("h1")?.textContent).toBe("Formato de sílabo")
     for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
-    await click(buttonWithText("Volver a la plantilla"))
+    await click(buttonWithText("Volver"))
     expectHome()
   })
 
@@ -419,7 +419,7 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
   })
 
-  it("«Ver como docente» oculta el menú lateral y «Volver a la plantilla» lo devuelve", async () => {
+  it("«Ver como docente» oculta el menú lateral y «Volver» lo devuelve", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
     expect(templateEditorState.open.value).toBe(false)
@@ -427,7 +427,7 @@ describe("AdminTemplatePage", () => {
     await click(choice("docente"))
     expect(templateEditorState.open.value).toBe(true)
 
-    await click(buttonWithText("Volver a la plantilla"))
+    await click(buttonWithText("Volver"))
     expect(templateEditorState.open.value).toBe(false)
   })
 
@@ -506,7 +506,7 @@ describe("AdminTemplatePage", () => {
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(body().querySelector("[data-template-home], [data-template-view]")).toBeNull()
 
-    await click(buttonWithText("Volver a la plantilla"))
+    await click(buttonWithText("Volver"))
     expectHome()
   })
 

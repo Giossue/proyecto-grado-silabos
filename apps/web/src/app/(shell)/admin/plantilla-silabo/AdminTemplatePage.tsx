@@ -288,7 +288,7 @@ export default function AdminTemplatePage() {
             !editing && (teacherView || formatView) ? (
               <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goHome()}>
                 <ArrowLeft aria-hidden="true" />
-                Volver a la plantilla
+                Volver
               </Button>
             ) : undefined
           }
