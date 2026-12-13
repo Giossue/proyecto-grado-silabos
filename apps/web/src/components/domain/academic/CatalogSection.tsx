@@ -1,18 +1,18 @@
 "use client"
 
-import { GraduationCap } from "lucide-react"
+import { Building2, GraduationCap } from "lucide-react"
 import Link from "next/link"
 import { useMemo } from "react"
 import { CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
+import { LogoCardBody, logoCardClass } from "@/components/domain/academic/LogoCardBody"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
-import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Card } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
-import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
+import { clickableCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
 
@@ -43,27 +43,13 @@ function CareerCard({ item }: { item: CareerCardItem }) {
   const { career, faculty } = item
 
   return (
-    <Card data-slot="career-card" className="flex-1 gap-0 overflow-hidden p-0 transition-interactive hover:bg-accent/40">
+    <Card data-slot="career-card" className={logoCardClass}>
       <Link
         href={career.active ? paths.admin.careerCurriculum(career.code) : paths.admin.careerData(career.code)}
         className={`${clickableCardClass} flex h-full w-full flex-col text-left outline-hidden focus-ring`}
         aria-label={`Abrir la carrera ${career.name}`}
       >
-        <span className="flex h-32 items-center justify-center border-b bg-white p-4">
-          {faculty?.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={faculty.logo_url} alt="" className="max-h-full max-w-full object-contain" />
-          ) : (
-            <GraduationCap className="size-10 text-muted-foreground" aria-hidden="true" />
-          )}
-        </span>
-        <span className="flex flex-1 flex-col gap-1 p-4">
-          <span className={`${cardTitleClass} font-medium`}>{career.name}</span>
-          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            {facultyNameOf(item)}
-            {!career.active ? <StatusBadge label="Inactiva" tone="neutral" /> : null}
-          </span>
-        </span>
+        <LogoCardBody logoUrl={faculty?.logo_url ?? null} fallbackIcon={GraduationCap} title={career.name} detailIcon={Building2} detail={facultyNameOf(item)} inactive={!career.active} />
       </Link>
     </Card>
   )

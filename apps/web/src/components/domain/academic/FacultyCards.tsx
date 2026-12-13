@@ -1,13 +1,13 @@
 "use client"
 
-import { Building2 } from "lucide-react"
+import { Building2, GraduationCap } from "lucide-react"
 import { useMemo, useState } from "react"
 import { CatalogActions } from "@/components/domain/academic/CatalogActions"
 import { CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
-import { StatusBadge } from "@/components/domain/StatusBadge"
+import { LogoCardBody, logoCardClass } from "@/components/domain/academic/LogoCardBody"
 import { Card } from "@/components/ui/card"
-import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
+import { clickableCardClass } from "@/lib/rowActivation"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
 
@@ -49,28 +49,14 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Facultades">
           {filter.items.map((faculty) => (
             <li key={faculty.id} className="flex">
-              <Card className="flex-1 gap-0 overflow-hidden p-0 transition-interactive hover:bg-accent/40">
+              <Card className={logoCardClass}>
                 <button
                   type="button"
                   className={`${clickableCardClass} flex h-full w-full flex-col text-left outline-hidden focus-ring`}
                   aria-label={`Abrir la facultad ${faculty.nombre}`}
                   onClick={() => setEditingId(faculty.id)}
                 >
-                  <span className="flex h-32 items-center justify-center border-b bg-white p-4">
-                    {faculty.logo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={faculty.logo_url} alt="" className="max-h-full max-w-full object-contain" />
-                    ) : (
-                      <Building2 className="size-10 text-muted-foreground" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="flex flex-1 flex-col gap-1 p-4">
-                    <span className={`${cardTitleClass} font-medium`}>{faculty.nombre}</span>
-                    <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      {careerCount(counts.get(faculty.id) ?? 0)}
-                      {!faculty.activo ? <StatusBadge label="Inactiva" tone="neutral" /> : null}
-                    </span>
-                  </span>
+                  <LogoCardBody logoUrl={faculty.logo_url ?? null} fallbackIcon={Building2} title={faculty.nombre} detailIcon={GraduationCap} detail={careerCount(counts.get(faculty.id) ?? 0)} inactive={!faculty.activo} />
                 </button>
               </Card>
             </li>
