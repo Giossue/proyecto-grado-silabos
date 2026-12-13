@@ -22,7 +22,7 @@ Rama: main (el usuario hace sus commits en main). Entrega: commits por unidad. P
 - T4 — S5 — cambio de docente: confirmar solo con algo escrito; mismo docente no cambia nada — inline — hecha (RED/GREEN 2 pruebas + 1 ajustada; 828 verdes; SQL probada en la base local)
 - T5 — S6 — copiar desde otros paralelos también en corrección, solo fuentes con contenido — inline — hecha (RED/GREEN: API 1 prueba nueva + 1 actualizada, web 1; API copia/detalle 39 y página 64 verdes; condición SQL probada en la base local)
 - T6 — S2, S3 — regla única de impacto de la plantilla (aviso y aplicación), conservar historial, confirmación real en la web, avisos solo a los afectados — API delegada (escritor, con T2; razón: unidades paralelas con T1 y contexto largo), web inline — hecha (API 2989 y web 1710 verdes; tsc limpio); riesgo: ítems 1 y 3 → verificador independiente
-- T7 — S10 — documentación y verificación independiente del conjunto — inline + verificador — pendiente
+- T7 — S10 — documentación y verificación independiente del conjunto — inline + verificador — hecha (docs, ayudas y manuales en cada commit; verificador sin bloqueos, L10; correcciones en ebd0ccd)
 
 ## Log
 
