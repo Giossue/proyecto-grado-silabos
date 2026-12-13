@@ -75,13 +75,12 @@ export const screenTours: Record<string, TourStep[]> = {
     ...basics,
   ],
   '/coordinacion/revisiones/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Pida correcciones al docente o firme y apruebe el sílabo; al aprobar se elige la «Fecha de revisión». También puede ver versiones anteriores y comparar', 'bottom'),
-    step('[data-previous-comments]', 'Lo que pidió antes', 'Cada comentario anterior con el texto de antes y el de ahora', 'bottom'),
-    step(SHEET, 'El sílabo', 'Así lo entregó el docente. Elija un texto o pulse un campo y luego «Comentar»', 'top'),
+    step(ACTIONS, 'Qué puede hacer', 'Pida una corrección con una nota para el docente o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
+    step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente', 'top'),
   ],
   '/coordinacion/revisiones/:revision/historial': [
     step('aside[aria-label="Historial de versiones"]', 'Versiones', 'Pulse una versión para verla. Debajo de cada una están sus comentarios', 'left'),
-    step(SHEET, 'El sílabo', 'Así quedó en esa versión. Use «Resaltar cambios» para ver qué cambió', 'top'),
+    step('[data-history-document]', 'El sílabo', 'Así quedó el sílabo en esa versión', 'top'),
   ],
   '/coordinacion/materias-asignaciones': [
     step(MALLA, 'Malla', 'Se ve una malla a la vez. Elija aquí cuál', 'bottom'),

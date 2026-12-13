@@ -1,15 +1,17 @@
 "use client"
 
-import { ArrowLeft, Highlighter } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useRef, useState } from "react"
-import { type ReviewDetail, type ReviewTimelineEvent } from "@/api/reviews"
+import { useMemo } from "react"
+import { ApiError } from "@/api/client"
+import { getReviewPdf, type ReviewDetail, type ReviewTimelineEvent } from "@/api/reviews"
+import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { Badge } from "@/components/ui/badge"
@@ -18,18 +20,13 @@ import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDateDisplay } from "@/lib/dateDisplay"
-import { scrollBehavior } from "@/lib/motion"
 import { libraryCommentLines } from "@/lib/reviewComment"
 import { reviewAreaPaths } from "@/lib/routes"
-import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { errorMessage, queryErrorMessage } from "@/lib/queryClient"
-import { reviewComparisonQuery, reviewQuery } from "@/queries/reviews"
+import { queryErrorMessage } from "@/lib/queryClient"
+import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
 type Version = { id: string; number: number; at: string; by: string | null; current: boolean; events: ReviewTimelineEvent[] }
-type Mark = { top: number; element: HTMLElement }
-
-const NO_CHANGES: ReadonlySet<string> = new Set()
 
 const versionsOf = (data: ReviewDetail | null): Version[] => {
   if (!data) return []
@@ -53,9 +50,6 @@ const versionsOf = (data: ReviewDetail | null): Version[] => {
 }
 
 const selectedOf = (versions: Version[], data: ReviewDetail | null): Version | null => versions.find((version) => version.id === data?.revision.id) ?? null
-
-const previousOf = (versions: Version[], selected: Version | null): Version | null =>
-  selected ? (versions.find((version) => version.number === selected.number - 1) ?? null) : null
 
 const time = (value: string): string => formatDateDisplay(value, { hour: "2-digit", minute: "2-digit", hour12: false })
 
@@ -85,47 +79,9 @@ export default function CoordinationReviewHistoryPage() {
   const data = query.data ?? null
   const loading = query.isFetching
   const loadError = queryErrorMessage(query, "No se pudo cargar el historial") ?? ""
-  const loaded = query.isPlaceholderData ? null : data
-  const previousId = useMemo(() => {
-    const versions = versionsOf(loaded)
-
-    return loaded ? (previousOf(versions, selectedOf(versions, loaded))?.id ?? null) : null
-  }, [loaded])
-  const comparison = useQuery({ ...reviewComparisonQuery(previousId ?? "", loaded?.revision.id ?? ""), enabled: previousId !== null && loaded !== null })
-  const comparedChanges = previousId ? comparison.data?.comparison.changes : undefined
-  const changedFields = useMemo<ReadonlySet<string>>(
-    () => (comparedChanges ? new Set(comparedChanges.map((change) => `${change.section_key}.${change.field_key}`)) : NO_CHANGES),
-    [comparedChanges],
-  )
-  const [highlight, setHighlight] = useState(true)
-  const [marks, setMarks] = useState<Mark[]>([])
-  const page = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (comparison.isError) toast.error(errorMessage(comparison.error, "No se pudieron destacar los cambios"))
-  }, [comparison.error, comparison.isError])
-
   const load = (): void => {
     void query.refetch()
   }
-
-  useEffect(() => {
-    const measure = (): void => {
-      const container = page.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? page.current
-      if (!container) {
-        setMarks([])
-        return
-      }
-      const origin = container.getBoundingClientRect().top - container.scrollTop
-      setMarks(
-        Array.from(container.querySelectorAll<HTMLElement>("[data-changed]")).map((element) => ({
-          top: ((element.getBoundingClientRect().top - origin) / container.scrollHeight) * 100,
-          element,
-        })),
-      )
-    }
-    measure()
-  }, [changedFields, highlight, data])
 
   const versions = useMemo(() => versionsOf(data), [data])
   const days = useMemo(() => {
@@ -160,7 +116,11 @@ export default function CoordinationReviewHistoryPage() {
   }
 
   const firstLoad = !data && !loadError
-  const highlightLabel = changedFields.size === 0 ? "No hay cambios que resaltar" : highlight ? "Quitar el resaltado" : "Resaltar los cambios"
+  const shownId = data?.revision.id ?? revisionId
+  const pdfKey = [...reviewKeys.detail(shownId), "pdf", data?.syllabus.state ?? ""]
+  const loadPdf = () => getReviewPdf(shownId)
+  const pdf = useQuery({ queryKey: pdfKey, queryFn: loadPdf, enabled: false })
+  const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
 
   return (
     <>
@@ -185,26 +145,6 @@ export default function CoordinationReviewHistoryPage() {
         )}
         <span className="flex-1" />
         <ScreenHelpButton />
-        {firstLoad ? (
-          <Skeleton className="size-(--control-height)" />
-        ) : (
-          <IconTooltip label={highlightLabel}>
-            <span className="inline-flex" tabIndex={changedFields.size === 0 ? 0 : undefined}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Resaltar cambios"
-                aria-pressed={highlight}
-                disabled={changedFields.size === 0}
-                className={highlight && changedFields.size > 0 ? "bg-accent text-accent-foreground" : ""}
-                onClick={() => setHighlight((value) => !value)}
-              >
-                <Highlighter aria-hidden="true" />
-              </Button>
-            </span>
-          </IconTooltip>
-        )}
         <AppearanceToggle />
       </header>
       <RoleDeadlineBanner />
@@ -214,29 +154,19 @@ export default function CoordinationReviewHistoryPage() {
         <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <ScrollArea type="auto" className="h-full lg:h-[calc(100dvh-3.5rem)]">
-              <div ref={page} className="p-4 sm:p-6">
+              <div className="flex flex-col gap-4 p-4 sm:p-6">
                 {loading && !data ? (
-                  <LoadingSkeleton variant="preview" />
+                  <PreviewLoading />
                 ) : data ? (
-                  <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} changed={highlight ? changedFields : NO_CHANGES} />
+                  <>
+                    <div role="region" aria-label="Documento de la versión" data-history-document="">
+                      <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento de la versión" loading={<PreviewLoading />} missing={<SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} />} />
+                    </div>
+                    {pdfFailed ? <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} /> : null}
+                  </>
                 ) : null}
               </div>
             </ScrollArea>
-            {marks.length ? (
-              <div className="pointer-events-none absolute inset-y-0 right-3 hidden w-3 lg:block" role="group" aria-label="Cambios en el documento">
-                {marks.map((mark, index) => (
-                  <Button
-                    key={index}
-                    type="button"
-                    variant="ghost"
-                    className="pointer-events-auto absolute right-0 h-1.5 min-h-0 w-3 rounded-full bg-warning p-0 hover:bg-warning"
-                    style={{ top: `${mark.top}%` }}
-                    aria-label={`Ir al cambio ${index + 1}`}
-                    onClick={() => mark.element.scrollIntoView({ behavior: scrollBehavior(), block: "center" })}
-                  />
-                ))}
-              </div>
-            ) : null}
           </div>
           <aside
             className="flex w-full shrink-0 flex-col border-t bg-card lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:w-80 lg:border-t-0 lg:border-l"

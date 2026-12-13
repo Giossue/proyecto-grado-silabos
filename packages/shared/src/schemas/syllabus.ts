@@ -31,7 +31,7 @@ export const JUSTIFICATION_MAX = 10000
 export const CORRECTION_COMMENTS_MAX = 50
 export const CORRECTION_COMMENT_MAX = 2000
 export const CORRECTION_QUOTE_MAX = 1000
-export const NOTE_OR_COMMENT = "Deje al menos un comentario o la nota general."
+export const NOTE_OR_COMMENT = "Escriba la nota para el docente."
 
 export type CorrectionCommentInput = { section_key: string; field_key: string; part?: string | null; quote?: string | null; text: string }
 

@@ -95,10 +95,11 @@ describe('screenTours', () => {
     expect(steps.filter((item) => /asistente|template-assistant/i.test(`${item.selector} ${item.description}`))).toEqual([]);
   });
 
-  it('las guías de la revisión y del sílabo explican cómo comentar una parte y qué indica «Cambiado»', () => {
+  it('la guía de la revisión señala las acciones y el PDF, sin comentarios por pregunta, y la del sílabo explica «Cambiado»', () => {
     const review = screenTours['/coordinacion/revisiones/:revision'] ?? [];
-    expect(review.find((item) => item.title === 'El sílabo')?.description).toContain('«Comentar»');
-    expect(review.find((item) => item.selector === '[data-previous-comments]')).toBeDefined();
+    expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-review-document]']);
+    expect(review[0]?.description).toContain('nota para el docente');
+    expect(JSON.stringify(review)).not.toMatch(/«Comentar»|«Agregar»|comparar|previous-comments/i);
     expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
   });
 

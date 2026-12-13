@@ -21,6 +21,7 @@ import {
 } from "@/api/syllabi"
 import { TeacherAssistant, TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistant"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -141,11 +142,7 @@ const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo
 
 const SECTION_PARAM = "seccion"
 
-const PREVIEW_LOADING = (
-  <div className="flex min-h-[50dvh] items-center justify-center text-muted-foreground" data-preview-loading>
-    <Spinner className="size-10" />
-  </div>
-)
+const PREVIEW_LOADING = <PreviewLoading />
 
 const keepInAddress = (sectionId: string): void => {
   const address = new URL(window.location.href)

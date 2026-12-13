@@ -1,21 +1,22 @@
 "use client"
 
-import { ArrowLeft, CheckCheck, FileSignature, FileText, GitCompareArrows, Highlighter, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
+import { ArrowLeft, CheckCheck, FileSignature, FileText, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { ApiError } from "@/api/client"
-import { approveReview, requestCorrection, resetSyllabus, reviewStageLabel, type ReviewDetail } from "@/api/reviews"
+import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
+import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
-import { ChangeMarks } from "@/components/domain/syllabus/ChangeMarks"
-import { CommentableDocument, CommentCard, DraftNotes, PreviousComments, reviewRenderOptions, type DraftComment } from "@/components/domain/syllabus/CorrectionComments"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
+import { useHiddenSidebar } from "@/state/sidebarHidden"
+import { reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -27,7 +28,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
-import { sheetPixels } from "@/lib/documentLayout"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { reviewAreaPaths } from "@/lib/routes"
@@ -36,10 +36,8 @@ import { errorMessages, useSchemaForm } from "@/lib/forms"
 import { changeRequestSchema } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
 import { queryErrorMessage } from "@/lib/queryClient"
-import { reviewComparisonQuery, reviewQuery } from "@/queries/reviews"
+import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
-const NO_CHANGES: ReadonlySet<string> = new Set()
-const DEFAULT_SHEET_WIDTH = sheetPixels(null).portrait
 const CORRECTION_FAILED = "No se pudo solicitar la corrección. Intente de nuevo"
 
 const cameFrom = (listPath: string): boolean => {
@@ -70,11 +68,11 @@ const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
   }))
 
 export default function CoordinationReviewDetailPage() {
+  useHiddenSidebar()
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
   const area = reviewAreaPaths()
   const { deadline } = useDeadline()
-  const queryClient = useQueryClient()
   const query = useQuery({ ...reviewQuery(revisionId), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const loading = query.isFetching
@@ -89,22 +87,8 @@ export default function CoordinationReviewDetailPage() {
   const correcting = correctionForm.formState.isSubmitting
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
-  const [drafts, setDrafts] = useState<DraftComment[]>([])
-  const [comparing, setComparing] = useState(false)
-  const [highlight, setHighlight] = useState(true)
-  const [currentSection, setCurrentSection] = useState<HTMLElement | null>(null)
-  const [changedFields, setChangedFields] = useState<ReadonlySet<string>>(NO_CHANGES)
-  const [previousDetail, setPreviousDetail] = useState<ReviewDetail | null>(null)
   const [openingPdf, setOpeningPdf] = useState(false)
   const [approving, setApproving] = useState(false)
-  const [shownRevision, setShownRevision] = useState(revisionId)
-
-  if (shownRevision !== revisionId) {
-    setShownRevision(revisionId)
-    setComparing(false)
-    setDrafts([])
-  }
-
   const fromHistory = cameFrom(area.periodHistory)
 
   const load = (): void => {
@@ -114,12 +98,13 @@ export default function CoordinationReviewDetailPage() {
   const canReviewCurrent = Boolean(data?.can_decide && data.revision.is_current && data.syllabus.state === "en_revision")
   const canSign = canReviewCurrent && Boolean(data?.signing_statement)
   const canApproveWithoutSigning = canReviewCurrent && !data?.signing_statement
-  const sheetWidth = data ? sheetPixels(data.presentation.document).portrait : 0
-  const stageLabel = reviewStageLabel(data?.syllabus.stage)
+  const pdfKey = [...reviewKeys.detail(revisionId), "pdf", data?.syllabus.state ?? ""]
+  const loadPdf = () => getReviewPdf(revisionId)
+  const pdf = useQuery({ queryKey: pdfKey, queryFn: loadPdf, enabled: false })
+  const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
   const statusNotes: string[] = []
   if (data) {
     if (!data.revision.is_current) statusNotes.push(`Versión ${data.revision.number} (anterior) · solo consulta`)
-    if (data.syllabus.state === "en_revision" && stageLabel) statusNotes.push(stageLabel)
     if (data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
   }
   const request = data?.correction_request
@@ -127,43 +112,9 @@ export default function CoordinationReviewDetailPage() {
     data && request && request.justification !== null
       ? [{ stage: request.stage ?? "coordinacion", comment: request.justification, commented_at: request.requested_at, commented_by: request.requested_by ?? "", revision_number: data.revision.number }]
       : null
-  const currentIndex = data ? data.history.findIndex((item) => item.id === data.revision.id) : -1
-  const previousRevision = data && currentIndex > 0 ? data.history[currentIndex - 1]! : null
-  const showChanges = Boolean(previousRevision && data?.syllabus.state === "en_revision" && data.revision.is_current)
   const canReset = Boolean(data?.reset.allowed && data.revision.is_current)
   const approvedCurrent = data?.history.find((item) => item.id === data.revision.id && item.approved_at) ?? null
   const previewSections = useMemo(() => toPreview(data), [data])
-  const commentable = useMemo(
-    () => new Set((data?.revision.snapshot.sections ?? []).flatMap((section) => section.fields.filter((field) => field.commentable).map((field) => `${section.key}.${field.key}`))),
-    [data],
-  )
-  const shownComments = canReviewCurrent ? drafts : (data?.correction_request?.comments ?? [])
-  const originOf = (sectionId: string, field: PreviewSection["fields"][number]): string =>
-    field.quien_llena === "institucional" ? "plantilla" : commentable.has(`${sectionId}.${field.key}`) ? "docente" : "coordinacion"
-  const notesOf = (sectionId: string, field: PreviewSection["fields"][number]) => (
-    <DraftNotes
-      comments={shownComments.map((comment, index) => ({ comment, index })).filter(({ comment }) => comment.section_key === sectionId && comment.field_key === field.key)}
-      onRemove={canReviewCurrent ? (index) => setDrafts((current) => current.filter((_, position) => position !== index)) : undefined}
-    />
-  )
-  const previousSections = useMemo(() => toPreview(previousDetail), [previousDetail])
-
-  const toggleCompare = async (): Promise<void> => {
-    if (comparing) {
-      setComparing(false)
-      return
-    }
-    if (!data || !previousRevision || !showChanges) return
-    try {
-      const [before, result] = await Promise.all([queryClient.fetchQuery(reviewQuery(previousRevision.id)), queryClient.fetchQuery(reviewComparisonQuery(previousRevision.id, data.revision.id))])
-      setPreviousDetail(before)
-      setChangedFields(new Set(result.comparison.changes.map((change) => `${change.section_key}.${change.field_key}`)))
-      setHighlight(true)
-      setComparing(true)
-    } catch (reason) {
-      toast.error(reason instanceof ApiError ? reason.message : "No se pudo comparar con la versión anterior")
-    }
-  }
 
   const openPdf = async (id: string): Promise<void> => {
     setOpeningPdf(true)
@@ -199,18 +150,13 @@ export default function CoordinationReviewDetailPage() {
 
   const openCorrection = (): void => {
     correctionForm.clearErrors()
-    correctionForm.setValue("comments", drafts)
     setCorrectionOpen(true)
   }
 
   const submitCorrection = async (): Promise<void> => {
     if (!data) return
     try {
-      const note = correctionJustification.trim()
-      const result = await requestCorrection(data.revision.id, {
-        ...(note || drafts.length === 0 ? { justification: correctionJustification } : {}),
-        ...(drafts.length > 0 ? { comments: drafts.map(({ section_key, field_key, part, quote, text }) => ({ section_key, field_key, part, quote, text })) } : {}),
-      })
+      const result = await requestCorrection(data.revision.id, { justification: correctionJustification })
       setCorrectionOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
@@ -270,14 +216,19 @@ export default function CoordinationReviewDetailPage() {
     ) : null
 
   if (data && !loadError) {
+    const fallbackPreview = (
+      <div data-review-fallback="">
+        <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} renderOptions={reviewRenderOptions} />
+      </div>
+    )
+
     return (
       <>
         {closedBanner}
         <PageFrame
           headerClass="syllabus-editor-header"
-          headerWidth={sheetWidth}
           title={data.syllabus.subject}
-          description={`${data.syllabus.period} · ${data.syllabus.teachers.join(", ")}`}
+          description={data.syllabus.teachers.join(", ")}
           eyebrow={backLink}
           titleBadge={
             <>
@@ -305,41 +256,6 @@ export default function CoordinationReviewDetailPage() {
                   </Link>
                 </Button>
               </IconTooltip>
-              {showChanges && previousRevision ? (
-                <>
-                  <IconTooltip label={comparing ? "Cerrar la comparación" : "Comparar con la versión anterior"}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Comparar con la versión anterior"
-                      aria-pressed={comparing}
-                      className={comparing ? "bg-accent text-accent-foreground" : ""}
-                      onClick={() => void toggleCompare()}
-                    >
-                      <GitCompareArrows aria-hidden="true" />
-                    </Button>
-                  </IconTooltip>
-                  {comparing ? (
-                    <IconTooltip label={changedFields.size === 0 ? "No hay cambios que resaltar" : highlight ? "Quitar el resaltado" : "Resaltar los cambios"}>
-                      <span className="inline-flex" tabIndex={changedFields.size === 0 ? 0 : undefined}>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label="Resaltar cambios"
-                          aria-pressed={highlight}
-                          disabled={changedFields.size === 0}
-                          className={highlight && changedFields.size > 0 ? "bg-accent text-accent-foreground" : ""}
-                          onClick={() => setHighlight((value) => !value)}
-                        >
-                          <Highlighter aria-hidden="true" />
-                        </Button>
-                      </span>
-                    </IconTooltip>
-                  ) : null}
-                </>
-              ) : null}
               {canReset ? (
                 <MenuTooltip label="Más">
                   <DropdownMenu>
@@ -366,7 +282,7 @@ export default function CoordinationReviewDetailPage() {
               {canReviewCurrent ? (
                 <Button type="button" variant="outline" onClick={openCorrection}>
                   <Undo2 data-icon="inline-start" aria-hidden="true" />
-                  {drafts.length > 0 ? `Solicitar corrección (${drafts.length})` : "Solicitar corrección"}
+                  Solicitar corrección
                 </Button>
               ) : null}
               {canSign ? (
@@ -385,63 +301,32 @@ export default function CoordinationReviewDetailPage() {
           }
         >
           {correctionComments ? (
-            <div className="mx-auto w-full" style={{ maxWidth: `${sheetWidth}px` }}>
+            <div className="mx-auto w-full max-w-screen-2xl">
               <ReviewCommentNotice comments={correctionComments} />
             </div>
           ) : null}
 
-          {data.previous_comments && !comparing ? (
-            <div className="mx-auto w-full" style={{ maxWidth: `${sheetWidth}px` }}>
-              <PreviousComments previous={data.previous_comments} />
+          <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-4">
+            <div role="region" aria-label="Documento del sílabo" data-review-document="">
+              <DocumentPdf queryKey={pdfKey} load={loadPdf} title="Documento del sílabo" loading={<PreviewLoading />} missing={fallbackPreview} />
             </div>
-          ) : null}
-
-          {comparing && previousDetail ? (
-            <div
-              key="compare"
-              className="mx-auto grid w-full grid-cols-2 items-start gap-6 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out motion-reduce:animate-none"
-              style={{ maxWidth: `${sheetWidth * 2 + 24}px` }}
-            >
-              <section className="flex min-w-0 flex-col gap-2" aria-label="Versión anterior">
-                <h2 className="text-sm font-medium text-muted-foreground">Versión {previousDetail.revision.number} · anterior</h2>
-                <SyllabusDocumentPreview presentation={previousDetail.presentation} sections={previousSections} />
-              </section>
-              <section ref={setCurrentSection} className="flex min-w-0 flex-col gap-2" aria-label="Versión actual">
-                <h2 className="text-sm font-medium text-muted-foreground">Versión {data.revision.number} · actual</h2>
-                <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} changed={highlight ? changedFields : NO_CHANGES} />
-              </section>
-              <ChangeMarks root={currentSection} />
-            </div>
-          ) : canReviewCurrent ? (
-            <CommentableDocument key="single" onAdd={(comment) => setDrafts((current) => [...current, comment])}>
-              <SyllabusDocumentPreview presentation={data.presentation} sections={previewSections} origin={originOf} renderOptions={reviewRenderOptions} fieldNotes={notesOf} />
-            </CommentableDocument>
-          ) : (
-            <SyllabusDocumentPreview key="single" presentation={data.presentation} sections={previewSections} renderOptions={reviewRenderOptions} fieldNotes={notesOf} />
-          )}
+            {pdfFailed ? fallbackPreview : null}
+          </div>
 
           <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Solicitar corrección</DialogTitle>
-                <DialogDescription>El sílabo vuelve al docente con sus comentarios</DialogDescription>
+                <DialogDescription>El sílabo vuelve al docente con su nota</DialogDescription>
               </DialogHeader>
               <form id="correction-form" className="flex flex-col gap-4" noValidate onSubmit={correctionForm.handleSubmit(submitCorrection)}>
-                {drafts.length > 0 ? (
-                  <ol className="flex max-h-60 flex-col gap-2 overflow-y-auto" aria-label="Comentarios">
-                    {drafts.map((comment, index) => (
-                      <li key={index}>
-                        <CommentCard comment={comment} />
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Para comentar una parte, elija el texto en el sílabo o pulse el campo</p>
-                )}
                 <Field data-invalid={correctionErrors.length > 0}>
-                  <FieldLabel htmlFor="correction-justification">Nota general (opcional)</FieldLabel>
+                  <FieldLabel htmlFor="correction-justification" required>
+                    Nota para el docente
+                  </FieldLabel>
                   <Textarea
                     id="correction-justification"
+                    aria-required="true"
                     value={correctionJustification}
                     rows={4}
                     placeholder="Ej. Revise los resultados de aprendizaje de la unidad 2"
@@ -521,8 +406,8 @@ export default function CoordinationReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} headerClass="syllabus-editor-header" headerWidth={DEFAULT_SHEET_WIDTH} eyebrow={backLink}>
-        <LoadingSkeleton variant="preview" />
+      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} headerClass="syllabus-editor-header" eyebrow={backLink}>
+        <PreviewLoading />
       </PageFrame>
     )
   }

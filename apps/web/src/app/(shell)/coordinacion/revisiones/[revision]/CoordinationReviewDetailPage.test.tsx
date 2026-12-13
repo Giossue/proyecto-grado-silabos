@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { approveReview, compareReviews, getReview, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
+import { approveReview, getReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { getSession } from "@/api/session"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { trackNavigation } from "@/lib/goBack"
@@ -10,6 +10,7 @@ import { makeTestP12 } from "@/lib/signature/testCertificate"
 import CoordinationReviewDetailPage from "./CoordinationReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
+import { sidebarHidden } from "@/state/sidebarHidden"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
 const route = vi.hoisted(() => ({ params: { revision: "revision-1" } as Record<string, string> }))
@@ -20,8 +21,8 @@ vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/api/reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/reviews")>()),
   approveReview: vi.fn(),
-  compareReviews: vi.fn(),
   getReview: vi.fn(),
+  getReviewPdf: vi.fn(),
   requestCorrection: vi.fn(),
   resetSyllabus: vi.fn(),
 }))
@@ -109,11 +110,11 @@ const commentable = (): ReviewDetail => {
   )
   return { ...base, revision: { ...base.revision, snapshot: { sections: [{ ...section, fields }] } } } as ReviewDetail
 }
-const cellText = (text: string): HTMLElement =>
-  [...document.querySelectorAll<HTMLElement>("[data-field-key] p, [data-field-key] td")].find((element) => element.textContent === text || element.textContent?.trim() === text)!
-const pointAt = (element: Element): void => {
-  fireEvent.mouseUp(element)
-}
+const secondRevision = (base: ReviewDetail = commentable()): ReviewDetail => ({
+  ...base,
+  revision: { ...base.revision, id: "revision-2", number: 2 },
+  history: [...base.history, { id: "revision-2", number: 2, submitted_at: "2026-09-20T10:00:00Z", submitted_by: "Docente Demo", approved_at: null }],
+}) as ReviewDetail
 const buttonNamed = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)
 
 const mountPage = async () => {
@@ -169,7 +170,10 @@ const ISO_DATE = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 describe("CoordinationReviewDetailPage", () => {
   beforeEach(() => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
-    for (const mock of [approveReview, compareReviews, getReview, requestCorrection, resetSyllabus]) vi.mocked(mock).mockReset()
+    for (const mock of [approveReview, getReview, getReviewPdf, requestCorrection, resetSyllabus]) vi.mocked(mock).mockReset()
+    vi.mocked(getReviewPdf).mockResolvedValue(new Blob(["%PDF-"], { type: "application/pdf" }))
+    URL.createObjectURL = vi.fn(() => "blob:pdf")
+    URL.revokeObjectURL = vi.fn()
     navigation.reset("/coordinacion/revisiones/revision-1")
     vi.mocked(getSession).mockResolvedValue({
       user: { id: "coordinator-1", name: "Coordinación Demo", email: "coordinator@example.test", email_verified: true, can_edit_identity: false },
@@ -204,6 +208,17 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).not.toContain("Proceso de sílabos cerrado")
     expect(headerButton("Solicitar corrección")).toBeUndefined()
     expect(headerButton("Firmar y aprobar")).toBeUndefined()
+  })
+
+  it("la cabecera muestra el estado y solo el docente, sin dónde está el sílabo ni el periodo", async () => {
+    vi.mocked(getReview).mockResolvedValue(detail())
+    const { container } = await mountPage()
+
+    const header = container.querySelector("header")!
+    expect(header.querySelector("h1")!.parentElement!.textContent).toContain("En revisión")
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Docente Demo"])
+    expect(header.textContent).not.toContain("En coordinación")
+    expect(header.textContent).not.toContain("2026-2027")
   })
 
   it("si se llegó desde el historial de la carrera, el enlace de arriba vuelve al historial", async () => {
@@ -327,7 +342,7 @@ describe("CoordinationReviewDetailPage", () => {
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
-  it("solicita corrección con un comentario general", async () => {
+  it("solicita corrección con la nota para el docente", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     vi.mocked(requestCorrection).mockResolvedValue({ message: "Corrección solicitada" })
     await mountPage()
@@ -347,101 +362,70 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
   })
 
-  it("comenta una parte del sílabo: «Comentar» en el campo, el comentario queda debajo y se envía sin nota general", async () => {
-    vi.mocked(getReview).mockResolvedValue(commentable())
-    vi.mocked(requestCorrection).mockResolvedValue({ message: "Corrección solicitada" })
-    await mountPage()
+  it("oculta el menú lateral mientras la revisión está abierta y lo devuelve al salir", async () => {
+    const view = await mountPage()
+    expect(sidebarHidden.value).toBe(1)
 
-    pointAt(cellText("Semana 1: Introducción"))
-    fireEvent.click(buttonNamed("Comentar")!)
-    await flush()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Planificación › Fila 1")
-    type("#comment-text", "Agregue los resultados de la semana")
-    fireEvent.submit(document.querySelector<HTMLFormElement>("#comment-form")!)
-    await flush()
-    await exit()
-
-    expect(document.querySelector('[data-field-key="unidades"] [data-review-comment]')!.textContent).toContain("Agregue los resultados de la semana")
-    fireEvent.click(headerButton("Solicitar corrección (1)")!)
-    await flush()
-    fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
-    await flush()
-
-    expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
-      comments: [{ section_key: "descripcion", field_key: "unidades", part: "Fila 1", quote: null, text: "Agregue los resultados de la semana" }],
-    })
+    view.unmount()
+    expect(sidebarHidden.value).toBe(0)
   })
 
-  it("guarda la cita del texto elegido", async () => {
-    vi.mocked(getReview).mockResolvedValue(commentable())
-    await mountPage()
-    const text = cellText("Contenido enviado")
-    const range = document.createRange()
-    range.setStart(text.firstChild!, 0)
-    range.setEnd(text.firstChild!, 9)
-    window.getSelection()!.removeAllRanges()
-    window.getSelection()!.addRange(range)
-    pointAt(text)
-    fireEvent.click(buttonNamed("Comentar")!)
-    await flush()
-    expect(document.querySelector('[role="dialog"] mark')!.textContent).toBe("Contenido")
-    window.getSelection()!.removeAllRanges()
+  it("muestra el PDF de la revisión dentro de la página", async () => {
+    vi.mocked(getReview).mockResolvedValue(detail())
+    const { container } = await mountPage()
+
+    expect(getReviewPdf).toHaveBeenCalledWith("revision-1")
+    const frame = container.querySelector<HTMLIFrameElement>("iframe[data-document-pdf]")!
+    expect(frame.title).toBe("Documento del sílabo")
+    expect(frame.src).toContain("blob:pdf")
+    expect(container.querySelector(".free-text-table")).toBeNull()
   })
 
-  it("no ofrece «Comentar» en lo que pone la plantilla, la malla o el proyecto de carrera, y dice por qué", async () => {
-    vi.mocked(getReview).mockResolvedValue(commentable())
-    await mountPage()
+  it("si el PDF no se puede preparar, lo avisa y muestra la vista armada para no trabar la revisión", async () => {
+    vi.mocked(getReview).mockResolvedValue(detail())
+    vi.mocked(getReviewPdf).mockRejectedValue(new ApiError("No se pudo preparar la vista previa", 503))
+    const { container } = await mountPage()
 
-    pointAt(cellText("Texto institucional"))
+    expect(container.querySelector("iframe[data-document-pdf]")).toBeNull()
+    expect(container.textContent).toContain("No se pudo mostrar el documento")
+    const preview = container.querySelector<HTMLElement>('[data-review-fallback] [aria-label="Vista previa del sílabo"]')!
+    expect(preview.textContent).toContain("PROGRAMA DE ASIGNATURA (SÍLABO)")
+    expect(preview.textContent).toContain("Contenido enviado")
+    expect(preview.querySelector(".free-text-table")!.textContent).toContain("Semana 1")
+    expect(preview.textContent).toContain("Texto institucional")
+  })
+
+  it("no hay comentarios por pregunta, ni «Comparar» o «Resaltar», ni lista de cambios", async () => {
+    vi.mocked(getReview).mockResolvedValue({
+      ...secondRevision(),
+      previous_comments: { revision_number: 1, commented_by: "Coordinadora Demo", commented_at: "2026-10-30T10:00:00Z", note: null, comments: [{ section_key: "descripcion", field_key: "objetivo", label: "Objetivo general", part: null, quote: null, text: "Precise el objetivo", before: doc("Texto viejo"), after: doc("Texto nuevo"), changed: true }] },
+    } as ReviewDetail)
+    vi.mocked(getReviewPdf).mockRejectedValue(new ApiError("No se pudo preparar la vista previa", 503))
+    const { container } = await mountPage()
+
+    fireEvent.mouseUp([...container.querySelectorAll<HTMLElement>("[data-review-fallback] p")].find((element) => element.textContent?.includes("Contenido enviado"))!)
+    await flush()
     expect(buttonNamed("Comentar")).toBeUndefined()
-    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto lo pone la plantilla de Administración")
-
-    pointAt(document.querySelector('[data-origin="malla"]')!)
-    expect(buttonNamed("Comentar")).toBeUndefined()
-    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto viene de la malla: corríjalo en Malla")
-
-    pointAt(cellText("Contenido heredado"))
-    expect(buttonNamed("Comentar")).toBeUndefined()
-    expect(document.querySelector('[role="status"]')!.textContent).toBe("Esto lo pone Coordinación en el proyecto de carrera")
+    expect(buttonNamed("Agregar")).toBeUndefined()
+    expect(container.querySelector("[data-review-panel], [data-previous-comments], [data-review-comment]")).toBeNull()
+    expect(headerButton("Comparar con la versión anterior")).toBeUndefined()
+    expect(headerButton("Resaltar cambios")).toBeUndefined()
+    expect(container.querySelector('[aria-label="Versión anterior"]')).toBeNull()
+    expect(container.textContent).not.toContain("Cambios desde el envío anterior")
   })
 
-  it("la marca de lo que viene de la malla lleva su propio color de texto, el del documento, y no hereda el blanco de una celda azul", async () => {
-    vi.mocked(getReview).mockResolvedValue(commentable())
-    await mountPage()
-    const mark = document.querySelector('[data-origin="malla"]')!
-    expect(mark.classList.contains("bg-muted")).toBe(true)
-    expect(mark.classList.contains("text-(--document-text)")).toBe(true)
-  })
-
-  it("sin comentarios ni nota general pide al menos uno y no envía", async () => {
+  it("«Solicitar corrección» pide la nota para el docente y no envía sin ella", async () => {
     vi.mocked(getReview).mockResolvedValue(commentable())
     await mountPage()
     fireEvent.click(headerButton("Solicitar corrección")!)
     await flush()
+    const label = document.querySelector('label[for="correction-justification"]')!.textContent
+    expect(label).toContain("Nota para el docente")
+    expect(label).toContain("(obligatorio)")
     fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
     await flush()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Deje al menos un comentario o la nota general")
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Escriba la nota para el docente")
     expect(requestCorrection).not.toHaveBeenCalled()
-  })
-
-  it("en la versión siguiente muestra cada comentario anterior con el texto de antes y el de ahora", async () => {
-    vi.mocked(getReview).mockResolvedValue({
-      ...commentable(),
-      previous_comments: {
-        revision_number: 1,
-        commented_by: "Coordinadora Demo",
-        commented_at: "2026-10-30T10:00:00Z",
-        note: null,
-        comments: [{ section_key: "descripcion", field_key: "objetivo", label: "Objetivo general", part: null, quote: "Contenido", text: "Precise el objetivo", before: doc("Texto viejo"), after: doc("Texto nuevo"), changed: true }],
-      },
-    } as ReviewDetail)
-    await mountPage()
-    const panel = document.querySelector("[data-previous-comments]")!
-    expect(panel.textContent).toContain("Lo que se pidió en la versión 1")
-    expect(panel.textContent).toContain("Precise el objetivo")
-    expect(panel.textContent).toContain("Cambiado")
-    expect(panel.textContent).toContain("Texto viejo")
-    expect(panel.textContent).toContain("Texto nuevo")
   })
 
   it("reinicia un sílabo aprobado desde «Más» después de confirmar lo que se borra, y vuelve a la cola", async () => {
@@ -490,58 +474,6 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.querySelector('[aria-label="Historial"]')).not.toBeNull()
   })
 
-  it("desde la segunda versión «Comparar» muestra la anterior al lado y marca los campos que cambiaron solo en la actual", async () => {
-    const second = detail()
-    second.revision = { ...second.revision, id: "revision-2", number: 2 }
-    second.history = [...second.history, { id: "revision-2", number: 2, submitted_at: "2026-09-20T10:00:00Z", submitted_by: "Docente Demo", approved_at: null }]
-    vi.mocked(getReview).mockResolvedValue(second)
-    vi.mocked(compareReviews).mockResolvedValue({
-      syllabus: { id: "syllabus-1", subject: "Arquitectura de Software", code: "SW-601", period: "2026-2027" },
-      comparison: { before_revision: 1, after_revision: 2, changed_fields: 1, changes: [{ section_key: "descripcion", section_title: "Descripción", field_key: "objetivo", label: "Objetivo general", quien_llena: "docente", change: "modified", before: null, after: null }] },
-    } as never)
-    const { container } = await mountPage()
-
-    expect(container.querySelector("[data-change-mark]")).toBeNull()
-    expect(container.querySelector('[aria-label="Versión anterior"]')).toBeNull()
-    fireEvent.click(headerButton("Comparar con la versión anterior")!)
-    await flush()
-
-    expect(compareReviews).toHaveBeenCalledWith("revision-1", "revision-2")
-    expect(getReview).toHaveBeenCalledWith("revision-1")
-    expect(container.querySelector('[aria-label="Versión anterior"]')).not.toBeNull()
-    expect(container.querySelector('[aria-label="Versión actual"]')).not.toBeNull()
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(1)
-    fireEvent.click(headerButton("Resaltar cambios")!)
-    await flush()
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(0)
-    fireEvent.click(headerButton("Resaltar cambios")!)
-    await flush()
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(1)
-
-    fireEvent.click(headerButton("Comparar con la versión anterior")!)
-    await flush()
-    expect(container.querySelector('[aria-label="Versión anterior"]')).toBeNull()
-  })
-
-  it("con el sílabo devuelto al docente no ofrece comparar, porque no hay una versión nueva que revisar", async () => {
-    const returned = detail()
-    returned.syllabus = { ...returned.syllabus, state: "correccion_solicitada", stage: null }
-    returned.revision = { ...returned.revision, id: "revision-2", number: 2 }
-    returned.history = [...returned.history, { id: "revision-2", number: 2, submitted_at: "2026-09-20T10:00:00Z", submitted_by: "Docente Demo", approved_at: null }]
-    vi.mocked(getReview).mockResolvedValue(returned)
-    const { container } = await mountPage()
-
-    expect(container.querySelector('[aria-label="Historial"]')).not.toBeNull()
-    expect(headerButton("Comparar con la versión anterior")).toBeUndefined()
-  })
-
-  it("con un solo envío no ofrece comparar", async () => {
-    vi.mocked(getReview).mockResolvedValue(detail())
-    await mountPage()
-
-    expect(headerButton("Comparar con la versión anterior")).toBeUndefined()
-  })
-
   it("distingue un fallo inicial de carga y permite reintentar", async () => {
     vi.mocked(getReview).mockRejectedValueOnce(new ApiError("Revisión no disponible", 503))
     const { container } = await mountPage()
@@ -554,20 +486,7 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
 
     expect(getReview).toHaveBeenCalledTimes(2)
-    expect(container.textContent).toContain("Contenido enviado")
-  })
-
-  it("muestra el sílabo como el documento final", async () => {
-    vi.mocked(getReview).mockResolvedValue(detail())
-    const { container } = await mountPage()
-
-    const preview = container.querySelector<HTMLElement>('[aria-label="Vista previa del sílabo"]')!
-    expect(preview.textContent).toContain("PROGRAMA DE ASIGNATURA (SÍLABO)")
-    expect(preview.textContent).toContain("Contenido enviado")
-    expect(preview.textContent).toContain("Contenido heredado")
-    expect(preview.querySelector(".free-text-table")!.textContent).toContain("Semana 1")
-    expect(preview.textContent).toContain("FACULTAD: Ciencias")
-    expect(preview.textContent).toContain("Texto institucional")
+    expect(container.textContent).toContain("Arquitectura de Software")
   })
 
   it("al solicitar corrección, el diálogo se desvanece con el comentario escrito y luego vuelve a la cola", async () => {

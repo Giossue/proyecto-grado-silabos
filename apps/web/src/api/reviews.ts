@@ -1,4 +1,4 @@
-import { api } from "@/api/client";
+import { api, apiBlob } from "@/api/client";
 import type { DocumentPresentation } from "@/api/syllabi";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
 import type { DocumentField, StoredResponsible } from "@/types/configuration";
@@ -98,25 +98,6 @@ export type ReviewTimelineEvent = {
   comment: string | null;
   previous_id: string | null;
 };
-export type ReviewComparison = {
-  syllabus: { id: string; subject: string; code: string; period: string; current_revision_id?: string | null; revisions?: Array<{ id: string; number: number; submitted_at: string }> };
-  comparison: {
-    before_revision: number;
-    after_revision: number;
-    changed_fields: number;
-    changes: Array<{
-      section_key: string;
-      section_title: string;
-      field_key: string;
-      label: string;
-      quien_llena: StoredResponsible;
-      change: "added" | "removed" | "modified";
-      before: { value: unknown } | null;
-      after: { value: unknown } | null;
-    }>;
-  };
-};
-
 export const getReviews = (
   filters: { search?: string; sort?: string; dir?: string; page?: number } = {},
 ) => {
@@ -131,8 +112,8 @@ export const getReviews = (
 };
 export const getReview = (revisionId: string) =>
   api<ReviewDetail>(`/coordination/reviews/${revisionId}`);
-export const compareReviews = (beforeId: string, afterId: string) =>
-  api<ReviewComparison>(`/coordination/reviews/${beforeId}/compare/${afterId}`);
+export const getReviewPdf = (revisionId: string) =>
+  apiBlob(`/coordination/reviews/${revisionId}/pdf`);
 export const requestCorrection = (
   revisionId: string,
   payload: { justification?: string; comments?: CorrectionCommentInput[] },

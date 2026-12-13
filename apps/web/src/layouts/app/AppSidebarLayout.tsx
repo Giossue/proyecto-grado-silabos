@@ -16,6 +16,7 @@ import { useShowsSidebar } from "@/composables/useShowsSidebar"
 import { useWideScreen } from "@/hooks/use-wide-screen"
 import { useSignal } from "@/lib/signal"
 import { curriculumEditorState } from "@/state/curriculumEditor"
+import { sidebarHidden } from "@/state/sidebarHidden"
 import { templateEditorState } from "@/state/templateEditor"
 import type { BreadcrumbItem } from "@/types"
 
@@ -35,10 +36,11 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
   const showsSidebar = useShowsSidebar()
   const templateEditorOpen = useSignal(templateEditorState.open)
+  const pageHidesSidebar = useSignal(sidebarHidden) > 0
   const documentOpen = useSignal(templateEditorState.documentOpen)
   const wide = useWideScreen()
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
-  const sidebarVisible = showsSidebar && !curriculumEditorOpen && !templateEditorOpen
+  const sidebarVisible = showsSidebar && !curriculumEditorOpen && !templateEditorOpen && !pageHidesSidebar
   const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
 
   return (

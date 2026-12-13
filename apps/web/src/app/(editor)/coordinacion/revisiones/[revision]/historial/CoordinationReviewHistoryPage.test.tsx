@@ -1,6 +1,7 @@
 import { cleanup, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { compareReviews, getReview, type ReviewDetail } from "@/api/reviews"
+import { ApiError } from "@/api/client"
+import { getReview, getReviewPdf, type ReviewDetail } from "@/api/reviews"
 import CoordinationReviewHistoryPage from "./CoordinationReviewHistoryPage"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
@@ -8,7 +9,7 @@ import { flush, renderWithProviders } from "@/test/render"
 const route = vi.hoisted(() => ({ params: { revision: "r2" } as Record<string, string> }))
 
 vi.mock("next/navigation", async () => ({ ...(await import("@/test/nextNavigation")), useParams: () => route.params }))
-vi.mock("@/api/reviews", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/reviews")>()), getReview: vi.fn(), compareReviews: vi.fn() }))
+vi.mock("@/api/reviews", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/reviews")>()), getReview: vi.fn(), getReviewPdf: vi.fn() }))
 
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 const detail = (revision: string, number: number): ReviewDetail => ({
@@ -35,13 +36,14 @@ const mountPage = async () => {
   return view
 }
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('aside[aria-label="Historial de versiones"]')!
-const toggle = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('button[aria-label="Resaltar cambios"]')!
 
 describe("CoordinationReviewHistoryPage", () => {
   beforeEach(() => {
     navigation.reset("/coordinacion/revisiones/r2/historial")
     vi.mocked(getReview).mockReset().mockResolvedValue(detail("r2", 2))
-    vi.mocked(compareReviews).mockReset()
+    vi.mocked(getReviewPdf).mockReset().mockRejectedValue(new ApiError("No se pudo preparar la vista previa", 503))
+    URL.createObjectURL = vi.fn(() => "blob:pdf")
+    URL.revokeObjectURL = vi.fn()
   })
   afterEach(() => {
     cleanup()
@@ -120,31 +122,25 @@ describe("CoordinationReviewHistoryPage", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones/r1/historial")
   })
 
-  it("marca solos los campos que cambiaron respecto a la versión anterior", async () => {
-    vi.mocked(compareReviews).mockResolvedValue({ comparison: { changes: [{ section_key: "descripcion", field_key: "objetivo" }], changed_fields: 1 } } as never)
+  it("muestra el PDF de la versión elegida dentro de la página", async () => {
+    vi.mocked(getReviewPdf).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }))
     const { container } = await mountPage()
 
-    expect(compareReviews).toHaveBeenCalledWith("r1", "r2")
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(1)
+    expect(getReviewPdf).toHaveBeenCalledWith("r2")
+    expect(container.querySelector("[data-history-document] iframe")?.getAttribute("src")).toBe("blob:pdf#toolbar=0&navpanes=0&view=FitH")
+    expect(container.textContent).not.toContain("Contenido")
   })
 
-  it("el botón «Resaltar cambios» quita y vuelve a poner el resaltado", async () => {
-    vi.mocked(compareReviews).mockResolvedValue({ comparison: { changes: [{ section_key: "descripcion", field_key: "objetivo" }], changed_fields: 1 } } as never)
+  it("si el PDF no se puede preparar, lo avisa y muestra la versión armada", async () => {
     const { container } = await mountPage()
 
-    expect(toggle().disabled).toBe(false)
-    fireEvent.click(toggle())
-    await flush()
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(0)
-    fireEvent.click(toggle())
-    await flush()
-    expect(container.querySelectorAll("[data-changed]")).toHaveLength(1)
+    expect(container.textContent).toContain("No se pudo mostrar el documento")
+    expect(container.textContent).toContain("Contenido")
   })
 
-  it("sin cambios entre versiones, «Resaltar cambios» queda deshabilitado", async () => {
-    vi.mocked(compareReviews).mockResolvedValue({ comparison: { changes: [], changed_fields: 0 } } as never)
+  it("no tiene «Resaltar cambios»", async () => {
     await mountPage()
 
-    expect(toggle().disabled).toBe(true)
+    expect(document.querySelector('button[aria-label="Resaltar cambios"]')).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { compareReviews, getCoordinationHistory, getReview, getReviews } from "@/api/reviews"
+import { getCoordinationHistory, getReview, getReviews } from "@/api/reviews"
 import { getSession } from "@/api/session"
 import { NO_SORT, sortParams, withSortParams, type ServerSortState } from "@/composables/useServerSort"
 
@@ -32,7 +32,3 @@ export const reviewQuery = (revisionId: string) => ({
   queryFn: () => getReview(revisionId),
 })
 
-export const reviewComparisonQuery = (previousId: string, currentId: string) => ({
-  queryKey: reviewKeys.comparison(previousId, currentId),
-  queryFn: () => compareReviews(previousId, currentId),
-})
