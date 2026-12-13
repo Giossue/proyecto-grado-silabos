@@ -1,6 +1,7 @@
 "use client"
 
 import { Plus, X } from "lucide-react"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react"
 import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
 import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
@@ -92,10 +93,11 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
                 onPaste={(event) => paste(event, index)}
               />
             </TextOptionsField>
-            <Button type="button" variant="ghost" size="sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
-              <X data-icon="inline-start" aria-hidden="true" />
-              Quitar
-            </Button>
+            <IconTooltip label={`Quitar la respuesta ${index + 1}`}>
+              <Button type="button" variant="ghost" size="icon-sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
+                <X aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           </li>
         ))}
       </ul>

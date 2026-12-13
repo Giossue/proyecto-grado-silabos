@@ -4,6 +4,7 @@ import { X } from "lucide-react"
 import { useId, useState } from "react"
 import { DatePicker } from "@/components/DatePicker"
 import { ClearChoice } from "@/components/domain/ChoiceGroup"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { GuardedNumberInput } from "@/components/domain/GuardedNumberInput"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
 import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
@@ -138,10 +139,11 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
             onChange={(event) => onValueChange(event.target.value)}
           />
           {optional && written ? (
-            <Button type="button" variant="ghost" size="sm" className="w-fit" aria-label={`Quitar hora de ${label}`} disabled={disabled} onClick={() => onValueChange("")}>
-              <X data-icon="inline-start" aria-hidden="true" />
-              Quitar hora
-            </Button>
+            <IconTooltip label={`Quitar hora de ${label}`}>
+              <Button type="button" variant="ghost" size="icon-sm" className="w-fit" aria-label={`Quitar hora de ${label}`} disabled={disabled} onClick={() => onValueChange("")}>
+                <X aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           ) : null}
         </div>
       ) : attrs.kind === SCALE_KIND ? (

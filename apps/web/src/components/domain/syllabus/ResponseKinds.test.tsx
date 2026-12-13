@@ -51,10 +51,10 @@ describe("Responder una hora", () => {
     expect(screen.queryByRole("button", { name: /Quitar hora/ })).toBeNull()
   })
 
-  it("una hora opcional se puede quitar con «Quitar hora»", () => {
+  it("una hora opcional se puede quitar con un botón de solo icono", () => {
     const { last } = answer({ kind: "hora", value: "08:00", required: false })
     const clear = screen.getByRole("button", { name: /Quitar hora/ })
-    expect([clear.textContent, Boolean(clear.querySelector("svg"))]).toEqual(["Quitar hora", true])
+    expect([clear.textContent, Boolean(clear.querySelector("svg"))]).toEqual(["", true])
     fireEvent.click(clear)
     expect(last()).toBe("")
   })

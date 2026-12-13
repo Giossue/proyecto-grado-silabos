@@ -236,10 +236,11 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
                     </span>
                   </AccordionTrigger>
                   {copies.length > 1 ? (
-                    <Button type="button" variant="ghost" size="sm" className="shrink-0" disabled={shared.disabled} aria-label={`Quitar tabla ${copy.index + 1}`} onClick={() => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index))}>
-                      <Trash2 data-icon="inline-start" aria-hidden="true" />
-                      Quitar tabla
-                    </Button>
+                    <IconTooltip label={`Quitar tabla ${copy.index + 1}`}>
+                      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" disabled={shared.disabled} aria-label={`Quitar tabla ${copy.index + 1}`} onClick={() => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index))}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
                   ) : null}
                 </div>
                 <AccordionContent forceMount hidden={!open.includes(String(copy.index))} className="pt-1 pb-4">
