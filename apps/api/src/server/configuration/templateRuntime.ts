@@ -338,7 +338,7 @@ function tableDesign(raw: unknown): PhpRecord {
   if (cells.some((cell) => given(cell, "kind") === TABLE_KIND)) fail("Una celda no puede llevar otra tabla.")
   const rows = content(table).map((row, index) => rowDesign(row, content(raw)[index]))
   const repeat = repeatKey(raw, "La tabla que se repite lleva su propia clave.")
-  const design = { ...table, ...(repeat === null ? {} : { attrs: { ...(isPhpArray(table.attrs) ? record(table.attrs) : {}), repeat } }), content: rows }
+  const design = { ...table, ...(repeat === null ? {} : { attrs: { repeat } }), content: rows }
   const repeats = [design, ...rows].map((node) => repeatOf(node as DocumentNode)?.id).filter((key) => key !== undefined)
   const keys = [...cells.map((cell) => given(cell, CONDITION_ID)), ...sumKeys(table), ...repeats]
   if (keys.includes(null) || new Set(keys).size < keys.length) fail("Cada celda que llena el docente lleva su propia clave.")
@@ -355,14 +355,11 @@ function autoCell(attrs: unknown): PhpRecord {
   const kind = given(attrs, "kind")
   if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija qué pone la celda que se llena sola.")
   if (kind !== "suma") return { kind }
-  const [id, refs, goal, label] = ["id", "refs", "goal", "label"].map((name) => given(attrs, name))
+  const [id, refs, goal] = ["id", "refs", "goal"].map((name) => given(attrs, name))
   if (id !== null && (typeof id !== "string" || !KEY.test(id))) fail("Cada suma lleva su propia clave.")
   if (refs !== null && (!isList(refs) || refs.length === 0 || refs.length > 100)) fail("Elija las celdas que suma la fórmula.")
   if (goal !== null && (typeof goal !== "string" || !KEY.test(goal))) fail("Elija a qué dato debe llegar la suma.")
-  const name = typeof label === "string" ? label.trim() : ""
-  if (label !== null && typeof label !== "string") fail("El nombre de la suma en la barra no es válido.")
-  if (mbStrlen(name) > 60) fail("El nombre de la suma en la barra es muy largo.")
-  return { kind, ...(id === null ? {} : { id }), ...(isList(refs) ? { refs: refs.map(sumReference) } : {}), ...(goal === null ? {} : { goal }), ...(name === "" ? {} : { label: name }) }
+  return { kind, ...(id === null ? {} : { id }), ...(isList(refs) ? { refs: refs.map(sumReference) } : {}), ...(goal === null ? {} : { goal }) }
 }
 
 function sumKeys(node: unknown): unknown[] {
@@ -863,11 +860,6 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
       node.attrs = { textAlign: align }
     }
     if (type === "table" && given(attrs, "repeatKey") !== null) fail("La tabla usa filas que agrega el docente; use una respuesta «Texto» para eso.")
-    if (type === "table" && given(attrs, "goalTitle") !== null) {
-      const title = given(attrs, "goalTitle")
-      if (typeof title !== "string" || mbStrlen(title.trim()) > 120) fail("El título de la barra de la tabla no es válido.")
-      if (title.trim() !== "") node.attrs = { goalTitle: title.trim() }
-    }
     if (type === "tableRow" && !["fixed"].includes((given(attrs, "rowRole") ?? "fixed") as string)) {
       fail("La tabla usa filas que agrega el docente; use una respuesta «Texto» para eso.")
     }

@@ -116,12 +116,6 @@ export const cellName = (table: DocumentNode, id: string): string => {
   return left && beside!.rowspan <= own.rowspan ? left : textAbove(cells, own) || left
 }
 
-export const columnTitle = (table: DocumentNode, index: number): string => {
-  const cells = placedCells(table)
-  const own = cells[index]
-  return own ? textAbove(cells, own) : ""
-}
-
 export const columnName = (table: DocumentNode, id: string): string => {
   const cells = placedCells(table)
   const own = cells.find(({ cell }) => tableResponses(cell).some((response) => responseId(response) === id))
@@ -148,8 +142,6 @@ export const autoText = (table: DocumentNode, auto: DocumentNode, copy: TableCop
   return sum === null ? "" : decimalComma(sum)
 }
 
-export const goalTitle = (table: DocumentNode): string => (typeof table.attrs?.goalTitle === "string" ? table.attrs.goalTitle.trim() : "")
-
 export const sumGoals = (table: DocumentNode, value: unknown): SumGoal[] => {
   const cells = placedCells(table)
   const copies = copiesOf(table, value, writtenRows)
@@ -158,8 +150,7 @@ export const sumGoals = (table: DocumentNode, value: unknown): SumGoal[] => {
       const goal = typeof attrs?.goal === "string" ? attrs.goal.trim() : ""
       if (goal === "") return []
       const sums = copies.flatMap((copy) => copy.lines.filter(({ position }) => position === own.row).map((line) => sumValue(cells, own, copy, line) ?? 0))
-      const label = (typeof attrs?.label === "string" ? attrs.label.trim() : "") || textAbove(cells, own)
-      return [{ label, goal, used: Math.round(sums.reduce((sum, number) => sum + number, 0) * 100) / 100 }]
+      return [{ label: textAbove(cells, own), goal, used: Math.round(sums.reduce((sum, number) => sum + number, 0) * 100) / 100 }]
     }),
   )
 }

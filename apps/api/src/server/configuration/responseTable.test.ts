@@ -203,18 +203,14 @@ describe("a cell of the table that fills itself", () => {
     expect(printed(resolved)).toEqual([[["1", "2", "4"], ["7", "x", "x"]]])
   })
 
-  it("keeps the goal of any system datum, the name in the bar and the title of the bar", () => {
-    const named: PhpRecord = { ...units(), attrs: { repeat: { id: "tabla_unidades" }, goalTitle: "Horas de la asignatura" } }
-    const table = normalized({ table: { ...named, content: (named.content as PhpRecord[]).map((line, index) => (index === 3 ? row(text("Total"), auto({ kind: "suma", goal: "creditos_asignatura", label: "Créditos" }), text("horas")) : line)) } }).table as PhpRecord
-    expect(table.attrs).toEqual({ repeat: { id: "tabla_unidades" }, goalTitle: "Horas de la asignatura" })
-    expect(JSON.stringify(table)).toContain('{"type":"auto","attrs":{"kind":"suma","goal":"creditos_asignatura","label":"Créditos"}}')
-    expect((normalized({ table: { ...unit(row(cell("a"))), attrs: { goalTitle: "Metas" } } }).table as PhpRecord).attrs).toEqual({ goalTitle: "Metas" })
+  it("keeps the goal of any system datum", () => {
+    const table = normalized({ table: { ...units(), content: (units().content as PhpRecord[]).map((line, index) => (index === 3 ? row(text("Total"), auto({ kind: "suma", goal: "creditos_asignatura" }), text("horas")) : line)) } }).table as PhpRecord
+    expect(JSON.stringify(table)).toContain('{"type":"auto","attrs":{"kind":"suma","goal":"creditos_asignatura"}}')
   })
 
-  it("refuses one that is not known, a goal that is not a key, a name too long, and one outside a table the teacher fills", () => {
+  it("refuses one that is not known, a goal that is not a key, and one outside a table the teacher fills", () => {
     expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija qué pone la celda que se llena sola."])
     expect(refusal(() => normalized({ table: units(null, "A 1") }))).toEqual(["Elija a qué dato debe llegar la suma."])
-    expect(refusal(() => normalized({ table: unit(row(auto({ kind: "suma", goal: "horas_docencia", label: "x".repeat(61) }), cell("a"))) }))).toEqual(["El nombre de la suma en la barra es muy largo."])
     expect(refusal(() => normalizeFieldDocument({ type: "doc", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "numero" } }] }] }, definition))).toEqual(["El diseño contiene un elemento no permitido."])
   })
 })

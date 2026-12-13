@@ -332,15 +332,14 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     hours({})
   })
 
-  it("la barra lleva el título y los nombres que se escribieron en el Formulario", () => {
+  it("la barra nombra cada meta con el título de su columna, también una que no es de horas", () => {
     hours({ horas_docencia: "7.5", creditos_asignatura: "3" })
     const named: DocumentNode = {
       ...units,
-      attrs: { ...units.attrs, goalTitle: "Metas del período" },
-      content: [...units.content!.slice(0, 3), row(text("Total"), auto("suma", "horas_docencia"), { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "suma", goal: "creditos_asignatura", label: "Créditos" } }] }] })],
+      content: [...units.content!.slice(0, 3), row(text("Total"), auto("suma", "horas_docencia"), { type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "suma", goal: "creditos_asignatura" } }] }] })],
     }
     const { container } = mount({ tabla: [{ fila: [{ acd: 4, ape: 1 }] }] }, {}, named)
-    expect(container.querySelector("[data-hours-budget]")?.textContent).toBe("Metas del períodoACD 4 de 7,5 · faltan 3,5Créditos 1 de 3 · faltan 2")
+    expect(container.querySelector("[data-hours-budget]")?.textContent).toBe("ACD 4 de 7,5 · faltan 3,5APE 1 de 3 · faltan 2")
     hours({})
   })
 

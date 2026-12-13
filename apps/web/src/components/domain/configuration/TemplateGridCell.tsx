@@ -30,9 +30,6 @@ type TemplateGridCellProps = {
   onAnswer: (attrsOf: (current: ResponseAttrs | null) => ResponseAttrs) => void
   onAuto: (auto: CellAuto) => void
   onRepeat: (repeat: Repeat | null) => void
-  columnTitle: string
-  goalTitle: string
-  onGoalTitle: (title: string) => void
 }
 
 const MARK: QuestionType = { id: "marca", label: MARK_LABEL, group: 1, kind: "una", display: MARK_DISPLAY }
@@ -67,8 +64,6 @@ const CONTENTS = [
 ] as const
 
 const NO_GOAL = "ninguna"
-const GOAL_LABEL_LENGTH = 60
-const GOAL_TITLE_LENGTH = 120
 
 function Choice({ id, value, options, disabled, onValueChange }: { id: string; value: string; options: Array<[string, string]>; disabled: boolean; onValueChange: (value: string) => void }) {
   return (
@@ -115,7 +110,7 @@ function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { ro
 
 type CellOptionsProps = Omit<TemplateGridCellProps, "place" | "focused" | "onReturn">
 
-function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat, columnTitle, goalTitle, onGoalTitle }: CellOptionsProps) {
+function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat }: CellOptionsProps) {
   const id = useId()
   const goals = useTemplateGoals()
   const goalOptions: Array<[string, string]> = [[NO_GOAL, "Sin meta"], ...goals.map(({ key, label }): [string, string] => [key, label]), ...(auto?.goal && !goals.some(({ key }) => key === auto.goal) ? [[auto.goal, auto.goal] as [string, string]] : [])]
@@ -187,20 +182,6 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
           <Choice id={`${id}-goal`} value={auto.goal ?? NO_GOAL} options={goalOptions} disabled={disabled} onValueChange={(value) => onAuto({ ...auto, goal: value === NO_GOAL ? null : value })} />
           <FieldDescription>Doble clic en la fórmula para cambiarla</FieldDescription>
         </Field>
-      ) : null}
-      {!answer && auto?.kind === "suma" && auto.goal ? (
-        <>
-          <Field>
-            <FieldLabel htmlFor={`${id}-goal-label`}>Nombre en la barra</FieldLabel>
-            <Input id={`${id}-goal-label`} value={auto.label ?? ""} placeholder={columnTitle} maxLength={GOAL_LABEL_LENGTH} disabled={disabled} autoComplete="off" data-grid-goal-label onChange={(event) => onAuto({ ...auto, label: event.target.value === "" ? null : event.target.value })} />
-            {columnTitle ? <FieldDescription>Si lo deja vacío, sale «{columnTitle}»</FieldDescription> : null}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-goal-title`}>Título de la barra</FieldLabel>
-            <Input id={`${id}-goal-title`} value={goalTitle} maxLength={GOAL_TITLE_LENGTH} disabled={disabled} autoComplete="off" data-grid-goal-title onChange={(event) => onGoalTitle(event.target.value)} />
-            <FieldDescription>Es el mismo para todas las sumas de la tabla</FieldDescription>
-          </Field>
-        </>
       ) : null}
       {!answer && !auto ? <p className="text-sm text-muted-foreground" data-grid-formula-hint>Escriba = en la celda para sumar o numerar</p> : null}
 
