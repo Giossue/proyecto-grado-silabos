@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { responseAttrs, responseLines, TABLE_KIND } from "./responseKinds"
-import { sumGoals } from "./responseTable"
+import { tableChecks } from "./responseTable"
 import { cellAddress, columnLetter, formulaText, parseFormula, suggestedSum } from "./tableFormula"
 import { placedCells } from "./tableGrid"
 import type { DocumentNode } from "./templateDocument"
@@ -82,6 +82,6 @@ describe("lo que suma una fórmula", () => {
 
   it("la meta lleva el nombre de su columna y una suma sin meta no va a la barra", () => {
     const table = hours(sum("uno", [["acd"]], { goal: "horas_docencia" }), sum("dos", [["ape"]], { goal: "horas_autonomas" }), sum("tres", [["acd"]]))
-    expect(sumGoals(table, rows)).toEqual([{ label: "ACD", goal: "horas_docencia", used: 4.5 }, { label: "APE", goal: "horas_autonomas", used: 2 }])
+    expect(tableChecks(table, rows, {}).map(({ label, used }) => [label, used])).toEqual([["ACD", 4.5], ["APE", 2]])
   })
 })

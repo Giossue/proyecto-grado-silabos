@@ -8,17 +8,18 @@ import StarterKit from "@tiptap/starter-kit"
 import { DocumentResponse } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { questionTypeOf } from "@/components/domain/configuration/templateFormModel"
 import { emptyResponse, RESPONSE_NODE, responseAttrs, responseLabel, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, placedCells, type AutoKind, type Repeat } from "@silabos/shared/lib/responseTable"
-import { cellAddress, formulaCells, formulaText, parseFormula, sumCells, type Reference } from "@silabos/shared/lib/tableFormula"
+import { AUTO_KINDS, AUTO_NODE, cellCheck, cellName, placedCells, tableResponses, type AutoKind, type CellCheck, type Repeat } from "@silabos/shared/lib/responseTable"
+import { cellAddress, formulaAutos as formulaAutosOf, formulaCells, formulaText, parseFormula, sumCells, type Reference } from "@silabos/shared/lib/tableFormula"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export const GRID_COLUMNS = 24
 export const GRID_ROWS = 100
 
 export type ChosenCell = { pos: number; node: ProseNode }
-export type CellAuto = { kind: AutoKind; id: string | null; refs: Reference[] | null; goal: string | null }
+export type CellAuto = { kind: AutoKind; id: string | null; refs: Reference[] | null; goal: string | null; check: CellCheck | null }
+export type CheckCell = { id: string; label: string }
 export type TypedFormula = { pos: number; index: number; text: string }
-type HeldFormula = { pos: number; id: string | null; goal: string | null }
+type HeldFormula = { pos: number; id: string | null; goal: string | null; check: CellCheck | null }
 
 const newKey = (start: string): string => `${start}_${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`
 export const newCellKey = (): string => newKey("celda")
@@ -45,6 +46,7 @@ const autoAttrs = (attrs: Record<string, unknown>): CellAuto => ({
   id: typeof attrs.id === "string" && attrs.id !== "" ? attrs.id : null,
   refs: Array.isArray(attrs.refs) ? (attrs.refs as Reference[]) : null,
   goal: typeof attrs.goal === "string" && attrs.goal !== "" ? attrs.goal : null,
+  check: typeof attrs.check === "object" && attrs.check !== null ? cellCheck({ check: attrs.check as Record<string, unknown> }) : null,
 })
 
 export const cellAuto = (cell: ProseNode): CellAuto | null => {
@@ -81,7 +83,7 @@ export const setRowRepeat = (editor: Editor, repeat: Repeat | null): void => {
   if (row) editor.view.dispatch(editor.state.tr.setNodeMarkup(row.pos, undefined, { ...editor.state.doc.nodeAt(row.pos)!.attrs, repeat }))
 }
 
-export const NUMBERING: CellAuto = { kind: "numero", id: null, refs: null, goal: null }
+export const NUMBERING: CellAuto = { kind: "numero", id: null, refs: null, goal: null, check: null }
 
 const cellPositions = (doc: ProseNode): number[] => {
   const positions: number[] = []
@@ -111,7 +113,7 @@ const autoParagraph = (schema: Schema, auto: CellAuto): ProseNode => schema.node
 
 const sumAuto = (state: EditorState, pos: number, refs: Reference[]): CellAuto => {
   const held = heldKey.getState(state)
-  return { kind: "suma", refs, ...(held?.pos === pos ? { id: held.id, goal: held.goal } : { id: null, goal: null }) }
+  return { kind: "suma", refs, ...(held?.pos === pos ? { id: held.id, goal: held.goal, check: held.check } : { id: null, goal: null, check: null }) }
 }
 
 const writtenSum = (state: EditorState, pos: number, index: number): CellAuto | null => {
@@ -212,6 +214,17 @@ export const selectLine = (editor: Editor, axis: "column" | "row", index: number
   const $cell = editor.state.doc.resolve(1 + offset)
   editor.view.dispatch(editor.state.tr.setSelection(axis === "column" ? CellSelection.colSelection($cell) : CellSelection.rowSelection($cell)))
   editor.view.focus()
+}
+
+export const checkCells = (editor: Editor, pos: number): CheckCell[] => {
+  const design = designOf(editor.state.doc)
+  const own = cellPositions(editor.state.doc).indexOf(pos)
+  return placedCells(design).flatMap((placed, index) => {
+    if (index === own) return []
+    const numbers = tableResponses(placed.cell).filter((response) => response.attrs?.kind === "numero").map((response) => String(response.attrs?.id ?? ""))
+    const sums = formulaAutosOf(placed.cell).map((auto) => String(auto.attrs?.id ?? ""))
+    return [...numbers, ...sums].filter(Boolean).map((id) => ({ id, label: [cellAddress(placed), cellName(design, id)].filter(Boolean).join(" · ") }))
+  })
 }
 
 export const gridTable = (editor: Editor): DocumentNode => {
@@ -343,9 +356,9 @@ const editFormula = (view: EditorView, node: ProseNode, nodePos: number): boolea
   const { state } = view
   const $cell = node.type.name === AUTO_NODE && view.editable ? cellAround(state.doc.resolve(nodePos)) : null
   if (!$cell) return false
-  const { kind, id, goal } = autoAttrs(node.attrs)
+  const { kind, id, goal, check } = autoAttrs(node.attrs)
   const text = kind === "suma" ? formulaText(designOf(state.doc), cellPositions(state.doc).indexOf($cell.pos)).replace(/(?:#¡REF!)?\)$/, "") : "="
-  view.dispatch(replaceCell(state, $cell.pos, state.schema.nodes.paragraph!.create(null, state.schema.text(text))).setMeta(heldKey, { pos: $cell.pos, id, goal }))
+  view.dispatch(replaceCell(state, $cell.pos, state.schema.nodes.paragraph!.create(null, state.schema.text(text))).setMeta(heldKey, { pos: $cell.pos, id, goal, check }))
   return true
 }
 
@@ -466,7 +479,7 @@ const GridAuto = Node.create({
   group: "inline",
   inline: true,
   atom: true,
-  addAttributes: () => Object.fromEntries(["kind", "id", "refs", "goal"].map((name) => [name, { default: name === "kind" ? "suma" : null, rendered: false }])),
+  addAttributes: () => Object.fromEntries(["kind", "id", "refs", "goal", "check"].map((name) => [name, { default: name === "kind" ? "suma" : null, rendered: false }])),
   parseHTML: () => [{ tag: "span[data-auto]", getAttrs: (element) => savedAuto(element.dataset.auto) }],
   renderHTML: ({ node }) => {
     const auto = autoAttrs(node.attrs)

@@ -343,6 +343,26 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     hours({})
   })
 
+  it("la barra muestra cada validación que se pide mostrar: igual a, al menos y como máximo; las ocultas no salen", () => {
+    hours({ horas_docencia: "4" })
+    const sumWith = (check: unknown, refs: string): DocumentNode => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "suma", refs: [{ cells: [refs] }], check } as never }] }] })
+    const checked: DocumentNode = {
+      ...units,
+      content: [
+        ...units.content!.slice(0, 3),
+        row(text("Total"), sumWith({ op: "igual", target: { kind: "dato", key: "horas_docencia" }, shown: true }, "acd"), sumWith({ op: "al_menos", target: { kind: "numero", value: 3 }, shown: true }, "ape")),
+        row(text("Tope"), sumWith({ op: "como_maximo", target: { kind: "numero", value: 3 }, shown: true }, "acd"), sumWith({ op: "al_menos", target: { kind: "numero", value: 9 }, shown: false }, "ape")),
+      ],
+    }
+    const { container } = mount({ tabla: [{ fila: [{ acd: 4, ape: 1 }] }] }, {}, checked)
+    expect([...container.querySelectorAll("[data-hours-budget] li")].map((line) => line.textContent)).toEqual([
+      "ACD 4 de 4 · completo",
+      "APE 1 · mínimo 3 · faltan 2",
+      "ACD 4 · máximo 3 · sobra 1",
+    ])
+    hours({})
+  })
+
   it("la vista de lectura imprime una tabla por cada una escrita", () => {
     const { container } = render(<>{renderFreeText({ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value: two, table: units } as never }] })}</>)
     expect(container.querySelectorAll("table")).toHaveLength(2)

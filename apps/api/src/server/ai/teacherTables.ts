@@ -1,5 +1,5 @@
 import { DATE_KIND, NUMBER_KIND, responseAttrs, responseLines, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { AUTO_NODE, autoText, cellName, isMark, repeatOf, responseId, sumGoals, tableCopies, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { AUTO_NODE, autoText, cellName, checkText, isMark, repeatOf, responseId, tableChecks, tableCopies, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
 import { joinedCells } from "@silabos/shared/lib/tableJoins"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "@silabos/shared/lib/templateDocument"
 
@@ -44,12 +44,12 @@ function lineText(table: DocumentNode, copy: TableCopy, line: TableLine): string
 
 function notesOf(table: DocumentNode, value: unknown, hours: PlannedHours): string[] {
   const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
-  const sums = sumGoals(table, value).map(({ label, goal, used }) => `${label} ${used}${hours[goal] ? ` de ${hours[goal]}` : ""}`)
+  const sums = tableChecks(table, value, hours).map(checkText)
   return [
     ...(repeats.length > 0 ? ["El docente puede agregar más filas con «Agregar fila»."] : []),
     ...(repeats.some((repeat) => repeat.library === true) ? ["Puede llenar una fila con un libro del catálogo con «Buscar en la biblioteca física»."] : []),
     ...(repeatOf(table) === null ? [] : ["El docente puede agregar más tablas como esta con «Agregar tabla»."]),
-    ...(sums.length > 0 ? [`Horas repartidas en la tabla: ${sums.join(" · ")}.`] : []),
+    ...(sums.length > 0 ? [`Totales que se piden en la tabla: ${sums.join(" · ")}.`] : []),
   ]
 }
 

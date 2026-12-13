@@ -13,7 +13,6 @@ export type TableAnswers = Record<string, unknown>
 export type Repeat = { id: string; library?: boolean }
 export type TableLine = { row: DocumentNode; position: number; repeat: Repeat | null; index: number; number: number | null; answers: TableAnswers }
 export type TableCopy = { index: number; answers: TableAnswers; lines: TableLine[] }
-export type SumGoal = { label: string; goal: string; used: number }
 type CellAnswer = { response: DocumentNode; answer: unknown }
 type ReadRows = (answers: unknown, id: string) => TableAnswers[]
 
@@ -142,15 +141,74 @@ export const autoText = (table: DocumentNode, auto: DocumentNode, copy: TableCop
   return sum === null ? "" : decimalComma(sum)
 }
 
-export const sumGoals = (table: DocumentNode, value: unknown): SumGoal[] => {
+export const CHECK_OPS = ["igual", "al_menos", "como_maximo"] as const
+export type CheckOp = (typeof CHECK_OPS)[number]
+export type CheckTarget = { kind: "numero"; value: number } | { kind: "dato"; key: string } | { kind: "celda"; id: string }
+export type CellCheck = { op: CheckOp; target: CheckTarget; shown: boolean }
+export type TableCheck = { label: string; op: CheckOp; used: number; target: number | null; shown: boolean; met: boolean | null }
+
+const isCheckTarget = (value: unknown): value is CheckTarget =>
+  isRecord(value) &&
+  ((value.kind === "numero" && typeof value.value === "number" && Number.isFinite(value.value)) ||
+    (value.kind === "dato" && typeof value.key === "string" && value.key !== "") ||
+    (value.kind === "celda" && typeof value.id === "string" && value.id !== ""))
+
+export const cellCheck = (attrs: DocumentNode["attrs"]): CellCheck | null => {
+  const check = attrs?.check
+  if (isRecord(check) && CHECK_OPS.some((op) => op === check.op) && isCheckTarget(check.target)) return { op: check.op as CheckOp, target: check.target, shown: check.shown === true }
+  const goal = typeof attrs?.goal === "string" ? attrs.goal.trim() : ""
+  return goal === "" ? null : { op: "igual", target: { kind: "dato", key: goal }, shown: true }
+}
+
+const rounded = (numbers: number[]): number => Math.round(numbers.reduce((sum, number) => sum + number, 0) * 100) / 100
+
+const cellTotal = (cells: PlacedCell[], own: PlacedCell, copies: TableCopy[]): number =>
+  rounded(
+    copies.flatMap((copy) =>
+      copy.lines
+        .filter(({ position }) => position === own.row)
+        .flatMap((line) => [
+          ...tableResponses(own.cell).map((response) => line.answers[responseId(response)]).filter((number): number is number => typeof number === "number"),
+          ...(formulaAutos(own.cell).length > 0 ? [sumValue(cells, own, copy, line) ?? 0] : []),
+        ]),
+    ),
+  )
+
+const cellOf = (cells: PlacedCell[], id: string): PlacedCell | undefined =>
+  cells.find(({ cell }) => tableResponses(cell).some((response) => responseId(response) === id) || formulaAutos(cell).some((auto) => auto.attrs?.id === id))
+
+const datumNumber = (text: string | undefined): number | null => {
+  const written = (text ?? "").trim().replace(",", ".")
+  const number = Number(written)
+  return written === "" || Number.isNaN(number) ? null : number
+}
+
+const targetValue = (target: CheckTarget, cells: PlacedCell[], copies: TableCopy[], variables: Record<string, string>): number | null => {
+  if (target.kind === "numero") return target.value
+  if (target.kind === "dato") return datumNumber(variables[target.key])
+  const other = cellOf(cells, target.id)
+  return other ? cellTotal(cells, other, copies) : null
+}
+
+export const checkMet = (op: CheckOp, used: number, target: number): boolean =>
+  op === "igual" ? Math.abs(used - target) <= 0.001 : op === "al_menos" ? used >= target - 0.001 : used <= target + 0.001
+
+export const checkText = ({ label, op, used, target }: TableCheck): string => {
+  if (target === null) return `${label} ${decimalComma(used)}`
+  if (op === "igual") return `${label} ${decimalComma(used)} de ${decimalComma(target)}`
+  return `${label} ${decimalComma(used)}, ${op === "al_menos" ? "mínimo" : "máximo"} ${decimalComma(target)}`
+}
+
+export const tableChecks = (table: DocumentNode, value: unknown, variables: Record<string, string>): TableCheck[] => {
   const cells = placedCells(table)
   const copies = copiesOf(table, value, writtenRows)
   return cells.flatMap((own) =>
     formulaAutos(own.cell).flatMap(({ attrs }) => {
-      const goal = typeof attrs?.goal === "string" ? attrs.goal.trim() : ""
-      if (goal === "") return []
-      const sums = copies.flatMap((copy) => copy.lines.filter(({ position }) => position === own.row).map((line) => sumValue(cells, own, copy, line) ?? 0))
-      return [{ label: textAbove(cells, own), goal, used: Math.round(sums.reduce((sum, number) => sum + number, 0) * 100) / 100 }]
+      const check = cellCheck(attrs)
+      if (check === null) return []
+      const used = cellTotal(cells, own, copies)
+      const target = targetValue(check.target, cells, copies, variables)
+      return [{ label: textAbove(cells, own), op: check.op, used, target, shown: check.shown, met: target === null ? null : checkMet(check.op, used, target) }]
     }),
   )
 }

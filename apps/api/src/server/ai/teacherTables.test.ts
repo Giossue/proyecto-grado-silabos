@@ -53,7 +53,7 @@ describe("a table as the assistant reads it", () => {
       "Total | [se calcula solo]",
       "El docente puede agregar más filas con «Agregar fila».",
       "El docente puede agregar más tablas como esta con «Agregar tabla».",
-      "Horas repartidas en la tabla: ACD 30 de 48.",
+      "Totales que se piden en la tabla: ACD 30 de 48.",
     ])
   })
 

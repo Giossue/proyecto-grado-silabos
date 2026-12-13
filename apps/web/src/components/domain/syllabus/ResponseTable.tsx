@@ -14,9 +14,8 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
-import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, sumGoals, tableAnswered, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
 import { bookCells } from "@silabos/shared/lib/tableBooks"
 import { joinedBelow, joinedCells, joinedText, joinId, rowJoined, rowSeparated, withoutRow } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -201,9 +200,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
   const copies = tableCopies(table, value)
   const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : []))
   const answers = copies.map((copy) => copy.answers)
-  const budgets = sumGoals(table, value)
-    .map(({ label, goal, used }, index) => ({ path: `${goal}-${index}`, label, used, limit: variable(goal).trim() === "" ? null : parseNumber(variable(goal)) }))
-    .filter(budgetShown)
+  const budgets = tableChecks(table, value, templateRuntime().variables).filter(budgetShown)
 
   const writeCopies = (next: TableAnswers[]): void => {
     if (repeat) onValueChange({ [repeat.id]: next })
@@ -224,7 +221,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-6", budgets.length > 0 && BELOW_HOURS)}>
-      <HoursBudget budgets={budgets} />
+      <HoursBudget checks={budgets} />
       {repeat ? (
         <Accordion type="multiple" value={open} onValueChange={setOpen} className="flex min-w-0 flex-col" data-table-copies="">
           {copies.map((copy) => {

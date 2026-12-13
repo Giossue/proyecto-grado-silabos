@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pendingCells, RESPONSE_KINDS, responseAnswered, responseAttrs, responseLines, responseSettingNames, TABLE_KIND, emptyResponse } from "./responseKinds"
-import { cellName, columnName, filledTables, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, sumGoals, tableCopies, tableResponses } from "./responseTable"
+import { cellName, columnName, filledTables, tableChecks, MARK_DISPLAY, MARK_OPTION, marksWith, placedCells, tableCopies, tableResponses } from "./responseTable"
 import type { DocumentNode } from "./templateDocument"
 
 const text = (value: string, attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: value ? [{ type: "text", text: value }] : [] }] })
@@ -197,9 +197,33 @@ describe("una celda que se llena sola", () => {
   })
 
   it("compara cada suma con lo que debe llegar, juntando todas las tablas", () => {
-    expect(sumGoals(weeks, twoUnits)).toEqual([{ label: "ACD", goal: "horas_docencia", used: 7.3 }, { label: "APE", goal: "horas_practicas", used: 2 }])
-    expect(sumGoals(weeks, {}).map(({ used }) => used)).toEqual([0, 0])
-    expect(sumGoals(unit, {})).toEqual([])
+    expect(tableChecks(weeks, twoUnits, { horas_docencia: "8", horas_practicas: "2" })).toEqual([
+      { label: "ACD", op: "igual", used: 7.3, target: 8, shown: true, met: false },
+      { label: "APE", op: "igual", used: 2, target: 2, shown: true, met: true },
+    ])
+    expect(tableChecks(weeks, {}, {}).map(({ used }) => used)).toEqual([0, 0])
+    expect(tableChecks(unit, {}, {})).toEqual([])
+  })
+
+  it("la validación de una fórmula compara su total con un dato, un número u otra celda; lo de «Debe llegar a» se lee como igual a ese dato y se muestra arriba", () => {
+    const checked: DocumentNode = {
+      ...weeks,
+      content: [
+        ...weeks.content!.slice(0, 3),
+        row(
+          text("Total"),
+          auto("suma", { goal: "horas_docencia" }),
+          auto("suma", { check: { op: "al_menos", target: { kind: "numero", value: 5 }, shown: false } }),
+        ),
+        row(text("Tope"), auto("suma", { refs: [{ cells: ["acd"] }], check: { op: "como_maximo", target: { kind: "celda", id: "acd" }, shown: true } }), text("")),
+      ],
+    }
+    expect(tableChecks(checked, twoUnits, { horas_docencia: "7,3" })).toEqual([
+      { label: "ACD", op: "igual", used: 7.3, target: 7.3, shown: true, met: true },
+      { label: "APE", op: "al_menos", used: 2, target: 5, shown: false, met: false },
+      { label: "ACD", op: "como_maximo", used: 7.3, target: 7.3, shown: true, met: true },
+    ])
+    expect(tableChecks(checked, twoUnits, {})[0]).toMatchObject({ target: null, met: null })
   })
 
   it("la meta es cualquier dato del sistema y su nombre en la barra es el título de su columna", () => {
@@ -207,7 +231,7 @@ describe("una celda que se llena sola", () => {
       ...weeks,
       content: [...weeks.content!.slice(0, 3), row(text("Total"), auto("suma", { goal: "creditos_asignatura" }), auto("suma", { goal: "semanas_periodo" }))],
     }
-    expect(sumGoals(named, twoUnits)).toEqual([{ label: "ACD", goal: "creditos_asignatura", used: 7.3 }, { label: "APE", goal: "semanas_periodo", used: 2 }])
+    expect(tableChecks(named, twoUnits, { creditos_asignatura: "3", semanas_periodo: "16" }).map(({ label, target }) => [label, target])).toEqual([["ACD", 3], ["APE", 16]])
   })
 })
 

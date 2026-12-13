@@ -2,7 +2,7 @@
 
 import { Settings2 } from "lucide-react"
 import { useId, useRef, useState } from "react"
-import { newRowKey, type CellAuto, type ChosenRow } from "@/components/domain/configuration/templateGrid"
+import { newRowKey, type CellAuto, type CheckCell, type ChosenRow } from "@/components/domain/configuration/templateGrid"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { hasOptions, NEW_OPTION, questionTypeOf, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { FREE_TEXT_KIND, MARK_LABEL, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs, type ResponseOption } from "@silabos/shared/lib/responseKinds"
-import { MARK_DISPLAY, MARK_OPTION, type Repeat } from "@silabos/shared/lib/responseTable"
+import { cellCheck, MARK_DISPLAY, MARK_OPTION, type CellCheck, type CheckOp, type CheckTarget, type Repeat } from "@silabos/shared/lib/responseTable"
 import { useTemplateGoals } from "@/lib/templateGoals"
 
 type TemplateGridCellProps = {
@@ -30,6 +30,7 @@ type TemplateGridCellProps = {
   onAnswer: (attrsOf: (current: ResponseAttrs | null) => ResponseAttrs) => void
   onAuto: (auto: CellAuto) => void
   onRepeat: (repeat: Repeat | null) => void
+  checkCells: CheckCell[]
 }
 
 const MARK: QuestionType = { id: "marca", label: MARK_LABEL, group: 1, kind: "una", display: MARK_DISPLAY }
@@ -63,7 +64,60 @@ const CONTENTS = [
   { value: "docente", label: "Lo llena el docente" },
 ] as const
 
-const NO_GOAL = "ninguna"
+const NO_CHECK = "ninguna"
+const CHECK_OPS: Array<[string, string]> = [[NO_CHECK, "Sin validación"], ["igual", "Igual a"], ["al_menos", "Al menos"], ["como_maximo", "Como máximo"]]
+const TARGET_KINDS: Array<[CheckTarget["kind"], string]> = [["numero", "Un número"], ["dato", "Un dato del sistema"], ["celda", "Otra celda"]]
+
+function CheckOptions({ id, auto, cells, disabled, onAuto }: { id: string; auto: CellAuto; cells: CheckCell[]; disabled: boolean; onAuto: (auto: CellAuto) => void }) {
+  const goals = useTemplateGoals()
+  const check = auto.check ?? cellCheck({ goal: auto.goal })
+  const write = (next: CellCheck | null): void => onAuto({ ...auto, goal: null, check: next })
+  const firstTarget = (kind: CheckTarget["kind"]): CheckTarget =>
+    kind === "dato" ? { kind, key: goals[0]?.key ?? "" } : kind === "celda" ? { kind, id: cells[0]?.id ?? "" } : { kind: "numero", value: 0 }
+  const chooseOp = (value: string): void => (value === NO_CHECK ? write(null) : write({ op: value as CheckOp, target: check?.target ?? firstTarget(goals.length > 0 ? "dato" : "numero"), shown: check?.shown ?? true }))
+  const target = check?.target
+  const known = (options: Array<[string, string]>, value: string): Array<[string, string]> => (value === "" || options.some(([option]) => option === value) ? options : [...options, [value, value]])
+
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor={`${id}-check`}>Validación</FieldLabel>
+        <Choice id={`${id}-check`} value={check?.op ?? NO_CHECK} options={CHECK_OPS} disabled={disabled} onValueChange={chooseOp} />
+        <FieldDescription>Doble clic en la fórmula para cambiarla</FieldDescription>
+      </Field>
+      {check && target ? (
+        <>
+          <Field>
+            <FieldLabel htmlFor={`${id}-target`}>Con</FieldLabel>
+            <Choice id={`${id}-target`} value={target.kind} options={TARGET_KINDS} disabled={disabled} onValueChange={(kind) => write({ ...check, target: firstTarget(kind as CheckTarget["kind"]) })} />
+          </Field>
+          {target.kind === "numero" ? (
+            <Field>
+              <FieldLabel htmlFor={`${id}-target-value`}>Número</FieldLabel>
+              <Input id={`${id}-target-value`} type="number" step="any" value={String(target.value)} disabled={disabled} data-grid-check-number onChange={(event) => write({ ...check, target: { kind: "numero", value: Number(event.target.value) || 0 } })} />
+            </Field>
+          ) : null}
+          {target.kind === "dato" ? (
+            <Field>
+              <FieldLabel htmlFor={`${id}-target-value`}>Dato</FieldLabel>
+              <Choice id={`${id}-target-value`} value={target.key} options={known(goals.map(({ key, label }): [string, string] => [key, label]), target.key)} disabled={disabled} onValueChange={(key) => write({ ...check, target: { kind: "dato", key } })} />
+            </Field>
+          ) : null}
+          {target.kind === "celda" ? (
+            <Field>
+              <FieldLabel htmlFor={`${id}-target-value`}>Celda</FieldLabel>
+              <Choice id={`${id}-target-value`} value={target.id} options={known(cells.map(({ id: cell, label }): [string, string] => [cell, label]), target.id)} disabled={disabled} onValueChange={(cell) => write({ ...check, target: { kind: "celda", id: cell } })} />
+            </Field>
+          ) : null}
+          <Field orientation="horizontal" className="w-fit">
+            <Switch id={`${id}-check-shown`} checked={check.shown} disabled={disabled} data-grid-check-shown onCheckedChange={(shown) => write({ ...check, shown })} />
+            <FieldLabel htmlFor={`${id}-check-shown`}>Mostrar arriba mientras llena</FieldLabel>
+          </Field>
+        </>
+      ) : null}
+    </>
+  )
+}
 
 function Choice({ id, value, options, disabled, onValueChange }: { id: string; value: string; options: Array<[string, string]>; disabled: boolean; onValueChange: (value: string) => void }) {
   return (
@@ -110,10 +164,8 @@ function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { ro
 
 type CellOptionsProps = Omit<TemplateGridCellProps, "place" | "focused" | "onReturn">
 
-function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat }: CellOptionsProps) {
+function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onAnswer, onAuto, onRepeat, checkCells }: CellOptionsProps) {
   const id = useId()
-  const goals = useTemplateGoals()
-  const goalOptions: Array<[string, string]> = [[NO_GOAL, "Sin meta"], ...goals.map(({ key, label }): [string, string] => [key, label]), ...(auto?.goal && !goals.some(({ key }) => key === auto.goal) ? [[auto.goal, auto.goal] as [string, string]] : [])]
   const type = answer ? typeOf(answer) : null
   const shown = answer ? "docente" : "texto"
   const choose = (value: string): void => {
@@ -176,13 +228,7 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
         </>
       ) : null}
 
-      {!answer && auto?.kind === "suma" ? (
-        <Field>
-          <FieldLabel htmlFor={`${id}-goal`}>Debe llegar a</FieldLabel>
-          <Choice id={`${id}-goal`} value={auto.goal ?? NO_GOAL} options={goalOptions} disabled={disabled} onValueChange={(value) => onAuto({ ...auto, goal: value === NO_GOAL ? null : value })} />
-          <FieldDescription>Doble clic en la fórmula para cambiarla</FieldDescription>
-        </Field>
-      ) : null}
+      {!answer && auto?.kind === "suma" ? <CheckOptions id={id} auto={auto} cells={checkCells} disabled={disabled} onAuto={onAuto} /> : null}
       {!answer && !auto ? <p className="text-sm text-muted-foreground" data-grid-formula-hint>Escriba = en la celda para sumar o numerar</p> : null}
 
       {row ? <GridRow row={row} hasBooks={hasBooks} disabled={disabled} onRepeat={onRepeat} /> : null}

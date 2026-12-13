@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { TemplateGridCell } from "@/components/domain/configuration/TemplateGridCell"
 import { useGridFormula } from "@/components/domain/configuration/TemplateGridFormula"
 import { TemplateGridRulers, useGridEdges } from "@/components/domain/configuration/TemplateGridRulers"
-import { alignCells, cellAnswer, cellAuto, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, selectLine, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
+import { alignCells, cellAnswer, cellAuto, checkCells, chosenCells, chosenRow, GRID_COLUMNS, GRID_ROWS, gridExtensions, gridSize, gridTable, plainTable, setCellAnswer, setCellAuto, setCellText, selectLine, setRowRepeat, type CellAlign } from "@/components/domain/configuration/templateGrid"
 import { useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -175,6 +175,7 @@ export function TemplateFormGrid({ table, label, editable, onTableChange, onUndo
             onAnswer={(attrsOf) => setCellAnswer(editor!, attrsOf)}
             onAuto={(auto) => setCellAuto(editor!, auto)}
             onRepeat={(repeat) => setRowRepeat(editor!, repeat)}
+            checkCells={checkCells(editor!, cells[0]!.pos)}
           />
         ) : null}
       </div>

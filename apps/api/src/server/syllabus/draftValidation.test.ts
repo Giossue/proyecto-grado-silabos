@@ -342,7 +342,7 @@ describe("validar un campo que llena solo el docente", () => {
     subject = { name: "Redes", hours_ac: "48.00", hours_pae: "0.00" }
     expect(await issues()).toEqual([["campo_obligatorio_faltante", "«Conducta y comportamiento ético» está vacío. Complételo antes de enviar."]])
     values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 10 }] }, { fila: [{ acd: 10 }] }] })]])
-    expect(await issues()).toEqual([["horas_no_coinciden", "«Conducta y comportamiento ético»: las horas no son las de la asignatura: ACD 40,5 de 48."]])
+    expect(await issues()).toEqual([["horas_no_coinciden", "«Conducta y comportamiento ético»: no se cumple lo pedido en los totales: ACD 40,5 de 48."]])
     values = new Map([[ETHICS.id, answered({ tabla: [{ fila: [{ acd: 20.5 }, { acd: 17.5 }] }, { fila: [{ acd: 10 }] }] })]])
     expect(await issues()).toEqual([])
     subject = { name: "Redes" }

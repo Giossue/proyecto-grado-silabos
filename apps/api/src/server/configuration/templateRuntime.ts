@@ -1,5 +1,5 @@
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { AUTO_KINDS, AUTO_NODE, cellName, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
+import { AUTO_KINDS, AUTO_NODE, cellName, CHECK_OPS, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import { keptJoins } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { hasOwnText, markOwnText, markTeacherEdits, markTeacherFills, openShape, teacherDefault, teacherEdits, teacherFills, writtenValue } from "./teacherText"
@@ -355,11 +355,27 @@ function autoCell(attrs: unknown): PhpRecord {
   const kind = given(attrs, "kind")
   if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija qué pone la celda que se llena sola.")
   if (kind !== "suma") return { kind }
-  const [id, refs, goal] = ["id", "refs", "goal"].map((name) => given(attrs, name))
+  const [id, refs, goal, check] = ["id", "refs", "goal", "check"].map((name) => given(attrs, name))
   if (id !== null && (typeof id !== "string" || !KEY.test(id))) fail("Cada suma lleva su propia clave.")
   if (refs !== null && (!isList(refs) || refs.length === 0 || refs.length > 100)) fail("Elija las celdas que suma la fórmula.")
   if (goal !== null && (typeof goal !== "string" || !KEY.test(goal))) fail("Elija a qué dato debe llegar la suma.")
-  return { kind, ...(id === null ? {} : { id }), ...(isList(refs) ? { refs: refs.map(sumReference) } : {}), ...(goal === null ? {} : { goal }) }
+  return { kind, ...(id === null ? {} : { id }), ...(isList(refs) ? { refs: refs.map(sumReference) } : {}), ...(goal === null ? {} : { goal }), ...(check === null ? {} : { check: formulaCheck(check) }) }
+}
+
+function formulaCheck(raw: unknown): PhpRecord {
+  const incomplete = (): never => fail("Complete la validación de la fórmula: cómo se compara y con qué.")
+  const op = given(raw, "op")
+  const target = given(raw, "target")
+  const kind = given(target, "kind")
+  if (!CHECK_OPS.some((known) => known === op)) incomplete()
+  const shown = given(raw, "shown") === true
+  if (kind === "numero") {
+    const value = given(target, "value")
+    return typeof value === "number" && Number.isFinite(value) ? { op, target: { kind, value }, shown } : incomplete()
+  }
+  const key = given(target, kind === "dato" ? "key" : "id")
+  if ((kind !== "dato" && kind !== "celda") || typeof key !== "string" || !KEY.test(key)) incomplete()
+  return { op, target: kind === "dato" ? { kind, key } : { kind, id: key }, shown }
 }
 
 function sumKeys(node: unknown): unknown[] {

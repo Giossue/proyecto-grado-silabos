@@ -208,6 +208,17 @@ describe("a cell of the table that fills itself", () => {
     expect(JSON.stringify(table)).toContain('{"type":"auto","attrs":{"kind":"suma","goal":"creditos_asignatura"}}')
   })
 
+  it("keeps the validation of a formula and refuses one that is not complete", () => {
+    const withCheck = (check: unknown) => unit(row(cell("a", "numero"), cell("b", "numero")), row(auto({ kind: "suma", check }), text("x")))
+    const kept = (check: unknown) => JSON.stringify(normalized({ table: withCheck(check) }).table)
+    expect(kept({ op: "al_menos", target: { kind: "numero", value: 2.5 }, shown: true })).toContain('"check":{"op":"al_menos","target":{"kind":"numero","value":2.5},"shown":true}')
+    expect(kept({ op: "igual", target: { kind: "dato", key: "horas_docencia" }, shown: false })).toContain('"check":{"op":"igual","target":{"kind":"dato","key":"horas_docencia"},"shown":false}')
+    expect(kept({ op: "como_maximo", target: { kind: "celda", id: "a" }, shown: true })).toContain('"target":{"kind":"celda","id":"a"}')
+    for (const wrong of [{ op: "mas", target: { kind: "numero", value: 1 } }, { op: "igual", target: { kind: "numero", value: "1" } }, { op: "igual", target: { kind: "dato", key: "A 1" } }, { op: "igual" }]) {
+      expect(refusal(() => normalized({ table: withCheck(wrong) }))).toEqual(["Complete la validación de la fórmula: cómo se compara y con qué."])
+    }
+  })
+
   it("refuses one that is not known, a goal that is not a key, and one outside a table the teacher fills", () => {
     expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija qué pone la celda que se llena sola."])
     expect(refusal(() => normalized({ table: units(null, "A 1") }))).toEqual(["Elija a qué dato debe llegar la suma."])

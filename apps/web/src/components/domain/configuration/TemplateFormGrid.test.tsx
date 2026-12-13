@@ -400,7 +400,7 @@ describe("La cuadrícula de una «Tabla»", () => {
       type(view, "=")
       expect(options()).toEqual(["SUMA", "1, 2, 3…"])
       press(view, "Enter")
-      expect(auto(view, 7)).toEqual({ kind: "suma", id: expect.stringMatching(/^suma_[a-z0-9]{8}$/), refs: [{ cells: ["celda_ape"] }], goal: null })
+      expect(auto(view, 7)).toEqual({ kind: "suma", id: expect.stringMatching(/^suma_[a-z0-9]{8}$/), refs: [{ cells: ["celda_ape"] }], goal: null, check: null })
       expect(chips(view)).toEqual(["=SUMA(B2)"])
       expect(options()).toEqual([])
     })
@@ -471,16 +471,16 @@ describe("La cuadrícula de una «Tabla»", () => {
       expect(chips(view)).toEqual(["=SUMA(B3)"])
     })
 
-    it("una suma puede tener una meta de horas, que se conserva al cambiar la fórmula con doble clic", () => {
+    it("una suma puede tener una validación, que se conserva al cambiar la fórmula con doble clic", () => {
       setTemplateGoals([{ key: "horas_docencia", label: "Horas de docencia (ACD)" }])
       const view = mount(hours())
       view.choose(6)
       type(view, "=")
       press(view, "Enter")
-      expect(panelOf().getByLabelText("Debe llegar a").textContent).toBe("Sin meta")
-      select("Debe llegar a", "Horas de docencia (ACD)")
+      expect(panelOf().getByLabelText("Validación").textContent).toBe("Sin validación")
+      select("Validación", "Igual a")
       const before = auto(view, 6)!
-      expect(before.goal).toBe("horas_docencia")
+      expect(before).toMatchObject({ goal: null, check: { op: "igual", target: { kind: "dato", key: "horas_docencia" }, shown: true } })
       act(() => {
         const pos = view.positions()[6]! + 2
         view.editor.view.someProp("handleDoubleClickOn", (handle) => handle(view.editor.view, pos, view.editor.state.doc.nodeAt(pos)!, pos, new MouseEvent("dblclick"), true))
@@ -491,16 +491,26 @@ describe("La cuadrícula de una «Tabla»", () => {
       expect(auto(view, 6)).toEqual({ ...before, refs: [{ cells: ["celda_acd"] }, { cells: ["celda_ape"] }] })
     })
 
-    it("la meta ofrece los datos numéricos del sistema y no pide nombre ni título de barra", () => {
+    it("la validación compara con un número, un dato del sistema u otra celda, y se puede mostrar arriba o no", () => {
       setTemplateGoals([{ key: "horas_docencia", label: "Horas de docencia (ACD)" }, { key: "creditos_asignatura", label: "Créditos de la asignatura" }])
       const view = mount(hours())
       view.choose(6)
       type(view, "=")
       press(view, "Enter")
-      select("Debe llegar a", "Créditos de la asignatura")
-      expect(auto(view, 6)).toMatchObject({ kind: "suma", goal: "creditos_asignatura" })
-      expect(panelOf().queryByLabelText("Nombre en la barra")).toBeNull()
-      expect(panelOf().queryByLabelText("Título de la barra")).toBeNull()
+      select("Validación", "Al menos")
+      select("Dato", "Créditos de la asignatura")
+      expect(auto(view, 6)).toMatchObject({ check: { op: "al_menos", target: { kind: "dato", key: "creditos_asignatura" }, shown: true } })
+      select("Con", "Un número")
+      fireEvent.change(panelOf().getByLabelText("Número"), { target: { value: "12.5" } })
+      expect(auto(view, 6)).toMatchObject({ check: { op: "al_menos", target: { kind: "numero", value: 12.5 } } })
+      select("Con", "Otra celda")
+      expect(panelOf().getByLabelText("Celda").textContent).toBe("A2 · ACD")
+      select("Celda", "B2 · APE")
+      select("Validación", "Como máximo")
+      fireEvent.click(panelOf().getByLabelText("Mostrar arriba mientras llena"))
+      expect(auto(view, 6)).toMatchObject({ check: { op: "como_maximo", target: { kind: "celda", id: "celda_ape" }, shown: false } })
+      select("Validación", "Sin validación")
+      expect(auto(view, 6)).toMatchObject({ goal: null, check: null })
     })
 
     it("Escape cierra la lista y deja el texto; un texto cualquiera no la abre", () => {

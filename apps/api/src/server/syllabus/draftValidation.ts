@@ -1,8 +1,8 @@
 import { addsNothing, openShape, optionalText, teacherDefault, teacherEdits, writtenValue } from "../configuration/teacherText"
 import { HttpFailure, Missing } from "../http/failures"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { decimalComma, entriesProblem, LIST_KIND, TABLE_KIND, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
-import { isTable, sumGoals } from "@silabos/shared/lib/responseTable"
+import { entriesProblem, LIST_KIND, TABLE_KIND, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { checkText, isTable, tableChecks } from "@silabos/shared/lib/responseTable"
 import { ruleFailures } from "@silabos/shared/lib/blocks/rules"
 import type { BlockRule } from "@silabos/shared/lib/blocks/types"
 import { defaultBridgeDeps } from "../auth/requireSession"
@@ -102,10 +102,7 @@ function missedHours(document: unknown, variables: Record<string, string>): stri
   return foundResponses(document).flatMap((attrs) => {
     const { kind, table, value } = record(attrs)
     if (kind !== TABLE_KIND || !isTable(table) || !responseAnswered(attrs)) return []
-    return sumGoals(table, value).flatMap(({ label, goal, used }) => {
-      const wanted = Number((variables[goal] ?? "").trim().replace(",", ".") || Number.NaN)
-      return Number.isNaN(wanted) || Math.abs(wanted - used) <= 0.001 ? [] : [`${label} ${decimalComma(used)} de ${decimalComma(wanted)}`]
-    })
+    return tableChecks(table, value, variables).filter((check) => check.met === false).map(checkText)
   })
 }
 
@@ -172,7 +169,7 @@ function fieldIssues(
   if (!empty && pending.unanswered > 0) issue("respuesta_faltante", `«${name}» tiene una respuesta sin contestar. Elija una opción o escriba la respuesta antes de enviar.`)
   for (const violation of violations(shownAnswers)) issue("respuesta_fuera_de_limite", `«${name}»: ${violation}`)
   const missed = missedHours(shownAnswers, variables)
-  if (missed.length > 0) issue("horas_no_coinciden", `«${name}»: las horas no son las de la asignatura: ${missed.join(", ")}.`)
+  if (missed.length > 0) issue("horas_no_coinciden", `«${name}»: no se cumple lo pedido en los totales: ${missed.join(", ")}.`)
   if (responsesEnabled(definition) && isPhpArray(stored)) {
     try {
       fieldResponseNormalize(original, stored, definition, "value", field.content)
