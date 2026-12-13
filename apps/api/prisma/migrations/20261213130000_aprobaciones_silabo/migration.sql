@@ -1,4 +1,6 @@
 -- La aprobación de Coordinación guarda también la «Fecha de revisión»: revisiones_coordinacion repetía quién y cuándo de la aprobación. La tabla pasa a llamarse aprobaciones_silabo, como sus vecinas.
+BEGIN;
+
 DO $$
 BEGIN
   IF EXISTS (
@@ -62,3 +64,5 @@ AS $function$
         RETURN NEW;
     END;
     $function$;
+
+COMMIT;
