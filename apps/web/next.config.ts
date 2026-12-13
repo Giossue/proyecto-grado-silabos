@@ -45,16 +45,6 @@ const nextConfig: NextConfig = {
       { source: "/onlyoffice-campos/:path*", headers: [{ key: "Content-Security-Policy", value: fieldsSecurityPolicy }] },
     ]
   },
-  async redirects() {
-    const query = (key: string, value: string) => [{ type: "query" as const, key, value }]
-    return [
-      { source: "/admin/plantilla", has: query("parte", "documento"), destination: "/admin/plantilla-silabo/documento", permanent: false },
-      { source: "/admin/plantilla", has: query("editar", "1"), destination: "/admin/plantilla-silabo/formulario", permanent: false },
-      { source: "/admin/plantilla", has: query("ver", "docente"), destination: "/admin/plantilla-silabo/vista-docente", permanent: false },
-      { source: "/admin/plantilla", has: query("ver", "formato"), destination: "/admin/plantilla-silabo/formato", permanent: false },
-      { source: "/admin/plantilla", destination: "/admin/plantilla-silabo", permanent: false },
-    ]
-  },
   async rewrites() {
     return {
       beforeFiles: [
