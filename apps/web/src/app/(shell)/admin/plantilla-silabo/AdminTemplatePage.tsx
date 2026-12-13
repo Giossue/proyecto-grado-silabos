@@ -47,6 +47,8 @@ const teacherRules = (form: TemplateForm, chosen: Record<string, boolean>, sampl
     return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples) }] : []
   })
 
+const PREVIEW_WIDTH = "mx-auto w-full max-w-screen-2xl"
+
 const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
   formulario: "formulario",
   documento: "documento",
@@ -256,7 +258,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size={teacherView ? "full" : "wide"} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={teacherView ? "Vista previa" : "Plantilla de sílabo"} size={teacherView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
@@ -270,7 +272,7 @@ export default function AdminTemplatePage() {
           headerWidth={formatView ? SHEET_WIDTH : undefined}
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
-          className={editing ? "max-w-none" : undefined}
+          className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
           banner={editing ? undefined : banner}
           eyebrow={
             !editing && (teacherView || formatView) ? (
