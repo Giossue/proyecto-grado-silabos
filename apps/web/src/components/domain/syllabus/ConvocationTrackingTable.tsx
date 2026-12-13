@@ -26,6 +26,9 @@ import { convocationQuery } from "@/queries/convocations"
 
 type TrackedSyllabus = ConvocationDetail["convocation"]["syllabi"][number]
 
+const HIDDEN_STATES = new Set(["borrador", "sin_iniciar"])
+const openable = (item: TrackedSyllabus): string | null => (item.revision_id && !HIDDEN_STATES.has(item.state) ? item.revision_id : null)
+
 const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code, syllabusStateLabel(item.state)]
 
 const FILTERS: Record<string, ClientFilterDefinition<TrackedSyllabus>> = {
@@ -108,18 +111,20 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
               {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "Aún no hay proceso de sílabos abierto en su carrera" : "Aún no hay sílabos: se crean al asignar docente a cada paralelo"}
             </TableEmpty>
           ) : (
-            page.map((syllabus) => (
+            page.map((syllabus) => {
+              const opened = openable(syllabus)
+              return (
               <TableRow
                 key={syllabus.id}
-                className={syllabus.revision_id ? clickableRowClass : ""}
+                className={opened ? clickableRowClass : ""}
                 onClick={(event) => {
-                  if (syllabus.revision_id) activateRow(event.nativeEvent, () => open(syllabus.revision_id!))
+                  if (opened) activateRow(event.nativeEvent, () => open(opened))
                 }}
               >
                 <TableCell>
                   <div>
-                    {syllabus.revision_id ? (
-                      <Link href={reviewAreaPaths().review(syllabus.revision_id)} className={rowLinkClass}>{syllabus.subject}</Link>
+                    {opened ? (
+                      <Link href={reviewAreaPaths().review(opened)} className={rowLinkClass}>{syllabus.subject}</Link>
                     ) : (
                       syllabus.subject
                     )}
@@ -141,7 +146,8 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                   ) : null}
                 </TableCell>
               </TableRow>
-            ))
+              )
+            })
           )}
         </TableBody>
       </Table>

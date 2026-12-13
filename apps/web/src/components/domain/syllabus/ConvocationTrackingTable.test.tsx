@@ -32,4 +32,21 @@ describe("ConvocationTrackingTable", () => {
     expect(screen.getByRole("columnheader", { name: "Asignatura" }).hasAttribute("aria-sort")).toBe(false)
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Estado, ascendente, 3 filas")
   })
+
+  it("solo deja abrir los sílabos enviados: uno en borrador o sin iniciar no se abre, aunque tenga un envío anterior", async () => {
+    vi.mocked(getConvocation).mockResolvedValue({
+      convocation: {
+        syllabi: [
+          { ...syllabus("1", "Redes", "borrador", ["A"]), revision_id: "rev-viejo" },
+          { ...syllabus("2", "Álgebra", "en_revision", ["A"]), revision_id: "rev-2" },
+          syllabus("3", "Bases de datos", "sin_iniciar", ["A"]),
+        ],
+      },
+    } as unknown as Awaited<ReturnType<typeof getConvocation>>)
+    renderWithProviders(<ConvocationTrackingTable convocationId="conv-1" />)
+    await flush()
+
+    const links = [...document.body.querySelectorAll<HTMLAnchorElement>("tbody a")].map((link) => [link.textContent, link.getAttribute("href")])
+    expect(links).toEqual([["Álgebra", "/coordinacion/revisiones/rev-2"]])
+  })
 })
