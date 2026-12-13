@@ -3,7 +3,7 @@
 import { ArrowLeft, Eye, Pencil } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { SyllabusField } from "@/api/syllabi"
 import { getTemplate, getTemplateForm, previewTemplateForm } from "@/api/template"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
@@ -36,14 +36,14 @@ const TemplateFormBuilder = lazy(() => import("@/components/domain/configuration
 const SyllabusTeacherForm = lazy(() => import("@/components/domain/syllabus/SyllabusTeacherForm").then((module) => ({ default: module.SyllabusTeacherForm })))
 
 const SHEET_WIDTH = 794
-const BRANCHES = [{ value: "si", label: "Se cumple" }, { value: "no", label: "No se cumple" }]
+const BRANCHES = [{ value: "si", label: "Sí" }, { value: "no", label: "No" }]
 
-type TeacherRule = { clave: string; nombre: string; holds: boolean }
+type TeacherRule = { clave: string; nombre: string; holds: boolean; section: string }
 
 const teacherRules = (form: TemplateForm, chosen: Record<string, boolean>, samples: Record<string, string>): TeacherRule[] =>
-  formQuestions(form).flatMap(({ question }) => {
+  formQuestions(form).flatMap(({ section, question }) => {
     const rule = systemRule(question)
-    return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples) }] : []
+    return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples), section: section.clave }] : []
   })
 
 const pageTitle = (teacherView: boolean, formatView: boolean): string => (teacherView ? "Vista previa" : formatView ? "Formato de sílabo" : "Plantilla de sílabo")
@@ -196,6 +196,24 @@ export default function AdminTemplatePage() {
 
   const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
 
+  const rulesOf = (section: { key: string }): ReactNode => {
+    const rules = shownRules.filter((rule) => rule.section === section.key)
+    if (!rules.length) return null
+    return (
+      <div aria-label="Preguntas que responde el sistema" role="group" className="flex flex-col gap-3 rounded-md bg-muted/60 px-4 py-3 text-sm" data-teacher-rules>
+        {rules.map((rule) => (
+          <div key={rule.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2" data-teacher-rule={rule.clave}>
+            <span>
+              <span className="text-muted-foreground">Caso de prueba: </span>
+              {rule.nombre}
+            </span>
+            <ChoiceGroup label={`Caso de «${rule.nombre}»`} value={(branches[rule.clave] ?? rule.holds) ? "si" : "no"} options={BRANCHES} onValueChange={(value) => chooseBranch(rule.clave, value === "si")} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
   const teacherContent = teacherView ? (
@@ -208,24 +226,8 @@ export default function AdminTemplatePage() {
         <LoadingSkeleton variant="syllabus" />
       ) : (
         <>
-          {shownRules.length ? (
-            <section aria-label="Preguntas que responde el sistema" className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-teacher-rules>
-              <div className="flex flex-col gap-1">
-                <h2 className="text-sm font-medium">Preguntas que responde el sistema</h2>
-                <p className="text-sm text-muted-foreground">Elija qué caso ver en esta vista de prueba</p>
-              </div>
-              <ul className="flex flex-col gap-3">
-                {shownRules.map((rule) => (
-                  <li key={rule.clave} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" data-teacher-rule={rule.clave}>
-                    <span className="text-sm">{rule.nombre}</span>
-                    <ChoiceGroup label={`Caso de «${rule.nombre}»`} value={(branches[rule.clave] ?? rule.holds) ? "si" : "no"} options={BRANCHES} onValueChange={(value) => chooseBranch(rule.clave, value === "si")} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           <Suspense fallback={<LoadingSkeleton variant="syllabus" />}>
-            <SyllabusTeacherForm sections={teacherSections} active={teacherSection} onActiveChange={setTeacherSection} onValueChange={tryValue} />
+            <SyllabusTeacherForm sections={teacherSections} active={teacherSection} onActiveChange={setTeacherSection} onValueChange={tryValue} sectionTop={rulesOf} />
           </Suspense>
         </>
       )}

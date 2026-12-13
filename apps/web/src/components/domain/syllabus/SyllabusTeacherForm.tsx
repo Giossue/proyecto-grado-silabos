@@ -35,6 +35,7 @@ export type SyllabusTeacherFormProps = {
   active?: string
   onActiveChange?: (id: string) => void
   finalAction?: ReactNode
+  sectionTop?: (section: Section) => ReactNode
   /** Una sección a la vez: no se pasa a la siguiente hasta llenar los campos obligatorios de las anteriores. */
   sequential?: boolean
   comments?: TeacherComment[]
@@ -69,6 +70,7 @@ export function SyllabusTeacherForm({
   active,
   onActiveChange,
   finalAction,
+  sectionTop,
   sequential = false,
   comments = [],
 }: SyllabusTeacherFormProps) {
@@ -210,6 +212,7 @@ export function SyllabusTeacherForm({
             </h2>
             {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
           </header>
+          {sectionTop?.(section)}
           <FieldGroup>
             <div className="flex flex-col divide-y">
               {shownFields(section).map((field) => {

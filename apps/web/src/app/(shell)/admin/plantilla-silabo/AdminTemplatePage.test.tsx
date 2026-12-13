@@ -449,7 +449,7 @@ describe("AdminTemplatePage", () => {
     expect(saveTemplateForm).not.toHaveBeenCalled()
   })
 
-  it("«Ver como docente» deja elegir qué caso ver en cada pregunta que responde el sistema", async () => {
+  it("«Ver como docente» deja elegir qué caso ver en cada pregunta que responde el sistema, dentro de su sección y solo ahí", async () => {
     const doc = { type: "doc" as const, content: [{ type: "paragraph" }] }
     const answer = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", id: "practicas", options: [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }], value: null } as never }] }] }
     const fields = [
@@ -459,8 +459,9 @@ describe("AdminTemplatePage", () => {
     ]
     const sections = [{ ...payload.template!.sections[0]!, fields }]
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, variables: [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }], template: { ...payload.template!, sections } })
-    vi.mocked(getTemplateForm).mockResolvedValue({ formulario: formFromSections(sections as never), variables_sistema: [], tiene_documento: false })
-    vi.mocked(previewTemplateForm).mockReset().mockResolvedValue({ sections: [] } as never)
+    const formulario = formFromSections(sections as never)
+    vi.mocked(getTemplateForm).mockResolvedValue({ formulario, variables_sistema: [], tiene_documento: false })
+    vi.mocked(previewTemplateForm).mockReset().mockResolvedValue({ sections: [{ id: "s-1", key: formulario.secciones[0]!.clave, title: "Evaluación", description: null, orientation: "portrait", fields: [{ id: "f-con", key: "con", label: "Con prácticas", quien_llena: "carrera", teacher_editable: true, required: false, value: doc, document: doc }] }, { id: "s-2", key: "otra", title: "Bibliografía", description: null, orientation: "portrait", fields: [{ id: "f-otra", key: "libros", label: "Libros", quien_llena: "carrera", teacher_editable: true, required: false, value: doc, document: doc }] }] } as never)
     await mountPage()
 
     await click(choice("docente"))
@@ -469,11 +470,16 @@ describe("AdminTemplatePage", () => {
     const option = (label: string): HTMLElement => [...rule.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.trim() === label)!
     expect(sent()).toEqual(["con"])
     expect(rule.textContent).toContain("Prácticas")
-    expect([option("Se cumple").getAttribute("aria-checked"), option("No se cumple").getAttribute("aria-checked")]).toEqual(["true", "false"])
+    expect([option("Sí").getAttribute("aria-checked"), option("No").getAttribute("aria-checked")]).toEqual(["true", "false"])
 
-    await click(option("No se cumple"))
+    await click(option("No"))
     expect(sent()).toEqual(["sin"])
-    expect(one("[data-teacher-rule='practicas'] [aria-checked='true']").textContent?.trim()).toBe("No se cumple")
+    expect(one("[data-teacher-rule='practicas'] [aria-checked='true']").textContent?.trim()).toBe("No")
+
+    fireEvent.mouseDown([...body().querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent?.includes("Bibliografía"))!, { button: 0 })
+    await settle()
+    expect(one("section.teacher-form h2").textContent).toBe("Bibliografía")
+    expect(body().querySelector("[data-teacher-rules]")).toBeNull()
   })
 
   it("«Ver como docente» muestra el formulario del docente con la plantilla guardada, y se puede volver", async () => {
