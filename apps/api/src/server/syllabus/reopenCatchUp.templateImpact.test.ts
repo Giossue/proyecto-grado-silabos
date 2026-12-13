@@ -151,7 +151,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
         userId: TEACHER_THREE,
         type: "proceso.plantilla_rehecho",
         title: "Sus sílabos cambiaron",
-        message: "Cambió el formulario de la plantilla. Perdieron las respuestas que el formulario nuevo ya no acepta: Cálculo y Física. Volvieron a borrador, con su historial: Cálculo y Física. Revíselos, envíelos y fírmelos de nuevo.",
+        message: "Cambió el formulario de la plantilla. Los sílabos de Cálculo y Física perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Cálculo y Física volvieron a borrador, con su historial. Revíselos, envíelos y fírmelos de nuevo.",
         resourceType: "proceso_silabos",
         resourceId: PROCESS,
       },

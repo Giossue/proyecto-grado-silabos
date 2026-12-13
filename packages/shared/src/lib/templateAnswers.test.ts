@@ -212,6 +212,15 @@ describe("acceptedAnswers", () => {
     expect(acceptedAnswers(form, { recursos: ["Aula", "Proyector"] })).toEqual({ recursos: ["Aula"] })
     expect(acceptedAnswers(form, { recursos: ["Proyector"] })).toEqual({})
   })
+
+  it("in a table drops only the cells the form no longer accepts or has, and keeps the rest", () => {
+    expect(acceptedAnswers(form, { libros: { titulo: "Cálculo", tipo: "o9", quitada: "Algo" } })).toEqual({ libros: { titulo: "Cálculo" } })
+    expect(acceptedAnswers(form, { libros: { tipo: "o9" } })).toEqual({})
+    const repeated = templateFormSchema.parse({
+      secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ ...base, clave: "filas", nombre: "Filas", tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell("autor", { kind: "texto" }), cell("nivel", { kind: "una", options: [{ const: "o1", title: "Alto" }], required: false })] }] } } }] }],
+    }) as TemplateForm
+    expect(acceptedAnswers(repeated, { filas: { fila: [{ autor: "Ana", nivel: "o1" }, { autor: "Luis", nivel: "x" }] } })).toEqual({ filas: { fila: [{ autor: "Ana", nivel: "o1" }, { autor: "Luis" }] } })
+  })
 })
 
 describe("ownAnswer", () => {

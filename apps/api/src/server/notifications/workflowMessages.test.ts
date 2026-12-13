@@ -43,10 +43,10 @@ describe("avisos de un cambio del formulario", () => {
       ]),
     ).toEqual([
       "Sus sílabos cambiaron",
-      "Cambió el formulario de la plantilla. Perdieron las respuestas que el formulario nuevo ya no acepta: Redes y Bases. Volvieron a borrador, con su historial: Redes y Cálculo. Revíselos, envíelos y fírmelos de nuevo.",
+      "Cambió el formulario de la plantilla. Los sílabos de Redes y Bases perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Redes y Cálculo volvieron a borrador, con su historial. Revíselos, envíelos y fírmelos de nuevo.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }, { subject: "Redes", returned: false, lost: true }])[1]).toBe(
-      "Cambió el formulario de la plantilla. Perdieron las respuestas que el formulario nuevo ya no acepta: Redes. Revíselos.",
+      "Cambió el formulario de la plantilla. Los sílabos de Redes perdieron las respuestas que el formulario nuevo ya no acepta. Revíselos.",
     )
   })
 

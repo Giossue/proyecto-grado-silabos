@@ -23,8 +23,8 @@ export function templateChangedNotice(items: TemplateChangedItem[]): [string, st
   const closing = returned.length > 0 ? (one ? "Revíselo, envíelo y fírmelo de nuevo." : "Revíselos, envíelos y fírmelos de nuevo.") : one ? "Revíselo." : "Revíselos."
   if (one) return [SYLLABUS_CHANGED, `Cambió el formulario de la plantilla: ${singleChange(items[0]!)}. ${closing}`]
   const parts = [
-    lost.length > 0 ? `${lost.length === 1 ? "Perdió" : "Perdieron"} las respuestas que el formulario nuevo ya no acepta: ${namesOf(lost)}.` : null,
-    returned.length > 0 ? `${returned.length === 1 ? "Volvió" : "Volvieron"} a borrador, con su historial: ${namesOf(returned)}.` : null,
+    lost.length > 0 ? `${lost.length === 1 ? `El sílabo de ${namesOf(lost)} perdió` : `Los sílabos de ${namesOf(lost)} perdieron`} las respuestas que el formulario nuevo ya no acepta.` : null,
+    returned.length > 0 ? `${returned.length === 1 ? `El sílabo de ${namesOf(returned)} volvió` : `Los sílabos de ${namesOf(returned)} volvieron`} a borrador, con su historial.` : null,
   ]
   return ["Sus sílabos cambiaron", ["Cambió el formulario de la plantilla.", ...parts.filter((part) => part !== null), closing].join(" ")]
 }

@@ -36,6 +36,15 @@ describe("qué sílabos afecta un cambio del formulario", () => {
     expect(syllabusImpact(fewer, { state: "borrador", answers: COMPLETE })).toMatchObject({ affected: true, lost: true, answers: { ...COMPLETE, recursos: ["Aula"] } })
   })
 
+  it("en una tabla, una celda que ya no vale se quita sola y el resto de la tabla se conserva", () => {
+    const cell = (id: string, attrs: Record<string, unknown>) => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { options: [], value: null, id, ...attrs } }] }] })
+    const grid = (options: string[]) => ({ type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell("autor", { kind: "texto" }), cell("nivel", { kind: "una", required: false, options: options.map((option) => ({ const: option, title: option })) })] }] })
+    const answers = { tabla: { fila: [{ autor: "Ana", nivel: "Alto" }, { autor: "Luis", nivel: "Bajo" }] } }
+    const renamed = formOf(question("tabla", { tipo: "tabla", ajustes: { cuadricula: grid(["Alto", "Medio"]) } }))
+
+    expect(syllabusImpact(renamed, { state: "borrador", answers })).toEqual({ affected: true, lost: true, backToDraft: false, answers: { tabla: { fila: [{ autor: "Ana", nivel: "Alto" }, { autor: "Luis" }] } } })
+  })
+
   it("quitar una pregunta sin responder no afecta a nadie", () => {
     expect(syllabusImpact(formOf(TEMA, RECURSOS, MODALIDAD), { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false, backToDraft: false })
   })

@@ -119,23 +119,30 @@ const fitted = (question: FormQuestion, answer: unknown): unknown => {
   if (question.tipo === "parrafo" && typeof answer === "string") return textDocument(answer)
   if (question.tipo === "corta" && isDocument(answer)) return linesOf(answer).map((line) => line.trim()).filter(Boolean).join(" ").slice(0, RESPONSE_TEXT_LENGTH)
   if (question.tipo === "casillas" && Array.isArray(answer)) return answer.filter((option) => question.ajustes.opciones.includes(option as string))
+  if (question.tipo === "tabla" && answer !== null && typeof answer === "object" && !Array.isArray(answer)) return knownCells(question.ajustes.cuadricula, tableAnswers(answer), fittingCell)
   return answer
 }
 
-const ownCells = (node: DocumentNode, answers: unknown): Record<string, unknown> => {
+type CellKept = (response: DocumentNode, answer: unknown) => boolean
+
+const anyCell: CellKept = () => true
+
+const fittingCell: CellKept = (response, answer) => cellFits(responseAttrs(response), answer)
+
+const ownCells = (node: DocumentNode, answers: unknown, kept: CellKept): Record<string, unknown> => {
   const held = tableAnswers(answers)
-  return Object.assign({}, ...(node.content ?? []).map((child) => knownCells(child, held)))
+  return Object.assign({}, ...(node.content ?? []).map((child) => knownCells(child, held, kept)))
 }
 
-const knownCells = (node: DocumentNode, held: Record<string, unknown>): Record<string, unknown> => {
+const knownCells = (node: DocumentNode, held: Record<string, unknown>, kept: CellKept): Record<string, unknown> => {
   const repeat = repeatOf(node)
-  if (repeat) return Object.hasOwn(held, repeat.id) ? { [repeat.id]: repeatedRows(held, repeat.id).map((row) => ({ ...ownCells(node, row), ...keptJoins(node, row) })) } : {}
+  if (repeat) return Object.hasOwn(held, repeat.id) ? { [repeat.id]: repeatedRows(held, repeat.id).map((row) => ({ ...ownCells(node, row, kept), ...keptJoins(node, row) })) } : {}
   const id = node.type === RESPONSE_NODE ? responseId(node) : ""
-  if (id) return Object.hasOwn(held, id) ? { [id]: held[id] } : {}
-  return ownCells(node, held)
+  if (id) return Object.hasOwn(held, id) && kept(node, held[id]) ? { [id]: held[id] } : {}
+  return ownCells(node, held, kept)
 }
 
-export const ownAnswer = (question: FormQuestion, answer: unknown): unknown => (question.tipo === "tabla" ? knownCells(question.ajustes.cuadricula, tableAnswers(answer)) : answer)
+export const ownAnswer = (question: FormQuestion, answer: unknown): unknown => (question.tipo === "tabla" ? knownCells(question.ajustes.cuadricula, tableAnswers(answer), anyCell) : answer)
 
 export const acceptedAnswers = (form: TemplateForm, answers: TemplateAnswers): TemplateAnswers =>
   Object.fromEntries(
