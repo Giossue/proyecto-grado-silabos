@@ -45,6 +45,7 @@ let rows: Map<string, Row>
 let log: string[]
 let previousSource: string | null
 let transactionOpen: boolean
+let brokenForm: boolean
 
 function globalClient<T extends object>(name: string, target: T): T {
   return Object.fromEntries(
@@ -127,7 +128,7 @@ function tx(): DraftStartTx {
       return found ? { id: found.id, state: found.state, version: found.version, subjectId: found.subjectId, started: found.startedAt !== null } : null
     },
     previousPeriodSource: async () => previousSource,
-    templateForm: async () => (templates.template === null ? null : FORM),
+    templateForm: async () => (templates.template === null ? null : brokenForm ? { secciones: "no" } : FORM),
     storedAnswers: async (syllabusId) => structuredClone(rows.get(syllabusId)?.answers ?? {}),
     async saveAnswers(syllabusId, answers) {
       log.push("save")
@@ -208,6 +209,7 @@ beforeEach(() => {
   log = []
   previousSource = null
   transactionOpen = false
+  brokenForm = false
 })
 
 describe("POST teacher/syllabi/{syllabus}/start", () => {
@@ -350,6 +352,14 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "correccion_solicitada", version_bloqueo: 3 })
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster"), entrega: "2026-12-11" })
+  })
+
+  it("stops without touching the answers when the saved form does not pass validation", async () => {
+    brokenForm = true
+    const response = await copy({ version_bloqueo: 2 })
+    expect(response.status).toBe(500)
+    expect(rows.get(TARGET)!).toMatchObject({ state: "borrador", version: 2, answers: { perfil: text("Propio") } })
+    expect(log).not.toContain("save")
   })
 
   it("rejects copying from a parallel that was not started", async () => {

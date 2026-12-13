@@ -37,6 +37,12 @@ describe("library list in the review order", () => {
     expect(where).toMatch(/exists \(select 1 from aprobaciones as aprobacion_posterior where aprobacion_posterior\.revision_silabo_id = posterior\.revision_silabo_id\) or envio_posterior\.verificado_en is not null or posterior\.correccion_etapa = 'biblioteca'/)
   })
 
+  it("a delivery whose syllabus went back to draft is no longer pending: it counts as the previous one", async () => {
+    const { db, queries } = fakeDb((query) => (query.text.includes("count(*)::int as total") ? [{ total: 0 }] : []))
+    await createLibraryReviewRepository(db).page({ state: "pendiente", search: null, facultyId: null, period: "actual", periodId: null, handledBy: null }, 1, 20)
+    expect(compact(queries[1].text)).toMatch(/WHEN EXISTS \( SELECT 1 FROM silabos vuelto WHERE vuelto\.silabo_id = revision\.silabo_id AND vuelto\.estado_silabo = 'borrador' \) THEN 'reemplazado'/)
+  })
+
   it("tells for each row where its syllabus is while it stays under review", async () => {
     const base = { revisionId: "r1", syllabusId: "s1", revisionNumber: 1, sentBy: "u1", signedBy: null, sentAt: "x", state: "pendiente", outcome: "pendiente", responsibleId: null }
     const { db } = fakeDb((query) => {

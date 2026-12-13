@@ -1,4 +1,4 @@
-import { storedForm, templateFor } from "../configuration/formTemplate"
+import { templateFor, writableForm } from "../configuration/formTemplate"
 import { embeddedLogos } from "../configuration/institutionalLogos"
 import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpCount, record, type PhpRecord } from "../configuration/phpValues"
@@ -102,7 +102,7 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
 export async function buildSyllabusSnapshot(syllabusId: string, source: SnapshotSource): Promise<PhpRecord> {
   const stored = await source.template()
   if (stored === null) failModelNotFound(MODELS.template)
-  const form = storedForm(await source.templateForm())
+  const form = writableForm(await source.templateForm())
   const answers = acceptedAnswers(form, await source.storedAnswers(syllabusId))
   const card = await source.identification(syllabusId)
   const identification = identificationOf(card)

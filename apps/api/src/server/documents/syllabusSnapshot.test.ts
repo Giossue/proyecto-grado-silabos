@@ -81,6 +81,10 @@ describe("SyllabusConditions::visibleSections", () => {
 })
 
 describe("SyllabusSnapshot::build", () => {
+  it("refuses to freeze a submission when the saved form does not pass validation", async () => {
+    await expect(buildSyllabusSnapshot(SYLLABUS, { ...source(), templateForm: async () => ({ secciones: "no" }) })).rejects.toThrow("El formulario guardado de la plantilla no pasa la validación")
+  })
+
   it("builds the version 10 snapshot with embedded logos, identification, variables and the form", async () => {
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
     expect(SNAPSHOT_VERSION).toBe(10)

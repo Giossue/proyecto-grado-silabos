@@ -13,7 +13,8 @@ import { display, processDay, processInstant, TEMPLATE_WITHOUT_DOCUMENT, type Pr
 import { createProcessWriteDeps } from "./processWriteStore"
 import { deadlineBlockReason } from "./finalizedChangeNotice"
 import { requestBoolean } from "./inProgressWorkHelpers"
-import type { ReopenPlan, TemplateChange } from "./reopenCatchUp"
+import type { ReopenPlan, TemplateChange, TemplatePlan } from "./reopenCatchUp"
+import type { DraftImpact } from "./templateImpact"
 import { Missing, Rejected, settle } from "./reviewDecisions"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
@@ -47,8 +48,8 @@ export interface ProcessWriteTx {
   lockOtherProcesses(processId: string): Promise<void>
   anotherInProgress(processId: string): Promise<boolean>
   templateChange(processId: string, reference: "pause" | "reopen"): Promise<TemplateChange | null>
-  syllabusCounts(processId: string, toReopen: boolean): Promise<Record<string, number>>
-  adaptToTemplate(processId: string, change: TemplateChange): Promise<void>
+  templateImpact(processId: string, convocationIds: string[] | null): Promise<TemplatePlan>
+  adaptToTemplate(processId: string, plan: TemplatePlan, change: TemplateChange): Promise<void>
   convocationsToReopen(processId: string): Promise<string[]>
   reopenPlan(convocationIds: string[], processId: string, finalized: boolean): Promise<ReopenPlan>
   reopen(processId: string): Promise<string[]>
@@ -74,10 +75,9 @@ export function defaultProcessWriteDeps(prisma: PrismaService): ProcessWriteDeps
 }
 
 const WRONG_STATE = "El proceso no está en un estado que admita esta acción."
-const PAUSE_TEMPLATE_CHANGED =
-  "La plantilla cambió durante la pausa. Confirme para adaptar los sílabos del período: se conserva lo escrito y los enviados o aprobados vuelven a borrador."
-const CLOSED_TEMPLATE_CHANGED =
-  "La plantilla cambió después de finalizar. Confirme para adaptar los sílabos del período: se conserva lo escrito y los enviados o aprobados vuelven a borrador."
+const TEMPLATE_APPLIED = "Confirme para aplicarla a los sílabos afectados: pierden las respuestas que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial."
+const PAUSE_TEMPLATE_CHANGED = `La plantilla cambió durante la pausa. ${TEMPLATE_APPLIED}`
+const CLOSED_TEMPLATE_CHANGED = `La plantilla cambió después de finalizar. ${TEMPLATE_APPLIED}`
 const PENDING_CHANGES =
   "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador, volverán a Coordinación o perderán su contenido."
 
@@ -183,16 +183,16 @@ export async function resumeBoundProcess(original: Request, session: AppSession,
       if (!(await tx.templateHasDocument())) reject({ process: [TEMPLATE_WITHOUT_DOCUMENT] })
       const change = await tx.templateChange(locked.id, "pause")
       if (change !== null) {
-        const counts = await tx.syllabusCounts(locked.id, false)
-        if (!requestBoolean(input.confirmar_rehacer)) return counts
-        await tx.adaptToTemplate(locked.id, change)
+        const plan = await tx.templateImpact(locked.id, null)
+        if (plan.summary.affected && !requestBoolean(input.confirmar_rehacer)) return plan.summary
+        if (plan.summary.affected) await tx.adaptToTemplate(locked.id, plan, change)
       }
       await tx.updateState(locked.id, "abierto")
       await tx.generateMissing(locked.id)
       await notifyProcessResumed(tx, locked, deps)
       return null
     })
-    if (confirmation !== null) return apiJson({ message: PAUSE_TEMPLATE_CHANGED, code: "plantilla_cambiada", counts: confirmation }, 422)
+    if (confirmation !== null) return apiJson({ message: PAUSE_TEMPLATE_CHANGED, code: "plantilla_cambiada", impact: confirmation }, 422)
     return apiJson({ message: "Proceso reanudado. Los envíos vuelven a admitirse." })
   })
 }
@@ -207,7 +207,7 @@ function iso8601(seconds: number): string {
   return `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 }
 
-type DeadlineConfirmation = { code: string; counts: Record<string, number>; pending: Record<string, number> | null }
+type DeadlineConfirmation = { code: "plantilla_cambiada"; impact: DraftImpact; pending: Record<string, number> | null } | { code: "cambios_pendientes"; counts: Record<string, number> }
 
 export async function extendProcessDeadline(request: Request, id: string, deps: ProcessWriteDeps): Promise<Response> {
   const original = request.clone()
@@ -236,6 +236,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
       if (requestedOn <= previousOn) reject({ due_at: [`La nueva fecha debe ser posterior a la vigente, que es el ${display(previousOn)}.`] })
       if (requestedOn > locked.periodEndsOn) reject({ due_at: [`La nueva fecha no puede pasar del último día de clases (${display(locked.periodEndsOn)}).`] })
       let change: TemplateChange | null = null
+      let templatePlan: TemplatePlan | null = null
       let reopened: string[] = []
       let convocationIds: string[] = []
       let plan: ReopenPlan | null = null
@@ -248,15 +249,15 @@ export async function extendBoundProcessDeadline(original: Request, session: App
         plan = await tx.reopenPlan(convocationIds, locked.id, locked.finalized)
         const pending = Object.values(plan.counts).reduce((sum, value) => sum + value, 0) > 0 ? plan.counts : null
         if (change !== null) {
-          const counts = await tx.syllabusCounts(locked.id, true)
-          if (!requestBoolean(input.confirmar_rehacer)) return { code: "plantilla_cambiada", counts, pending }
+          templatePlan = await tx.templateImpact(locked.id, convocationIds)
+          if (templatePlan.summary.affected && !requestBoolean(input.confirmar_rehacer)) return { code: "plantilla_cambiada", impact: templatePlan.summary, pending }
         }
-        if (pending !== null && !requestBoolean(input.confirmar_cambios)) return { code: "cambios_pendientes", counts: pending, pending: null }
+        if (pending !== null && !requestBoolean(input.confirmar_cambios)) return { code: "cambios_pendientes", counts: pending }
         reopened = await tx.reopen(locked.id)
       }
       const extension = locked.extensions + 1
       await tx.extendDeadline(locked.id, iso8601(requested), extension)
-      if (change !== null) await tx.adaptToTemplate(locked.id, change)
+      if (change !== null && templatePlan?.summary.affected) await tx.adaptToTemplate(locked.id, templatePlan, change)
       if (plan !== null) await tx.applyPlan(plan, convocationIds, locked.periodId)
       if (reopened.length > 0) await tx.generateReopened(reopened)
       await storeInternalNotifications(tx.notifications, {
@@ -272,10 +273,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
     })
     if ("code" in outcome) {
       if (outcome.code === "cambios_pendientes") return apiJson({ message: PENDING_CHANGES, code: outcome.code, counts: outcome.counts }, 422)
-      return apiJson(
-        { message: CLOSED_TEMPLATE_CHANGED, code: outcome.code, counts: outcome.counts, ...(outcome.pending === null ? {} : { pending_counts: outcome.pending }) },
-        422,
-      )
+      return apiJson({ message: CLOSED_TEMPLATE_CHANGED, code: outcome.code, impact: outcome.impact, ...(outcome.pending === null ? {} : { pending_counts: outcome.pending }) }, 422)
     }
     return apiJson({ message: outcome.reopened ? "Plazo prorrogado y proceso reabierto." : "Plazo prorrogado para todos los procesos de sílabos." })
   })

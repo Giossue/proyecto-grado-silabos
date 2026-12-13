@@ -469,7 +469,7 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockResolvedValue({ ...payload, templateChangedDuringPause: true })
     await mountPage()
 
-    expect(body().textContent).toContain("Al reanudar el proceso, los sílabos de este período se adaptan a la plantilla")
+    expect(body().textContent).toContain("Al reanudar el proceso se pide confirmar y solo cambian los sílabos con respuestas afectadas")
 
     await startEditing()
 

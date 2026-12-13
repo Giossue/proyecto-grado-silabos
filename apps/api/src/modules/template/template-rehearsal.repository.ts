@@ -3,6 +3,7 @@ import { PrismaService } from "../../prisma/prisma.service"
 import type { RehearsalReads, RehearsalStore } from "../../server/configuration/templateRehearsal"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { sqlState } from "../../prisma/errors"
+import { impactSyllabi, openConvocationsOf, systemDataOn } from "../../server/syllabus/templateImpact"
 import { answersTxOn } from "../../server/syllabus/teacherAnswersStore"
 
 const TIMEOUT_STATES = ["57014", "55P03"]
@@ -20,16 +21,10 @@ export function rehearsalReadsOn(db: Db): RehearsalReads {
   return {
     templateForm,
     storedAnswers,
+    systemData: systemDataOn(db),
     async syllabi(processId) {
-      const found = await db.silabos.findMany({
-        where: {
-          OR: [{ estado_silabo: { not: "sin_iniciar" } }, { iniciado_en: { not: null } }],
-          convocatorias_carreras: { convocatoria_universidad_id: processId, estado_convocatoria_carrera: "abierto" },
-        },
-        select: { silabo_id: true, estado_silabo: true, paralelos: { select: { asignatura_id: true } }, convocatorias_carreras: { select: { carreras: { select: { nombre_carrera: true } } } } },
-        orderBy: { silabo_id: "asc" },
-      })
-      return found.map((row) => ({ id: row.silabo_id, state: row.estado_silabo, subjectId: row.paralelos.asignatura_id, career: row.convocatorias_carreras.carreras.nombre_carrera }))
+      const found = await impactSyllabi(db, openConvocationsOf(processId), false)
+      return found.map((row) => ({ id: row.id, state: row.state, career: row.career }))
     },
   }
 }

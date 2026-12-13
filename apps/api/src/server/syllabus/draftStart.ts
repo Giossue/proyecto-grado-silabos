@@ -12,7 +12,7 @@ import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import type { LogoStore } from "../shared/logoStore"
-import { storedForm } from "../configuration/formTemplate"
+import { writableForm } from "../configuration/formTemplate"
 import { phpShape, type PhpRecord } from "../configuration/phpValues"
 import { phpIntCast, toRuntime } from "../configuration/templateDraft"
 import { TemplateValidationError } from "../configuration/templateRuntime"
@@ -103,7 +103,7 @@ async function run(original: Request, work: () => Promise<Response>): Promise<Re
 async function formOf(tx: DraftStartTx): Promise<TemplateForm> {
   const form = await tx.templateForm()
   if (form === null) throw new Missing(MODELS.template)
-  return storedForm(form)
+  return writableForm(form)
 }
 
 async function previousPeriodAnswers(tx: DraftStartTx, form: TemplateForm, syllabus: LockedDraft, userId: string): Promise<TemplateAnswers> {

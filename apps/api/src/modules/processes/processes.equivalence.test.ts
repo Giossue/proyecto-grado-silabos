@@ -31,7 +31,7 @@ const COORDINATOR = "a0000000-0000-4000-8000-0000000000cc"
 const LIBRARIAN = "a0000000-0000-4000-8000-0000000000dd"
 const SYLLABI = ["50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002"]
 const NO_PLAN: ReopenPlan = { period: false, subjects: [], teachers: [], parallels: [], handovers: [], counts: { to_draft: 0, restarted: 0, to_coordination: 0 } }
-const COUNTS = { sin_iniciar: 3, borrador: 1, en_revision: 1, correccion_solicitada: 0, aprobado: 1 }
+const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 1, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 1, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 const WRITES_NOW = Date.UTC(2026, 10, 18, 12) / 1000
 
@@ -193,11 +193,11 @@ function writeTx(notifications: ProcessWriteTx["notifications"]): ProcessWriteTx
       record(`template-change:${reference}`)
       return state.templateChange
     },
-    syllabusCounts: async (_id, toReopen) => {
-      record(`counts:${toReopen ? "reopen" : "open"}`)
-      return COUNTS
+    templateImpact: async (_id, convocations) => {
+      record(`impact:${convocations === null ? "open" : "reopen"}`)
+      return { summary: IMPACT, changes: [] }
     },
-    adaptToTemplate: async (id, change) => record(`adapt:${id}:${change.key}`),
+    adaptToTemplate: async (id, _plan, change) => record(`adapt:${id}:${change.key}`),
     convocationsToReopen: async () => {
       record("lock:closed-convocations")
       return [CONVOCATION]
@@ -425,7 +425,7 @@ describe("institutional processes served by Nest answer exactly like the route h
     scenario = (current) => void (current.problem = "La plantilla no tiene las áreas obligatorias: x.")
     answers.push(...(await expectSame({ method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} })))
     expect(statuses(answers)).toEqual([200, 422, 200, 422])
-    expect(JSON.parse(answers[1].body)).toMatchObject({ code: "plantilla_cambiada", counts: COUNTS })
+    expect(JSON.parse(answers[1].body)).toMatchObject({ code: "plantilla_cambiada", impact: IMPACT })
   })
 
   it("opens and resumes only with the document of the template, answering the same 422", async () => {

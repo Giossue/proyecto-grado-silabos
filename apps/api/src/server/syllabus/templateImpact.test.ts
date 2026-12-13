@@ -1,0 +1,110 @@
+// @vitest-environment node
+import { templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { describe, expect, it } from "vitest"
+import { impactSummary, needsSystemData, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
+
+const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
+const TEMA = question("tema", { tipo: "corta" })
+const RECURSOS = question("recursos", { tipo: "casillas", ajustes: { opciones: ["Aula", "Laboratorio"] } })
+const MODALIDAD = question("modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } })
+const NOTA = question("nota", { tipo: "corta", obligatoria: false })
+const formOf = (...preguntas: unknown[]): TemplateForm => templateFormSchema.parse({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] }) as TemplateForm
+const FORM = formOf(TEMA, RECURSOS, MODALIDAD, NOTA)
+const COMPLETE = { tema: "Redes", recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" }
+
+describe("qué sílabos afecta un cambio del formulario", () => {
+  it("nadie, si el cambio no toca respuestas: nombre, ayuda u orden", () => {
+    const renamed = formOf(MODALIDAD, { ...TEMA, nombre: "Tema central", ayuda: "Escriba el tema" }, NOTA, RECURSOS)
+
+    for (const state of ["sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]) {
+      expect(syllabusImpact(renamed, { state, answers: COMPLETE })).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+    }
+  })
+
+  it("un borrador pierde la respuesta de una pregunta que ya no está y sigue en borrador", () => {
+    expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state: "borrador", answers: COMPLETE })).toEqual({
+      affected: true,
+      lost: true,
+      backToDraft: false,
+      answers: { recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" },
+    })
+  })
+
+  it("una opción quitada deja solo la parte que el formulario nuevo acepta", () => {
+    const fewer = formOf(TEMA, { ...RECURSOS, ajustes: { opciones: ["Aula"] } }, MODALIDAD, NOTA)
+
+    expect(syllabusImpact(fewer, { state: "borrador", answers: COMPLETE })).toMatchObject({ affected: true, lost: true, answers: { ...COMPLETE, recursos: ["Aula"] } })
+  })
+
+  it("quitar una pregunta sin responder no afecta a nadie", () => {
+    expect(syllabusImpact(formOf(TEMA, RECURSOS, MODALIDAD), { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false, backToDraft: false })
+  })
+
+  it.each(["en_revision", "aprobado"])("uno «%s» que pierde una respuesta vuelve a borrador", (state) => {
+    expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state, answers: COMPLETE })).toMatchObject({ affected: true, lost: true, backToDraft: true })
+  })
+
+  it("uno con corrección solicitada se ajusta y sigue en corrección", () => {
+    expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state: "correccion_solicitada", answers: COMPLETE })).toMatchObject({ affected: true, lost: true, backToDraft: false })
+  })
+
+  it("una pregunta obligatoria nueva que se le muestra devuelve a borrador a un enviado, sin perder nada", () => {
+    const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("bibliografia", { tipo: "corta" }))
+
+    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE })).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(asked, { state: "borrador", answers: COMPLETE })).toMatchObject({ affected: false })
+    expect(syllabusImpact(asked, { state: "correccion_solicitada", answers: COMPLETE })).toMatchObject({ affected: false })
+  })
+
+  it("una obligatoria nueva que su condición oculta no afecta; si se muestra y falta, sí", () => {
+    const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("plataforma", { tipo: "corta", mostrar_si: { pregunta: "modalidad", opciones: ["En línea"] } }))
+
+    expect(syllabusImpact(asked, { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false })
+    expect(syllabusImpact(asked, { state: "aprobado", answers: { ...COMPLETE, modalidad: "En línea" } })).toMatchObject({ affected: true, backToDraft: true, lost: false })
+  })
+
+  it("una obligatoria que un dato del sistema oculta no afecta; si el dato la muestra, sí", () => {
+    const rule = question("hay_laboratorio", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_laboratorio", regla: "mayor", valor: "0" } } })
+    const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, rule, question("practicas", { tipo: "corta", mostrar_si: { pregunta: "hay_laboratorio", opciones: ["Sí"] } }))
+
+    expect(needsSystemData(asked, "en_revision")).toBe(true)
+    expect(needsSystemData(asked, "borrador")).toBe(false)
+    expect(needsSystemData(FORM, "en_revision")).toBe(false)
+    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE, data: { horas_laboratorio: "0" } })).toMatchObject({ affected: false })
+    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE, data: { horas_laboratorio: "2" } })).toMatchObject({ affected: true, backToDraft: true })
+  })
+
+  it("un enviado completo sigue igual con el mismo formulario", () => {
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false })
+  })
+})
+
+describe("el resumen de los sílabos afectados", () => {
+  const impact = (overrides: Partial<SyllabusImpact>): SyllabusImpact => ({ affected: false, lost: false, backToDraft: false, answers: {}, ...overrides })
+
+  it("no cuenta nada cuando nadie está afectado", () => {
+    expect(impactSummary([{ career: "Software", impact: impact({}) }])).toEqual(NO_IMPACT)
+    expect(impactSummary([])).toEqual(NO_IMPACT)
+  })
+
+  it("cuenta los considerados, los que siguen igual, los que pierden respuestas y los que vuelven a borrador, por carrera", () => {
+    expect(
+      impactSummary([
+        { career: "Software", impact: impact({}) },
+        { career: "Software", impact: impact({ affected: true, lost: true }) },
+        { career: "Redes", impact: impact({ affected: true, backToDraft: true }) },
+      ]),
+    ).toEqual({
+      affected: true,
+      counted: true,
+      in_progress: 3,
+      keep: 1,
+      lose: 1,
+      back_to_draft: 1,
+      careers: [
+        { name: "Redes", in_progress: 1, keep: 0, lose: 0, back_to_draft: 1 },
+        { name: "Software", in_progress: 2, keep: 1, lose: 1, back_to_draft: 0 },
+      ],
+    })
+  })
+})

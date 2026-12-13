@@ -429,7 +429,7 @@ describe("the template and the impact of a form", () => {
     expect(state.writes).toEqual([])
   })
 
-  it("counts the syllabi that keep or lose answers with the process paused, and none when the teacher sees the same form", async () => {
+  it("counts the syllabi that lose answers with the process paused, and none when no answer changes", async () => {
     const impact = async (preguntas: unknown[]) => (await send("POST", `${BASE}/form/impact`, { formulario: { secciones: [{ ...FORM.secciones[0], preguntas }] } })).body
     const none = { affected: false, counted: true, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
     started({})
@@ -437,7 +437,7 @@ describe("the template and the impact of a form", () => {
 
     started({ paused: "5c5c5c5c-0000-4000-8000-000000000001" })
     expect(await impact([{ ...asked("tema") }, asked("nivel")])).toEqual(none)
-    expect(await impact([asked("tema")])).toMatchObject({ affected: true, in_progress: 1, keep: 1, lose: 0 })
+    expect(await impact([asked("tema")])).toEqual(none)
     expect(await impact([asked("nivel")])).toMatchObject({ affected: true, in_progress: 1, keep: 0, lose: 1, careers: [{ name: "Software", lose: 1 }] })
     expect((await send("POST", `${BASE}/form/impact`, { formulario: { secciones: "no" } })).status).toBe(422)
   })

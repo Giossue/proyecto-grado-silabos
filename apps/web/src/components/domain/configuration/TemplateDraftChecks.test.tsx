@@ -50,9 +50,9 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain("Sílabos afectados")
-    expect(dialog.textContent).toContain("4 sílabos conservan lo escrito")
-    expect(dialog.textContent).toContain("1 sílabo pierde lo escrito en algún campo que cambió")
-    expect(dialog.textContent).toContain("2 sílabos enviados o aprobados vuelven a borrador")
+    expect(dialog.textContent).toContain("4 sílabos siguen igual")
+    expect(dialog.textContent).toContain("1 sílabo pierde respuestas que el formulario nuevo ya no acepta")
+    expect(dialog.textContent).toContain("2 sílabos enviados o aprobados vuelven a borrador y conservan su historial")
     expect(dialog.textContent).toContain("Software: 3 sílabos")
     expect(dialog.textContent).toContain("Agronomía: 2 sílabos")
 
@@ -88,7 +88,7 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
 
     const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain("No se pudieron contar los sílabos afectados")
-    expect(dialog.textContent).toContain("los enviados o aprobados vuelven a borrador")
+    expect(dialog.textContent).toContain("solo cambian los sílabos con respuestas afectadas")
     expect(dialog.querySelector("[data-impact-lines]")).toBeNull()
     expect(body().querySelector('[role="alert"]')).toBeNull()
     expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()

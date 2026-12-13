@@ -5,7 +5,9 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
 import type { ProcessRow } from "./processes"
 import { deleteProcess, extendProcessDeadline, resumeProcess, type LockedSyllabusProcess, type ProcessWriteDeps } from "./processWrites"
-import type { ReopenPlan, TemplateChange } from "./reopenCatchUp"
+import { StoredFormInvalid } from "../configuration/formTemplate"
+import type { ReopenPlan, TemplateChange, TemplatePlan } from "./reopenCatchUp"
+import { NO_IMPACT, type DraftImpact } from "./templateImpact"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -28,8 +30,10 @@ let hasDocument: boolean
 let templateChange: TemplateChange | null
 let otherInProgress: boolean
 let plan: ReopenPlan
+let templatePlan: TemplatePlan
+let templateFailure: Error | null
 const NO_PLAN: ReopenPlan = { period: false, subjects: [], teachers: [], parallels: [], handovers: [], counts: { to_draft: 0, restarted: 0, to_coordination: 0 } }
-const COUNTS = { sin_iniciar: 3, borrador: 1, en_revision: 1, correccion_solicitada: 0, aprobado: 1 }
+const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 let log: string[]
 
@@ -77,12 +81,13 @@ function deps(): ProcessWriteDeps {
               log.push(`template-change:${reference}`)
               return templateChange
             },
-            syllabusCounts: async (_id, toReopen) => {
-              log.push(`counts:${toReopen ? "reopen" : "open"}`)
-              return COUNTS
+            templateImpact: async (_id, convocations) => {
+              log.push(`template-impact:${convocations === null ? "open" : convocations.join(",")}`)
+              if (templateFailure !== null) throw templateFailure
+              return templatePlan
             },
-            adaptToTemplate: async (id, change) => {
-              log.push(`adapt:${id}:${change.key}`)
+            adaptToTemplate: async (id, given, change) => {
+              log.push(`adapt:${id}:${change.key}:${given.summary.in_progress}`)
             },
             convocationsToReopen: async () => {
               log.push("lock:closed-convocations")
@@ -171,6 +176,8 @@ beforeEach(() => {
   templateChange = null
   otherInProgress = false
   plan = NO_PLAN
+  templatePlan = { summary: AFFECTED, changes: [] }
+  templateFailure = null
   log = []
 })
 
@@ -255,24 +262,24 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     expect((await resume()).status).toBe(200)
   })
 
-  it("asks to confirm when the template changed during the pause, without touching anything", async () => {
+  it("asks to confirm when the template changed during the pause and affects syllabi, with the summary of what will happen, touching nothing", async () => {
     templateChange = CHANGE
     const response = await resume()
     expect(response.status).toBe(422)
     expect(response.text).toBe(
       JSON.stringify({
         message:
-          "La plantilla cambió durante la pausa. Confirme para adaptar los sílabos del período: se conserva lo escrito y los enviados o aprobados vuelven a borrador.",
+          "La plantilla cambió durante la pausa. Confirme para aplicarla a los sílabos afectados: pierden las respuestas que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial.",
         code: "plantilla_cambiada",
-        counts: COUNTS,
+        impact: AFFECTED,
       }),
     )
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "counts:open", "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", "commit"])
     expect(notices.notifications).toEqual([])
     expect((await resume({ confirmar_rehacer: "0" })).status).toBe(422)
   })
 
-  it("adapts the syllabi to the new template when confirmed, then reopens the process", async () => {
+  it("applies the template change to the affected syllabi when confirmed, then reopens the process", async () => {
     templateChange = CHANGE
     const response = await resume({ confirmar_rehacer: "1" })
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
@@ -280,12 +287,29 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
       "begin",
       `lock:process:${PROCESS}`,
       "template-change:pause",
-      "counts:open",
-      `adapt:${PROCESS}:${CHANGE.key}`,
+      "template-impact:open",
+      `adapt:${PROCESS}:${CHANGE.key}:6`,
       `state:${PROCESS}:abierto`,
       `generate-missing:${PROCESS}`,
       "commit",
     ])
+  })
+
+  it("resumes without asking when the template change affects no syllabus", async () => {
+    templateChange = CHANGE
+    templatePlan = { summary: NO_IMPACT, changes: [] }
+    const response = await resume()
+    expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", `state:${PROCESS}:abierto`, `generate-missing:${PROCESS}`, "commit"])
+  })
+
+  it("stops with a server error and touches nothing when the saved form is not valid", async () => {
+    templateChange = CHANGE
+    templateFailure = new StoredFormInvalid()
+    const response = await resume({ confirmar_rehacer: true })
+    expect(response.status).toBe(500)
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", "rollback"])
+    expect(notices.notifications).toEqual([])
   })
 })
 
@@ -353,7 +377,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "lock:others", "rollback"])
     })
 
-    it("asks to confirm a template change after closing and reports the pending changes too", async () => {
+    it("asks to confirm a template change after closing with its summary and reports the pending changes too", async () => {
       templateChange = CHANGE
       plan = { ...NO_PLAN, counts: { to_draft: 2, restarted: 0, to_coordination: 1 } }
       const response = await extend({ due_at: "2026-12-20" })
@@ -361,12 +385,13 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       expect(response.text).toBe(
         JSON.stringify({
           message:
-            "La plantilla cambió después de finalizar. Confirme para adaptar los sílabos del período: se conserva lo escrito y los enviados o aprobados vuelven a borrador.",
+            "La plantilla cambió después de finalizar. Confirme para aplicarla a los sílabos afectados: pierden las respuestas que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial.",
           code: "plantilla_cambiada",
-          counts: COUNTS,
+          impact: AFFECTED,
           pending_counts: { to_draft: 2, restarted: 0, to_coordination: 1 },
         }),
       )
+      expect(log).toContain(`template-impact:${CONVOCATION}`)
       expect(log).not.toContain(`reopen:${PROCESS}`)
     })
 
@@ -385,8 +410,27 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       )
       const confirmed = await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: "1" })
       expect(confirmed.status).toBe(200)
-      expect(log).toContain(`adapt:${PROCESS}:${CHANGE.key}`)
-      expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}`)).toBeLessThan(log.lastIndexOf(`apply:${CONVOCATION}:${PERIOD}`))
+      expect(log).toContain(`adapt:${PROCESS}:${CHANGE.key}:6`)
+      expect(log.indexOf(`reopen:${PROCESS}`)).toBeLessThan(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`))
+      expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`)).toBeLessThan(log.lastIndexOf(`apply:${CONVOCATION}:${PERIOD}`))
+    })
+
+    it("reopens without asking about a template change that affects no syllabus", async () => {
+      templateChange = CHANGE
+      templatePlan = { summary: NO_IMPACT, changes: [] }
+      const response = await extend({ due_at: "2026-12-20" })
+      expect(response.text).toBe(JSON.stringify({ message: "Plazo prorrogado y proceso reabierto." }))
+      expect(log).toContain(`reopen:${PROCESS}`)
+      expect(log.filter((entry) => entry.startsWith("adapt:"))).toEqual([])
+    })
+
+    it("stops with a server error and reopens nothing when the saved form is not valid", async () => {
+      templateChange = CHANGE
+      templateFailure = new StoredFormInvalid()
+      const response = await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: true })
+      expect(response.status).toBe(500)
+      expect(log).not.toContain(`reopen:${PROCESS}`)
+      expect(log[log.length - 1]).toBe("rollback")
     })
 
     it("refuses while another process is in progress", async () => {

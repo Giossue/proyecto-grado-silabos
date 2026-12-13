@@ -14,6 +14,9 @@ export const OUTCOME_SQL = Prisma.raw(`CASE
                 SELECT 1 FROM revisiones_silabo posterior
                 WHERE posterior.silabo_id = revision.silabo_id AND posterior.numero_revision > revision.numero_revision
             ) THEN 'reemplazado'
+            WHEN EXISTS (
+                SELECT 1 FROM silabos vuelto WHERE vuelto.silabo_id = revision.silabo_id AND vuelto.estado_silabo = 'borrador'
+            ) THEN 'reemplazado'
             ELSE 'pendiente'
         END`)
 

@@ -214,21 +214,41 @@ describe("SyllabusProcessActions", () => {
     expect(view.container.textContent).not.toContain("No se puede eliminar")
   })
 
-  it("resuming after a template change resends with confirmar_rehacer, without a dialog", async () => {
-    vi.mocked(transitionProcess)
-      .mockRejectedValueOnce(new ApiError("La plantilla cambió.", 422, {}, {
-        code: "plantilla_cambiada",
-        counts: { sin_iniciar: 1, borrador: 2, en_revision: 1, correccion_solicitada: 0, aprobado: 1 },
-      }))
-      .mockResolvedValueOnce({ message: "Proceso reanudado. Los envíos vuelven a admitirse." })
+  const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 2, back_to_draft: 1 }] }
+  const templateChanged = () =>
+    new ApiError("La plantilla cambió durante la pausa. Confirme para aplicarla a los sílabos afectados.", 422, {}, { code: "plantilla_cambiada", impact: IMPACT })
+  const dialogButton = (name: string): HTMLButtonElement =>
+    [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button, [role="alertdialog"] button')].find((button) => button.textContent?.trim() === name)!
+
+  it("resuming after a template change shows the affected syllabi and resumes only after confirming", async () => {
+    vi.mocked(transitionProcess).mockRejectedValueOnce(templateChanged()).mockResolvedValueOnce({ message: "Proceso reanudado. Los envíos vuelven a admitirse." })
     const view = mountActions(pausedProcess())
 
     view.run("reanudar")
     await flush()
 
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull()
-    expect(transitionProcess).toHaveBeenNthCalledWith(1, "process-1", "reanudar")
+    const dialog = document.body.querySelector('[role="dialog"], [role="alertdialog"]')!
+    expect(dialog.textContent).toContain("La plantilla cambió durante la pausa. Confirme para aplicarla a los sílabos afectados")
+    expect(dialog.textContent).toContain("2 sílabos pierden respuestas que el formulario nuevo ya no acepta")
+    expect(dialog.textContent).toContain("1 sílabo enviado o aprobado vuelve a borrador y conserva su historial")
+    expect(dialog.textContent).toContain("4 sílabos siguen igual")
+    expect(transitionProcess).toHaveBeenCalledTimes(1)
+
+    await act(async () => void fireEvent.click(dialogButton("Reanudar")))
+    await flush()
     expect(transitionProcess).toHaveBeenNthCalledWith(2, "process-1", "reanudar", { confirmar_rehacer: true })
     expect(view.onCompleted.mock.calls).toEqual([["Proceso reanudado. Los envíos vuelven a admitirse."]])
+  })
+
+  it("cancelling the template confirmation leaves the process paused", async () => {
+    vi.mocked(transitionProcess).mockRejectedValueOnce(templateChanged())
+    const view = mountActions(pausedProcess())
+    view.run("reanudar")
+    await flush()
+    await act(async () => void fireEvent.click(dialogButton("Cancelar")))
+    await flush()
+    expect(transitionProcess).toHaveBeenCalledTimes(1)
+    expect(view.onCompleted).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

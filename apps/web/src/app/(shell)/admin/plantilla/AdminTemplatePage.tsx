@@ -182,7 +182,7 @@ export default function AdminTemplatePage() {
             banner
             icon={RotateCcw}
             title="Plantilla modificada durante la pausa"
-            message="Al reanudar el proceso, los sílabos de este período se adaptan a la plantilla: se conserva lo escrito y los enviados o aprobados vuelven a borrador"
+            message="Al reanudar el proceso se pide confirmar y solo cambian los sílabos con respuestas afectadas: pierden lo que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador, con su historial"
             hideAction
           />
         ) : null}

@@ -8,7 +8,7 @@ import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import { institutionalTemplateProblem, templateHasDocument } from "./convocationWriteStore"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
 import { InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
-import { adaptProcessToTemplate, convocationsToReopen, processSyllabusCounts, ReopenCatchUp, reopenProcess, templateChangedSince } from "./reopenCatchUp"
+import { adaptProcessToTemplate, convocationsToReopen, planTemplateChange, ReopenCatchUp, reopenProcess, templateChangedSince } from "./reopenCatchUp"
 import { processRepositoryOn } from "./processQueries"
 import type { ProcessWriteDeps, ProcessWriteTx } from "./processWrites"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
@@ -83,8 +83,8 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     },
     anotherInProgress: (processId) => anotherProcessInProgress(executor, processId),
     templateChange: (processId, reference) => templateChangedSince(executor, reference === "pause" ? "pausado_en" : "reopen", processId),
-    syllabusCounts: (processId, toReopen) => processSyllabusCounts(executor, processId, toReopen),
-    adaptToTemplate: (processId, change) => adaptProcessToTemplate(work, processId, change),
+    templateImpact: (processId, convocationIds) => planTemplateChange(work, processId, convocationIds),
+    adaptToTemplate: (processId, plan, change) => adaptProcessToTemplate(work, processId, plan, change),
     convocationsToReopen: (processId) => convocationsToReopen(executor, processId),
     reopenPlan: (convocationIds, processId, finalized) => catchUp.plan(convocationIds, processId, finalized),
     reopen: (processId) => reopenProcess(work, processId),

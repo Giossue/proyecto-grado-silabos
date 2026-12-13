@@ -5,6 +5,7 @@ import type { TemplateDraftImpact } from "@/api/template"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useShownWhileClosing } from "@/lib/dialogExit"
+import { impactLines } from "@/lib/processImpact"
 
 type TemplateImpactDialogProps = { impact: TemplateDraftImpact | null; onConfirm: () => void; onCancel: () => void }
 
@@ -13,13 +14,7 @@ const syllabi = (count: number): string => (count === 1 ? "1 sílabo" : `${count
 export function TemplateImpactDialog({ impact, onConfirm, onCancel }: TemplateImpactDialogProps) {
   const shown = useShownWhileClosing(impact)
   const counted = shown?.counted !== false
-  const lines = !shown || !counted
-    ? []
-    : [
-        shown.keep > 0 ? `${syllabi(shown.keep)} ${shown.keep === 1 ? "conserva" : "conservan"} lo escrito` : null,
-        shown.lose > 0 ? `${syllabi(shown.lose)} ${shown.lose === 1 ? "pierde" : "pierden"} lo escrito en algún campo que cambió` : null,
-        shown.back_to_draft > 0 ? `${syllabi(shown.back_to_draft)} ${shown.back_to_draft === 1 ? "enviado o aprobado vuelve" : "enviados o aprobados vuelven"} a borrador` : null,
-      ].filter((line): line is string => line !== null)
+  const lines = !shown || !counted ? [] : impactLines(shown)
   const careers = (shown?.careers.length ?? 0) > 1 ? shown!.careers : []
 
   return (
@@ -30,7 +25,7 @@ export function TemplateImpactDialog({ impact, onConfirm, onCancel }: TemplateIm
           {counted ? (
             <DialogDescription>Al reanudar el proceso de sílabos en pausa:</DialogDescription>
           ) : (
-            <DialogDescription data-impact-unknown>No se pudieron contar los sílabos afectados. Al reanudar un proceso de sílabos en pausa, sus sílabos conservan lo escrito en los campos que siguen igual y los enviados o aprobados vuelven a borrador</DialogDescription>
+            <DialogDescription data-impact-unknown>No se pudieron contar los sílabos afectados. Al reanudar el proceso de sílabos en pausa solo cambian los sílabos con respuestas afectadas: pierden lo que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial</DialogDescription>
           )}
         </DialogHeader>
         {lines.length ? (

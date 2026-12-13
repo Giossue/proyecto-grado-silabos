@@ -13,6 +13,18 @@ export function storedForm(stored: unknown): TemplateForm {
   return form.success ? form.data : { secciones: [] }
 }
 
+export class StoredFormInvalid extends Error {
+  constructor() {
+    super("El formulario guardado de la plantilla no pasa la validación; no se tocan las respuestas.")
+  }
+}
+
+export function writableForm(stored: unknown): TemplateForm {
+  const form = templateFormSchema.safeParse(stored)
+  if (!form.success) throw new StoredFormInvalid()
+  return form.data
+}
+
 function formDefinition(definition: TemplateDefinition, form: TemplateForm): TemplateDefinition {
   const questions = formQuestions(form).map(({ question }) => question)
   const help = Object.fromEntries(questions.flatMap(({ clave, ayuda }) => (ayuda === undefined ? [] : [[clave, ayuda]])))

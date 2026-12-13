@@ -4,10 +4,13 @@ import { CalendarClock, Lock, Pause, Play, Trash2 } from "lucide-react"
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react"
 import { ApiError } from "@/api/client"
 import { deleteProcess, transitionProcess, type SyllabusProcess } from "@/api/processes"
+import type { TemplateDraftImpact } from "@/api/template"
 import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
 import { DeadlineExtensionDialog } from "@/components/domain/syllabus/DeadlineExtensionDialog"
+import { ProcessChangesDialog, type ProcessChanges } from "@/components/domain/syllabus/ProcessChangesDialog"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { afterDialogExit } from "@/lib/dialogExit"
+import { impactLines } from "@/lib/processImpact"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
 
@@ -25,23 +28,28 @@ type SyllabusProcessActionsProps = {
   ref?: Ref<SyllabusProcessActionsHandle>
 }
 
-const templateChanged = (cause: unknown): boolean => cause instanceof ApiError && cause.payload.code === "plantilla_cambiada"
+const templateChanges = (cause: unknown): ProcessChanges | null => {
+  if (!(cause instanceof ApiError) || cause.payload.code !== "plantilla_cambiada") return null
+  const impact = cause.payload.impact as TemplateDraftImpact | undefined
+  return { message: cause.message, lines: impact ? impactLines(impact) : [] }
+}
 
 export function SyllabusProcessActions({ process, menu = true, onCompleted, children, ref }: SyllabusProcessActionsProps) {
   const [processing, setProcessing] = useState(false)
   const [deadlineOpen, setDeadlineOpen] = useState(false)
+  const [changes, setChanges] = useState<ProcessChanges | null>(null)
 
-  const begin = async (transition: Transition): Promise<void> => {
+  const begin = async (transition: Transition, confirmed = false): Promise<void> => {
     if (processing) return
     setProcessing(true)
     try {
-      const response = await transitionProcess(process.id, transition).catch((cause: unknown) => {
-        if (transition === "reanudar" && templateChanged(cause)) return transitionProcess(process.id, transition, { confirmar_rehacer: true })
-        throw cause
-      })
+      const response = await transitionProcess(process.id, transition, ...(confirmed ? [{ confirmar_rehacer: true }] : []))
+      setChanges(null)
       onCompleted?.(response.message)
     } catch (cause) {
-      toast.error(cause instanceof ApiError ? cause.message : "No se pudo cambiar el estado del proceso")
+      const asked = transition === "reanudar" && !confirmed ? templateChanges(cause) : null
+      if (asked) setChanges(asked)
+      else toast.error(cause instanceof ApiError ? cause.message : "No se pudo cambiar el estado del proceso")
     } finally {
       setProcessing(false)
     }
@@ -112,6 +120,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
         </TableActionsMenu>
       ) : null}
 
+      <ProcessChangesDialog changes={changes} confirmLabel="Reanudar" icon={Play} processing={processing} onConfirm={() => void begin("reanudar", true)} onCancel={() => setChanges(null)} />
       <DeadlineExtensionDialog open={deadlineOpen} onOpenChange={setDeadlineOpen} process={process} display="menu" onSaved={(message) => void extended(message)} />
     </>
   )

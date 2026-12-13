@@ -1,8 +1,5 @@
-import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
-import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
-import { MODELS } from "../http/models"
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
-import { failServerError, Missing } from "../http/failures"
+import { failServerError } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
 import { storageWriter } from "../http/storageWriter"
@@ -10,15 +7,15 @@ import { uuidList } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
-import { storedForm } from "../configuration/formTemplate"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { recipientsOn } from "../notifications/queries"
 import { scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
-import { SYLLABUS_CHANGED } from "../notifications/workflowMessages"
+import { SYLLABUS_CHANGED, subjectNames } from "../notifications/workflowMessages"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
+import type { SyllabusImpact } from "./templateImpact"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -87,10 +84,6 @@ function deepCopy(value: PhpRecord): PhpRecord {
   return structuredClone(value)
 }
 
-function subjectNames(subjects: string[]): string {
-  return subjects.length > 1 ? `${subjects.slice(0, -1).join(", ")} y ${subjects[subjects.length - 1]}` : (subjects[0] ?? "")
-}
-
 function backToDraftMessage(count: number): string {
   return count === 1
     ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva lo escrito; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
@@ -101,10 +94,10 @@ function confirmationRequired(backToDraft: number): Record<string, string[]> {
   return { purge_required: [backToDraftMessage(backToDraft)], purge_count: [String(backToDraft)] }
 }
 
-const WORK_SYLLABUS_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.convocatoria_carrera_id::text as convocation_id, silabos.paralelo_id::text as parallel_id,
+export const WORK_SYLLABUS_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.convocatoria_carrera_id::text as convocation_id, silabos.paralelo_id::text as parallel_id,
   silabos.estado_silabo as state, silabos.datos_academicos_silabo::text as context, silabos.iniciado_en is not null as started, silabos.version_borrador as version`
 
-type WorkSyllabusRow = { id: string; convocation_id: string; parallel_id: string; state: string; context: string; started: boolean; version: number }
+export type WorkSyllabusRow = { id: string; convocation_id: string; parallel_id: string; state: string; context: string; started: boolean; version: number }
 
 export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
   return {
@@ -119,7 +112,6 @@ export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
 }
 
 export class InProgressWork {
-  private form: TemplateForm | undefined
   private readonly answers: AnswersTx
 
   constructor(
@@ -178,7 +170,7 @@ export class InProgressWork {
     return teachers
   }
 
-  private async subjectName(syllabus: WorkSyllabus): Promise<string> {
+  async subjectName(syllabus: WorkSyllabus): Promise<string> {
     const name = dataGet(syllabus.context, "subject.name")
     if (typeof name === "string") return name
     const [row] = await rowsOf<{ name: string }>(
@@ -350,21 +342,11 @@ export class InProgressWork {
     return (await this.parallelsWithSentSyllabus([parallelId])).length > 0
   }
 
-  async adaptToTemplate(syllabus: WorkSyllabus): Promise<void> {
-    const kept = acceptedAnswers(await this.templateForm(), await this.answers.storedAnswers(syllabus.id))
-    if (syllabus.state === "sin_iniciar" && !syllabus.started) {
-      const fresh = await this.restartSyllabus(syllabus)
-      await this.answers.saveAnswers(fresh, { ...(await this.answers.storedAnswers(fresh)), ...kept })
-      return
-    }
-    let state = syllabus.state
-    if (SENT_STATES.includes(syllabus.state)) {
-      await this.clearHistory([syllabus.id])
-      state = "borrador"
-    }
-    await this.answers.saveAnswers(syllabus.id, kept)
-    await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${state}, version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()})
-      where silabo_id = ${syllabus.id}::uuid`)
+  async applyTemplateImpact(syllabus: WorkSyllabus, impact: SyllabusImpact): Promise<void> {
+    if (!impact.affected) return
+    await this.answers.saveAnswers(syllabus.id, impact.answers)
+    await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${impact.backToDraft ? "borrador" : syllabus.state}, version_borrador = ${syllabus.version + 1},
+      guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
   }
 
   async sync(confirmed: boolean, careerId: string | string[], subjectIds: string[] | null = null): Promise<number> {
@@ -536,15 +518,6 @@ export class InProgressWork {
     const resources = [...syllabusIds, ...revisionIds]
     if (resources.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from notificaciones where recurso_id in (${uuidList(resources)})`)
     if (syllabusIds.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from silabos where silabo_id in (${uuidList(syllabusIds)}) and ${SYLLABUS_ALIVE}`)
-  }
-
-  private async templateForm(): Promise<TemplateForm> {
-    if (this.form === undefined) {
-      const stored = await this.answers.templateForm()
-      if (stored === null) throw new Missing(MODELS.template)
-      this.form = storedForm(stored)
-    }
-    return this.form
   }
 
   private async parallelRows(where: Prisma.Sql, careerId: string, lock: boolean): Promise<ParallelRow[]> {
