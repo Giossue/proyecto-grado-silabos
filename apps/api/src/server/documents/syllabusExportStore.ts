@@ -122,13 +122,15 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
         subject: string
         code: string
         period: string
+        career: string
+        parallel: string
       }>(
         executor,
         Prisma.sql`select exportacion.exportacion_silabo_id::text as id, exportacion.solicitado_por::text as requested_by,
             ${iso8601(Prisma.raw("exportacion.solicitado_en"))} as requested_at, revision.revision_silabo_id::text as revision_id,
             revision.numero_revision as number, revision.hash_contenido as fingerprint, ${epoch("revision.enviado_en")} as submitted_at,
             revision.contenido_enviado::text as snapshot, silabos.silabo_id::text as syllabus_id, ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code,
-            periodo.codigo_periodo_academico as period
+            periodo.codigo_periodo_academico as period, carrera.codigo_carrera as career, paralelo.codigo_paralelo as parallel
           from exportaciones_silabo exportacion
             inner join revisiones_silabo revision on revision.revision_silabo_id = exportacion.revision_silabo_id
             inner join silabos on silabos.silabo_id = revision.silabo_id
@@ -144,6 +146,8 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
         subject: row.subject,
         code: row.code,
         period: row.period,
+        career: row.career,
+        parallel: row.parallel,
         revision: { id: row.revision_id, number: Number(row.number), fingerprint: row.fingerprint.trimEnd(), submittedAt: Number(row.submitted_at) },
         snapshot: record(phpJsonDecode(row.snapshot)),
       }

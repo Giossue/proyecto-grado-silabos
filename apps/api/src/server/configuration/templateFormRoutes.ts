@@ -25,6 +25,7 @@ import { afterApprovalVariables, variableCatalog, type SyllabusTemplate } from "
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { rehearseImpact, type RehearsalStore } from "./templateRehearsal"
+import { stampOf } from "../documents/slug"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
 
@@ -200,7 +201,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   const opened = await openedGrids(deps.sheets, hoja, template.id)
   const read = await sheetRead(bytes, opened)
   const objectId = deps.newObjectId()
-  const path = `plantillas/${template.id}/${objectId}.docx`
+  const path = `plantillas/plantilla-${stampOf(deps.now())}.docx`
   let written = false
   let saved: DocumentSave
   try {

@@ -1,7 +1,7 @@
 import { deleteGovernanceRecord, type AcademicDeletionDeps } from "./deletions"
 import { HttpFailure } from "../http/failures"
 import { MODELS } from "../http/models"
-import { createHash, randomUUID } from "node:crypto"
+import { createHash } from "node:crypto"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { FACULTY_LOGO, isUploadedFile, logoErrors } from "../files/logos"
@@ -19,6 +19,7 @@ import { plainDateOf } from "@silabos/shared/lib/phpDates"
 import { CONVOCATION_LOCK_REASON } from "./structure"
 import type { StoredObjectInput } from "./supportDocumentWrites"
 import { unmatchedRoute } from "../http/router"
+import { pathName, stampOf } from "../documents/slug"
 
 export type FacultyRow = { id: string; name: string }
 export type CareerRow = { id: string; facultyId: string; code: string; name: string }
@@ -26,7 +27,7 @@ export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: st
 export type CareerData = { facultyId: string; code: string; name: string }
 export type PeriodData = { code: string; startsOn: string; endsOn: string }
 export type FacultyData = { name: string }
-export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string; newLogoId: () => string }
+export type GovernanceFiles = { storage: StorageWriter; newObjectId: () => string }
 
 export interface GovernanceWriteTx {
   createCareer(data: CareerData): Promise<string>
@@ -63,12 +64,12 @@ export type GovernanceWriteDeps = {
 }
 
 function filesOf(deps: GovernanceWriteDeps): GovernanceFiles {
-  return deps.files ?? { storage: storageWriter(), newObjectId: uuid7, newLogoId: randomUUID }
+  return deps.files ?? { storage: storageWriter(), newObjectId: uuid7 }
 }
 
 const FACULTY_LOGO_DISK = "private"
 
-async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps, facultyId: string, file: UploadedFile): Promise<string> {
+async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps, facultyId: string, facultyName: string, file: UploadedFile): Promise<string> {
   let content: Buffer
   try {
     content = fitPng(file.bytes, FACULTY_LOGO)
@@ -77,7 +78,7 @@ async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps
     throw error
   }
   const files = filesOf(deps)
-  const path = `logos/facultades/${facultyId}/${files.newLogoId()}.png`
+  const path = `logos/facultades/${pathName(facultyName, "facultad")}/logo-${stampOf(deps.now())}.png`
   await files.storage.put(FACULTY_LOGO_DISK, path, content)
   const objectId = files.newObjectId()
   await tx.insertObject({
@@ -201,7 +202,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
           let created: string
           if (entity === "facultad") {
             created = await tx.createFaculty({ name: input.nombre as string })
-            const objectId = await storeFacultyLogo(tx, deps, created, logoOf(body) as UploadedFile)
+            const objectId = await storeFacultyLogo(tx, deps, created, input.nombre as string, logoOf(body) as UploadedFile)
             await tx.updateColumns("facultad", created, { logo_archivo_id: objectId })
           } else if (entity === "carrera") {
             created = await tx.createCareer({
@@ -303,7 +304,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
             if (faculty.name !== input.nombre) dirty.push({ column: "nombre_facultad", before: faculty.name, after: input.nombre })
             if (dirty.length === 0 && logo === null) return
             const columns: Record<string, unknown> = Object.fromEntries(dirty.map((item) => [item.column, item.after]))
-            if (logo !== null) columns.logo_archivo_id = await storeFacultyLogo(tx, deps, faculty.id, logo)
+            if (logo !== null) columns.logo_archivo_id = await storeFacultyLogo(tx, deps, faculty.id, input.nombre as string, logo)
             await tx.updateColumns("facultad", faculty.id, columns)
             await tx.sync(confirmed, await tx.careersOfFaculty(faculty.id))
           },

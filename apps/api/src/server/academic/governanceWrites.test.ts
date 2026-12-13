@@ -52,7 +52,7 @@ function deps(): GovernanceWriteDeps {
     facultyExists: async (id) => faculties.has(id),
     careerCodeTaken: async (code, except) => [...careers.values()].some((career) => career.code === code && career.id !== except),
     deletions: { bridge: fakeDeps(world), store: { careerActive: async () => true, transaction: async () => Promise.reject(new Error("unused")) } },
-    files: { storage, newObjectId: () => "01a2aaaa-0000-7000-8000-00000000f11e", newLogoId: () => "6b1d0c1e-3a5f-4c2b-9d8e-7f6a5b4c3d2e" },
+    files: { storage, newObjectId: () => "01a2aaaa-0000-7000-8000-00000000f11e" },
     async transaction(work) {
       log.push("begin")
       try {
@@ -152,7 +152,7 @@ async function sendForm(method: string, url: string, fields: Record<string, stri
 }
 
 describe("faculties with their logo", () => {
-  const LOGO_PATH = `logos/facultades/${NEW_ID}/6b1d0c1e-3a5f-4c2b-9d8e-7f6a5b4c3d2e.png`
+  const LOGO_PATH = "logos/facultades/facultad-de-salud/logo-2027-01-15-03-00-00.png"
 
   it("creates a faculty with its logo fitted to 600 x 180, ignoring the libraries an old client sends", async () => {
     const response = await sendForm("POST", "/api/v1/admin/academic/facultad", { nombre: "Facultad de Salud", catalog_libraries: '["UEB","SALUD"]' }, { name: "logo.png", content: logo("rgba-800x400.png") }, (request) =>
@@ -195,7 +195,7 @@ describe("faculties with their logo", () => {
       postGovernanceRecord(request, "facultad", FACULTY, deps()),
     )
     expect(response).toEqual({ status: 200, text: '{"message":"Datos institucionales actualizados."}' })
-    const logoPath = `logos/facultades/${FACULTY}/6b1d0c1e-3a5f-4c2b-9d8e-7f6a5b4c3d2e.png`
+    const logoPath = "logos/facultades/facultad-renovada/logo-2027-01-15-03-00-00.png"
     expect(await storage.exists("private", logoPath)).toBe(true)
     expect(log).toContain(`update:facultad:${FACULTY}:${JSON.stringify({ nombre_facultad: "Facultad renovada", logo_archivo_id: "01a2aaaa-0000-7000-8000-00000000f11e" })}`)
     expect(log).toContain(`sync:false:${CAREER}`)

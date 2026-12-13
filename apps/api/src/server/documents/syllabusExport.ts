@@ -4,6 +4,7 @@ import type { PhpRecord } from "../configuration/phpValues"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { signedDocumentVariables, type SignatureRecord, type SignedFacts } from "../syllabus/snapshotDocuments"
 import { fingerprint, validateBundle, type DocumentBundle, type DocumentRenderInput, type RenderedDocument } from "./syllabusRenderer"
+import { pathName, stampOf } from "./slug"
 
 export const EXPORT_DISK = "private"
 export const NOT_APPROVED = "Solo una revisión aprobada puede generar documentos."
@@ -60,6 +61,8 @@ export type ExportSubject = {
   subject: string
   code: string
   period: string
+  career: string
+  parallel: string
   revision: { id: string; number: number; fingerprint: string; submittedAt: number }
   snapshot: PhpRecord
 }
@@ -97,6 +100,11 @@ export type ExportJobDeps = {
 
 function assertObjectMatches(object: StoredObjectRow, document: RenderedDocument): void {
   if (object.mime !== document.mime || object.size !== document.bytes.length || object.fingerprint !== fingerprint(document)) throw new Error(OBJECT_MISMATCH)
+}
+
+function exportPath(subject: ExportSubject): string {
+  const name = `${pathName(subject.subject, "silabo")}-${pathName(subject.parallel, "paralelo")}-revision-${subject.revision.number}-${stampOf(subject.requestedAt)}.pdf`
+  return `silabos/${pathName(subject.period, "periodo")}/${pathName(subject.career, "carrera")}/${name}`
 }
 
 async function persistObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument, path: string): Promise<StoredObjectRow> {
@@ -150,7 +158,7 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
     snapshot,
   })
   await validateBundle(bundle)
-  const pdf = await persistObject(deps, subject, bundle.pdf, `exports/${subject.revision.id}/${subject.artifactId}/syllabus.pdf`)
+  const pdf = await persistObject(deps, subject, bundle.pdf, exportPath(subject))
   await deps.transaction(async (tx) => {
     const locked = await tx.lockArtifact(artifactId)
     if (locked === null) throw new Error(`No query results for model [App\\Modules\\Documents\\Infrastructure\\Persistence\\Models\\ExportArtifact] ${artifactId}`)

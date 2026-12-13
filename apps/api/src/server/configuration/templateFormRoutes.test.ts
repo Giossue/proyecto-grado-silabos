@@ -451,7 +451,7 @@ describe("PUT admin/template/{template}/document", () => {
     ])
     const saved = state.documento as StoredTemplateDocument
     expect(saved.id).not.toBe(OLD_ID)
-    expect(saved).toEqual({ id: saved.id, disk: "private", path: `plantillas/${TEMPLATE_ID}/${saved.id}.docx` })
+    expect(saved).toEqual({ id: saved.id, disk: "private", path: "plantillas/plantilla-2027-01-15-03-00-00.docx" })
     expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${saved.id}`, `document:${saved.id}`, `delete:${OLD_ID}`])
     expect(state.objects.get(saved.id)).toEqual({
       id: saved.id,

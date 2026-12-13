@@ -28,7 +28,7 @@ const ARTIFACT = "e1000000-0000-4000-8000-000000000001"
 const TEACHER = "a1000000-0000-4000-8000-000000000001"
 const ADMIN = "ad000000-0000-4000-8000-000000000001"
 const COORDINATOR = "c1000000-0000-4000-8000-000000000001"
-const PATH = `exports/${REVISION}/${ARTIFACT}/syllabus.pdf`
+const PATH = "silabos/2026-2/sw/biologia-a-revision-3-2026-11-24-10-00-00.pdf"
 const PDF = Buffer.from("%PDF-1.7\nsílabo\n%%EOF\n")
 const SECRET = "SECRET=/srv/private/documento.docx"
 
@@ -65,6 +65,8 @@ function deps(): ExportJobDeps {
               subject: "Biología",
               code: "C2",
               period: "2026-2",
+              career: "SW",
+              parallel: "A",
               revision: { id: REVISION, number: 3, fingerprint: "f".repeat(64), submittedAt: NOW - 86_400 * 4 },
               snapshot,
             }
