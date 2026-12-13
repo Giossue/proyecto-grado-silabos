@@ -74,7 +74,7 @@ const select = (name: string, label: string): void => {
 }
 const menu = async (trigger: string, item: string): Promise<void> => {
   await act(async () => void fireEvent.keyDown(button(trigger), { key: "Enter" }))
-  await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: item })))
+  await act(async () => void fireEvent.click(screen.queryByRole("menuitem", { name: item }) ?? screen.getByRole("menuitemradio", { name: item })))
 }
 
 describe("La cuadrícula de una «Tabla»", () => {
@@ -166,12 +166,24 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(aligns()).toEqual([["right", null], [null, null], [null, null]])
   })
 
+  it("«Alinear» muestra el ícono de la alineación de lo elegido y la marca con un visto", async () => {
+    const { choose } = mount(grid(["Contenidos", "Horas"]))
+    choose(1)
+    expect(button("Alinear").getAttribute("data-align")).toBe("left")
+    await menu("Alinear", "Centro")
+    choose(1)
+    expect(button("Alinear").getAttribute("data-align")).toBe("center")
+    await act(async () => void fireEvent.keyDown(button("Alinear"), { key: "Enter" }))
+    expect(screen.getByRole("menuitemradio", { name: "Centro" }).getAttribute("aria-checked")).toBe("true")
+    expect(screen.getByRole("menuitemradio", { name: "Izquierda" }).getAttribute("aria-checked")).toBe("false")
+  })
+
   it("«Alinear» ofrece «Justificado» después de «Derecha» y la celda queda justificada", async () => {
     const { choose, last, dom } = mount(grid(["Contenidos", "Horas"]))
     choose(1)
     await act(async () => void fireEvent.keyDown(button("Alinear"), { key: "Enter" }))
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Izquierda", "Centro", "Derecha", "Justificado"])
-    await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Justificado" })))
+    expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["Izquierda", "Centro", "Derecha", "Justificado"])
+    await act(async () => void fireEvent.click(screen.getByRole("menuitemradio", { name: "Justificado" })))
     expect(last().content![0]!.content!.map((cell) => cell.attrs?.textAlign ?? null)).toEqual([null, "justify"])
     expect(dom.querySelectorAll<HTMLElement>("td")[1]!.style.textAlign).toBe("justify")
   })

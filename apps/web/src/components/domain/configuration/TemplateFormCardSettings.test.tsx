@@ -94,7 +94,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "El docente puede modificarlo", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Más ajustes…", "Duplicar", "Eliminar"])
     expect(settingsPanel()).toBeNull()
   })
 

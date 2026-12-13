@@ -6,7 +6,7 @@ import * as templateApi from "@/api/template"
 import type { TemplatePreset } from "@/api/template"
 import { body, chooseMenuItem, click, press, settle } from "@/components/domain/configuration/templateBuilderTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
-import { buttonIn, chooseInCardMenu, mountCard, mountForm, officialTemplate, openCardMenu, openSettings } from "@/components/domain/configuration/templateFormTesting"
+import { buttonIn, mountCard, mountForm, officialTemplate, openCardMenu, openSettings } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime, templateRuntime } from "@/lib/blocks/runtime"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
 import { draftPayload } from "@/components/domain/configuration/templateDraftState"
@@ -51,22 +51,6 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
   })
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it("«El docente puede modificarlo» manda lo mismo que cambiarlo en el borrador, en un paso de deshacer", async () => {
-    const id = "f-nombre_campus"
-    const expected = await directPayload(id, (draft) => draft.setFieldFiller(id, "institucional"))
-
-    const cards = await mountCard({ template: official, fieldId: id })
-    const untouched = serialized(cards.payload())
-    await chooseInCardMenu(id, "El docente puede modificarlo")
-
-    expect(serialized(cards.payload())).toBe(expected)
-    expect(expected).not.toBe(untouched)
-    act(() => cards.draft().undo())
-    expect(serialized(cards.payload())).toBe(untouched)
-    expect(cards.draft().canUndo).toBe(false)
-    cards.unmount()
   })
 
   it("en el constructor, la tarjeta elegida recibe los contenidos predefinidos de la página", async () => {

@@ -48,7 +48,6 @@ import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
-import { fieldFiller } from "@/types/configuration"
 import {
   FREE_TEXT_KIND,
   LIST_KIND,
@@ -280,9 +279,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                 <>
                   <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion({ required })}>
                     Obligatoria
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={fieldFiller(field) === "docente"} data-teacher-edits onCheckedChange={(on) => draft.setFieldFiller(field.id, on ? "docente" : "institucional")}>
-                    El docente puede modificarlo
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
                 </>

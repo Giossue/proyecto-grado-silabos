@@ -110,6 +110,15 @@ describe("Elegir y mostrar", () => {
     expect(chosen.querySelector(".lucide-circle")).toBeNull()
   })
 
+  it("en el menú de ajustes de la pregunta, lo marcado lleva el visto a la derecha", async () => {
+    await mountForm({ template })
+    await openMenu(card("tiene").querySelector("[data-card-settings-open]"))
+    const required = menuItem("Obligatoria")
+    expect(required.getAttribute("aria-checked")).toBe("true")
+    expect(required.querySelector(".lucide-check")!.closest("span.absolute")).toHaveClass("right-2")
+    expect(required).toHaveClass("pr-8", "pl-2")
+  })
+
   it("puede responderla el sistema: se elige el dato y cómo se compara, y cada caso muestra sus preguntas", async () => {
     const variable = (key: string, label: string) => ({ key, label, sample: "" })
     const variables = [variable("horas_practicas", "Horas de prácticas (APE)"), variable("ciclo_asignatura", "Ciclo"), variable("firma_docente", "Firma"), variable("marca_unidad_basica", "Marca")]
