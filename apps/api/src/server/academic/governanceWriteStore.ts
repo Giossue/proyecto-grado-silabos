@@ -60,18 +60,26 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
       return id
     },
     insertObject: (row) => insertStoredObject(db, row),
+    async deleteObject(id) {
+      await db.$executeRaw`delete from archivos where archivo_id = ${id}::uuid`
+    },
     async createPeriod(data) {
       const id = uuid7()
       await db.$executeRaw`insert into periodos_academicos (periodo_academico_id, codigo_periodo_academico, fecha_inicio_periodo, fecha_fin_periodo)
         values (${id}::uuid, ${data.code}, ${data.startsOn}, ${data.endsOn})`
       return id
     },
-    lockFaculty: (id) =>
-      first(
+    async lockFaculty(id) {
+      const row = await first<{ id: string; name: string; logoId: string | null; logoDisk: string | null; logoPath: string | null }>(
         db,
-        Prisma.sql`select facultades.facultad_id::text as id, facultades.nombre_facultad as name
-          from facultades where facultades.facultad_id = ${id}::uuid limit 1 for update`,
-      ),
+        Prisma.sql`select facultades.facultad_id::text as id, facultades.nombre_facultad as name, archivos.archivo_id::text as "logoId",
+            archivos.disco as "logoDisk", archivos.ruta_archivo as "logoPath"
+          from facultades left join archivos on archivos.archivo_id = facultades.logo_archivo_id
+          where facultades.facultad_id = ${id}::uuid limit 1 for update of facultades`,
+      )
+      if (row === null) return null
+      return { id: row.id, name: row.name, logo: row.logoId === null ? null : { id: row.logoId, disk: row.logoDisk!, path: row.logoPath! } }
+    },
     lockCareer: (id) =>
       first(
         db,

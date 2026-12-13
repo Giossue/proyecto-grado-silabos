@@ -21,7 +21,8 @@ import type { StoredObjectInput } from "./supportDocumentWrites"
 import { unmatchedRoute } from "../http/router"
 import { pathName, stampOf } from "../documents/slug"
 
-export type FacultyRow = { id: string; name: string }
+export type StoredLogo = { id: string; disk: string; path: string }
+export type FacultyRow = { id: string; name: string; logo: StoredLogo | null }
 export type CareerRow = { id: string; facultyId: string; code: string; name: string }
 export type PeriodRow = { id: string; code: string; startsOn: string; endsOn: string }
 export type CareerData = { facultyId: string; code: string; name: string }
@@ -35,6 +36,7 @@ export interface GovernanceWriteTx {
   createPeriod(data: PeriodData): Promise<string>
   createFaculty(data: FacultyData): Promise<string>
   insertObject(row: StoredObjectInput): Promise<void>
+  deleteObject(id: string): Promise<void>
   lockFaculty(id: string): Promise<FacultyRow | null>
   lockCareer(id: string): Promise<CareerRow | null>
   lockPeriod(id: string): Promise<PeriodRow | null>
@@ -69,7 +71,49 @@ function filesOf(deps: GovernanceWriteDeps): GovernanceFiles {
 
 const FACULTY_LOGO_DISK = "private"
 
-async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps, facultyId: string, facultyName: string, file: UploadedFile): Promise<string> {
+type StoredFile = [disk: string, path: string]
+type FileChanges = { written: StoredFile[]; removed: StoredFile[] }
+
+const logoFolder = (facultyName: string): string => `logos/facultades/${pathName(facultyName, "facultad")}`
+
+async function discardFiles(storage: StorageWriter, stored: StoredFile[]): Promise<void> {
+  for (const [disk, path] of stored) {
+    try {
+      await storage.delete(disk, path)
+    } catch (error) {
+      console.warn("No se pudo borrar un logo que ya no se usa.", { path, error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+}
+
+async function movedFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps, facultyId: string, logo: StoredLogo, facultyName: string, changes: FileChanges): Promise<string | null> {
+  const path = `${logoFolder(facultyName)}/${logo.path.split("/").pop()}`
+  if (path === logo.path) return null
+  const files = filesOf(deps)
+  const content = await files.storage.get(logo.disk, logo.path)
+  await files.storage.put(logo.disk, path, content)
+  changes.written.push([logo.disk, path])
+  const objectId = files.newObjectId()
+  await tx.insertObject(logoObject(objectId, facultyId, logo.disk, path, content, deps.now()))
+  return objectId
+}
+
+function logoObject(id: string, facultyId: string, disk: string, path: string, content: Buffer, storedAt: number): StoredObjectInput {
+  return {
+    id,
+    disk,
+    path,
+    name: `logo-facultad-${facultyId}.png`,
+    mime: "image/png",
+    size: content.length,
+    sha256: createHash("sha256").update(content).digest("hex"),
+    classification: "logo_facultad",
+    ownerId: null,
+    storedAt,
+  }
+}
+
+async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps, facultyId: string, facultyName: string, file: UploadedFile, changes?: FileChanges): Promise<string> {
   let content: Buffer
   try {
     content = fitPng(file.bytes, FACULTY_LOGO)
@@ -78,21 +122,11 @@ async function storeFacultyLogo(tx: GovernanceWriteTx, deps: GovernanceWriteDeps
     throw error
   }
   const files = filesOf(deps)
-  const path = `logos/facultades/${pathName(facultyName, "facultad")}/logo-${stampOf(deps.now())}.png`
+  const path = `${logoFolder(facultyName)}/logo-${stampOf(deps.now())}.png`
   await files.storage.put(FACULTY_LOGO_DISK, path, content)
+  changes?.written.push([FACULTY_LOGO_DISK, path])
   const objectId = files.newObjectId()
-  await tx.insertObject({
-    id: objectId,
-    disk: FACULTY_LOGO_DISK,
-    path,
-    name: `logo-facultad-${facultyId}.png`,
-    mime: "image/png",
-    size: content.length,
-    sha256: createHash("sha256").update(content).digest("hex"),
-    classification: "logo_facultad",
-    ownerId: null,
-    storedAt: deps.now(),
-  })
+  await tx.insertObject(logoObject(objectId, facultyId, FACULTY_LOGO_DISK, path, content, deps.now()))
   return objectId
 }
 
@@ -262,7 +296,19 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
   }
   if (Object.keys(errors).length > 0) return validationError(errors)
   const confirmed = requestBoolean(input.confirm_purge)
+  const changes: FileChanges = { written: [], removed: [] }
   return run(original, deps, async () => {
+    try {
+      await saveGovernanceRecord()
+    } catch (error) {
+      await discardFiles(filesOf(deps).storage, changes.written)
+      throw error
+    }
+    await discardFiles(filesOf(deps).storage, changes.removed)
+    return apiJson({ message: "Datos institucionales actualizados." })
+  })
+
+  async function saveGovernanceRecord(): Promise<void> {
     await deps.transaction(async (tx) => {
       if (entity === "periodo") {
         const period = await tx.lockPeriod(recordId)
@@ -304,8 +350,16 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
             if (faculty.name !== input.nombre) dirty.push({ column: "nombre_facultad", before: faculty.name, after: input.nombre })
             if (dirty.length === 0 && logo === null) return
             const columns: Record<string, unknown> = Object.fromEntries(dirty.map((item) => [item.column, item.after]))
-            if (logo !== null) columns.logo_archivo_id = await storeFacultyLogo(tx, deps, faculty.id, input.nombre as string, logo)
+            if (logo !== null) columns.logo_archivo_id = await storeFacultyLogo(tx, deps, faculty.id, input.nombre as string, logo, changes)
+            else if (faculty.logo !== null && faculty.name !== input.nombre) {
+              const moved = await movedFacultyLogo(tx, deps, faculty.id, faculty.logo, input.nombre as string, changes)
+              if (moved !== null) columns.logo_archivo_id = moved
+            }
             await tx.updateColumns("facultad", faculty.id, columns)
+            if (faculty.logo !== null && columns.logo_archivo_id !== undefined) {
+              await tx.deleteObject(faculty.logo.id)
+              changes.removed.push([faculty.logo.disk, faculty.logo.path])
+            }
             await tx.sync(confirmed, await tx.careersOfFaculty(faculty.id))
           },
           null,
@@ -333,8 +387,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
         null,
       )
     })
-    return apiJson({ message: "Datos institucionales actualizados." })
-  })
+  }
 }
 
 export async function setGovernanceStatus(request: Request, entity: string, recordId: string, deps: GovernanceWriteDeps): Promise<Response> {

@@ -62,6 +62,7 @@ function deps(): GovernanceWriteDeps {
           createPeriod: async (data) => (created.push(data), NEW_ID),
           createFaculty: async (data) => (createdFaculties.push(data), NEW_ID),
           insertObject: async (row) => void objects.push(row),
+          deleteObject: async (id) => void log.push(`delete:${id}`),
           lockFaculty: async (id) => faculties.get(id) ?? null,
           lockCareer: async (id) => careers.get(id) ?? null,
           lockPeriod: async (id) => periods.get(id) ?? null,
@@ -130,8 +131,8 @@ beforeEach(() => {
   purge = null
   finalized = false
   faculties = new Map([
-    [FACULTY, { id: FACULTY, name: "Facultad de Ciencias", active: true }],
-    [OTHER_FACULTY, { id: OTHER_FACULTY, name: "Facultad Nueva", active: true }],
+    [FACULTY, { id: FACULTY, name: "Facultad de Ciencias", logo: null, active: true }],
+    [OTHER_FACULTY, { id: OTHER_FACULTY, name: "Facultad Nueva", logo: null, active: true }],
   ])
   careers = new Map([[CAREER, { id: CAREER, facultyId: FACULTY, code: "SW-8", name: "Software", active: true, roles: false, inProgress: false }]])
   periods = new Map([[PERIOD, { id: PERIOD, code: "Noviembre-Marzo 2026-2027", startsOn: "2026-11-02", endsOn: "2027-03-12", running: false }]])
@@ -199,6 +200,36 @@ describe("faculties with their logo", () => {
     expect(await storage.exists("private", logoPath)).toBe(true)
     expect(log).toContain(`update:facultad:${FACULTY}:${JSON.stringify({ nombre_facultad: "Facultad renovada", logo_archivo_id: "01a2aaaa-0000-7000-8000-00000000f11e" })}`)
     expect(log).toContain(`sync:false:${CAREER}`)
+  })
+
+  it("moves the logo to the folder of the new name when the faculty is renamed, and leaves one file", async () => {
+    const before = "logos/facultades/facultad-de-ciencias/logo-2026-01-01-00-00-00.png"
+    await storage.put("private", before, "logo")
+    faculties.set(FACULTY, { ...faculties.get(FACULTY)!, logo: { id: "logo-viejo", disk: "private", path: before } })
+
+    expect((await update("facultad", FACULTY, { nombre: "Facultad renovada" })).status).toBe(200)
+
+    const after = "logos/facultades/facultad-renovada/logo-2026-01-01-00-00-00.png"
+    expect(objects.map((object) => [object.path, object.classification])).toEqual([[after, "logo_facultad"]])
+    expect(log).toContain(`update:facultad:${FACULTY}:${JSON.stringify({ nombre_facultad: "Facultad renovada", logo_archivo_id: "01a2aaaa-0000-7000-8000-00000000f11e" })}`)
+    expect(log).toContain("delete:logo-viejo")
+    expect(await storage.get("private", after)).toEqual(Buffer.from("logo"))
+    expect(await storage.exists("private", before)).toBe(false)
+  })
+
+  it("deletes the previous logo when it is replaced", async () => {
+    const before = "logos/facultades/facultad-de-ciencias/logo-2026-01-01-00-00-00.png"
+    await storage.put("private", before, "logo")
+    faculties.set(FACULTY, { ...faculties.get(FACULTY)!, logo: { id: "logo-viejo", disk: "private", path: before } })
+
+    const response = await sendForm("POST", `/api/v1/admin/academic/facultad/${FACULTY}`, { _method: "PATCH", nombre: "Facultad de Ciencias" }, { name: "logo.png", content: logo("ga-300x300.png") }, (request) =>
+      postGovernanceRecord(request, "facultad", FACULTY, deps()),
+    )
+
+    expect(response.status).toBe(200)
+    expect(log).toContain("delete:logo-viejo")
+    expect(await storage.exists("private", before)).toBe(false)
+    expect(await storage.exists("private", "logos/facultades/facultad-de-ciencias/logo-2027-01-15-03-00-00.png")).toBe(true)
   })
 
   it("rejects a logo that is not a file when updating", async () => {
