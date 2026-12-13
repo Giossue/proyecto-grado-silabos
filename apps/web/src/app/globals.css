@@ -247,7 +247,7 @@
     &:hover:not(:disabled, [aria-disabled='true'], [data-disabled], :focus-visible, [aria-expanded='true']) {
         border-color: var(--input-hover);
     }
-    &:is(:focus-visible, [aria-expanded='true']) {
+    &&&:is(:focus-visible, [aria-expanded='true']) {
         border-color: var(--input-focus);
         box-shadow: var(--input-focus-shadow);
         outline: var(--input-focus-outline);
@@ -265,7 +265,7 @@
     &:hover:not(:has(:disabled, [aria-disabled='true'])) {
         border-color: var(--input-hover);
     }
-    &:has([data-slot='input-group-control']:focus-visible, [data-slot='command-input']:focus-visible, [aria-expanded='true']) {
+    &&&:has([data-slot='input-group-control']:focus-visible, [data-slot='command-input']:focus-visible, [aria-expanded='true']) {
         border-color: var(--input-focus);
         box-shadow: var(--input-focus-shadow);
         outline: var(--input-focus-outline);
