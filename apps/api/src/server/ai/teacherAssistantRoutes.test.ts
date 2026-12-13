@@ -140,11 +140,11 @@ describe("availability and conversation", () => {
     const sent = await send("Mejore")
     const open = world.messages.find((message) => message.id === sent.json.assistant_message_id)!
     open.state = "en_ejecucion"
-    open.content = { texto: "", progreso: ["leer_campos", "leer_malla", "herramienta_desconocida", 3] }
+    open.content = { texto: "", progreso: ["leer_campos", "leer_malla", "ver_indice_documento", "leer_paginas_documento", "herramienta_desconocida", 3] }
 
     const [, shown] = messagesOf(await show())
 
-    expect(shown).toMatchObject({ status: "en_ejecucion", progress: ["leer_campos", "leer_malla"] })
+    expect(shown).toMatchObject({ status: "en_ejecucion", progress: ["leer_campos", "leer_malla", "ver_indice_documento", "leer_paginas_documento"] })
   })
 
   it("returns the pages of each answer with their number, site, title, address and summary", async () => {

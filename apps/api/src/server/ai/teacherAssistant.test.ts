@@ -6,9 +6,10 @@ import type { PhpRecord } from "../configuration/phpValues"
 import { STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS, userTag } from "./assistantShared"
 import { aiConfig, type AiConfig } from "./config"
 import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
-import { assistantSnapshot } from "./teacherContext"
+import { assistantSnapshot, OMITTED } from "./teacherContext"
 import { runTeacherAssistant, teacherHistory, TEACHER_NOT_ALLOWED, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
+import type { DocumentHit, SupportDocuments } from "./teacherDocuments"
 import { teacherSystemPrompt } from "./teacherPrompt"
 import { markTeacherChoice } from "../configuration/teacherText"
 import { answerSpace, docOf, fieldByKey, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
@@ -155,25 +156,45 @@ describe("reading the curriculum", () => {
 
 describe("searching the support documents", () => {
   const search = (consulta: unknown) => call("buscar_en_documentos", { consulta })
+  const outlineOf = (documento: unknown) => call("ver_indice_documento", { documento })
+  const pagesOf = (documento: unknown, desde: unknown, hasta: unknown) => call("leer_paginas_documento", { documento, desde, hasta })
   const asked: string[] = []
-  const documents = (hits: { title: string; page: number; text: string }[]) => ({
-    titles: ["Reglamento de evaluación", "Perfil de egreso"],
+  const opened: unknown[][] = []
+  const documents = (hits: DocumentHit[] = [], extra: Partial<SupportDocuments> = {}): SupportDocuments => ({
+    list: [
+      { title: "Reglamento de evaluación", pages: 34 },
+      { title: "Perfil de egreso", pages: 3 },
+    ],
     search: async (query: string) => {
       asked.push(query)
       return hits
     },
+    outline: async (number) => {
+      opened.push(["indice", number])
+      return []
+    },
+    pages: async (number, from, to) => {
+      opened.push(["paginas", number, from, to])
+      return []
+    },
+    ...extra,
   })
+  const NO_OUTLINE = "Este documento no tiene índice; lea sus páginas con leer_paginas_documento o busque con buscar_en_documentos."
+  const BAD_RANGE = "Pida de 1 a 10 páginas, entre la 1 y la 34."
 
   beforeEach(() => {
     asked.length = 0
+    opened.length = 0
   })
 
-  it("lists the titles of the documents in the opening, and nothing when the career has none", async () => {
+  it("lists the documents in the opening by number, says to use that number with the new tools, and lists nothing when the career has none", async () => {
     world.documents = documents([])
     script([answer("Hola.")])
     await run("¿Cuánto pesa el examen final?")
     const opening = gateway.requests[0].messages.at(-1)!.content!
-    expect(opening).toContain("Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n- Reglamento de evaluación\n- Perfil de egreso\n\nPedido del docente:")
+    expect(opening).toContain(
+      "Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento:\n1. Reglamento de evaluación\n2. Perfil de egreso\n\nPedido del docente:",
+    )
 
     world.documents = null
     script([answer("Hola.")])
@@ -181,14 +202,47 @@ describe("searching the support documents", () => {
     expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
   })
 
-  it("returns the fragments found with their document and page", async () => {
-    world.documents = documents([{ title: "Reglamento de evaluación", page: 4, text: "El examen final pesa el 30 % de la nota." }])
+  it("offers ver_indice_documento and leer_paginas_documento only when the career has documents", async () => {
+    world.documents = documents([])
+    script([answer("Hola.")])
+    await run()
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "ver_indice_documento", "leer_paginas_documento", "responder"])
+
+    world.documents = null
+    script([calls(["ver_indice_documento", { documento: 1 }], ["leer_paginas_documento", { documento: 1, desde: 1, hasta: 2 }]), answer("Sin documentos.")])
+    await run()
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("ver_indice_documento")
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_paginas_documento")
+    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual([{ error: "Esa función no existe." }, { error: "Esa función no existe." }])
+  })
+
+  it("returns the passages found with the number and title of their document and their page", async () => {
+    world.documents = documents([{ number: 1, title: "Reglamento de evaluación", page: 4, text: "El examen final pesa el 30 % de la nota." }])
     script([search("  examen final  "), answer("El examen pesa 30 %.")])
 
     await run("¿Cuánto pesa el examen final?")
 
     expect(asked).toEqual(["examen final"])
-    expect(resultOf(1)).toEqual({ fragmentos: [{ documento: "Reglamento de evaluación", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
+    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: "Reglamento de evaluación", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
+  })
+
+  it("tells the model a search brings up to ten passages", async () => {
+    script([answer("Hola.")])
+    await run()
+    const description = gateway.requests[0].tools.find((tool) => tool.name === "buscar_en_documentos")!.description
+    expect(description).toContain("hasta 10")
+  })
+
+  it("cuts the passages of one search at 20 000 characters in all, marking the cut and leaving out the rest", async () => {
+    const passage = (number: number, letter: string) => ({ number, title: "Reglamento de evaluación", page: number, text: letter.repeat(8000) })
+    world.documents = documents([passage(1, "a"), passage(2, "b"), passage(3, "c"), passage(4, "d")])
+    script([search("evaluación"), answer("Listo.")])
+
+    await run()
+
+    const found = resultOf(1).fragmentos as PhpRecord[]
+    expect(found.map((hit) => hit.pagina)).toEqual([1, 2, 3])
+    expect(found.map((hit) => hit.texto)).toEqual(["a".repeat(8000), "b".repeat(8000), "c".repeat(4000) + "\n[texto recortado]"])
   })
 
   it("suggests other words when nothing is found", async () => {
@@ -211,6 +265,113 @@ describe("searching the support documents", () => {
     script([search("examen"), answer("Sin documentos.")])
     await run()
     expect(resultOf(1)).toEqual({ error: "La carrera no tiene documentos de apoyo con texto." })
+  })
+
+  it("shows the outline of a document by its number with its title, page count and sections, and says when it has none", async () => {
+    const sections = [
+      { title: "Capítulo 1. Evaluación", from: 1, to: 4, summary: "Cómo se califica cada parcial." },
+      { title: "Capítulo 2. Recuperación", from: 5, to: 9, summary: "Quién rinde el examen de recuperación." },
+    ]
+    world.documents = documents([], {
+      outline: async (number) => {
+        opened.push(["indice", number])
+        return number === 1 ? sections : []
+      },
+    })
+    script([outlineOf(1), outlineOf(2), answer("Listo.")])
+
+    await run("¿Qué dice el reglamento de la recuperación?")
+
+    expect(opened).toEqual([
+      ["indice", 1],
+      ["indice", 2],
+    ])
+    expect(resultOf(1)).toEqual({
+      documento: "Reglamento de evaluación",
+      paginas: 34,
+      secciones: [
+        { titulo: "Capítulo 1. Evaluación", desde: 1, hasta: 4, resumen: "Cómo se califica cada parcial." },
+        { titulo: "Capítulo 2. Recuperación", desde: 5, hasta: 9, resumen: "Quién rinde el examen de recuperación." },
+      ],
+    })
+    expect(resultOf(2)).toEqual({ documento: "Perfil de egreso", paginas: 3, secciones: [], aviso: NO_OUTLINE })
+  })
+
+  it("refuses a document number that is not in the list", async () => {
+    world.documents = documents([])
+    script([calls(["ver_indice_documento", { documento: 0 }], ["ver_indice_documento", { documento: 3 }], ["ver_indice_documento", { documento: "1" }], ["leer_paginas_documento", { documento: 1.5, desde: 1, hasta: 2 }]), answer("Listo.")])
+
+    await run()
+
+    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual(Array.from({ length: 4 }, () => ({ error: "No hay un documento con ese número." })))
+    expect(opened).toEqual([])
+  })
+
+  it("reads the pages asked for, each with its text, and an empty text for a page without any", async () => {
+    world.documents = documents([], {
+      pages: async (number, from, to) => {
+        opened.push(["paginas", number, from, to])
+        return [
+          { page: 12, text: "Artículo 30. El examen final pesa el 30 %.\n\nArtículo 31. La recuperación reemplaza la nota más baja." },
+          { page: 14, text: "Artículo 35. Asistencia mínima del 70 %." },
+        ]
+      },
+    })
+    script([pagesOf(1, 12, 14), answer("Listo.")])
+
+    await run("¿Qué dice el reglamento de la recuperación?")
+
+    expect(opened).toEqual([["paginas", 1, 12, 14]])
+    expect(resultOf(1)).toEqual({
+      documento: "Reglamento de evaluación",
+      paginas: [
+        { pagina: 12, texto: "Artículo 30. El examen final pesa el 30 %.\n\nArtículo 31. La recuperación reemplaza la nota más baja." },
+        { pagina: 13, texto: "" },
+        { pagina: 14, texto: "Artículo 35. Asistencia mínima del 70 %." },
+      ],
+    })
+  })
+
+  it("reads at most ten pages at a time, inside the document, naming the valid range otherwise", async () => {
+    world.documents = documents([])
+    script([calls(["leer_paginas_documento", { documento: 1, desde: 0, hasta: 2 }], ["leer_paginas_documento", { documento: 1, desde: 5, hasta: 4 }], ["leer_paginas_documento", { documento: 1, desde: 30, hasta: 35 }], ["leer_paginas_documento", { documento: 1, desde: 1, hasta: 11 }], ["leer_paginas_documento", { documento: 1, desde: "1", hasta: 2 }]), pagesOf(1, 25, 34), answer("Listo.")])
+
+    await run()
+
+    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual(Array.from({ length: 5 }, () => ({ error: BAD_RANGE })))
+    expect(opened).toEqual([["paginas", 1, 25, 34]])
+    expect((resultOf(2).paginas as PhpRecord[]).map((page) => page.pagina)).toEqual([25, 26, 27, 28, 29, 30, 31, 32, 33, 34])
+  })
+
+  it("cuts the pages read at 20 000 characters in all, marking the cut and leaving out the rest", async () => {
+    world.documents = documents([], { pages: async () => ["a", "b", "c", "d"].map((letter, index) => ({ page: index + 1, text: letter.repeat(8000) })) })
+    script([pagesOf(1, 1, 4), answer("Listo.")])
+
+    await run()
+
+    expect(resultOf(1).paginas).toEqual([
+      { pagina: 1, texto: "a".repeat(8000) },
+      { pagina: 2, texto: "b".repeat(8000) },
+      { pagina: 3, texto: "c".repeat(4000) + "\n[texto recortado]" },
+    ])
+  })
+
+  it("never sends document text that carries disability data", async () => {
+    const secret = '<div data-block="identificacion">SECRETO</div>'
+    world.documents = {
+      list: [{ title: secret, pages: 3 }],
+      search: async () => [{ number: 1, title: secret, page: 1, text: secret }],
+      outline: async () => [{ title: secret, from: 1, to: 1, summary: secret }],
+      pages: async () => [{ page: 1, text: secret }],
+    }
+    script([search("examen"), outlineOf(1), pagesOf(1, 1, 1), answer("Listo.")])
+
+    await run()
+
+    expect(everythingSent()).not.toContain("SECRETO")
+    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: OMITTED, pagina: 1, texto: OMITTED }] })
+    expect(resultOf(2)).toEqual({ documento: OMITTED, paginas: 3, secciones: [{ titulo: OMITTED, desde: 1, hasta: 1, resumen: OMITTED }] })
+    expect(resultOf(3)).toEqual({ documento: OMITTED, paginas: [{ pagina: 1, texto: OMITTED }] })
   })
 })
 

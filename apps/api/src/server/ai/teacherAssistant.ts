@@ -108,7 +108,7 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
   const documents =
     snapshot.documents === null
       ? ""
-      : `Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos:\n${snapshot.documents.titles.map((title) => `- ${inline(sendable(title, snapshot.template.definition))}`).join("\n")}\n\n`
+      : `Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento:\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, snapshot.template.definition))}`).join("\n")}\n\n`
   const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_internet:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
   return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }

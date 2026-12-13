@@ -72,11 +72,37 @@ const readCurriculum: TeacherTool = {
 }
 
 const QUERY_CHARACTERS = 200
+const READ_CHARACTERS = 20000
+const MAX_PAGES = 10
+const NO_OUTLINE = "Este documento no tiene índice; lea sus páginas con leer_paginas_documento o busque con buscar_en_documentos."
+
+/** Keeps the parts in order until their texts add up to READ_CHARACTERS: the one that passes it is cut and ends with CUT, and the rest are left out. */
+function withinReadLimit<T extends { text: string }>(parts: T[]): T[] {
+  const kept: T[] = []
+  let left = READ_CHARACTERS
+  for (const part of parts) {
+    const size = [...part.text].length
+    if (size > left) return [...kept, { ...part, text: cut(part.text, left) + CUT }]
+    kept.push(part)
+    left -= size
+  }
+  return kept
+}
+
+const withDocuments = (session: TeacherToolSession): boolean => session.snapshot.documents !== null
+const documentNumber = { type: "integer", description: "Número del documento en la lista del pedido." }
+
+/** The document the model names by its number in the list of the request, or null. */
+function listedDocument(value: unknown, session: TeacherToolSession): { number: number; title: string; pages: number } | null {
+  const listed = session.snapshot.documents?.list ?? []
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > listed.length) return null
+  return { number: value, ...listed[value - 1] }
+}
 
 const searchDocuments: TeacherTool = {
   spec: {
     name: "buscar_en_documentos",
-    description: `Busca en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos con su documento y página.`,
+    description: `Busca palabras en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, cada uno con el texto de antes y de después, el número y el título de su documento y su página.`,
     parameters: object({ consulta: { type: "string", description: "Palabras clave en español, por ejemplo «evaluación examen final ponderación»." } }),
   },
   async run(args, session) {
@@ -85,11 +111,57 @@ const searchDocuments: TeacherTool = {
     const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
     if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
     const definition = session.snapshot.template.definition
-    const hits = await documents.search(query)
+    const hits = withinReadLimit((await documents.search(query)).map((hit) => ({ ...hit, text: sendable(hit.text, definition) })))
     return toolOk({
-      fragmentos: hits.map((hit) => ({ documento: sendable(hit.title, definition), pagina: hit.page, texto: sendable(hit.text, definition) })),
+      fragmentos: hits.map((hit) => ({ numero: hit.number, documento: sendable(hit.title, definition), pagina: hit.page, texto: hit.text })),
       ...(hits.length === 0 ? { aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." } : {}),
     })
+  },
+}
+
+const documentOutline: TeacherTool = {
+  spec: {
+    name: "ver_indice_documento",
+    description: "Muestra el índice de un documento de apoyo: su título, cuántas páginas tiene y sus capítulos y secciones, cada uno con sus páginas y un resumen de una línea.",
+    parameters: object({ documento: documentNumber }),
+  },
+  available: withDocuments,
+  async run(args, session) {
+    const document = listedDocument(args.documento, session)
+    if (document === null) return toolError("No hay un documento con ese número.")
+    const definition = session.snapshot.template.definition
+    const sections = await session.snapshot.documents!.outline(document.number)
+    return toolOk({
+      documento: sendable(document.title, definition),
+      paginas: document.pages,
+      secciones: sections.map((section) => ({ titulo: sendable(section.title, definition), desde: section.from, hasta: section.to, resumen: sendable(section.summary, definition) })),
+      ...(sections.length === 0 ? { aviso: NO_OUTLINE } : {}),
+    })
+  },
+}
+
+const readDocumentPages: TeacherTool = {
+  spec: {
+    name: "leer_paginas_documento",
+    description: `Lee completas las páginas de un documento de apoyo, de «desde» a «hasta», hasta ${MAX_PAGES} por vez.`,
+    parameters: object({
+      documento: documentNumber,
+      desde: { type: "integer", description: "Primera página que quiere leer." },
+      hasta: { type: "integer", description: "Última página que quiere leer." },
+    }),
+  },
+  available: withDocuments,
+  async run(args, session) {
+    const document = listedDocument(args.documento, session)
+    if (document === null) return toolError("No hay un documento con ese número.")
+    const { desde: from, hasta: to } = args
+    if (typeof from !== "number" || typeof to !== "number" || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > document.pages || from > to || to - from >= MAX_PAGES) {
+      return toolError(`Pida de 1 a ${MAX_PAGES} páginas, entre la 1 y la ${document.pages}.`)
+    }
+    const definition = session.snapshot.template.definition
+    const found = new Map((await session.snapshot.documents!.pages(document.number, from, to)).map((page) => [page.page, page.text]))
+    const pages = Array.from({ length: to - from + 1 }, (_, index) => from + index).map((page) => ({ page, text: sendable(found.get(page) ?? "", definition) }))
+    return toolOk({ documento: sendable(document.title, definition), paginas: withinReadLimit(pages).map((page) => ({ pagina: page.page, texto: page.text })) })
   },
 }
 
@@ -173,7 +245,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, searchWeb, readPage, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, documentOutline, readDocumentPages, searchWeb, readPage, respond]
 
 /** The tools this session offers the model, in order. */
 export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {

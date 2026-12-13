@@ -21,6 +21,18 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(3)
   })
 
+  it("tell the assistant to look at the index of a document, read the pages it chooses and use the word search as support, citing document and page", () => {
+    const documentStep = DEFAULT_INSTRUCTIONS.trabajo.split("\n").find((line) => line.startsWith("3. "))!
+    expect(documentStep.indexOf("ver_indice_documento")).toBeGreaterThan(-1)
+    expect(documentStep.indexOf("leer_paginas_documento")).toBeGreaterThan(documentStep.indexOf("ver_indice_documento"))
+    expect(documentStep.indexOf("buscar_en_documentos")).toBeGreaterThan(documentStep.indexOf("leer_paginas_documento"))
+    expect(documentStep).toContain("número del documento")
+  })
+
+  it("tell the assistant to name a document by its title, never by the number it uses with the tools", () => {
+    expect(DEFAULT_INSTRUCTIONS.limites).toContain("Si citas un documento, nómbralo por su título, nunca por su número (ese número es solo para las herramientas), y di en qué página.")
+  })
+
   it("take what Administration saved and the original text in every other part", () => {
     expect(assistantInstructionsFrom({ formato: "Responda en una línea.", limites: "" })).toEqual({ ...DEFAULT_INSTRUCTIONS, formato: "Responda en una línea.", limites: "" })
     for (const value of [null, "texto", [], { rol: 5 }]) expect(assistantInstructionsFrom(value), JSON.stringify(value)).toEqual(DEFAULT_INSTRUCTIONS)
