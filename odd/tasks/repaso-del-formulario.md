@@ -22,7 +22,7 @@ Rama: main (el usuario hace sus commits en main). Entrega: commits por unidad. P
 - T3 — S5, S6 — datos y comparaciones de la regla, también en el servidor — delegada (mismo escritor) — hecha (15d5d26) salvo la lista de la web en S5 (padre, T7)
 - T4 — S7 — duplicar sección y pregunta — delegada (mismo escritor) — hecha (15d5d26)
 - T5 — S10 — ramas en «Ver como docente» — delegada (mismo escritor) — hecha (15d5d26)
-- T7 — S5 — la lista de datos de la regla en la web no ofrece los de aprobación — inline — hecha (commit de T7)
+- T7 — S5 — la lista de datos de la regla en la web no ofrece los de aprobación — inline — hecha (655f868)
 - T6 — S11 — documentación, verificación y commits — padre — hecha
 
 ## Log
