@@ -117,11 +117,11 @@ describe("CoordinationAcademicStructurePage, edición de malla", () => {
     expect(curriculumEditorState.open.value).toBe(true)
     expect(document.querySelector('[aria-label="Herramientas del editor de malla"]')).toBeNull()
     const pageHeader = document.querySelector('[data-tour="page-header"]')!
-    expect(pageHeader.textContent).toContain("Volver a la vista")
+    expect(pageHeader.textContent).toContain("Volver a la malla")
     expect(pageHeader.querySelector('button[aria-label="Configurar ciclos"]')).toBeNull()
     expect(pageHeader.querySelector('[data-tour="curriculum-data"]')!.textContent).toBe("Editar malla")
 
-    fireEvent.click([...pageHeader.querySelectorAll("button")].find((button) => button.textContent?.includes("Volver a la vista"))!)
+    fireEvent.click([...pageHeader.querySelectorAll("button")].find((button) => button.textContent?.includes("Volver a la malla"))!)
     await flush()
     expect(canvasEditing()).toBe("false")
     expect(curriculumEditorState.open.value).toBe(false)
@@ -222,13 +222,13 @@ describe("CoordinationAcademicStructurePage, guardar la malla", () => {
     await startEditing()
     await press("mover materia")
 
-    await press("Volver a la vista")
+    await press("Volver a la malla")
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Hay cambios sin guardar")
     await press("Seguir editando")
     expect(canvasEditing()).toBe("true")
     expect(button("Guardar cambios")).toBeEnabled()
 
-    await press("Volver a la vista")
+    await press("Volver a la malla")
     await press("Salir y descartar cambios")
     expect(canvasEditing()).toBe("false")
     fireEvent.click(editButton())
@@ -574,7 +574,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     expect(requestedMallas()).not.toContain("malla-8")
   })
 
-  it("mientras carga la otra malla muestra el esqueleto con el hueco del desplegable y mantiene «Volver a la vista»", async () => {
+  it("mientras carga la otra malla muestra el esqueleto con el hueco del desplegable y mantiene «Volver a la malla»", async () => {
     vi.mocked(getCurriculum).mockImplementation((id) => (id === "malla-8" ? new Promise(() => undefined) : Promise.resolve(draftable(id))))
     await startEditing()
 
@@ -582,7 +582,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     expect(document.querySelector('[data-testid="canvas"]')).toBeNull()
     expect(document.querySelector('[data-skeleton="curriculum-selector"]')).not.toBeNull()
     expect(document.querySelector('[data-skeleton="page-actions"]')!.children).toHaveLength(2)
-    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Volver a la vista")
+    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Volver a la malla")
     expect(unloadBlocked()).toBe(false)
   })
 

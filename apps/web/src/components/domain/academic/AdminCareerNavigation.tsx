@@ -25,7 +25,7 @@ export function AdminCareerBackLink() {
     <Button asChild variant="link" size="sm" className="h-auto px-0">
       <Link href={paths.admin.academicWithSection("carrera")}>
         <ArrowLeft aria-hidden="true" />
-        Facultades y carreras
+        Volver a carreras
       </Link>
     </Button>
   )

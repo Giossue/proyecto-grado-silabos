@@ -118,7 +118,7 @@ export default function DocumentsPage() {
         <Button asChild variant="link" size="sm" className="h-auto px-0">
           <Link href={backHref}>
             <ArrowLeft aria-hidden="true" />
-            Volver
+            {session?.active_role?.code === "coordinador" ? "Volver a la revisión" : "Volver al sílabo"}
           </Link>
         </Button>
       }

@@ -149,7 +149,7 @@ describe("AdminTemplatePage", () => {
     await mountPage()
     expect(sheet().textContent).toBe("template-1")
     for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
-    await click(buttonWithText("Volver"))
+    await click(buttonWithText("Volver a la plantilla"))
     expectHome()
   })
 
@@ -469,7 +469,7 @@ describe("AdminTemplatePage", () => {
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(body().querySelector("[data-template-home], [data-template-view]")).toBeNull()
 
-    await click(buttonWithText("Volver"))
+    await click(buttonWithText("Volver a la plantilla"))
     expectHome()
   })
 
