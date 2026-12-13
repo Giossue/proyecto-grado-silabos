@@ -101,7 +101,6 @@ type State = {
   locked: boolean
   formulario: unknown
   documento: StoredTemplateDocument | null
-  sent: string | null
   objects: Map<string, StoredObjectInput>
   files: Map<string, Buffer>
   writes: string[]
@@ -135,7 +134,7 @@ const forms: TemplateFormStore = {
         const row = state.objects.get(objectId) as StoredObjectInput
         state.documento = { id: row.id, disk: row.disk, path: row.path }
       },
-      deleteUnusedObject: async (id) => (state.writes.push(`delete:${id}`), state.sent !== id && state.objects.delete(id)),
+      deleteReplacedObject: async (id) => (state.writes.push(`delete:${id}`), void state.objects.delete(id)),
     }),
 }
 
@@ -183,7 +182,7 @@ beforeEach(() => {
     locked: false,
     formulario: { secciones: [] },
     documento: null,
-    sent: null, objects: new Map(),
+    objects: new Map(),
     files: new Map(),
     writes: [],
     reads: [],
@@ -259,6 +258,10 @@ function editor(withCookie = true) {
 
 function draftEditor(body?: unknown, withCookie = true) {
   return call("post", `${BASE}/document/editor`, body, withCookie)
+}
+
+function withForm(bytes: Buffer, formulario: unknown) {
+  return call("put", `${BASE}/document`).field("formulario", JSON.stringify(formulario)).attach("documento", bytes, "plantilla.docx")
 }
 
 function uploadSheet(bytes: Buffer, hoja?: string) {
@@ -341,6 +344,16 @@ describe("PUT admin/template/{template}/form", () => {
     expect(state.formulario).toEqual(SAVED_FORM)
     expect(state.documento).toBeNull()
     expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
+  })
+
+  it("still saves the form alone and leaves the stored Word document as it is", async () => {
+    storeOld()
+
+    expect((await call("put", `${BASE}/form`, { formulario: FORM })).status).toBe(200)
+    expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
+    expect(state.formulario).toEqual(SAVED_FORM)
+    expect(state.documento).toEqual(OLD_DOCUMENT)
+    expect([...state.files.keys()]).toEqual([`private:${OLD_DOCUMENT.path}`])
   })
 
   it("saves the initial text of a paragraph, and rejects one that a teacher could not write", async () => {
@@ -467,14 +480,43 @@ describe("PUT admin/template/{template}/document", () => {
     expect(Buffer.compare((await download()).body as Buffer, bytes)).toBe(0)
   })
 
-  it("keeps the previous file when a sent syllabus still prints with it", async () => {
+  it("always deletes the previous document and its file", async () => {
     state.formulario = SAVED_FORM
     storeOld()
-    state.sent = OLD_ID
 
     expect((await upload(await docx([sdt("Descripción", "formulario:descripcion")]))).status).toBe(200)
-    expect([...state.files.keys()]).toHaveLength(2)
     expect(state.documento?.id).not.toBe(OLD_ID)
+    expect(state.objects.has(OLD_ID)).toBe(false)
+    expect([...state.files.keys()]).toEqual([`private:${state.documento!.path}`])
+  })
+
+  it("saves the form sent with the Word document in the same request, and checks the fields against that form", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    const sent = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [...SAVED_FORM.secciones[0].preguntas, { clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true }] }] }
+
+    const answer = await withForm(await docx([sdt("Tema", "formulario:tema")]), sent)
+
+    expect([answer.status, answer.body]).toEqual([200, { message: "Documento guardado.", campos: [{ clave: "tema", origen: "formulario", alias: "Tema" }], avisos: [], formulario_cambiado: false }])
+    const saved = state.documento as StoredTemplateDocument
+    expect(state.formulario).toEqual(sent)
+    expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${saved.id}`, `document:${saved.id}`, `form:${TEMPLATE_ID}`, `delete:${OLD_ID}`])
+  })
+
+  it("saves nothing, not even the form sent with it, when the Word document is rejected or the form is not valid", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    const renamed = { secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [{ ...SAVED_FORM.secciones[0].preguntas[0], clave: "resumen" }] }] }
+
+    const rejected = await withForm(await docx([sdt("Descripción", "formulario:descripcion")]), renamed)
+
+    expect([rejected.status, rejected.body.errors]).toEqual([422, { documento: ["El campo «Descripción» no existe en el formulario ni en los datos del sistema"] }])
+    const invalid = await call("put", `${BASE}/document`).field("formulario", "{no es json").attach("documento", await docx([sdt("Descripción", "formulario:descripcion")]), "plantilla.docx")
+    expect([invalid.status, invalid.body.errors]).toEqual([422, { formulario: ["El formulario no es válido"] }])
+    expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`])
+    expect(state.formulario).toEqual(SAVED_FORM)
+    expect(state.documento).toEqual(OLD_DOCUMENT)
+    expect([...state.files.keys()]).toEqual([`private:${OLD_DOCUMENT.path}`])
   })
 
   it("accepts the cells of a table of the form, and rejects the ones it no longer has", async () => {

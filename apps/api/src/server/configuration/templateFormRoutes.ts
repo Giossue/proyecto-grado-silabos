@@ -24,7 +24,6 @@ import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormSt
 import { afterApprovalVariables, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
-import { rehearseImpact, type RehearsalStore } from "./templateRehearsal"
 import { stampOf } from "../documents/slug"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
@@ -49,7 +48,7 @@ export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; 
 
 export type SystemVariable = { clave: string; nombre: string }
 
-type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null }
+type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null }
 
 type DocumentSave = { response: Response; replaced: StoredTemplateDocument | null; saved: TemplateForm | null }
 
@@ -87,7 +86,16 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   if (problem !== null) return validationError({ documento: [problem] })
   const bytes = await withoutNotices((upload as UploadedFile).bytes)
   const campos = await docxFields(bytes)
-  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null }
+  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario) }
+}
+
+function sentForm(value: unknown): Record<string, unknown> | null {
+  if (value === undefined) return null
+  try {
+    return { formulario: JSON.parse(String(value)) }
+  } catch {
+    return { formulario: null }
+  }
 }
 
 export async function storedDocument(document: StoredTemplateDocument | null, storage: StorageWriter): Promise<Buffer | null> {
@@ -146,14 +154,19 @@ function ruleDataProblems(form: TemplateForm, template: SyllabusTemplate): strin
   })
 }
 
-export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
-  const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
+async function checkedForm(input: Record<string, unknown>, template: SyllabusTemplate): Promise<TemplateForm | Response> {
+  const { data, errors } = await validateSchema(templateFormBody, input)
   if (errors !== null) return validationError(errors)
   const problems = [...initialTextProblems(data.formulario), ...ruleDataProblems(data.formulario, template)]
-  if (problems.length > 0) return validationError({ formulario: problems })
+  return problems.length > 0 ? validationError({ formulario: problems }) : data.formulario
+}
+
+export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
+  const form = await checkedForm(await jsonInput(request), template)
+  if (form instanceof Response) return form
   const locked = await processLock(deps)
   if (locked !== null) return locked
-  const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, data.formulario))
+  const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, form))
   if (saved === null) return modelNotFound(MODELS.template, template.id)
   return apiJson({ message: FORM_SAVED, formulario: saved })
 }
@@ -161,11 +174,6 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
 export async function previewTemplateFormOf(request: Request, template: SyllabusTemplate): Promise<Response> {
   const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
   return errors !== null ? validationError(errors) : teacherPreviewOf(formTemplate(template, data.formulario))
-}
-
-export async function templateFormImpactOf(request: Request, rehearsal: RehearsalStore): Promise<Response> {
-  const { data, errors } = await validateSchema(templateFormBody, await jsonInput(request))
-  return errors !== null ? validationError(errors) : apiJson(await rehearseImpact(rehearsal, data.formulario))
 }
 
 export async function templateDocumentOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms" | "storage">): Promise<Response> {
@@ -196,6 +204,8 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   const uploaded = await uploadedDocument(request)
   if (uploaded instanceof Response) return uploaded
   const { bytes, campos, hoja } = uploaded
+  const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario, template)
+  if (sent instanceof Response) return sent
   const locked = await processLock(deps)
   if (locked !== null) return locked
   const opened = await openedGrids(deps.sheets, hoja, template.id)
@@ -208,7 +218,8 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
     saved = await deps.forms.transaction(async (tx): Promise<DocumentSave> => {
       const current = await tx.lockedTemplate(template.id)
       if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: null, saved: null }
-      const unknown = unknownFields(campos, current.formulario, template)
+      const base = sent ?? current.formulario
+      const unknown = unknownFields(campos, base, template)
       if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: null, saved: null }
       await deps.storage.put(DOCUMENT_DISK, path, bytes)
       written = true
@@ -225,10 +236,10 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
         storedAt: deps.now(),
       })
       await tx.saveDocument(template.id, objectId)
-      const { avisos, form, changed } = alignedForm(current.formulario, read)
-      if (changed) await tx.saveForm(template.id, form)
-      const removed = current.documento !== null && (await tx.deleteUnusedObject(current.documento.id))
-      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced: removed ? current.documento : null, saved: form }
+      const { avisos, form, changed } = alignedForm(base, read)
+      if (changed || sent !== null) await tx.saveForm(template.id, form)
+      if (current.documento !== null) await tx.deleteReplacedObject(current.documento.id)
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced: current.documento, saved: form }
     })
   } catch (error) {
     if (written) await deps.storage.delete(DOCUMENT_DISK, path)

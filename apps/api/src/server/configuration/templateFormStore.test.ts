@@ -59,14 +59,14 @@ describe("template form store", () => {
     ])
   })
 
-  it("records the new file, points the template to it and deletes the replaced file record, unless a sent syllabus uses it", async () => {
+  it("records the new file, points the template to it and always deletes the replaced file record", async () => {
     const { db, statements, created } = recordingDb()
     const tx = templateFormTxOn(db)
     const row = { id: OBJECT_ID, disk: "private", path: "plantillas/x.docx", name: "documento-plantilla.docx", mime: "application/docx", size: 3, sha256: "a".repeat(64), classification: "documento_plantilla", ownerId: null, storedAt: 1_765_000_000 }
 
     await tx.insertObject(row)
     await tx.saveDocument(TEMPLATE_ID, OBJECT_ID)
-    expect(await tx.deleteUnusedObject(OLD_OBJECT_ID)).toBe(true)
+    await tx.deleteReplacedObject(OLD_OBJECT_ID)
 
     expect(created).toEqual([
       {
@@ -86,10 +86,7 @@ describe("template form store", () => {
     ])
     expect(statements).toEqual([
       { sql: "update plantilla_silabo set documento_archivo_id = ?::uuid where plantilla_id = ?::uuid", values: [OBJECT_ID, TEMPLATE_ID] },
-      {
-        sql: "delete from archivos where archivo_id = ?::uuid and not exists (select 1 from revisiones_silabo where contenido_enviado -> 'word_document' ->> 'id' = ?) and not exists (select 1 from silabos where datos_academicos_silabo -> 'closed_document' -> 'word_document' ->> 'id' = ?)",
-        values: [OLD_OBJECT_ID, OLD_OBJECT_ID, OLD_OBJECT_ID],
-      },
+      { sql: "delete from archivos where archivo_id = ?::uuid", values: [OLD_OBJECT_ID] },
     ])
   })
 

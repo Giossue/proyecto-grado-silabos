@@ -40,7 +40,6 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {

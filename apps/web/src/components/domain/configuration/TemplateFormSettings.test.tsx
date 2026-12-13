@@ -16,7 +16,6 @@ vi.mock("@/api/template", async (original) => ({
   ...(await original<typeof templateApi>()),
   getTemplateForm: vi.fn(),
   saveTemplateForm: vi.fn(),
-  getTemplateFormImpact: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
@@ -38,7 +37,6 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -62,7 +60,6 @@ describe("Constructor en tarjetas: ajustes de la tarjeta", () => {
 
     expect(serialized(cards.payload())).toBe(expected)
     const form = serialized(formFromSections(listing.sections))
-    expect(sentBodies(templateApi.getTemplateFormImpact)).toEqual([form])
     expect(sentBodies(templateApi.saveTemplateForm)).toEqual([form])
     cards.unmount()
   })

@@ -16,7 +16,6 @@ import { movedBlock, nestingOf, numberOf } from "@/components/domain/configurati
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
-import { TemplateImpactDialog } from "@/components/domain/configuration/TemplateImpactDialog"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { changedSections } from "@/components/domain/configuration/templateFormModel"
@@ -554,7 +553,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       {documentView}
       {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={leave} />, sheetBack) : null}
 
-      <TemplateImpactDialog impact={draft.impact} onConfirm={draft.confirmImpact} onCancel={draft.dismissImpact} />
       <UnsavedChangesDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}

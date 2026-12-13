@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import { ApiError } from "@/api/client"
-import type { TemplateDraftImpact, TemplateField, TemplatePayload } from "@/api/template"
+import type { TemplateField, TemplatePayload } from "@/api/template"
 import { body, click } from "@/components/domain/configuration/templateBuilderTesting"
 import { buttonIn, card, mountForm, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { conditionProblems, problemCount } from "@/components/domain/configuration/templateDraftProblems"
@@ -19,16 +19,12 @@ const template: Template = {
     { id: "s2", key: "dos", title: "Dos", orientation: "portrait", fields: [field("f3", "Tercero")] },
   ],
 }
-const impact = (changes: Partial<TemplateDraftImpact> = {}): TemplateDraftImpact => ({ affected: true, in_progress: 5, keep: 4, lose: 1, back_to_draft: 2, careers: [
-  { name: "Software", in_progress: 3, keep: 2, lose: 1, back_to_draft: 1 },
-  { name: "Agronomía", in_progress: 2, keep: 2, lose: 0, back_to_draft: 1 },
-], ...changes })
 
 const mountEditing = () => mountForm({ template })
 const rename = () => typeIn(card("f1").querySelector("[data-card-name]"), "Primero nuevo")
 const save = () => click(buttonIn(body().querySelector<HTMLElement>("[data-form-topbar]")!, "Guardar"))
 
-describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
+describe("Constructor en tarjetas: revisiones antes de guardar", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -39,62 +35,16 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     vi.restoreAllMocks()
   })
 
-  it("antes de guardar avisa cuántos sílabos cambian y guarda solo al confirmar", async () => {
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact())
-    await mountEditing()
-    await rename()
-
-    await save()
-
-    expect(templateApi.getTemplateFormImpact).toHaveBeenCalledWith("t1", expect.objectContaining({ secciones: expect.arrayContaining([expect.objectContaining({ clave: "uno", preguntas: expect.arrayContaining([expect.objectContaining({ clave: "f1", nombre: "Primero nuevo" })]) })]) }))
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
-    const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
-    expect(dialog.textContent).toContain("Sílabos afectados")
-    expect(dialog.textContent).toContain("4 sílabos siguen igual")
-    expect(dialog.textContent).toContain("1 sílabo pierde respuestas que el formulario nuevo ya no acepta")
-    expect(dialog.textContent).toContain("2 sílabos enviados o aprobados vuelven a borrador y conservan su historial")
-    expect(dialog.textContent).toContain("Software: 3 sílabos")
-    expect(dialog.textContent).toContain("Agronomía: 2 sílabos")
-
-    await click([...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Cancelar"))
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
-
-    await save()
-    await click([...body().querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Guardar"))
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(templateApi.saveTemplateForm).mock.calls[0]![1]).toEqual(vi.mocked(templateApi.getTemplateFormImpact).mock.calls[0]![1])
-  })
-
-  it("si ningún sílabo cambia, guarda directo como siempre", async () => {
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))
+  it("al guardar no avisa de los sílabos afectados: guarda directo", async () => {
     await mountEditing()
     await rename()
 
     await save()
 
     expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("t1", expect.objectContaining({ secciones: expect.arrayContaining([expect.objectContaining({ clave: "uno", preguntas: expect.arrayContaining([expect.objectContaining({ clave: "f1", nombre: "Primero nuevo" })]) })]) }))
     expect(body().querySelector('[role="dialog"]')).toBeNull()
-  })
-
-  it.each([
-    ["falla la revisión", () => vi.mocked(templateApi.getTemplateFormImpact).mockRejectedValue(new Error("Tiempo agotado"))],
-    ["el servidor no pudo contar", () => vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(impact({ counted: false, message: "No se pudo calcular qué sílabos cambian ahora.", in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }))],
-  ])("si %s, pide confirmar sin conteos y deja guardar", async (_case, arrange) => {
-    arrange()
-    await mountEditing()
-    await rename()
-
-    await save()
-
-    const dialog = body().querySelector<HTMLElement>('[role="dialog"]')!
-    expect(dialog.textContent).toContain("No se pudieron contar los sílabos afectados")
-    expect(dialog.textContent).toContain("solo cambian los sílabos con respuestas afectadas")
-    expect(dialog.querySelector("[data-impact-lines]")).toBeNull()
-    expect(body().querySelector('[role="alert"]')).toBeNull()
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
-
-    await click([...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Guardar de todos modos"))
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
+    expect(body().textContent).not.toContain("Sílabos afectados")
   })
 
   it("una condición con una opción que ya no existe se marca en la tarjeta y no deja guardar, sin borrarla", async () => {
@@ -113,7 +63,7 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
     expect(card("f2").querySelector("[data-condition-remove]")).not.toBeNull()
     await save()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("La opción de la condición ya no existe")
-    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     expect(condition()).toEqual({ response: "tiene", options: ["o1"] })
 
     await typeIn(firstOption(), "Sí")
@@ -122,7 +72,7 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
   })
 
   it("si el borrador no se puede guardar, muestra el error sin preguntar", async () => {
-    vi.mocked(templateApi.getTemplateFormImpact).mockRejectedValue(new ApiError("Datos inválidos", 422, { "formulario.secciones.0.titulo": ["El título de la sección es obligatorio."] }))
+    vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("Datos inválidos", 422, { "formulario.secciones.0.titulo": ["El título de la sección es obligatorio."] }))
     await mountEditing()
     await rename()
 
@@ -130,7 +80,7 @@ describe("Constructor en tarjetas: sílabos afectados antes de guardar", () => {
 
     expect(body().querySelector('[role="dialog"]')).toBeNull()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("El título de la sección es obligatorio")
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -152,7 +102,6 @@ describe("conditionProblems", () => {
     await typeIn(card("f1").querySelector("[data-card-name]"), "Tiene algo")
     await save()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("La pregunta de la condición ya no está antes de esta")
-    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
     expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     vi.useRealTimers()
   })

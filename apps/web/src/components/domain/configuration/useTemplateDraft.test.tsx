@@ -56,7 +56,6 @@ const officialPayload = (): TemplateDraftPayload => ({
   teacher_fields: official.campos_docente,
 })
 const fieldsOf = (body: TemplateDraftPayload) => Object.fromEntries(body.sections.flatMap((section) => section.fields.map((field) => [field.key, JSON.stringify(field)])))
-const noImpact = { affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
 
 const mount = async (options: Partial<TemplateDraftOptions> = {}) => {
   const view = renderHook((props: TemplateDraftOptions) => useTemplateDraft(props), { initialProps: { template, ...options } })
@@ -70,7 +69,6 @@ describe("useTemplateDraft", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(noImpact)
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {
@@ -120,7 +118,7 @@ describe("useTemplateDraft", () => {
     expect(result.current.status).toBe("unsaved")
   })
 
-  it("al guardar consulta el impacto y después guarda el mismo formulario", async () => {
+  it("al guardar un formulario cambiado lo guarda directo, sin consultar los sílabos afectados ni pedir confirmación", async () => {
     const onSaved = vi.fn()
     const { result } = await mount({ onSaved })
     act(() => result.current.renameField("f-descripcion", "Resumen"))
@@ -128,9 +126,10 @@ describe("useTemplateDraft", () => {
 
     await act(() => result.current.save())
 
-    expect(templateApi.getTemplateFormImpact).toHaveBeenCalledWith("oficial", body)
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("oficial", body)
-    expect(vi.mocked(templateApi.getTemplateFormImpact).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]!)
+    expect(Object.keys(templateApi)).not.toContain("getTemplateFormImpact")
+    expect(result.current).not.toHaveProperty("impact")
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledExactlyOnceWith("oficial", body)
+    expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
     expect(onSaved).toHaveBeenCalledTimes(1)
     expect(result.current.editing).toBe(false)
     expect(result.current.status).toBe("saved")
@@ -192,7 +191,7 @@ describe("useTemplateDraft", () => {
     expect(result.current.error).toBe("Escriba el nombre de la pregunta")
   })
 
-  it("un cambio en el documento de Word marca cambios y al guardar se exporta y se sube después del formulario", async () => {
+  it("un cambio en el documento de Word marca cambios y al guardar se exporta y se sube junto con el formulario, en un solo envío", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [], avisos: [], formulario_cambiado: false })
@@ -206,8 +205,8 @@ describe("useTemplateDraft", () => {
     await act(() => result.current.save())
 
     expect(exportDocument).toHaveBeenCalledTimes(1)
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", file, undefined)
-    expect(vi.mocked(templateApi.saveTemplateForm).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(templateApi.saveTemplateDocument).mock.invocationCallOrder[0]!)
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, undefined, formFromSections(result.current.sections))
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
   })
 
   it("al guardar el documento manda la clave de la hoja abierta y muestra cada aviso del servidor", async () => {
@@ -222,22 +221,24 @@ describe("useTemplateDraft", () => {
 
     await act(() => result.current.save())
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, "hoja-1")
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, "hoja-1", expect.objectContaining({ secciones: expect.any(Array) }))
     expect(warned.mock.calls.map(([message]) => message)).toEqual(avisos)
     expect(saved).toHaveBeenCalledWith("Plantilla guardada")
     expect(onSaved).toHaveBeenCalledOnce()
     expect(result.current.editing).toBe(false)
   })
 
-  it("si el documento de Word no se puede exportar, avisa y sigue editando", async () => {
+  it("si el documento de Word no se puede exportar, avisa, no guarda nada y sigue editando", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     const { result } = await mount({ exportDocument: vi.fn(async () => null) })
+    act(() => result.current.renameField("f-descripcion", "Resumen"))
     act(() => result.current.markDocumentChanged())
 
     await act(() => result.current.save())
 
     expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     expect(result.current.error).toBe("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
     expect(result.current.editing).toBe(true)
   })
@@ -256,21 +257,16 @@ describe("useTemplateDraft", () => {
     expect(templateApi.saveTemplateForm).toHaveBeenCalled()
   })
 
-  it("con sílabos afectados espera la confirmación antes de guardar", async () => {
-    const affected = { ...noImpact, affected: true, keep: 2 }
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue(affected)
-    const { result } = await mount()
-    act(() => result.current.renameField("f-descripcion", "Resumen"))
-    const body = formFromSections(result.current.sections)
+  it("si el servidor rechaza el documento de Word guardado junto con el formulario, sigue editando y muestra el motivo", async () => {
+    vi.mocked(templateApi.saveTemplateDocument).mockRejectedValue(new ApiError("Datos inválidos", 422, { documento: ["El campo «Tema» no existe en el formulario ni en los datos del sistema"] }))
+    const { result } = await mount({ exportDocument: vi.fn(async () => new Blob(["docx"])) })
+    act(() => result.current.markDocumentChanged())
 
     await act(() => result.current.save())
-    expect(result.current.impact).toEqual(affected)
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
 
-    act(() => result.current.confirmImpact())
-    await settle()
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("oficial", body)
-    expect(result.current.impact).toBeNull()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
+    expect(result.current.error).toBe("El campo «Tema» no existe en el formulario ni en los datos del sistema")
+    expect(result.current.editing).toBe(true)
   })
 
   it("la vista previa no pide nada al servidor", async () => {

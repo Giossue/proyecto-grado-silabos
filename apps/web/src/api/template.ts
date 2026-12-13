@@ -15,7 +15,7 @@ export type TemplateField = { id: string; key: string; label: string; quien_llen
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; orientation: 'portrait' | 'landscape'; ai_reads?: boolean; fields: TemplateField[] };
-export type TemplatePayload = { processLock: string | null; processLockDetail?: LockDetail | null; templateChangedDuringPause?: boolean; variables?: TemplateVariable[]; goals?: TemplateGoal[]; afterApproval?: string[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };
+export type TemplatePayload = { processLock: string | null; processLockDetail?: LockDetail | null; variables?: TemplateVariable[]; goals?: TemplateGoal[]; afterApproval?: string[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };
 export type TemplatePreset = { key: string; field_key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode };
 type StoredTemplate = Omit<TemplatePayload, 'template'> & { template: null | (Omit<NonNullable<TemplatePayload['template']>, 'sections'> & { formulario: TemplateForm }) };
 const withSections = ({ template, ...payload }: StoredTemplate): TemplatePayload => {
@@ -46,10 +46,11 @@ export const openTemplateEditor = (id: string, formulario: TemplateForm) =>
   api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
 export type SavedTemplateDocument = { message: string; campos: Array<{ clave: string; origen: string; alias: string }>; avisos: string[]; formulario_cambiado: boolean };
-export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null) => {
+export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null, formulario?: TemplateForm) => {
   const body = new FormData();
   body.append('documento', file, 'documento.docx');
   if (hoja) body.append('hoja', hoja);
+  if (formulario) body.append('formulario', JSON.stringify(formulario));
   return api<SavedTemplateDocument>(`/admin/template/${id}/document`, { method: 'PUT', body });
 };
 export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; label_in_document?: false; help?: string }> }>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };
@@ -57,5 +58,3 @@ export type TemplateVariableDraft = { etiqueta: string; fuente: string; ejemplo?
 export type TemplatePresetDraft = { key: string; label: string; field: string };
 export type TemplateDraftImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number };
 export type TemplateDraftImpact = TemplateDraftImpactCounts & { affected: boolean; counted?: boolean; message?: string; careers: Array<TemplateDraftImpactCounts & { name: string }> };
-export const getTemplateFormImpact = (id: string, formulario: TemplateForm) =>
-  api<TemplateDraftImpact>(`/admin/template/${id}/form/impact`, { method: 'POST', body: JSON.stringify({ formulario }), signal: AbortSignal.timeout(30000) });

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Eye, Pencil, RotateCcw } from "lucide-react"
+import { ArrowLeft, Eye, Pencil } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
@@ -195,21 +195,6 @@ export default function AdminTemplatePage() {
   )
 
   const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
-  const banner =
-    payload?.templateChangedDuringPause || payload?.processLock ? (
-      <>
-        {payload?.templateChangedDuringPause ? (
-          <ProcessLockAlert
-            banner
-            icon={RotateCcw}
-            title="Plantilla modificada durante la pausa"
-            message="Al reanudar el proceso se pide confirmar y solo cambian los sílabos con respuestas afectadas: pierden lo que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador, con su historial"
-            hideAction
-          />
-        ) : null}
-        {lockNotice}
-      </>
-    ) : undefined
 
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
@@ -269,7 +254,7 @@ export default function AdminTemplatePage() {
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
-          banner={editing ? undefined : banner}
+          banner={editing ? undefined : lockNotice}
           actions={
             previewing || formatView ? (
               <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-template-edit onClick={() => open(previewing ? "formulario" : "documento")}>

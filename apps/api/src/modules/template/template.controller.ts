@@ -24,7 +24,7 @@ const DOCUMENT_SAVE = {
   schema: {
     type: "object",
     required: ["documento"],
-    properties: { documento: DOCUMENT_FILE, hoja: { type: "string", format: "uuid", description: "Clave del documento que dio «Editar documento» (`configuracion.document.key`). Con ella, lo que se alineó en las tablas de la hoja se copia al formulario." } },
+    properties: { documento: DOCUMENT_FILE, hoja: { type: "string", format: "uuid", description: "Clave del documento que dio «Editar documento» (`configuracion.document.key`). Con ella, lo que se alineó en las tablas de la hoja se copia al formulario." }, formulario: { type: "string", description: "Formulario de la plantilla en JSON. Con él, se guarda junto con el documento y los campos se revisan contra él; si el documento se rechaza, no se guarda nada." } },
   },
 }
 
@@ -79,17 +79,6 @@ export class TemplateController {
     return this.templates.saveTemplateForm(request, target)
   }
 
-  @Post(":template/form/impact")
-  @Authenticated(BOUND)
-  @Roles(ADMIN)
-  @ApiBody({ type: TemplateFormBodyDto })
-  @ApiOkResponse({ description: "Sílabos en curso que cambian si se guarda el formulario enviado." })
-  @ApiUnprocessableEntityResponse(VALIDATION)
-  @ApiNotFoundResponse(MISSING)
-  templateFormImpact(@WebRequest() request: Request) {
-    return this.templates.templateFormImpact(request)
-  }
-
   @Post(":template/form/preview")
   @Authenticated(BOUND)
   @Roles(ADMIN)
@@ -118,7 +107,7 @@ export class TemplateController {
   @ApiBody(DOCUMENT_SAVE)
   @ApiOkResponse({
     description:
-      "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema. Con «hoja», copia al formulario la alineación cambiada en las celdas de sus tablas («formulario_cambiado»); «avisos» dice lo que no se pudo copiar.",
+      "Guarda el documento de Word y devuelve sus campos («campos»: clave, origen y alias). Cada campo debe existir en el formulario o en los datos del sistema. Con «formulario», guarda ese formulario en la misma operación y revisa los campos contra él. Con «hoja», copia al formulario la alineación cambiada en las celdas de sus tablas («formulario_cambiado»); «avisos» dice lo que no se pudo copiar. El documento anterior se borra.",
   })
   @ApiUnprocessableEntityResponse(VALIDATION)
   @ApiNotFoundResponse(MISSING)

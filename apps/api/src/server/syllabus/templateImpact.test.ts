@@ -88,6 +88,57 @@ describe("qué sílabos afecta un cambio del formulario", () => {
   })
 })
 
+describe("los enviados y aprobados comparan su envío con la plantilla actual", () => {
+  const WORD = { id: "0195e7a0-0000-7000-8000-000000000901", sha256: "a".repeat(64) }
+  const OLD_WORD = { id: "0195e7a0-0000-7000-8000-000000000900", sha256: "b".repeat(64) }
+  const sent = (form: unknown, word: { id: string | null; sha256: string | null } | null = WORD) => ({ form, word })
+
+  it("uno en revisión cuyo formulario cambió solo en el nombre de una pregunta vuelve a borrador, sin perder nada", () => {
+    const renamed = formOf({ ...TEMA, nombre: "Tema central" }, RECURSOS, MODALIDAD, NOTA)
+
+    expect(syllabusImpact(renamed, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+  })
+
+  it("uno aprobado vuelve a borrador cuando el formulario suma una pregunta opcional", () => {
+    const longer = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("observaciones", { tipo: "corta", obligatoria: false }))
+
+    expect(syllabusImpact(longer, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+  })
+
+  it("uno en revisión sigue igual cuando solo cambió la ayuda de una pregunta", () => {
+    const helped = formOf({ ...TEMA, ayuda: "Escriba el tema" }, RECURSOS, MODALIDAD, NOTA)
+
+    expect(syllabusImpact(helped, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+  })
+
+  it("uno aprobado vuelve a borrador cuando su Word de envío no es el actual; el mismo archivo con otro registro no cuenta", () => {
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, { ...OLD_WORD, sha256: WORD.sha256 }) }, WORD)).toMatchObject({ affected: false })
+  })
+
+  it("un borrador con otro Word y otro formulario sigue en borrador sin perder nada", () => {
+    const renamed = formOf({ ...TEMA, nombre: "Tema central" }, RECURSOS, MODALIDAD, NOTA)
+
+    expect(syllabusImpact(renamed, { state: "borrador", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+  })
+
+  it("un borrador sigue perdiendo solo las respuestas que el formulario nuevo ya no acepta, aunque su envío fuera distinto", () => {
+    expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state: "borrador", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({
+      affected: true,
+      lost: true,
+      backToDraft: false,
+      answers: { recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" },
+    })
+  })
+
+  it("sin un formulario de envío que se pueda leer, solo cuentan las reglas de siempre", () => {
+    const renamed = formOf({ ...TEMA, nombre: "Tema central" }, RECURSOS, MODALIDAD, NOTA)
+
+    expect(syllabusImpact(renamed, { state: "en_revision", answers: COMPLETE, sent: sent({ secciones: "rota" }) }, WORD)).toMatchObject({ affected: false })
+    expect(syllabusImpact(renamed, { state: "en_revision", answers: COMPLETE, sent: sent(null) }, WORD)).toMatchObject({ affected: false })
+  })
+})
+
 describe("el resumen de los sílabos afectados", () => {
   const impact = (overrides: Partial<SyllabusImpact>): SyllabusImpact => ({ affected: false, lost: false, backToDraft: false, answers: {}, ...overrides })
 

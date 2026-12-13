@@ -4,7 +4,7 @@ import { answerSchemaFor, isEmptyAnswer, ownAnswer } from "@silabos/shared/lib/t
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import type { FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { isRecord } from "../configuration/phpValues"
-import { fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { fieldResponseNormalize } from "../configuration/fieldResponses"
 import { assertAnswerLimits, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
 import { HttpFailure, modelNotFoundResponse } from "../http/failures"
 import { MODELS } from "../http/models"

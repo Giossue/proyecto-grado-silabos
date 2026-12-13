@@ -18,7 +18,6 @@ import { templateIndex, templateShow, type TemplateLock, type TemplateLockStore 
 import { uploadTemplateLogo } from "../../server/configuration/templateLogo"
 import type { TemplateProvisionStore } from "../../server/configuration/templateProvisioner"
 import { templateSchema } from "../../server/configuration/templateReads"
-import type { RehearsalStore } from "../../server/configuration/templateRehearsal"
 import { createRateLimiter, type RateLimiter } from "../../server/http/throttle"
 import { createStorageWriter, type StorageWriter } from "../../server/http/storageWriter"
 import { configureApi } from "../../bootstrap"
@@ -31,7 +30,6 @@ import { dispatchOracle, type OracleHandler, type OracleParams, type OracleRoute
 import { LogosRepository } from "./logos.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateProvisionRepository } from "./template-provision.repository"
-import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
 import { TemplateModule } from "./template.module"
 import { TemplateRepository } from "./template.repository"
 import { TEMPLATE_IDS, TEMPLATE_POST_LIMIT, TEMPLATE_STORAGE } from "./template.tokens"
@@ -54,7 +52,6 @@ type State = {
   templates: FakeTemplateWorld
   openProcess: boolean
   lock: TemplateLock | null
-  changedDuringPause: boolean
   exists: boolean
   paused: string | null
   faculties: StoredFaculty[]
@@ -92,7 +89,6 @@ function freshState(): State {
     templates: { template: goldenTemplate() },
     openProcess: false,
     lock: null,
-    changedDuringPause: false,
     exists: true,
     paused: null,
     faculties: [{ id: FACULTY, logo: null }],
@@ -119,7 +115,6 @@ const templateStore = fakeTemplateStore({
 
 const locks: TemplateLockStore = {
   processLock: async () => state.lock,
-  changedDuringPause: async () => state.changedDuringPause,
 }
 
 const provision: TemplateProvisionStore = {
@@ -129,16 +124,6 @@ const provision: TemplateProvisionStore = {
     state.writes.push(`insert-template:${id}`)
     return true
   },
-}
-
-const rehearsal: RehearsalStore = {
-  pausedProcess: async () => state.paused,
-  rehearse: async (work) =>
-    work({
-      syllabi: async (processId) => (processId === state.paused ? [{ id: "5a5a5a5a-0000-4000-8000-000000000001", state: "borrador", subjectId: "5b5b5b5b-0000-4000-8000-000000000001", career: "Software" }] : []),
-      templateForm: async () => FORM,
-      storedAnswers: async () => ({ tema: "Redes" }),
-    }),
 }
 
 const logos: LogoStore = { faculty: async (id) => state.faculties.find((faculty) => faculty.id === id) ?? null }
@@ -299,8 +284,6 @@ beforeAll(async () => {
     .useValue(locks)
     .overrideProvider(TemplateProvisionRepository)
     .useValue({ store: provision })
-    .overrideProvider(TemplateRehearsalRepository)
-    .useValue(rehearsal)
     .overrideProvider(LogosRepository)
     .useValue(logos)
     .overrideProvider(TEMPLATE_IDS)
@@ -337,8 +320,8 @@ describe("template routes served by Nest answer exactly like the route handlers 
     expect(statuses(answers)).toEqual([200, 200, 200])
   })
 
-  it("shows the process lock and the change made during the pause the same way", async () => {
-    scenario = () => ({ lock: { period: "2026-1", deliveryOn: "2026-12-01" }, changedDuringPause: true })
+  it("shows the process lock the same way", async () => {
+    scenario = () => ({ lock: { period: "2026-1", deliveryOn: "2026-12-01" } })
     await expectSame({ method: "GET", path: "/api/v1/admin/template" }, { method: "GET", path: BASE })
     scenario = () => ({ templates: { template: null }, lock: { period: "2026-1", deliveryOn: "2026-12-01" } })
     const [answer] = await expectSame({ method: "GET", path: "/api/v1/admin/template" })
@@ -407,7 +390,7 @@ describe("template routes served by Nest answer exactly like the route handlers 
   })
 })
 
-describe("the template and the impact of a form", () => {
+describe("the template and its retired routes", () => {
   const send = async (method: string, path: string, body?: unknown) => {
     const answer = await nest({ method, path, body })
     return { status: answer.status, body: JSON.parse(answer.body) as Record<string, unknown> }
@@ -429,20 +412,7 @@ describe("the template and the impact of a form", () => {
     expect(state.writes).toEqual([])
   })
 
-  it("counts the syllabi that lose answers with the process paused, and none when no answer changes", async () => {
-    const impact = async (preguntas: unknown[]) => (await send("POST", `${BASE}/form/impact`, { formulario: { secciones: [{ ...FORM.secciones[0], preguntas }] } })).body
-    const none = { affected: false, counted: true, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
-    started({})
-    expect(await impact([asked("nivel")])).toEqual(none)
-
-    started({ paused: "5c5c5c5c-0000-4000-8000-000000000001" })
-    expect(await impact([{ ...asked("tema") }, asked("nivel")])).toEqual(none)
-    expect(await impact([asked("tema")])).toEqual(none)
-    expect(await impact([asked("nivel")])).toMatchObject({ affected: true, in_progress: 1, keep: 0, lose: 1, careers: [{ name: "Software", lose: 1 }] })
-    expect((await send("POST", `${BASE}/form/impact`, { formulario: { secciones: "no" } })).status).toBe(422)
-  })
-
-  it.each(["json", "format", "draft/check", "draft/impact", "draft/preview", "structure", "structure/sections", "teacher-preview"])("no longer answers …/%s", async (suffix) => {
+  it.each(["form/impact", "json", "format", "draft/check", "draft/impact", "draft/preview", "structure", "structure/sections", "teacher-preview"])("no longer answers …/%s", async (suffix) => {
     started({})
     expect((await nest({ method: "POST", path: `${BASE}/${suffix}`, body: {} })).status).toBe(404)
   })

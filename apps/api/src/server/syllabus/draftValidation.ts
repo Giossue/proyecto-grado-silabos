@@ -13,7 +13,7 @@ import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpVa
 import { clearHidden, shownResponses, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { templateFor } from "../configuration/formTemplate"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { documentIsEmpty, fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { documentIsEmpty, fieldResponseNormalize } from "../configuration/fieldResponses"
 import { resolveVariables, teacherEditable, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import {
   asksForAnswer,

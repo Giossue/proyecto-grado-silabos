@@ -7,7 +7,7 @@ import { phpShape, type PhpRecord } from "./phpValues"
 import type { SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { RULE_CATALOG } from "./templateShortForm"
-import { documentIsEmpty } from "./templateRehearsal"
+import { documentIsEmpty } from "./fieldResponses"
 import { expandBlock, normalizeBlock, normalizeFieldDocument, responseIsEmpty } from "./templateRuntime"
 
 const here = __dirname

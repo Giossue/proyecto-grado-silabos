@@ -85,7 +85,6 @@ describe("TemplateFormBuilder", () => {
     vi.resetAllMocks()
     vi.useFakeTimers()
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
   })
   afterEach(() => {
@@ -184,10 +183,9 @@ describe("TemplateFormBuilder", () => {
     expect(fieldOf(payload(), "tecnicas_ensenanza")).toEqual(fieldOf(base, "tecnicas_ensenanza"))
   })
 
-  it("«Guardar» muestra su estado y pasa por los sílabos afectados", async () => {
+  it("«Guardar» muestra su estado y guarda directo, sin el aviso de «Sílabos afectados»", async () => {
     let finish: () => void = () => {}
     vi.mocked(templateApi.saveTemplateForm).mockReturnValue(new Promise((resolve) => { finish = () => resolve({ message: "ok", formulario: { secciones: [] } }) }))
-    vi.mocked(templateApi.getTemplateFormImpact).mockResolvedValue({ affected: true, in_progress: 1, keep: 2, lose: 0, back_to_draft: 0, careers: [] })
     const template = namedTemplate()
     const { payload, onChanged } = await mountForm({ template })
     expect(status()).toBe("Guardado")
@@ -196,9 +194,8 @@ describe("TemplateFormBuilder", () => {
     expect(status()).toBe("Cambios sin guardar")
 
     await pick(buttonIn(topBar(), "Guardar")!)
-    expect(body().querySelector('[role="dialog"]')!.textContent).toContain("Sílabos afectados")
-    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
-    await pick(buttonIn(body().querySelector('[role="dialog"]')!, "Guardar")!)
+    expect(body().querySelector('[role="dialog"]')).toBeNull()
+    expect(body().textContent).not.toContain("Sílabos afectados")
     expect(status()).toBe("Guardando…")
     expect(vi.mocked(templateApi.saveTemplateForm).mock.calls[0]![1]).toEqual(formFromSections(payload().sections))
 
@@ -342,7 +339,8 @@ describe("TemplateFormBuilder", () => {
     act(() => wordEditor.props!.onSave!())
     await settle()
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob), "hoja-1")
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob), "hoja-1", formFromSections(namedTemplate().sections))
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     view.unmount()
   })
 

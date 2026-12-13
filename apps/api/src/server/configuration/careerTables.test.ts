@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
 import { profileTemplates } from "./subjectProfileFields"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
-import { fieldResponseNormalize } from "./templateRehearsal"
+import { fieldResponseNormalize } from "./fieldResponses"
 import { careerResponse, fieldCarried, fieldFits, followTemplate, normalizeFieldDocument, responseTemplate, type TemplateDefinition } from "./templateRuntime"
 import { hasOwnText, teacherEdits, teacherFills } from "./teacherText"
 

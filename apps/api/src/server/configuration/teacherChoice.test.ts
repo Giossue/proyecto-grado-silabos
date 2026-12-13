@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import type { PhpRecord } from "./phpValues"
 import { profileProgress, profileTemplates } from "./subjectProfileFields"
-import { fieldResponseNormalize } from "./templateRehearsal"
+import { fieldResponseNormalize } from "./fieldResponses"
 import { syllabusSectionPayload } from "./templatePresentation"
 import { hasOwnText, markTeacherChoice } from "./teacherText"
 import { fieldId, goldenFields, goldenTemplate, type FakeTemplateWorld } from "./testing"

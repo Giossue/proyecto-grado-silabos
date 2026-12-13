@@ -24,13 +24,13 @@ describe("avisos de un cambio del formulario", () => {
   it("dice al docente qué le pasó a su sílabo", () => {
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: true }])).toEqual([
       "Su sílabo cambió",
-      "Cambió el formulario de la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta y volvió a borrador; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
+      "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta y volvió a borrador; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: false }])[1]).toBe(
-      "Cambió el formulario de la plantilla: el sílabo de Redes volvió a borrador porque el formulario nuevo pide respuestas que faltan; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
+      "Cambió la plantilla: el sílabo de Redes volvió a borrador porque el formulario nuevo pide respuestas que faltan; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
     )
     expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }])[1]).toBe(
-      "Cambió el formulario de la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta. Revíselo.",
+      "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta. Revíselo.",
     )
   })
 
@@ -43,21 +43,21 @@ describe("avisos de un cambio del formulario", () => {
       ]),
     ).toEqual([
       "Sus sílabos cambiaron",
-      "Cambió el formulario de la plantilla. Los sílabos de Redes y Bases perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Redes y Cálculo volvieron a borrador, con su historial. Revíselos, envíelos y fírmelos de nuevo.",
+      "Cambió la plantilla. Los sílabos de Redes y Bases perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Redes y Cálculo volvieron a borrador, con su historial. Revíselos, envíelos y fírmelos de nuevo.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }, { subject: "Redes", returned: false, lost: true }])[1]).toBe(
-      "Cambió el formulario de la plantilla. Los sílabos de Redes perdieron las respuestas que el formulario nuevo ya no acepta. Revíselos.",
+      "Cambió la plantilla. Los sílabos de Redes perdieron las respuestas que el formulario nuevo ya no acepta. Revíselos.",
     )
   })
 
   it("avisa a Coordinación o a Biblioteca de lo que dejó de esperar su revisión", () => {
     expect(returnedFromReviewNotice(["Redes"])).toEqual([
       "Un sílabo volvió a borrador",
-      "El sílabo de Redes, que esperaba su revisión, volvió a borrador porque cambió el formulario de la plantilla. Le llegará de nuevo cuando el docente lo envíe.",
+      "El sílabo de Redes, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.",
     ])
     expect(returnedFromReviewNotice(["Redes", "Bases"])).toEqual([
       "Sílabos devueltos a borrador",
-      "2 sílabos que esperaban su revisión volvieron a borrador porque cambió el formulario de la plantilla: Redes y Bases. Le llegarán de nuevo cuando los docentes los envíen.",
+      "2 sílabos que esperaban su revisión volvieron a borrador porque cambió la plantilla: Redes y Bases. Le llegarán de nuevo cuando los docentes los envíen.",
     ])
   })
 })

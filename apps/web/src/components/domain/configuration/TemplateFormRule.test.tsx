@@ -69,7 +69,7 @@ describe("«Responde el sistema»", () => {
     expect(problems()).toEqual(["Elija el dato del sistema"])
     await save()
     expect(body().querySelector('[role="alert"]')?.textContent).toContain("Elija el dato del sistema")
-    expect(templateApi.getTemplateFormImpact).not.toHaveBeenCalled()
+    expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
 
     await chooseIn("data", "Horas de prácticas (APE)")
     await typeIn(control("value"), "")

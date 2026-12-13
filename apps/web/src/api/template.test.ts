@@ -30,6 +30,14 @@ describe('la hoja de Word de la plantilla', () => {
     expect(sent().get('documento')).toBeInstanceOf(Blob);
   });
 
+  it('manda el formulario en el mismo envío que el documento, para guardarlos juntos', async () => {
+    const formulario: TemplateForm = { secciones: [{ clave: 'datos', titulo: 'Datos', ia_puede_leer: false, preguntas: [] }] };
+    await saveTemplateDocument('oficial', new Blob(['docx']), null, formulario);
+
+    expect([...sent().keys()]).toEqual(['documento', 'formulario']);
+    expect(JSON.parse(sent().get('formulario') as string)).toEqual(formulario);
+  });
+
   it('sin clave de la hoja guarda el documento solo', async () => {
     await saveTemplateDocument('oficial', new Blob(['docx']));
 

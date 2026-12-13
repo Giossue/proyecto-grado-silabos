@@ -11,7 +11,6 @@ export type TemplateLock = { period: string | null; deliveryOn: string | null }
 
 export interface TemplateLockStore {
   processLock(): Promise<TemplateLock | null>
-  changedDuringPause(templateId: string): Promise<boolean>
 }
 
 export type TemplateBuilderDeps = TemplateReadDeps & { locks: TemplateLockStore }
@@ -59,7 +58,6 @@ async function builderProps(request: Request, template: SyllabusTemplate, defini
   return {
     processLock: lock === null ? null : PROCESS_LOCK,
     processLockDetail: lockDetail(lock),
-    templateChangedDuringPause: await deps.locks.changedDuringPause(template.id),
     variables: variableCatalog(definition),
     goals: numericVariables(definition),
     afterApproval: afterApprovalVariables(definition),

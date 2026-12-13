@@ -17,12 +17,4 @@ export class TemplateLocksRepository implements TemplateLockStore {
       limit 1`
     return row === undefined ? null : { period: row.period, deliveryOn: String(row.deliveryOn) }
   }
-
-  async changedDuringPause(templateId: string): Promise<boolean> {
-    const [row] = await this.prisma.$queryRaw<{ changed: boolean }[]>`select coalesce(
-        (select plantilla_modificada_en from plantilla_silabo where plantilla_id = ${templateId}::uuid)
-          > (select pausado_en from convocatorias_universidad where estado_convocatoria_universidad = 'pausado' limit 1),
-        false) as changed`
-    return row?.changed === true
-  }
 }

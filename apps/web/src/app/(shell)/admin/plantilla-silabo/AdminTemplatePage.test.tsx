@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { createTemplate, getTemplate, getTemplateFormImpact, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
+import { createTemplate, getTemplate, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
@@ -21,7 +21,6 @@ vi.mock("@/api/template", async (importOriginal) => ({
   getTemplate: vi.fn(),
   createTemplate: vi.fn(),
   previewTemplateForm: vi.fn(),
-  getTemplateFormImpact: vi.fn(),
   getTemplateForm: vi.fn(),
   saveTemplateForm: vi.fn(),
 }))
@@ -128,7 +127,6 @@ describe("AdminTemplatePage", () => {
     } as never)
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate).mockResolvedValue(payload)
-    vi.mocked(getTemplateFormImpact).mockReset().mockResolvedValue({ affected: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] })
     vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()
@@ -259,7 +257,7 @@ describe("AdminTemplatePage", () => {
     await click(buttonWithText("Volver", topBar()))
 
     expectHome()
-    for (const [name, request] of Object.entries({ previewTemplateForm, getTemplateFormImpact, saveTemplateForm })) expect(request, name).not.toHaveBeenCalled()
+    for (const [name, request] of Object.entries({ previewTemplateForm, saveTemplateForm })) expect(request, name).not.toHaveBeenCalled()
   })
 
   it("«Volver» con cambios avisa «Hay cambios sin guardar» y, al descartarlos, vuelve a las opciones sin guardar", async () => {
@@ -543,16 +541,12 @@ describe("AdminTemplatePage", () => {
     expect(view.getAttribute("aria-label")).toBe("Documento de la plantilla")
   })
 
-  it("avisa que reanudar adapta los sílabos si la plantilla cambió durante la pausa, pero no dentro del editor", async () => {
-    vi.mocked(getTemplate).mockResolvedValue({ ...payload, templateChangedDuringPause: true })
+  it("no muestra el aviso «Plantilla modificada durante la pausa», ni aunque llegue el dato de antes", async () => {
+    vi.mocked(getTemplate).mockResolvedValue({ ...payload, templateChangedDuringPause: true } as TemplatePayload)
     await mountPage()
 
-    expect(body().textContent).toContain("Al reanudar el proceso se pide confirmar y solo cambian los sílabos con respuestas afectadas")
-
-    await startEditing()
-
-    expect(body().querySelector("[data-form-builder]")).not.toBeNull()
     expect(body().textContent).not.toContain("Plantilla modificada durante la pausa")
+    expect(body().textContent).not.toContain("Al reanudar el proceso se pide confirmar")
   })
 
   it("sincroniza una mutación sin desmontar la hoja", async () => {

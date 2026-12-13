@@ -7,7 +7,7 @@ import { hasSystemRules, templateFor } from "../configuration/formTemplate"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { fieldSection, resolveVariables, teacherEditable, teacherHelpOf, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
-import { fieldResponseNormalize } from "../configuration/templateRehearsal"
+import { fieldResponseNormalize } from "../configuration/fieldResponses"
 import { responseVisible, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "../configuration/teacherText"
 import {

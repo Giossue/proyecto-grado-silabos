@@ -21,21 +21,21 @@ export function templateChangedNotice(items: TemplateChangedItem[]): [string, st
   const lost = items.filter((item) => item.lost)
   const one = items.length === 1
   const closing = returned.length > 0 ? (one ? "Revíselo, envíelo y fírmelo de nuevo." : "Revíselos, envíelos y fírmelos de nuevo.") : one ? "Revíselo." : "Revíselos."
-  if (one) return [SYLLABUS_CHANGED, `Cambió el formulario de la plantilla: ${singleChange(items[0]!)}. ${closing}`]
+  if (one) return [SYLLABUS_CHANGED, `Cambió la plantilla: ${singleChange(items[0]!)}. ${closing}`]
   const parts = [
     lost.length > 0 ? `${lost.length === 1 ? `El sílabo de ${namesOf(lost)} perdió` : `Los sílabos de ${namesOf(lost)} perdieron`} las respuestas que el formulario nuevo ya no acepta.` : null,
     returned.length > 0 ? `${returned.length === 1 ? `El sílabo de ${namesOf(returned)} volvió` : `Los sílabos de ${namesOf(returned)} volvieron`} a borrador, con su historial.` : null,
   ]
-  return ["Sus sílabos cambiaron", ["Cambió el formulario de la plantilla.", ...parts.filter((part) => part !== null), closing].join(" ")]
+  return ["Sus sílabos cambiaron", ["Cambió la plantilla.", ...parts.filter((part) => part !== null), closing].join(" ")]
 }
 
 export function returnedFromReviewNotice(subjects: string[]): [string, string] {
   if (subjects.length === 1) {
-    return ["Un sílabo volvió a borrador", `El sílabo de ${subjects[0]}, que esperaba su revisión, volvió a borrador porque cambió el formulario de la plantilla. Le llegará de nuevo cuando el docente lo envíe.`]
+    return ["Un sílabo volvió a borrador", `El sílabo de ${subjects[0]}, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.`]
   }
   return [
     "Sílabos devueltos a borrador",
-    `${subjects.length} sílabos que esperaban su revisión volvieron a borrador porque cambió el formulario de la plantilla: ${subjectNames([...new Set(subjects)])}. Le llegarán de nuevo cuando los docentes los envíen.`,
+    `${subjects.length} sílabos que esperaban su revisión volvieron a borrador porque cambió la plantilla: ${subjectNames([...new Set(subjects)])}. Le llegarán de nuevo cuando los docentes los envíen.`,
   ]
 }
 

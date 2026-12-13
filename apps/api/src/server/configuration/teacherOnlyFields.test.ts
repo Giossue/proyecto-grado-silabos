@@ -5,7 +5,7 @@ import type { PhpRecord } from "./phpValues"
 import { profileFields, profileProgress, profileTemplates } from "./subjectProfileFields"
 import { DraftRequest, prepareDraft } from "./templateDraft"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate, type TemplateField } from "./templatePresentation"
-import { fieldResponseNormalize } from "./templateRehearsal"
+import { fieldResponseNormalize } from "./fieldResponses"
 import { careerResponse, fieldCarried, normalizeFieldDocument, type TemplateDefinition } from "./templateRuntime"
 import { hasOwnText } from "./teacherText"
 

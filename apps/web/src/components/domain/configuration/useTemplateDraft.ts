@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react"
-import { ApiError } from "@/api/client"
-import { getTemplateFormImpact, saveTemplateDocument, saveTemplateForm } from "@/api/template"
-import type { TemplateDraftImpact, TemplateDraftPayload, TemplateField, TemplatePayload, TemplateSectionPayload } from "@/api/template"
+import { saveTemplateDocument, saveTemplateForm } from "@/api/template"
+import type { TemplateDraftPayload, TemplateField, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import { draftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { clone, copyField, copyFields, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
@@ -53,8 +52,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [variables, setVariablesDraft] = useState<VariableDrafts | null>(null)
   const [presets, setPresetsDraft] = useState<PresetDraft[] | null>(null)
   const [documentChanged, setDocumentChanged] = useState(false)
-  const [impact, setImpact] = useState<TemplateDraftImpact | null>(null)
-  const [pendingForm, setPendingForm] = useState<TemplateForm | null>(null)
   const [seenTemplate, setSeenTemplate] = useState(template)
   const [seenLoad, setSeenLoad] = useState(loadedAt)
 
@@ -183,30 +180,19 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     touched()
   }
 
-  const persist = async (form: TemplateForm): Promise<void> => {
-    try {
+  const persist = async (form: TemplateForm): Promise<boolean> => {
+    if (!documentChanged || !exportDocument) {
       await saveTemplateForm(template.id, form)
-      if (documentChanged && exportDocument) {
-        const file = await exportDocument()
-        if (!file) {
-          setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
-          return
-        }
-        const saved = await saveTemplateDocument(template.id, file, documentKey?.())
-        for (const aviso of saved.avisos ?? []) toast.warning(aviso)
-      }
-      toast.success("Plantilla guardada")
-      setAwaitingReload(true)
-      structure.reset()
-      setEditing(false)
-      setPreviewing(false)
-        onDeselect?.()
-      onSaved?.()
-    } catch (reason) {
-      setError(apiMessage(reason, "No se pudo guardar la plantilla"))
-    } finally {
-      setBusy(false)
+      return true
     }
+    const file = await exportDocument()
+    if (!file) {
+      setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
+      return false
+    }
+    const saved = await saveTemplateDocument(template.id, file, documentKey?.(), form)
+    for (const aviso of saved.avisos ?? []) toast.warning(aviso)
+    return true
   }
   const save = async (): Promise<void> => {
     if (busy) return
@@ -216,33 +202,21 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     }
     setBusy(true)
     setError(null)
-    const form = formFromSections(sections)
-    let result: TemplateDraftImpact | undefined
     try {
-      result = await getTemplateFormImpact(template.id, form)
+      if (!(await persist(formFromSections(sections)))) return
+      toast.success("Plantilla guardada")
+      setAwaitingReload(true)
+      structure.reset()
+      setEditing(false)
+      setPreviewing(false)
+      onDeselect?.()
+      onSaved?.()
     } catch (reason) {
+      setError(apiMessage(reason, "No se pudo guardar la plantilla"))
+    } finally {
       setBusy(false)
-      if (reason instanceof ApiError && reason.status === 422) {
-        setError(apiMessage(reason, "No se pudo guardar la plantilla"))
-        return
-      }
-      result = { affected: true, counted: false, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
     }
-    if (result?.affected) {
-      setPendingForm(form)
-      setImpact(result)
-      setBusy(false)
-      return
-    }
-    await persist(form)
   }
-  const confirmImpact = (): void => {
-    if (!pendingForm) return
-    setImpact(null)
-    setBusy(true)
-    void persist(pendingForm)
-  }
-  const dismissImpact = (): void => setImpact(null)
 
   const togglePreview = (): void => {
     if (!previewing) onDeselect?.()
@@ -404,10 +378,10 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
 
   return {
     templateId: template.id, editing, sections, shownSections, title, layout, style, variables, presets, documentChanged,
-    version, session, dirty: unsaved, status, busy, error, setError, problems, impact,
+    version, session, dirty: unsaved, status, busy, error, setError, problems,
     previewing, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
-    start, cancel, payload, save, confirmImpact, dismissImpact, togglePreview, closePreview,
+    start, cancel, payload, save, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, renameSection, setSectionAiReads, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldLabelVisible, setFieldCondition, changeChoices, claimSource,

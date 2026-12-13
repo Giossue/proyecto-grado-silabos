@@ -371,6 +371,15 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       expect(notices.notifications).toEqual([])
     })
 
+    it("leaves every syllabus as it was when the template did not change after closing", async () => {
+      templateChange = null
+      templatePlan = { summary: AFFECTED, changes: [] }
+      const response = await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: true })
+      expect(response.status).toBe(200)
+      expect(log.filter((entry) => entry.startsWith("template-impact:") || entry.startsWith("adapt:"))).toEqual([])
+      expect(log).toContain(`reopen:${PROCESS}`)
+    })
+
     it("does not reopen until the template has its document", async () => {
       hasDocument = false
       expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({ process: ["Guarde primero el documento de la plantilla."] })

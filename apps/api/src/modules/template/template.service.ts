@@ -4,7 +4,7 @@ import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import type { SheetBaseStore } from "../../server/configuration/sheetBaseStore"
 import { draftDocumentEditorOf, onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, type DocumentEditorDeps } from "../../server/configuration/templateEditorRoutes"
-import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormImpactOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
+import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { createTemplateOf } from "../../server/configuration/templateProvisioner"
 import { templateSchema, type TemplateTarget } from "../../server/configuration/templateReads"
@@ -18,7 +18,6 @@ import { LogosRepository } from "./logos.repository"
 import { TemplateFormRepository } from "./template-form.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateProvisionRepository } from "./template-provision.repository"
-import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
 import { TemplateRepository } from "./template.repository"
 import { TEMPLATE_IDS, TEMPLATE_SHEETS, TEMPLATE_STORAGE, type TemplateIds } from "./template.tokens"
 
@@ -28,7 +27,6 @@ export class TemplateService {
     @Inject(TemplateRepository) private readonly templates: TemplateRepository,
     @Inject(TemplateLocksRepository) private readonly locks: TemplateLocksRepository,
     @Inject(TemplateProvisionRepository) private readonly provision: TemplateProvisionRepository,
-    @Inject(TemplateRehearsalRepository) private readonly rehearsal: TemplateRehearsalRepository,
     @Inject(LogosRepository) private readonly logos: LogosRepository,
     @Inject(TemplateFormRepository) private readonly forms: TemplateFormRepository,
     @Inject(TEMPLATE_IDS) private readonly ids: TemplateIds,
@@ -72,10 +70,6 @@ export class TemplateService {
 
   saveTemplateForm(request: Request, target: TemplateTarget): Promise<Response> {
     return saveTemplateFormOf(request, target.template, this.formDeps())
-  }
-
-  templateFormImpact(request: Request): Promise<Response> {
-    return templateFormImpactOf(request, this.rehearsal)
   }
 
   previewTemplateForm(request: Request, target: TemplateTarget): Promise<Response> {

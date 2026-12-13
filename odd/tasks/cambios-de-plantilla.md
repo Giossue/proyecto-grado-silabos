@@ -18,10 +18,10 @@ Reglas únicas para los cambios de formulario y de formato (el Word) según el e
 
 ## Tasks
 
-- [ ] T1 (S3, S4, S5, S7, S8) — Regla de impacto al reanudar y reabrir: comparar el formulario (sin la ayuda) y el Word del envío con los actuales. Ruta: delegada (unidad A, paralela).
-- [ ] T2 (S1, S2) — PDF con el Word actual cuando el del envío ya no existe. Ruta: delegada (unidad B, paralela).
-- [ ] T3 (S2, S6, S10) — Guardar formulario y Word juntos, borrar siempre el Word anterior, sin «Sílabos afectados» al guardar y sin el aviso de la pausa. Ruta: delegada (unidad C, paralela).
-- [ ] T4 (S11) — Documentación y verificación de conjunto. Ruta: en línea.
+- [x] T1 (S3, S4, S5, S7, S8) — Regla de impacto al reanudar y reabrir: comparar el formulario (sin la ayuda) y el Word del envío con los actuales. Ruta: delegada (unidad A, paralela). Commit: ver L7.
+- [x] T2 (S1, S2) — PDF con el Word actual cuando el del envío ya no existe. Ruta: delegada (unidad B, paralela). Commit: ver L7.
+- [x] T3 (S2, S6, S10) — Guardar formulario y Word juntos, borrar siempre el Word anterior, sin «Sílabos afectados» al guardar y sin el aviso de la pausa. Ruta: delegada (unidad C, paralela). Commit: ver L7.
+- [x] T4 (S11) — Documentación y verificación de conjunto. Ruta: en línea. Commit: ver L7.
 
 ## Log
 
@@ -30,3 +30,5 @@ Reglas únicas para los cambios de formulario y de formato (el Word) según el e
 - L3 (2026-12-13) — Respuestas del usuario a los escenarios: «A1. ok / A2. propuesta / A3. Depende, se tomar por hecho que si administración cambió el formato e mitad de ciclo entonces debe empezar todo, debe volver a borrador y ahi generarlo de nuevo / A4. Propuesta / B1. Si afecta / B2.Igual / B3. Sí / B4. No, recuerda, administración es remponsable del cambio de plantilla porque ellos se basan SEGÚN la normativa si es que llegase a cambiar, así que si no lo hicieron oportunamente, no importa, que afecte a todos, porque es un formato insitucional, así que deben hacerse responsables / B5. Nombre si afecta, No la ayuda / C1.De hecho eso es molesto a cada rato, porque recuerdo que lo edité varias veces y si aparecía a cada rato eso, mira como calmar eso, diría que salga solo cuando le doy a reaunudar / C2. No, sin eso / C3. No, para qué avisar a coordinación? De ganita, lo mismo que antes, regresa a borrador y ya / C4. Sí / D1.propuesta»
 - L4 (2026-12-13) — Preguntas de cierre: formulario → «Enviados y aprobados»; formato con un sílabo en revisión → «También vuelve a borrador»; aviso de la pausa → «Quitarlo»; reabrir un proceso cerrado → «Sí, las mismas», con la nota «Depende, se edito la plantilla? pues si, lo mismo».
 - L5 (2026-12-13) — Rutas: tres unidades paralelas con superficies separadas (razón: unidades independientes de varios minutos cada una y contexto del padre largo). Riesgo: ítem 1 (cambia estados de sílabos guardados y borra archivos para siempre). Verificador independiente al final.
+- L6 (2026-12-13) — Unidades terminadas. El padre quitó lo que quedaba del aviso previo (`templateFormImpactOf`, `rehearseImpact`, `template-rehearsal.repository*`, `templateRehearsal.test.ts`), renombró `templateRehearsal.ts` a `fieldResponses.ts` (solo quedan `fieldResponseNormalize` y `documentIsEmpty`), documentó el campo `formulario` en Swagger y cambió los avisos a «Cambió la plantilla» / «porque cambió la plantilla» (el texto anterior era falso cuando solo cambiaba el Word). Pruebas: API 3052, web 1728 en verde; tsc limpio (web: solo `.next/types/validator.ts` viejo).
+- L7 (2026-12-13) — Verificador independiente: sin bloqueos; S1–S10 cumplidos; sondas (a)–(i) en verde, incluida la SQL nueva en una transacción de solo lectura. Avisos: (1) texto de los avisos, alineado; (2) cambiar `ia_puede_leer` de una sección cuenta como cambio del formulario (lectura literal de S4; decisión de producto pendiente de confirmar); (3) instantáneas viejas ilegibles se comparan en crudo; (4) los Word que se conservaban antes de este cambio no se limpian hasta el siguiente guardado, que solo borra el actual. Commits: PDF con el Word actual; reglas de cambio de plantilla y guardado conjunto; este documento.

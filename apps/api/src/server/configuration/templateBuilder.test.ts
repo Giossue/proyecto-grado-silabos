@@ -18,12 +18,11 @@ const POINTER = "Para cambiarla use la pestaña «Código»."
 let world: FakeWorld
 let templates: FakeTemplateWorld
 let lock: TemplateLock | null
-let changedDuringPause: boolean
 
 const deps = (): TemplateBuilderDeps => ({
   bridge: fakeDeps(world),
   store: fakeTemplateStore(templates),
-  locks: { processLock: async () => lock, changedDuringPause: async () => changedDuringPause },
+  locks: { processLock: async () => lock },
 })
 
 const index = () => templateIndex(apiRequest("/api/v1/admin/template", { cookie }), deps())
@@ -46,7 +45,6 @@ beforeEach(() => {
   asRole("administrador")
   templates = { template: goldenTemplate() }
   lock = null
-  changedDuringPause = false
 })
 
 describe("GET admin/template and admin/template/{template}", () => {
@@ -54,9 +52,9 @@ describe("GET admin/template and admin/template/{template}", () => {
     const response = await show()
     const { status, body } = await json(response.clone())
     expect(status).toBe(200)
-    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "templateChangedDuringPause", "variables", "goals", "afterApproval", "presets", "definition", "blockDesigns", "logos", "template"])
+    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "variables", "goals", "afterApproval", "presets", "definition", "blockDesigns", "logos", "template"])
     expect(body.afterApproval).toEqual(["fecha_entrega", "nombre_coordinador", "fecha_revision", "nombre_bibliotecario", "fecha_verificacion"])
-    expect([body.processLock, body.processLockDetail, body.templateChangedDuringPause]).toEqual([null, null, false])
+    expect([body.processLock, body.processLockDetail]).toEqual([null, null])
     expect(body.goals).toEqual([
       { key: "horas_docencia", label: "Horas de docencia (ACD)" },
       { key: "horas_practicas", label: "Horas de prácticas (APE)" },
@@ -100,13 +98,12 @@ describe("GET admin/template and admin/template/{template}", () => {
     expect(designs.evaluacion.design).toMatchObject({ kind: "evaluacion", shape: "fixed", tables: [{ when: { variable: "horas_practicas", zero: false } }, { when: { variable: "horas_practicas", zero: true } }] })
   })
 
-  it("reports the active process lock and template changes during a pause", async () => {
+  it("reports the active process lock and nothing about template changes during a pause", async () => {
     lock = { period: "2026-1", deliveryOn: "2026-12-01" }
-    changedDuringPause = true
     const { body } = await json(await show())
     expect(body.processLock).toBe("Proceso activo")
     expect(body.processLockDetail).toEqual({ scope: "process", period: "2026-1", delivery_on: "2026-12-01" })
-    expect(body.templateChangedDuringPause).toBe(true)
+    expect(body).not.toHaveProperty("templateChangedDuringPause")
   })
 
   it("answers without a template when none exists", async () => {

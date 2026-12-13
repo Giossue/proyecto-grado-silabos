@@ -7,7 +7,7 @@ import { DraftRequest, prepareDraft, toRuntime } from "./templateDraft"
 import { syllabusSectionPayload, teacherEditable, type SyllabusTemplate } from "./templatePresentation"
 import { templateExport } from "./templateReads"
 import { careerResponse, normalizeFieldDocument, resolveDocument, type TemplateDefinition } from "./templateRuntime"
-import { fieldResponseNormalize } from "./templateRehearsal"
+import { fieldResponseNormalize } from "./fieldResponses"
 
 const request = new Request("https://silabos.ueb.edu.ec/")
 

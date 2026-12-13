@@ -6,7 +6,6 @@ import { TemplateFormRepository } from "./template-form.repository"
 import { TemplateLocksRepository } from "./template-locks.repository"
 import { TemplateLogoLimitMiddleware } from "./template-logo-limit.middleware"
 import { TemplateProvisionRepository } from "./template-provision.repository"
-import { TemplateRehearsalRepository } from "./template-rehearsal.repository"
 import { TemplateController } from "./template.controller"
 import { TemplatePreloader } from "./template.preloader"
 import { TemplateRepository } from "./template.repository"
@@ -19,7 +18,6 @@ import { TEMPLATE_TOKEN_PROVIDERS } from "./template.tokens"
     TemplateRepository,
     TemplateLocksRepository,
     TemplateProvisionRepository,
-    TemplateRehearsalRepository,
     TemplateFormRepository,
     LogosRepository,
     TemplateService,
@@ -27,7 +25,7 @@ import { TEMPLATE_TOKEN_PROVIDERS } from "./template.tokens"
     TemplateLogoLimitMiddleware,
     ...TEMPLATE_TOKEN_PROVIDERS,
   ],
-  exports: [TemplateRepository, TemplateLocksRepository, TemplateProvisionRepository, TemplateRehearsalRepository, LogosRepository],
+  exports: [TemplateRepository, TemplateLocksRepository, TemplateProvisionRepository, LogosRepository],
 })
 export class TemplateModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

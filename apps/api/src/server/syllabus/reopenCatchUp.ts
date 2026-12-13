@@ -12,7 +12,7 @@ import { dataGet } from "./identificationCard"
 import { InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
 import { SENT_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn } from "./teacherAnswersStore"
-import { convocationsIn, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
+import { convocationsIn, currentWordDocument, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const CLOSED_DOCUMENT = "closed_document"
@@ -102,7 +102,8 @@ export async function planTemplateChange(work: InProgressWork, processId: string
   const ids = convocationIds ?? (await lockOpenConvocations(executor, processId))
   const rows = ids.length === 0 ? [] : await impactSyllabi(executor, convocationsIn(ids), true)
   const answers = new Map(rows.map((row) => [row.id, row.answers]))
-  const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) })
+  const word = rows.length === 0 ? null : await currentWordDocument(executor)
+  const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) }, word)
   return {
     summary: impactSummary(found.map(({ syllabus, impact }) => ({ career: syllabus.career, impact }))),
     changes: found.map(({ syllabus, impact }) => ({ syllabus, careerId: syllabus.careerId, impact })),
