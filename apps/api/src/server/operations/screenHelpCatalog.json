@@ -125,15 +125,11 @@
     },
     "/coordinacion/revisiones/:revision": {
         "title": "Detalle de la revisión",
-        "content": "Aquí lee el sílabo que envió el docente. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nPara comentar una parte, elija el texto o pulse el campo y luego «Comentar». Lo que pone la plantilla o la malla no se comenta aquí: el sistema le dice dónde corregirlo.\n\nCon los comentarios listos, pulse «Solicitar corrección». La nota general es opcional. Cuando el docente corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica. Pasa a Biblioteca y, cuando firme la bibliografía, el docente lo firma para finalizar.\n\nEn la versión siguiente verá cada comentario con el texto de antes y el de ahora. Con «Historial» y «Comparar» ve qué cambió entre versiones."
+        "content": "Aquí ve el sílabo que envió el docente, tal como saldrá. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nSi algo falta, pulse «Solicitar corrección» y escriba la nota para el docente. Cuando corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica.\n\nCon «Historial» ve las versiones anteriores; pulse una para ver su PDF."
     },
     "/coordinacion/revisiones/:revision/documentos": {
         "title": "Documentos aprobados",
         "content": "Aquí ve o descarga el PDF del sílabo aprobado, con las tres firmas.\n\nSi el PDF todavía se está preparando, espere un momento. Si falla, pulse «Reintentar»."
-    },
-    "/coordinacion/revisiones/:revision/historial": {
-        "title": "Historial de versiones",
-        "content": "Aquí ve cada versión que envió el docente y los comentarios de cada una.\n\nPulse una versión para verla. «Resaltar cambios» marca lo que cambió."
     },
     "/docente/configuracion/notificaciones": {
         "title": "Avisos por correo",

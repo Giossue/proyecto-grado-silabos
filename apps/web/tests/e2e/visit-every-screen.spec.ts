@@ -159,7 +159,7 @@ test.describe("screens reached from data", () => {
       const approved = await approvedCareerRevisionOf(accounts.coordinator.email)
       if (approved) await expectScreen(page, { path: `/coordinacion/revisiones/${approved}/documentos` })
       else test.info().annotations.push({ type: "data", description: "no approved syllabus with a generated PDF yet, the documents screen is covered by the syllabus lifecycle" })
-      await page.goto(`${review}/historial`)
+      await page.getByRole("button", { name: "Historial" }).click()
       await expect(page.getByRole("complementary", { name: "Historial de versiones" })).toBeVisible()
       issues.expectClean()
     })

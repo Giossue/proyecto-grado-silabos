@@ -362,6 +362,42 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
   })
 
+  it("«Historial» abre y cierra el panel de versiones al lado del PDF", async () => {
+    vi.mocked(getReview).mockResolvedValue(secondRevision())
+    route.params = { revision: "revision-2" }
+    await mountPage()
+    const toggle = document.querySelector<HTMLButtonElement>("[data-review-history]")!
+
+    fireEvent.click(toggle)
+    await flush()
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    const panel = document.querySelector<HTMLElement>('aside[aria-label="Historial de versiones"]')!
+    expect(panel.textContent).toContain("Versión 2")
+    expect(panel.textContent).toContain("Versión 1")
+
+    fireEvent.click([...panel.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "Cerrar")!)
+    await flush()
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    route.params = { revision: "revision-1" }
+  })
+
+  it("al pulsar una versión anterior muestra su PDF, solo para consulta y sin acciones", async () => {
+    vi.mocked(getReview).mockResolvedValue(secondRevision())
+    route.params = { revision: "revision-2" }
+    await mountPage()
+    fireEvent.click(document.querySelector("[data-review-history]")!)
+    await flush()
+    const panel = document.querySelector<HTMLElement>('aside[aria-label="Historial de versiones"]')!
+
+    fireEvent.click([...panel.querySelectorAll("button")].find((button) => button.textContent?.includes("Versión 1"))!)
+    await flush()
+
+    expect(getReviewPdf).toHaveBeenLastCalledWith("revision-1")
+    expect(document.body.textContent).toContain("Versión 1 (anterior) · solo consulta")
+    expect(buttonNamed("Solicitar corrección")).toBeUndefined()
+    route.params = { revision: "revision-1" }
+  })
+
   it("oculta el menú lateral mientras la revisión está abierta y lo devuelve al salir", async () => {
     const view = await mountPage()
     expect(sidebarHidden.value).toBe(1)
@@ -465,13 +501,6 @@ describe("CoordinationReviewDetailPage", () => {
 
     expect(resetSyllabus).not.toHaveBeenCalled()
     expect(navigation.replace).not.toHaveBeenCalled()
-  })
-
-  it("el historial lleva a su propia pantalla de versiones", async () => {
-    vi.mocked(getReview).mockResolvedValue(detail())
-    const { container } = await mountPage()
-
-    expect(container.querySelector('[aria-label="Historial"]')).not.toBeNull()
   })
 
   it("distingue un fallo inicial de carga y permite reintentar", async () => {

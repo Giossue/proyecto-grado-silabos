@@ -14,8 +14,9 @@ const CLOSE_FALLBACK_MS = 400
 /** Place next to the app content where the open window is drawn; without it the window is drawn in place. */
 export const AssistantDock = createContext<HTMLElement | null>(null)
 
-type AssistantWindowProps = {
+type DockedPanelProps = {
   id: string
+  title: string
   open: boolean
   avatar?: ReactNode
   actions?: ReactNode
@@ -26,7 +27,7 @@ type AssistantWindowProps = {
   children: ReactNode
 }
 
-export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, panelRef, children }: AssistantWindowProps) {
+export function DockedPanel({ id, title, open, avatar, actions, onClose, onEscape, panelRef, children }: DockedPanelProps) {
   const dock = useContext(AssistantDock)
   const ownPanel = useRef<HTMLElement>(null)
   const panel = panelRef ?? ownPanel
@@ -57,7 +58,7 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
       ref={panel}
       id={id}
       tabIndex={-1}
-      aria-label={TITLE}
+      aria-label={title}
       data-assistant-window={shown ? "" : undefined}
       inert={closing || undefined}
       style={shown ? undefined : { display: "none" }}
@@ -73,7 +74,7 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
     >
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
         {avatar}
-        <h2 className="flex-auto font-semibold whitespace-nowrap">{TITLE}</h2>
+        <h2 className="flex-auto font-semibold whitespace-nowrap">{title}</h2>
         <div className="ml-auto flex items-center gap-2">
           {actions}
           <IconTooltip label="Cerrar">
@@ -88,6 +89,12 @@ export function AssistantWindow({ id, open, avatar, actions, onClose, onEscape, 
   )
 
   return dock ? createPortal(content, dock) : content
+}
+
+type AssistantWindowProps = Omit<DockedPanelProps, "title">
+
+export function AssistantWindow(props: AssistantWindowProps) {
+  return <DockedPanel {...props} title={TITLE} />
 }
 
 type AssistantButtonProps = {
