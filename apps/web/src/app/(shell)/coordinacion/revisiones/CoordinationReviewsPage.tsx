@@ -127,7 +127,7 @@ export default function CoordinationReviewsPage() {
       size="wide"
       loading={!data && !error}
       tools={
-        <Button asChild variant="ghost" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
+        <Button asChild variant="ghost" data-labeled-tool className="hover:bg-foreground/10 max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
           <Link href={paths.coordination.periodHistory} aria-label="Historial">
             <History aria-hidden="true" />
             <span className="max-sm:sr-only">Historial</span>
