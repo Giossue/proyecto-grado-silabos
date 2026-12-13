@@ -24,10 +24,10 @@ describe("avisos de un cambio del formulario", () => {
   it("dice al docente qué le pasó a su sílabo", () => {
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: true }])).toEqual([
       "Su sílabo cambió",
-      "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta y volvió a borrador; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
+      "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta y volvió a borrador; se conserva su historial. Revíselo y vuelva a enviarlo.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: false }])[1]).toBe(
-      "Cambió la plantilla: el sílabo de Redes volvió a borrador porque el formulario nuevo pide respuestas que faltan; se conserva su historial. Revíselo, envíelo y fírmelo de nuevo.",
+      "Cambió la plantilla: el sílabo de Redes volvió a borrador; se conserva su historial. Revíselo y vuelva a enviarlo.",
     )
     expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }])[1]).toBe(
       "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta. Revíselo.",
@@ -43,7 +43,7 @@ describe("avisos de un cambio del formulario", () => {
       ]),
     ).toEqual([
       "Sus sílabos cambiaron",
-      "Cambió la plantilla. Los sílabos de Redes y Bases perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Redes y Cálculo volvieron a borrador, con su historial. Revíselos, envíelos y fírmelos de nuevo.",
+      "Cambió la plantilla. Los sílabos de Redes y Bases perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Redes y Cálculo volvieron a borrador, con su historial. Revíselos y vuelva a enviarlos.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }, { subject: "Redes", returned: false, lost: true }])[1]).toBe(
       "Cambió la plantilla. Los sílabos de Redes perdieron las respuestas que el formulario nuevo ya no acepta. Revíselos.",

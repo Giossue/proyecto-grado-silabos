@@ -13,14 +13,14 @@ const namesOf = (items: TemplateChangedItem[]): string => subjectNames([...new S
 function singleChange({ subject, returned, lost }: TemplateChangedItem): string {
   const lostPart = "perdió las respuestas que el formulario nuevo ya no acepta"
   if (!returned) return `el sílabo de ${subject} ${lostPart}`
-  return lost ? `el sílabo de ${subject} ${lostPart} y volvió a borrador; se conserva su historial` : `el sílabo de ${subject} volvió a borrador porque el formulario nuevo pide respuestas que faltan; se conserva su historial`
+  return lost ? `el sílabo de ${subject} ${lostPart} y volvió a borrador; se conserva su historial` : `el sílabo de ${subject} volvió a borrador; se conserva su historial`
 }
 
 export function templateChangedNotice(items: TemplateChangedItem[]): [string, string] {
   const returned = items.filter((item) => item.returned)
   const lost = items.filter((item) => item.lost)
   const one = items.length === 1
-  const closing = returned.length > 0 ? (one ? "Revíselo, envíelo y fírmelo de nuevo." : "Revíselos, envíelos y fírmelos de nuevo.") : one ? "Revíselo." : "Revíselos."
+  const closing = returned.length > 0 ? (one ? "Revíselo y vuelva a enviarlo." : "Revíselos y vuelva a enviarlos.") : one ? "Revíselo." : "Revíselos."
   if (one) return [SYLLABUS_CHANGED, `Cambió la plantilla: ${singleChange(items[0]!)}. ${closing}`]
   const parts = [
     lost.length > 0 ? `${lost.length === 1 ? `El sílabo de ${namesOf(lost)} perdió` : `Los sílabos de ${namesOf(lost)} perdieron`} las respuestas que el formulario nuevo ya no acepta.` : null,
