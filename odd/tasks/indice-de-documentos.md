@@ -18,8 +18,8 @@ Rama: main (el usuario hace sus commits en main). Entrega: commits por unidad. P
 ## Tasks
 
 - T1 — S2, S4, S6 — tabla, armado del índice con la IA, trabajo en cola, encender «Lo lee la IA» y comando para los existentes — delegada (escritor A; razón: dos unidades en paralelo con superficies separadas y sesión larga) — hecha (545964e)
-- T2 — S3, S5, S7 (progreso) — herramientas del asistente, números de documento, 10 pedazos con vecinos, instrucciones — delegada (escritor B, en paralelo con A) — hecha (commit de herramientas y documentación)
-- T3 — S7 — `docs/sistema.md`, manuales, migración local, índice de los documentos locales y prueba en vivo — padre — hecha (commit de herramientas y documentación)
+- T2 — S3, S5, S7 (progreso) — herramientas del asistente, números de documento, 10 pedazos con vecinos, instrucciones — delegada (escritor B, en paralelo con A) — hecha (29bcaea)
+- T3 — S7 — `docs/sistema.md`, manuales, migración local, índice de los documentos locales y prueba en vivo — padre — hecha (29bcaea)
 - T4 — verificación independiente (Riesgo: ítem 1, migración nueva) y commits — padre — hecha
 
 ## Log
