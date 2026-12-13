@@ -277,10 +277,10 @@ export default function AdminTemplatePage() {
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
           banner={editing ? undefined : banner}
           actions={
-            previewing ? (
-              <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-teacher-edit onClick={() => open("formulario")}>
+            previewing || formatView ? (
+              <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-template-edit onClick={() => open(previewing ? "formulario" : "documento")}>
                 <Pencil data-icon="inline-start" aria-hidden="true" />
-                <span>Editar formulario</span>
+                <span>{previewing ? "Editar formulario" : "Editar documento"}</span>
               </Button>
             ) : undefined
           }

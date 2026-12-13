@@ -398,6 +398,16 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
   })
 
+  it("«Ver formato» trae «Editar documento», que lleva al documento", async () => {
+    await mountPage()
+    await click(choice("formato"))
+
+    await click(buttonWithText("Editar documento"))
+
+    expect(navigation.fullPath).toBe("/admin/plantilla-silabo/documento")
+    expect(body().querySelector("[data-template-view]")).toBeNull()
+  })
+
   it("la vista previa del docente trae «Editar formulario», que lleva al formulario", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
