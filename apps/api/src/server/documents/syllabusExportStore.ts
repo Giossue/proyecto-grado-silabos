@@ -15,7 +15,7 @@ import { rowsOf } from "../syllabus/teacherSyllabusQueries"
 import { convertDocx, convertFile, gotenbergEnabled, gotenbergSettings } from "./gotenbergConverter"
 import { storedLogoSource } from "./rendererLogos"
 import { type ExportJobDeps, type ExportJobStore, type ExportJobTx, type ExportRequestTx, type ExportSubject, type StoredObjectRow } from "./syllabusExport"
-import { filledTemplate, renderSyllabusDocuments, WITHOUT_CONVERTER, type WordTemplateSource } from "./syllabusRenderer"
+import { filledTemplate, renderSyllabusDocuments, WITHOUT_CONVERTER, type WordTemplateFile, type WordTemplateSource } from "./syllabusRenderer"
 
 const epoch = (column: string) => Prisma.raw(`extract(epoch from ${column})::bigint`)
 
@@ -188,25 +188,42 @@ export function dbTransaction(prisma: PrismaService): TransactionRunner {
   return (work) => inTransaction(prisma, work)
 }
 
-function storedWordTemplates(executor: Db): WordTemplateSource {
-  return async ({ id }) => {
-    const [row] = await rowsOf<{ disk: string; path: string }>(executor, Prisma.sql`select disco as disk, ruta_archivo as path from archivos where archivo_id = ${id}::uuid`)
-    if (row === undefined) throw new Error("No se encontró el documento de la plantilla.")
-    try {
-      return await storageWriter().get(row.disk, row.path)
-    } catch (error) {
-      throw new Error("No se pudo leer el documento de la plantilla.", { cause: error })
-    }
+export type WordChoice = "pinned" | "current"
+
+type WordFile = { id: string; sha256: string; disk: string; path: string }
+
+const WORD_FILE = Prisma.sql`archivos.archivo_id::text as id, archivos.hash_archivo as sha256, archivos.disco as disk, archivos.ruta_archivo as path`
+
+async function wordFile(executor: Db, from: Prisma.Sql): Promise<WordFile | null> {
+  const [row] = await rowsOf<WordFile>(executor, Prisma.sql`select ${WORD_FILE} ${from}`)
+  return row === undefined ? null : { ...row, sha256: row.sha256.trimEnd() }
+}
+
+async function readWord(file: WordFile, sha256: string): Promise<WordTemplateFile> {
+  try {
+    return { bytes: await storageWriter().get(file.disk, file.path), sha256 }
+  } catch (error) {
+    throw new Error("No se pudo leer el documento de la plantilla.", { cause: error })
   }
 }
 
-export function snapshotPdfOn(executor: Db): (snapshot: PhpRecord) => Promise<Buffer> {
+function storedWordTemplates(executor: Db, choice: WordChoice): WordTemplateSource {
+  return async (template) => {
+    const pinned = await wordFile(executor, Prisma.sql`from archivos where archivo_id = ${template.id}::uuid`)
+    const kept = choice === "pinned" && pinned !== null && (await storageWriter().exists(pinned.disk, pinned.path))
+    const current = kept ? null : await wordFile(executor, Prisma.sql`from plantilla_silabo join archivos on archivos.archivo_id = plantilla_silabo.documento_archivo_id limit 1`)
+    if (current !== null) return readWord(current, current.sha256)
+    if (pinned === null) throw new Error("No se encontró el documento de la plantilla.")
+    return readWord(pinned, template.sha256)
+  }
+}
+
+export function snapshotPdfOn(executor: Db): (snapshot: PhpRecord, word?: WordChoice) => Promise<Buffer> {
   const logos = storedLogoSource(createLogoStore(executor))
-  const templates = storedWordTemplates(executor)
-  return async (snapshot) => {
+  return async (snapshot, word = "pinned") => {
     const settings = gotenbergSettings()
     if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
-    return convertFile(await filledTemplate(snapshot, logos, templates), "silabo.docx", settings)
+    return convertFile(await filledTemplate(snapshot, logos, storedWordTemplates(executor, word)), "silabo.docx", settings)
   }
 }
 
@@ -215,7 +232,7 @@ export type ExportJobOptions = { now?: () => number; mail?: Mail; writeObject?: 
 export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, options: ExportJobOptions = {}): ExportJobDeps {
   const now = options.now ?? systemNow
   const logos = storedLogoSource(createLogoStore(executor))
-  const templates = storedWordTemplates(executor)
+  const templates = storedWordTemplates(executor, "pinned")
   return {
     store: exportJobStoreOn(executor),
     transaction: (work) => withAfterCommit((afterCommit) => transaction((inner) => work(exportJobTxOn(inner, afterCommit, now(), options.mail)))),

@@ -235,7 +235,7 @@ describe("GenerateSyllabusExportJob", () => {
     await generateSyllabusExport(ARTIFACT, {
       ...deps(),
       render: (input) =>
-        renderSyllabusDocuments({ ...input, snapshot: { ...input.snapshot, word_document: word } }, async () => null, async (docx) => (converted.push(docx), PDF), async () => bytes),
+        renderSyllabusDocuments({ ...input, snapshot: { ...input.snapshot, word_document: word } }, async () => null, async (docx) => (converted.push(docx), PDF), async ({ sha256 }) => ({ bytes, sha256 })),
     })
     const { default: JSZip } = await import("jszip")
     expect(await (await JSZip.loadAsync(converted[0])).file("word/document.xml")!.async("string")).toContain("Biología")
@@ -245,7 +245,7 @@ describe("GenerateSyllabusExportJob", () => {
 
   it("fails, without another format, for a revision sent without the document of the template", async () => {
     const convert = vi.fn(async () => PDF)
-    const failing: ExportJobDeps = { ...deps(), render: (input) => renderSyllabusDocuments(input, async () => null, convert, async () => Buffer.alloc(0)) }
+    const failing: ExportJobDeps = { ...deps(), render: (input) => renderSyllabusDocuments(input, async () => null, convert, async ({ sha256 }) => ({ bytes: Buffer.alloc(0), sha256 })) }
     await expect(generateSyllabusExport(ARTIFACT, failing)).rejects.toThrow("sin el documento de la plantilla")
     expect(convert).not.toHaveBeenCalled()
     expect(objects).toEqual([])

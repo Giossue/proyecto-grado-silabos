@@ -29,7 +29,8 @@ export type LogoSource = (source: "institution" | "faculty", facultyId: string |
 export type RenderedDocument = { format: string; mime: string; extension: string; bytes: Buffer; reproducible: boolean }
 export type DocumentBundle = { docx: RenderedDocument; pdf: RenderedDocument }
 export type WordTemplate = { id: string; sha256: string }
-export type WordTemplateSource = (template: WordTemplate) => Promise<Buffer>
+export type WordTemplateFile = { bytes: Buffer; sha256: string }
+export type WordTemplateSource = (template: WordTemplate) => Promise<WordTemplateFile>
 export type PdfConverter = (docx: Buffer, generatedAt: string) => Promise<Buffer>
 
 export function fingerprint(document: RenderedDocument): string {
@@ -91,8 +92,8 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
 export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
   const template = wordTemplateOf(snapshot)
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
-  const bytes = await templates(template)
-  if (createHash("sha256").update(bytes).digest("hex") !== template.sha256) throw new Error("El documento de la plantilla no es el que se envió.")
+  const { bytes, sha256 } = await templates(template)
+  if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("El documento de la plantilla no es el que se envió.")
   const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
   return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo: await facultyLogo(snapshot, logos) })
 }

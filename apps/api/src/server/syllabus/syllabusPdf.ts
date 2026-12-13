@@ -5,7 +5,7 @@ import { PREVIEW_FAILED } from "../configuration/templateEditorRoutes"
 import { NO_DOCUMENT, pdfResponse } from "../configuration/templateFormRoutes"
 import { TemplateValidationError } from "../configuration/templateRuntime"
 import { createDocumentStore } from "../documents/revisionDocumentsStore"
-import { snapshotPdfOn } from "../documents/syllabusExportStore"
+import { snapshotPdfOn, type WordChoice } from "../documents/syllabusExportStore"
 import { buildSyllabusSnapshot } from "../documents/syllabusSnapshot"
 import { createSnapshotSource } from "../documents/syllabusSnapshotStore"
 import { HttpFailure } from "../http/failures"
@@ -20,7 +20,7 @@ export type ApprovedPdf = { state: "ready"; pdf: Buffer } | { state: "preparing"
 export type SyllabusPdfDeps = {
   store: Pick<SyllabusDetailStore, "revisions" | "revisionSnapshot" | "signedFacts" | "signatures">
   draft: (syllabusId: string) => Promise<PhpRecord>
-  pdf: (snapshot: PhpRecord) => Promise<Buffer>
+  pdf: (snapshot: PhpRecord, word: WordChoice) => Promise<Buffer>
   approvedPdf: (revisionId: string) => Promise<ApprovedPdf>
 }
 
@@ -78,7 +78,7 @@ export async function teacherSyllabusPdfFor(session: AppSession, syllabus: Detai
   }
   if (!isPhpArray(snapshot.word_document)) return jsonError(404, NO_DOCUMENT)
   try {
-    return pdfResponse(await deps.pdf(snapshot), "silabo.pdf")
+    return pdfResponse(await deps.pdf(snapshot, syllabus.state === "en_revision" ? "current" : "pinned"), "silabo.pdf")
   } catch (error) {
     console.warn("No se pudo preparar la vista previa del sílabo.", { syllabus: syllabus.id, error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)

@@ -40,7 +40,7 @@ const input = (snapshot: PhpRecord): DocumentRenderInput => ({
 async function rendered(bytes: Buffer, snapshot: PhpRecord): Promise<{ xml: string; text: string; asked: string[]; converted: Buffer[]; bundle: DocumentBundle }> {
   const asked: string[] = []
   const converted: Buffer[] = []
-  const bundle = await renderSyllabusDocuments(input(snapshot), async () => null, async (docx) => (converted.push(docx), PDF), async ({ id }) => (asked.push(id), bytes))
+  const bundle = await renderSyllabusDocuments(input(snapshot), async () => null, async (docx) => (converted.push(docx), PDF), async ({ id, sha256 }) => (asked.push(id), { bytes, sha256 }))
   await validateBundle(bundle)
   const xml = await (await JSZip.loadAsync(bundle.docx.bytes)).file("word/document.xml")!.async("string")
   return { xml, text: xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, ""), asked, converted, bundle }
@@ -121,7 +121,7 @@ describe("the document of a sent syllabus", () => {
 
   it("fails, instead of printing another one, when it was sent without a Word document", async () => {
     const convert = vi.fn(async () => PDF)
-    const templates = vi.fn(async () => Buffer.alloc(0))
+    const templates = vi.fn(async ({ sha256 }: { sha256: string }) => ({ bytes: Buffer.alloc(0), sha256 }))
     await expect(renderSyllabusDocuments(input({}), async () => null, convert, templates)).rejects.toThrow(
       "La revisión se envió con el formato anterior, sin el documento de la plantilla, y su PDF ya no se puede generar.",
     )
@@ -131,13 +131,13 @@ describe("the document of a sent syllabus", () => {
 
   it("fails, instead of printing plain text, without the service that converts it to PDF", async () => {
     const bytes = await template(`<w:p>${field("formulario:metodos")}</w:p>`)
-    await expect(renderSyllabusDocuments(input(held(bytes)), async () => null, null, async () => bytes)).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
+    await expect(renderSyllabusDocuments(input(held(bytes)), async () => null, null, async ({ sha256 }) => ({ bytes, sha256 }))).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
   })
 
   it("fails, instead of printing another one, when the file is not the one that was sent", async () => {
     const bytes = await template(`<w:p>${field("formulario:metodos")}</w:p>`)
     const convert = vi.fn(async () => PDF)
-    await expect(renderSyllabusDocuments(input({ word_document: { id: ID, sha256: "0".repeat(64) } }), async () => null, convert, async () => bytes)).rejects.toThrow("El documento de la plantilla no es el que se envió.")
+    await expect(renderSyllabusDocuments(input({ word_document: { id: ID, sha256: "0".repeat(64) } }), async () => null, convert, async ({ sha256 }) => ({ bytes, sha256 }))).rejects.toThrow("El documento de la plantilla no es el que se envió.")
     expect(convert).not.toHaveBeenCalled()
   })
 })

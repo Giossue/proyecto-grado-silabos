@@ -60,6 +60,18 @@ describe("la vista previa del docente", () => {
     expect(printed[0]!.template_variables).not.toEqual({})
   })
 
+  it("de un sílabo en revisión usa el Word actual de la plantilla; los demás, el que lleva su documento", async () => {
+    const words: string[] = []
+    const pdf: SyllabusPdfDeps["pdf"] = async (snapshot, word) => (printed.push(snapshot), words.push(word), PDF)
+    revisions = [{ id: "70000000-0000-4000-8000-000000000001", number: 1, submittedAt: 1795000000, approval: null } as DetailRevision]
+    expect((await teacherSyllabusPdfFor(session(), syllabus({ state: "en_revision" }), deps({ pdf }))).status).toBe(200)
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "aprobado" }), deps({ pdf }))
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "borrador" }), deps({ pdf }))
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "correccion_solicitada", convocationState: "cerrado", context: { closed_document: { word_document: WORD } } }), deps({ pdf }))
+    expect(words).toEqual(["current", "pinned", "pinned", "pinned"])
+    expect(printed[0]!.answers).toEqual(sent.answers)
+  })
+
   it("con el proceso cerrado imprime el documento que quedó guardado", async () => {
     const closed = { word_document: WORD, answers: { tema: "Al cierre" } }
     await teacherSyllabusPdfFor(session(), syllabus({ convocationState: "cerrado", context: { closed_document: closed } }), deps())

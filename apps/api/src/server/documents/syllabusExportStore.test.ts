@@ -1,11 +1,14 @@
 // @vitest-environment node
+import { createHash } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import JSZip from "jszip"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
+import { storageWriter } from "../http/storageWriter"
 import { fakeDb } from "../shared/testing"
-import { exportJobDepsOn, exportJobStoreOn, exportJobTxOn, exportRequestTxOn } from "./syllabusExportStore"
+import { exportJobDepsOn, exportJobStoreOn, exportJobTxOn, exportRequestTxOn, snapshotPdfOn } from "./syllabusExportStore"
 import type { DocumentRenderInput } from "./syllabusRenderer"
 
 const ID = "0195e7a0-0000-7000-8000-000000000001"
@@ -90,16 +93,103 @@ describe("export rendering", () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it.each([
-    ["is no longer registered", [], "No se encontró el documento de la plantilla."],
-    ["is not in the storage", [{ disk: "private", path: "plantilla/no-esta.docx" }], "No se pudo leer el documento de la plantilla."],
-  ])("fails when the document of the template %s", async (_case, rows, message) => {
-    await expect(renderWith(rows)).rejects.toThrow(message)
-    expect(convert).not.toHaveBeenCalled()
-  })
-
   it("fails without Gotenberg", async () => {
     vi.stubEnv("GOTENBERG_URL", "")
     await expect(renderWith([])).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
+  })
+})
+
+describe("the Word document of the template that a PDF prints", () => {
+  const CURRENT = "0195e7a0-0000-7000-8000-000000000002"
+  const PDF = Buffer.from("%PDF-1.7\nsílabo\n%%EOF\n")
+  const docx = async (text: string): Promise<Buffer> => {
+    const zip = new JSZip()
+    zip.file("[Content_Types].xml", "<Types/>")
+    zip.file("_rels/.rels", "<Relationships/>")
+    zip.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`)
+    return zip.generateAsync({ type: "nodebuffer" })
+  }
+  const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex")
+  const convert = vi.fn()
+  let root: string
+  let sentBytes: Buffer
+  let currentBytes: Buffer
+  let printed: string[]
+
+  const word = (id: string, bytes: Buffer, file: string) => ({ id, sha256: `${sha(bytes)}  `, disk: "private", path: `plantillas/${file}` })
+  const dbWith = ({ sent, current }: { sent: boolean; current: boolean }) =>
+    fakeDb((query) => {
+      if (query.text.includes("from plantilla_silabo")) return current ? [word(CURRENT, currentBytes, "actual.docx")] : []
+      if (query.text.includes("from archivos")) return sent ? [word(ID, sentBytes, "enviado.docx")] : []
+      return []
+    }).db
+  const snapshot = (sha256 = sha(sentBytes)) => ({ sections: [], word_document: { id: ID, sha256 } })
+  const input = (sha256?: string): DocumentRenderInput => ({
+    subject: "Redes",
+    subjectCode: "SW-1",
+    academicPeriod: "2026",
+    revisionNumber: 1,
+    revisionFingerprint: "x",
+    generatedAt: "2026-12-10T10:00:00-05:00",
+    locale: "es-EC",
+    snapshot: snapshot(sha256),
+  })
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "silabos-word-"))
+    vi.stubEnv("STORAGE_PATH", root)
+    vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
+    vi.stubGlobal("fetch", convert)
+    printed = []
+    convert.mockReset()
+    convert.mockImplementation(async (_url: string, init: RequestInit) => {
+      const file = (init.body as FormData).get("files") as Blob
+      const xml = await (await JSZip.loadAsync(Buffer.from(await file.arrayBuffer()))).file("word/document.xml")!.async("string")
+      printed.push(xml.replace(/<[^>]+>/g, ""))
+      return new Response(new Uint8Array(PDF))
+    })
+    sentBytes = await docx("Formato enviado")
+    currentBytes = await docx("Formato actual")
+    await storageWriter().put("private", "plantillas/actual.docx", currentBytes)
+  })
+
+  afterEach(async () => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it.each([
+    ["is no longer registered", { sent: false, current: true }],
+    ["is no longer in the storage", { sent: true, current: true }],
+  ])("uses the current Word document of the template when the one it was sent with %s", async (_case, rows) => {
+    await exportJobDepsOn(dbWith(rows), (work) => work(dbWith(rows))).render(input())
+    await snapshotPdfOn(dbWith(rows))(snapshot())
+    expect(printed).toEqual(["Formato actual", "Formato actual"])
+  })
+
+  it("uses the current Word document of the template when asked, even though the one it was sent with exists", async () => {
+    await storageWriter().put("private", "plantillas/enviado.docx", sentBytes)
+    expect(await snapshotPdfOn(dbWith({ sent: true, current: true }))(snapshot(), "current")).toEqual(PDF)
+    expect(printed).toEqual(["Formato actual"])
+  })
+
+  it("prints the Word document it was sent with while it exists, and refuses it when it is not the one that was sent", async () => {
+    await storageWriter().put("private", "plantillas/enviado.docx", sentBytes)
+    const db = dbWith({ sent: true, current: true })
+    await exportJobDepsOn(db, (work) => work(db)).render(input())
+    await snapshotPdfOn(db)(snapshot())
+    expect(printed).toEqual(["Formato enviado", "Formato enviado"])
+    await expect(exportJobDepsOn(db, (work) => work(db)).render(input("0".repeat(64)))).rejects.toThrow("El documento de la plantilla no es el que se envió.")
+    expect(convert).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ["is no longer registered", { sent: false, current: false }, "No se encontró el documento de la plantilla."],
+    ["is no longer in the storage", { sent: true, current: false }, "No se pudo leer el documento de la plantilla."],
+  ])("fails as before when the one it was sent with %s and the template has no document", async (_case, rows, message) => {
+    await expect(snapshotPdfOn(dbWith(rows))(snapshot())).rejects.toThrow(message)
+    await expect(snapshotPdfOn(dbWith(rows))(snapshot(), "current")).rejects.toThrow(message)
+    expect(convert).not.toHaveBeenCalled()
   })
 })
