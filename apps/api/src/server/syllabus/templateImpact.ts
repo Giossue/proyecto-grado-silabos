@@ -62,11 +62,13 @@ function missingRequired(form: TemplateForm, kept: TemplateAnswers, data: Record
   return validateAnswers(shown, kept, { complete: true }).problems.some((problem) => asked.has(problem.clave))
 }
 
-const withoutHelp = (question: unknown): unknown => (isRecord(question) ? Object.fromEntries(Object.entries(question).filter(([key]) => key !== "ayuda")) : question)
+const without = (value: unknown, ignored: string): unknown => (isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== ignored)) : value)
 
 function formWithoutHelp(form: unknown): string | null {
   if (!isRecord(form) || !Array.isArray(form.secciones)) return null
-  const sections = form.secciones.map((section) => (isRecord(section) && Array.isArray(section.preguntas) ? { ...section, preguntas: section.preguntas.map(withoutHelp) } : null))
+  const sections = form.secciones.map((section) =>
+    isRecord(section) && Array.isArray(section.preguntas) ? { ...(without(section, "ia_puede_leer") as Record<string, unknown>), preguntas: section.preguntas.map((question) => without(question, "ayuda")) } : null,
+  )
   return sections.includes(null) ? null : canonicalJson({ ...form, secciones: sections })
 }
 

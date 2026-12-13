@@ -111,6 +111,12 @@ describe("los enviados y aprobados comparan su envío con la plantilla actual", 
     expect(syllabusImpact(helped, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
   })
 
+  it("uno aprobado sigue igual cuando solo cambió si la IA puede leer una sección", () => {
+    const unread = { ...FORM, secciones: FORM.secciones.map((section) => ({ ...section, ia_puede_leer: false })) }
+
+    expect(syllabusImpact(unread, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+  })
+
   it("uno aprobado vuelve a borrador cuando su Word de envío no es el actual; el mismo archivo con otro registro no cuenta", () => {
     expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
     expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, { ...OLD_WORD, sha256: WORD.sha256 }) }, WORD)).toMatchObject({ affected: false })
