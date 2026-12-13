@@ -5,6 +5,7 @@ import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
+import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 import { extractSupportDocumentText, type SupportDocumentTextDeps } from "./supportDocumentText"
 import { createSupportDocumentTextStore } from "./supportDocumentTextStore"
 
@@ -17,6 +18,7 @@ export function defaultSupportDocumentTextDeps(prisma: PrismaService): SupportDo
     readPdf: pdfPageTexts,
     readSpreadsheet: spreadsheetPages,
     newId: uuid7,
+    dispatchOutline: dispatchSupportDocumentOutline,
     warn: (message, context) => console.warn(message, context),
   }
 }

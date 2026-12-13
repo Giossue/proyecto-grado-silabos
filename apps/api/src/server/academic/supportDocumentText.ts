@@ -22,6 +22,7 @@ export type SupportDocumentTextDeps = {
   readPdf: (pdf: Buffer) => Promise<PdfPages>
   readSpreadsheet: (content: Buffer) => Promise<string[]>
   newId: () => string
+  dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
   warn: (message: string, context: Record<string, string>) => void
 }
 
@@ -88,5 +89,11 @@ export async function extractSupportDocumentText(documentId: string, deps: Suppo
     chunks = chunksOf(read.pages).slice(0, MAX_CHUNKS)
     if (read.ocrFailed.length > 0) deps.warn("No se pudo leer con OCR algunas páginas del documento de apoyo.", { documento_apoyo_id: documentId, paginas: read.ocrFailed.join(",") })
   }
-  await deps.store.replaceChunks(documentId, source.originalId, chunks, deps.newId)
+  const saved = await deps.store.replaceChunks(documentId, source.originalId, chunks, deps.newId)
+  if (!saved || chunks.length === 0) return
+  try {
+    await deps.dispatchOutline(documentId, source.originalId)
+  } catch (error) {
+    deps.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
+  }
 }

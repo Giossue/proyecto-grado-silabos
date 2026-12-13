@@ -37,6 +37,7 @@ let objects: Map<string, StoredObjectInput>
 let readings: Map<string, boolean>
 let dispatched: string[]
 let texted: string[]
+let outlined: string[]
 let ids: number
 let converted: { filename: string; content: Buffer }[]
 let converterEnabled: boolean
@@ -98,6 +99,7 @@ const deps = (): SupportDocumentWriteDeps => ({
   newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${ids}`,
   dispatchView: async (id) => void dispatched.push(id),
   dispatchText: async (id) => void texted.push(id),
+  dispatchOutline: async (id, originalId) => void outlined.push(`${id}:${originalId}`),
   maxPostSize: 32 * 1024 * 1024,
 })
 
@@ -169,6 +171,7 @@ beforeEach(() => {
   readings = new Map()
   dispatched = []
   texted = []
+  outlined = []
   ids = 0
   converted = []
   converterEnabled = true
@@ -397,6 +400,41 @@ describe("PATCH /api/v1/coordination/support-documents/{document}/ai-reading", (
     expect(readings.get(id)).toBe(false)
     expect(await read(await setSupportDocumentAiReading(reading(id, { ai_readable: true }), id, deps()))).toEqual({ status: 200, text: '{"message":"La IA leerá el documento."}' })
     expect(readings.get(id)).toBe(true)
+  })
+
+  it("queues the index of the current file when the AI reading is turned on, not when it is turned off", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+    const file = documents.get(id)!.objectId
+
+    await setSupportDocumentAiReading(reading(id, { ai_readable: false }), id, deps())
+    expect(outlined).toEqual([])
+    await setSupportDocumentAiReading(reading(id, { ai_readable: true }), id, deps())
+    expect(outlined).toEqual([`${id}:${file}`])
+  })
+
+  it("still turns the AI reading on when the index cannot be queued", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+
+    const response = await setSupportDocumentAiReading(reading(id, { ai_readable: true }), id, { ...deps(), dispatchOutline: async () => Promise.reject(new Error("Redis no responde")) })
+
+    expect(await read(response)).toEqual({ status: 200, text: '{"message":"La IA leerá el documento."}' })
+    expect(readings.get(id)).toBe(true)
+    expect(warn).toHaveBeenCalledWith("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: id, error: "Redis no responde" })
+    warn.mockRestore()
+  })
+
+  it("does not queue the index when the value is rejected", async () => {
+    asRole("coordinador")
+    const id = await uploaded()
+
+    await setSupportDocumentAiReading(reading(id, { ai_readable: "sí" }), id, deps())
+    asRole("docente")
+    await setSupportDocumentAiReading(reading(id, { ai_readable: true }), id, deps())
+
+    expect(outlined).toEqual([])
   })
 
   it("rejects a value that is not true or false and leaves the document as it was", async () => {

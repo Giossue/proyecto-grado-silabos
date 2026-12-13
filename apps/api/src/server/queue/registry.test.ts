@@ -21,6 +21,7 @@ describe("the jobs the worker processes", () => {
       "GenerateSyllabusExportJob",
       "PrepareSupportDocumentViewJob",
       "ExtractSupportDocumentTextJob",
+      "BuildSupportDocumentOutlineJob",
       "AnswerTeacherAssistantJob",
     ])
   })

@@ -29,6 +29,7 @@ describe("splitting pages into chunks", () => {
 describe("extracting the text of a support document", () => {
   const world = (source: TextSource | null) => {
     const saved: { documentId: string; originalId: string; chunks: TextChunk[] }[] = []
+    const outlined: string[] = []
     let ids = 0
     const deps: SupportDocumentTextDeps = {
       store: {
@@ -43,9 +44,10 @@ describe("extracting the text of a support document", () => {
       readPdf: vi.fn(async () => ({ pages: ["Primera página", "Segunda página"], ocrPages: [2], ocrFailed: [] })),
       readSpreadsheet: vi.fn(async () => ["Hoja: Laboratorios\nLaboratorio de Inteligencia Artificial | 25 puestos"]),
       newId: () => `id-${++ids}`,
+      dispatchOutline: async (documentId, originalId) => void outlined.push(`${documentId}:${originalId}`),
       warn: vi.fn(),
     }
-    return { deps, saved }
+    return { deps, saved, outlined }
   }
 
   it("reads the PDF of the document and saves its chunks for that original", async () => {
@@ -64,6 +66,35 @@ describe("extracting the text of a support document", () => {
         ],
       },
     ])
+  })
+
+  it("queues the index of the document once its chunks are saved for that file", async () => {
+    const { deps, outlined } = world({ originalId: "o-1", original: { disk: "private", path: "x.pdf" }, pdf: { disk: "private", path: "x.pdf" } })
+
+    await extractSupportDocumentText("d-1", deps)
+
+    expect(outlined).toEqual(["d-1:o-1"])
+  })
+
+  it("does not queue the index when nothing was read or the file changed before saving", async () => {
+    const empty = world({ originalId: "o-1", original: { disk: "private", path: "x.docx" }, pdf: null })
+    await extractSupportDocumentText("d-1", empty.deps)
+    expect(empty.outlined).toEqual([])
+
+    const replaced = world({ originalId: "o-1", original: { disk: "private", path: "x.pdf" }, pdf: { disk: "private", path: "x.pdf" } })
+    replaced.deps.store.replaceChunks = async () => false
+    await extractSupportDocumentText("d-1", replaced.deps)
+    expect(replaced.outlined).toEqual([])
+  })
+
+  it("keeps the text saved and only warns when the index cannot be queued", async () => {
+    const { deps, saved } = world({ originalId: "o-1", original: { disk: "private", path: "x.pdf" }, pdf: { disk: "private", path: "x.pdf" } })
+    deps.dispatchOutline = async () => Promise.reject(new Error("Redis no responde"))
+
+    await expect(extractSupportDocumentText("d-1", deps)).resolves.toBeUndefined()
+
+    expect(saved).toHaveLength(1)
+    expect(deps.warn).toHaveBeenCalledWith("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: "d-1", error: "Redis no responde" })
   })
 
   it("does nothing while the view is not ready, and clears the chunks of a document without a PDF", async () => {

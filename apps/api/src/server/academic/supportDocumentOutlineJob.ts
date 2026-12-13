@@ -1,0 +1,46 @@
+import type { PrismaService } from "../../prisma/prisma.service"
+import { aiConfig } from "../ai/config"
+import { gatewayFor } from "../ai/gateway"
+import { appKey } from "../http/config"
+import { dispatch } from "../queue/dispatch"
+import { defineJob } from "../queue/job"
+import { buildSupportDocumentOutline, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
+import { createSupportDocumentOutlineStore } from "./supportDocumentOutlineStore"
+
+export type SupportDocumentOutlineData = { documentId: string; originalId: string }
+
+export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): SupportDocumentOutlineDeps {
+  return {
+    store: createSupportDocumentOutlineStore(prisma),
+    config: () => aiConfig(),
+    gateway: (config) => gatewayFor(config),
+    appKey,
+    warn: (message, context) => console.warn(message, context),
+  }
+}
+
+export function createSupportDocumentOutlineJob(deps: () => SupportDocumentOutlineDeps) {
+  return defineJob<SupportDocumentOutlineData>({
+    name: "BuildSupportDocumentOutlineJob",
+    queue: "documentos",
+    tries: 2,
+    timeout: 1800,
+    backoff: [60],
+    uniqueId: (data) => `${data.documentId}:${data.originalId}`,
+    runsOnce: true,
+    handle: (data) => buildSupportDocumentOutline(data.documentId, data.originalId, deps()),
+    failed: (data, error) => deps().warn("No se pudo armar el índice del documento de apoyo.", { documento_apoyo_id: data.documentId, error: error.message }),
+  })
+}
+
+export function supportDocumentOutlineJobOn(prisma: PrismaService) {
+  return createSupportDocumentOutlineJob(() => defaultSupportDocumentOutlineDeps(prisma))
+}
+
+const dispatchedOutlineJob = createSupportDocumentOutlineJob(() => {
+  throw new Error("BuildSupportDocumentOutlineJob runs only in the worker, built with supportDocumentOutlineJobOn.")
+})
+
+export function dispatchSupportDocumentOutline(documentId: string, originalId: string): Promise<string> {
+  return dispatch(dispatchedOutlineJob, { documentId, originalId })
+}
