@@ -47,8 +47,8 @@ describe("ProcessLockAlert", () => {
 
     await user.click(screen.getByRole("button", { name: "¿Por qué?" }))
 
-    expect(document.body.textContent).toContain("Administración pausó el proceso de sílabos")
-    expect(document.body.textContent).toContain("volverán a Borrador")
+    expect(document.body.textContent).toContain("Administración pausó el proceso")
+    expect(document.body.textContent).toContain("vuelven a borrador")
     expect(document.body.textContent).not.toContain("su carrera está")
   })
 

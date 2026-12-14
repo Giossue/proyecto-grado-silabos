@@ -291,7 +291,7 @@ test.describe.serial("administration: convocations, settings and template", () =
     await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Editar" })).toBeDisabled()
     await page.getByRole("button", { name: "¿Por qué?" }).click()
-    await expect(page.getByRole("dialog").filter({ hasText: "No puede editar la plantilla mientras siga abierto" })).toBeVisible()
+    await expect(page.getByRole("dialog").filter({ hasText: "Los docentes ya están llenando sus sílabos con la plantilla" })).toBeVisible()
     await page.keyboard.press("Escape")
     await page.getByRole("button", { name: "Ver como docente" }).click()
     await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()

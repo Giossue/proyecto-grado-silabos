@@ -582,7 +582,7 @@ describe("AdminTemplatePage", () => {
     expect(["formulario", "documento", "docente", "formato"].map((id) => choice(id).disabled)).toEqual([true, true, false, false])
 
     await click(buttonWithText("¿Por qué?"))
-    expect(one('[role="dialog"]').textContent).toContain("No puede editar la plantilla mientras siga abierto")
+    expect(one('[role="dialog"]').textContent).toContain("Los docentes ya están llenando sus sílabos con la plantilla")
     expect(body().querySelector("[data-form-builder]")).toBeNull()
   })
 

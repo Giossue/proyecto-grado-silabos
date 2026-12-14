@@ -29,10 +29,10 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
   const reason = ((): string | null => {
     if (message || !lock) return null
     if (lock.scope === "process") {
-      return "Hay un proceso de sílabos abierto. No puede editar la plantilla mientras siga abierto, porque los docentes ya están llenando sus sílabos con ella. Para editarla, pause el proceso de sílabos. Al reanudar, si algún sílabo de este período queda afectado, se muestra cuáles y se pide confirmación: pierden lo que el formulario nuevo ya no acepta, y los enviados o aprobados con otro formulario u otro formato vuelven a borrador, con su historial. Los demás, y los de períodos anteriores, no se tocan"
+      return "Los docentes ya están llenando sus sílabos con la plantilla. Pause el proceso para editarla; al reanudar, los sílabos enviados o aprobados con otro formulario u otro formato vuelven a borrador"
     }
 
-    return "Administración pausó el proceso de sílabos. La malla y el proyecto de carrera se pueden cambiar cuando lo reanude. Si entonces un cambio afecta sílabos enviados o aprobados, se pedirá confirmación y volverán a Borrador; se conserva lo escrito"
+    return "Administración pausó el proceso. La malla y el proyecto de carrera se pueden cambiar al reanudarlo; los sílabos enviados o aprobados que afecte vuelven a borrador, con lo escrito"
   })()
 
   const linkClassName = banner ? "h-auto p-0 text-sm" : "h-auto p-0"
