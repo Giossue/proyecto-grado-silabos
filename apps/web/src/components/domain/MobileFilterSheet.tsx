@@ -65,6 +65,7 @@ export function MobileFilterSheet({ className, children, desktop = true, count }
     const onPointer = (event: PointerEvent): void => {
       const target = event.target
       if (!(target instanceof Element) || root.current?.contains(target) || target.closest(KEEP_OPEN) !== null) return
+      if (panel.current?.querySelector('[aria-expanded="true"]') != null) return
       if (window.matchMedia?.("(min-width: 40rem)").matches) setOpen(false)
     }
     window.addEventListener("keydown", onKey)

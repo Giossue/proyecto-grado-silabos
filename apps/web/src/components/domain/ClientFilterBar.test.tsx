@@ -71,6 +71,31 @@ describe("ClientFilterBar", () => {
     expect(sheet().className).toContain("[&_[data-slot=field-label].sr-only]:not-sr-only")
   })
 
+  it("al pulsar fuera, el cuadro se cierra; pero si hay un desplegable abierto, ese pulsar solo cierra el desplegable", () => {
+    const wide = vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList)
+    render(
+      <ClientFilterBar
+        inputId="probe-search"
+        label="Buscar"
+        placeholder="Buscar"
+        filter={filter}
+        filters={
+          <button type="button" role="combobox" aria-expanded="true">
+            Ciclo
+          </button>
+        }
+      />,
+    )
+    fireEvent.click(trigger())
+    fireEvent.pointerDown(document.documentElement)
+    expect(sheet().dataset.state).toBe("open")
+
+    document.body.querySelector("[role=combobox]")!.setAttribute("aria-expanded", "false")
+    fireEvent.pointerDown(document.documentElement)
+    expect(sheet().dataset.state).toBe("closed")
+    wide.mockRestore()
+  })
+
   it("el cuadro de filtros se cierra con Escape", () => {
     render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} filters={<span>Filtro</span>} />)
     fireEvent.click(trigger())
