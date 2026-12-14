@@ -20,7 +20,7 @@
       "initData": "",
       "initOnSelectionChanged": false,
       "buttons": [],
-      "events": ["onInputHelperInput", "onInputHelperClear", "onKeyDown", "onTargetPositionChanged"]
+      "events": ["onInputHelperInput", "onInputHelperClear", "onKeyDown"]
     }
   ]
 }

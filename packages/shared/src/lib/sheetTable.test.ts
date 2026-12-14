@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cellKeys, cellKinds, tableTraits, printedTable, sheetTable, splitCellKey } from "./sheetTable"
+import { cellKeys, cellKinds, printedTable, sheetTable, splitCellKey } from "./sheetTable"
 import type { DocumentNode } from "./templateDocument"
 
 const cell = (inline: DocumentNode[], attrs: DocumentNode["attrs"] = {}): DocumentNode => ({ type: "tableCell", attrs, content: [{ type: "paragraph", content: inline }] })
@@ -41,12 +41,6 @@ describe("la tabla del formulario en la hoja de Word", () => {
       "unidades/tema": "repite",
       "unidades/suma_acd": "suma",
     })
-  })
-
-  it("resume qué se repite, qué se suma y qué se puede unir", () => {
-    const joinable = { ...answer("tema"), attrs: { colspan: 3 }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: null, id: "tema", joinable: true } as never }] }] } as DocumentNode
-    const withJoin: DocumentNode = { ...unit, content: unit.content!.map((line, index) => (index === 2 ? row([auto({ kind: "numero" }), answer("acd", "numero"), joinable], "semana") : line)) }
-    expect(tableTraits(withJoin)).toEqual({ repiten: ["ACD", "Tema"], suman: 1, unibles: ["Tema"], numeradas: true })
   })
 
   it("cada celda lleva la alineación del Formulario; a la izquierda no lleva ninguna", () => {

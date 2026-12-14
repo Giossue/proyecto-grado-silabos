@@ -50,7 +50,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Editar formulario', 'Cambie lo que responde el docente. Si hay un proceso de sílabos abierto, primero páuselo', 'bottom'),
-    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente; «Estructura» la revisa', 'bottom'),
+    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
     step('[data-tour="template-format"]', 'Ver formato', 'Así sale impreso, vacío o con un ejemplo', 'bottom'),
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),

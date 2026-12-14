@@ -2,9 +2,11 @@
 
 import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Plus, Save, Trash2 } from "lucide-react"
 import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
+import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import type { WordEditorHandle } from "@/components/domain/configuration/TemplateWordEditor"
+import { TemplateOfficeBack } from "@/components/domain/configuration/TemplateOfficeBack"
 import type { OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
@@ -443,7 +445,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   }, [documentShown])
   const documentView = view === "documento" ? (
     <div className={fullScreen ? "fixed inset-0 z-10 overflow-hidden bg-background scroll-lock-offset" : documentShown ? "-mx-4 -my-4 sm:-mx-6 sm:-mb-6" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
-      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} fullHeight={fullScreen} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} onBack={setSheetBack} onLeave={fullScreen ? leave : undefined} editorRef={wordEditor} />
+      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} fullHeight={fullScreen} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} onBack={setSheetBack} editorRef={wordEditor} />
     </div>
   ) : null
 
@@ -549,6 +551,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         })}
       </div>
       {documentView}
+      {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={leave} />, sheetBack) : null}
 
       <UnsavedChangesDialog
         open={leaveOpen}

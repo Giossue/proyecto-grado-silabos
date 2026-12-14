@@ -6,14 +6,13 @@ import { openTemplateEditor } from "@/api/template"
 import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
-import type { SheetInventory, SheetSelection } from "@/components/domain/configuration/sheetReview"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
 import { EditorOpening } from "@/components/domain/loading/EditorOpening"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { passReloadKey } from "@/composables/useReloadKey"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
-export type WordEditorHandle = { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null; askInventory: () => void; goTo: (key: string) => void; redraw: (question: string) => void }
+export type WordEditorHandle = { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null }
 
 type OfficeEditor = { downloadAs: (format: string) => void; destroyEditor: () => void }
 type OfficeEvent<Data> = { data: Data }
@@ -33,9 +32,6 @@ type TemplateWordEditorProps = {
   onChange: () => void
   onSave?: () => void
   onBack?: (place: OfficeBack) => void
-  onInventory?: (inventory: SheetInventory) => void
-  onSelection?: (selection: SheetSelection) => void
-  onPluginReady?: () => void
   handleRef?: RefObject<WordEditorHandle | null>
 }
 
@@ -172,7 +168,7 @@ const loadOffice = (source: string): Promise<Office> =>
     document.head.append(script)
   })
 
-export default function TemplateWordEditor({ templateId, fields, form, disabled = false, onChange, onSave, onBack, onInventory, onSelection, onPluginReady, handleRef }: TemplateWordEditorProps) {
+export default function TemplateWordEditor({ templateId, fields, form, disabled = false, onChange, onSave, onBack, handleRef }: TemplateWordEditorProps) {
   const place = useRef<HTMLDivElement>(null)
   const editor = useRef<OfficeEditor | null>(null)
   const plugin = useRef<Window | null>(null)
@@ -250,22 +246,11 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
   }, [setup.data])
 
   const sendFields = useEffectEvent((): void => tellPlugin({ campos: "lista", lista: fields }))
-  const inventoryRead = useEffectEvent((inventory: SheetInventory): void => onInventory?.(inventory))
-  const selectionRead = useEffectEvent((selection: SheetSelection): void => onSelection?.(selection))
-  const pluginReady = useEffectEvent((): void => onPluginReady?.())
   useEffect(() => {
     const answer = (event: MessageEvent): void => {
-      if (event.origin !== window.location.origin) return
-      const message = event.data as { campos?: unknown; claves?: unknown; tablas?: unknown; clave?: unknown; tabla?: unknown } | null
-      if (message?.campos === "pide") {
-        plugin.current = event.source as Window
-        sendFields()
-        pluginReady()
-      } else if (message?.campos === "inventario" && Array.isArray(message.claves) && Array.isArray(message.tablas)) {
-        inventoryRead({ claves: message.claves as string[], tablas: message.tablas as SheetInventory["tablas"] })
-      } else if (message?.campos === "seleccion" && typeof message.clave === "string") {
-        selectionRead({ clave: message.clave, tabla: (message.tabla ?? null) as SheetSelection["tabla"] })
-      }
+      if (event.origin !== window.location.origin || (event.data as { campos?: unknown } | null)?.campos !== "pide") return
+      plugin.current = event.source as Window
+      sendFields()
     }
     window.addEventListener("message", answer)
     return () => window.removeEventListener("message", answer)
@@ -297,17 +282,14 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
   }, [tellPlugin])
 
   const documentKey = useCallback((): string | null => sheetKey, [sheetKey])
-  const askInventory = useCallback((): void => tellPlugin({ campos: "inventario" }), [tellPlugin])
-  const goTo = useCallback((key: string): void => tellPlugin({ campos: "ir", clave: key }), [tellPlugin])
-  const redraw = useCallback((question: string): void => tellPlugin({ campos: "redibujar", clave: question }), [tellPlugin])
 
   useEffect(() => {
     if (!handleRef) return
-    handleRef.current = { exportDocument, documentKey, askInventory, goTo, redraw }
+    handleRef.current = { exportDocument, documentKey }
     return () => {
       handleRef.current = null
     }
-  }, [exportDocument, documentKey, askInventory, goTo, redraw, handleRef])
+  }, [exportDocument, documentKey, handleRef])
 
   const failed = setup.isError || broken
   useEffect(() => {

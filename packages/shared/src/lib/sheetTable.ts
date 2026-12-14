@@ -1,6 +1,6 @@
 import { RESPONSE_NODE, responseAttrs, responseLines } from "./responseKinds"
 import { AUTO_NODE, autoText, cellName, placedCells, printedCopies, repeatOf, responseId, type TableCopy, type TableLine } from "./responseTable"
-import { joinedCells, joinId } from "./tableJoins"
+import { joinedCells } from "./tableJoins"
 import { OPTION_SEPARATOR } from "./sheetMarks"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
@@ -80,29 +80,6 @@ export const cellKinds = (question: string, table: DocumentNode): Record<string,
     if (repeat) for (const response of nodesOfType(cell, RESPONSE_NODE)) kinds[cellKey(question, responseId(response))] = "repite"
   }
   return kinds
-}
-
-export type TableTraits = { repiten: string[]; suman: number; unibles: string[]; numeradas: boolean }
-
-export const tableTraits = (table: DocumentNode): TableTraits => {
-  const traits: TableTraits = { repiten: [], suman: 0, unibles: [], numeradas: false }
-  const named = (list: string[], name: string): void => {
-    if (name && !list.includes(name)) list.push(name)
-  }
-  for (const { cell, row } of placedCells(table)) {
-    const repeats = repeatOf(table.content![row]!) !== null
-    for (const auto of nodesOfType(cell, AUTO_NODE)) {
-      if (auto.attrs?.kind === "numero") traits.numeradas = true
-      else traits.suman++
-    }
-    for (const response of nodesOfType(cell, RESPONSE_NODE)) {
-      const id = responseId(response)
-      if (repeats) named(traits.repiten, cellName(table, id) || id)
-    }
-    const joinable = joinId(cell)
-    if (joinable) named(traits.unibles, cellName(table, joinable))
-  }
-  return traits
 }
 
 export const cellKeys = (question: string, table: DocumentNode): string[] => [

@@ -19,9 +19,9 @@ import definition from "@silabos/shared/test/fixtures/template-definition.json"
 vi.mock("@/api/template")
 const wordEditor = vi.hoisted(() => ({ props: null as null | { templateId: string; fields: Array<{ clave: string; nombre: string }>; form: unknown; disabled?: boolean; onChange: () => void; onSave?: () => void; onBack?: (place: HTMLElement | "broken" | null) => void } }))
 vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
-  default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null; askInventory: () => void; goTo: (key: string) => void; redraw: (question: string) => void } | null } }) {
+  default: function WordEditorDouble(props: NonNullable<typeof wordEditor.props> & { handleRef?: { current: { exportDocument: () => Promise<Blob | null>; documentKey: () => string | null } | null } }) {
     wordEditor.props = props
-    if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]), documentKey: () => "hoja-1", askInventory: vi.fn(), goTo: vi.fn(), redraw: vi.fn() }
+    if (props.handleRef) props.handleRef.current = { exportDocument: async () => new Blob(["docx"]), documentKey: () => "hoja-1" }
     return <div data-word-double>{props.fields.map((field) => field.nombre).join("|")}</div>
   },
 }))
@@ -41,8 +41,7 @@ const backFromDocument = async (): Promise<void> => {
   body().append(frame)
   const place = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement("ul"))
   act(() => wordEditor.props!.onBack!(place))
-  expect(place.textContent).toBe("VolverEstructura")
-  expect(place.querySelector("a")!.textContent).toBe("Volver")
+  expect(place.textContent).toBe("Volver")
   fireEvent.click(place.querySelector("a")!)
   await settle()
   act(() => wordEditor.props!.onBack!(null))
@@ -326,7 +325,7 @@ describe("TemplateFormBuilder", () => {
     expect(wordEditor.props!.templateId).toBe("oficial")
     expect(wordEditor.props!.form).toEqual(formFromSections(namedTemplate().sections))
     expect(wordEditor.props!.fields).toEqual(expect.arrayContaining([
-      { clave: "formulario:descripcion", nombre: "Descripción", seccion: expect.any(String), tipo: expect.any(String) },
+      { clave: "formulario:descripcion", nombre: "Descripción", seccion: expect.any(String) },
       { clave: "sistema:nombre_docente", nombre: "Nombre del docente" },
     ]))
     expect(status()).toBe("Guardado")

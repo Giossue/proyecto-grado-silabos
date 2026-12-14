@@ -19,7 +19,7 @@ it("una marca se ve como una X en la hoja: las del sistema y una por cada opció
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [{ id: "becas", key: "becas", label: "Becas", quien_llena: "carrera", content }] }] as unknown as Parameters<typeof wordFields>[0]
 
   expect(wordFields(sections, [{ key: "marca_unidad_basica", label: "Marca de unidad básica", sample: "" }])).toEqual([
-    { clave: "formulario:becas", nombre: "Becas", seccion: "S", tipo: "opciones" },
+    { clave: "formulario:becas", nombre: "Becas", seccion: "S" },
     { clave: "formulario:becas=Sí", nombre: "Becas: X en «Sí»", seccion: "S", texto: "X" },
     { clave: "formulario:becas=No", nombre: "Becas: X en «No»", seccion: "S", texto: "X" },
     LOGO,
@@ -39,12 +39,10 @@ it("una «Tabla» lleva su dibujo, para ponerla en la hoja", () => {
       clave: "formulario:libros",
       nombre: "libros",
       seccion: "S",
-      tipo: "tabla",
       tabla: { columnas: [100], filas: 1, celdas: [{ fila: 0, columna: 0, filas: 1, columnas: 1, renglones: [[{ clave: "libros/celda_a", nombre: "libros" }]] }] },
       tipos: {},
-      rasgos: { repiten: [], suman: 0, unibles: [], numeradas: false },
     },
-    { clave: "formulario:descripcion", nombre: "descripcion", seccion: "S", tipo: "parrafo" },
+    { clave: "formulario:descripcion", nombre: "descripcion", seccion: "S" },
     LOGO,
   ])
 })
