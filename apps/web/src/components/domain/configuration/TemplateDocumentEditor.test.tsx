@@ -81,6 +81,16 @@ describe("el panel «Estructura» del documento", () => {
     expect(double.handle.goTo).toHaveBeenCalledWith("formulario:borrada")
   })
 
+  it("una tabla que solo tiene su título en la hoja también se puede seleccionar", () => {
+    const { place } = mount()
+    open(place)
+    act(() => double.props!.onInventory!({ claves: ["formulario:descripcion", "formulario:extra"], tablas: [{ titulo: "formulario:unidades", claves: [] }] }))
+    const button = document.querySelector<HTMLButtonElement>('[data-question="formulario:unidades"]')!
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+    expect(double.handle.goTo).toHaveBeenCalledWith("formulario:unidades")
+  })
+
   it("con todo puesto dice que coincide con el formulario", () => {
     const { place } = mount()
     open(place)

@@ -483,8 +483,15 @@
     window.Asc.scope.ir = JSON.stringify({ clave: clave })
     plugin.callCommand(
       function () {
-        var found = Api.GetDocument().GetContentControlsByTag(Asc.scope.ir)
-        if (found && found.length) found[0].Select()
+        var sheet = Api.GetDocument()
+        var found = sheet.GetContentControlsByTag(Asc.scope.ir)
+        if (found && found.length) return found[0].Select()
+        var tables = sheet.GetAllTables().filter(function (table) {
+          return table.GetTableTitle() === Asc.scope.ir
+        })
+        if (!tables.length) return
+        var first = tables[0].GetRow(0).GetCell(0).GetContent().GetElement(0)
+        if (first && first.Select) first.Select()
       },
       false,
       true,

@@ -261,7 +261,7 @@ export function TemplateSheetPanel({ fields, inventory, selection, disabled = fa
               <ul ref={listed} className="flex flex-col">
                 {states.map(({ field, placed, keys }) => {
                   const current = chosen === field.clave
-                  const target = keys.find((key) => key === field.clave) ?? keys[0]
+                  const target = keys.find((key) => key === field.clave) ?? keys[0] ?? (placed ? field.clave : undefined)
                   return (
                     <li key={field.clave}>
                       <Button
