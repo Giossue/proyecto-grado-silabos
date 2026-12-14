@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { openTemplateEditor } from "@/api/template"
 import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
+import { FIELD_CURSOR_STYLES, pointerOnFields } from "@/components/domain/configuration/templateOfficeFields"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
 import { EditorOpening } from "@/components/domain/loading/EditorOpening"
@@ -47,9 +48,10 @@ const dress = (frame: HTMLIFrameElement): void => {
   const page = frame.contentDocument
   if (!page) return
   const style = page.createElement("style")
-  style.textContent = `${OFFICE_STYLES}\n${OFFICE_BAR_STYLES}`
+  style.textContent = `${OFFICE_STYLES}\n${OFFICE_BAR_STYLES}\n${FIELD_CURSOR_STYLES}`
   page.head.append(style)
   keepToolbar(page)
+  pointerOnFields(page)
   if (frame.contentWindow) passReloadKey(frame.contentWindow)
 }
 
