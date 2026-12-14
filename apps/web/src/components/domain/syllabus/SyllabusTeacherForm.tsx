@@ -281,7 +281,7 @@ export function SyllabusTeacherForm({
       {previousSection || nextSection || finalAction ? (
         <nav className="-mt-4 flex items-center justify-between gap-2" aria-label="Secciones anterior y siguiente">
           {previousSection ? (
-            <Button type="button" variant="outline" onClick={() => goToSection(previousSection.id)}>
+            <Button type="button" variant="ghost" onClick={() => goToSection(previousSection.id)}>
               <ArrowLeft data-icon="inline-start" aria-hidden="true" />
               Anterior
             </Button>
@@ -289,7 +289,7 @@ export function SyllabusTeacherForm({
             <span />
           )}
           {nextSection ? (
-            <Button type="button" variant="outline" onClick={() => advance(nextSection.id)}>
+            <Button type="button" variant="ghost" onClick={() => advance(nextSection.id)}>
               Siguiente
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
