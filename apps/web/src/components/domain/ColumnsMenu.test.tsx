@@ -72,3 +72,34 @@ describe("ColumnsMenu", () => {
     expect(window.localStorage.length).toBe(0)
   })
 })
+
+describe("ColumnsMenu, columna de selección", () => {
+  it("la columna de casillas sin título se llama «Selección»", async () => {
+    render(
+      <main>
+        <div>
+          <ColumnsMenu />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <button type="button" role="checkbox" aria-checked="false" />
+              </th>
+              <th>Materia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td />
+              <td>Álgebra</td>
+            </tr>
+          </tbody>
+        </table>
+      </main>,
+    )
+    const user = userEvent.setup()
+    await user.click(document.querySelector<HTMLElement>("[data-columns-menu] button")!)
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual(["Selección", "Materia"])
+  })
+})

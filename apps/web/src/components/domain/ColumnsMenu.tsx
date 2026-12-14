@@ -19,7 +19,9 @@ const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
 }
 
 const labelsOf = (table: HTMLTableElement | null): string[] =>
-  Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? []).map((cell, index) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || `Columna ${index + 1}`)
+  Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? []).map(
+    (cell, index) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || (cell.querySelector('[role="checkbox"], input[type="checkbox"]') ? "Selección" : `Columna ${index + 1}`),
+  )
 
 const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void => {
   for (const row of Array.from(table.rows)) {

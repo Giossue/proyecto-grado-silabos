@@ -49,12 +49,14 @@ describe("AdminUsersPage", () => {
     await flush()
 
     const row = cells()
-    const mobileBadge = row[0]!.querySelector(".sm\\:hidden")
+    const mobileBadge = [...row[0]!.querySelectorAll(".sm\\:hidden")].find((item) => item.textContent === row[4]!.textContent)
     expect(row[0]!.textContent).toContain("ana@ueb.edu.ec")
     expect(mobileBadge).not.toBeNull()
-    expect(mobileBadge!.textContent).toBe(row[3]!.textContent)
-    expect(row[3]!.dataset.cardHide).toBe("true")
-    expect(row).toHaveLength(4)
+    expect(mobileBadge!.textContent).toBe(row[4]!.textContent)
+    expect(row[4]!.dataset.cardHide).toBe("true")
+    expect(row[1]!.textContent).toBe("ana@ueb.edu.ec")
+    expect(row[1]!.dataset.cardHide).toBe("true")
+    expect(row).toHaveLength(5)
   })
 
   it("en móvil une rol y carrera en una línea, y sin carrera muestra solo el rol", async () => {
@@ -67,8 +69,8 @@ describe("AdminUsersPage", () => {
     const row = cells()
     expect([...row[0]!.querySelectorAll("[data-user-roles-label]")].map((label) => label.textContent)).toEqual(["Roles"])
     expect([...row[0]!.querySelectorAll("[data-user-role-line]")].map((line) => line.textContent)).toEqual(["Administrador", "Docente · Software"])
-    expect(row[1]!.dataset.cardHide).toBe("true")
     expect(row[2]!.dataset.cardHide).toBe("true")
+    expect(row[3]!.dataset.cardHide).toBe("true")
   })
 
   const assignments = (...items: Array<[ManagedUser["roles"][number]["code"], string | null]>): ManagedUser["roles"] => {
@@ -82,11 +84,11 @@ describe("AdminUsersPage", () => {
     await flush()
 
     const row = cells()
-    const roleItems = [...row[1]!.querySelectorAll("li")]
+    const roleItems = [...row[2]!.querySelectorAll("li")]
     return {
       roles: roleItems.map((item) => [...item.querySelectorAll("span")].map((name) => name.textContent)),
       spans: roleItems.map((item) => item.style.gridRow),
-      careers: [...row[2]!.querySelectorAll("li")].map((item) => item.textContent),
+      careers: [...row[3]!.querySelectorAll("li")].map((item) => item.textContent),
       mobile: [...row[0]!.querySelectorAll("[data-user-role-line]")].map((line) => line.textContent),
       text: row.map((cell) => cell.textContent),
     }
@@ -132,7 +134,7 @@ describe("AdminUsersPage", () => {
     const table = await renderRoles([])
 
     expect(table.text[0]).toContain("Sin rol vigente")
-    expect(table.text.slice(1, 3)).toEqual(["—", "—"])
+    expect(table.text.slice(2, 4)).toEqual(["—", "—"])
   })
 
   it("lee los filtros de la dirección y «Quitar filtros» vuelve a cargar sin ellos", async () => {

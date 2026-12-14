@@ -174,7 +174,7 @@ export default function AdminUsersPage() {
       }
     >
       {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
-      {loading && !result ? <LoadingSkeleton variant="table" columns={4} filters={3} actions={false} cellLines={[2, 1, 1, 1]} badges={[4]} /> : null}
+      {loading && !result ? <LoadingSkeleton variant="table" columns={5} filters={3} actions={false} cellLines={[1, 1, 1, 1, 1]} badges={[5]} /> : null}
 
       {result ? (
         <div className="flex flex-col gap-4">
@@ -270,6 +270,7 @@ export default function AdminUsersPage() {
                 <SortableHead sort={sort} column="name">
                   Usuario
                 </SortableHead>
+                <TableHead className="max-sm:hidden">Correo</TableHead>
                 <SortableHead sort={sort} column="role">Roles</SortableHead>
                 <SortableHead sort={sort} column="career">Carrera</SortableHead>
                 <SortableHead sort={sort} column="status" className="text-center">
@@ -279,7 +280,7 @@ export default function AdminUsersPage() {
             </TableHeader>
             <TableBody>
               {result.users.data.length === 0 ? (
-                <TableEmpty colSpan={4}>No se encontraron cuentas con estos filtros</TableEmpty>
+                <TableEmpty colSpan={5}>No se encontraron cuentas con estos filtros</TableEmpty>
               ) : (
                 result.users.data.map((user) => {
                   const status = managedUserStatus(user)
@@ -297,7 +298,7 @@ export default function AdminUsersPage() {
                             <button type="button" className={rowButtonClass} onClick={() => openUser(user)}>{user.nombre}</button>
                           </span>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm text-muted-foreground">{user.correo_electronico}</span>
+                            <span className="text-sm text-muted-foreground sm:hidden">{user.correo_electronico}</span>
                             <span className="sm:hidden">
                               <StatusBadge label={status.label} tone={status.tone} />
                             </span>
@@ -319,6 +320,9 @@ export default function AdminUsersPage() {
                             )}
                           </div>
                         </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground max-sm:hidden" data-card-hide="true">
+                        {user.correo_electronico}
                       </TableCell>
                       <TableCell className="h-px py-0" data-card-hide="true">
                         {blocks.length ? (
