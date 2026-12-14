@@ -35,7 +35,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     return "Administración pausó el proceso de sílabos. La malla y el proyecto de carrera se pueden cambiar cuando lo reanude. Si entonces un cambio afecta sílabos enviados o aprobados, se pedirá confirmación y volverán a Borrador; se conserva lo escrito"
   })()
 
-  const linkClassName = banner ? "h-auto p-0 text-base" : "h-auto p-0"
+  const linkClassName = banner ? "h-auto p-0 text-sm" : "h-auto p-0"
   const reasonPopover = reason ? (
     <Popover>
       <PopoverTrigger asChild>
@@ -59,11 +59,11 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     return (
       <div
         role="status"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-primary/15 bg-accent px-4 py-1.5 text-base text-accent-foreground sm:px-6 dark:border-primary/40 dark:bg-primary/20"
+        className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y border-info/30 bg-info-soft px-4 py-2.5 text-sm text-info-soft-foreground sm:px-6"
       >
-        <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <Icon className="size-4 shrink-0 text-info" aria-hidden="true" />
         <span className="font-medium">{headline}</span>
-        <span className="text-accent-foreground/80">{summary}</span>
+        <span className="text-info-soft-foreground/80">{summary}</span>
         {reasonPopover}
         {action}
       </div>

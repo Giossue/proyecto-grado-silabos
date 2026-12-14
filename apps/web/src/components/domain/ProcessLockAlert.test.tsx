@@ -61,14 +61,25 @@ describe("ProcessLockAlert", () => {
     expect(container.textContent).not.toContain("¿Por qué?")
   })
 
-  it.each([true, false])("en el tema oscuro el fondo del aviso deja leer sus enlaces con contraste AA (banda: %s)", (banner) => {
+  it("la caja del aviso mantiene el fondo que deja leer sus enlaces con contraste AA en el tema oscuro", () => {
     signIn("administrador")
-    const { container } = renderWithProviders(<ProcessLockAlert banner={banner} lock={{ scope: "process", period: "2026-I", delivery_on: null }} />)
+    const { container } = renderWithProviders(<ProcessLockAlert lock={{ scope: "process", period: "2026-I", delivery_on: null }} />)
     const box = screen.getByRole("link").closest(".bg-accent")!
 
     expect(container.contains(box)).toBe(true)
     expect(box.className.split(" ")).toContain("dark:bg-primary/20")
     expect(box.className).not.toContain("dark:bg-primary/25")
+  })
+
+  it("la banda es azul y va centrada, con los colores informativos que ya cuidan el contraste en los dos temas", () => {
+    signIn("administrador")
+    const { container } = renderWithProviders(<ProcessLockAlert banner lock={{ scope: "process", period: "2026-I", delivery_on: null }} />)
+    const band = screen.getByRole("link").closest('[role="status"]')!
+    const classes = band.className.split(" ")
+
+    expect(container.contains(band)).toBe(true)
+    expect(classes).toEqual(expect.arrayContaining(["justify-center", "bg-info-soft", "text-info-soft-foreground", "border-info/30"]))
+    expect(classes).not.toContain("bg-accent")
   })
 
   it("mantiene el mensaje genérico cuando el servidor no envía el detalle", () => {
