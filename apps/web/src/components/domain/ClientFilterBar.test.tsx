@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 
@@ -20,23 +20,36 @@ describe("ClientFilterBar", () => {
     expect(select.closest('[data-slot="filter-sheet"]')).not.toBeNull()
   })
 
-  it("con solo orden, en pantallas anchas el panel no deja hueco junto al buscador", () => {
+  const trigger = (): HTMLElement => document.body.querySelector<HTMLElement>("button[aria-expanded]")!
+  const sheet = (): HTMLElement => document.body.querySelector<HTMLElement>('[data-slot="filter-sheet"]')!
+
+  it("con solo orden, en pantallas anchas no hay botón de filtros: el orden va en los encabezados", () => {
     render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} />)
 
-    const sheet = document.body.querySelector('[data-slot="filter-sheet"]')
-    expect(sheet).toHaveClass("sm:hidden", "lg:hidden")
-    expect(sheet).not.toHaveClass("lg:flex")
+    expect(trigger()).toHaveClass("sm:hidden")
   })
 
   it.each([
     ["con filtros", { filters: <span>Filtro</span> }, filter],
     ["con la búsqueda activa", {}, { ...filter, search: "x", active: true }],
-  ])("%s el panel sigue a la vista en pantallas anchas", (_, extra, current) => {
+  ])("%s, en pantallas anchas los filtros van agrupados en un botón «Filtros» que abre un cuadro", (_, extra, current) => {
     render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={current} sort={sort} {...extra} />)
 
-    const sheet = document.body.querySelector('[data-slot="filter-sheet"]')
-    expect(sheet).not.toHaveClass("sm:hidden")
-    expect(sheet).toHaveClass("lg:flex")
+    expect(trigger()).not.toHaveClass("sm:hidden")
+    expect(trigger().textContent).toContain("Filtros")
+    expect(sheet()).toHaveClass("sm:hidden")
+    fireEvent.click(trigger())
+    expect(sheet()).not.toHaveClass("sm:hidden")
+    expect(sheet().dataset.state).toBe("open")
+    fireEvent.click(trigger())
+    expect(sheet()).toHaveClass("sm:hidden")
+  })
+
+  it("el cuadro de filtros se cierra con Escape", () => {
+    render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} filters={<span>Filtro</span>} />)
+    fireEvent.click(trigger())
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(sheet().dataset.state).toBe("closed")
   })
 
   it("respeta el id del selector de orden cuando se indica", () => {
