@@ -19,6 +19,8 @@ type TemplateSheetPanelProps = {
   onClose: () => void
 }
 
+const LISTED = 8
+
 const KIND_TEXT = {
   repite: "Se repite: una fila por cada una que escriba el docente",
   suma: "Se calcula sola: suma lo que escribió el docente",
@@ -66,7 +68,7 @@ function SelectedField({ selection, fields }: { selection: SheetSelection | null
   )
 }
 
-function TableCard({ field, state, disabled, onRedraw }: { field: WordField; state: TableState | null; disabled: boolean; onRedraw: (question: string) => void }) {
+function TableCard({ field, state, disabled, onRedraw, onGo }: { field: WordField; state: TableState | null; disabled: boolean; onRedraw: (question: string) => void; onGo: (key: string) => void }) {
   const [asking, setAsking] = useState(false)
   const traits = field.rasgos
   return (
@@ -108,6 +110,33 @@ function TableCard({ field, state, disabled, onRedraw }: { field: WordField; sta
               {state.extra.length ? `${state.missing.length ? " y" : ":"} sobran ${state.extra.length}` : ""}
             </span>
           </p>
+          {state.missing.length ? (
+            <div data-sheet-missing-cells>
+              <p className="font-medium">Faltan en la hoja</p>
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                {state.missing.slice(0, LISTED).map((key) => (
+                  <li key={key}>{cellNameOf(field, key) || key.slice(key.indexOf("/") + 1)}</li>
+                ))}
+                {state.missing.length > LISTED ? <li>y {state.missing.length - LISTED} más</li> : null}
+              </ul>
+            </div>
+          ) : null}
+          {state.extra.length ? (
+            <div data-sheet-extra-cells>
+              <p className="font-medium">Sobran en la hoja</p>
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                {state.extra.slice(0, LISTED).map((key) => (
+                  <li key={key}>
+                    <Button type="button" variant="ghost" size="sm" className="h-auto px-1 py-0.5 text-left font-normal whitespace-normal" onClick={() => onGo(key)}>
+                      {key.slice(key.indexOf("/") + 1)}
+                    </Button>
+                  </li>
+                ))}
+                {state.extra.length > LISTED ? <li>y {state.extra.length - LISTED} más</li> : null}
+              </ul>
+            </div>
+          ) : null}
+          <p className="text-muted-foreground">Puede arreglarlo a mano: ponga lo que falta con «{"{{"}» y borre lo que sobra. «Redibujar» lo hace todo, pero pierde los colores.</p>
           {asking ? (
             <div className="flex flex-col gap-2">
               <p>Se vuelve a dibujar la tabla y se pierden sus colores y anchos. Puede deshacerlo con Ctrl+Z.</p>
@@ -171,7 +200,7 @@ export function TemplateSheetPanel({ fields, inventory, selection, disabled = fa
           <h3 className="font-semibold">Campo seleccionado</h3>
           <SelectedField selection={selection} fields={fields} />
         </section>
-        {table ? <TableCard key={table.field.clave} field={table.field} state={table.state} disabled={disabled} onRedraw={onRedraw} /> : null}
+        {table ? <TableCard key={table.field.clave} field={table.field} state={table.state} disabled={disabled} onRedraw={onRedraw} onGo={onGo} /> : null}
         <section aria-label="Revisión" className="flex flex-col gap-2" data-sheet-review>
           <h3 className="font-semibold">Revisión</h3>
           {review === null ? (

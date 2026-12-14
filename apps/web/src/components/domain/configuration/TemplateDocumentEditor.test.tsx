@@ -113,6 +113,11 @@ describe("el panel «Estructura» del documento", () => {
     expect(card.textContent).toContain("Tabla «Unidades curriculares»")
     expect(card.textContent).toContain("Se repiten por cada fila")
     expect(card.textContent).toContain("No coincide con el formulario: faltan 1 celdas y sobran 1")
+    expect(card.querySelector("[data-sheet-missing-cells]")!.textContent).toContain("Faltan en la hoja")
+    expect(card.querySelector("[data-sheet-extra-cells]")!.textContent).toContain("vieja")
+    expect(card.textContent).toContain("Puede arreglarlo a mano")
+    fireEvent.click(within(card.querySelector<HTMLElement>("[data-sheet-extra-cells]")!).getByRole("button", { name: "vieja" }))
+    expect(double.handle.goTo).toHaveBeenCalledWith("formulario:unidades/vieja")
     expect(document.querySelector("[data-sheet-stale]")!.textContent).toContain("Unidades curriculares: faltan 1, sobran 1")
 
     fireEvent.click(card.querySelector("[data-sheet-redraw]")!)
