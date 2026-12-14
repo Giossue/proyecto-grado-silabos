@@ -186,10 +186,9 @@ export default function AdminProcessesPage() {
                     onClick={(event) => activateRow(event.nativeEvent, () => select(row))}
                   >
                     <TableCell>
-                      <button type="button" className={rowButtonClass} aria-haspopup="dialog" onClick={() => select(row)}>{row.code}</button>
-                      <div className="text-muted-foreground text-sm">
+                      <button type="button" className={rowButtonClass} aria-haspopup="dialog" aria-label={row.code} onClick={() => select(row)}>
                         <time dateTime={row.starts_on}>{formatDate(row.starts_on)}</time> → <time dateTime={row.ends_on}>{formatDate(row.ends_on)}</time>
-                      </div>
+                      </button>
                       <TableCardLine>
                         <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
                       </TableCardLine>

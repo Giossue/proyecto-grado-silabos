@@ -118,7 +118,7 @@ describe("AdminProcessesPage", () => {
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
     const { container, getByRole, unmount } = mountPage()
     await flush()
-    const codes = () => [...container.querySelectorAll("tbody tr td:first-child button")].map((cell) => cell.textContent)
+    const codes = () => [...container.querySelectorAll("tbody tr td:first-child button")].map((cell) => cell.getAttribute("aria-label"))
 
     expect(codes()).toEqual(["Septiembre-Marzo 2026-2027", "Abril-Agosto 2026"])
     fireEvent.click(getByRole("button", { name: "Periodo" }))
@@ -202,6 +202,20 @@ describe("AdminProcessesPage", () => {
 
     expect(toast.success).toHaveBeenCalledWith("Plazo prorrogado. El periodo académico se volvió a abrir.")
     expect(api.getProcesses).toHaveBeenCalledTimes(2)
+    unmount()
+  })
+
+  it("la columna del período muestra solo las fechas con la flecha, y el nombre queda como etiqueta del botón", async () => {
+    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [{ ...period("p1", "Enero-Mayo 2027", null), starts_on: "2027-01-04", ends_on: "2027-05-28" }] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
+    const { container, unmount } = mountPage()
+    await flush()
+    const cell = container.querySelector("tbody tr td:first-child button")!
+
+    expect(cell.textContent).toMatch(/^\d{1,2} \w+\.? 2027 → \d{1,2} \w+\.? 2027$/)
+    expect(cell.textContent).not.toContain("Enero-Mayo")
+    expect(cell.getAttribute("aria-label")).toBe("Enero-Mayo 2027")
     unmount()
   })
 })
