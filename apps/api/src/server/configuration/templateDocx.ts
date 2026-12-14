@@ -189,17 +189,19 @@ const GLYPH_PREFIX = new RegExp(`^[${Object.values(KIND_GLYPHS).join("")}] `)
 
 const withoutGlyph = (text: string): string => text.trimStart().replace(GLYPH_PREFIX, "")
 
+const cleaned = (field: DocxField, text: string): string => (field.origen === "formulario" ? withoutGlyph(text) : text.trimStart())
+
 export const withFieldsShown = (bytes: Buffer, names: ReadonlyMap<string, string> = new Map(), kinds: ReadonlyMap<string, SheetKind> = new Map()): Promise<Buffer> => {
   const nameOf = (field: DocxField): string | null => (field.origen === "sistema" && !isSheetMark(field.origen, field.clave) ? (names.get(field.clave) ?? null) : null)
   const glyphOf = (field: DocxField): string => {
     const glyph = field.origen === "formulario" ? KIND_GLYPHS[kinds.get(field.clave) ?? "numero"] : undefined
     return glyph === undefined ? "" : `${glyph} `
   }
-  const shown = (field: DocxField, now: string): string => (isNotice(field.clave) ? now.trimStart() : glyphOf(field) + (nameOf(field) ?? withoutGlyph(now)))
+  const shown = (field: DocxField, now: string): string => (isNotice(field.clave) ? now.trimStart() : glyphOf(field) + (nameOf(field) ?? cleaned(field, now)))
   return withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + shown(field, now)), nameOf)
 }
 
-export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isNotice(field.clave) ? now.trimStart() : withoutGlyph(now)))
+export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isNotice(field.clave) ? now.trimStart() : cleaned(field, now)))
 
 function fieldEmptied(control: Element, document: Document): boolean {
   const field = fieldOf(control)

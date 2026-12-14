@@ -488,6 +488,27 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/admin/template/{template}/document/example",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/template/{template}/document/example/pdf",
+    "wheres": {},
+    "bindings": {
+      "template": "App\\Modules\\Configuration\\Infrastructure\\Persistence\\Models\\SyllabusTemplate"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/onlyoffice/documento",
     "wheres": {},
     "bindings": {}

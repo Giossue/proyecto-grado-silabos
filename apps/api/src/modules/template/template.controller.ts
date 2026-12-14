@@ -150,6 +150,28 @@ export class TemplateController {
     return this.templates.templateDocumentPdf(target)
   }
 
+  @Get(":template/document/example")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiOkResponse({ description: "Los casos que se pueden elegir para ver el documento con ejemplo: una pregunta por cada una de la que depende otra, con sus opciones y la que se usa por omisión." })
+  @ApiNotFoundResponse(MISSING)
+  templateExampleCases(@Preloaded() target: TemplateTarget) {
+    return this.templates.templateExampleCases(target)
+  }
+
+  @Post(":template/document/example/pdf")
+  @Authenticated(BOUND)
+  @Roles(ADMIN)
+  @ApiProduces("application/pdf")
+  @ApiBody({ schema: { type: "object", properties: { casos: { type: "object", additionalProperties: { type: "string" }, description: "Opción elegida por pregunta: `{ clave_de_la_pregunta: opción }`. Lo que falta o no existe usa la primera opción." } } }, required: false })
+  @ApiOkResponse({ description: "PDF del documento de Word guardado, relleno con respuestas de ejemplo del formulario guardado y con las preguntas condicionales según los casos elegidos." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  @ApiServiceUnavailableResponse(NO_PREVIEW)
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  templateExamplePdf(@WebRequest() request: Request, @Preloaded() target: TemplateTarget) {
+    return this.templates.templateExamplePdf(request, target)
+  }
+
   @Post(":template/logo")
   @Authenticated(BOUND)
   @Roles(ADMIN)

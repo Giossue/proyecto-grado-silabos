@@ -2,7 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
-import { createTemplate, getTemplate, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
+import { createTemplate, getTemplate, getTemplateExampleCases, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
 import { screenTours } from "@/lib/screenTours"
@@ -22,6 +22,7 @@ vi.mock("@/api/template", async (importOriginal) => ({
   createTemplate: vi.fn(),
   previewTemplateForm: vi.fn(),
   getTemplateForm: vi.fn(),
+  getTemplateExampleCases: vi.fn(),
   saveTemplateForm: vi.fn(),
 }))
 vi.mock("@/components/domain/configuration/TemplateFormBuilder", async (importOriginal) => {
@@ -37,7 +38,11 @@ vi.mock("@/components/domain/configuration/TemplateWordEditor", () => ({
 }))
 vi.mock("@/components/domain/configuration/TemplateDocumentPdf", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/domain/configuration/TemplateDocumentPdf")>()),
-  TemplateDocumentPdf: ({ templateId }: { templateId: string }) => <div data-pdf-double>{templateId}</div>,
+  TemplateDocumentPdf: ({ templateId, example, cases }: { templateId: string; example?: boolean; cases?: Record<string, string> }) => (
+    <div data-pdf-double data-example={String(Boolean(example))} data-cases={JSON.stringify(cases ?? {})}>
+      {templateId}
+    </div>
+  ),
 }))
 
 const payload: TemplatePayload = {
@@ -128,6 +133,7 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockReset()
     vi.mocked(getTemplate).mockResolvedValue(payload)
     vi.mocked(getTemplateForm).mockReset().mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true })
+    vi.mocked(getTemplateExampleCases).mockReset().mockResolvedValue({ casos: [] })
     vi.mocked(saveTemplateForm).mockReset().mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
     vi.mocked(TemplateFormBuilder).mockClear()
   })
@@ -152,6 +158,46 @@ describe("AdminTemplatePage", () => {
     for (const text of ["PROGRAMA DE ASIGNATURA (SÍLABO)", "Descripción de la asignatura", "Texto de la descripción", "Sin contenido"]) expect(body().textContent, text).not.toContain(text)
     await click(buttonWithText("Volver"))
     expectHome()
+  })
+
+  it("«Ver formato» empieza «Sin datos»: el documento guardado, sin casos y sin pedirlos", async () => {
+    navigation.reset("/admin/plantilla-silabo/formato")
+    await mountPage()
+
+    const tabs = [...body().querySelectorAll<HTMLElement>('[role="tab"]')]
+    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["Sin datos", "true"], ["Con ejemplo", "false"]])
+    expect([sheet().getAttribute("data-example"), sheet().getAttribute("data-cases")]).toEqual(["false", "{}"])
+    expect(body().querySelector("[data-template-example-cases]")).toBeNull()
+    expect(getTemplateExampleCases).not.toHaveBeenCalled()
+  })
+
+  it("«Ver formato» con ejemplo muestra los casos, el PDF se pide con el que se elige, y «Sin datos» vuelve al documento guardado", async () => {
+    vi.mocked(getTemplateExampleCases).mockResolvedValue({
+      casos: [
+        { clave: "practicas", nombre: "Prácticas", opciones: [{ valor: "Sí", etiqueta: "Si hay horas de prácticas (APE)" }, { valor: "No", etiqueta: "Si no hay horas de prácticas (APE)" }], por_omision: "Sí" },
+      ],
+    })
+    navigation.reset("/admin/plantilla-silabo/formato")
+    await mountPage()
+    const tab = (label: string): HTMLElement => [...body().querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent === label)!
+
+    fireEvent.mouseDown(tab("Con ejemplo"), { button: 0 })
+    await settle()
+    expect(getTemplateExampleCases).toHaveBeenCalledExactlyOnceWith("template-1")
+    expect([sheet().getAttribute("data-example"), sheet().getAttribute("data-cases")]).toEqual(["true", "{}"])
+    const rule = one("[data-template-example-case='practicas']")
+    const option = (label: string): HTMLElement => [...rule.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.trim() === label)!
+    expect(option("Si hay horas de prácticas (APE)").getAttribute("aria-checked")).toBe("true")
+
+    await click(option("Si no hay horas de prácticas (APE)"))
+    expect([sheet().getAttribute("data-example"), sheet().getAttribute("data-cases")]).toEqual(["true", '{"practicas":"No"}'])
+    expect(one("[data-template-example-case='practicas'] [aria-checked='true']").textContent?.trim()).toBe("Si no hay horas de prácticas (APE)")
+
+    fireEvent.mouseDown(tab("Sin datos"), { button: 0 })
+    await settle()
+    expect(sheet().getAttribute("data-example")).toBe("false")
+    expect(body().querySelector("[data-template-example-cases]")).toBeNull()
+    expect(sheet().textContent).toBe("template-1")
   })
 
   it("«Editar formulario» abre las tarjetas directamente, sin el selector «Hoja | Tarjetas» ni la hoja editable", async () => {
@@ -631,6 +677,7 @@ describe("AdminTemplatePage", () => {
     navigation.reset("/admin/plantilla-silabo/formato")
     await mountPage()
     expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
+    expect(body().querySelectorAll('[data-skeleton="template-example-modes"]')).toHaveLength(1)
     expect(body().querySelector('[data-skeleton="template-home"], [data-form-builder]')).toBeNull()
   })
 

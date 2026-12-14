@@ -16,11 +16,13 @@ import { ReloadDialog } from "@/components/domain/ReloadDialog"
 import { templateEditorState } from "@/state/templateEditor"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
+import { TemplateExampleControls } from "@/components/domain/configuration/TemplateExampleControls"
 import type { TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
 import { TemplateHome, TemplateHomeSkeleton, type TemplateChoice } from "@/components/domain/configuration/TemplateHome"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { useReloadKey } from "@/composables/useReloadKey"
 import { reloadPage } from "@/lib/reloadPage"
@@ -70,6 +72,8 @@ export default function AdminTemplatePage() {
   const template = payload?.template ?? null
   const [tried, setTried] = useState<Record<string, DocumentNode>>({})
   const [branches, setBranches] = useState<Record<string, boolean>>({})
+  const [example, setExample] = useState(false)
+  const [exampleCases, setExampleCases] = useState<Record<string, string>>({})
   const [teacherSection, setTeacherSection] = useState("")
   const [unsaved, setUnsaved] = useState(false)
   const editRequested = current === "formulario" || current === "documento"
@@ -242,7 +246,14 @@ export default function AdminTemplatePage() {
         </PageFrame>
       ) : loading ? (
         <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
-          {formatView ? <LoadingSkeleton variant="template" /> : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
+          {formatView ? (
+            <div className="flex flex-col gap-3">
+              <div className="mx-auto w-full" style={{ maxWidth: `${SHEET_WIDTH}px` }}>
+                <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
+              </div>
+              <LoadingSkeleton variant="template" />
+            </div>
+          ) : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
         <PageFrame title="Plantilla de sílabo">
@@ -302,8 +313,11 @@ export default function AdminTemplatePage() {
           ) : teacherView ? (
             teacherContent
           ) : formatView ? (
-            <div role="region" aria-label="Documento de la plantilla" className="mx-auto" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }} data-template-view>
-              <TemplateDocumentPdf templateId={template.id} />
+            <div className="mx-auto flex flex-col gap-3" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }}>
+              <TemplateExampleControls templateId={template.id} example={example} cases={exampleCases} onExampleChange={setExample} onCasesChange={setExampleCases} />
+              <div role="region" aria-label="Documento de la plantilla" data-template-view>
+                <TemplateDocumentPdf templateId={template.id} example={example} cases={exampleCases} />
+              </div>
             </div>
           ) : (
             <TemplateHome locked={Boolean(payload?.processLock)} onChoose={open} />

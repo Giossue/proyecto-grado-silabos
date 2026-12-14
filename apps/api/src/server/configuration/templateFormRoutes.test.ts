@@ -981,6 +981,170 @@ describe("GET admin/template/{template}/document/pdf", () => {
   })
 })
 
+const EXAMPLE_GRID = {
+  type: "table",
+  content: [
+    {
+      type: "tableRow",
+      attrs: { repeat: { id: "fila" } },
+      content: [
+        { type: "tableCell", attrs: alignAttrs(), content: [{ type: "paragraph", content: [{ type: "text", text: "Tema" }] }] },
+        { type: "tableCell", attrs: alignAttrs(), content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "tema", kind: "texto", options: [], value: null, joinable: true } }] }] },
+        { type: "tableCell", attrs: alignAttrs(), content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "horas", kind: "numero", options: [], value: null } }] }] },
+      ],
+    },
+  ],
+}
+const exampleQuestion = (clave: string, nombre: string, rest: Record<string, unknown>) => ({ clave, nombre, obligatoria: true, ...rest })
+const EXAMPLE_FORM = {
+  secciones: [
+    {
+      clave: "datos",
+      titulo: "Datos",
+      ia_puede_leer: false,
+      preguntas: [
+        exampleQuestion("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "mayor", valor: "0" } } }),
+        exampleQuestion("con", "Con prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["Sí"] } }),
+        exampleQuestion("sin", "Sin prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["No"] } }),
+        exampleQuestion("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
+        exampleQuestion("plataforma", "Plataforma", { tipo: "corta", mostrar_si: { pregunta: "modalidad", opciones: ["En línea"] } }),
+        exampleQuestion("unidades", "Unidades", { tipo: "tabla", ajustes: { cuadricula: EXAMPLE_GRID } }),
+      ],
+    },
+  ],
+}
+async function exampleSheet(): Promise<Buffer> {
+  const zip = new JSZip()
+  const cells = ["Tema", "Horas"].map((alias) => `<w:tc><w:p>${sdt(alias, `formulario:unidades/${alias.toLowerCase()}`)}</w:p></w:tc>`).join("")
+  const table = `<w:tbl>${unitsCaption}<w:tr><w:tc><w:p><w:r><w:t>Tema</w:t></w:r></w:p></w:tc>${cells}</w:tr></w:tbl>`
+  const fields = [sdt("Con", "formulario:con"), sdt("Sin", "formulario:sin"), sdt("Plataforma", "formulario:plataforma"), sdt("Carrera", "sistema:nombre_carrera")].map((field) => `<w:p>${field}</w:p>`).join("")
+  zip.file("word/document.xml", `<w:document ${WORD}><w:body>${fields}${table}<w:p/></w:body></w:document>`)
+  return zip.generateAsync({ type: "nodebuffer" })
+}
+
+const sentText = async (file: File): Promise<string> => (await (await JSZip.loadAsync(Buffer.from(await file.arrayBuffer()))).file("word/document.xml")!.async("string")).replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")
+
+describe("GET admin/template/{template}/document/example", () => {
+  it("lists a choice for each question another one depends on, with the text of a system condition", async () => {
+    state.formulario = EXAMPLE_FORM
+
+    const answer = await call("get", `${BASE}/document/example`)
+
+    expect(answer.status).toBe(200)
+    expect(answer.body).toEqual({
+      casos: [
+        { clave: "practicas", nombre: "Prácticas", opciones: [{ valor: "Sí", etiqueta: "Si hay horas de prácticas (APE)" }, { valor: "No", etiqueta: "Si no hay horas de prácticas (APE)" }], por_omision: "Sí" },
+        { clave: "modalidad", nombre: "Modalidad", opciones: [{ valor: "Presencial", etiqueta: "Presencial" }, { valor: "En línea", etiqueta: "En línea" }], por_omision: "Presencial" },
+      ],
+    })
+  })
+
+  it("lists no choices when no question is conditional", async () => {
+    state.formulario = SAVED_FORM
+
+    expect((await call("get", `${BASE}/document/example`)).body).toEqual({ casos: [] })
+  })
+})
+
+describe("POST admin/template/{template}/document/example/pdf", () => {
+  it("answers 404 while there is no Word document and sends nothing to the converter", async () => {
+    const sent = stubGotenberg()
+    state.formulario = EXAMPLE_FORM
+
+    const answer = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
+
+    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect(sent).toEqual([])
+  })
+
+  it("shows the stored document filled with example answers, as a private PDF, with the first option of each case by default", async () => {
+    const sent = stubGotenberg()
+    state.formulario = EXAMPLE_FORM
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
+
+    const answer = await binary(call("post", `${BASE}/document/example/pdf`))
+
+    expect(answer.status).toBe(200)
+    expect(answer.headers).toMatchObject({ "content-type": "application/pdf", "content-disposition": "inline; filename=documento-plantilla-ejemplo.pdf", "cache-control": "no-store, private", "content-length": String(PDF.length) })
+    expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
+    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://gotenberg:3000/forms/libreoffice/convert", "documento-plantilla.docx"]])
+    const text = await sentText(sent[0]!.file)
+    expect(text).toContain("Ejemplo de Con prácticas")
+    expect(text).not.toContain("Ejemplo de Sin prácticas")
+    expect(text).not.toContain("Ejemplo de Plataforma")
+    expect(text).toContain("Software")
+    expect(["Tema de ejemplo 1", "Tema de ejemplo 3"].every((line) => text.includes(line))).toBe(true)
+    expect(text.match(/Tema de ejemplo/g)).toHaveLength(2)
+  })
+
+  it("repeats the repeatable rows three times and joins the cells of the second one", async () => {
+    const sent = stubGotenberg()
+    state.formulario = EXAMPLE_FORM
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
+
+    await binary(call("post", `${BASE}/document/example/pdf`, { casos: {} }))
+
+    const xml = await (await JSZip.loadAsync(Buffer.from(await sent[0]!.file.arrayBuffer()))).file("word/document.xml")!.async("string")
+    expect(xml.match(/<w:tr>/g)).toHaveLength(3)
+    expect([...xml.matchAll(/<w:vMerge w:val="(\w+)"\/>/g)].map(([, kind]) => kind)).toEqual(["restart", "continue"])
+  })
+
+  it("follows the chosen cases: the questions that depend on them show up or go away", async () => {
+    const sent = stubGotenberg()
+    state.formulario = EXAMPLE_FORM
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
+
+    await binary(call("post", `${BASE}/document/example/pdf`, { casos: { practicas: "No", modalidad: "En línea", otra: "x" } }))
+
+    const text = await sentText(sent[0]!.file)
+    expect(text).toContain("Ejemplo de Sin prácticas")
+    expect(text).toContain("Ejemplo de Plataforma")
+    expect(text).not.toContain("Ejemplo de Con prácticas")
+  })
+
+  it("rejects cases that are not text and sends nothing", async () => {
+    const sent = stubGotenberg()
+    storeOld()
+
+    const answer = await call("post", `${BASE}/document/example/pdf`, { casos: { practicas: 1 } })
+
+    expect(answer.status).toBe(422)
+    expect(Object.keys(answer.body.errors)).toEqual(["casos.practicas"])
+    expect(sent).toEqual([])
+  })
+
+  it("says the preview could not be prepared when the converter fails or is not configured", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    state.formulario = EXAMPLE_FORM
+    storeOld()
+    state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
+    const failed = { message: "No se pudo preparar la vista previa" }
+    stubGotenberg(() => new Response("nope", { status: 500 }))
+
+    const got = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
+    expect([got.status, got.body]).toEqual([503, failed])
+    expect(warn).toHaveBeenCalledTimes(1)
+
+    vi.stubEnv("GOTENBERG_URL", "")
+    const sent = stubGotenberg()
+    const unset = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
+    expect([unset.status, unset.body]).toEqual([503, failed])
+    expect(sent).toEqual([])
+  })
+
+  it("leaves the plain PDF of the stored document as it was", async () => {
+    const sent = stubGotenberg()
+    state.formulario = EXAMPLE_FORM
+    storeOld()
+
+    expect((await binary(call("get", `${BASE}/document/pdf`))).status).toBe(200)
+    expect(Buffer.compare(Buffer.from(await sent[0]!.file.arrayBuffer()), OLD_BYTES)).toBe(0)
+  })
+})
+
 describe("form and document routes", () => {
   it("keep the form and the document while a syllabus process is open", async () => {
     state.locked = true
@@ -999,7 +1163,7 @@ describe("form and document routes", () => {
   it("belong to Administration only", async () => {
     stubGotenberg()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
-    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`)]
+    const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`), () => call("get", `${BASE}/document/example`), () => call("post", `${BASE}/document/example/pdf`, { casos: {} })]
     for (const send of calls) expect((await send()).status).toBe(200)
     state.writes = []
     const files = [...state.files.keys()]
@@ -1015,6 +1179,8 @@ describe("form and document routes", () => {
     expect((await editor(false)).status).toBe(401)
     expect((await draftEditor({ formulario: FORM }, false)).status).toBe(401)
     expect((await call("get", `${BASE}/document/pdf`, undefined, false)).status).toBe(401)
+    expect((await call("get", `${BASE}/document/example`, undefined, false)).status).toBe(401)
+    expect((await call("post", `${BASE}/document/example/pdf`, { casos: {} }, false)).status).toBe(401)
     expect(state.writes).toEqual([])
     expect([...state.files.keys()]).toEqual(files)
   })

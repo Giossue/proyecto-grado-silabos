@@ -45,6 +45,10 @@ export const getTemplateDocument = (id: string) => apiBlob(`/admin/template/${id
 export const openTemplateEditor = (id: string, formulario: TemplateForm) =>
   api<{ script: string; configuracion: Record<string, unknown> }>(`/admin/template/${id}/document/editor`, { method: 'POST', body: JSON.stringify({ formulario }) });
 export const getTemplatePdf = (id: string) => apiBlob(`/admin/template/${id}/document/pdf`);
+export type TemplateExampleCase = { clave: string; nombre: string; opciones: Array<{ valor: string; etiqueta: string }>; por_omision: string };
+export const getTemplateExampleCases = (id: string) => api<{ casos: TemplateExampleCase[] }>(`/admin/template/${id}/document/example`);
+export const getTemplateExamplePdf = (id: string, casos: Record<string, string>) =>
+  apiBlob(`/admin/template/${id}/document/example/pdf`, { method: 'POST', headers: { Accept: 'application/octet-stream', 'Content-Type': 'application/json' }, body: JSON.stringify({ casos }) });
 export type SavedTemplateDocument = { message: string; campos: Array<{ clave: string; origen: string; alias: string }>; avisos: string[]; formulario_cambiado: boolean };
 export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null, formulario?: TemplateForm) => {
   const body = new FormData();

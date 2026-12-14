@@ -4,6 +4,7 @@ import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { templateIndexOf, templateShowOf } from "../../server/configuration/templateBuilder"
 import type { SheetBaseStore } from "../../server/configuration/sheetBaseStore"
 import { draftDocumentEditorOf, onlyofficeDocument, templateDocumentEditorOf, templateDocumentPdfOf, type DocumentEditorDeps } from "../../server/configuration/templateEditorRoutes"
+import { templateExampleCasesOf, templateExamplePdfOf } from "../../server/configuration/templateExampleRoutes"
 import { previewTemplateFormOf, saveTemplateDocumentOf, saveTemplateFormOf, templateDocumentOf, templateFormOf, type TemplateDocumentDeps, type TemplateFormDeps } from "../../server/configuration/templateFormRoutes"
 import { uploadTemplateLogoOf } from "../../server/configuration/templateLogo"
 import { createTemplateOf } from "../../server/configuration/templateProvisioner"
@@ -94,6 +95,14 @@ export class TemplateService {
 
   templateDocumentPdf(target: TemplateTarget): Promise<Response> {
     return templateDocumentPdfOf(target.template, this.documentDeps())
+  }
+
+  templateExampleCases(target: TemplateTarget): Promise<Response> {
+    return templateExampleCasesOf(target.template, this.documentDeps())
+  }
+
+  templateExamplePdf(request: Request, target: TemplateTarget): Promise<Response> {
+    return templateExamplePdfOf(request, target.template, this.documentDeps())
   }
 
   onlyofficeDocument(request: Request): Promise<Response> {

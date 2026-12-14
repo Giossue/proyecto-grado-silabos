@@ -98,6 +98,14 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
   }))
 }
 
+export function resolvedSections(template: SyllabusTemplate, documents: Map<string, unknown>, variables: Record<string, string>): SnapshotSection[] {
+  const definition = template.definition
+  return visibleSections(templateSections(template, documents, definition), fieldConditions(definition)).map((section) => ({
+    ...section,
+    fields: section.fields.map((field) => ({ ...field, value: resolveDocument(record(field.document), variables, definition) })),
+  }))
+}
+
 export async function buildSyllabusSnapshot(syllabusId: string, source: SnapshotSource): Promise<PhpRecord> {
   const stored = await source.template()
   if (stored === null) failModelNotFound(MODELS.template)
@@ -110,11 +118,7 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
   const definition = template.definition
   const wordDocument = (await source.wordDocument?.(template.id)) ?? null
   const facultyId = dataGet(card.context, "career.faculty_id")
-  const structure = templateSections(template, answerDocuments(form, answers), definition)
-  const sections = visibleSections(structure, fieldConditions(definition)).map((section) => ({
-    ...section,
-    fields: section.fields.map((field) => ({ ...field, value: resolveDocument(record(field.document), variables, definition) })),
-  }))
+  const sections = resolvedSections(template, answerDocuments(form, answers), variables)
   return {
     schema_version: SNAPSHOT_VERSION,
     template_id: template.id,

@@ -89,13 +89,17 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
   return (await logos("faculty", typeof career.faculty_id === "string" ? career.faculty_id : null))?.bytes ?? null
 }
 
+export async function filledSnapshot(bytes: Buffer, snapshot: PhpRecord, logo: Buffer | null): Promise<Buffer> {
+  const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
+  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo })
+}
+
 export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
   const template = wordTemplateOf(snapshot)
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const { bytes, sha256 } = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
-  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo: await facultyLogo(snapshot, logos) })
+  return filledSnapshot(bytes, snapshot, await facultyLogo(snapshot, logos))
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {
