@@ -80,7 +80,7 @@ export function MobileFilterSheet({ className, children, desktop = true, count }
   return (
     <div ref={root} className="relative">
       <div className="contents">
-        <Button type="button" variant="outline" className={cn("w-full", desktop ? "sm:w-auto" : "sm:hidden")} aria-expanded={open} onClick={() => (open ? close() : openSheet())}>
+        <Button type="button" variant="outline" className={cn("field-states w-full", desktop ? "sm:w-auto" : "sm:hidden")} aria-expanded={open} onClick={() => (open ? close() : openSheet())}>
           <ListFilter data-icon="inline-start" aria-hidden="true" />
           Filtros
           {activeCount > 0 ? (
