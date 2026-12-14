@@ -1,0 +1,74 @@
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it } from "vitest"
+import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
+
+const mount = () =>
+  render(
+    <main>
+      <div>
+        <ColumnsMenu />
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Materia</th>
+            <th>Ciclo</th>
+            <th aria-label="Acciones" />
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Álgebra</td>
+            <td>1</td>
+            <td>…</td>
+          </tr>
+          <tr>
+            <td colSpan={3}>Sin resultados</td>
+          </tr>
+        </tbody>
+      </table>
+    </main>,
+  )
+
+const heads = (): string[] => Array.from(document.querySelectorAll<HTMLElement>("thead th")).filter((cell) => cell.style.display !== "none").map((cell) => cell.textContent || cell.getAttribute("aria-label") || "")
+const open = async (user: ReturnType<typeof userEvent.setup>) => user.click(document.querySelector<HTMLElement>("[data-columns-menu] button")!)
+
+describe("ColumnsMenu", () => {
+  it("lista las columnas de la tabla y dice cuántas se ven", async () => {
+    mount()
+    const user = userEvent.setup()
+    expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (3)")
+    await open(user)
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual(["Materia", "Ciclo", "Acciones"])
+  })
+
+  it("oculta y muestra una columna sin tocar las filas de una sola celda, y se pueden ocultar todas", async () => {
+    mount()
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Ciclo" }))
+    expect(heads()).toEqual(["Materia", "Acciones"])
+    expect(document.querySelectorAll<HTMLElement>("tbody tr:first-child td")[1]!.style.display).toBe("none")
+    expect(document.querySelector<HTMLElement>("td[colspan]")!.style.display).toBe("")
+
+    for (const name of ["Materia", "Acciones"]) await user.click(screen.getByRole("menuitemcheckbox", { name }))
+    expect(heads()).toEqual([])
+    expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (0)")
+
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Mostrar todas" }))
+    expect(heads()).toEqual(["Materia", "Ciclo", "Acciones"])
+    expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (3)")
+  })
+
+  it("no se guarda: al volver a montar, todas las columnas se ven", async () => {
+    const first = mount()
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Materia" }))
+    first.unmount()
+    mount()
+    expect(heads()).toEqual(["Materia", "Ciclo", "Acciones"])
+    expect(window.localStorage.length).toBe(0)
+  })
+})

@@ -2,6 +2,7 @@
 
 import { FilterX } from "lucide-react"
 import type { ReactNode } from "react"
+import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { SortSelect } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
@@ -48,6 +49,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           ) : null}
         </MobileFilterSheet>
       ) : null}
+      <ColumnsMenu />
     </FieldGroup>
   )
 }

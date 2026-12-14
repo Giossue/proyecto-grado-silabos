@@ -2,6 +2,7 @@
 
 import { FilterX } from "lucide-react"
 import { useEffect, useRef, type ReactNode } from "react"
+import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
@@ -73,6 +74,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters }:
           </Button>
         ) : null}
       </MobileFilterSheet>
+      <ColumnsMenu />
       <Button type="submit" className="sr-only" tabIndex={-1}>
         Buscar
       </Button>
