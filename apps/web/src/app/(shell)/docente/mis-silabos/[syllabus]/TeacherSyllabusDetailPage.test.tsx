@@ -487,6 +487,25 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("una pregunta oculta por su condición no cuenta como falta y «Enviar» sigue su camino", async () => {
+    const yesNo = [{ const: "Sí", title: "Sí" }, { const: "No", title: "No" }]
+    const asked = (value: string | null) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: yesNo, value, id: "tiene" } }] }] })
+    const detail = syllabus("borrador")
+    const [base] = detail.sections[0]!.fields
+    detail.sections[0]!.fields = [
+      { ...base!, id: "pregunta", key: "pregunta", label: "¿Tiene?", template: asked(null), value: asked("No") },
+      { ...base!, id: "detalle", key: "detalle", label: "Detalle", value: null, show_if: { response: "tiene", options: ["Sí"] } },
+    ] as never
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await flush()
+
+    expect(page.container.querySelector("#submit-hint")).toBeNull()
+    await click(buttonNamed(page, "Enviar")!)
+    expect(dialogButton("Enviar")).toBeTruthy()
+    page.unmount()
+  })
+
   it("muestra el comentario general de coordinación, sin observaciones por campo", async () => {
     const draft = syllabus("correccion_solicitada")
     draft.review_comments = [{

@@ -132,7 +132,7 @@
 
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, aviso: field.aviso, imagen: field.imagen, glifos: glyphsOf(field.tipos) }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, aviso: field.aviso, leyenda: field.leyenda, cierre: field.cierre, imagen: field.imagen, glifos: glyphsOf(field.tipos) }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -286,19 +286,25 @@
       old.ReplaceByElement(table)
       return true
     }
-    var notice = Asc.scope.campo.aviso
-    if (!notice) return sheet.InsertContent([table])
-    var line = Api.CreateParagraph()
-    line.SetSpacingBefore(0)
-    line.SetSpacingAfter(0)
-    line.SetKeepNext(true)
-    var sign = Api.CreateInlineLvlSdt()
-    sign.AddText(Asc.scope.campo.espacio + notice.texto)
-    sign.SetTag(JSON.stringify({ clave: notice.clave }))
-    sign.SetAlias(notice.texto)
-    sign.SetLock("contentLocked")
-    line.AddInlineLvlSdt(sign)
-    sheet.InsertContent([line, table])
+    var noticeLine = function (notice, keep) {
+      var line = Api.CreateParagraph()
+      line.SetSpacingBefore(0)
+      line.SetSpacingAfter(0)
+      if (keep) line.SetKeepNext(true)
+      var sign = Api.CreateInlineLvlSdt()
+      sign.AddText(Asc.scope.campo.espacio + notice.texto)
+      sign.SetTag(JSON.stringify({ clave: notice.clave }))
+      sign.SetAlias(notice.texto)
+      sign.SetLock("contentLocked")
+      line.AddInlineLvlSdt(sign)
+      return line
+    }
+    var content = []
+    if (Asc.scope.campo.aviso) content.push(noticeLine(Asc.scope.campo.aviso, true))
+    if (Asc.scope.campo.leyenda) content.push(noticeLine(Asc.scope.campo.leyenda, true))
+    content.push(table)
+    if (Asc.scope.campo.cierre) content.push(noticeLine(Asc.scope.campo.cierre, false))
+    sheet.InsertContent(content)
   }
 
   var insertTable = function (field, replaced) {

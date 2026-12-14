@@ -48,7 +48,7 @@ export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente secci
 
 const NO_ERRORS = (): string[] => []
 
-const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
+export const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
 
 function RequiredMark() {
   return (

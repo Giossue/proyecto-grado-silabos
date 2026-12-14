@@ -56,7 +56,7 @@ it("una «Tabla» que sale según un dato del sistema lleva el letrero que lo di
   const shown = { id: "con", key: "con", label: "Indicadores", quien_llena: "carrera", show_if: { response: "tiene", options: ["Sí"] }, content: doc({ kind: "tabla", options: [], value: {}, table }) }
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [asks, shown] }] as unknown as Parameters<typeof wordFields>[0]
 
-  expect(wordFields(sections, [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }])[0]).toMatchObject({ clave: "formulario:con", aviso: { clave: "sistema:aviso:con", texto: "Si hay horas de prácticas (APE)" } })
+  expect(wordFields(sections, [{ key: "horas_practicas", label: "Horas de prácticas (APE)", sample: "16" }])[0]).toMatchObject({ clave: "formulario:con", aviso: { clave: "sistema:aviso:con", texto: "Si hay horas de prácticas (APE)" }, cierre: { clave: "sistema:aviso:fin:con", texto: "Fin del bloque: Si hay horas de prácticas (APE)" } })
 })
 
 it("una pregunta que responde el sistema no se pone en la hoja", () => {
@@ -65,4 +65,12 @@ it("una pregunta que responde el sistema no se pone en la hoja", () => {
   const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [field] }] as unknown as Parameters<typeof wordFields>[0]
 
   expect(wordFields(sections, [])).toEqual([LOGO])
+})
+
+it("una «Tabla» con filas que se repiten lleva el letrero que explica sus signos", () => {
+  const row = { type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [{ type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [{ type: "paragraph", content: [{ type: "response", attrs: { id: "tema", kind: "texto", options: [], value: null } }] }] }] }
+  const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "tabla", options: [], value: {}, table: { type: "table", content: [row] } } }] }] }
+  const sections = [{ id: "s", key: "s", title: "S", orientation: "portrait", fields: [{ id: "unidades", key: "unidades", label: "Unidades", quien_llena: "carrera", content }] }] as unknown as Parameters<typeof wordFields>[0]
+
+  expect(wordFields(sections, [])[0]).toMatchObject({ leyenda: { clave: "formulario:aviso:filas:unidades", texto: "↻ fila que se repite por cada una que escriba el docente" }, tipos: { "unidades/tema": "repite" } })
 })
