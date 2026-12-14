@@ -1,5 +1,6 @@
 import { isSheetMark, MARK_TEXT } from "@silabos/shared/lib/sheetMarks"
-import { isNotice, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
+import { isNotice, KIND_GLYPHS, type SheetNotice, type TableNotes } from "@silabos/shared/lib/sheetNotices"
+import type { SheetKind } from "@silabos/shared/lib/sheetTable"
 import { splitCellKey } from "@silabos/shared/lib/sheetTable"
 import { DOMParser, XMLSerializer, type Document, type Element } from "@xmldom/xmldom"
 import JSZip from "jszip"
@@ -184,12 +185,21 @@ export async function rewritten(bytes: Buffer, rewrite: (xml: Document) => boole
 const withFieldText = (bytes: Buffer, textOf: FieldText, nameOf: FieldName = () => null): Promise<Buffer> =>
   rewritten(bytes, (xml) => controlsOf(xml).filter((control) => [aliasWritten(control, xml, nameOf), fieldWritten(control, xml, textOf)].includes(true)).length > 0)
 
-export const withFieldsShown = (bytes: Buffer, names: ReadonlyMap<string, string> = new Map()): Promise<Buffer> => {
+const GLYPH_PREFIX = new RegExp(`^[${Object.values(KIND_GLYPHS).join("")}] `)
+
+const withoutGlyph = (text: string): string => text.trimStart().replace(GLYPH_PREFIX, "")
+
+export const withFieldsShown = (bytes: Buffer, names: ReadonlyMap<string, string> = new Map(), kinds: ReadonlyMap<string, SheetKind> = new Map()): Promise<Buffer> => {
   const nameOf = (field: DocxField): string | null => (field.origen === "sistema" && !isSheetMark(field.origen, field.clave) ? (names.get(field.clave) ?? null) : null)
-  return withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + (nameOf(field) ?? now.trimStart())), nameOf)
+  const glyphOf = (field: DocxField): string => {
+    const glyph = field.origen === "formulario" ? KIND_GLYPHS[kinds.get(field.clave) ?? "numero"] : undefined
+    return glyph === undefined ? "" : `${glyph} `
+  }
+  const shown = (field: DocxField, now: string): string => (isNotice(field.clave) ? now.trimStart() : glyphOf(field) + (nameOf(field) ?? withoutGlyph(now)))
+  return withFieldText(bytes, (field, now) => (isSheetMark(field.origen, field.clave) ? MARK_TEXT : ICON_ROOM + shown(field, now)), nameOf)
 }
 
-export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (_field, now) => now.trimStart())
+export const withoutIconRoom = (bytes: Buffer): Promise<Buffer> => withFieldText(bytes, (field, now) => (isNotice(field.clave) ? now.trimStart() : withoutGlyph(now)))
 
 function fieldEmptied(control: Element, document: Document): boolean {
   const field = fieldOf(control)
@@ -224,7 +234,7 @@ function questionIn(table: Element): string | null {
   return tableQuestion(table) ?? cells[0] ?? null
 }
 
-function noticeLine(xml: Document, { clave, texto }: SheetNotice, look: Element | null): Element {
+function noticeLine(xml: Document, { clave, texto }: SheetNotice, look: Element | null, keepNext = true): Element {
   const add = (parent: Element, name: string, values: Record<string, string> = {}): Element => {
     const child = parent.appendChild(xml.createElementNS(WORD, `w:${name}`)) as Element
     for (const [key, value] of Object.entries(values)) child.setAttributeNS(WORD, `w:${key}`, value)
@@ -232,7 +242,7 @@ function noticeLine(xml: Document, { clave, texto }: SheetNotice, look: Element 
   }
   const line = xml.createElementNS(WORD, "w:p") as Element
   const layout = add(line, "pPr")
-  add(layout, "keepNext")
+  if (keepNext) add(layout, "keepNext")
   add(layout, "spacing", { before: "0", after: "0" })
   const control = add(line, "sdt")
   const properties = add(control, "sdtPr")
@@ -247,13 +257,18 @@ function noticeLine(xml: Document, { clave, texto }: SheetNotice, look: Element 
   return line
 }
 
-export const withNotices = (bytes: Buffer, notices: ReadonlyMap<string, SheetNotice>): Promise<Buffer> =>
+export const withNotices = (bytes: Buffer, notices: ReadonlyMap<string, TableNotes>): Promise<Buffer> =>
   rewritten(bytes, (xml) => {
     const noted = elementsOf(xml, "tbl").flatMap((table) => {
-      const notice = notices.get(questionIn(table) ?? "")
-      return notice === undefined ? [] : [[table, notice] as const]
+      const notes = notices.get(questionIn(table) ?? "")
+      return notes === undefined ? [] : [[table, notes] as const]
     })
-    for (const [table, notice] of noted) table.parentNode!.insertBefore(noticeLine(xml, notice, elementsOf(table, "rFonts")[0] ?? null), table)
+    for (const [table, { before, after }] of noted) {
+      const look = elementsOf(table, "rFonts")[0] ?? null
+      for (const notice of before) table.parentNode!.insertBefore(noticeLine(xml, notice, look), table)
+      const next = table.nextSibling
+      for (const notice of after) table.parentNode!.insertBefore(noticeLine(xml, notice, look, false), next)
+    }
     return noted.length > 0
   })
 

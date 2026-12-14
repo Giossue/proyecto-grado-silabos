@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TemplateForm } from "../schemas/templateForm"
-import { isNotice, tableNotices } from "./sheetNotices"
+import { isNotice, tableNotes, tableNotices } from "./sheetNotices"
 
 const base = { obligatoria: true }
 const asked = (clave: string, rest: object) => ({ ...base, clave, nombre: `Pregunta ${clave}`, ...rest })
@@ -35,5 +35,43 @@ describe("tableNotices", () => {
   it("name the question when the teacher answers it, and say nothing of a table that always comes out", () => {
     expect(notices(null, ["Sí", "No"])).toEqual([["t0", "formulario:aviso:t0", "Si «Pregunta tiene» es «Sí» o «No»"]])
     expect(notices({ dato: "horas_practicas", regla: "existe" }, ["Sí", "No"])).toEqual([])
+  })
+})
+
+describe("tableNotes", () => {
+  const repeating = { type: "table", content: [{ type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: null, id: "a" } }, { type: "auto", attrs: { kind: "suma", id: "total" } }] }] }] }] }
+  const form = {
+    secciones: [
+      {
+        clave: "s",
+        titulo: "S",
+        preguntas: [
+          asked("tiene", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } }),
+          { ...asked("con", { tipo: "tabla", ajustes: { cuadricula: repeating } }), mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },
+          asked("libre", { tipo: "tabla", ajustes: { cuadricula: repeating } }),
+          asked("fija", { tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } } }),
+        ],
+      },
+    ],
+  } as unknown as TemplateForm
+  const names = { horas_practicas: "Horas de prácticas (APE)" }
+
+  it("abre y cierra el bloque condicional y explica los signos de la tabla", () => {
+    const notes = tableNotes(form, names)
+    expect(notes.get("con")).toEqual({
+      before: [
+        { clave: "sistema:aviso:con", texto: "Si hay horas de prácticas (APE)" },
+        { clave: "formulario:aviso:filas:con", texto: "↻ fila que se repite por cada una que escriba el docente · Σ se calcula solo" },
+      ],
+      after: [{ clave: "sistema:aviso:fin:con", texto: "Fin del bloque: Si hay horas de prácticas (APE)" }],
+    })
+    expect(notes.get("libre")).toEqual({ before: [{ clave: "formulario:aviso:filas:libre", texto: "↻ fila que se repite por cada una que escriba el docente · Σ se calcula solo" }], after: [] })
+    expect(notes.has("fija")).toBe(false)
+    expect(isNotice("aviso:fin:con")).toBe(true)
+  })
+
+  it("usa la cuadrícula del borrador cuando se la dan", () => {
+    const plain = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph" }] }] }] }
+    expect(tableNotes(form, names, { libre: plain as never }).has("libre")).toBe(false)
   })
 })

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
-import { tableNotices, type SheetNotice } from "@silabos/shared/lib/sheetNotices"
+import { tableNotes, type TableNotes } from "@silabos/shared/lib/sheetNotices"
+import { cellKinds, type SheetKind } from "@silabos/shared/lib/sheetTable"
 import { isUuid } from "../academic/structure"
 import type { AppSession } from "../auth/types"
 import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
@@ -36,10 +37,11 @@ export type DocumentEditorDeps = Pick<TemplateDocumentDeps, "now" | "forms" | "s
 
 export type StoredDocumentDeps = Pick<TemplateDocumentDeps, "forms" | "storage" | "now" | "sheets"> & { templates: TemplateStore }
 
-async function sheetData(templates: TemplateStore): Promise<{ names: Map<string, string>; notices: Map<string, SheetNotice> }> {
+async function sheetData(templates: TemplateStore, grids: TableGrids): Promise<{ names: Map<string, string>; notices: Map<string, TableNotes>; kinds: Map<string, SheetKind> }> {
   const template = await templates.template()
   const names = new Map(template === null ? [] : variableCatalog(template.definition).map(({ key, label }): [string, string] => [key, phpString(label) || key]))
-  return { names, notices: template?.form === undefined ? new Map() : tableNotices(template.form, Object.fromEntries(names)) }
+  const kinds = new Map(Object.entries(grids).flatMap(([question, grid]) => Object.entries(cellKinds(question, grid))))
+  return { names, kinds, notices: template?.form === undefined ? new Map() : tableNotes(template.form, Object.fromEntries(names), grids) }
 }
 
 export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TableGrids | null = null): Promise<Response> {
@@ -97,8 +99,8 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
   const bytes = await storedDocument(parts.documento, deps.storage)
   if (bytes === null) return jsonError(404, NO_DOCUMENT)
   const grids = (await openedGrids(deps.sheets, access?.hoja, templateId)) ?? tableGrids(storedForm(parts.formulario))
-  const { names, notices } = await sheetData(deps.templates)
-  return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, notices), names)), grids))
+  const { names, notices, kinds } = await sheetData(deps.templates, grids)
+  return docxResponse(await withTableAligns(await inSpanishOfSpain(await withFieldsShown(await withNotices(bytes, notices), names, kinds)), grids))
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {

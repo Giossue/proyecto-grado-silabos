@@ -1,6 +1,6 @@
 import { RESPONSE_NODE, responseAttrs, responseLines } from "./responseKinds"
 import { AUTO_NODE, autoText, cellName, placedCells, printedCopies, repeatOf, responseId, type TableCopy, type TableLine } from "./responseTable"
-import { joinedCells } from "./tableJoins"
+import { joinedCells, joinId } from "./tableJoins"
 import { OPTION_SEPARATOR } from "./sheetMarks"
 import { nodesOfType, type DocumentNode } from "./templateDocument"
 
@@ -24,7 +24,7 @@ export const splitCellKey = (key: string): { question: string; cell: string } | 
   return at < 0 || key.slice(0, at).includes(OPTION_SEPARATOR) ? null : { question: key.slice(0, at), cell: key.slice(at + 1) }
 }
 
-const autoKey = (auto: DocumentNode, repeat: string | undefined): string => {
+export const autoKey = (auto: DocumentNode, repeat: string | undefined): string => {
   if (auto.attrs?.kind === "numero") return `numero_${repeat ?? "tabla"}`
   return typeof auto.attrs?.id === "string" ? auto.attrs.id : ""
 }
@@ -66,6 +66,44 @@ export const sheetTable = (question: string, table: DocumentNode): SheetTable =>
     }
   }),
 })
+
+export type SheetKind = "repite" | "suma" | "numero"
+
+export const cellKinds = (question: string, table: DocumentNode): Record<string, SheetKind> => {
+  const kinds: Record<string, SheetKind> = {}
+  for (const { cell, row } of placedCells(table)) {
+    const repeat = repeatOf(table.content![row]!)?.id
+    for (const auto of nodesOfType(cell, AUTO_NODE)) {
+      const key = autoKey(auto, repeat)
+      if (key) kinds[cellKey(question, key)] = auto.attrs?.kind === "numero" ? "numero" : "suma"
+    }
+    if (repeat) for (const response of nodesOfType(cell, RESPONSE_NODE)) kinds[cellKey(question, responseId(response))] = "repite"
+  }
+  return kinds
+}
+
+export type TableTraits = { repiten: string[]; suman: number; unibles: string[]; numeradas: boolean }
+
+export const tableTraits = (table: DocumentNode): TableTraits => {
+  const traits: TableTraits = { repiten: [], suman: 0, unibles: [], numeradas: false }
+  const named = (list: string[], name: string): void => {
+    if (name && !list.includes(name)) list.push(name)
+  }
+  for (const { cell, row } of placedCells(table)) {
+    const repeats = repeatOf(table.content![row]!) !== null
+    for (const auto of nodesOfType(cell, AUTO_NODE)) {
+      if (auto.attrs?.kind === "numero") traits.numeradas = true
+      else traits.suman++
+    }
+    for (const response of nodesOfType(cell, RESPONSE_NODE)) {
+      const id = responseId(response)
+      if (repeats) named(traits.repiten, cellName(table, id) || id)
+    }
+    const joinable = joinId(cell)
+    if (joinable) named(traits.unibles, cellName(table, joinable))
+  }
+  return traits
+}
 
 export const cellKeys = (question: string, table: DocumentNode): string[] => [
   ...new Set(sheetTable(question, table).celdas.flatMap(({ renglones }) => renglones.flat().flatMap((piece) => ("clave" in piece ? [piece.clave] : [])))),

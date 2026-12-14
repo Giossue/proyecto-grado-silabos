@@ -11,6 +11,7 @@
   var MAX_HEIGHT = 260
   var PADDING = 6
   var SETTLE = 40
+  var GLYPHS = { repite: "\u21bb", suma: "\u03a3" }
   var fields = []
   var typed = ""
   var watching = false
@@ -121,9 +122,17 @@
     pending = setTimeout(read, SETTLE)
   }
 
+  var glyphsOf = function (kinds) {
+    var found = {}
+    Object.keys(kinds || {}).forEach(function (key) {
+      if (GLYPHS[kinds[key]]) found[key] = GLYPHS[kinds[key]] + " "
+    })
+    return found
+  }
+
   var send = function (field, replaced, command) {
     inserting = true
-    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, aviso: field.aviso, imagen: field.imagen }
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), nombre: field.nombre, texto: field.texto || ICON_ROOM + field.nombre, espacio: ICON_ROOM, escrito: replaced, tabla: field.tabla, aviso: field.aviso, imagen: field.imagen, glifos: glyphsOf(field.tipos) }
     plugin.callCommand(command, false, true, function () {
       inserting = false
       watching = false
@@ -162,13 +171,51 @@
     })
   }
 
-  var insertTable = function (field, replaced) {
-    send(field, replaced, function () {
-      var design = Asc.scope.campo.tabla
-      var typed = Asc.scope.campo.escrito
-      var sheet = Api.GetDocument()
+  var tableCommand = function () {
+    var design = Asc.scope.campo.tabla
+    var typed = Asc.scope.campo.escrito
+    var replacing = Asc.scope.campo.reemplazar
+    var sheet = Api.GetDocument()
+    var look = null
+    var old = null
+    if (replacing) {
+      var wanted = '{"clave":"' + replacing + '/'
+      var found = sheet.GetAllTables().filter(function (candidate) {
+        if (candidate.GetTableTitle() === '{"clave":"' + replacing + '"}') return true
+        for (var r = 0; r < candidate.GetRowsCount(); r++) {
+          var row = candidate.GetRow(r)
+          for (var c = 0; c < row.GetCellsCount(); c++) {
+            var content = row.GetCell(c).GetContent()
+            for (var e = 0; e < content.GetElementsCount(); e++) {
+              var part = content.GetElement(e)
+              if (!part.GetAllContentControls) continue
+              var controls = part.GetAllContentControls()
+              for (var k = 0; k < controls.length; k++) if (String(controls[k].GetTag()).indexOf(wanted) === 0) return true
+            }
+          }
+        }
+        return false
+      })
+      old = found[0]
+      if (!old) return false
+      for (var row0 = 0; row0 < old.GetRowsCount() && !look; row0++) {
+        var line0 = old.GetRow(row0)
+        for (var col0 = 0; col0 < line0.GetCellsCount() && !look; col0++) {
+          var box = line0.GetCell(col0).GetContent()
+          for (var part0 = 0; part0 < box.GetElementsCount() && !look; part0++) {
+            var para = box.GetElement(part0)
+            if (!para.GetAllContentControls) continue
+            var inside = para.GetAllContentControls()
+            if (inside.length && inside[0].GetElementsCount()) {
+              var inner = inside[0].GetElement(0)
+              if (inner && inner.GetTextPr) look = inner.GetTextPr()
+            }
+          }
+        }
+      }
+    } else {
       var run = sheet.GetCurrentRun()
-      var look = run ? run.GetTextPr() : null
+      look = run ? run.GetTextPr() : null
       var text = run ? run.GetText() : ""
       var start = text.lastIndexOf(typed)
       if (start >= 0 && !run.GetParentParagraph().GetAllDrawingObjects().length) {
@@ -178,76 +225,84 @@
         sheet.MoveCursorLeft(typed.length, true)
         sheet.GetRangeBySelect().Delete()
       }
-      var width = design.columnas.reduce(function (sum, column) {
-        return sum + column
-      }, 0)
-      var table = Api.CreateTable(design.filas, design.columnas.length)
-      table.SetTableTitle(Asc.scope.campo.clave)
-      table.SetWidth("percent", 100)
-      table.SetTableLayout("fixed")
-      ;["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function (side) {
-        table["SetTableBorder" + side]("single", 4, 0, 0, 0, 0)
-      })
-      var cells = []
-      for (var row = 0; row < design.filas; row++) {
-        cells.push(
-          design.columnas.map(function (column, place) {
-            var cell = table.GetCell(row, place)
-            cell.SetWidth("twips", Math.round((column / width) * 9000))
-            return cell
-          }),
-        )
-      }
-      var write = function (paragraph, piece) {
-        if (piece.texto !== undefined) {
-          var text = paragraph.AddText(piece.texto)
-          if (look) text.SetTextPr(look)
-          return
-        }
-        var control = Api.CreateInlineLvlSdt()
-        control.AddText(Asc.scope.campo.espacio + piece.nombre)
-        if (look) control.SetTextPr(look)
-        control.SetTag(JSON.stringify({ clave: "formulario:" + piece.clave }))
-        control.SetAlias(piece.nombre)
-        control.SetLock("contentLocked")
-        paragraph.AddInlineLvlSdt(control)
-      }
-      var sides = { center: "center", right: "right", justify: "both" }
-      design.celdas.forEach(function (drawn) {
-        var content = cells[drawn.fila][drawn.columna].GetContent()
-        var side = sides[drawn.alineacion]
-        drawn.renglones.forEach(function (pieces, index) {
-          var paragraph = index === 0 ? content.GetElement(0) : Api.CreateParagraph()
-          paragraph.SetSpacingBefore(0)
-          paragraph.SetSpacingAfter(0)
-          if (side) paragraph.SetJc(side)
-          pieces.forEach(function (piece) {
-            write(paragraph, piece)
-          })
-          if (index > 0) content.Push(paragraph)
-        })
-      })
-      design.celdas.slice().reverse().forEach(function (drawn) {
-        if (drawn.filas * drawn.columnas === 1) return
-        var joined = []
-        for (var down = 0; down < drawn.filas; down++) joined = joined.concat(cells[drawn.fila + down].slice(drawn.columna, drawn.columna + drawn.columnas))
-        var content = table.MergeCells(joined).GetContent()
-        for (var last = content.GetElementsCount() - 1; last >= Math.max(1, drawn.renglones.length); last--) content.RemoveElement(last)
-      })
-      var notice = Asc.scope.campo.aviso
-      if (!notice) return sheet.InsertContent([table])
-      var line = Api.CreateParagraph()
-      line.SetSpacingBefore(0)
-      line.SetSpacingAfter(0)
-      line.SetKeepNext(true)
-      var sign = Api.CreateInlineLvlSdt()
-      sign.AddText(Asc.scope.campo.espacio + notice.texto)
-      sign.SetTag(JSON.stringify({ clave: notice.clave }))
-      sign.SetAlias(notice.texto)
-      sign.SetLock("contentLocked")
-      line.AddInlineLvlSdt(sign)
-      sheet.InsertContent([line, table])
+    }
+    var width = design.columnas.reduce(function (sum, column) {
+      return sum + column
+    }, 0)
+    var table = Api.CreateTable(design.filas, design.columnas.length)
+    table.SetTableTitle(Asc.scope.campo.clave)
+    table.SetWidth("percent", 100)
+    table.SetTableLayout("fixed")
+    ;["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"].forEach(function (side) {
+      table["SetTableBorder" + side]("single", 4, 0, 0, 0, 0)
     })
+    var cells = []
+    for (var row = 0; row < design.filas; row++) {
+      cells.push(
+        design.columnas.map(function (column, place) {
+          var cell = table.GetCell(row, place)
+          cell.SetWidth("twips", Math.round((column / width) * 9000))
+          return cell
+        }),
+      )
+    }
+    var write = function (paragraph, piece) {
+      if (piece.texto !== undefined) {
+        var text = paragraph.AddText(piece.texto)
+        if (look) text.SetTextPr(look)
+        return
+      }
+      var control = Api.CreateInlineLvlSdt()
+      control.AddText(Asc.scope.campo.espacio + ((Asc.scope.campo.glifos || {})[piece.clave] || "") + piece.nombre)
+      if (look) control.SetTextPr(look)
+      control.SetTag(JSON.stringify({ clave: "formulario:" + piece.clave }))
+      control.SetAlias(piece.nombre)
+      control.SetLock("contentLocked")
+      paragraph.AddInlineLvlSdt(control)
+    }
+    var sides = { center: "center", right: "right", justify: "both" }
+    design.celdas.forEach(function (drawn) {
+      var content = cells[drawn.fila][drawn.columna].GetContent()
+      var side = sides[drawn.alineacion]
+      drawn.renglones.forEach(function (pieces, index) {
+        var paragraph = index === 0 ? content.GetElement(0) : Api.CreateParagraph()
+        paragraph.SetSpacingBefore(0)
+        paragraph.SetSpacingAfter(0)
+        if (side) paragraph.SetJc(side)
+        pieces.forEach(function (piece) {
+          write(paragraph, piece)
+        })
+        if (index > 0) content.Push(paragraph)
+      })
+    })
+    design.celdas.slice().reverse().forEach(function (drawn) {
+      if (drawn.filas * drawn.columnas === 1) return
+      var joined = []
+      for (var down = 0; down < drawn.filas; down++) joined = joined.concat(cells[drawn.fila + down].slice(drawn.columna, drawn.columna + drawn.columnas))
+      var content = table.MergeCells(joined).GetContent()
+      for (var last = content.GetElementsCount() - 1; last >= Math.max(1, drawn.renglones.length); last--) content.RemoveElement(last)
+    })
+    if (old) {
+      old.ReplaceByElement(table)
+      return true
+    }
+    var notice = Asc.scope.campo.aviso
+    if (!notice) return sheet.InsertContent([table])
+    var line = Api.CreateParagraph()
+    line.SetSpacingBefore(0)
+    line.SetSpacingAfter(0)
+    line.SetKeepNext(true)
+    var sign = Api.CreateInlineLvlSdt()
+    sign.AddText(Asc.scope.campo.espacio + notice.texto)
+    sign.SetTag(JSON.stringify({ clave: notice.clave }))
+    sign.SetAlias(notice.texto)
+    sign.SetLock("contentLocked")
+    line.AddInlineLvlSdt(sign)
+    sheet.InsertContent([line, table])
+  }
+
+  var insertTable = function (field, replaced) {
+    send(field, replaced, tableCommand)
   }
 
   var dataOf = function (address, done) {
@@ -305,6 +360,146 @@
     })
   }
 
+  var talk = function (message) {
+    window.top.postMessage(message, window.location.origin)
+  }
+
+  var keyOfTag = function (tag) {
+    try {
+      return String(JSON.parse(tag).clave || "")
+    } catch (error) {
+      return ""
+    }
+  }
+
+  var keysOf = function (tags) {
+    return tags.map(keyOfTag).filter(Boolean)
+  }
+
+  var inventory = function () {
+    plugin.callCommand(
+      function () {
+        var sheet = Api.GetDocument()
+        var tagsOf = function (table) {
+          var tags = []
+          for (var r = 0; r < table.GetRowsCount(); r++) {
+            var row = table.GetRow(r)
+            for (var c = 0; c < row.GetCellsCount(); c++) {
+              var content = row.GetCell(c).GetContent()
+              for (var e = 0; e < content.GetElementsCount(); e++) {
+                var part = content.GetElement(e)
+                if (!part.GetAllContentControls) continue
+                part.GetAllContentControls().forEach(function (control) {
+                  tags.push(control.GetTag())
+                })
+              }
+            }
+          }
+          return tags
+        }
+        return {
+          claves: sheet.GetAllContentControls().map(function (control) {
+            return control.GetTag()
+          }),
+          tablas: sheet.GetAllTables().map(function (table) {
+            return { titulo: table.GetTableTitle(), claves: tagsOf(table) }
+          }),
+        }
+      },
+      false,
+      false,
+      function (found) {
+        if (!found || !found.claves) return
+        talk({
+          campos: "inventario",
+          claves: keysOf(found.claves),
+          tablas: found.tablas.map(function (table) {
+            return { titulo: keyOfTag(table.titulo), claves: keysOf(table.claves) }
+          }),
+        })
+      },
+    )
+  }
+
+  var lastSelection = ""
+  var selecting = 0
+
+  var selection = function () {
+    if (inserting) return
+    plugin.callCommand(
+      function () {
+        var sheet = Api.GetDocument()
+        var control = sheet.GetCurrentContentControl()
+        var paragraph = sheet.GetCurrentParagraph()
+        var table = paragraph && paragraph.GetParentTable ? paragraph.GetParentTable() : null
+        var found = { tag: control ? control.GetTag() : "", tabla: null }
+        if (!table) return found
+        var tags = []
+        for (var r = 0; r < table.GetRowsCount(); r++) {
+          var row = table.GetRow(r)
+          for (var c = 0; c < row.GetCellsCount(); c++) {
+            var content = row.GetCell(c).GetContent()
+            for (var e = 0; e < content.GetElementsCount(); e++) {
+              var part = content.GetElement(e)
+              if (!part.GetAllContentControls) continue
+              part.GetAllContentControls().forEach(function (inside) {
+                tags.push(inside.GetTag())
+              })
+            }
+          }
+        }
+        found.tabla = { titulo: table.GetTableTitle(), claves: tags }
+        return found
+      },
+      false,
+      false,
+      function (found) {
+        if (!found || found.tag === undefined) return
+        var message = {
+          campos: "seleccion",
+          clave: keyOfTag(found.tag),
+          tabla: found.tabla ? { titulo: keyOfTag(found.tabla.titulo), claves: keysOf(found.tabla.claves) } : null,
+        }
+        var written = JSON.stringify(message)
+        if (written === lastSelection) return
+        lastSelection = written
+        talk(message)
+      },
+    )
+  }
+
+  var selectionSoon = function () {
+    clearTimeout(selecting)
+    selecting = setTimeout(selection, 150)
+  }
+
+  var goTo = function (clave) {
+    window.Asc.scope.ir = JSON.stringify({ clave: clave })
+    plugin.callCommand(
+      function () {
+        var found = Api.GetDocument().GetContentControlsByTag(Asc.scope.ir)
+        if (found && found.length) found[0].Select()
+      },
+      false,
+      true,
+    )
+  }
+
+  var redraw = function (clave) {
+    var field = fields.filter(function (one) {
+      return one.clave === clave && one.tabla
+    })[0]
+    if (!field) return
+    inserting = true
+    window.Asc.scope.campo = { clave: JSON.stringify({ clave: field.clave }), espacio: ICON_ROOM, escrito: "", tabla: field.tabla, reemplazar: field.clave, glifos: glyphsOf(field.tipos) }
+    plugin.callCommand(tableCommand, false, true, function (done) {
+      inserting = false
+      talk({ campos: "redibujado", clave: clave, hecho: done !== false })
+      inventory()
+      selectionSoon()
+    })
+  }
+
   var accept = function () {
     var option = options()[chosen]
     var field = fields.filter(function (one) {
@@ -319,6 +514,10 @@
   }
 
   plugin.button = function () {}
+
+  plugin.event_onTargetPositionChanged = function () {
+    selectionSoon()
+  }
 
   plugin.event_onInputHelperClear = function () {
     if (watching) readSoon()
@@ -351,6 +550,9 @@
   window.addEventListener("message", function (event) {
     if (event.origin !== window.location.origin || event.source !== window.top || !event.data) return
     if (event.data.campos === "lista") fields = event.data.lista
+    if (event.data.campos === "inventario") inventory()
+    if (event.data.campos === "ir") goTo(String(event.data.clave))
+    if (event.data.campos === "redibujar") redraw(String(event.data.clave))
     if (event.data.campos === "guardado") {
       plugin.callCommand(
         function () {

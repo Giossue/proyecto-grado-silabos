@@ -129,6 +129,18 @@ describe("withFieldsShown", () => {
     expect(await zip.file("word/document.xml")?.async("string")).toBe(body(`<w:r><w:t>${room}</w:t></w:r>`, control("formulario:becas", "Becas"), control("formulario:becas=Sí", "X")))
   })
 
+  it("marks the repeated and the calculated fields with their sign, and takes it away before saving", async () => {
+    const kinds = new Map<string, "repite" | "suma">([["t/fila", "repite"], ["t/total", "suma"]])
+    const bytes = await docx({ "word/document.xml": body(control("formulario:t/fila", "Contenidos"), control("formulario:t/total", "Suma"), control("formulario:t/otro", "Otro"), control("sistema:t/fila", "Dato")) })
+    const shown = await withFieldsShown(bytes, new Map(), kinds)
+    const zip = await JSZip.loadAsync(shown)
+
+    expect(await zip.file("word/document.xml")?.async("string")).toBe(body(control("formulario:t/fila", `${room}↻ Contenidos`), control("formulario:t/total", `${room}Σ Suma`), control("formulario:t/otro", `${room}Otro`), control("sistema:t/fila", `${room}Dato`)))
+    expect(await withFieldsShown(shown, new Map(), kinds)).toBe(shown)
+    const saved = await JSZip.loadAsync(await withoutIconRoom(shown))
+    expect(await saved.file("word/document.xml")?.async("string")).toBe(body(control("formulario:t/fila", "Contenidos"), control("formulario:t/total", "Suma"), control("formulario:t/otro", "Otro"), control("sistema:t/fila", "Dato")))
+  })
+
   it("returns the same bytes when there is nothing to change or they are not a Word document", async () => {
     const bytes = await docx({ "word/document.xml": body(control("formulario:becas=Sí", "X"), control("formulario:becas", `${room}Becas`), control("sin_origen", "Otro")) })
     expect(await withFieldsShown(bytes)).toBe(bytes)
@@ -170,8 +182,8 @@ describe("withNotices", () => {
   const page = (...blocks: string[]) => `<?xml version="1.0" encoding="UTF-8"?><w:document ${WORD}><w:body>${blocks.join("")}</w:body></w:document>`
   const blocks = [text("8. Evaluación"), table("formulario:con", text("2.5")), text("y"), table(null, `<w:p>${field("Nota", { clave: "formulario:sin/nota" })}</w:p>`), table("formulario:otra", text("A"))]
   const notices = new Map([
-    ["con", { clave: "sistema:aviso:con", texto: "Si hay horas" }],
-    ["sin", { clave: "sistema:aviso:sin", texto: "Si no hay horas" }],
+    ["con", { before: [{ clave: "sistema:aviso:con", texto: "Si hay horas" }], after: [] }],
+    ["sin", { before: [{ clave: "sistema:aviso:sin", texto: "Si no hay horas" }], after: [] }],
   ])
   const written = async (bytes: Buffer) => (await (await JSZip.loadAsync(bytes)).file("word/document.xml")!.async("string")) ?? ""
   const order = (xml: string) => [...xml.matchAll(/<w:t>([^<]*)<\/w:t>/g)].map(([, value]) => value)
@@ -183,6 +195,15 @@ describe("withNotices", () => {
     expect(order(await written(noted))).toEqual(["8. Evaluación", "Si hay horas", "2.5", "y", "Si no hay horas", "Nota", "A"])
     expect((await docxFields(noted)).map(({ origen, clave }) => `${origen}:${clave}`)).toContain("sistema:aviso:con")
     expect(await written(noted)).toContain('<w:rPr><w:rFonts w:ascii="Times New Roman"/><w:sz w:val="18"/></w:rPr><w:t>Si hay horas</w:t>')
+    expect(await written(await withoutNotices(noted))).toBe(page(...blocks))
+  })
+
+  it("closes a block with a notice after the table and takes both away before saving", async () => {
+    const bytes = await docx({ "word/document.xml": page(...blocks) })
+    const closed = new Map([["con", { before: [{ clave: "sistema:aviso:con", texto: "Si hay horas" }], after: [{ clave: "sistema:aviso:fin:con", texto: "Fin del bloque: Si hay horas" }] }]])
+    const noted = await withNotices(bytes, closed)
+
+    expect(order(await written(noted))).toEqual(["8. Evaluación", "Si hay horas", "2.5", "Fin del bloque: Si hay horas", "y", "Nota", "A"])
     expect(await written(await withoutNotices(noted))).toBe(page(...blocks))
   })
 

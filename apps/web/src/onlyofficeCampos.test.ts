@@ -10,6 +10,7 @@ type Plugin = Record<string, unknown> & {
   event_onInputHelperInput: (data: { text: string; add?: boolean }) => void
   event_onInputHelperClear: () => void
   event_onKeyDown: (data: { keyCode: number }) => void
+  event_onTargetPositionChanged: () => void
 }
 
 const CODE = readFileSync(join(process.cwd(), "public/onlyoffice-campos/campos.js"), "utf8")
@@ -108,7 +109,7 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(shown().at(-1)).toBe("> Nombre de la universidad")
     plugin.event_onKeyDown({ keyCode: ENTER })
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", texto: `${ROOM}Nombre de la universidad`, espacio: ROOM, escrito: "{{uni" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"sistema:universidad"}', nombre: "Nombre de la universidad", texto: `${ROOM}Nombre de la universidad`, espacio: ROOM, escrito: "{{uni", glifos: {} })
     expect(plugin.callCommand).toHaveBeenCalledOnce()
     expect(calls("UnShowInputHelper")).toHaveLength(1)
   })
@@ -235,7 +236,7 @@ describe("el menú de campos de la hoja de Word", () => {
     write("{{")
     document.querySelectorAll(".campo")[1]!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))
 
-    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", texto: `${ROOM}Caracterización`, espacio: ROOM, escrito: "{{" })
+    expect(scope.campo).toEqual({ clave: '{"clave":"formulario:caracterizacion"}', nombre: "Caracterización", texto: `${ROOM}Caracterización`, espacio: ROOM, escrito: "{{", glifos: {} })
   })
 
   it("Esc lo cierra, y sin el menú abierto las teclas siguen en la hoja", () => {
@@ -263,6 +264,52 @@ describe("el menú de campos de la hoja de Word", () => {
   })
 
   it("ONLYOFFICE le avisa de lo que se escribe y de las teclas", () => {
-    expect(CONFIG.variations[0]!.events).toEqual(["onInputHelperInput", "onInputHelperClear", "onKeyDown"])
+    expect(CONFIG.variations[0]!.events).toEqual(["onInputHelperInput", "onInputHelperClear", "onKeyDown", "onTargetPositionChanged"])
+  })
+  describe("la estructura del documento", () => {
+    const sendTo = (plugin: Plugin, answer: unknown) => {
+      plugin.callCommand.mockImplementation((_command: () => void, _close: boolean, _redraw: boolean, done?: (value: unknown) => void) => done?.(answer))
+    }
+
+    it("manda a la página las claves de la hoja y de cada tabla cuando se las piden", () => {
+      const { plugin, tell } = start()
+      const talked = vi.spyOn(window.top!, "postMessage").mockImplementation(() => undefined)
+      sendTo(plugin, {
+        claves: ['{"clave":"formulario:unidades/celda"}', '{"clave":"sistema:nombre"}', "sin clave"],
+        tablas: [{ titulo: '{"clave":"formulario:unidades"}', claves: ['{"clave":"formulario:unidades/celda"}'] }],
+      })
+      tell({ campos: "inventario" })
+      expect(talked).toHaveBeenCalledExactlyOnceWith(
+        { campos: "inventario", claves: ["formulario:unidades/celda", "sistema:nombre"], tablas: [{ titulo: "formulario:unidades", claves: ["formulario:unidades/celda"] }] },
+        window.location.origin,
+      )
+      talked.mockRestore()
+    })
+
+    it("avisa del campo y de la tabla donde está el cursor, una sola vez por cambio", () => {
+      const { plugin } = start()
+      const talked = vi.spyOn(window.top!, "postMessage").mockImplementation(() => undefined)
+      sendTo(plugin, { tag: '{"clave":"formulario:unidades/celda"}', tabla: { titulo: "", claves: ['{"clave":"formulario:unidades/celda"}'] } })
+      plugin.event_onTargetPositionChanged()
+      vi.advanceTimersByTime(200)
+      plugin.event_onTargetPositionChanged()
+      vi.advanceTimersByTime(200)
+      expect(talked).toHaveBeenCalledExactlyOnceWith({ campos: "seleccion", clave: "formulario:unidades/celda", tabla: { titulo: "", claves: ["formulario:unidades/celda"] } }, window.location.origin)
+      talked.mockRestore()
+    })
+
+    it("selecciona el campo que le piden y vuelve a dibujar la tabla pedida con sus signos", () => {
+      const { plugin, scope, tell } = start()
+      tell({ campos: "ir", clave: "formulario:unidades/celda" })
+      expect(scope.ir).toBe('{"clave":"formulario:unidades/celda"}')
+      const talked = vi.spyOn(window.top!, "postMessage").mockImplementation(() => undefined)
+      const table = { columnas: [100], filas: 1, celdas: [] }
+      tell({ campos: "lista", lista: [{ clave: "formulario:unidades", nombre: "Unidades", tabla: table, tipos: { "unidades/fila": "repite", "unidades/total": "suma", "unidades/n": "numero" } }] })
+      sendTo(plugin, true)
+      tell({ campos: "redibujar", clave: "formulario:unidades" })
+      expect(scope.campo).toMatchObject({ reemplazar: "formulario:unidades", tabla: table, glifos: { "unidades/fila": "\u21bb ", "unidades/total": "\u03a3 " } })
+      expect(talked).toHaveBeenCalledWith({ campos: "redibujado", clave: "formulario:unidades", hecho: true }, window.location.origin)
+      talked.mockRestore()
+    })
   })
 })
