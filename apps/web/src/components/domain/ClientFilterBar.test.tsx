@@ -45,6 +45,32 @@ describe("ClientFilterBar", () => {
     expect(sheet()).toHaveClass("sm:hidden")
   })
 
+  it("el botón cuenta los filtros que se usan, sin abrir el cuadro, y el orden no cuenta", () => {
+    const used = { ...filter, active: true, values: { rol: "docente", estado: "all", carrera: "" } }
+    render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={used} sort={sort} filters={<span>Filtro</span>} />)
+
+    expect(trigger().textContent).toBe("Filtros1")
+  })
+
+  it("sin filtros elegidos el botón no lleva número, y las etiquetas ocultas se ven dentro del cuadro", () => {
+    render(
+      <ClientFilterBar
+        inputId="probe-search"
+        label="Buscar"
+        placeholder="Buscar"
+        filter={{ ...filter, values: { rol: "all" } }}
+        filters={
+          <label data-slot="field-label" className="sr-only">
+            Rol
+          </label>
+        }
+      />,
+    )
+
+    expect(trigger().textContent).toBe("Filtros")
+    expect(sheet().className).toContain("[&_[data-slot=field-label].sr-only]:not-sr-only")
+  })
+
   it("el cuadro de filtros se cierra con Escape", () => {
     render(<ClientFilterBar inputId="probe-search" label="Buscar" placeholder="Buscar" filter={filter} sort={sort} filters={<span>Filtro</span>} />)
     fireEvent.click(trigger())

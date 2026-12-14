@@ -18,6 +18,7 @@ type ClientFilterBarProps = {
     setSearch: (value: string) => void
     active: boolean
     clear: () => void
+    values?: Record<string, string>
   }
   filters?: ReactNode
   sort?: Pick<TableSort, "options" | "selected" | "choose">
@@ -36,7 +37,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
         </Field>
       </div>
       {filters || sort ? (
-        <MobileFilterSheet desktop={Boolean(filters) || filter.active}>
+        <MobileFilterSheet desktop={Boolean(filters) || filter.active} count={filter.values === undefined ? undefined : Object.values(filter.values).filter((value) => value !== "all" && value !== "").length}>
           {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
           {filters}
           {filter.active ? (
