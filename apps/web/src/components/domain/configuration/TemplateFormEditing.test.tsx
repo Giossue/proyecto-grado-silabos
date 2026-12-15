@@ -106,7 +106,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(sectionCard("s1").querySelector('button[aria-label="Eliminar la sección"]')).toBeNull()
     const before = payload()
     await openMenu(sectionCard("s2").querySelector('button[aria-label="Más opciones de la sección"]'))
-    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Eliminar la sección"])
+    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Reordenar las secciones", "Eliminar la sección"])
     await pick([...body().querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === "Eliminar la sección")!)
     expect(removeDialog()!.textContent).toContain("¿Eliminar la sección «Dos»?")
     expect(payload().sections.map((item) => item.key)).toContain("dos")
