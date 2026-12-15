@@ -108,14 +108,13 @@ describe("formFromSections", () => {
     expect(saved({ texto_inicial }, { singleLine: true }).secciones[0]!.preguntas[0]).not.toHaveProperty("ajustes")
   })
 
-  it("«Elegir y mostrar» lleva la condición que responde el sistema, y los demás tipos no", () => {
-    const segun = { dato: "horas_practicas", regla: "diferente", valor: "0" } as const
+  it("«Elegir una» guarda sus opciones, con la lista o el desplegable", () => {
     const yesNo = [option("o1", "Sí"), option("o2", "No")]
-    const saved = (attrs: Record<string, unknown>) => formFromSections([section("s", "S", [field("practicas", "Prácticas", answer({ kind: "una", options: yesNo, ...attrs }), { segun })])])
+    const saved = (attrs: Record<string, unknown>) => formFromSections([section("s", "S", [field("practicas", "Prácticas", answer({ kind: "una", options: yesNo, ...attrs }))])])
 
-    expect(saved({}).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun } })
+    expect(saved({}).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } })
     expect(templateFormSchema.safeParse(saved({})).success).toBe(true)
-    expect(saved({ display: "desplegable" }).secciones[0]!.preguntas[0]!.ajustes).toEqual({ opciones: ["Sí", "No"] })
+    expect(saved({ display: "desplegable" }).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } })
   })
 
   it("una pregunta que se muestra según otra guarda cuál y con qué opciones", () => {

@@ -163,20 +163,6 @@ describe("useTemplateDraft", () => {
     expect(form.secciones.flatMap((section) => section.preguntas).find((question) => question.clave === "descripcion")).toMatchObject({ ajustes: { texto_inicial } })
   })
 
-  it("la condición que responde el sistema se guarda en el formulario", async () => {
-    vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
-    vi.mocked(templateApi.saveTemplateForm).mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
-    const { result } = await mount()
-    const segun = { dato: "horas_practicas", regla: "existe" } as const
-    const options = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
-    act(() => result.current.setFieldRule("f-descripcion", segun, { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options, value: null } }] }] }))
-
-    await act(() => result.current.save())
-
-    const [, form] = vi.mocked(templateApi.saveTemplateForm).mock.calls[0]!
-    expect(form.secciones.flatMap((section) => section.preguntas).find((question) => question.clave === "descripcion")).toMatchObject({ tipo: "opciones", ajustes: { segun } })
-  })
-
   it("si el formulario no se puede guardar, sigue editando y muestra el motivo", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     vi.mocked(templateApi.saveTemplateForm).mockRejectedValue(new ApiError("El formulario no es válido.", 422, { "formulario.secciones.0.preguntas.0.nombre": ["Escriba el nombre de la pregunta"] }))

@@ -10,7 +10,6 @@ import { aborted, apiJson, validationError } from "../http/responses"
 import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
-import { templateFor } from "../configuration/formTemplate"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { presentDefinition, resolveVariables, syllabusSectionPayload, templateFields, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
 import { INSTITUTIONAL, normalizeFieldDocument, responseWithin, TemplateValidationError, unanswered, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
@@ -168,7 +167,7 @@ export async function syllabusPayload(
   if (unsentForm && frozen !== null) frozen = { ...frozen, sections: readOnlyForm(frozen.sections) }
   const draftData = { identification }
   const variables = frozen !== null && frozen.template_variables !== undefined && frozen.template_variables !== null ? frozen.template_variables : resolveVariables(storedTemplate.definition, draftData)
-  const template = frozen === null ? templateFor(storedTemplate, variables as Record<string, string>) : storedTemplate
+  const template = storedTemplate
   const current = template.definition
   const definition = snapshot !== null ? snapshotDefinition(snapshot) : current
   const setups = frozen === null ? profileTemplates({ template, definition: current }) : {}

@@ -3,10 +3,9 @@
 import { ArrowLeft, Eye, Pencil } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { isCancelledError, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import type { SyllabusField } from "@/api/syllabi"
 import { getTemplate, getTemplateForm, previewTemplateForm } from "@/api/template"
-import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/TemplateBuilderLoadingSkeleton"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -28,9 +27,7 @@ import { useReloadKey } from "@/composables/useReloadKey"
 import { reloadPage } from "@/lib/reloadPage"
 import { paths } from "@/lib/routes"
 import type { TemplatePage } from "@/lib/templatePages"
-import { decidedForm, ruleHolds, systemRule } from "@silabos/shared/lib/systemRules"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { adminTemplateQuery, templateKeys } from "@/queries/template"
 
@@ -38,15 +35,6 @@ const TemplateFormBuilder = lazy(() => import("@/components/domain/configuration
 const SyllabusTeacherForm = lazy(() => import("@/components/domain/syllabus/SyllabusTeacherForm").then((module) => ({ default: module.SyllabusTeacherForm })))
 
 const SHEET_WIDTH = 794
-const BRANCHES = [{ value: "si", label: "Sí" }, { value: "no", label: "No" }]
-
-type TeacherRule = { clave: string; nombre: string; holds: boolean; section: string }
-
-const teacherRules = (form: TemplateForm, chosen: Record<string, boolean>, samples: Record<string, string>): TeacherRule[] =>
-  formQuestions(form).flatMap(({ section, question }) => {
-    const rule = systemRule(question)
-    return rule ? [{ clave: question.clave, nombre: question.nombre, holds: chosen[question.clave] ?? ruleHolds(rule, samples), section: section.clave }] : []
-  })
 
 const pageTitle = (teacherView: boolean, formatView: boolean): string => (teacherView ? "Vista previa" : formatView ? "Formato de sílabo" : "Plantilla de sílabo")
 
@@ -71,7 +59,6 @@ export default function AdminTemplatePage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const template = payload?.template ?? null
   const [tried, setTried] = useState<Record<string, DocumentNode>>({})
-  const [branches, setBranches] = useState<Record<string, boolean>>({})
   const [example, setExample] = useState(false)
   const [exampleCases, setExampleCases] = useState<Record<string, string>>({})
   const [teacherSection, setTeacherSection] = useState("")
@@ -144,28 +131,21 @@ export default function AdminTemplatePage() {
     router.replace(typeof to === "string" ? to : paths.admin.template, { scroll: false })
     setUnsaved(false)
     setTried({})
-    setBranches({})
   }, [router])
 
   const templateId = template?.id ?? ""
-  const samples = Object.fromEntries((payload?.variables ?? []).map((variable) => [variable.key, variable.sample]))
   const teacherKey: QueryKey = ["template", "teacher-view", templateId, teacherView]
   const teacherForm = useQuery({
-    queryKey: [...teacherKey, branches],
+    queryKey: teacherKey,
     enabled: teacherView && templateId !== "",
     queryFn: async () => {
       const form = (await getTemplateForm(templateId)).formulario
-      const rules = teacherRules(form, branches, samples)
-      const shown = rules.length ? decidedForm(form, Object.fromEntries(rules.map((rule) => [rule.clave, rule.holds]))) : form
-      return { sections: (await previewTemplateForm(templateId, shown)).sections, rules }
+      return { sections: (await previewTemplateForm(templateId, form)).sections }
     },
-    placeholderData: (previous, previousQuery) => (previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === JSON.stringify(teacherKey) ? previous : undefined),
     gcTime: 0,
     refetchOnWindowFocus: false,
     retry: false,
   })
-  const shownRules = teacherForm.data?.rules ?? []
-  const chooseBranch = (clave: string, holds: boolean): void => setBranches((current) => ({ ...current, [clave]: holds }))
   const teacherSections = teacherForm.data?.sections.map((section) => ({ ...section, fields: section.fields.map((field) => (Object.hasOwn(tried, field.id) ? { ...field, value: tried[field.id]! } : field)) }))
   const teacherError = teacherForm.isError ? errorMessage(teacherForm.error, "No se pudo armar la vista del docente") : null
   const tryValue = (field: SyllabusField, value: DocumentNode): void => setTried((current) => ({ ...current, [field.id]: value }))
@@ -200,24 +180,6 @@ export default function AdminTemplatePage() {
 
   const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
 
-  const rulesOf = (section: { key: string }): ReactNode => {
-    const rules = shownRules.filter((rule) => rule.section === section.key)
-    if (!rules.length) return null
-    return (
-      <div aria-label="Preguntas que responde el sistema" role="group" className="flex flex-col gap-3 rounded-md bg-muted/60 px-4 py-3 text-sm" data-teacher-rules>
-        {rules.map((rule) => (
-          <div key={rule.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2" data-teacher-rule={rule.clave}>
-            <span>
-              <span className="text-muted-foreground">Caso de prueba: </span>
-              {rule.nombre}
-            </span>
-            <ChoiceGroup label={`Caso de «${rule.nombre}»`} value={(branches[rule.clave] ?? rule.holds) ? "si" : "no"} options={BRANCHES} onValueChange={(value) => chooseBranch(rule.clave, value === "si")} />
-          </div>
-        ))}
-      </div>
-    )
-  }
-
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
   const teacherContent = teacherView ? (
@@ -231,7 +193,7 @@ export default function AdminTemplatePage() {
       ) : (
         <>
           <Suspense fallback={<LoadingSkeleton variant="syllabus" />}>
-            <SyllabusTeacherForm sections={teacherSections} active={teacherSection} onActiveChange={setTeacherSection} onValueChange={tryValue} sectionTop={rulesOf} />
+            <SyllabusTeacherForm sections={teacherSections} active={teacherSection} onActiveChange={setTeacherSection} onValueChange={tryValue} />
           </Suspense>
         </>
       )}

@@ -1,8 +1,6 @@
 import { answerDocuments } from "@silabos/shared/lib/formDocuments"
 import { DATE_KIND, FREE_TEXT_KIND, LIST_KIND, NUMBER_KIND, responseAttrs, responseScale, SCALE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { cellName, isMark, marksWith, repeatOf, responseId, tableResponses } from "@silabos/shared/lib/responseTable"
-import { ruleText, type DataNames } from "@silabos/shared/lib/sheetNotices"
-import { decidedForm, systemRule } from "@silabos/shared/lib/systemRules"
 import { acceptedAnswers, textDocument, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { JOINED, joinId } from "@silabos/shared/lib/tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -28,21 +26,20 @@ const EXAMPLE_NUMBER = 10
 const optionsOf = (question: FormQuestion): string[] =>
   question.tipo === "opciones" || question.tipo === "casillas" || question.tipo === "desplegable" ? question.ajustes.opciones.filter((option) => option !== "") : []
 
-export const exampleNames = (template: SyllabusTemplate): DataNames =>
+export const exampleNames = (template: SyllabusTemplate): Record<string, string> =>
   Object.fromEntries(variableCatalog(template.definition).map(({ key, label }): [string, string] => [key, phpString(label) || key]))
 
-export function exampleCases(form: TemplateForm, names: DataNames): ExampleCase[] {
+export function exampleCases(form: TemplateForm): ExampleCase[] {
   const questions = formQuestions(form).map(({ question }) => question)
   const origins = new Set(questions.flatMap((question) => (questionCondition(question)?.reglas ?? []).filter((rule) => takesOptions(rule.prueba)).map((rule) => rule.pregunta)))
   return questions
     .filter((question) => origins.has(question.clave) && optionsOf(question).length > 0)
     .map((question) => {
-      const rule = systemRule(question)
       const options = optionsOf(question)
       return {
         clave: question.clave,
         nombre: question.nombre,
-        opciones: options.map((valor, index) => ({ valor, etiqueta: rule === null ? valor : ruleText(rule, names, index === 0) })),
+        opciones: options.map((valor) => ({ valor, etiqueta: valor })),
         por_omision: options[0]!,
       }
     })
@@ -165,16 +162,9 @@ export function exampleVariables(template: SyllabusTemplate): Record<string, str
 }
 
 export function exampleSnapshot(template: SyllabusTemplate, form: TemplateForm, choices: ExampleChoices): PhpRecord {
-  const picked = pickedOptions(exampleCases(form, exampleNames(template)), choices)
-  const decided = Object.fromEntries(
-    formQuestions(form).flatMap(({ question }) => {
-      const rule = systemRule(question)
-      const first = optionsOf(question)[0]
-      return rule === null ? [] : [[question.clave, (picked[question.clave] ?? first) === first] as const]
-    }),
-  )
+  const picked = pickedOptions(exampleCases(form), choices)
   const variables = exampleVariables(template)
   const answers = acceptedAnswers(form, exampleAnswers(form, picked))
-  const shown = formTemplate(template, decidedForm(form, decided))
+  const shown = formTemplate(template, form)
   return { sections: resolvedSections(shown, answerDocuments(form, answers), variables), form, answers, template_variables: variables }
 }

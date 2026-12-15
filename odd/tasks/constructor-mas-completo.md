@@ -23,7 +23,7 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - [x] T6 (S5) Panel «Probar» de fórmulas — inline
 - [ ] T7 cierre: docs, ayuda, tours, medición
 
-- [ ] T8 quitar «Responde el sistema» (modelo, API, constructor, vista del docente) — inline, Risk item 1/3
+- [x] T8 quitar «Responde el sistema» (modelo, API, constructor, vista del docente) — inline, Risk item 1/3
 
 ## Log
 - L1 (2026-12-15, usuario): «1. Déjalo como está 2. Déjalo como está 3. Sí, hagamoslo más completas 4. Ok veamos como queda 5. ok, hazlo 6. Ok, me parece genial eso 7. Ok hazlo 8. Puedes añadir lo de escala y hora, por si acaso»
@@ -41,3 +41,4 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L13: T5 cerrado: descripción de la sección (`descripcion` opcional en el esquema, API la manda como `description`, constructor con «Descripción» en el menú de la sección). La mini barra de formato del nombre: el usuario dijo «No, eso no» y queda fuera.
 - L14 (2026-12-15, usuario): «ok, si dices que hacen lo mismo con otro nombre hagamos eso entonces, pongamos lo más estándar y lo de responde el sistema quitalo, porque no le veo utilidad»
 - L15: «Mostrar solo si…» pasa a llamarse «Lógica» (nombre de OpnForm, HeyForm, Formbricks y SurveyJS). «Responde el sistema» (`segun`, `systemRules.ts`, «Caso de prueba» de «Ver como docente», `TemplateFormRule.tsx`) se quita entero; lo ya guardado con `segun` deja de aplicarse al leerse (queda una pregunta común). Hay 1 plantilla local con `segun`; producción sin revisar, limpieza con confirmación del usuario.
+- L16: T8 hecho: «Responde el sistema» quitado de punta a punta (esquema `ajustes.segun`, `systemRules.ts`→`fixedTable.ts`, avisos de tabla, API, borrador y tarjeta, «Caso de prueba» de la vista del docente). Lo ya guardado con `segun` se lee como pregunta común (la clave sobrante se ignora al leer). Shared 430, API 3099, web 1757. Local: 1 plantilla tenía `segun`; producción sin revisar.

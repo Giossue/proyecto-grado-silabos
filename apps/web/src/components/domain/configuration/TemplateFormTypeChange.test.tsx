@@ -81,33 +81,4 @@ describe("Cambiar el tipo de respuesta", () => {
     expect([typeOf("horas"), decimals()]).toEqual(["Número", "true"])
   })
 
-  it("pasar «Elegir una» con «Responde el sistema» a otro tipo dice que la responderá el docente, y nombra las preguntas que dejan de depender de ella", async () => {
-    const rule = { dato: "horas_practicas", regla: "diferente" as const, valor: "0" }
-    const { handle, payload } = await mountForm({
-      template: templateWith(
-        field("practicas", "Prácticas", answer("una", {}, { id: "practicas" }, yesNo), { segun: rule }),
-        field("cual", "Cuál", doc(), { show_if: { response: "practicas", options: ["o1"] } }),
-      ),
-    })
-    const asked = () => handle.current!.form().secciones[0]!.preguntas[0]!
-
-    await chooseType("practicas", "Elegir una")
-    expect(warning()!.textContent).toContain("Ya no la responderá el sistema: la responderá el docente. Puede deshacerlo con Ctrl+Z.")
-    expect(warning()!.textContent).not.toContain("depender")
-    await pick(buttonIn(warning()!, "Cambiar tipo")!)
-    expect(card("practicas").querySelector("[data-card-rule]")).toBeNull()
-    expect(asked()).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } })
-    expect(asked().ajustes).not.toHaveProperty("segun")
-    expect(conditionOf(payload(), "cual")).toEqual({ response: "practicas", options: ["o1"] })
-
-    await chooseType("practicas", "Párrafo")
-    expect(warning()!.textContent).toContain("Se perderán las opciones de esta pregunta. «Cuál» dejará de depender de esta pregunta. Puede deshacerlo con Ctrl+Z.")
-    await pick(buttonIn(warning()!, "Cambiar tipo")!)
-    expect(typeOf("practicas")).toBe("Párrafo")
-    expect(conditionOf(payload(), "cual")).toBeUndefined()
-
-    await undoShortcut()
-    expect(typeOf("practicas")).toBe("Elegir una")
-    expect(conditionOf(payload(), "cual")).toEqual({ response: "practicas", options: ["o1"] })
-  })
 })

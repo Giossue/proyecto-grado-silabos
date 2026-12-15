@@ -376,47 +376,18 @@ describe("PUT admin/template/{template}/form", () => {
   })
 })
 
-describe("PUT admin/template/{template}/form with a question the system answers", () => {
-  const ruled = (segun: Record<string, unknown>) => ({ secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun } }] }] })
-  const rejected = async (segun: Record<string, unknown>) => {
-    const answer = await call("put", `${BASE}/form`, { formulario: ruled(segun) })
-    expect(answer.status).toBe(422)
-    return answer.body.errors
-  }
-
-  it("rejects data the system does not have, data known only after approval and «mayor»/«menor» with data that is not a number, naming the question", async () => {
-    expect(await rejected({ dato: "no_existe", regla: "existe" })).toEqual({ formulario: ["«Modalidad» usa un dato del sistema que no existe"] })
-    expect(await rejected({ dato: "fecha_entrega", regla: "existe" })).toEqual({ formulario: ["«Modalidad» usa «Fecha de entrega del sílabo», que se conoce solo al aprobar el sílabo"] })
-    expect(await rejected({ dato: "nombre_asignatura", regla: "mayor", valor: "3" })).toEqual({ formulario: ["En «Modalidad», «es mayor que» solo sirve con datos numéricos"] })
-    expect(await rejected({ dato: "nombre_asignatura", regla: "menor", valor: "3" })).toEqual({ formulario: ["En «Modalidad», «es menor que» solo sirve con datos numéricos"] })
-    expect(await rejected({ dato: "", regla: "existe" })).toEqual({ "formulario.secciones.0.preguntas.0.ajustes.segun.dato": ["Elija el dato del sistema en «Modalidad»"] })
-    expect(state.writes).toEqual([])
-  })
-
-  it("saves a rule with a number compared to a number, or with any data compared as a text", async () => {
-    for (const segun of [{ dato: "horas_practicas", regla: "menor", valor: "4" }, { dato: "nombre_asignatura", regla: "igual", valor: "Física" }]) {
-      const answer = await call("put", `${BASE}/form`, { formulario: ruled(segun) })
-      expect([answer.status, answer.body.formulario]).toEqual([200, ruled(segun)])
-    }
-  })
-})
-
 describe("POST admin/template/{template}/form/preview", () => {
   const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
-  const choice = (valor: string) => ({ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"], segun: { dato: "nombre_asignatura", regla: "igual", valor } } })
+  const choice = () => ({ ...FORM.secciones[0].preguntas[1], ajustes: { opciones: ["Sí", "No"] } })
   const under = (clave: string, opcion: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, mostrar_si: { pregunta: "modalidad", opciones: [opcion] } })
-  const formWith = (valor: string) => ({ secciones: [{ ...FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: text("Respeto") } }, choice(valor), under("con", "Sí"), under("sin", "No")] }] })
+  const formWith = () => ({ secciones: [{ ...FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: text("Respeto") } }, choice(), under("con", "Sí"), under("sin", "No")] }] })
 
-  it("shows the form as the teacher sees it, with the sample data, and saves nothing", async () => {
-    const shown = async (valor: string) => {
-      const answer = await call("post", `${BASE}/form/preview`, { formulario: formWith(valor) })
-      expect(answer.status).toBe(200)
-      return answer.body.sections.flatMap((section: { fields: { key: string }[] }) => section.fields)
-    }
-    const [description, con, ...others] = await shown("Asignatura de ejemplo")
-    expect(JSON.stringify(description.value)).toContain("Respeto")
-    expect([description.key, con.key, con.teacher_editable, others]).toEqual(["descripcion", "con", true, []])
-    expect((await shown("Otra")).map(({ key }: { key: string }) => key)).toEqual(["descripcion", "sin"])
+  it("shows the form as the teacher sees it, with the initial text, and saves nothing", async () => {
+    const answer = await call("post", `${BASE}/form/preview`, { formulario: formWith() })
+    expect(answer.status).toBe(200)
+    const fields = answer.body.sections.flatMap((section: { fields: { key: string }[] }) => section.fields)
+    expect(JSON.stringify(fields[0].value)).toContain("Respeto")
+    expect(fields.map(({ key }: { key: string }) => key)).toContain("descripcion")
     expect(state.writes).toEqual([])
   })
 
@@ -695,7 +666,7 @@ describe("GET onlyoffice/documento", () => {
     state.files.set(`private:${OLD_DOCUMENT.path}`, await zip.generateAsync({ type: "nodebuffer" }))
     const common = { obligatoria: true }
     const preguntas = [
-      { ...common, clave: "tiene", nombre: "¿Tiene?", tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } },
+      { ...common, clave: "tiene", nombre: "¿Tiene?", tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } },
       { ...common, clave: "con", nombre: "Indicadores", tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } }, mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },
     ]
     state.templates.template = { ...goldenTemplate(), form: { secciones: [{ clave: "s", titulo: "S", preguntas }] } as unknown as TemplateForm }
@@ -703,7 +674,7 @@ describe("GET onlyoffice/documento", () => {
 
     const opened = (await binary(fromServer(`?token=${documentToken()}`))).body as Buffer
 
-    expect(await xmlOf(opened)).toMatch(/sistema:aviso:con.*Si hay .*<\/w:p><w:tbl>/)
+    expect(await xmlOf(opened)).toMatch(/formulario:aviso:con.*Si .*¿Tiene\?.* es .*Sí.*<\/w:p><w:tbl>/)
     const saved = await upload(opened)
     expect([saved.status, saved.body.campos]).toEqual([200, []])
     const [written] = [...state.files.entries()].filter(([name]) => name !== `private:${OLD_DOCUMENT.path}`)
@@ -1003,7 +974,7 @@ const EXAMPLE_FORM = {
       titulo: "Datos",
       ia_puede_leer: false,
       preguntas: [
-        exampleQuestion("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "mayor", valor: "0" } } }),
+        exampleQuestion("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }),
         exampleQuestion("con", "Con prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["Sí"] } }),
         exampleQuestion("sin", "Sin prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["No"] } }),
         exampleQuestion("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
@@ -1025,7 +996,7 @@ async function exampleSheet(): Promise<Buffer> {
 const sentText = async (file: File): Promise<string> => (await (await JSZip.loadAsync(Buffer.from(await file.arrayBuffer()))).file("word/document.xml")!.async("string")).replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")
 
 describe("GET admin/template/{template}/document/example", () => {
-  it("lists a choice for each question another one depends on, with the text of a system condition", async () => {
+  it("lists a choice for each question another one depends on", async () => {
     state.formulario = EXAMPLE_FORM
 
     const answer = await call("get", `${BASE}/document/example`)
@@ -1033,7 +1004,7 @@ describe("GET admin/template/{template}/document/example", () => {
     expect(answer.status).toBe(200)
     expect(answer.body).toEqual({
       casos: [
-        { clave: "practicas", nombre: "Prácticas", opciones: [{ valor: "Sí", etiqueta: "Si hay horas de prácticas (APE)" }, { valor: "No", etiqueta: "Si no hay horas de prácticas (APE)" }], por_omision: "Sí" },
+        { clave: "practicas", nombre: "Prácticas", opciones: [{ valor: "Sí", etiqueta: "Sí" }, { valor: "No", etiqueta: "No" }], por_omision: "Sí" },
         { clave: "modalidad", nombre: "Modalidad", opciones: [{ valor: "Presencial", etiqueta: "Presencial" }, { valor: "En línea", etiqueta: "En línea" }], por_omision: "Presencial" },
       ],
     })

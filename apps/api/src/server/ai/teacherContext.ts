@@ -3,10 +3,9 @@ import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/opti
 import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateOptionTargets } from "../academic/optionBank"
-import { hasSystemRules, templateFor } from "../configuration/formTemplate"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { fieldSection, resolveVariables, teacherEditable, teacherHelpOf, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
+import { fieldSection, teacherEditable, teacherHelpOf, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { fieldResponseNormalize } from "../configuration/fieldResponses"
 import { responseVisible, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "../configuration/teacherText"
@@ -21,7 +20,7 @@ import {
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
-import { buildIdentification, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
+import { buildIdentification, type IdentificationSource } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
@@ -349,7 +348,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
 export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: { id: string; subjectId: string }, optionBank: OptionBankEntry[] = []): Promise<AssistantSnapshot | null> {
   const stored = await reading.templates.template()
   if (stored === null) return null
-  const template = hasSystemRules(stored) ? templateFor(stored, resolveVariables(stored.definition, { identification: identificationOf(await reading.identification(syllabus.id)) })) : stored
+  const template = stored
   return assistantSnapshot({
     template,
     templates: profileTemplates({ template, definition: template.definition }),

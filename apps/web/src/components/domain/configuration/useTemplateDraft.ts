@@ -16,7 +16,7 @@ import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
 import type { ConditionTest, RuntimeCondition, RuntimeRule } from "@silabos/shared/lib/conditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import type { SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
+import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 type Template = NonNullable<TemplatePayload["template"]>
 type FieldPlace = { section: TemplateSectionPayload; field: TemplateField; index: number }
@@ -69,8 +69,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   }
 
   const goals = useTemplateGoals()
-  const numeric = useMemo(() => new Set(goals.map((goal) => goal.key)), [goals])
-  const problems = useMemo(() => (editing ? draftProblems(sections, numeric) : NO_PROBLEMS), [editing, sections, numeric])
+  const problems = useMemo(() => (editing ? draftProblems(sections) : NO_PROBLEMS), [editing, sections])
   const shownSections = !editing && !awaitingReload ? template.sections : sections
   const unsaved = editing && (dirty || documentChanged)
   const editable = editing && !previewing && !locked && !busy
@@ -333,7 +332,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setError("Esa plantilla ya está en el sílabo")
       return
     }
-    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : value.texto_inicial !== current.texto_inicial ? `field-text:${fieldId}` : value.segun !== current.segun ? `field-rule:${fieldId}` : undefined)
+    record(value.label !== current.label ? `field-label:${fieldId}` : value.content !== current.content ? `field-content:${fieldId}` : value.help !== current.help ? `field-help:${fieldId}` : value.texto_inicial !== current.texto_inicial ? `field-text:${fieldId}` : undefined)
     updateSection(sectionId, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? value : field)) }))
     touched()
   }
@@ -351,7 +350,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const setFieldContent = (fieldId: string, content: DocumentNode): void => patchField(fieldId, { content })
   const setFieldHelp = (fieldId: string, help: string): void => patchField(fieldId, { help: help === "" ? undefined : help })
   const setFieldInitialText = (fieldId: string, text: DocumentNode | undefined): void => patchField(fieldId, { texto_inicial: text })
-  const setFieldRule = (fieldId: string, segun: SystemRule | undefined, content?: DocumentNode): void => patchField(fieldId, { segun, ...(content ? { content } : {}) })
   const setFieldFiller = (fieldId: string, filler: FieldFiller): void => {
     if (filler === "institucional") patchField(fieldId, { quien_llena: filler, teacher_only: undefined })
     else patchField(fieldId, { quien_llena: "carrera", teacher_only: true })
@@ -416,7 +414,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, save, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, reorderSections, renameSection, setSectionDescription, setSectionAiReads, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldCondition, setFieldRules, changeChoices, claimSource,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldFiller, setFieldCondition, setFieldRules, changeChoices, claimSource,
     setVariables, setPresets,
   }
 }

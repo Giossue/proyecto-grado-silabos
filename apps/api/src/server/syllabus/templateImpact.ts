@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { answerDocuments, formConditions, initialText, questionDocument, referencedQuestions } from "@silabos/shared/lib/formDocuments"
-import { isFixedTable, syllabusForm, systemRule } from "@silabos/shared/lib/systemRules"
+import { isFixedTable } from "@silabos/shared/lib/fixedTable"
 import { acceptedAnswers, isEmptyAnswer, validateAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { formQuestions, templateFormSchema, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { Prisma } from "../../generated/prisma/client"
@@ -8,11 +8,6 @@ import { uuidList } from "../../prisma/sql"
 import { canonicalJson } from "../documents/canonicalJson"
 import { isRecord } from "../configuration/phpValues"
 import { evaluateConditions } from "../configuration/responseConditions"
-import { resolveVariables } from "../configuration/templatePresentation"
-import type { TemplateDefinition } from "../configuration/templateRuntime"
-import { loadTemplate } from "../shared/templateStore"
-import { identificationSource } from "./draftFieldStore"
-import { identificationOf } from "./identificationCard"
 import { SYLLABUS_ALIVE, WORK_SYLLABUS_COLUMNS, workSyllabus, type WorkSyllabusRow } from "./inProgressWork"
 import type { WorkSyllabus } from "./inProgressWorkHelpers"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
@@ -27,7 +22,7 @@ export const NO_IMPACT: DraftImpact = { affected: false, counted: true, in_progr
 
 export type WordDocument = { id: string | null; sha256: string | null }
 export type SentVersion = { form: unknown; word: WordDocument | null }
-export type ImpactSubject = { state: string; answers: Record<string, unknown>; data?: Record<string, string>; sent?: SentVersion }
+export type ImpactSubject = { state: string; answers: Record<string, unknown>; sent?: SentVersion }
 export type SyllabusImpact = { affected: boolean; lost: boolean; backToDraft: boolean; answers: TemplateAnswers }
 export type ImpactRow = WorkSyllabus & { answers: Record<string, unknown>; careerId: string; career: string; sent?: SentVersion }
 
@@ -52,8 +47,7 @@ function lostAnswers(form: TemplateForm, stored: Record<string, unknown>, kept: 
 const filledByTeacher = (question: FormQuestion, kept: TemplateAnswers): boolean =>
   !isFixedTable(question) && !(isEmptyAnswer(question, ownValue(kept, question.clave)) && initialText(question) !== null)
 
-function missingRequired(form: TemplateForm, kept: TemplateAnswers, data: Record<string, string>): boolean {
-  const shown = syllabusForm(form, data)
+function missingRequired(shown: TemplateForm, kept: TemplateAnswers): boolean {
   const questions = formQuestions(shown).map(({ question }) => question)
   const documents = answerDocuments(shown, kept)
   const referenced = referencedQuestions(shown)
@@ -89,20 +83,16 @@ function wordChanged(sent: WordDocument | null, current: WordDocument | null): b
 const sentDiffers = (form: TemplateForm, word: WordDocument | null, sent: SentVersion | undefined): boolean =>
   sent !== undefined && (formChanged(form, sent.form) || wordChanged(sent.word, word))
 
-export function syllabusImpact(form: TemplateForm, { state, answers, data = {}, sent }: ImpactSubject, word: WordDocument | null = null): SyllabusImpact {
+export function syllabusImpact(form: TemplateForm, { state, answers, sent }: ImpactSubject, word: WordDocument | null = null): SyllabusImpact {
   const kept = acceptedAnswers(form, answers)
   const lost = lostAnswers(form, answers, kept)
   const returned = RETURNED_STATES.includes(state)
-  const affected = lost || (returned && (sentDiffers(form, word, sent) || missingRequired(form, kept, data)))
+  const affected = lost || (returned && (sentDiffers(form, word, sent) || missingRequired(form, kept)))
   return { affected, lost, backToDraft: affected && returned, answers: affected ? kept : answers }
 }
 
-export const needsSystemData = (form: TemplateForm, state: string): boolean =>
-  RETURNED_STATES.includes(state) && formQuestions(form).some(({ question }) => systemRule(question) !== null)
-
 export type ImpactReads = {
   storedAnswers(syllabusId: string): Promise<Record<string, unknown>>
-  systemData?(syllabusId: string): Promise<Record<string, string>>
 }
 
 export async function impactsOf<T extends { id: string; state: string; sent?: SentVersion }>(
@@ -113,8 +103,7 @@ export async function impactsOf<T extends { id: string; state: string; sent?: Se
 ): Promise<{ syllabus: T; impact: SyllabusImpact }[]> {
   const found: { syllabus: T; impact: SyllabusImpact }[] = []
   for (const syllabus of syllabi) {
-    const data = needsSystemData(form, syllabus.state) && reads.systemData !== undefined ? await reads.systemData(syllabus.id) : undefined
-    found.push({ syllabus, impact: syllabusImpact(form, { state: syllabus.state, answers: await reads.storedAnswers(syllabus.id), data, sent: syllabus.sent }, word) })
+    found.push({ syllabus, impact: syllabusImpact(form, { state: syllabus.state, answers: await reads.storedAnswers(syllabus.id), sent: syllabus.sent }, word) })
   }
   return found
 }
@@ -194,13 +183,3 @@ export async function impactSyllabi(executor: Executor, convocations: Prisma.Sql
   return rows.map((row) => ({ ...workSyllabus(row), answers: storedAnswersOf(row.answers), careerId: row.career_id, career: row.career, sent: sentVersionOf(row) }))
 }
 
-export function systemDataOn(executor: Executor): (syllabusId: string) => Promise<Record<string, string>> {
-  let definition: Promise<TemplateDefinition | null> | undefined
-  return async (syllabusId) => {
-    definition ??= loadTemplate(executor).then((template) => template?.definition ?? null)
-    const loaded = await definition
-    if (loaded === null) return {}
-    const card = await identificationSource(executor, syllabusId)
-    return resolveVariables(loaded, { identification: identificationOf(card), academic_context: card.context })
-  }
-}

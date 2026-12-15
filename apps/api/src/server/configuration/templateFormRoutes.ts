@@ -1,7 +1,6 @@
 import { initialText } from "@silabos/shared/lib/formDocuments"
 import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { cellKeys } from "@silabos/shared/lib/sheetTable"
-import { comparesNumbers, systemRule, SYSTEM_RULE_LABELS } from "@silabos/shared/lib/systemRules"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
@@ -21,7 +20,7 @@ import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStor
 import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
-import { afterApprovalVariables, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
+import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { stampOf } from "../documents/slug"
@@ -144,27 +143,15 @@ function initialTextProblems(form: TemplateForm): string[] {
   })
 }
 
-function ruleDataProblems(form: TemplateForm, template: SyllabusTemplate): string[] {
-  const variables = template.definition.variables
-  return formQuestions(form).flatMap(({ question }) => {
-    const rule = systemRule(question)
-    if (rule === null) return []
-    const variable = Object.hasOwn(variables, rule.dato) ? variables[rule.dato]! : null
-    if (variable === null) return [`«${question.nombre}» usa un dato del sistema que no existe`]
-    if (afterApprovalVariables(template.definition).includes(rule.dato)) return [`«${question.nombre}» usa «${phpString(variable.label) || rule.dato}», que se conoce solo al aprobar el sílabo`]
-    return comparesNumbers(rule.regla) && variable.format !== "number" ? [`En «${question.nombre}», «${SYSTEM_RULE_LABELS[rule.regla]}» solo sirve con datos numéricos`] : []
-  })
-}
-
-async function checkedForm(input: Record<string, unknown>, template: SyllabusTemplate): Promise<TemplateForm | Response> {
+async function checkedForm(input: Record<string, unknown>): Promise<TemplateForm | Response> {
   const { data, errors } = await validateSchema(templateFormBody, input)
   if (errors !== null) return validationError(errors)
-  const problems = [...initialTextProblems(data.formulario), ...ruleDataProblems(data.formulario, template)]
+  const problems = [...initialTextProblems(data.formulario)]
   return problems.length > 0 ? validationError({ formulario: problems }) : data.formulario
 }
 
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
-  const form = await checkedForm(await jsonInput(request), template)
+  const form = await checkedForm(await jsonInput(request))
   if (form instanceof Response) return form
   const locked = await processLock(deps)
   if (locked !== null) return locked
@@ -206,7 +193,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   const uploaded = await uploadedDocument(request)
   if (uploaded instanceof Response) return uploaded
   const { bytes, campos, hoja } = uploaded
-  const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario, template)
+  const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario)
   if (sent instanceof Response) return sent
   const locked = await processLock(deps)
   if (locked !== null) return locked

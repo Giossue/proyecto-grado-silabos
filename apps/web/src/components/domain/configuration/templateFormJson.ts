@@ -3,15 +3,15 @@ import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import { cardOf, type Question } from "@/components/domain/configuration/templateFormModel"
 import { asSimple, runtimeRulesOf, takesOptions, takesValue, type Condition, type ConditionRule } from "@silabos/shared/lib/conditions"
 import { responseScale } from "@silabos/shared/lib/responseKinds"
-import type { FormQuestion, SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
+import type { FormQuestion, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 const CHOICE_TYPES = new Set(["opciones", "casillas", "desplegable"])
 const RULE_SOURCE_TYPES = new Set(["corta", "numero", "escala"])
 const SIMPLE_TYPES = new Set(["corta", "parrafo", "lista", "numero", "fecha", "hora", "tabla"])
 
-const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<FormQuestion, "ajustes"> => {
+const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
   const type = question.type.id
-  if (CHOICE_TYPES.has(type)) return { ajustes: { opciones: question.options.map((option) => option.title), ...(type === "opciones" && segun ? { segun } : {}) } } as Pick<FormQuestion, "ajustes">
+  if (CHOICE_TYPES.has(type)) return { ajustes: { opciones: question.options.map((option) => option.title), } } as Pick<FormQuestion, "ajustes">
   if (type === "escala" && question.attrs) {
     const scale = responseScale(question.attrs)
     return { ajustes: { desde: scale.min, hasta: scale.max, ...(scale.minLabel.trim() ? { etiqueta_desde: scale.minLabel } : {}), ...(scale.maxLabel.trim() ? { etiqueta_hasta: scale.maxLabel } : {}) } } as Pick<FormQuestion, "ajustes">
@@ -31,7 +31,7 @@ const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<For
 
 const convertible = (question: Question): boolean => SIMPLE_TYPES.has(question.type.id) || CHOICE_TYPES.has(question.type.id) || question.type.id === "escala"
 
-type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if" | "texto_inicial" | "segun">
+type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if" | "texto_inicial">
 type SourceSection = { key: string; title: string; description?: string; ai_reads?: boolean; fields: SourceField[] }
 
 type Source = { key: string; titles: Map<string, string> }
@@ -79,7 +79,7 @@ export const formFromSections = (sections: SourceSection[]): TemplateForm => {
         tipo: card.question.type.id,
         obligatoria: card.question.required,
         ...(help ? { ayuda: help } : {}),
-        ...settingsOf(card.question, field.segun),
+        ...settingsOf(card.question),
         ...textOfField(field, card.question),
         ...conditionOfField(field, sources),
       } as FormQuestion]

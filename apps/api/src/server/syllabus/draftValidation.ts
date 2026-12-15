@@ -11,7 +11,6 @@ import { isUuid } from "../academic/structure"
 import { aborted, apiJson } from "../http/responses"
 import { isPhpArray, list, record, type PhpRecord } from "../configuration/phpValues"
 import { clearHidden, shownResponses, syllabusConditions, type Answers } from "../configuration/responseConditions"
-import { templateFor } from "../configuration/formTemplate"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { documentIsEmpty, fieldResponseNormalize } from "../configuration/fieldResponses"
 import { resolveVariables, teacherEditable, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
@@ -214,7 +213,7 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   if (stored === null) throw new Missing(MODELS.template)
   const values = await tx.values(locked.id)
   const variables = resolveVariables(stored.definition, { identification: identificationOf(await tx.identification(locked.id)) })
-  const template = templateFor(stored, variables)
+  const template = stored
   const definition = template.definition
   const templates = profileTemplates({ template, definition })
   const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)

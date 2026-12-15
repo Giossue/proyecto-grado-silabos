@@ -20,10 +20,9 @@ export type TypeChange = { content: DocumentNode; cleared: Partial<TemplateField
 
 const listed = (texts: string[]): string => (texts.length > 1 ? `${texts.slice(0, -1).join(", ")} y ${texts.at(-1)}` : (texts[0] ?? ""))
 
-const warningOf = (losses: Loss[], rule: boolean, dependents: string[]): string | null => {
+const warningOf = (losses: Loss[], dependents: string[]): string | null => {
   const parts = [
     ...(losses.length ? [`Se ${losses.length > 1 || losses[0]!.plural ? "perderán" : "perderá"} ${listed(losses.map((loss) => loss.text))} de esta pregunta.`] : []),
-    ...(rule ? ["Ya no la responderá el sistema: la responderá el docente."] : []),
     ...(dependents.length ? [`${quotedNames(dependents)} ${dependents.length > 1 ? "dejarán" : "dejará"} de depender de esta pregunta.`] : []),
   ]
   if (!parts.length) return null
@@ -35,7 +34,6 @@ export const typeChange = (field: TemplateField, question: Question, type: Quest
   const kept = hasOptions(type) ? (change.options ?? []).map((option) => option.const) : []
   const dropped = question.options.map((option) => option.const).filter((option) => !kept.includes(option))
   const dependents = shownWith(fields, field, dropped).map(questionName)
-  const losesRule = field.segun !== undefined && type.id !== "opciones"
   const losesText = field.texto_inicial !== undefined && type.id !== "parrafo"
   const losses = [
     losesOptions(question, type) && LOSSES.options,
@@ -47,9 +45,9 @@ export const typeChange = (field: TemplateField, question: Question, type: Quest
   ].filter((loss): loss is Loss => Boolean(loss))
   return {
     content: withQuestion(field.content, question, change),
-    cleared: { ...(losesRule ? { segun: undefined } : {}), ...(losesText ? { texto_inicial: undefined } : {}) },
+    cleared: { ...(losesText ? { texto_inicial: undefined } : {}) },
     dropped,
     dependents,
-    warning: warningOf(losses, losesRule && question.type.id === "opciones", dependents),
+    warning: warningOf(losses, dependents),
   }
 }

@@ -141,30 +141,6 @@ describe("SyllabusSnapshot::build", () => {
     expect(await value({ conducta: text("Lo del docente") })).not.toContain("El código de ética")
   })
 
-  it("shows what a system datum decides, without the question it answers", async () => {
-    const cuadricula = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text: "2.5 PUNTOS" }] }] }] }] }
-    const under = (clave: string, opcion: string, rest: Record<string, unknown>) => question(clave, clave, { ...rest, mostrar_si: { pregunta: "practicas", opciones: [opcion] } })
-    const form = (valor: string) => ({
-      secciones: [
-        {
-          clave: "evaluacion",
-          titulo: "Evaluación",
-          preguntas: [question("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "materia", regla: "igual", valor } } }), under("con", "Sí", { tipo: "tabla", ajustes: { cuadricula } }), under("sin", "No", { tipo: "corta" })],
-        },
-      ],
-    })
-    const golden = goldenTemplate()
-    const definition = { ...golden.definition, variables: { ...golden.definition.variables, materia: { source: "identification.subject" } } }
-    const fields = async (valor: string) => {
-      answers = { practicas: "No", sin: "Escrito" }
-      const asked = form(valor)
-      const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), template: async () => formTemplate({ ...golden, definition }, storedForm(asked)), templateForm: async () => asked })
-      return (snapshot.sections as { fields: PhpRecord[] }[]).flatMap((section) => section.fields.map(({ key, quien_llena, value }) => [key, quien_llena, JSON.stringify(value).includes("2.5 PUNTOS")]))
-    }
-    expect(await fields("Biología")).toEqual([["con", "institucional", true]])
-    expect(await fields("Física")).toEqual([["sin", "docente", false]])
-  })
-
   it("freezes only the answers the form accepts, by question key", async () => {
     answers = { ...answers, retirada: "Algo", nota: 5 }
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())

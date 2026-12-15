@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { describe, expect, it } from "vitest"
-import { impactSummary, needsSystemData, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
+import { impactSummary, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
 
 const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
 const TEMA = question("tema", { tipo: "corta" })
@@ -70,17 +70,6 @@ describe("qué sílabos afecta un cambio del formulario", () => {
 
     expect(syllabusImpact(asked, { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false })
     expect(syllabusImpact(asked, { state: "aprobado", answers: { ...COMPLETE, modalidad: "En línea" } })).toMatchObject({ affected: true, backToDraft: true, lost: false })
-  })
-
-  it("una obligatoria que un dato del sistema oculta no afecta; si el dato la muestra, sí", () => {
-    const rule = question("hay_laboratorio", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_laboratorio", regla: "mayor", valor: "0" } } })
-    const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, rule, question("practicas", { tipo: "corta", mostrar_si: { pregunta: "hay_laboratorio", opciones: ["Sí"] } }))
-
-    expect(needsSystemData(asked, "en_revision")).toBe(true)
-    expect(needsSystemData(asked, "borrador")).toBe(false)
-    expect(needsSystemData(FORM, "en_revision")).toBe(false)
-    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE, data: { horas_laboratorio: "0" } })).toMatchObject({ affected: false })
-    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE, data: { horas_laboratorio: "2" } })).toMatchObject({ affected: true, backToDraft: true })
   })
 
   it("un enviado completo sigue igual con el mismo formulario", () => {

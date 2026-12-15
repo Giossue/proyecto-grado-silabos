@@ -1,4 +1,4 @@
-import { templateFor, writableForm } from "../configuration/formTemplate"
+import { writableForm } from "../configuration/formTemplate"
 import { embeddedLogos } from "../configuration/institutionalLogos"
 import type { LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpCount, record, type PhpRecord } from "../configuration/phpValues"
@@ -114,7 +114,7 @@ export async function buildSyllabusSnapshot(syllabusId: string, source: Snapshot
   const card = await source.identification(syllabusId)
   const identification = identificationOf(card)
   const variables = resolveVariables(stored.definition, { identification, academic_context: card.context })
-  const template = templateFor(stored, variables)
+  const template = stored
   const definition = template.definition
   const wordDocument = (await source.wordDocument?.(template.id)) ?? null
   const facultyId = dataGet(card.context, "career.faculty_id")

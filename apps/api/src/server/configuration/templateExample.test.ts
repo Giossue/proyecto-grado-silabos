@@ -4,7 +4,7 @@ import { acceptedAnswers } from "@silabos/shared/lib/templateAnswers"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { describe, expect, it } from "vitest"
-import { exampleAnswers, exampleCases, exampleNames, exampleSnapshot, exampleTable, exampleVariables, pickedOptions } from "./templateExample"
+import { exampleAnswers, exampleCases, exampleSnapshot, exampleTable, exampleVariables, pickedOptions } from "./templateExample"
 import { goldenTemplate } from "./testing"
 import type { PhpRecord } from "./phpValues"
 
@@ -55,10 +55,8 @@ const everyType = form([
   question("otras", "Otras marcas", { tipo: "tabla", ajustes: { cuadricula: marks } }),
 ])
 
-const PRACTICES = { dato: "horas_practicas", regla: "mayor", valor: "0" }
-
 const conditional = form([
-  question("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: PRACTICES } }),
+  question("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }),
   question("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
   question("con_practicas", "Con prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["Sí"] } }),
   question("sin_practicas", "Sin prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["No"] } }),
@@ -67,7 +65,6 @@ const conditional = form([
 ])
 
 const template = goldenTemplate()
-const names = exampleNames(template)
 
 const keysOf = (snapshot: PhpRecord): string[] => (snapshot.sections as { fields: { key: string }[] }[]).flatMap(({ fields }) => fields.map(({ key }) => key))
 
@@ -158,14 +155,14 @@ describe("los datos del sistema de ejemplo", () => {
 })
 
 describe("los casos", () => {
-  it("son una elección por cada pregunta de la que depende otra, con el texto de su condición si es del sistema", () => {
-    expect(exampleCases(conditional, names)).toEqual([
+  it("son una elección por cada pregunta de la que depende otra", () => {
+    expect(exampleCases(conditional)).toEqual([
       {
         clave: "practicas",
         nombre: "Prácticas",
         opciones: [
-          { valor: "Sí", etiqueta: "Si hay horas de prácticas (APE)" },
-          { valor: "No", etiqueta: "Si no hay horas de prácticas (APE)" },
+          { valor: "Sí", etiqueta: "Sí" },
+          { valor: "No", etiqueta: "No" },
         ],
         por_omision: "Sí",
       },
@@ -179,21 +176,21 @@ describe("los casos", () => {
         por_omision: "Presencial",
       },
     ])
-    expect(exampleCases(everyType, names)).toEqual([])
+    expect(exampleCases(everyType)).toEqual([])
   })
 
   it("usan la primera opción cuando falta la elección o ya no existe", () => {
-    const cases = exampleCases(conditional, names)
+    const cases = exampleCases(conditional)
 
     expect(pickedOptions(cases, {})).toEqual({ practicas: "Sí", modalidad: "Presencial" })
     expect(pickedOptions(cases, { practicas: "No", modalidad: "Híbrida", otra: "x" })).toEqual({ practicas: "No", modalidad: "Presencial" })
     expect(pickedOptions(cases, { ["__proto__"]: "No" })).toEqual({ practicas: "Sí", modalidad: "Presencial" })
   })
 
-  it("muestran y ocultan las preguntas que dependen de lo elegido, y el dato del sistema ya no se pregunta", () => {
-    expect(keysOf(exampleSnapshot(template, conditional, {}))).toEqual(["modalidad", "con_practicas", "unidades"])
-    expect(keysOf(exampleSnapshot(template, conditional, { practicas: "No", modalidad: "En línea" }))).toEqual(["modalidad", "sin_practicas", "plataforma"])
-    expect(keysOf(exampleSnapshot(template, conditional, { practicas: "Sí", modalidad: "En línea" }))).toEqual(["modalidad", "con_practicas", "plataforma", "unidades"])
+  it("muestran y ocultan las preguntas que dependen de lo elegido", () => {
+    expect(keysOf(exampleSnapshot(template, conditional, {}))).toEqual(["practicas", "modalidad", "con_practicas", "unidades"])
+    expect(keysOf(exampleSnapshot(template, conditional, { practicas: "No", modalidad: "En línea" }))).toEqual(["practicas", "modalidad", "sin_practicas", "plataforma"])
+    expect(keysOf(exampleSnapshot(template, conditional, { practicas: "Sí", modalidad: "En línea" }))).toEqual(["practicas", "modalidad", "con_practicas", "plataforma", "unidades"])
   })
 
   it("arman con la tabla de ejemplo las preguntas que se muestran", () => {

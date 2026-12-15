@@ -12,7 +12,6 @@ const fieldOf = (question: FormQuestion, referenced: ReadonlySet<string>): Templ
   ...(question.ayuda ? { help: question.ayuda } : {}),
   ...(questionCondition(question) ? { show_if: toRuntime(questionCondition(question)!, responseKey) } : {}),
   ...(question.tipo === "parrafo" && question.ajustes?.texto_inicial ? { texto_inicial: question.ajustes.texto_inicial } : {}),
-  ...(question.tipo === "opciones" && question.ajustes.segun ? { segun: question.ajustes.segun } : {}),
 })
 
 export const sectionsFromForm = (form: TemplateForm): TemplateSectionPayload[] => {

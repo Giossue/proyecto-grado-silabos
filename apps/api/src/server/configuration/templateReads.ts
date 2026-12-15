@@ -6,13 +6,12 @@ import { isUuid } from "../academic/structure"
 import { requestRoot } from "../http/request"
 import { apiJson, validationError } from "../http/responses"
 import { canonicalJson } from "../documents/canonicalJson"
-import { templateFor } from "./formTemplate"
 import { list, phpShape, record, type PhpRecord } from "./phpValues"
 import { encodeElements, notationNames } from "./templateNotation"
 import { notationBlock } from "./templateShortForm"
 import { templateInSpanish } from "./templateSpanish"
 import { fieldConditions, normalizeBlock, TemplateValidationError, type TemplateDefinition } from "./templateRuntime"
-import { helpOf, IDENTIFICATION_SAMPLE, resolveVariables, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
+import { helpOf, IDENTIFICATION_SAMPLE, syllabusSectionPayload, teacherFieldKeys, type SyllabusTemplate } from "./templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
 import { binaryFileResponse } from "../files/binaryFileResponse"
 import { modelNotFound } from "../http/router"
@@ -62,7 +61,7 @@ export async function boundTemplate(
 
 export function teacherPreviewOf(template: SyllabusTemplate): Response {
   const context = { identification: IDENTIFICATION_SAMPLE }
-  const { definition, sections } = templateFor(template, resolveVariables(template.definition, context))
+  const { definition, sections } = template
   try {
     return apiJson(
       phpShape({

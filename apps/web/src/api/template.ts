@@ -7,11 +7,11 @@ import type { DocumentLayout, DocumentLayoutOptions, DocumentStyleDraft } from '
 import { api, apiBlob } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
-import type { SystemRule, TemplateForm } from '@silabos/shared/schemas/templateForm';
+import type { TemplateForm } from '@silabos/shared/schemas/templateForm';
 import { setAfterApproval, setTemplateGoals, type TemplateGoal } from '@/lib/templateGoals';
 import { sectionsFromForm } from '@/lib/templateSections';
 
-export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; help?: string; texto_inicial?: DocumentNode; segun?: SystemRule };
+export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; help?: string; texto_inicial?: DocumentNode };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; description?: string; orientation: 'portrait' | 'landscape'; ai_reads?: boolean; fields: TemplateField[] };

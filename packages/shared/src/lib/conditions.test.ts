@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { asSimple, conditionHolds, ruleHolds, runtimeHolds, runtimeOf, toRuntime, type Condition } from "./conditions"
 import { formConditions } from "./formDocuments"
-import { syllabusForm } from "./systemRules"
 import { questionCondition, templateFormSchema } from "../schemas/templateForm"
 
 const q = (clave: string, tipo: string, extra: Record<string, unknown> = {}) => ({ clave, nombre: clave.toUpperCase(), tipo, obligatoria: false, ...extra })
@@ -63,17 +62,13 @@ describe("Condiciones de las preguntas", () => {
     expect(problems(...base, q("x", "corta", { mostrar_si: { pregunta: "o", opciones: ["A"] }, condiciones: { union: "y", reglas: [{ pregunta: "n", prueba: "vacia" }] } }))).toEqual(["«X» tiene dos condiciones; deje solo una"])
   })
 
-  it("`formConditions` lleva ambas formas a los documentos y `syllabusForm` resuelve las reglas del sistema dentro de una condición con varias reglas", () => {
-    const system = q("practicas", "opciones", { ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas", regla: "mayor", valor: "0" } } })
+  it("`formConditions` lleva ambas formas a los documentos, con los ids de las respuestas", () => {
+    const first = q("o", "opciones", { ajustes: { opciones: ["Sí", "No"] } })
     const text = q("t", "corta")
-    const child = q("detalle", "corta", { condiciones: { union: "y", reglas: [{ pregunta: "practicas", prueba: "es", opciones: ["Sí"] }, { pregunta: "t", prueba: "no_vacia" }] } })
-    const built = form(system, text, child)
-    expect(formConditions(built).detalle).toMatchObject({ union: "y", rules: [{ test: "es" }, { test: "no_vacia" }] })
-
-    const withHours = syllabusForm(built, { horas: "16" }).secciones[0]!.preguntas
-    expect(withHours.map((item) => item.clave)).toEqual(["t", "detalle"])
-    expect(questionCondition(withHours[1]!)).toEqual({ union: "y", reglas: [{ pregunta: "t", prueba: "no_vacia" }] })
-    const without = syllabusForm(built, { horas: "0" }).secciones[0]!.preguntas
-    expect(without.map((item) => item.clave)).toEqual(["t"])
+    const simple = q("uno", "corta", { mostrar_si: { pregunta: "o", opciones: ["Sí"] } })
+    const child = q("detalle", "corta", { condiciones: { union: "y", reglas: [{ pregunta: "o", prueba: "es", opciones: ["Sí"] }, { pregunta: "t", prueba: "no_vacia" }] } })
+    const conditions = formConditions(form(first, text, simple, child))
+    expect(conditions.uno).toEqual({ response: "o", options: ["Sí"] })
+    expect(conditions.detalle).toMatchObject({ union: "y", rules: [{ test: "es" }, { test: "no_vacia" }] })
   })
 })

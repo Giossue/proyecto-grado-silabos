@@ -1,5 +1,5 @@
 import { formConditions, initialText, questionDocument, referencedQuestions } from "@silabos/shared/lib/formDocuments"
-import { isFixedTable, syllabusForm, systemRule } from "@silabos/shared/lib/systemRules"
+import { isFixedTable } from "@silabos/shared/lib/fixedTable"
 import { librarySections } from "@silabos/shared/lib/tableBooks"
 import { formQuestions, templateFormSchema, type FormSection, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { withFieldHelp, type SyllabusTemplate, type TemplateBlock, type TemplateSection } from "./templatePresentation"
@@ -52,10 +52,3 @@ export function formTemplate({ id, modifiedAt, definition }: Omit<SyllabusTempla
   return { id, modifiedAt, definition: formDefinition(definition, form), sections, form }
 }
 
-export function hasSystemRules(template: SyllabusTemplate): boolean {
-  return template.form !== undefined && formQuestions(template.form).some(({ question }) => systemRule(question) !== null)
-}
-
-export function templateFor(template: SyllabusTemplate, data: Record<string, string>): SyllabusTemplate {
-  return template.form !== undefined && hasSystemRules(template) ? formTemplate(template, syllabusForm(template.form, data)) : template
-}

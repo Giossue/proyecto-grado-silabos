@@ -41,7 +41,7 @@ async function sheetData(templates: TemplateStore, grids: TableGrids): Promise<{
   const template = await templates.template()
   const names = new Map(template === null ? [] : variableCatalog(template.definition).map(({ key, label }): [string, string] => [key, phpString(label) || key]))
   const kinds = new Map(Object.entries(grids).flatMap(([question, grid]) => Object.entries(cellKinds(question, grid))))
-  return { names, kinds, notices: template?.form === undefined ? new Map() : tableNotes(template.form, Object.fromEntries(names), grids) }
+  return { names, kinds, notices: template?.form === undefined ? new Map() : tableNotes(template.form, grids) }
 }
 
 export async function templateDocumentEditorOf(session: AppSession, template: SyllabusTemplate, deps: DocumentEditorDeps, draft: TableGrids | null = null): Promise<Response> {

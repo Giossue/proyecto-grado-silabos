@@ -1,7 +1,6 @@
 import { conditionSources, type ConditionSource, type ResponseCondition } from "@/lib/responseConditions"
 import { CONDITION_TEST_LABELS, TESTS_OF, takesOptions, takesValue, runtimeRulesOf, type RuntimeRule } from "@silabos/shared/lib/conditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
-import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
 type SourceField = { id: string; label: string; content: DocumentNode }
 type SourceSection = { fields: SourceField[] }
@@ -58,28 +57,4 @@ export const richConditionText = (condition: ResponseCondition, sources: Conditi
 export const conditionText = (source: ConditionSource, options: string[]): string => {
   const titles = source.options.filter((option) => options.includes(option.const)).map((option) => `«${option.title}»`)
   return `Se muestra si: «${source.label}» es ${titles.join(" o ")}`
-}
-
-const RULE_MET: Record<SystemRule["regla"], (value: string) => string> = {
-  existe: () => "existe",
-  diferente: (value) => `es diferente de ${value}`,
-  igual: (value) => `es igual a ${value}`,
-  mayor: (value) => `es mayor que ${value}`,
-  menor: (value) => `es menor que ${value}`,
-}
-
-const RULE_UNMET: Record<SystemRule["regla"], (value: string) => string> = {
-  existe: () => "no existe",
-  diferente: (value) => `es igual a ${value}`,
-  igual: (value) => `es diferente de ${value}`,
-  mayor: (value) => `no es mayor que ${value}`,
-  menor: (value) => `no es menor que ${value}`,
-}
-
-/** The tag of a question shown by a system rule repeats the rule: the first option is «se cumple», the second its opposite. */
-export const ruleConditionText = (dataLabel: string, rule: SystemRule, source: ConditionSource, options: string[]): string => {
-  const value = (rule.valor ?? "").trim()
-  const [met, unmet] = source.options
-  const parts = [met && options.includes(met.const) ? RULE_MET[rule.regla](value) : null, unmet && options.includes(unmet.const) ? RULE_UNMET[rule.regla](value) : null].filter(Boolean)
-  return `Se muestra si: «${dataLabel}» ${parts.join(" o ")}`
 }

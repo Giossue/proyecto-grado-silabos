@@ -441,15 +441,6 @@ describe("validar el formulario de la plantilla", () => {
     expect(await results()).toEqual([])
   })
 
-  it("no pide lo que decide un dato del sistema ni lo que ese dato no muestra", async () => {
-    const segun = { dato: "dato_que_no_hay", regla: "existe" }
-    const form = storedForm({ secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("practicas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun } }), question("con", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["Sí"] } }), question("sin", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["No"] } })] }] })
-    templates.template = formTemplate(goldenTemplate(), form)
-    fields = templateFields(templates.template)
-    values = answerDocuments(form, {})
-    expect(await results()).toEqual([["sin", "campo_obligatorio_faltante"]])
-  })
-
   it("pide las respuestas que faltan en una lista con mínimo", async () => {
     answer({ tema: "Redes", resumen: doc("Un curso"), color: "Rojo", temas: ["Uno"] })
     expect(await results()).toEqual([["temas", "respuesta_fuera_de_limite"]])

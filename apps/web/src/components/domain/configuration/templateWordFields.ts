@@ -4,7 +4,6 @@ import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { isSheetMark, MARK_TEXT, sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { tableNotes, type SheetNotice, type TableNotes } from "@silabos/shared/lib/sheetNotices"
 import { cellKinds, sheetTable, type SheetKind, type SheetTable } from "@silabos/shared/lib/sheetTable"
-import { systemRule } from "@silabos/shared/lib/systemRules"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { formQuestions } from "@silabos/shared/schemas/templateForm"
 
@@ -28,9 +27,9 @@ const noticesOf = (notes: TableNotes | undefined): Partial<WordField> => {
 
 export const wordFields = (sections: DraftSections, system: TemplateVariable[]): WordField[] => {
   const form = formFromSections(sections)
-  const notes = tableNotes(form, Object.fromEntries(system.map(({ key, label }) => [key, label])))
+  const notes = tableNotes(form)
   return [
-    ...formQuestions(form).filter(({ question }) => systemRule(question) === null).flatMap(({ section, question }): WordField[] => [
+    ...formQuestions(form).flatMap(({ section, question }): WordField[] => [
       {
         clave: `formulario:${question.clave}`,
         nombre: question.nombre,

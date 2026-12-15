@@ -6,7 +6,7 @@ import { apiJson, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import { storedForm } from "./formTemplate"
-import { exampleCases, exampleNames, exampleSnapshot } from "./templateExample"
+import { exampleCases, exampleSnapshot } from "./templateExample"
 import { PREVIEW_FAILED } from "./templateEditorRoutes"
 import { DOCUMENT_NAME, jsonInput, NO_DOCUMENT, pdfResponse, storedDocument, type TemplateDocumentDeps } from "./templateFormRoutes"
 import type { SyllabusTemplate } from "./templatePresentation"
@@ -20,7 +20,7 @@ type ExampleDeps = Pick<TemplateDocumentDeps, "forms" | "storage">
 export async function templateExampleCasesOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms">): Promise<Response> {
   const parts = await deps.forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
-  return apiJson({ casos: exampleCases(storedForm(parts.formulario), exampleNames(template)) })
+  return apiJson({ casos: exampleCases(storedForm(parts.formulario)) })
 }
 
 export async function templateExamplePdfOf(request: Request, template: SyllabusTemplate, deps: ExampleDeps): Promise<Response> {

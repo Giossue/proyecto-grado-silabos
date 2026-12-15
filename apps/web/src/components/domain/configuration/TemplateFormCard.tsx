@@ -9,17 +9,16 @@ import { withTableRepeat } from "@/components/domain/configuration/templateGrid"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
-import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
 import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateFormConditionBuilder } from "@/components/domain/configuration/TemplateFormConditionBuilder"
 import { TemplateFormTextRule } from "@/components/domain/configuration/TemplateFormTextRule"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
-import { questionName, quotedNames } from "@/components/domain/configuration/templateConditionSources"
+import { questionName } from "@/components/domain/configuration/templateConditionSources"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { typeChange } from "@/components/domain/configuration/templateTypeChange"
-import { cardLabel, cardOf, QUESTION_TYPES, withQuestion, YES_NO, type Question, type QuestionChange, type QuestionType } from "@/components/domain/configuration/templateFormModel"
+import { cardLabel, cardOf, withQuestion, type Question, type QuestionChange, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { InfoTooltip } from "@/components/domain/InfoTooltip"
@@ -52,7 +51,6 @@ import {
 } from "@silabos/shared/lib/responseKinds"
 import { repeatOf, tableResponses } from "@silabos/shared/lib/responseTable"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
-import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
 type TemplateFormCardProps = {
   draft: TemplateDraft
@@ -152,16 +150,12 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const [typeWarning, setTypeWarning] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const [askingRule, setAskingRule] = useState(false)
-  const [ruleLoses, setRuleLoses] = useState<string[]>([])
   const kind = question.type.kind
   const TypeIcon = TYPE_ICONS[question.type.id]
   const gridTable = kind === TABLE_KIND ? (question.attrs?.table ?? null) : null
   const editable = draft.editable
   const fixedTable = gridTable !== null && tableResponses(gridTable).length === 0
   const helpShown = !fixedTable && (helpOpen || Boolean(field.help))
-  const takesRule = question.type.id === "opciones" || question.type.id === "desplegable"
-  const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
   const conditionShown = conditionOpen || Boolean(field.show_if)
@@ -173,8 +167,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const validationShown = takesValidation && (validationOpen || Boolean(question.attrs?.textRule))
   const fields = draft.sections.flatMap((item) => item.fields)
   const dependents = (options: string[]): string[] => shownWith(fields, field, options).map(questionName)
-  const ruleDropped = question.options.length === 2 ? [] : question.options.map((option) => option.const).filter((option) => !YES_NO.some((yes) => yes.const === option))
-  const ruleDependents = takesRule && !rule ? dependents(ruleDropped) : []
 
   const writeQuestion = (change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, question, change))
   const setScale = (name: ScaleSettingName, value: string): void => writeQuestion({ settings: { [name]: SCALE_NUMBERS.includes(name) ? Number(value) : value } })
@@ -208,17 +200,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const toggleValidation = (shown: boolean): void => {
     if (shown) setValidationOpen(true)
     else clearValidation()
-  }
-  const forRule = (): QuestionChange => ({ options: YES_NO, ...(question.type.id === "desplegable" ? { type: QUESTION_TYPES.find((type) => type.id === "opciones")! } : {}) })
-  const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && (question.options.length !== 2 || question.type.id === "desplegable") ? withQuestion(field.content, question, forRule()) : undefined)
-  const toggleRule = (on: boolean): void => {
-    if (!on || !ruleDependents.length) return setRule(on ? NEW_RULE : undefined)
-    setRuleLoses(ruleDependents)
-    setAskingRule(true)
-  }
-  const confirmRule = (): void => {
-    setAskingRule(false)
-    draft.changeChoices(field.id, { segun: NEW_RULE, content: withQuestion(field.content, question, forRule()) }, ruleDropped)
   }
   const writeOptions = (options: ResponseOption[], removed?: string): void => {
     if (removed) draft.changeChoices(field.id, { content: withQuestion(field.content, question, { options }) }, [removed])
@@ -255,18 +236,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             format={kind === FREE_TEXT_KIND && !question.type.singleLine ? { checked: question.format, onChange: (format) => writeQuestion({ format }) } : null}
           />
           <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} questions={shownBy(draft.sections.flatMap((item) => item.fields), field.id).length} onConfirm={remove} />
-          <AlertDialog open={askingRule} onOpenChange={setAskingRule}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Responde el sistema?</AlertDialogTitle>
-                <AlertDialogDescription>{`Quedan solo dos casos: se cumple o no se cumple. ${quotedNames(ruleLoses)} ${ruleLoses.length > 1 ? "se muestran" : "se muestra"} con una opción que se quitará y ${ruleLoses.length > 1 ? "dejarán" : "dejará"} de depender de ella. Puede deshacerlo con Ctrl+Z.`}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={confirmRule}>Responde el sistema</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -297,7 +266,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
         {TypeIcon ? <TypeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
         <span className={cn("min-w-0 flex-1 truncate font-medium", field.label.trim() === "" && "font-normal text-muted-foreground italic")}>{field.label.trim() || "Sin nombre"}</span>
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{question.type.label}</span>
-        {question.required && !rule && !fixedTable ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Obligatoria</span> : null}
+        {question.required && !fixedTable ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Obligatoria</span> : null}
         {problems.length > 0 ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive-text">
             <CircleAlert className="size-3.5" aria-hidden="true" />
@@ -371,9 +340,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </div>
         ) : null}
 
-        {rule ? <TemplateFormRule value={rule} variables={variables} disabled={!editable} onValueChange={setRule} /> : null}
-
-        {rule ? null : MARKERS[question.type.id] ? (
+        {MARKERS[question.type.id] ? (
           <TemplateFormOptions
             value={question.options}
             marker={MARKERS[question.type.id]!}
@@ -431,7 +398,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>
-        {rule || fixedTable ? null : (
+        {fixedTable ? null : (
           <Field orientation="horizontal" className="ml-2 w-fit gap-2 border-l pl-3">
             <Switch id={`${id}-required`} checked={question.required} disabled={!editable} data-card-required onCheckedChange={(required) => writeQuestion({ required })} />
             <FieldLabel htmlFor={`${id}-required`}>Obligatoria</FieldLabel>
@@ -447,12 +414,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </IconTooltip>
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuGroup>
-              {takesRule ? (
-                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={toggleRule}>
-                  Responde el sistema
-                </DropdownMenuCheckboxItem>
-              ) : null}
-              {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
+              {fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
               <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Lógica</DropdownMenuCheckboxItem>
               {takesValidation ? <DropdownMenuCheckboxItem checked={validationShown} onCheckedChange={toggleValidation}>Validación de la respuesta</DropdownMenuCheckboxItem> : null}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
