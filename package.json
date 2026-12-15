@@ -11,6 +11,7 @@
     "queue:smoke": "pnpm --filter @silabos/api run queue:smoke",
     "lint": "pnpm -r run lint",
     "test": "pnpm -r run test",
+    "check:reglas": "node scripts/revisarReglas.mjs",
     "test:cambios": "pnpm -r exec vitest run --changed --silent=passed-only",
     "typecheck": "pnpm -r run typecheck",
     "test:e2e": "pnpm --filter @silabos/web run test:e2e",

@@ -59,8 +59,9 @@ cd packages/shared && npx vitest run
 ```
 
 - Proporcional al cambio: en ajustes pequeños, solo la prueba puntual.
-- Mientras programa, corra solo el archivo de prueba afectado (`npx vitest run <archivo> --silent=passed-only`). Al dar el cambio por terminado (antes de que el usuario haga commit), `pnpm test:cambios` desde la raíz (si cambió la configuración, corre todo). La corrida completa, una sola vez al cerrar una tarea grande.
+- Mientras programa, corra solo el archivo de prueba afectado (`npx vitest run <archivo> --silent=passed-only`). Al dar el cambio por terminado (antes del commit), `pnpm test:cambios` desde la raíz (si cambió la configuración, corre todo). La corrida completa, una sola vez al cerrar una tarea grande.
 - Imagen con podman, pruebas en pantalla y pruebas contra una copia de la base: solo cuando el cambio lo necesite, una vez y al final.
+- Tras editar `AGENTS.md` o `.claude/rules/`, corre `pnpm check:reglas`: avisa de las rutas y archivos que nombran y ya no existen.
 - Si una comprobación sigue fallando después de tres intentos de arreglo, detente y cuéntale al usuario qué falló y qué probaste, en vez de seguir intentando.
 - Una prueba que falla no se omite, ni se le añaden esperas, ni se reintenta hasta que pase: busca la causa. Si no la encuentras, dilo. La excepción conocida está en «Buscar sin llenar el contexto» (`lock.test.ts`).
 
@@ -72,7 +73,7 @@ cd packages/shared && npx vitest run
 - Una sesión por tema.
 - Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` (es la misma contraseña de las cuentas locales, porque con ella se abren los certificados de `.firmas`) y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Gotenberg (`podman start gotenberg-local`).
 - Agregar o quitar una ruta de la API exige tocar `apps/api/src/server/http/apiRoutes.json`, el controlador Nest, `apiContract.test.ts` (conteo) y las pruebas de rutas.
-- Una prueba de tiempos (`src/server/redis/lock.test.ts`) puede fallar en la corrida completa y pasar sola.
+- Una prueba de tiempos (`apps/api/src/server/redis/lock.test.ts`) puede fallar en la corrida completa y pasar sola.
 
 ## Restricciones de producto vigentes
 
@@ -102,6 +103,6 @@ cd packages/shared && npx vitest run
 
 ## Control de versiones
 
-- Cambios pequeños y coherentes; el mensaje de commit que use el usuario sigue `tipo(alcance): asunto` en español.
-- Se trabaja en `main`. Los commits y los push los hace el usuario, no el agente: al terminar un cambio verificado, el agente lista los archivos que tocó y no ejecuta `git commit` ni `git push` salvo que se lo pidan.
+- Cambios pequeños y coherentes, con commit `tipo(alcance): asunto` en español.
+- Se trabaja en `main`. El agente hace los commits al terminar un cambio verificado, en rebanadas pequeñas y solo con sus archivos (`git add` por ruta, nunca `-A`). El push lo hace el usuario: no se empuja sin que lo pida.
 - Puede haber otra sesión o el usuario trabajando en el mismo árbol: revisa `git status` y no reviertas ni mezcles cambios que no sean tuyos.
