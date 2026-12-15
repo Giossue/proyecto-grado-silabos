@@ -19,6 +19,7 @@ export const MARK_LABEL = 'Marcar con X';
 export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
+    textRule?: string; textValue?: string; textMessage?: string;
     minEntries?: number; maxEntries?: number; table?: DocumentNode; joinable?: boolean;
 };
 export type ResponseSettingName = keyof ResponseSettings;
@@ -46,7 +47,7 @@ const DECIMAL_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_9
 const WHOLE_NUMBER_SCHEMA: NumberSchema = { type: 'number', maximum: 999_999_999_999, multipleOf: 1 };
 
 export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema; settings: ResponseSettingName[] }> = {
-    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine', 'joinable'] },
+    texto: { label: FREE_TEXT_LABEL, schema: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true }, settings: ['format', 'singleLine', 'joinable', 'textRule', 'textValue', 'textMessage'] },
     una: { label: 'Elegir una', schema: choice, settings: ['display'] },
     varias: { label: 'Elegir varias', schema: { type: 'array', minItems: 0, maxItems: 100, initial: 0, items: choice }, settings: ['minChoices', 'maxChoices'] },
     [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
@@ -59,15 +60,81 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, decimals: false, minEntries: null, maxEntries: null, table: null, joinable: false,
+    singleLine: false, decimals: false, textRule: '', textValue: '', textMessage: '', minEntries: null, maxEntries: null, table: null, joinable: false,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
 
 export const responseSettingNames = (kind: string): ResponseSettingName[] => [...RESPONSE_COMMON_SETTINGS, ...(RESPONSE_KINDS[kind]?.settings ?? [])];
 
+export type TextRule = { id: string; label: string; takes: 'none' | 'text' | 'number' | 'pattern' };
+export const TEXT_RULES: TextRule[] = [
+    { id: 'contiene', label: 'Contiene', takes: 'text' },
+    { id: 'no_contiene', label: 'No contiene', takes: 'text' },
+    { id: 'correo', label: 'Es un correo electrónico', takes: 'none' },
+    { id: 'url', label: 'Es un enlace (URL)', takes: 'none' },
+    { id: 'longitud_minima', label: 'Longitud mínima', takes: 'number' },
+    { id: 'longitud_maxima', label: 'Longitud máxima', takes: 'number' },
+    { id: 'patron', label: 'Coincide con la expresión regular', takes: 'pattern' },
+];
+export const TEXT_RULE_VALUE_LENGTH = 200;
+export const TEXT_RULE_MESSAGE_LENGTH = 120;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LINK = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
+
+/** What is wrong with the rule itself as the editor and the server see it (a missing or unusable value); null when it is fine or there is no rule. */
+export const textRuleProblem = (rule: string | undefined, value: string | undefined): string | null => {
+    const found = TEXT_RULES.find((item) => item.id === rule);
+    if (!found || found.takes === 'none') return null;
+    const text = (value ?? '').trim();
+    if (text === '') return found.takes === 'number' ? 'Escriba cuántos caracteres.' : found.takes === 'pattern' ? 'Escriba la expresión regular.' : 'Escriba el texto que debe llevar.';
+    if (found.takes === 'number' && !(/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= RESPONSE_TEXT_LENGTH)) return `Escriba un número de caracteres de 1 a ${RESPONSE_TEXT_LENGTH}.`;
+    if (found.takes === 'pattern') {
+        try {
+            new RegExp(text, 'u');
+        } catch {
+            return 'La expresión regular no es válida.';
+        }
+    }
+    return null;
+};
+
+const textRuleMet = (rule: string, expected: string, text: string): boolean => {
+    switch (rule) {
+        case 'contiene': return text.toLowerCase().includes(expected.toLowerCase());
+        case 'no_contiene': return !text.toLowerCase().includes(expected.toLowerCase());
+        case 'correo': return EMAIL.test(text);
+        case 'url': return LINK.test(text);
+        case 'longitud_minima': return text.length >= Number(expected);
+        case 'longitud_maxima': return text.length <= Number(expected);
+        default:
+            try {
+                return new RegExp(expected, 'u').test(text);
+            } catch {
+                return true;
+            }
+    }
+};
+
+/** The message shown when a short answer breaks its rule: the one the administrator wrote or a default; null when the answer is fine. */
+export const textAnswerProblem = (settings: ResponseSettings, value: string): string | null => {
+    const { textRule: rule, textValue: expected = '', textMessage: message } = settings;
+    if (!rule || value === '' || textRuleProblem(rule, expected) !== null) return null;
+    if (textRuleMet(rule, expected.trim(), value)) return null;
+    if (message) return message;
+    switch (rule) {
+        case 'contiene': return `La respuesta debe contener «${expected.trim()}».`;
+        case 'no_contiene': return `La respuesta no debe contener «${expected.trim()}».`;
+        case 'correo': return 'Escriba un correo electrónico válido.';
+        case 'url': return 'Escriba un enlace que empiece con http:// o https://.';
+        case 'longitud_minima': return `Escriba al menos ${expected.trim()} caracteres.`;
+        case 'longitud_maxima': return `Escriba hasta ${expected.trim()} caracteres.`;
+        default: return 'La respuesta no tiene el formato pedido.';
+    }
+};
+
 const SCALE_SETTINGS: ResponseSettingName[] = ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'];
-const TEXT_SETTINGS: ResponseSettingName[] = ['help', 'minLabel', 'maxLabel'];
+const TEXT_SETTINGS: ResponseSettingName[] = ['help', 'minLabel', 'maxLabel', 'textMessage'];
 
 const wholeNumber = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value);
 
@@ -83,6 +150,9 @@ export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): 
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
     if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals' || name === 'joinable') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
+    if (name === 'textRule') return typeof value === 'string' && TEXT_RULES.some((rule) => rule.id === value);
+    if (name === 'textValue') return typeof value === 'string' && value.length <= TEXT_RULE_VALUE_LENGTH;
+    if (name === 'textMessage') return typeof value === 'string' && value.length <= TEXT_RULE_MESSAGE_LENGTH;
     if (name === 'table') return isTable(value);
     if (name === 'display') return value === MARK_DISPLAY || RESPONSE_DISPLAYS.some((display) => display.value === value);
     if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
@@ -215,7 +285,10 @@ const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
 /** What is wrong with an answer to a short text, a number, a date, a time or a linear scale; null when it is fine or empty (only «Obligatoria» asks for it). */
 export const answerProblem = (kind: string, value: unknown, settings: ResponseSettings = {}): string | null => {
     if (value === null || value === undefined || value === '') return null;
-    if (kind === FREE_TEXT_KIND) return settings.singleLine === true && typeof value === 'string' && LINE_BREAK.test(value) ? 'Escriba la respuesta en una sola línea.' : null;
+    if (kind === FREE_TEXT_KIND) {
+        if (settings.singleLine === true && typeof value === 'string' && LINE_BREAK.test(value)) return 'Escriba la respuesta en una sola línea.';
+        return settings.singleLine === true && typeof value === 'string' ? textAnswerProblem(settings, value) : null;
+    }
     if (kind === NUMBER_KIND) {
         if (numberWritten(value, responseNumberSchema(settings))) return null;
         return settings.decimals ? 'Escriba un número desde 0, con hasta 2 decimales.' : 'Escriba un número entero desde 0.';

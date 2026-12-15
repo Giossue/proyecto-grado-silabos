@@ -32,7 +32,7 @@ const responseOf = (question: FormQuestion): QuestionResponse | null => {
     case "parrafo":
       return question.obligatoria ? null : { kind: FREE_TEXT_KIND, settings: { format: true } }
     case "corta":
-      return { kind: FREE_TEXT_KIND, settings: { singleLine: true } }
+      return { kind: FREE_TEXT_KIND, settings: { singleLine: true, textRule: question.ajustes?.validacion?.regla, textValue: question.ajustes?.validacion?.valor, textMessage: question.ajustes?.validacion?.mensaje } }
     case "lista":
       return { kind: LIST_KIND, settings: { minEntries: question.ajustes?.minimo, maxEntries: question.ajustes?.maximo } }
     case "opciones":
@@ -147,7 +147,9 @@ const questionType = (attrs: ResponseAttrs): { tipo: string; ajustes?: Record<st
   const { min: desde, max: hasta, minLabel, maxLabel } = responseScale(attrs)
   switch (attrs.kind) {
     case FREE_TEXT_KIND:
-      return { tipo: attrs.singleLine === true ? "corta" : "parrafo" }
+      return attrs.singleLine === true
+        ? { tipo: "corta", ...(attrs.textRule ? { ajustes: { validacion: { regla: attrs.textRule, ...(attrs.textValue ? { valor: attrs.textValue } : {}), ...(attrs.textMessage ? { mensaje: attrs.textMessage } : {}) } } } : {}) }
+        : { tipo: "parrafo" }
     case LIST_KIND:
       return { tipo: "lista", ajustes: { minimo: attrs.minEntries, maximo: attrs.maxEntries } }
     case CHOICE_KIND:

@@ -13,7 +13,7 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 
 ## Tasks
 - [x] T1 (S1) Escala y Hora en el menú — inline
-- [ ] T2 (S2) Validación de texto — inline
+- [x] T2 (S2) Validación de texto — inline
 - [ ] T3 (S3) Condiciones completas (modelo, evaluadores web+API, avisos) — inline, Risk item 3
 - [ ] T4 (S4) Editar condición desde la hija — inline
 - [ ] T5 (S6) Edición masiva, «Otro»/«Ninguna», descripción de sección — inline
@@ -24,3 +24,4 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L1 (2026-12-15, usuario): «1. Déjalo como está 2. Déjalo como está 3. Sí, hagamoslo más completas 4. Ok veamos como queda 5. ok, hazlo 6. Ok, me parece genial eso 7. Ok hazlo 8. Puedes añadir lo de escala y hora, por si acaso»
 - L2: mapa de condiciones: tres formas de `{pregunta, opciones[]}` (schema `templateForm.ts:69`, runtime `formDocuments.ts:91`, web `templateSections.ts:12`); dos evaluadores independientes (API `responseConditions.ts`, web `lib/responseConditions.ts`) que deben quedar idénticos; `fieldConditions`/`shape` descartan en silencio lo que no sea `{response, options}`.
 - L3: T1 hecho: «Escala lineal» (junto a Número) y «Hora» en el menú; sus ajustes ya existían. Suite web 1764.
+- L4: T2 hecho solo para «Respuesta corta» (el «Párrafo» es texto con formato; su validación queda fuera). `ajustes.validacion {regla, valor?, mensaje?}` (reglas: contiene, no_contiene, correo, url, longitud_minima/maxima, patron); campos de ajuste `textRule/textValue/textMessage` en nodos; API los acepta (`templateRuntime.ts`, notación `regla_texto`…). Sin migración. Shared 431+6, API 3099, web 1766.

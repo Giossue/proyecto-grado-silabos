@@ -93,7 +93,7 @@ const settingsOf = (attrs: ResponseAttrs | null): ResponseSettings => {
   return settings
 }
 
-const KIND_SETTINGS: Array<[string, ResponseSettingName[]]> = [[LIST_KIND, ["minEntries", "maxEntries"]], [NUMBER_KIND, ["decimals"]], [TABLE_KIND, ["table"]]]
+const KIND_SETTINGS: Array<[string, ResponseSettingName[]]> = [[LIST_KIND, ["minEntries", "maxEntries"]], [NUMBER_KIND, ["decimals"]], [TABLE_KIND, ["table"]], [FREE_TEXT_KIND, ["textRule", "textValue", "textMessage"]]]
 
 const settingsFor = (settings: ResponseSettings, kind: string): ResponseSettings => {
   const kept = { ...settings }
@@ -114,7 +114,7 @@ const openText = (question: Question, next: Question): boolean =>
 
 const textSettings = (next: Question): ResponseSettings => {
   if (next.type.kind !== FREE_TEXT_KIND) return {}
-  return next.type.singleLine ? { singleLine: true, format: undefined } : { singleLine: false, format: next.format }
+  return next.type.singleLine ? { singleLine: true, format: undefined } : { singleLine: false, format: next.format, textRule: undefined, textValue: undefined, textMessage: undefined }
 }
 
 const withInline = (content: DocumentNode, inline: DocumentNode[]): DocumentNode => {
@@ -166,6 +166,7 @@ const untouchedOptions = (options: ResponseOption[]): boolean => options.every((
 export const losesTable = (question: Question, type: QuestionType): boolean => question.type.kind === TABLE_KIND && type.kind !== TABLE_KIND && Boolean(question.attrs?.table && written(question.attrs.table))
 export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && !untouchedOptions(question.options)
 export const losesLimits = (question: Question, type: QuestionType): boolean => question.type.kind === LIST_KIND && type.kind !== LIST_KIND && Boolean(question.attrs?.minEntries || question.attrs?.maxEntries)
+export const losesValidation = (question: Question, type: QuestionType): boolean => question.type.id === "corta" && type.id !== "corta" && Boolean(question.attrs?.textRule)
 export const losesDecimals = (question: Question, type: QuestionType): boolean => question.type.kind === NUMBER_KIND && type.kind !== NUMBER_KIND && question.attrs?.decimals === true
 
 export const changedSections = (before: TemplateSectionPayload[], after: TemplateSectionPayload[]): string[] => {

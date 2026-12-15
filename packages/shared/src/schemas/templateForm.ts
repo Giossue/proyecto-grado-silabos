@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS } from "../lib/responseKinds"
+import { RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
 import { isTable, responseId, tableResponses } from "../lib/responseTable"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "../lib/templateDocument"
 import { KEY_PATTERN, TITLE_MAX } from "./template"
@@ -8,7 +8,7 @@ export const QUESTION_TYPES = ["corta", "parrafo", "lista", "opciones", "casilla
 export type QuestionType = (typeof QUESTION_TYPES)[number]
 export const FORM_KEY_MAX = 120
 
-const PLAIN_TYPES = ["corta", "fecha", "hora"] as const
+const PLAIN_TYPES = ["fecha", "hora"] as const
 const CHOICE_TYPES = ["opciones", "casillas", "desplegable"] as const
 
 const keySchema = (owner: string) =>
@@ -64,6 +64,7 @@ const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: sca
 const tableSettings = z.object({ cuadricula: documentNodeSchema.refine(isTable, { ...settingsError, abort: true }) }, { error: "Dibuje la tabla antes de guardarla" })
 const onlyText = (text: DocumentNode) => [RESPONSE_NODE, VARIABLE_NODE].every((type) => nodesOfType(text, type).length === 0)
 const textSettings = z.object({ texto_inicial: templateDocumentSchema.refine(onlyText, "El texto inicial solo lleva texto").optional() }, settingsError).optional()
+const validationSettings = z.strictObject({ validacion: z.object({ regla: z.enum(TEXT_RULES.map((rule) => rule.id) as [string, ...string[]], "Elija la regla de la respuesta"), valor: z.string(settingsError).trim().max(TEXT_RULE_VALUE_LENGTH, settingsError).optional(), mensaje: z.string(settingsError).trim().max(TEXT_RULE_MESSAGE_LENGTH, settingsError).optional() }, settingsError).optional() }, settingsError).optional()
 const noSettings = z.never({ error: "Este tipo de pregunta no lleva ajustes" }).optional()
 
 const conditionError = { error: "Elija cuándo se muestra la pregunta" }
@@ -128,6 +129,11 @@ const tableProblems = (table: DocumentNode, label: string): Problem[] => {
 
 const settingsProblems = (item: FormQuestion, label: string): Problem[] => {
   switch (item.tipo) {
+    case "corta": {
+      const rule = item.ajustes?.validacion
+      const problem = rule ? textRuleProblem(rule.regla, rule.valor) : null
+      return problem ? [{ path: ["ajustes", "validacion", "valor"], message: `${problem.replace(/\.$/, "")} en ${label}` }] : []
+    }
     case "lista":
       return limitProblems(item.ajustes?.minimo, item.ajustes?.maximo, ["minimo", "maximo"], label, true)
     case "numero":
@@ -150,6 +156,7 @@ export const formQuestionSchema = z
     "tipo",
     [
       z.object({ ...questionBase, tipo: z.enum(PLAIN_TYPES), ajustes: noSettings }),
+      z.object({ ...questionBase, tipo: z.literal("corta"), ajustes: validationSettings }),
       z.object({ ...questionBase, tipo: z.literal("parrafo"), ajustes: textSettings }),
       z.object({ ...questionBase, tipo: z.literal("lista"), ajustes: rangeSettings }),
       z.object({ ...questionBase, tipo: z.enum(CHOICE_TYPES), ajustes: choiceSettings }),

@@ -1,4 +1,4 @@
-import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import { AUTO_KINDS, AUTO_NODE, cellName, CHECK_OPS, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import { keptJoins } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -61,6 +61,9 @@ const SETTINGS: Record<string, unknown> = {
   maxLabel: "",
   singleLine: false,
   decimals: false,
+  textRule: "",
+  textValue: "",
+  textMessage: "",
   minEntries: null,
   maxEntries: null,
   table: null,
@@ -69,7 +72,7 @@ const SETTINGS: Record<string, unknown> = {
 const COMMON_SETTINGS = ["required", "help"]
 const SCALE_SETTINGS = ["scaleMin", "scaleMax", "minLabel", "maxLabel"]
 const KINDS: Record<string, { label: string; settings: string[]; type: "string" | "array" | "number" | "object"; options: boolean; checked?: boolean; error: string }> = {
-  texto: { label: "Texto", settings: ["maxLength", "format", "singleLine", "joinable"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
+  texto: { label: "Texto", settings: ["maxLength", "format", "singleLine", "joinable", "textRule", "textValue", "textMessage"], type: "string", options: false, error: "Escriba una respuesta de hasta 3000 caracteres." },
   una: { label: "Elegir una", settings: ["display"], type: "string", options: true, error: "Elija solo entre las opciones de la respuesta." },
   varias: { label: "Elegir varias", settings: ["minChoices", "maxChoices"], type: "array", options: true, error: "Elija solo entre las opciones de la respuesta." },
   escala: { label: "Escala lineal", settings: SCALE_SETTINGS, type: "number", options: false, checked: true, error: "" },
@@ -250,6 +253,9 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
     else if (name === "joinable") value = typeof raw === "boolean" ? raw : fail("Indique si la celda se puede unir con la de arriba.")
     else if (name === "decimals") value = typeof raw === "boolean" ? raw : fail("Indique si el número lleva decimales.")
     else if (name === "help") value = help(raw)
+    else if (name === "textRule") value = typeof raw === "string" && TEXT_RULES.some((rule) => rule.id === raw) ? raw : fail("Elija la regla de la respuesta.")
+    else if (name === "textValue") value = typeof raw === "string" && raw.length <= TEXT_RULE_VALUE_LENGTH ? raw : fail(`El valor de la regla admite hasta ${TEXT_RULE_VALUE_LENGTH} caracteres.`)
+    else if (name === "textMessage") value = typeof raw === "string" && raw.length <= TEXT_RULE_MESSAGE_LENGTH ? collapse(raw) : fail(`El mensaje de la regla admite hasta ${TEXT_RULE_MESSAGE_LENGTH} caracteres.`)
     else if (name === "maxLength")
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
     else if (name === "minChoices" || name === "maxChoices") value = choiceLimit(raw, options)

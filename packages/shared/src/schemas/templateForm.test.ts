@@ -110,8 +110,9 @@ describe("formulario de la plantilla", () => {
     expect(await errorsOf(question({ tipo: "archivo" }))).toEqual({ "secciones.0.preguntas.0.tipo": ["Elija un tipo de pregunta válido"] })
   })
 
-  it("takes no settings for short text, date and time", async () => {
-    for (const tipo of ["corta", "fecha", "hora"]) {
+  it("takes no settings for date and time, and short text only takes its validation", async () => {
+    expect(await errorsOf(question({ tipo: "corta", ajustes: { minimo: 1 } }))).toEqual({ "secciones.0.preguntas.0.ajustes": ["Los ajustes de la pregunta no son válidos"] })
+    for (const tipo of ["fecha", "hora"]) {
       expect(await errorsOf(question({ tipo, ajustes: { minimo: 1 } }))).toEqual({ "secciones.0.preguntas.0.ajustes": ["Este tipo de pregunta no lleva ajustes"] })
     }
   })

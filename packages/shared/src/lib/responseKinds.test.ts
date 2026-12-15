@@ -47,7 +47,7 @@ describe('Catálogo de tipos de respuesta', () => {
     it('un «Texto libre» guardado con «Caracteres máximos» se lee sin ese límite: queda en 3000', () => {
         const old = responseAttrs({ type: 'response', attrs: { kind: 'texto', options: [], value: '', maxLength: 200 } });
         expect(old).not.toHaveProperty('maxLength');
-        expect(responseSettingNames('texto')).toEqual(['required', 'help', 'format', 'singleLine', 'joinable']);
+        expect(responseSettingNames('texto')).toEqual(['required', 'help', 'format', 'singleLine', 'joinable', 'textRule', 'textValue', 'textMessage']);
         expect(responseSchema('texto', [], old)).toMatchObject({ maxLength: 3000 });
     });
 

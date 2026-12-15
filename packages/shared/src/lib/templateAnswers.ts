@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, RESPONSE_TEXT_LENGTH, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
+import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, RESPONSE_TEXT_LENGTH, textAnswerProblem, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
 import { answeredCells, cellName, repeatedRows, repeatOf, responseId, tableAnswered, tableAnswers } from "./responseTable"
 import { keptJoins } from "./tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
@@ -52,8 +52,11 @@ const cellsSchema = (item: FormQuestion & { tipo: "tabla" }, invalid: string) =>
 const valueSchema = (item: FormQuestion, label = labelOf(item)): z.ZodType => {
   const invalid = `La respuesta de ${label} no es válida`
   switch (item.tipo) {
-    case "corta":
-      return z.string(invalid).nullable().optional()
+    case "corta": {
+      const rule = item.ajustes?.validacion
+      const settings = { textRule: rule?.regla, textValue: rule?.valor, textMessage: rule?.mensaje }
+      return z.string(invalid).refine((value) => textAnswerProblem(settings, value) === null, { error: (issue) => textAnswerProblem(settings, String(issue.input)) ?? invalid }).nullable().optional()
+    }
     case "parrafo":
       return z.unknown().refine((value) => templateDocumentSchema.safeParse(value).success, invalid).nullable().optional()
     case "lista":

@@ -2,7 +2,7 @@ import type { TemplateField } from "@/api/template"
 import { questionName, quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import { shownWith } from "@/components/domain/configuration/templateFormNesting"
-import { changeType, hasOptions, losesDecimals, losesLimits, losesOptions, losesTable, withQuestion, type Question, type QuestionType } from "@/components/domain/configuration/templateFormModel"
+import { changeType, hasOptions, losesDecimals, losesValidation, losesLimits, losesOptions, losesTable, withQuestion, type Question, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 type Loss = { text: string; plural: boolean; recover: string }
@@ -13,6 +13,7 @@ const LOSSES = {
   text: { text: "el texto inicial", plural: false, recover: "Puede recuperarlo con Ctrl+Z." },
   limits: { text: "el mínimo y el máximo", plural: true, recover: "Puede recuperarlos con Ctrl+Z." },
   decimals: { text: "el ajuste «Con decimales»", plural: false, recover: "Puede recuperarlo con Ctrl+Z." },
+  validation: { text: "la validación de la respuesta", plural: false, recover: "Puede recuperarla con Ctrl+Z." },
 } satisfies Record<string, Loss>
 
 export type TypeChange = { content: DocumentNode; cleared: Partial<TemplateField>; dropped: string[]; dependents: string[]; warning: string | null }
@@ -42,6 +43,7 @@ export const typeChange = (field: TemplateField, question: Question, type: Quest
     losesText && question.type.id === "parrafo" && !isBlank(field.texto_inicial!) && LOSSES.text,
     losesLimits(question, type) && LOSSES.limits,
     losesDecimals(question, type) && LOSSES.decimals,
+    losesValidation(question, type) && LOSSES.validation,
   ].filter((loss): loss is Loss => Boolean(loss))
   return {
     content: withQuestion(field.content, question, change),

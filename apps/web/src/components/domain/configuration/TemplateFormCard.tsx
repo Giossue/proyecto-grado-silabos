@@ -13,6 +13,7 @@ import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/Te
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
+import { TemplateFormTextRule } from "@/components/domain/configuration/TemplateFormTextRule"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
 import { questionName, quotedNames } from "@/components/domain/configuration/templateConditionSources"
@@ -145,6 +146,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(autoFocus)
   const [textOpen, setTextOpen] = useState(false)
+  const [validationOpen, setValidationOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [typeWarning, setTypeWarning] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -161,6 +163,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
+  const takesValidation = question.type.id === "corta"
+  const validationShown = takesValidation && (validationOpen || Boolean(question.attrs?.textRule))
   const fields = draft.sections.flatMap((item) => item.fields)
   const dependents = (options: string[]): string[] => shownWith(fields, field, options).map(questionName)
   const ruleDropped = question.options.length === 2 ? [] : question.options.map((option) => option.const).filter((option) => !YES_NO.some((yes) => yes.const === option))
@@ -190,6 +194,14 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const toggleText = (shown: boolean): void => {
     setTextOpen(shown)
     if (!shown && field.texto_inicial) draft.setFieldInitialText(field.id, undefined)
+  }
+  const clearValidation = (): void => {
+    setValidationOpen(false)
+    writeQuestion({ settings: { textRule: undefined, textValue: undefined, textMessage: undefined } })
+  }
+  const toggleValidation = (shown: boolean): void => {
+    if (shown) setValidationOpen(true)
+    else clearValidation()
   }
   const shows = (option: ResponseOption | undefined): ReactNode => (option ? <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : null)
   const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
@@ -331,6 +343,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
+        {validationShown ? <TemplateFormTextRule settings={question.attrs ?? {}} disabled={!editable} onChange={(change) => writeQuestion({ settings: change })} onRemove={clearValidation} /> : null}
+
         {textShown ? (
           <div className="flex min-w-0 flex-col gap-1" data-card-text>
             <div className="flex items-center gap-1">
@@ -432,6 +446,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                 </DropdownMenuCheckboxItem>
               ) : null}
               {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
+              {takesValidation ? <DropdownMenuCheckboxItem checked={validationShown} onCheckedChange={toggleValidation}>Validación de la respuesta</DropdownMenuCheckboxItem> : null}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (
                 <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>

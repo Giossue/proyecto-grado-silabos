@@ -14,6 +14,10 @@ const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<For
     const scale = responseScale(question.attrs)
     return { ajustes: { desde: scale.min, hasta: scale.max, ...(scale.minLabel.trim() ? { etiqueta_desde: scale.minLabel } : {}), ...(scale.maxLabel.trim() ? { etiqueta_hasta: scale.maxLabel } : {}) } } as Pick<FormQuestion, "ajustes">
   }
+  if (type === "corta" && question.attrs?.textRule) {
+    const { textRule: regla, textValue: valor, textMessage: mensaje } = question.attrs
+    return { ajustes: { validacion: { regla, ...(valor ? { valor } : {}), ...(mensaje ? { mensaje } : {}) } } } as Pick<FormQuestion, "ajustes">
+  }
   if (type === "tabla") return { ajustes: { cuadricula: question.attrs?.table } } as Pick<FormQuestion, "ajustes">
   if (type === "numero" && question.attrs?.decimals) return { ajustes: { decimales: true } } as Pick<FormQuestion, "ajustes">
   if (type === "lista" && (question.attrs?.minEntries || question.attrs?.maxEntries)) {
