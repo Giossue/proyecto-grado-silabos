@@ -1,6 +1,6 @@
 "use client"
 
-import { AlignLeft, Calendar, ChevronDown, CircleChevronDown, Hash, List, ListTree, SquareCheck, Table, TextCursorInput, type LucideIcon } from "lucide-react"
+import { AlignLeft, Calendar, ChevronDown, CircleChevronDown, Clock, Hash, List, ListTree, SlidersHorizontal, SquareCheck, Table, TextCursorInput, type LucideIcon } from "lucide-react"
 import { Fragment, useRef } from "react"
 import { hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
@@ -12,11 +12,11 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-const ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, fecha: Calendar, tabla: Table }
+export const TYPE_ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, escala: SlidersHorizontal, fecha: Calendar, hora: Clock, tabla: Table }
 const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
 
 function TypeName({ type }: { type: QuestionType }) {
-  const Icon = ICONS[type.id]
+  const Icon = TYPE_ICONS[type.id]
   return (
     <span className="flex min-w-0 items-center gap-2">
       {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}

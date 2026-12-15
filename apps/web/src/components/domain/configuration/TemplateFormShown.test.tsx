@@ -125,11 +125,12 @@ describe("Elegir y mostrar", () => {
 
   it("en el menú de ajustes de la pregunta, lo marcado lleva el visto a la derecha", async () => {
     await mountForm({ template })
+    await chooseInCardMenu("tiene", "Ayuda para el docente")
     await openMenu(card("tiene").querySelector("[data-card-settings-open]"))
-    const required = menuItem("Obligatoria")
-    expect(required.getAttribute("aria-checked")).toBe("true")
-    expect(required.querySelector(".lucide-check")!.closest("span.absolute")).toHaveClass("right-2")
-    expect(required).toHaveClass("pr-8", "pl-2")
+    const help = menuItem("Ayuda para el docente")
+    expect(help.getAttribute("aria-checked")).toBe("true")
+    expect(help.querySelector(".lucide-check")!.closest("span.absolute")).toHaveClass("right-2")
+    expect(help).toHaveClass("pr-8", "pl-2")
   })
 
   it("puede responderla el sistema: se elige el dato y cómo se compara, y cada caso muestra sus preguntas", async () => {

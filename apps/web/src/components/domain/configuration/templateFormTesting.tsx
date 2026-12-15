@@ -120,7 +120,17 @@ export const openCardMenu = async (cardId: string): Promise<HTMLElement> => {
   expect(menu, cardId).toBeTruthy()
   return menu!
 }
+const CARD_FOOTER: Record<string, string> = { Obligatoria: "[data-card-required]", Duplicar: "[data-card-duplicate]", Eliminar: "[data-card-delete]" }
 export const chooseInCardMenu = async (cardId: string, text: string): Promise<void> => {
+  const footer = CARD_FOOTER[text]
+  if (footer) {
+    fireEvent.pointerDown(card(cardId))
+    await settle()
+    const control = card(cardId).querySelector<HTMLElement>(footer)
+    expect(control, `${cardId} ${text}`).toBeTruthy()
+    await pick(control!)
+    return
+  }
   await openCardMenu(cardId)
   await chooseMenuItem(text)
 }

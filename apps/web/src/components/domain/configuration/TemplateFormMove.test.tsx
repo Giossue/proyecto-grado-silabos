@@ -32,7 +32,7 @@ describe("Las flechas de las tarjetas y secciones", () => {
   it("no están en los ajustes de la pregunta ni en «Más opciones de la sección»", async () => {
     await mountForm({ template: officialTemplate() })
     await openMenu(card("f-descripcion").querySelector("[data-card-more]"))
-    expect(names()).toEqual(["Duplicar", "Eliminar"])
+    expect(names().filter((name) => /Subir|Bajar|Mover/.test(name))).toEqual([])
   })
 
   it("cambian de lugar la sección en un paso de deshacer", async () => {

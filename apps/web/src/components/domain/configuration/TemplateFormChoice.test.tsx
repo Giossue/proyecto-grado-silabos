@@ -131,7 +131,8 @@ describe("Elegir una y Elegir varias", () => {
     await chooseType("Elegir una")
     await openMenu(card(ID).querySelector("[data-card-more]"))
 
-    expect(body().querySelector('[role="menu"]')!.textContent).toContain("Obligatoria")
+    expect(card(ID).querySelector("[data-card-required]")).not.toBeNull()
+    expect(body().querySelector('[role="menu"]')!.textContent).toContain("Ayuda para el docente")
     expect(body().querySelector('[role="menu"]')!.textContent).not.toContain("desplegable")
   })
 })

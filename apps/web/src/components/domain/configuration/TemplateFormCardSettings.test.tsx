@@ -89,10 +89,10 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.textContent!.trim()).toBe("")
     expect(open.getAttribute("aria-label")).toBe("Ajustes")
     expect(open.querySelector("svg")).toBeTruthy()
-    expect(open.previousElementSibling!.querySelector("[data-card-type]")).not.toBeNull()
+    expect(open.closest("[data-card-footer]")!.querySelector("[data-card-duplicate]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Duplicar", "Eliminar"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Ayuda para el docente", "Texto inicial"])
     expect(settingsPanel()).toBeNull()
   })
 

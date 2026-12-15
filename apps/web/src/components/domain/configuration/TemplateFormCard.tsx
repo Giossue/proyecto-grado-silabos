@@ -11,7 +11,7 @@ import { TemplateFormOptions, type OptionMarker } from "@/components/domain/conf
 import { TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
-import { TemplateFormTypeMenu } from "@/components/domain/configuration/TemplateFormTypeMenu"
+import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
@@ -99,8 +99,8 @@ function CardFrame({ field, number, problems, selected, handle, onSelect, kind, 
       <article
         aria-label={field.label.trim() || label}
         className={cn(
-          "relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6",
-          selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
+          "relative flex min-w-0 flex-col overflow-hidden rounded-lg rounded-tl-none border bg-card shadow-xs",
+          selected ? "gap-4 border-l-primary p-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary sm:p-6" : "gap-2 p-3 hover:bg-muted/40 sm:px-6 sm:py-3",
           problems.length > 0 && "ring-1 ring-destructive/60",
         )}
       >
@@ -151,6 +151,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const [askingRule, setAskingRule] = useState(false)
   const [ruleLoses, setRuleLoses] = useState<string[]>([])
   const kind = question.type.kind
+  const TypeIcon = TYPE_ICONS[question.type.id]
   const gridTable = kind === TABLE_KIND ? (question.attrs?.table ?? null) : null
   const editable = draft.editable
   const fixedTable = gridTable !== null && tableResponses(gridTable).length === 0
@@ -265,6 +266,26 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       <div data-card-condition className="empty:hidden">
         <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} variables={variables} />
       </div>
+      <button
+        type="button"
+        data-card-summary
+        aria-label={`Abrir «${field.label.trim() || question.type.label}»`}
+        aria-expanded={false}
+        className={cn("flex min-w-0 items-center gap-3 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring", selected && "hidden")}
+        onClick={onSelect}
+      >
+        {TypeIcon ? <TypeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+        <span className={cn("min-w-0 flex-1 truncate font-medium", field.label.trim() === "" && "font-normal text-muted-foreground italic")}>{field.label.trim() || "Sin nombre"}</span>
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{question.type.label}</span>
+        {question.required && !rule && !fixedTable ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Obligatoria</span> : null}
+        {problems.length > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive-text">
+            <CircleAlert className="size-3.5" aria-hidden="true" />
+            {problemCount(problems.length)}
+          </span>
+        ) : null}
+      </button>
+      <div data-card-editing className={cn("flex min-w-0 flex-col gap-4", !selected && "hidden")}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Nombre</FieldLabel>
@@ -286,55 +307,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <FieldTitle className={FORM_LABEL}>Tipo de respuesta</FieldTitle>
           <TemplateFormTypeMenu value={question.type} disabled={!editable} onChoose={chooseType} />
         </div>
-        <DropdownMenu>
-          <IconTooltip label="Ajustes">
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0 self-start sm:mb-0.5 sm:self-end" disabled={!editable} data-card-more data-card-settings-open>
-                <Ellipsis aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-          </IconTooltip>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuGroup>
-              {takesRule ? (
-                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={toggleRule}>
-                  Responde el sistema
-                </DropdownMenuCheckboxItem>
-              ) : null}
-              {rule || fixedTable ? null : (
-                <>
-                  <DropdownMenuCheckboxItem checked={question.required} data-card-required onCheckedChange={(required) => writeQuestion({ required })}>
-                    Obligatoria
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>
-                </>
-              )}
-              {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
-              {gridTable ? (
-                <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>
-                  El docente puede agregar más tablas como esta
-                </DropdownMenuCheckboxItem>
-              ) : null}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              {kind === LIST_KIND ? (
-                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
-                  <Settings2 aria-hidden="true" />
-                  Más ajustes…
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onSelect={duplicate}>
-                <Copy aria-hidden="true" />
-                Duplicar
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
-                <Trash2 aria-hidden="true" />
-                Eliminar
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
@@ -423,6 +395,61 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             </ul>
           </div>
         ) : null}
+      </div>
+      <div data-card-footer className="flex flex-wrap items-center justify-end gap-1 border-t pt-3">
+        <IconTooltip label="Duplicar">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Duplicar" disabled={!editable} data-card-duplicate onClick={duplicate}>
+            <Copy aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+        <IconTooltip label="Eliminar">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Eliminar" className="text-destructive-text hover:text-destructive-text" disabled={!editable} data-card-delete onClick={() => setRemoving(true)}>
+            <Trash2 aria-hidden="true" />
+          </Button>
+        </IconTooltip>
+        {rule || fixedTable ? null : (
+          <Field orientation="horizontal" className="ml-2 w-fit gap-2 border-l pl-3">
+            <Switch id={`${id}-required`} checked={question.required} disabled={!editable} data-card-required onCheckedChange={(required) => writeQuestion({ required })} />
+            <FieldLabel htmlFor={`${id}-required`}>Obligatoria</FieldLabel>
+          </Field>
+        )}
+        <DropdownMenu>
+          <IconTooltip label="Ajustes">
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0" disabled={!editable} data-card-more data-card-settings-open>
+                <Ellipsis aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+          </IconTooltip>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuGroup>
+              {takesRule ? (
+                <DropdownMenuCheckboxItem checked={rule !== undefined} data-card-system onCheckedChange={toggleRule}>
+                  Responde el sistema
+                </DropdownMenuCheckboxItem>
+              ) : null}
+              {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>}
+              {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
+              {gridTable ? (
+                <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>
+                  El docente puede agregar más tablas como esta
+                </DropdownMenuCheckboxItem>
+              ) : null}
+            </DropdownMenuGroup>
+            {kind === LIST_KIND ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                    <Settings2 aria-hidden="true" />
+                    Más ajustes…
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       </div>
     </CardFrame>
   )

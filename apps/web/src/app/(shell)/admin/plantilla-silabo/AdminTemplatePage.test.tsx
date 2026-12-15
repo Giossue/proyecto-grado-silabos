@@ -270,7 +270,7 @@ describe("AdminTemplatePage", () => {
     fireEvent.pointerDown(card("field-1"))
     fireEvent.keyDown(card("field-1").querySelector("[data-card-settings-open]")!, { key: "Enter" })
     await settle()
-    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Obligatoria", "Ayuda para el docente", "Texto inicial", "Duplicar", "Eliminar"])
+    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Ayuda para el docente", "Texto inicial"])
     expect(body().textContent).not.toContain("Contenido predefinido")
   })
 
@@ -694,7 +694,7 @@ describe("AdminTemplatePage", () => {
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
     expect(viewing).toEqual(["Editar formulario", "Editar documento", "Ver como docente", "Ver formato"])
-    expect(editing).toEqual(["Ver como docente", "Volver", "Tarjetas", "Contraer", "Mover", "Tipo de respuesta", "Ajustes", "Agregar", "Guardar"])
+    expect(editing).toEqual(["Ver como docente", "Volver", "Tarjetas", "Contraer", "Mover", "Pregunta", "Agregar", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })
 })

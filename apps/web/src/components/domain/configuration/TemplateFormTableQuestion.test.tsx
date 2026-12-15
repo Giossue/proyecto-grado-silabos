@@ -105,10 +105,12 @@ describe("«Tabla» en el constructor", () => {
       return shown
     }
     await chooseType("Tabla")
-    expect(await items()).toEqual(["El docente puede agregar más tablas como esta", "Duplicar", "Eliminar"])
+    expect(await items()).toEqual(["El docente puede agregar más tablas como esta"])
+    expect(card(ID).querySelector("[data-card-required]")).toBeNull()
 
     await fillFirstCell()
-    expect(await items()).toEqual(["Obligatoria", "Ayuda para el docente", "El docente puede agregar más tablas como esta", "Duplicar", "Eliminar"])
+    expect(await items()).toEqual(["Ayuda para el docente", "El docente puede agregar más tablas como esta"])
+    expect(card(ID).querySelector("[data-card-required]")).not.toBeNull()
   })
 
   it("cambiar de tipo avisa antes de perder la tabla, y una en blanco cambia sin preguntar", async () => {

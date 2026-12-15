@@ -116,14 +116,15 @@ describe('screenTours', () => {
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });
 
-  it('la guía de la plantilla señala el botón «Ajustes» de la tarjeta', () => {
+  it('la guía de la plantilla señala la línea de la pregunta, porque lo demás está dentro de la tarjeta abierta', () => {
     const steps = screenTours['/admin/plantilla-silabo'] ?? [];
-    expect(steps.find((item) => item.title === 'Ajustes')).toMatchObject({ selector: '[data-card-settings-open]', description: 'Si es obligatoria, si la IA la lee y la ayuda para el docente' });
+    expect(steps.find((item) => item.title === 'Pregunta')).toMatchObject({ selector: '[data-card-summary]', description: 'Al abrirla elige cómo responde el docente. Abajo: si es obligatoria, duplicar, eliminar y más ajustes' });
+    expect(steps.map((item) => item.selector)).not.toContain('[data-card-settings-open]');
   });
 
   it('la guía de la plantilla empieza en sus cuatro opciones, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla-silabo'] ?? []).map((item) => item.title)).toEqual([
-      'Editar formulario', 'Editar documento', 'Ver como docente', 'Ver formato', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Tipo de respuesta', 'Ajustes', 'Agregar', 'Guardar',
+      'Editar formulario', 'Editar documento', 'Ver como docente', 'Ver formato', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Pregunta', 'Agregar', 'Guardar',
     ]);
   });
 
