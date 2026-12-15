@@ -38,7 +38,7 @@ describe("Formulario del docente", () => {
     const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
     await flush()
     const form = container.querySelector("section.teacher-form")!
-    for (const look of ["--control:color-mix(in_oklab,var(--card)_70%,var(--background))", "--input:var(--border)", "--input-hover:var(--border)"]) expect(form.className).toContain(`[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[${look}]`)
+    for (const look of ["--control:var(--form-field)", "--input:var(--border)", "--input-hover:var(--border)"]) expect(form.className).toContain(`[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[${look}]`)
     expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-border")
   })
 

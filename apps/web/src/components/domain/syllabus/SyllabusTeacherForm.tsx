@@ -22,7 +22,7 @@ import { scrollBehavior } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import type { TeacherComment } from "@/lib/reviewComments"
 
-const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:color-mix(in_oklab,var(--card)_70%,var(--background))] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--card),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input-hover:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:shadow-none [&_.free-text-editor]:rounded-lg"
+const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--form-field)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--form-field),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--input-hover:var(--border)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:shadow-none [&_.free-text-editor]:rounded-lg [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger]):disabled]:bg-(--form-blocked) [&_.free-text-editor[data-disabled]]:bg-(--form-blocked) [&_[data-slot=select-trigger][data-disabled]]:bg-(--form-blocked) [--form-field:oklch(0.965_0.002_247.3)] [--form-blocked:color-mix(in_oklab,var(--foreground)_9%,var(--card))] dark:[--form-field:var(--control)] dark:[--form-blocked:color-mix(in_oklab,var(--foreground)_9%,var(--card))]"
 
 type Section = SyllabusDetail["sections"][number]
 
@@ -200,7 +200,7 @@ export function SyllabusTeacherForm({
           role={tabbed ? "tabpanel" : undefined}
           aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
-          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md px-6 py-6 ring-1 ring-surface-ring", SAME_FIELDS)}
+          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-[oklch(1_0_0)] px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring dark:bg-card", SAME_FIELDS)}
         >
           <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">

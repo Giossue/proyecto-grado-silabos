@@ -1169,7 +1169,11 @@ html[data-motion='none'] .ai-button {
     }
 
     .teacher-form td[data-editable-cell]:not(:has(:disabled)) {
-        background-color: var(--control);
+        background-color: var(--form-field);
+    }
+
+    .teacher-form td[data-editable-cell]:has(:disabled) {
+        background-color: var(--form-blocked);
     }
 
     :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:has(:disabled) {
