@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarClock, Mail, Save } from "lucide-react"
+import { Save } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { updateEmailPreferences, type EmailNoticeOption } from "@/api/emailPreferences"
@@ -9,12 +9,10 @@ import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
-import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { SettingsLayout } from "@/layouts/settings/Layout"
 import { errorMessage, queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { accountKeys, emailPreferencesQuery } from "@/queries/account"
@@ -30,7 +28,6 @@ export default function EmailPreferencesPage() {
   const [edited, setEdited] = useState<Record<string, boolean> | null>(null)
   const chosen = edited ?? chosenFrom(options ?? [])
   const loadError = queryErrorMessage(query, "No se pudieron cargar sus avisos por correo")
-  const [openSection, setOpenSection] = useState("resumen")
   const saving = useMutation({
     mutationFn: (preferences: Record<string, boolean>) => updateEmailPreferences(preferences),
     onSuccess: (result) => {
@@ -51,14 +48,12 @@ export default function EmailPreferencesPage() {
       value: "resumen",
       title: "Resumen diario",
       description: "Un correo de lunes a viernes, solo si tiene pendientes",
-      icon: CalendarClock,
       options: all.filter((option) => option.type === DAILY_DIGEST),
     },
     {
       value: "avisos",
       title: "Avisos por correo",
       description: "Elija qué avisos recibe también en su correo",
-      icon: Mail,
       options: all.filter((option) => option.type !== DAILY_DIGEST),
     },
   ].filter((group) => group.options.length > 0)
@@ -69,7 +64,7 @@ export default function EmailPreferencesPage() {
   }
 
   return (
-    <SettingsLayout loading={!options && !loadError}>
+    <>
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={load} />
       ) : !options ? (
@@ -80,9 +75,9 @@ export default function EmailPreferencesPage() {
           {options.length === 0 ? (
             <EmptyState title="Su rol no recibe avisos por correo" />
           ) : (
-            <Accordion type="single" collapsible value={openSection} onValueChange={setOpenSection} className="-mt-2">
+            <div className="flex flex-col gap-4">
               {groups.map((group) => (
-                <SettingsAccordionSection key={group.value} value={group.value} title={group.title} description={group.description} icon={group.icon} keepMounted>
+                <SettingsAccordionSection key={group.value} value={group.value} title={group.title} description={group.description}>
                   {group.options.map((option) => (
                     <Field key={option.type} orientation="horizontal">
                       <Switch
@@ -104,10 +99,10 @@ export default function EmailPreferencesPage() {
                   </div>
                 </SettingsAccordionSection>
               ))}
-            </Accordion>
+            </div>
           )}
         </div>
       )}
-    </SettingsLayout>
+    </>
   )
 }

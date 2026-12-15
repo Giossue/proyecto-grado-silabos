@@ -22,12 +22,11 @@ const settings = (): SystemSettings => ({
 
 const button = (text: string): HTMLButtonElement[] =>
   [...document.body.querySelectorAll<HTMLButtonElement>("button")].filter((item) => item.textContent?.trim() === text)
-const openSection = async (title: string): Promise<void> => {
-  fireEvent.click([...document.body.querySelectorAll<HTMLButtonElement>('[data-slot="accordion-trigger"]')].find((item) => item.textContent?.includes(title))!)
+const openSection = async (_title: string): Promise<void> => {
   await flush()
 }
 const saveIn = (title: string): HTMLButtonElement => {
-  const section = [...document.body.querySelectorAll('[data-slot="accordion-item"]')].find((item) => item.querySelector('[data-slot="accordion-trigger"]')?.textContent?.includes(title))!
+  const section = [...document.body.querySelectorAll("section")].find((item) => item.querySelector("h2")?.textContent?.includes(title))!
   return [...section.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === "Guardar")!
 }
 const sites = (): string[] => [...document.body.querySelectorAll('[data-slot="trusted-site"]')].map((item) => item.querySelector("span")?.textContent ?? "")
@@ -53,13 +52,11 @@ describe("Configuración › Sistema", () => {
     expect(document.body.querySelector('[id^="settings-ai"]')).toBeNull()
   })
 
-  it("muestra cada opción en su acordeón, con Notificaciones abierta al entrar", async () => {
+  it("muestra cada opción en su propia tarjeta, con todo a la vista", async () => {
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
 
-    expect(
-      [...document.body.querySelectorAll('[data-slot="accordion-trigger"]')].map((item) => item.textContent?.trim().split(/Resumen|Ayuda|Catálogo/)[0]),
-    ).toEqual(["Notificaciones", "Asistente del docente"])
+    expect([...document.body.querySelectorAll("section h2")].map((item) => item.textContent)).toEqual(["Notificaciones", "Asistente del docente"])
     expect(document.body.querySelector("#settings-digest-time")).not.toBeNull()
   })
 
@@ -68,7 +65,7 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(document.body.textContent).not.toContain("Koha")
-    expect(document.body.textContent).not.toContain("Biblioteca")
+    expect([...document.body.querySelectorAll("section h2")].map((item) => item.textContent)).not.toContain("Biblioteca")
     expect(document.body.querySelector('[id^="settings-library"]')).toBeNull()
     expect(button("Probar conexión")).toHaveLength(0)
   })
@@ -98,12 +95,12 @@ describe("Configuración › Sistema", () => {
     expect(document.body.querySelector('label[for="settings-teacher-assistant"]')!.textContent).toBe("Activar el asistente del docente")
     expect(document.body.querySelector("#settings-teacher-assistant-help")!.textContent).toBe("Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige en cada sección de la plantilla del sílabo")
     expect(document.body.textContent).not.toContain("asistente de la plantilla")
-    expect(button("Guardar")[0]!.disabled).toBe(true)
+    expect(saveIn("Asistente del docente").disabled).toBe(true)
     expect(button("Probar conexión")).toHaveLength(0)
 
     fireEvent.click(toggle())
     await flush()
-    fireEvent.click(button("Guardar")[0]!)
+    fireEvent.click(saveIn("Asistente del docente"))
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
@@ -111,7 +108,7 @@ describe("Configuración › Sistema", () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
     expect(toggle().getAttribute("aria-checked")).toBe("true")
-    expect(button("Guardar")[0]!.disabled).toBe(true)
+    expect(saveIn("Asistente del docente").disabled).toBe(true)
   })
 
   it("las páginas confiables se agregan, se quitan y se guardan con el asistente", async () => {

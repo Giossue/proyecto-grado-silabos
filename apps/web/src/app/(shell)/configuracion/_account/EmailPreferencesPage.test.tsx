@@ -49,7 +49,7 @@ describe("Configuración › Notificaciones", () => {
     renderWithProviders(<EmailPreferencesPage />)
     await flush()
 
-    expect([...document.body.querySelectorAll('[data-slot="accordion-trigger"]')].map((item) => item.textContent)).toEqual(["Resumen diarioUn correo de lunes a viernes, solo si tiene pendientes"])
+    expect([...document.body.querySelectorAll("section")].map((item) => item.querySelector("header")?.textContent)).toEqual(["Resumen diarioUn correo de lunes a viernes, solo si tiene pendientes"])
     expect([...document.body.querySelectorAll('[role="switch"]')].map((item) => item.id)).toEqual(["email-notice-resumen_diario"])
     expect(document.body.querySelector('label[for="email-notice-resumen_diario"]')!.textContent).toBe("Recibir el resumen diario")
     fireEvent.click(document.body.querySelector<HTMLButtonElement>("#email-notice-resumen_diario")!)

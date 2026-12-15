@@ -71,7 +71,8 @@ describe('screenTours', () => {
         expect(screenTours[`/${role}/${screen}`]?.length, `/${role}/${screen}`).toBeGreaterThan(0);
       }
     }
-    expect(screenTours['/docente/configuracion/notificaciones']?.[0]?.selector).toBe('[data-tour="email-notices"]');
+    expect(screenTours['/docente/configuracion/notificaciones']?.map((item) => item.selector)).toEqual(['[data-tour="profile-readonly"]', '[data-tour="security-reset"]', '[data-tour="email-notices"]']);
+    expect(screenTours['/docente/configuracion/perfil']).toBe(screenTours['/docente/configuracion/seguridad']);
   });
 
   it('el editor del sílabo del docente tiene su propia guía, que termina en «Enviar»', () => {

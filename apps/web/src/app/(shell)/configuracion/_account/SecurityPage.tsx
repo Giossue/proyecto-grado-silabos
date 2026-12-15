@@ -1,6 +1,6 @@
 "use client"
 
-import { KeyRound, Mail } from "lucide-react"
+import { Mail } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { requestPasswordRecovery } from "@/api/session"
@@ -9,7 +9,6 @@ import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { SettingsLayout } from "@/layouts/settings/Layout"
 import { toast } from "@/lib/toast"
 import { sessionState, useSession } from "@/state/session"
 
@@ -47,8 +46,8 @@ export default function SecurityPage() {
   }
 
   return (
-    <SettingsLayout>
-      <SettingsSection id="security-password" data-tour="security-reset" icon={KeyRound} title="Contraseña" description="Pida un enlace por correo para crear otra">
+    <>
+      <SettingsSection id="security-password" data-tour="security-reset" title="Contraseña" description="Pida un enlace por correo para crear otra">
         <p className="text-muted-foreground">
           Le enviaremos un enlace a {email ?? "su correo"}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos
         </p>
@@ -79,6 +78,6 @@ export default function SecurityPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </SettingsLayout>
+    </>
   )
 }

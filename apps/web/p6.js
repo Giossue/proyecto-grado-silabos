@@ -1,0 +1,6 @@
+await page.goto("http://localhost:3000/admin/configuracion/seguridad")
+await page.waitForTimeout(6000)
+await page.screenshot({ path: "/tmp/medicion/s1.png", clip: { x: 290, y: 60, width: 1300, height: 560 } })
+await page.goto("http://localhost:3000/admin/configuracion/perfil")
+await page.waitForTimeout(6000)
+await page.screenshot({ path: "/tmp/medicion/s2.png", clip: { x: 290, y: 60, width: 1300, height: 760 } })

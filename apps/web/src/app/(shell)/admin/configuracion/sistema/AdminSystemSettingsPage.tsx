@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, GraduationCap, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
+import { Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type KeyboardEvent } from "react"
 import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
@@ -11,7 +11,6 @@ import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
-import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -19,7 +18,6 @@ import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { SettingsLayout } from "@/layouts/settings/Layout"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -62,7 +60,6 @@ export default function AdminSystemSettingsPage() {
   const [saving, setSaving] = useState<SettingsSection | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [requestError, setRequestError] = useState<string | null>(null)
-  const [openSection, setOpenSection] = useState("notificaciones")
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
   const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
   const [siteDraft, setSiteDraft] = useState("")
@@ -142,7 +139,7 @@ export default function AdminSystemSettingsPage() {
     saving === section ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />
 
   return (
-    <SettingsLayout loading={!settings && !loadError}>
+    <>
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={load} />
       ) : !settings ? (
@@ -151,13 +148,13 @@ export default function AdminSystemSettingsPage() {
         <>
           {requestError ? <FeedbackAlert message={requestError} /> : null}
 
-          <Accordion type="single" collapsible value={openSection} onValueChange={setOpenSection} className="-mt-2">
+          <div className="flex flex-col gap-4">
             <SettingsAccordionSection
               value="notificaciones"
               data-tour="settings-notices"
               title="Notificaciones"
               description="Resumen diario de pendientes, de lunes a viernes"
-              icon={Bell}
+             
             >
               <Field orientation="horizontal">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
@@ -192,7 +189,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-teacher-ai"
               title="Asistente del docente"
               description="Ayuda con IA dentro del sílabo del docente"
-              icon={GraduationCap}
+             
             >
               <Field orientation="horizontal">
                 <Switch
@@ -302,9 +299,9 @@ export default function AdminSystemSettingsPage() {
                 </Button>
               </div>
             </SettingsAccordionSection>
-          </Accordion>
+          </div>
         </>
       )}
-    </SettingsLayout>
+    </>
   )
 }

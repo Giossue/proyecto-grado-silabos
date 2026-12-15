@@ -23,8 +23,6 @@ const visit = (href: string): void => {
   previous = href
 }
 
-const tabs = (): HTMLElement => screen.getByRole("tablist", { name: "Configuración" })
-
 describe("Configuración: Volver", () => {
   beforeEach(() => {
     previous = null
@@ -56,59 +54,14 @@ describe("Configuración: Volver", () => {
     expect(navigation.fullPath).toBe(paths.coordination.reviews)
   })
 
-  it("solo Administración tiene la pestaña «Sistema», y lleva a su pantalla", async () => {
-    visit(paths.coordination.security)
-    const coordinator = renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    expect(tabs().textContent).not.toContain("Sistema")
-    coordinator.unmount()
-
-    visit(paths.admin.security)
-    renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Sistema" }))
-    expect(navigation.fullPath).toBe("/admin/configuracion/sistema")
-  })
-
-  it("Coordinación, Docente y Biblioteca tienen la pestaña «Notificaciones»; Administración no", async () => {
-    visit(paths.coordination.security)
-    const coordinator = renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Notificaciones" }))
-    expect(navigation.fullPath).toBe("/coordinacion/configuracion/notificaciones")
-    coordinator.unmount()
-
-    visit(paths.admin.security)
-    renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
-    expect(tabs().textContent).not.toContain("Notificaciones")
-  })
-
-  it("usa las pestañas del sistema y marca la de la pantalla actual", async () => {
+  it("es una sola pantalla: título, subtítulo y sus secciones, sin pestañas", () => {
     visit(paths.coordination.security)
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
-    expect(tabs().getAttribute("data-slot")).toBe("tabs-list")
-    expect(screen.getByRole("tab", { name: "Seguridad" })).toHaveAttribute("aria-selected", "true")
-    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute("aria-selected", "false")
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Seguridad" }))
-    expect(navigation.fullPath).toBe(paths.coordination.security)
+    expect(screen.getByRole("heading", { name: "Configuración" })).toBeTruthy()
+    expect(screen.getByText("Administre su cuenta, su seguridad y sus avisos")).toBeTruthy()
+    expect(screen.getByText("Contenido")).toBeTruthy()
+    expect(screen.queryByRole("tablist")).toBeNull()
   })
 })
 
-describe("Configuración: carga", () => {
-  beforeEach(() => {
-    navigation.reset(paths.coordination.security)
-    sessionState.replace(coordinatorSession)
-  })
-  afterEach(() => sessionState.clear())
-
-  it("mientras carga, solo el título es esqueleto: no hay icono ni subtítulo", () => {
-    const view = renderWithProviders(<SettingsLayout loading><p>Contenido</p></SettingsLayout>)
-
-    expect(document.querySelector('[data-skeleton="page-icon"]')).toBeNull()
-    expect(document.querySelector('[data-skeleton="page-title"]')).not.toBeNull()
-    expect(document.querySelector('[data-skeleton="page-description"]')).toBeNull()
-    expect(document.body.textContent).not.toContain("Administre su perfil")
-
-    view.rerender(<SettingsLayout loading={false}><p>Contenido</p></SettingsLayout>)
-    expect(document.querySelector('[data-skeleton="page-title"]')).toBeNull()
-    expect(document.body.textContent).not.toContain("Administre su perfil y seguridad")
-  })
-})

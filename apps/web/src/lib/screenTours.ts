@@ -169,17 +169,17 @@ screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila es un grupo de opciones: púlsela para editarla. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
+const settingsTour: TourStep[] = [
+  step('[data-tour="profile-readonly"]', 'Sus datos', 'Su nombre y correo, solo para consulta. Si están mal, Administración los corrige en Usuarios', 'bottom'),
+  step('[data-tour="security-reset"]', 'Por correo', 'Si no recuerda su contraseña, le enviamos un enlace para crear otra', 'top'),
+  step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
+];
+
 /** Pantallas que tienen todos los roles. */
 const sharedScreens: Record<string, TourStep[]> = {
-  'configuracion/perfil': [
-    step('[data-tour="profile-readonly"]', 'Sus datos', 'Su nombre y correo, solo para consulta. Si están mal, Administración los corrige en Usuarios', 'top'),
-  ],
-  'configuracion/seguridad': [
-    step('[data-tour="security-reset"]', 'Por correo', 'Si no recuerda su contraseña, le enviamos un enlace para crear otra', 'top'),
-  ],
-  'configuracion/notificaciones': [
-    step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
-  ],
+  'configuracion/perfil': settingsTour,
+  'configuracion/seguridad': settingsTour,
+  'configuracion/notificaciones': settingsTour,
   notificaciones: [
     step(TOOLS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
     step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Vea solo los nuevos o todos', 'bottom'),

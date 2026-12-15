@@ -1,5 +1,5 @@
-import SecurityPage from "@/app/(shell)/configuracion/_account/SecurityPage"
+import SettingsPage from "@/app/(shell)/configuracion/_account/SettingsPage"
 
 export default function Page() {
-  return <SecurityPage />
+  return <SettingsPage />
 }

@@ -1,12 +1,10 @@
 "use client"
 
-import { UserRound } from "lucide-react"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
 import { TextLink } from "@/components/TextLink"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { SettingsLayout } from "@/layouts/settings/Layout"
 import { useSession } from "@/state/session"
 
 export default function ProfilePage() {
@@ -14,11 +12,11 @@ export default function ProfilePage() {
   const user = session?.user
 
   return (
-    <SettingsLayout loading={!user}>
+    <>
       {!user ? (
         <LoadingSkeleton variant="settings" settingsSection="profile" />
       ) : (
-        <SettingsSection id="profile-account-title" data-tour="profile-readonly" icon={UserRound} title="Datos de la cuenta" description="Consulte su nombre y correo">
+        <SettingsSection id="profile-account-title" data-tour="profile-readonly" title="Datos de la cuenta" description="Consulte su nombre y correo">
           <div className="grid gap-2">
             <Label htmlFor="readonly-name">Nombre completo</Label>
             <Input id="readonly-name" value={user.name} readOnly placeholder="Ej. MARÍA JOSÉ PÉREZ LÓPEZ" disabled aria-describedby="identity-help" />
@@ -38,6 +36,6 @@ export default function ProfilePage() {
           </p>
         </SettingsSection>
       )}
-    </SettingsLayout>
+    </>
   )
 }
