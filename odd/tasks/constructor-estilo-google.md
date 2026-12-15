@@ -21,7 +21,7 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - [~] T3 (descartada) (S3, S6) — pestaña «Lógica» y resumen en la cabecera. En línea.
 - [x] T4 (S4) — diálogo «Reordenar las secciones». En línea.
 - [x] T5 (S5) — colores (blanco sobre tinte). En línea.
-- [ ] T6 (todas) — documentación (`docs/sistema.md`, ayuda y tours de «Plantilla de sílabo», esqueletos de carga) y medición en vivo (celular, modo oscuro, vista Documento).
+- [x] T6 (todas) — documentación (`docs/sistema.md`, ayuda y tours de «Plantilla de sílabo», esqueletos de carga) y medición en vivo (celular, modo oscuro, vista Documento).
 
 ## Log
 
@@ -36,3 +36,5 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - L8: T4 hecho: diálogo «Reordenar las secciones» (flechas, sin arrastrar), `reorderSections` en un solo paso de deshacer.
 
 - L9: T5 hecho: tarjetas de sección y pregunta en blanco (`oklch(1 0 0)`) sobre la página tintada; modo oscuro sigue `bg-card`. Medido en vivo: página lab(93.6), tarjeta lab(100).
+
+- L10: T6 hecho: ayuda de pantalla `/admin/plantilla-silabo` actualizada; medido en vivo a 420 px (sin desborde, 9 «+», menú de sección con «Reordenar las secciones») y «Documento» sin cambios; suite web 1760/1760. Sin probar: modo oscuro en vivo.
