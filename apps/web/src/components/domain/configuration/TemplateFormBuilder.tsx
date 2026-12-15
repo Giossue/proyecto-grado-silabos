@@ -196,7 +196,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
       <TemplateSectionOrderDialog open={ordering} sections={draft.shownSections} onOpenChange={setOrdering} onSave={draft.reorderSections} />
       <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} onConfirm={remove} />
       {selected ? (
-        <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
+        <div data-section-aside className="absolute top-[31px] right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
             <Plus data-icon="inline-start" aria-hidden="true" />
             Agregar sección
@@ -233,7 +233,7 @@ type FieldBarProps = {
 
 const FieldBar = memo(function FieldBar({ sectionId, fieldId, disabled, onAddField, onAddSection }: FieldBarProps) {
   return (
-    <div data-card-bar role="toolbar" aria-label="Agregar" className="absolute top-8 left-full ml-3 flex w-max flex-col gap-0.5 rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
+    <div data-card-bar role="toolbar" aria-label="Agregar" className="absolute top-[31px] left-full ml-3 flex w-max flex-col gap-0.5 rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
       <IconTooltip label="Agregar pregunta" side="right">
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Agregar pregunta después de esta" disabled={disabled} data-card-bar-question onClick={() => onAddField(sectionId, fieldId)}>
           <CirclePlus aria-hidden="true" />
@@ -647,7 +647,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                     </Fragment>
                   )
                 })}
-                <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
+                {section.fields.every((field) => field.quien_llena === "institucional") ? <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} /> : null}
               </TemplateFormFold>
             </div>
           )

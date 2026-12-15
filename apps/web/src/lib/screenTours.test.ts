@@ -109,9 +109,9 @@ describe('screenTours', () => {
     expect(JSON.stringify(steps)).not.toContain('Plantilla como JSON');
   });
 
-  it('la guía de la plantilla señala el botón «Agregar» de la sección y la flecha para plegar', () => {
+  it('la guía de la plantilla señala el botón de agregar de la sección elegida y la flecha para plegar', () => {
     const steps = screenTours['/admin/plantilla-silabo'] ?? [];
-    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-add]', description: 'Agrega una pregunta al final de la sección' });
+    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-aside]', description: 'Con una sección elegida, agrega otra debajo. Con una pregunta elegida, los botones salen a su derecha' });
     expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });

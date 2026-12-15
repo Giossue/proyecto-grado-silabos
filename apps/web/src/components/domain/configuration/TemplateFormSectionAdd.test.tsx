@@ -51,7 +51,7 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     expect(body().querySelector("[data-form-toolbar]")).toBeNull()
   })
 
-  it("cada sección abierta, también una vacía, muestra «Agregar» bajo su última tarjeta; las plegadas no", async () => {
+  it("solo una sección sin preguntas muestra «Agregar»; con preguntas se agrega desde la barra de la pregunta elegida", async () => {
     await mountForm({ template: withEmptyFirst() })
 
     expect(isOpen("s-vacia")).toBe(false)
@@ -61,26 +61,19 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     expect(sectionAdd("s-vacia")!.textContent?.trim()).toBe("Agregar")
     expect(sectionAdd("s-vacia")!.getAttribute("aria-label")).toBe("Agregar una pregunta a «Vacía»")
     expect(sectionAdd("s-vacia")!.disabled).toBe(false)
-    expect(sectionAdd("s-identificacion")!.closest("[hidden]")).not.toBeNull()
-
-    await pick(toggleOf("s-identificacion"))
-    const button = sectionAdd("s-identificacion")!
-    expect(button.closest("[hidden]")).toBeNull()
-    const cards = [...body().querySelectorAll<HTMLElement>('[data-form-section="s-identificacion"] [data-field-card]')]
-    expect(cards.at(-1)!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect([...body().querySelectorAll("[data-section-add]")].filter((element) => !element.closest("[hidden]"))).toHaveLength(2)
+    expect(sectionAdd("s-descripcion")).toBeNull()
 
     await pick(toggleOf("s-vacia"))
     expect(sectionAdd("s-vacia")!.closest("[hidden]")).not.toBeNull()
   })
 
-  it("«Agregar» deja una pregunta al final de esa sección, aunque haya otra tarjeta elegida, y se deshace de una vez", async () => {
+  it("la barra de la última pregunta deja una pregunta al final de esa sección y se deshace de una vez", async () => {
     const template = officialTemplate()
     const { payload } = await mountForm({ template })
     await pick(toggleOf("s-metodologia"))
-    await pick(card("f-tecnicas_ensenanza"))
+    await pick(card("f-ambientes_aprendizaje"))
 
-    await addQuestion("s-metodologia")
+    await pick(body().querySelector<HTMLElement>("[data-card-bar-question]")!)
     const keys = keysOf(payload(), "metodologia")
     expect(keys.slice(0, 5)).toEqual(["metodologia", "tecnicas_ensenanza", "recursos_medios", "herramientas_tic", "ambientes_aprendizaje"])
     expect(keys).toHaveLength(6)
@@ -88,7 +81,6 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     const created = [...body().querySelectorAll<HTMLElement>('[data-form-section="s-metodologia"] [data-field-card]')].at(-1)!
     expect(created.getAttribute("data-selected")).toBe("true")
     expect(created.querySelector("[data-card-type]")!.textContent!.trim()).toBe("Párrafo")
-    expect(document.activeElement).toBe(created.querySelector("[data-card-name]"))
 
     await undoToStart(template, payload)
   })
@@ -145,8 +137,8 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
   })
 
   it("con un proceso de sílabos abierto «Agregar» está desactivado", async () => {
-    await mountForm({ template: officialTemplate(), processLock: "Pause el proceso de sílabos para editar la plantilla" })
+    await mountForm({ template: withEmptyFirst(), processLock: "Pause el proceso de sílabos para editar la plantilla" })
 
-    expect(sectionAdd("s-identificacion")!.disabled).toBe(true)
+    expect(sectionAdd("s-vacia")!.disabled).toBe(true)
   })
 })

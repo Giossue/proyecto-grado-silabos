@@ -62,7 +62,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
   it("al plegar y desplegar, la sección se desliza con todo su contenido", async () => {
     await mountForm({ template: officialTemplate() })
     const content = (id: string): HTMLElement => document.getElementById(toggleOf(id).getAttribute("aria-controls")!)!
-    const adder = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-form-section="${id}"] [data-section-add]`)
+    const adder = (id: string): HTMLElement | null => body().querySelector<HTMLElement>(`[data-form-section="${id}"] [data-field-card]`)
 
     expect(content("s-identificacion").getAttribute("data-fold")).toBe("sliding")
     expect(adder("s-identificacion")!.closest("[hidden]")).toBe(content("s-identificacion"))
@@ -95,7 +95,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     for (const id of ["s-identificacion", "s-descripcion"]) {
       expect(bodyOf(id).hasAttribute("data-section-body")).toBe(true)
       expect(classes(bodyOf(id))).toEqual(expect.arrayContaining(["ml-4", "border-l-2", "pl-4"]))
-      expect(bodyOf(id).contains(body().querySelector(`[data-form-section="${id}"] [data-section-add]`))).toBe(true)
+      expect(bodyOf(id).contains(body().querySelector(`[data-form-section="${id}"] [data-field-card]`))).toBe(true)
     }
     expect(classes(bodyOf("s-identificacion"))).toContain("border-primary/40")
     expect(classes(bodyOf("s-descripcion"))).not.toContain("border-primary/40")
