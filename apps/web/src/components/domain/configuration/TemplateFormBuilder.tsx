@@ -360,6 +360,17 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     if (chosen?.kind !== next.kind || chosen.id !== next.id) setChosen(next)
     reveal(next.kind === "section" ? undefined : fieldPlace(next.id)?.section.id)
   })
+  const INSIDE = '[data-field-card], [data-section-card], [data-card-bar], [data-card-insert-row], [data-form-topbar], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [data-radix-popper-content-wrapper]'
+  const closeOnOutside = useEffectEvent((event: PointerEvent): void => {
+    if (selection?.kind !== "field" || !(event.target instanceof Element) || event.target.closest(INSIDE)) return
+    const place = fieldPlace(selection.id)
+    if (place) setChosen({ kind: "section", id: place.section.id })
+  })
+  useEffect(() => {
+    const listener = (event: PointerEvent): void => closeOnOutside(event)
+    document.addEventListener("pointerdown", listener)
+    return () => document.removeEventListener("pointerdown", listener)
+  }, [])
   const focusOn = useStableCallback((next: Selection): void => {
     setChosen(next)
     setFocusId(next.id)

@@ -1,3 +1,4 @@
+import { act, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { chooseInCardMenu, card, mountForm, officialTemplate, pick, removeDialog } from "@/components/domain/configuration/templateFormTesting"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
@@ -28,6 +29,19 @@ describe("Tarjeta activa del constructor", () => {
     expect(summary("f-descripcion").textContent).toContain("Descripción")
     expect(card("f-nombre_campus").querySelector("[data-card-name]")).not.toBeNull()
     expect(card("f-nombre_campus").querySelector("[data-card-options]")).not.toBeNull()
+  })
+
+  it("un clic fuera de las tarjetas pliega la pregunta abierta; dentro de ella no", async () => {
+    await mountForm({ template: officialTemplate() })
+    await pick(card("f-descripcion"))
+    await act(async () => {
+      fireEvent.pointerDown(card("f-descripcion").querySelector("[data-card-name]")!)
+    })
+    expect(collapsed("f-descripcion")).toBe(false)
+    await act(async () => {
+      fireEvent.pointerDown(document.body)
+    })
+    expect(collapsed("f-descripcion")).toBe(true)
   })
 
   it("al elegir una se abre y las demás se quedan plegadas; al elegir otra, la anterior se pliega", async () => {
