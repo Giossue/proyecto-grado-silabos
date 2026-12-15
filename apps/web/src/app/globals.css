@@ -1885,7 +1885,7 @@ html[data-motion='none'] [class*='animate-spin'] {
         background-color: var(--notice);
     }
     12%, 21%, 45%, 54%, 78%, 87% {
-        background-color: color-mix(in oklab, var(--warning-soft-foreground, #b45309) 24%, var(--notice, #fef3c7));
+        background-color: color-mix(in oklab, var(--warning-soft-foreground, #b45309) 38%, var(--notice, #fef3c7));
     }
 }
 
