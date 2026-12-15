@@ -654,6 +654,22 @@ describe("failures of the loop", () => {
     expect(outcome).toMatchObject({ status: "completado", message: "Con lo que tengo: **Descripción**" })
   })
 
+  it("tells the model, after the first step, which step it is on and how much time is left, without changing what it already sent", async () => {
+    config = { ...config, maxSteps: 3, maxSeconds: 100 }
+    const inner = scriptedGateway([read("descripcion"), read("descripcion"), answer("Listo.")])
+    gateway = inner
+    const stepping: AiAgentGateway = { version: () => "x", step: async (request) => ((clock += 30_000), inner.step(request)) }
+
+    await run("Pedido", [], { gateway: stepping })
+
+    const tail = (index: number) => inner.requests[index].messages.at(-1)!
+    expect(tail(0).content).toContain("Pedido del docente:")
+    expect(tail(1)).toMatchObject({ role: "user", content: "Paso 2 de 3. Quedan unos 70 s." })
+    expect(tail(2)).toMatchObject({ role: "user", content: "Paso 3 de 3, el último: responde ahora con lo que tengas. Quedan unos 40 s." })
+    expect(inner.requests[2].messages.slice(0, inner.requests[1].messages.length - 1)).toEqual(inner.requests[1].messages.slice(0, -1))
+    expect(inner.requests[2].messages.some((message) => message.content?.startsWith("Paso 2 de"))).toBe(false)
+  })
+
   it("has a step limit and a time limit", async () => {
     config = { ...config, maxSteps: 2 }
     script([read("descripcion"), read("descripcion")])

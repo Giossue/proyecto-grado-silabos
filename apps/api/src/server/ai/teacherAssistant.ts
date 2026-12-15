@@ -83,6 +83,12 @@ function historyMessages(turns: HistoryTurn[], snapshot: AssistantSnapshot): AiM
   ])
 }
 
+/** What the model cannot see by itself: which step it is on and how long is left, so it can pace its reading and answer in time. */
+function clockNote(step: number, steps: number, secondsLeft: number): string {
+  const left = `Quedan unos ${Math.max(0, Math.round(secondsLeft))} s.`
+  return step === steps ? `Paso ${step} de ${steps}, el último: responde ahora con lo que tengas. ${left}` : `Paso ${step} de ${steps}. ${left}`
+}
+
 const inline = (text: string) => text.replace(/\s+/gu, " ").trim()
 
 function notesOf(item: ReadableField): string {
@@ -159,7 +165,7 @@ export async function runTeacherAssistant(
     if (deps.permitted !== undefined && !(await deps.permitted())) return failed(NOT_ALLOWED, step - 1)
     let answer: AiAgentStep
     try {
-      answer = await deps.gateway.step({ system: teacherSystemPrompt(snapshot.instructions), messages: [...messages], tools: step === deps.config.maxSteps ? lastTools : tools, userTag: tag })
+      answer = await deps.gateway.step({ system: teacherSystemPrompt(snapshot.instructions), messages: step === 1 ? [...messages] : [...messages, { role: "user", content: clockNote(step, deps.config.maxSteps, (deadline - now()) / 1000) }], tools: step === deps.config.maxSteps ? lastTools : tools, userTag: tag })
     } catch (error) {
       if (error instanceof AiContractException) {
         record(step, "(respuesta inválida)", false)
