@@ -42,8 +42,7 @@ const singleQueryValue = (fullPath: string, key: string): string | null => {
 const shortcutDestination = (shortcut: Shortcut, code: RoleCode, params: Record<string, string>): string => {
   if (shortcut === 'panel') return roleHome(code);
   if (shortcut === 'notifications') return roleNotifications(code);
-  if (shortcut === 'profile') return roleSetting(code, 'profile');
-  if (shortcut === 'security') return roleSetting(code, 'security');
+  if (shortcut === 'settings') return roleSetting(code);
   return roleDocuments(code, String(params.revision));
 };
 

@@ -43,9 +43,9 @@ describe("screen help about what the teacher assistant may read", () => {
   })
 
   it("names the general switch of the teacher assistant on the system settings screen", () => {
-    expect(catalog["/admin/configuracion/sistema"].content).toContain("«Asistente del docente»")
-    expect(catalog["/admin/configuracion/sistema"].content).toContain("apagado")
-    expect(catalog["/admin/configuracion/sistema"].content).toContain("«Páginas confiables»")
+    expect(catalog["/admin/configuracion"].content).toContain("«Asistente del docente»")
+    expect(catalog["/admin/configuracion"].content).toContain("apagado")
+    expect(catalog["/admin/configuracion"].content).toContain("«Páginas confiables»")
   })
 
   it("never names the removed template assistant", () => {

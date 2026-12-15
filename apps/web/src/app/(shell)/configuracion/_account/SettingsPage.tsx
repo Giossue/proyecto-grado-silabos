@@ -6,7 +6,7 @@ import EmailPreferencesPage from "@/app/(shell)/configuracion/_account/EmailPref
 import ProfilePage from "@/app/(shell)/configuracion/_account/ProfilePage"
 import SecurityPage from "@/app/(shell)/configuracion/_account/SecurityPage"
 import { SettingsLayout } from "@/layouts/settings/Layout"
-import { areaEmailNotices, areaForPath } from "@/lib/routes"
+import { areaForPath, areaHasEmailNotices } from "@/lib/routes"
 
 export default function SettingsPage() {
   const area = areaForPath(usePathname())
@@ -15,7 +15,7 @@ export default function SettingsPage() {
     <SettingsLayout>
       <ProfilePage />
       <SecurityPage />
-      {area && areaEmailNotices(area) ? <EmailPreferencesPage /> : null}
+      {area && areaHasEmailNotices(area) ? <EmailPreferencesPage /> : null}
       {area === "admin" ? <AdminSystemSettingsPage /> : null}
     </SettingsLayout>
   )

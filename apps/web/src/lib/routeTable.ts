@@ -1,6 +1,6 @@
 import type { RoleCode } from '@/lib/routes';
 
-export type Shortcut = 'panel' | 'notifications' | 'profile' | 'security' | 'documents';
+export type Shortcut = 'panel' | 'notifications' | 'settings' | 'documents';
 
 export type RouteMeta = {
   guest?: boolean;
@@ -37,8 +37,7 @@ export const routeTable: readonly RouteRecord[] = [
 
   { path: '/panel', meta: { requiresAuth: true, shortcut: 'panel', title: 'Panel' } },
   { path: '/notificaciones', meta: { requiresAuth: true, shortcut: 'notifications', title: 'Notificaciones' } },
-  { path: '/configuracion/perfil', meta: { requiresAuth: true, shortcut: 'profile', title: 'Perfil' } },
-  { path: '/configuracion/seguridad', meta: { requiresAuth: true, shortcut: 'security', title: 'Seguridad' } },
+  { path: '/configuracion', meta: { requiresAuth: true, shortcut: 'settings', title: 'Configuración' } },
   { path: '/revisiones/:revision/documentos', meta: { requiresAuth: true, shortcut: 'documents', title: 'Documentos' } },
 
   { path: '/admin/panel', meta: {}, redirect: '/admin/periodos' },
@@ -50,9 +49,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/convocatorias', meta: {}, redirect: '/admin/periodos' },
   { path: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
   { path: '/admin/plantilla-silabo/:section', screen: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
-  { path: '/admin/configuracion/perfil', meta: { ...admin, title: 'Perfil' } },
-  { path: '/admin/configuracion/seguridad', meta: { ...admin, title: 'Seguridad' } },
-  { path: '/admin/configuracion/sistema', meta: { ...admin, title: 'Sistema' } },
+  { path: '/admin/configuracion', meta: { ...admin, title: 'Configuración' } },
   { path: '/admin/notificaciones', meta: { ...admin, title: 'Notificaciones' } },
   { path: '/admin/carreras/:career/malla', meta: { ...admin, title: 'Malla de la carrera' } },
   { path: '/admin/carreras/:career/materias-asignaciones', meta: { ...admin, title: 'Paralelos de la carrera' } },
@@ -62,9 +59,7 @@ export const routeTable: readonly RouteRecord[] = [
 
   { path: '/coordinacion/puesta-en-marcha', meta: {}, redirect: '/coordinacion/revisiones' },
   { path: '/coordinacion/notificaciones', meta: { ...coordinator, title: 'Notificaciones' } },
-  { path: '/coordinacion/configuracion/perfil', meta: { ...coordinator, title: 'Perfil' } },
-  { path: '/coordinacion/configuracion/seguridad', meta: { ...coordinator, title: 'Seguridad' } },
-  { path: '/coordinacion/configuracion/notificaciones', meta: { ...coordinator, title: 'Notificaciones' } },
+  { path: '/coordinacion/configuracion', meta: { ...coordinator, title: 'Configuración' } },
 
   { path: '/coordinacion/revisiones', meta: { ...coordinator, title: 'Revisión' } },
   { path: '/coordinacion/historial', meta: { ...coordinator, title: 'Historial' } },
@@ -77,9 +72,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/coordinacion/revisiones/:revision/documentos', meta: { ...coordinator, title: 'Documentos' } },
 
   { path: '/docente/notificaciones', meta: { ...teacher, title: 'Notificaciones' } },
-  { path: '/docente/configuracion/perfil', meta: { ...teacher, title: 'Perfil' } },
-  { path: '/docente/configuracion/seguridad', meta: { ...teacher, title: 'Seguridad' } },
-  { path: '/docente/configuracion/notificaciones', meta: { ...teacher, title: 'Notificaciones' } },
+  { path: '/docente/configuracion', meta: { ...teacher, title: 'Configuración' } },
   { path: '/docente/mis-silabos', meta: { ...teacher, title: 'Mis sílabos' } },
   { path: '/docente/historial', meta: { ...teacher, title: 'Historial' } },
   { path: '/docente/documentos-apoyo', meta: { ...teacher, title: 'Documentos de apoyo' } },
@@ -88,9 +81,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/docente/revisiones/:revision/documentos', meta: { ...teacher, title: 'Documentos' } },
 
   { path: '/biblioteca/notificaciones', meta: { ...librarian, title: 'Notificaciones' } },
-  { path: '/biblioteca/configuracion/perfil', meta: { ...librarian, title: 'Perfil' } },
-  { path: '/biblioteca/configuracion/seguridad', meta: { ...librarian, title: 'Seguridad' } },
-  { path: '/biblioteca/configuracion/notificaciones', meta: { ...librarian, title: 'Notificaciones' } },
+  { path: '/biblioteca/configuracion', meta: { ...librarian, title: 'Configuración' } },
   { path: '/biblioteca/revisiones', meta: { ...librarian, title: 'Revisiones de biblioteca' } },
   { path: '/biblioteca/historial', meta: { ...librarian, title: 'Historial' } },
   { path: '/biblioteca/revisiones/:revision', meta: { ...librarian, title: 'Revisión de bibliografía' } },

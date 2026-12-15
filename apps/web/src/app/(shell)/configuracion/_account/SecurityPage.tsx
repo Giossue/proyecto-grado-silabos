@@ -1,6 +1,6 @@
 "use client"
 
-import { Mail } from "lucide-react"
+import { Mail, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { requestPasswordRecovery } from "@/api/session"
@@ -47,14 +47,14 @@ export default function SecurityPage() {
 
   return (
     <>
-      <SettingsSection id="security-password" data-tour="security-reset" title="Contraseña" description="Pida un enlace por correo para crear otra">
+      <SettingsSection id="security-password" data-tour="security-reset" title="Contraseña">
         <p className="text-muted-foreground">
           Le enviaremos un enlace a {email ?? "su correo"}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos
         </p>
         <div>
           <Button type="button" onClick={openRecoveryDialog}>
-            <Mail data-icon="inline-start" aria-hidden="true" />
-            Enviar enlace
+            <RotateCcw data-icon="inline-start" aria-hidden="true" />
+            Restablecer
           </Button>
         </div>
       </SettingsSection>

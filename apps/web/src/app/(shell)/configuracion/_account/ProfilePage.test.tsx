@@ -24,7 +24,7 @@ describe("ProfilePage — datos de la cuenta", () => {
     expect(container.textContent).not.toContain("Formación y experiencia")
   })
 
-  it("el administrador también solo consulta sus datos: sin Guardar y sin acordeón, y los corrige en Usuarios", () => {
+  it("el administrador también solo consulta sus datos: sin Guardar y sin acordeón, y dice en un tooltip dónde corregirlos", () => {
     sessionState.replace({
       user: { id: "u-2", name: "ADMIN UNO", email: "admin@ueb.edu.ec", email_verified: true, can_edit_identity: true },
       active_role: { id: "r-2", code: "administrador", career_id: null, career_name: null },
@@ -39,6 +39,19 @@ describe("ProfilePage — datos de la cuenta", () => {
     expect(screen.getByLabelText("Nombre completo")).toHaveValue("ADMIN UNO")
     expect(screen.getByLabelText("Nombre completo")).toBeDisabled()
     expect(screen.getByLabelText("Correo electrónico")).toBeDisabled()
-    expect(screen.getByRole("link", { name: "Usuarios" })).toHaveAttribute("href", "/admin/usuarios")
+    expect(screen.queryByText("Consulte su nombre y correo")).toBeNull()
+    expect(screen.getByRole("button", { name: "Si su nombre o correo están mal, corríjalos en Usuarios" })).toBeInTheDocument()
+  })
+
+  it("quien no puede corregir sus datos ve en el tooltip que lo pida a Administración", () => {
+    sessionState.replace({
+      user: { id: "u-3", name: "ANA", email: "ana@ueb.edu.ec", email_verified: true, can_edit_identity: false },
+      active_role: { id: "r-3", code: "docente", career_id: "c1", career_name: "Software" },
+      available_roles: [],
+    })
+    renderWithProviders(<ProfilePage />)
+
+    expect(screen.getByRole("button", { name: "Si necesita corregir su nombre o correo, solicite el cambio a Administración" })).toBeInTheDocument()
+    expect(screen.queryByText("Si necesita corregir su nombre o correo, solicite el cambio a Administración", { selector: "p" })).toBeNull()
   })
 })

@@ -230,6 +230,6 @@ describe("NotificationsPopover", () => {
     }
 
     expect(await variantAt("/docente/notificaciones")).toBe("secondary")
-    expect(await variantAt("/docente/configuracion/notificaciones")).toBe("ghost")
+    expect(await variantAt("/docente/configuracion")).toBe("ghost")
   })
 })

@@ -91,9 +91,9 @@ describe("navegación por ámbito activo", () => {
 
   it("resuelve la configuración genérica del monolito al área activa", async () => {
     sessionState.replace(session("docente"))
-    await push("/configuracion/perfil")
+    await push("/configuracion")
 
-    expect(navigation.fullPath).toBe("/docente/configuracion/perfil")
+    expect(navigation.fullPath).toBe("/docente/configuracion")
   })
 
   it("conserva el destino hasta que se elige un ámbito", async () => {
@@ -175,7 +175,7 @@ describe("navegación por ámbito activo", () => {
   it.each([
     ["/panel", "/biblioteca/revisiones"],
     ["/notificaciones", "/biblioteca/notificaciones"],
-    ["/configuracion/seguridad", "/biblioteca/configuracion/seguridad"],
+    ["/configuracion", "/biblioteca/configuracion"],
     ["/revisiones/revision-1/documentos", "/biblioteca/revisiones/revision-1"],
   ])("resuelve el atajo %s al área de Biblioteca", async (target, expected) => {
     sessionState.replace(session("bibliotecario"))

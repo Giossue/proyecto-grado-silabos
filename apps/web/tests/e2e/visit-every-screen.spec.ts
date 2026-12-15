@@ -46,8 +46,7 @@ const roleScreens: Record<string, { key: AccountKey; visits: () => Visit[] }> = 
       { path: "/admin/puesta-en-marcha", landsOn: /\/admin\/periodos$/ },
       { path: "/panel", landsOn: /\/admin\/periodos$/ },
       { path: "/notificaciones", landsOn: /\/admin\/notificaciones$/ },
-      { path: "/configuracion/perfil", landsOn: /\/admin\/configuracion\/perfil$/ },
-      { path: "/configuracion/seguridad", landsOn: /\/admin\/configuracion\/seguridad$/ },
+      { path: "/configuracion", landsOn: /\/admin\/configuracion$/ },
     ].map((visit) => (typeof visit === "string" ? { path: visit } : visit)),
   },
   coordination: {

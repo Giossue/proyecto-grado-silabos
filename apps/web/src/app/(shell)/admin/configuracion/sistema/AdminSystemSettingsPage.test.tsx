@@ -38,7 +38,7 @@ describe("Configuración › Sistema", () => {
   afterEach(() => document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove()))
   beforeEach(() => {
     vi.resetAllMocks()
-    navigation.reset("/admin/configuracion/sistema")
+    navigation.reset("/admin/configuracion")
     vi.mocked(getSystemSettings).mockResolvedValue(settings())
     vi.mocked(updateSystemSettings).mockResolvedValue(settings())
   })

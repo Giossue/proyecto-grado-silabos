@@ -1,8 +1,11 @@
+import { Info } from "lucide-react"
 import { useId, type ReactNode } from "react"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 
 type SectionHeadingProps = {
   title: string
-  description: string
+  description?: string
+  hint?: string
 }
 
 type SettingsAccordionSectionProps = SectionHeadingProps & {
@@ -25,16 +28,25 @@ export function SettingsAccordionSection({ value, title, description, "data-tour
   )
 }
 
-export function SettingsSection({ id, title, description, "data-tour": tour, children }: SettingsSectionProps) {
+export function SettingsSection({ id, title, description, hint, "data-tour": tour, children }: SettingsSectionProps) {
   const generated = useId()
   const titleId = id ?? generated
   return (
     <section data-tour={tour} aria-labelledby={titleId} className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 text-card-foreground shadow-xs">
       <header className="flex flex-col gap-1">
-        <h2 id={titleId} className="text-base font-semibold">
-          {title}
-        </h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <div className="flex items-center gap-2">
+          <h2 id={titleId} className="text-base font-semibold">
+            {title}
+          </h2>
+          {hint ? (
+            <IconTooltip label={hint}>
+              <button type="button" aria-label={hint} data-section-hint className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                <Info className="size-4" aria-hidden="true" />
+              </button>
+            </IconTooltip>
+          ) : null}
+        </div>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </header>
       <div className="flex flex-col gap-6">{children}</div>
     </section>

@@ -17,7 +17,7 @@ export function UserMenuContent({ user }: { user: User }) {
   const { session } = useSession()
   const { canSwitchScope, switchScope } = useScopeSwitch()
   const code = session?.active_role?.code
-  const settingsHref = code ? roleSetting(code, "profile") : null
+  const settingsHref = code ? roleSetting(code) : null
 
   return (
     <>

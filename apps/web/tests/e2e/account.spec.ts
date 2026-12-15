@@ -59,14 +59,14 @@ test.describe.serial("account", () => {
   })
 
   test("profile shows the account data read-only", async ({ page, issues }) => {
-    await page.goto("/docente/configuracion/perfil")
+    await page.goto("/docente/configuracion")
     await expect(page.getByRole("textbox", { name: "Correo electrónico" })).toHaveValue("docente1@email.com")
     await expect(page.getByRole("textbox", { name: "Nombre completo" })).toBeDisabled()
     issues.expectClean()
   })
 
   test("email preferences are saved and restored", async ({ page, issues }) => {
-    await page.goto("/docente/configuracion/notificaciones")
+    await page.goto("/docente/configuracion")
     const digest = page.getByRole("switch", { name: "Resumen diario" })
     const save = page.getByRole("button", { name: "Guardar" })
     const initial = (await digest.getAttribute("aria-checked")) === "true"
@@ -83,7 +83,7 @@ test.describe.serial("account", () => {
   })
 
   test("settings are one page without tabs and without «Perfil docente»: the formation is written in the syllabus", async ({ page, issues }) => {
-    await page.goto("/docente/configuracion/perfil")
+    await page.goto("/docente/configuracion")
     await expect(page.getByRole("heading", { name: "Contraseña" })).toBeVisible()
     await expect(page.getByRole("tab")).toHaveCount(0)
     await expect(page.getByText("Perfil docente")).toHaveCount(0)

@@ -266,7 +266,7 @@ test.describe.serial("administration: convocations, settings and template", () =
   })
 
   test("admin saves a system setting and restores it", async ({ page, issues }) => {
-    await page.goto("/admin/configuracion/sistema")
+    await page.goto("/admin/configuracion")
     const hour = page.getByRole("textbox", { name: "Hora del resumen (obligatorio)" })
     const original = await hour.inputValue()
     const save = page.getByRole("region", { name: /^Notificaciones/ }).getByRole("button", { name: "Guardar" })

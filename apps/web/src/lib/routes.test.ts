@@ -14,21 +14,21 @@ describe('contrato de rutas', () => {
     expect(roleHome('administrador')).toBe(paths.admin.convocations);
     expect(roleHome('coordinador')).toBe(paths.coordination.reviews);
     expect(roleHome('docente')).toBe(paths.teacher.syllabi);
-    expect(roleSetting('docente', 'security')).toBe(paths.teacher.security);
+    expect(roleSetting('docente')).toBe(paths.teacher.settings);
     expect(roleHome('bibliotecario')).toBe('/biblioteca/revisiones');
-    expect(roleSetting('bibliotecario', 'profile')).toBe('/biblioteca/configuracion/perfil');
+    expect(roleSetting('bibliotecario')).toBe('/biblioteca/configuracion');
     expect(roleNotifications('bibliotecario')).toBe('/biblioteca/notificaciones');
     expect(roleDocuments('bibliotecario', 'revision-1')).toBe('/biblioteca/revisiones/revision-1');
     expect(roleDocuments('coordinador', 'revision-1')).toBe('/coordinacion/revisiones/revision-1/documentos');
-    expect(areaForPath('/biblioteca/configuracion/perfil')).toBe('library');
-    expect(areaForPath('/configuracion/perfil')).toBeNull();
+    expect(areaForPath('/biblioteca/configuracion')).toBe('library');
+    expect(areaForPath('/configuracion')).toBeNull();
   });
 
   it('no trata un rol desconocido como docente', () => {
     const unknown = 'rol_futuro' as RoleCode;
     expect(roleHome(unknown)).toBe(paths.roleSelection);
     expect(roleEntry(unknown)).toBe(paths.roleSelection);
-    expect(roleSetting(unknown, 'profile')).toBe(paths.roleSelection);
+    expect(roleSetting(unknown)).toBe(paths.roleSelection);
     expect(roleNotifications(unknown)).toBe(paths.roleSelection);
     expect(roleDocuments(unknown, 'revision-1')).toBe(paths.roleSelection);
   });

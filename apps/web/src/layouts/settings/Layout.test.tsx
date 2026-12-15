@@ -32,10 +32,9 @@ describe("Configuración: Volver", () => {
   })
   afterEach(() => sessionState.clear())
 
-  it("lleva a donde estaba antes de entrar, aunque se haya cambiado entre Perfil y Seguridad", async () => {
+  it("lleva a donde estaba antes de entrar, aunque se haya vuelto a abrir Configuración", async () => {
     visit("/coordinacion/proyecto-carrera")
-    visit(paths.coordination.profile)
-    visit(paths.coordination.security)
+    visit(paths.coordination.settings)
     const user = userEvent.setup()
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
@@ -45,7 +44,7 @@ describe("Configuración: Volver", () => {
   })
 
   it("si se abrió Configuración directo, lleva al inicio del rol", async () => {
-    visit(paths.coordination.security)
+    visit(paths.coordination.settings)
     const user = userEvent.setup()
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
@@ -55,7 +54,7 @@ describe("Configuración: Volver", () => {
   })
 
   it("es una sola pantalla: título, subtítulo y sus secciones, sin pestañas", () => {
-    visit(paths.coordination.security)
+    visit(paths.coordination.settings)
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
     expect(screen.getByRole("heading", { name: "Configuración" })).toBeTruthy()

@@ -22,39 +22,34 @@ describe("Configuración › Notificaciones", () => {
     vi.mocked(getEmailPreferences).mockResolvedValue({ options })
   })
 
-  it("muestra un interruptor por aviso de su rol y guarda solo si cambió algo", async () => {
+  it("muestra un interruptor por aviso con su nombre al lado, sin descripción ni botón Guardar, y guarda al momento", async () => {
     vi.mocked(updateEmailPreferences).mockResolvedValue({ options: [options[0]!, { ...options[1]!, enabled: false }] })
     renderWithProviders(<EmailPreferencesPage />)
     await flush()
 
+    expect([...document.body.querySelectorAll("section h2")].map((item) => item.textContent)).toEqual(["Notificaciones"])
     expect(document.body.textContent).toContain("Periodo académico abierto")
-    expect(document.body.textContent).toContain("Su sílabo quedó aprobado, con el PDF listo")
-    expect(saveButton()!.disabled).toBe(true)
+    expect(document.body.textContent).not.toContain("Su sílabo quedó aprobado, con el PDF listo")
+    expect(saveButton()).toBeUndefined()
 
     fireEvent.click(document.body.querySelector<HTMLButtonElement>("#email-notice-silabo\\.aprobado")!)
-    await flush()
-    expect(saveButton()!.disabled).toBe(false)
-    fireEvent.click(saveButton()!)
     await flush()
 
     expect(updateEmailPreferences).toHaveBeenCalledWith({ "convocatoria.abierta": true, "silabo.aprobado": false })
     expect(toast.success).toHaveBeenCalledWith("Avisos por correo guardados")
-    expect(saveButton()!.disabled).toBe(true)
   })
 
-  it("el resumen diario es un solo interruptor en su sección, para cualquier rol", async () => {
+  it("el resumen diario es un solo interruptor dentro de «Notificaciones», para cualquier rol", async () => {
     const digest = { type: "resumen_diario", label: "Recibir el resumen diario", description: "Le avisa si hay sílabos de su carrera por revisar", enabled: true }
     vi.mocked(getEmailPreferences).mockResolvedValue({ options: [digest] })
     vi.mocked(updateEmailPreferences).mockResolvedValue({ options: [{ ...digest, enabled: false }] })
     renderWithProviders(<EmailPreferencesPage />)
     await flush()
 
-    expect([...document.body.querySelectorAll("section")].map((item) => item.querySelector("header")?.textContent)).toEqual(["Resumen diarioUn correo de lunes a viernes, solo si tiene pendientes"])
+    expect([...document.body.querySelectorAll("section h2")].map((item) => item.textContent)).toEqual(["Notificaciones"])
     expect([...document.body.querySelectorAll('[role="switch"]')].map((item) => item.id)).toEqual(["email-notice-resumen_diario"])
     expect(document.body.querySelector('label[for="email-notice-resumen_diario"]')!.textContent).toBe("Recibir el resumen diario")
     fireEvent.click(document.body.querySelector<HTMLButtonElement>("#email-notice-resumen_diario")!)
-    await flush()
-    fireEvent.click(saveButton()!)
     await flush()
 
     expect(updateEmailPreferences).toHaveBeenCalledWith({ resumen_diario: false })

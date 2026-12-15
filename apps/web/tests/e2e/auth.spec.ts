@@ -89,7 +89,7 @@ test.describe.serial("account security", () => {
   test("the security screen offers only the reset link, without an accordion", async ({ browser }, testInfo) => {
     const owner = await browser.newContext({ baseURL: testInfo.project.use.baseURL, storageState: storageStateOf("teacher3") })
     const page = await owner.newPage()
-    await page.goto("/docente/configuracion/seguridad")
+    await page.goto("/docente/configuracion")
     await expect(page.getByRole("heading", { name: "Contraseña" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Enviar enlace" })).toBeVisible()
     await expect(page.locator('[data-slot="accordion"]')).toHaveCount(0)

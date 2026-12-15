@@ -1,6 +1,5 @@
 "use client"
 
-import { Save } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { updateEmailPreferences, type EmailNoticeOption } from "@/api/emailPreferences"
@@ -8,16 +7,12 @@ import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
-import { Button } from "@/components/ui/button"
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Spinner } from "@/components/ui/spinner"
+import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { errorMessage, queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { accountKeys, emailPreferencesQuery } from "@/queries/account"
-
-const DAILY_DIGEST = "resumen_diario"
 
 const chosenFrom = (options: EmailNoticeOption[]): Record<string, boolean> => Object.fromEntries(options.map((option) => [option.type, option.enabled]))
 
@@ -43,24 +38,11 @@ export default function EmailPreferencesPage() {
   }
 
   const all = options ?? []
-  const groups = [
-    {
-      value: "resumen",
-      title: "Resumen diario",
-      description: "Un correo de lunes a viernes, solo si tiene pendientes",
-      options: all.filter((option) => option.type === DAILY_DIGEST),
-    },
-    {
-      value: "avisos",
-      title: "Avisos por correo",
-      description: "Elija qué avisos recibe también en su correo",
-      options: all.filter((option) => option.type !== DAILY_DIGEST),
-    },
-  ].filter((group) => group.options.length > 0)
-  const dirty = all.some((option) => chosen[option.type] !== option.enabled)
 
-  const save = (): void => {
-    saving.mutate({ ...chosen })
+  const toggle = (type: string, checked: boolean): void => {
+    const next = { ...chosen, [type]: checked }
+    setEdited(next)
+    saving.mutate(next, { onError: () => setEdited(null) })
   }
 
   return (
@@ -75,31 +57,14 @@ export default function EmailPreferencesPage() {
           {options.length === 0 ? (
             <EmptyState title="Su rol no recibe avisos por correo" />
           ) : (
-            <div className="flex flex-col gap-4">
-              {groups.map((group) => (
-                <SettingsAccordionSection key={group.value} value={group.value} title={group.title} description={group.description}>
-                  {group.options.map((option) => (
-                    <Field key={option.type} orientation="horizontal">
-                      <Switch
-                        id={`email-notice-${option.type}`}
-                        checked={chosen[option.type] ?? false}
-                        onCheckedChange={(checked) => setEdited({ ...chosen, [option.type]: checked })}
-                      />
-                      <FieldContent>
-                        <FieldLabel htmlFor={`email-notice-${option.type}`}>{option.label}</FieldLabel>
-                        <FieldDescription>{option.description}</FieldDescription>
-                      </FieldContent>
-                    </Field>
-                  ))}
-                  <div>
-                    <Button type="button" disabled={saving.isPending || !dirty} onClick={save}>
-                      {saving.isPending ? <Spinner data-icon="inline-start" /> : <Save data-icon="inline-start" aria-hidden="true" />}
-                      Guardar
-                    </Button>
-                  </div>
-                </SettingsAccordionSection>
+            <SettingsSection id="email-notices-section" title="Notificaciones">
+              {all.map((option) => (
+                <Field key={option.type} orientation="horizontal">
+                  <Switch id={`email-notice-${option.type}`} checked={chosen[option.type] ?? false} disabled={saving.isPending} onCheckedChange={(checked) => toggle(option.type, checked)} />
+                  <FieldLabel htmlFor={`email-notice-${option.type}`}>{option.label}</FieldLabel>
+                </Field>
               ))}
-            </div>
+            </SettingsSection>
           )}
         </div>
       )}

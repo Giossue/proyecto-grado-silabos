@@ -6,8 +6,7 @@ export type HelpScreen = { key: string; label: string; role: RoleCode; roleLabel
 const shortcutLabels: Record<NonNullable<RouteDefinition['shortcut']>, string> = {
   panel: 'Panel',
   notifications: 'Notificaciones',
-  profile: 'Perfil',
-  security: 'Seguridad',
+  settings: 'Configuración',
   documents: 'Documentos',
 };
 

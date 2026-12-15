@@ -44,7 +44,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
 
     expect(document.body.textContent).toContain("ana@ueb.edu.ec")
     expect(document.body.textContent).toContain("se cerrará la sesión en todos los dispositivos")
-    fireEvent.click(pageButton("Enviar enlace"))
+    fireEvent.click(pageButton("Restablecer"))
     await flush()
 
     expect(requestPasswordRecovery).not.toHaveBeenCalled()
@@ -61,7 +61,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
   it("«Cancelar» cierra la confirmación sin enviar nada", async () => {
     await renderPage()
 
-    fireEvent.click(pageButton("Enviar enlace"))
+    fireEvent.click(pageButton("Restablecer"))
     await flush()
     fireEvent.click(dialogButton("Cancelar"))
     await flush()
@@ -74,7 +74,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
     vi.mocked(requestPasswordRecovery).mockRejectedValue(new ApiError("Too Many Attempts.", 429, {}))
     await renderPage()
 
-    fireEvent.click(pageButton("Enviar enlace"))
+    fireEvent.click(pageButton("Restablecer"))
     await flush()
     fireEvent.click(dialogButton("Enviar enlace"))
     await flush()
@@ -86,7 +86,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
     vi.mocked(requestPasswordRecovery).mockRejectedValue(new ApiError("Servicio de correo no disponible", 503, {}))
     await renderPage()
 
-    fireEvent.click(pageButton("Enviar enlace"))
+    fireEvent.click(pageButton("Restablecer"))
     await flush()
     fireEvent.click(dialogButton("Enviar enlace"))
     await flush()
@@ -100,8 +100,8 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
     expect(document.body.querySelector('[data-slot="accordion"]')).toBeNull()
     expect(document.body.querySelector("[aria-expanded]")).toBeNull()
     expect(document.body.querySelector("h2")?.textContent).toBe("Contraseña")
-    expect(document.body.textContent).toContain("Pida un enlace por correo para crear otra")
-    expect(pageButton("Enviar enlace")).toBeTruthy()
+    expect(document.body.textContent).not.toContain("Pida un enlace por correo para crear otra")
+    expect(pageButton("Restablecer")).toBeTruthy()
     expect(document.body.querySelector("#current_password")).toBeNull()
     expect(document.body.textContent).not.toContain("Actualizar contraseña")
     expect(document.body.textContent).not.toContain("Verificación en dos pasos")

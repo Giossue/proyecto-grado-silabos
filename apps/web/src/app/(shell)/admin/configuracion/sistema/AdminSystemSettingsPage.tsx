@@ -153,8 +153,6 @@ export default function AdminSystemSettingsPage() {
               value="notificaciones"
               data-tour="settings-notices"
               title="Notificaciones"
-              description="Resumen diario de pendientes, de lunes a viernes"
-             
             >
               <Field orientation="horizontal">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
@@ -188,7 +186,6 @@ export default function AdminSystemSettingsPage() {
               value="asistente-docente"
               data-tour="settings-teacher-ai"
               title="Asistente del docente"
-              description="Ayuda con IA dentro del sílabo del docente"
              
             >
               <Field orientation="horizontal">

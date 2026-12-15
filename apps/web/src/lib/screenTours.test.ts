@@ -16,7 +16,7 @@ describe('screenTours', () => {
   it('toda pantalla con ayuda tiene pasos que señalan dónde pulsar', () => {
     const screens = helpScreenKeys();
 
-    expect(screens.length).toBeGreaterThan(40);
+    expect(screens.length).toBeGreaterThan(30);
     expect(screens.filter((screen) => !screenTours[screen]?.length)).toEqual([]);
   });
 
@@ -42,12 +42,12 @@ describe('screenTours', () => {
   });
 
   it('la guía de «Sistema» ya no habla de conectar un proveedor de IA', () => {
-    expect((screenTours['/admin/configuracion/sistema'] ?? []).map((item) => item.title)).toEqual(['Correos', 'Asistente del docente']);
+    expect((screenTours['/admin/configuracion'] ?? []).map((item) => item.title)).toEqual(['Sus datos', 'Por correo', 'Correos', 'Asistente del docente']);
   });
 
   it('en «Sistema» se señala el interruptor del asistente del docente', () => {
-    expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('Empieza apagado');
-    expect(stepOf('/admin/configuracion/sistema', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
+    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('Empieza apagado');
+    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
   it('en la plantilla se explican «Editar documento» y «Ver como docente»', () => {
@@ -65,14 +65,11 @@ describe('screenTours', () => {
     expect(stepOf('/docente/mis-silabos', '[aria-label="Abrir preferencias de accesibilidad"]')?.side).toBe('bottom');
   });
 
-  it('perfil, seguridad y avisos tienen guía en todos los roles', () => {
+  it('Configuración tiene guía en todos los roles, con sus tres secciones', () => {
     for (const role of ['admin', 'coordinacion', 'docente', 'biblioteca']) {
-      for (const screen of ['configuracion/perfil', 'configuracion/seguridad', 'notificaciones']) {
-        expect(screenTours[`/${role}/${screen}`]?.length, `/${role}/${screen}`).toBeGreaterThan(0);
-      }
+      expect(screenTours[`/${role}/configuracion`]?.length, `/${role}/configuracion`).toBeGreaterThan(0);
     }
-    expect(screenTours['/docente/configuracion/notificaciones']?.map((item) => item.selector)).toEqual(['[data-tour="profile-readonly"]', '[data-tour="security-reset"]', '[data-tour="email-notices"]']);
-    expect(screenTours['/docente/configuracion/perfil']).toBe(screenTours['/docente/configuracion/seguridad']);
+    expect(screenTours['/docente/configuracion']?.map((item) => item.selector)).toEqual(['[data-tour="profile-readonly"]', '[data-tour="security-reset"]', '[data-tour="email-notices"]']);
   });
 
   it('el editor del sílabo del docente tiene su propia guía, que termina en «Enviar»', () => {

@@ -27,6 +27,12 @@ const basics = [shell.menu, shell.notifications, shell.accessibility, shell.user
 const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar. El punto rojo indica pasos pendientes. Pulse un paso y le mostramos dónde se hace', 'bottom');
 
 /** Guía por pantalla, con la ruta del frontend como clave. Después de estos pasos, la guía cierra sola. */
+const settingsTour: TourStep[] = [
+  step('[data-tour="profile-readonly"]', 'Sus datos', 'Su nombre y correo, solo para consulta. Si están mal, Administración los corrige en Usuarios', 'bottom'),
+  step('[data-tour="security-reset"]', 'Por correo', 'Si no recuerda su contraseña, le enviamos un enlace para crear otra', 'top'),
+  step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
+];
+
 export const screenTours: Record<string, TourStep[]> = {
   '/admin/periodos': [
     step(METRICS, 'Resumen', 'Cómo va el proceso de sílabos: avance, días que faltan y sílabos sin iniciar', 'bottom'),
@@ -62,7 +68,8 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-section-add]', 'Agregar', 'Agrega una pregunta al final de la sección', 'right'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
-  '/admin/configuracion/sistema': [
+  '/admin/configuracion': [
+    ...settingsTour.slice(0, 2),
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
     step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'Enciéndalo para que los docentes pidan ideas a la IA. Empieza apagado. En «Páginas confiables» elija dónde puede buscar en internet y en «Instrucciones del asistente», cómo responde', 'bottom'),
   ],
@@ -169,17 +176,9 @@ screenTours['/admin/carreras/:career/proyecto-carrera'] = [
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila es un grupo de opciones: púlsela para editarla. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
-const settingsTour: TourStep[] = [
-  step('[data-tour="profile-readonly"]', 'Sus datos', 'Su nombre y correo, solo para consulta. Si están mal, Administración los corrige en Usuarios', 'bottom'),
-  step('[data-tour="security-reset"]', 'Por correo', 'Si no recuerda su contraseña, le enviamos un enlace para crear otra', 'top'),
-  step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
-];
-
 /** Pantallas que tienen todos los roles. */
 const sharedScreens: Record<string, TourStep[]> = {
-  'configuracion/perfil': settingsTour,
-  'configuracion/seguridad': settingsTour,
-  'configuracion/notificaciones': settingsTour,
+  configuracion: settingsTour,
   notificaciones: [
     step(TOOLS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
     step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Vea solo los nuevos o todos', 'bottom'),

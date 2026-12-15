@@ -34,7 +34,7 @@ describe("Auditoría y Reportes ya no forman parte del sistema", () => {
   })
 
   it("las demás pantallas de Administración siguen existiendo", () => {
-    for (const path of ["/admin/periodos", "/admin/usuarios", "/admin/estructura-academica", "/admin/plantilla-silabo", "/admin/configuracion/sistema"]) {
+    for (const path of ["/admin/periodos", "/admin/usuarios", "/admin/estructura-academica", "/admin/plantilla-silabo", "/admin/configuracion"]) {
       expect(matchRoute(path).record.path, path).toBe(path)
       expect(existsSync(appPage(path)), path).toBe(true)
     }
