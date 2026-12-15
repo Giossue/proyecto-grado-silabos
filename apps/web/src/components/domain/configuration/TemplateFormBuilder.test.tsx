@@ -118,9 +118,9 @@ describe("TemplateFormBuilder", () => {
     const labels = (root: HTMLElement) => [...root.querySelectorAll('[data-slot="field-label"]')].map((label) => label.textContent)
     expect(labels(sectionCard("s-identificacion"))).toEqual(["Nombre de la sección*(obligatorio)"])
     expect(labels(card("f-nombre_campus"))).toEqual(["Nombre*(obligatorio)", "Tipo de respuesta", "Opciones", "Obligatoria"])
-    await chooseInCardMenu("f-descripcion", "Ayuda para el docente")
+    await chooseInCardMenu("f-descripcion", "Descripción")
     expect(labels(card("f-descripcion"))).toEqual(["Nombre*(obligatorio)", "Tipo de respuesta", "Obligatoria"])
-    expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-help]")!.getAttribute("aria-label")).toBe("Ayuda para el docente")
+    expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-help]")!.getAttribute("aria-label")).toBe("Descripción")
     expect(card("f-nombre_campus").querySelector<HTMLInputElement>("[data-card-name]")!.labels![0]!.textContent).toContain("Nombre")
   })
 
@@ -133,7 +133,7 @@ describe("TemplateFormBuilder", () => {
     expect(changedFields(base, payload())).toEqual(["descripcion"])
     expect(fieldOf(payload(), "descripcion")!.label).toBe("Descripción de la asignatura")
 
-    await chooseInCardMenu("f-descripcion", "Ayuda para el docente")
+    await chooseInCardMenu("f-descripcion", "Descripción")
     await typeIn(card("f-descripcion").querySelector("[data-card-help]"), "Resuma la asignatura")
     expect(changedFields(base, payload())).toEqual(["descripcion"])
     expect(fieldOf(payload(), "descripcion")!.help).toBe("Resuma la asignatura")

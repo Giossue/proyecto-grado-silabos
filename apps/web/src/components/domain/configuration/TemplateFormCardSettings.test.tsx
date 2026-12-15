@@ -92,7 +92,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.closest("[data-card-footer]")!.querySelector("[data-card-duplicate]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Ayuda para el docente", "Texto inicial"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Descripción", "Texto inicial"])
     expect(settingsPanel()).toBeNull()
   })
 

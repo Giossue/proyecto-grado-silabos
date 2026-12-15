@@ -415,7 +415,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       }
       const empty = section.fields.find((field) => field.label.trim() === "" || (typeof field.help === "string" && field.help !== "" && field.help.trim() === ""))
       if (empty) {
-        toast.error(empty.label.trim() === "" ? "Escriba el nombre de la pregunta" : "Escriba la ayuda para el docente")
+        toast.error(empty.label.trim() === "" ? "Escriba el nombre de la pregunta" : "Escriba la descripción")
         select({ kind: "field", id: empty.id })
         setTimeout(() => document.querySelector<HTMLElement>(`[data-field-card="${empty.id}"] ${empty.label.trim() === "" ? "[data-card-name]" : "[data-card-help]"}`)?.focus(), 0)
         return

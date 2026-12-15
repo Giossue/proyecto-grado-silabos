@@ -132,7 +132,7 @@ describe("Elegir una y Elegir varias", () => {
     await openMenu(card(ID).querySelector("[data-card-more]"))
 
     expect(card(ID).querySelector("[data-card-required]")).not.toBeNull()
-    expect(body().querySelector('[role="menu"]')!.textContent).toContain("Ayuda para el docente")
+    expect(body().querySelector('[role="menu"]')!.textContent).toContain("Descripción")
     expect(body().querySelector('[role="menu"]')!.textContent).not.toContain("desplegable")
   })
 })

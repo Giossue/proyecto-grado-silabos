@@ -46,6 +46,7 @@ describe("Barra flotante y «+» entre tarjetas", () => {
     expect(after[at + 1]!.label).toBe("")
     const created = document.body.querySelector<HTMLElement>("[data-field-card][data-selected]")!
     expect(created.querySelector<HTMLInputElement>("[data-card-name]")!.value).toBe("")
+    expect(created.querySelector<HTMLInputElement>("[data-card-help]")!.placeholder).toBe("Descripción")
   })
 
   it("«Agregar sección» de la barra crea una sección después de la que contiene la pregunta", async () => {

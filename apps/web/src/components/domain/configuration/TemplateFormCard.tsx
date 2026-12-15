@@ -142,7 +142,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
 
 function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
-  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(autoFocus)
   const [textOpen, setTextOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [typeWarning, setTypeWarning] = useState("")
@@ -312,9 +312,9 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       {helpShown ? (
         <Input
           id={`${id}-help`}
-          aria-label="Ayuda para el docente"
+          aria-label="Descripción"
           value={field.help ?? ""}
-          placeholder="Ayuda para el docente"
+          placeholder="Descripción"
           maxLength={RESPONSE_HELP_LENGTH}
           disabled={!editable}
           required
@@ -426,7 +426,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                   Responde el sistema
                 </DropdownMenuCheckboxItem>
               ) : null}
-              {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Ayuda para el docente</DropdownMenuCheckboxItem>}
+              {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (
                 <DropdownMenuCheckboxItem checked={repeatOf(gridTable) !== null} data-table-repeat onCheckedChange={(on) => writeQuestion({ settings: { table: withTableRepeat(gridTable, on) } })}>

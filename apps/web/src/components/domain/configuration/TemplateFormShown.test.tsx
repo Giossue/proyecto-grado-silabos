@@ -125,9 +125,9 @@ describe("Elegir y mostrar", () => {
 
   it("en el menú de ajustes de la pregunta, lo marcado lleva el visto a la derecha", async () => {
     await mountForm({ template })
-    await chooseInCardMenu("tiene", "Ayuda para el docente")
+    await chooseInCardMenu("tiene", "Descripción")
     await openMenu(card("tiene").querySelector("[data-card-settings-open]"))
-    const help = menuItem("Ayuda para el docente")
+    const help = menuItem("Descripción")
     expect(help.getAttribute("aria-checked")).toBe("true")
     expect(help.querySelector(".lucide-check")!.closest("span.absolute")).toHaveClass("right-2")
     expect(help).toHaveClass("pr-8", "pl-2")

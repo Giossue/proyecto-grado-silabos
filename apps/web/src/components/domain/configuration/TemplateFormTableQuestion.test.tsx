@@ -95,7 +95,7 @@ describe("«Tabla» en el constructor", () => {
     expect(JSON.stringify(question)).toContain('"singleLine":true')
   })
 
-  it("en una tabla de solo texto no salen «Obligatoria» ni «Ayuda para el docente»; con una celda del docente, sí", async () => {
+  it("en una tabla de solo texto no salen «Obligatoria» ni «Descripción»; con una celda del docente, sí", async () => {
     await mountForm({ template: officialTemplate() })
     const items = async (): Promise<string[]> => {
       await openMenu(card(ID).querySelector('[aria-label="Ajustes"]'))
@@ -109,7 +109,7 @@ describe("«Tabla» en el constructor", () => {
     expect(card(ID).querySelector("[data-card-required]")).toBeNull()
 
     await fillFirstCell()
-    expect(await items()).toEqual(["Ayuda para el docente", "El docente puede agregar más tablas como esta"])
+    expect(await items()).toEqual(["Descripción", "El docente puede agregar más tablas como esta"])
     expect(card(ID).querySelector("[data-card-required]")).not.toBeNull()
   })
 
