@@ -1120,6 +1120,7 @@ html[data-motion='none'] .ai-button {
         --document-table-total-background: var(--muted);
         --document-table-header-color: var(--foreground);
         --form-table-header-background: color-mix(in oklab, var(--muted) 60%, var(--card));
+        --control: color-mix(in oklab, var(--card) 65%, var(--background));
     }
 
     .teacher-form table:not([data-slot='table']) {
