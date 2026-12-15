@@ -453,7 +453,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                 </DropdownMenuCheckboxItem>
               ) : null}
               {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
-              <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Mostrar solo si…</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Lógica</DropdownMenuCheckboxItem>
               {takesValidation ? <DropdownMenuCheckboxItem checked={validationShown} onCheckedChange={toggleValidation}>Validación de la respuesta</DropdownMenuCheckboxItem> : null}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (

@@ -36,7 +36,7 @@ const listing: Template = {
   ] }],
 }
 
-const HIDDEN_FROM_CARD = ["El docente puede modificarlo", "Contenido predefinido", "Con formato", "Mostrar solo si…"]
+const HIDDEN_FROM_CARD = ["El docente puede modificarlo", "Contenido predefinido", "Con formato", "Lógica"]
 const settingsPanel = (): HTMLElement | null => body().querySelector<HTMLElement>("[data-card-settings]")
 const items = (): HTMLElement[] => [...settingsPanel()!.querySelectorAll<HTMLElement>("[data-setting]")]
 const titles = (): string[] => items().map((item) => item.querySelector("[data-setting-title]")!.textContent!.trim())
@@ -92,7 +92,7 @@ describe("«Ajustes» de la tarjeta", () => {
     expect(open.closest("[data-card-footer]")!.querySelector("[data-card-duplicate]")).not.toBeNull()
 
     const menu = await openCardMenu("f-descripcion")
-    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Descripción", "Mostrar solo si…", "Texto inicial"])
+    expect([...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(["Descripción", "Lógica", "Texto inicial"])
     expect(settingsPanel()).toBeNull()
   })
 

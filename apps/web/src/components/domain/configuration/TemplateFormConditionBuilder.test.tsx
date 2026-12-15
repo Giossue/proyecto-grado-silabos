@@ -25,7 +25,7 @@ const formOf = (payload: TemplateDraftPayload) =>
   templateFormSchema.parse(formFromSections(payload.sections.map((section) => ({ key: section.key, title: section.title, fields: section.fields }))))
 const questionOf = (payload: TemplateDraftPayload) => formOf(payload).secciones.flatMap((section) => section.preguntas).find((item) => item.clave === "descripcion")!
 
-describe("«Mostrar solo si…» en la pregunta", () => {
+describe("«Lógica» en la pregunta", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers()
@@ -37,7 +37,7 @@ describe("«Mostrar solo si…» en la pregunta", () => {
 
   it("elegir pregunta, comparación y opciones guarda la regla; con dos reglas, Y u O; quitarlas deja la pregunta sin condición", async () => {
     const { payload } = await mountForm({ template: officialTemplate() })
-    await chooseInCardMenu(TARGET, "Mostrar solo si…")
+    await chooseInCardMenu(TARGET, "Lógica")
     expect(builder()).not.toBeNull()
     expect(questionOf(payload())).not.toHaveProperty("mostrar_si")
 
