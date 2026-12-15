@@ -59,7 +59,7 @@ export default function EmailPreferencesPage() {
           ) : (
             <SettingsSection id="email-notices-section" title="Notificaciones">
               {all.map((option) => (
-                <Field key={option.type} orientation="horizontal">
+                <Field key={option.type} orientation="horizontal" className="items-center">
                   <Switch id={`email-notice-${option.type}`} checked={chosen[option.type] ?? false} disabled={saving.isPending} onCheckedChange={(checked) => toggle(option.type, checked)} />
                   <FieldLabel htmlFor={`email-notice-${option.type}`}>{option.label}</FieldLabel>
                 </Field>

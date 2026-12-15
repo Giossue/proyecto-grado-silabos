@@ -168,7 +168,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-notices"
               title="Notificaciones"
             >
-              <Field orientation="horizontal">
+              <Field orientation="horizontal" className="items-center">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
                 <FieldLabel htmlFor="settings-emails">
                   Enviar el resumen diario por correo
