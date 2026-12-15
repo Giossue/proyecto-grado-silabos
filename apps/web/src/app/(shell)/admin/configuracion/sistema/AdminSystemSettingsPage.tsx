@@ -257,7 +257,7 @@ export default function AdminSystemSettingsPage() {
                 </FieldLegend>
                 <FieldDescription>Lo que la IA sigue al responder, en este orden. Escriba solo el contenido de cada parte; una parte vacía no se envía</FieldDescription>
                 {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }, index) => (
-                  <Field key={clave} data-slot="instruction-part" className="rounded-lg border bg-background/60 p-4">
+                  <Field key={clave} data-slot="instruction-part">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground" aria-hidden="true">
