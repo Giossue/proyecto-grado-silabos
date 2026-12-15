@@ -19,9 +19,7 @@ const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
 }
 
 const labelsOf = (table: HTMLTableElement | null): string[] =>
-  Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? []).map(
-    (cell, index) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || (cell.querySelector('[role="checkbox"], input[type="checkbox"]') ? "Selección" : `Columna ${index + 1}`),
-  )
+  Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? []).map((cell) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || "")
 
 const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void => {
   for (const row of Array.from(table.rows)) {
@@ -72,10 +70,10 @@ export function ColumnsMenu({ className }: { className?: string }) {
     })
   }
 
-  const columns = labels.slice(0, MAX_HIDEABLE_COLUMNS)
-  const visible = columns.filter((_, index) => !hidden.has(index + 1)).length
+  const columns = labels.map((label, index) => ({ label, position: index + 1 })).filter(({ label, position }) => label !== "" && position <= MAX_HIDEABLE_COLUMNS)
+  const visible = columns.filter(({ position }) => !hidden.has(position)).length
   return (
-    <span ref={anchor} className={cn("hidden sm:contents", labels.length === 0 && "sm:hidden")} data-columns-menu>
+    <span ref={anchor} className={cn("hidden sm:contents", columns.length === 0 && "sm:hidden")} data-columns-menu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline" className={cn("field-states", className)}>
@@ -86,8 +84,8 @@ export function ColumnsMenu({ className }: { className?: string }) {
         <DropdownMenuContent align="end" className="min-w-52">
           <DropdownMenuLabel>Columnas</DropdownMenuLabel>
           <DropdownMenuGroup>
-            {columns.map((label, index) => (
-              <DropdownMenuCheckboxItem key={`${index}-${label}`} checked={!hidden.has(index + 1)} onSelect={(event) => event.preventDefault()} onCheckedChange={(shown) => toggle(index + 1, shown)}>
+            {columns.map(({ label, position }) => (
+              <DropdownMenuCheckboxItem key={`${position}-${label}`} checked={!hidden.has(position)} onSelect={(event) => event.preventDefault()} onCheckedChange={(shown) => toggle(position, shown)}>
                 {label}
               </DropdownMenuCheckboxItem>
             ))}

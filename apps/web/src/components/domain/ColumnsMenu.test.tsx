@@ -74,7 +74,7 @@ describe("ColumnsMenu", () => {
 })
 
 describe("ColumnsMenu, columna de selección", () => {
-  it("la columna de casillas sin título se llama «Selección»", async () => {
+  it("las columnas sin título (casillas, acciones) no salen en el menú ni cuentan", async () => {
     render(
       <main>
         <div>
@@ -100,6 +100,7 @@ describe("ColumnsMenu, columna de selección", () => {
     )
     const user = userEvent.setup()
     await user.click(document.querySelector<HTMLElement>("[data-columns-menu] button")!)
-    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual(["Selección", "Materia"])
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual(["Materia"])
+    expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (1)")
   })
 })
