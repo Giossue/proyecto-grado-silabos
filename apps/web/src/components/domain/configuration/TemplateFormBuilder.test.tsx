@@ -119,7 +119,8 @@ describe("TemplateFormBuilder", () => {
     expect(labels(sectionCard("s-identificacion"))).toEqual(["Nombre de la sección*(obligatorio)"])
     expect(labels(card("f-nombre_campus"))).toEqual(["Nombre*(obligatorio)", "Tipo de respuesta", "Opciones", "Obligatoria"])
     await chooseInCardMenu("f-descripcion", "Ayuda para el docente")
-    expect(labels(card("f-descripcion"))).toEqual(["Nombre*(obligatorio)", "Tipo de respuesta", "Ayuda para el docente*(obligatorio)", "Obligatoria"])
+    expect(labels(card("f-descripcion"))).toEqual(["Nombre*(obligatorio)", "Tipo de respuesta", "Obligatoria"])
+    expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-help]")!.getAttribute("aria-label")).toBe("Ayuda para el docente")
     expect(card("f-nombre_campus").querySelector<HTMLInputElement>("[data-card-name]")!.labels![0]!.textContent).toContain("Nombre")
   })
 

@@ -309,25 +309,23 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
-        {helpShown ? (
-          <div className="flex min-w-0 flex-col gap-1">
-            <FieldLabel htmlFor={`${id}-help`} required className={FORM_LABEL}>Ayuda para el docente</FieldLabel>
-            <Input
-              id={`${id}-help`}
-              value={field.help ?? ""}
-              placeholder="Escriba la ayuda para el docente"
-              maxLength={RESPONSE_HELP_LENGTH}
-              disabled={!editable}
-              required
-              aria-invalid={(field.help ?? "").trim() === "" || undefined}
-              className="min-w-0"
-              data-card-help
-              onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
-            />
-          </div>
-        ) : null}
+      {helpShown ? (
+        <Input
+          id={`${id}-help`}
+          aria-label="Ayuda para el docente"
+          value={field.help ?? ""}
+          placeholder="Ayuda para el docente"
+          maxLength={RESPONSE_HELP_LENGTH}
+          disabled={!editable}
+          required
+          aria-invalid={(field.help ?? "").trim() === "" || undefined}
+          className="min-w-0 rounded-none border-0 border-b bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+          data-card-help
+          onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+        />
+      ) : null}
 
+      <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
         {textShown ? (
           <div className="flex min-w-0 flex-col gap-1" data-card-text>
             <div className="flex items-center gap-1">
