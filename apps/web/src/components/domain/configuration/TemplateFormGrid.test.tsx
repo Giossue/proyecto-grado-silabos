@@ -525,6 +525,27 @@ describe("La cuadrícula de una «Tabla»", () => {
       expect(auto(view, 6)).toMatchObject({ goal: null, check: null })
     })
 
+    it("«Probar» dice si un total de ejemplo cumple la validación, y cuánto falta o sobra", () => {
+      const view = mount(hours())
+      view.choose(6)
+      type(view, "=")
+      press(view, "Enter")
+      select("Validación", "Al menos")
+      select("Con", "Un número")
+      fireEvent.change(panelOf().getByLabelText("Número"), { target: { value: "12" } })
+      const result = (): string => panelOf().getByRole("status").textContent!
+      expect(result()).toBe("Escriba los valores de ejemplo")
+      fireEvent.change(panelOf().getByLabelText("Total de la fórmula"), { target: { value: "10" } })
+      expect(result()).toBe("No se cumple: faltan 2")
+      fireEvent.change(panelOf().getByLabelText("Total de la fórmula"), { target: { value: "14" } })
+      expect(result()).toBe("Se cumple")
+      select("Validación", "Como máximo")
+      expect(result()).toBe("No se cumple: sobran 2")
+      select("Con", "Otra celda")
+      fireEvent.change(panelOf().getByLabelText("Valor de la celda"), { target: { value: "14" } })
+      expect(result()).toBe("Se cumple")
+    })
+
     it("Escape cierra la lista y deja el texto; un texto cualquiera no la abre", () => {
       const view = mount(hours())
       view.choose(6)

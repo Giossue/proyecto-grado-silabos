@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { FREE_TEXT_KIND, MARK_LABEL, NUMBER_KIND, RESPONSE_HELP_LENGTH, responseRequired, type ResponseAttrs, type ResponseOption } from "@silabos/shared/lib/responseKinds"
-import { cellCheck, MARK_DISPLAY, MARK_OPTION, type CellCheck, type CheckOp, type CheckTarget, type Repeat } from "@silabos/shared/lib/responseTable"
+import { cellCheck, checkMet, MARK_DISPLAY, MARK_OPTION, type CellCheck, type CheckOp, type CheckTarget, type Repeat } from "@silabos/shared/lib/responseTable"
 import { useTemplateGoals } from "@/lib/templateGoals"
 
 type TemplateGridCellProps = {
@@ -68,6 +68,37 @@ const NO_CHECK = "ninguna"
 const CHECK_OPS: Array<[string, string]> = [[NO_CHECK, "Sin validación"], ["igual", "Igual a"], ["al_menos", "Al menos"], ["como_maximo", "Como máximo"]]
 const TARGET_KINDS: Array<[CheckTarget["kind"], string]> = [["numero", "Un número"], ["dato", "Un dato del sistema"], ["celda", "Otra celda"]]
 
+const triedNumber = (text: string): number | null => (text.trim() === "" || Number.isNaN(Number(text.replace(",", "."))) ? null : Number(text.replace(",", ".")))
+
+function CheckTry({ id, check }: { id: string; check: CellCheck }) {
+  const [total, setTotal] = useState("")
+  const [other, setOther] = useState("")
+  const asked = check.target.kind !== "numero"
+  const used = triedNumber(total)
+  const target = check.target.kind === "numero" ? check.target.value : triedNumber(other)
+  const ready = used !== null && target !== null
+  const met = ready && checkMet(check.op, used, target)
+  const gap = ready ? Math.abs(target - used) : 0
+  const result = !ready ? "Escriba los valores de ejemplo" : met ? "Se cumple" : `No se cumple: ${used < target ? "faltan" : "sobran"} ${gap}`
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md bg-muted/50 p-2" role="group" aria-label="Probar la validación" data-grid-check-try>
+      <p className="text-sm font-medium">Probar</p>
+      <Field>
+        <FieldLabel htmlFor={`${id}-try-total`}>Total de la fórmula</FieldLabel>
+        <Input id={`${id}-try-total`} inputMode="decimal" value={total} data-grid-try-total onChange={(event) => setTotal(event.target.value)} />
+      </Field>
+      {asked ? (
+        <Field>
+          <FieldLabel htmlFor={`${id}-try-other`}>{check.target.kind === "dato" ? "Valor del dato" : "Valor de la celda"}</FieldLabel>
+          <Input id={`${id}-try-other`} inputMode="decimal" value={other} data-grid-try-other onChange={(event) => setOther(event.target.value)} />
+        </Field>
+      ) : null}
+      <p className={cn("text-sm", ready && !met ? "text-destructive-text" : "text-muted-foreground")} role="status" data-grid-try-result>{result}</p>
+    </div>
+  )
+}
+
 function CheckOptions({ id, auto, cells, disabled, onAuto }: { id: string; auto: CellAuto; cells: CheckCell[]; disabled: boolean; onAuto: (auto: CellAuto) => void }) {
   const goals = useTemplateGoals()
   const check = auto.check ?? cellCheck({ goal: auto.goal })
@@ -113,6 +144,7 @@ function CheckOptions({ id, auto, cells, disabled, onAuto }: { id: string; auto:
             <Switch id={`${id}-check-shown`} checked={check.shown} disabled={disabled} data-grid-check-shown onCheckedChange={(shown) => write({ ...check, shown })} />
             <FieldLabel htmlFor={`${id}-check-shown`}>Mostrar arriba mientras llena</FieldLabel>
           </Field>
+          <CheckTry id={id} check={check} />
         </>
       ) : null}
     </>

@@ -17,7 +17,7 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - [ ] T3 (S3) Condiciones completas (modelo, evaluadores web+API, avisos) — inline, Risk item 3
 - [ ] T4 (S4) Editar condición desde la hija — inline
 - [ ] T5 (S6) Edición masiva, «Otro»/«Ninguna», descripción de sección — inline
-- [ ] T6 (S5) Panel «Probar» de fórmulas — inline
+- [x] T6 (S5) Panel «Probar» de fórmulas — inline
 - [ ] T7 cierre: docs, ayuda, tours, medición
 
 ## Log
@@ -26,3 +26,4 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L3: T1 hecho: «Escala lineal» (junto a Número) y «Hora» en el menú; sus ajustes ya existían. Suite web 1764.
 - L4: T2 hecho solo para «Respuesta corta» (el «Párrafo» es texto con formato; su validación queda fuera). `ajustes.validacion {regla, valor?, mensaje?}` (reglas: contiene, no_contiene, correo, url, longitud_minima/maxima, patron); campos de ajuste `textRule/textValue/textMessage` en nodos; API los acepta (`templateRuntime.ts`, notación `regla_texto`…). Sin migración. Shared 431+6, API 3099, web 1766.
 - L5: T5 (parte): «Edición masiva» de opciones y botones «Otro»/«Ninguna de las anteriores» (opciones comunes, sin texto libre ni exclusión: no hay modelo para eso). Pendiente de T5: descripción de sección; la mini barra de formato del nombre NO se hace (el nombre es texto plano; guardarla con formato cambiaría el formato guardado).
+- L6: T6 hecho: cuadro «Probar» en la validación de fórmulas de tabla (total de ejemplo → cumple/no cumple y cuánto). No se guarda.
