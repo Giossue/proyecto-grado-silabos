@@ -1,7 +1,7 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, Ellipsis, Plus, Save, Trash2 } from "lucide-react"
-import { memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
+import { ArrowLeft, ChevronDown, CircleAlert, CirclePlus, Ellipsis, Plus, Rows3, Save, Trash2 } from "lucide-react"
+import { Fragment, memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateDraftPayload, TemplateFormParts, TemplatePayload, TemplateSectionPayload } from "@/api/template"
@@ -12,7 +12,7 @@ import { TemplateFormCard } from "@/components/domain/configuration/TemplateForm
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
-import { movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
+import { blockEnd, movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -190,6 +190,41 @@ const SectionAddButton = memo(function SectionAddButton({ sectionId, title, disa
   )
 })
 
+type FieldBarProps = {
+  sectionId: string
+  fieldId: string
+  disabled: boolean
+  onAddField: (sectionId: string, fieldId: string) => void
+  onAddSection: (sectionId: string) => void
+}
+
+const FieldBar = memo(function FieldBar({ sectionId, fieldId, disabled, onAddField, onAddSection }: FieldBarProps) {
+  return (
+    <div data-card-bar role="toolbar" aria-label="Agregar" className="absolute top-8 left-full ml-3 flex w-max flex-col gap-0.5 rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
+      <IconTooltip label="Agregar pregunta" side="right">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Agregar pregunta después de esta" disabled={disabled} data-card-bar-question onClick={() => onAddField(sectionId, fieldId)}>
+          <CirclePlus aria-hidden="true" />
+        </Button>
+      </IconTooltip>
+      <IconTooltip label="Agregar sección" side="right">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Agregar sección después de esta" disabled={disabled} data-card-bar-section onClick={() => onAddSection(sectionId)}>
+          <Rows3 aria-hidden="true" />
+        </Button>
+      </IconTooltip>
+    </div>
+  )
+})
+
+const InsertBetween = memo(function InsertBetween({ sectionId, index, disabled, onInsert }: { sectionId: string; index: number; disabled: boolean; onInsert: (sectionId: string, index: number) => void }) {
+  return (
+    <div className="hidden justify-center max-lg:flex" data-card-insert-row>
+      <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Agregar una pregunta aquí" disabled={disabled} data-card-insert onClick={() => onInsert(sectionId, index)}>
+        <Plus aria-hidden="true" />
+      </Button>
+    </div>
+  )
+})
+
 type FieldCardProps = Omit<ComponentProps<typeof TemplateFormCard>, "handle" | "number" | "onSelect" | "onCreated"> & {
   index: number
   sections: TemplateSectionPayload[]
@@ -326,6 +361,20 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     const created = draft.addField(section.id, section.fields.length)
     if (!created) return
     focusOn({ kind: "field", id: created })
+  })
+  const addFieldAfter = useStableCallback((sectionId: string, fieldId: string): void => {
+    const section = sections.find((item) => item.id === sectionId)
+    if (!section || !editable) return
+    let root = section.fields.findIndex((field) => field.id === fieldId)
+    if (root < 0) return
+    while (root > 0 && nestingOf(section.fields, root) > 0) root--
+    const created = draft.addField(section.id, blockEnd(section.fields, root))
+    if (created) focusOn({ kind: "field", id: created })
+  })
+  const insertField = useStableCallback((sectionId: string, index: number): void => {
+    if (!editable) return
+    const created = draft.addField(sectionId, index)
+    if (created) focusOn({ kind: "field", id: created })
   })
   const addSection = useStableCallback((afterId?: string): void => {
     if (!editable) return
@@ -526,24 +575,33 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 onAddSection={addSection}
               />
               <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
-                {section.fields.map((field, index) => field.quien_llena === "institucional" ? null : (
-                  <NestedField key={field.id} depth={nestingOf(section.fields, index)} current={current}>
-                    <FieldCard
-                      draft={steady}
-                      section={section}
-                      field={field}
-                      index={index}
-                      sections={sections}
-                      problems={grouped.fields[field.id] ?? NO_PROBLEMS}
-                      selected={selection?.kind === "field" && selection.id === field.id}
-                      autoFocus={focusId === field.id}
-                      variables={variables}
-                      onSelect={select}
-                      onCreated={focusOn}
-                      onRemoved={removedCard}
-                    />
-                  </NestedField>
-                ))}
+                {section.fields.map((field, index) => {
+                  if (field.quien_llena === "institucional") return null
+                  const active = selection?.kind === "field" && selection.id === field.id
+                  const closesBlock = index < section.fields.length - 1 && nestingOf(section.fields, index + 1) === 0
+                  return (
+                    <Fragment key={field.id}>
+                      <NestedField depth={nestingOf(section.fields, index)} current={current}>
+                        <FieldCard
+                          draft={steady}
+                          section={section}
+                          field={field}
+                          index={index}
+                          sections={sections}
+                          problems={grouped.fields[field.id] ?? NO_PROBLEMS}
+                          selected={active}
+                          autoFocus={focusId === field.id}
+                          variables={variables}
+                          onSelect={select}
+                          onCreated={focusOn}
+                          onRemoved={removedCard}
+                        />
+                        {active ? <FieldBar sectionId={section.id} fieldId={field.id} disabled={!editable} onAddField={addFieldAfter} onAddSection={addSection} /> : null}
+                      </NestedField>
+                      {closesBlock ? <InsertBetween sectionId={section.id} index={index + 1} disabled={!editable} onInsert={insertField} /> : null}
+                    </Fragment>
+                  )
+                })}
                 <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
               </TemplateFormFold>
             </div>
