@@ -1,10 +1,11 @@
 "use client"
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
 import { quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -43,12 +44,19 @@ function RemovalText({ names }: { names: string[] }) {
   return <>{`${quotedNames(names)} ${many ? "se muestran" : "se muestra"} con esta opción. ${many ? "Dejarán" : "Dejará"} de depender de ella. Puede deshacerlo con Ctrl+Z.`}</>
 }
 
+const withMoved = (rows: ResponseOption[], from: number, to: number): ResponseOption[] => {
+  const next = [...rows]
+  const [row] = next.splice(from, 1)
+  next.splice(to, 0, row!)
+  return next
+}
+
 export function TemplateFormOptions({ value, marker, disabled = false, onValueChange, below, shownWith }: TemplateFormOptionsProps) {
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
   const [asked, setAsked] = useState<AskedRemoval | null>(null)
   const [asking, setAsking] = useState(false)
   const [synced, setSynced] = useState(() => JSON.stringify(value))
-  const [dragged, setDragged] = useState<number | null>(null)
+  const [drag, setDrag] = useState<{ id: string; y: number; over: number } | null>(null)
   const titleId = useId()
   const list = useRef<HTMLUListElement | null>(null)
   const focusAt = useRef<number | null>(null)
@@ -123,31 +131,56 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     const kept = rows.filter((row, position) => position !== index || row.title !== "")
     publish(withTitles(kept, titles), null)
   }
-  const drop = (event: DragEvent, index: number): void => {
-    event.preventDefault()
-    if (dragged !== null) move(dragged, index)
-    setDragged(null)
+  const from = drag ? rows.findIndex((row) => row.const === drag.id) : -1
+  const shown = drag && from >= 0 ? withMoved(rows, from, drag.over) : rows
+  const dragMove = (event: PointerEvent, id: string): void => {
+    const box = list.current
+    if (!box) return
+    const y = event.clientY - box.getBoundingClientRect().top
+    const others = [...box.querySelectorAll<HTMLElement>("[data-option-row]")].filter((item) => item.dataset.optionRow !== id)
+    const over = others.filter((item) => item.offsetTop + item.offsetHeight / 2 < y).length
+    setDrag({ id, y, over })
   }
+  const dragEnd = (commit: boolean): void => {
+    if (commit && drag && from >= 0 && drag.over !== from) move(from, drag.over)
+    setDrag(null)
+  }
+  useLayoutEffect(() => {
+    if (!drag || !list.current) return
+    const item = list.current.querySelector<HTMLElement>(`[data-option-row="${CSS.escape(drag.id)}"]`)
+    if (!item) return
+    item.style.transform = `translateY(${drag.y - (item.offsetTop + item.offsetHeight / 2)}px)`
+    return () => {
+      item.style.transform = ""
+    }
+  }, [drag])
 
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-labelledby={titleId} data-card-options>
       <FieldTitle id={titleId} className={FORM_LABEL}>Opciones</FieldTitle>
-      <ul ref={list} className="flex flex-col gap-1">
-        {rows.map((row, index) => (
+      <ul ref={list} className="relative flex flex-col gap-1">
+        {shown.map((row) => {
+          const index = rows.indexOf(row)
+          return (
           <li
             key={row.const}
-            className="group/option flex flex-col gap-1"
-            data-dragging={dragged === index || undefined}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => drop(event, index)}
+            className={cn("group/option relative flex flex-col gap-1", drag?.id === row.const && "z-10 rounded-md bg-card shadow-md")}
+            data-option-row={row.const}
+            data-dragging={drag?.id === row.const || undefined}
           >
             <div className="flex items-center gap-2">
               <span
-                draggable={!disabled}
-                className="cursor-grab text-muted-foreground opacity-0 group-hover/option:opacity-100 group-focus-within/option:opacity-100"
+                className={cn("touch-none cursor-grab text-muted-foreground opacity-0 select-none group-hover/option:opacity-100 group-focus-within/option:opacity-100", drag && "cursor-grabbing opacity-100")}
                 aria-hidden="true"
-                onDragStart={() => setDragged(index)}
-                onDragEnd={() => setDragged(null)}
+                data-option-grip
+                onPointerDown={(event) => {
+                  if (disabled || event.button !== 0) return
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  dragMove(event, row.const)
+                }}
+                onPointerMove={(event) => drag?.id === row.const && dragMove(event, row.const)}
+                onPointerUp={() => dragEnd(true)}
+                onPointerCancel={() => dragEnd(false)}
               >
                 <GripVertical className="size-4" />
               </span>
@@ -172,7 +205,8 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
             </div>
             {below && value.some((option) => option.const === row.const) ? below(row) : null}
           </li>
-        ))}
+          )
+        })}
       </ul>
       {repeated ? <p className="text-sm text-destructive-text" role="status" data-option-repeated>{`La opción «${tidy(repeated.title)}» está repetida`}</p> : null}
       <Button type="button" variant="ghost" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
