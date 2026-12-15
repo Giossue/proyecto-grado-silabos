@@ -1,7 +1,7 @@
 "use client"
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
 import { quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -44,19 +44,15 @@ function RemovalText({ names }: { names: string[] }) {
   return <>{`${quotedNames(names)} ${many ? "se muestran" : "se muestra"} con esta opción. ${many ? "Dejarán" : "Dejará"} de depender de ella. Puede deshacerlo con Ctrl+Z.`}</>
 }
 
-const withMoved = (rows: ResponseOption[], from: number, to: number): ResponseOption[] => {
-  const next = [...rows]
-  const [row] = next.splice(from, 1)
-  next.splice(to, 0, row!)
-  return next
-}
+type DragSession = { from: number; over: number; startY: number; items: HTMLElement[]; tops: number[]; heights: number[]; slot: number }
 
 export function TemplateFormOptions({ value, marker, disabled = false, onValueChange, below, shownWith }: TemplateFormOptionsProps) {
   const [rows, setRows] = useState<ResponseOption[]>(() => rowsOf(value))
   const [asked, setAsked] = useState<AskedRemoval | null>(null)
   const [asking, setAsking] = useState(false)
   const [synced, setSynced] = useState(() => JSON.stringify(value))
-  const [drag, setDrag] = useState<{ id: string; y: number; over: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const session = useRef<DragSession | null>(null)
   const titleId = useId()
   const list = useRef<HTMLUListElement | null>(null)
   const focusAt = useRef<number | null>(null)
@@ -131,54 +127,81 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     const kept = rows.filter((row, position) => position !== index || row.title !== "")
     publish(withTitles(kept, titles), null)
   }
-  const from = drag ? rows.findIndex((row) => row.const === drag.id) : -1
-  const shown = drag && from >= 0 ? withMoved(rows, from, drag.over) : rows
-  const dragMove = (event: PointerEvent, id: string): void => {
+  const slide = (offsets: number[]): void => {
+    const current = session.current
+    if (!current) return
+    current.items.forEach((item, index) => {
+      if (index !== current.from) item.style.transform = offsets[index] ? `translateY(${offsets[index]}px)` : ""
+    })
+  }
+  const dragStart = (event: PointerEvent, from: number): void => {
     const box = list.current
-    if (!box) return
-    const y = event.clientY - box.getBoundingClientRect().top
-    const others = [...box.querySelectorAll<HTMLElement>("[data-option-row]")].filter((item) => item.dataset.optionRow !== id)
-    const over = others.filter((item) => item.offsetTop + item.offsetHeight / 2 < y).length
-    setDrag({ id, y, over })
+    if (disabled || event.button !== 0 || !box) return
+    const items = [...box.querySelectorAll<HTMLElement>(":scope > [data-option-row]")]
+    const tops = items.map((item) => item.offsetTop)
+    const heights = items.map((item) => item.offsetHeight)
+    const gap = items.length > 1 ? tops[1]! - tops[0]! - heights[0]! : 0
+    event.currentTarget.setPointerCapture(event.pointerId)
+    session.current = { from, over: from, startY: event.clientY, items, tops, heights, slot: heights[from]! + gap }
+    items.forEach((item, index) => {
+      item.style.transition = index === from ? "none" : "transform 150ms var(--motion-ease-standard, ease)"
+      item.style.willChange = "transform"
+    })
+    items[from]!.style.zIndex = "10"
+    items[from]!.classList.add("shadow-md", "bg-card", "rounded-md")
+    setDragging(true)
+  }
+  const dragMove = (event: PointerEvent): void => {
+    const current = session.current
+    if (!current) return
+    const { from, items, tops, heights, slot } = current
+    const delta = Math.min(Math.max(event.clientY - current.startY, tops[0]! - tops[from]!), tops.at(-1)! - tops[from]!)
+    items[from]!.style.transform = `translateY(${delta}px)`
+    const center = tops[from]! + heights[from]! / 2 + delta
+    let over = 0
+    tops.forEach((top, index) => {
+      if (index !== from && top + heights[index]! / 2 < center) over += 1
+    })
+    if (over === current.over) return
+    current.over = over
+    slide(tops.map((_, index) => (from < over && index > from && index <= over ? -slot : from > over && index < from && index >= over ? slot : 0)))
   }
   const dragEnd = (commit: boolean): void => {
-    if (commit && drag && from >= 0 && drag.over !== from) move(from, drag.over)
-    setDrag(null)
+    const current = session.current
+    if (!current) return
+    session.current = null
+    const { from, over, items, tops } = current
+    const target = commit ? tops[over]! - tops[from]! : 0
+    items[from]!.style.transition = "transform 150ms var(--motion-ease-standard, ease)"
+    items[from]!.style.transform = target ? `translateY(${target}px)` : ""
+    window.setTimeout(() => {
+      items.forEach((item) => {
+        item.removeAttribute("style")
+        item.classList.remove("shadow-md", "bg-card", "rounded-md")
+      })
+      setDragging(false)
+      if (commit && over !== from) move(from, over)
+    }, 160)
   }
-  useLayoutEffect(() => {
-    if (!drag || !list.current) return
-    const item = list.current.querySelector<HTMLElement>(`[data-option-row="${CSS.escape(drag.id)}"]`)
-    if (!item) return
-    item.style.transform = `translateY(${drag.y - (item.offsetTop + item.offsetHeight / 2)}px)`
-    return () => {
-      item.style.transform = ""
-    }
-  }, [drag])
 
   return (
     <div className="flex min-w-0 flex-col gap-2" role="group" aria-labelledby={titleId} data-card-options>
       <FieldTitle id={titleId} className={FORM_LABEL}>Opciones</FieldTitle>
       <ul ref={list} className="relative flex flex-col gap-1">
-        {shown.map((row) => {
-          const index = rows.indexOf(row)
+        {rows.map((row, index) => {
           return (
           <li
             key={row.const}
-            className={cn("group/option relative flex flex-col gap-1", drag?.id === row.const && "z-10 rounded-md bg-card shadow-md")}
+            className="group/option relative flex flex-col gap-1"
             data-option-row={row.const}
-            data-dragging={drag?.id === row.const || undefined}
           >
             <div className="flex items-center gap-2">
               <span
-                className={cn("touch-none cursor-grab text-muted-foreground opacity-0 select-none group-hover/option:opacity-100 group-focus-within/option:opacity-100", drag && "cursor-grabbing opacity-100")}
+                className={cn("touch-none cursor-grab text-muted-foreground opacity-0 select-none group-hover/option:opacity-100 group-focus-within/option:opacity-100", dragging && "cursor-grabbing")}
                 aria-hidden="true"
                 data-option-grip
-                onPointerDown={(event) => {
-                  if (disabled || event.button !== 0) return
-                  event.currentTarget.setPointerCapture(event.pointerId)
-                  dragMove(event, row.const)
-                }}
-                onPointerMove={(event) => drag?.id === row.const && dragMove(event, row.const)}
+                onPointerDown={(event) => dragStart(event, index)}
+                onPointerMove={dragMove}
                 onPointerUp={() => dragEnd(true)}
                 onPointerCancel={() => dragEnd(false)}
               >
