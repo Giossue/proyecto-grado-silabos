@@ -1881,11 +1881,11 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 @keyframes notice-flash {
-    10%, 40%, 70% {
-        background-color: color-mix(in oklab, var(--warning-soft-foreground, #b45309) 38%, var(--notice, #fef3c7));
+    25%, 75% {
+        background-color: color-mix(in oklab, var(--warning-soft-foreground, #b45309) 24%, var(--notice, #fef3c7));
     }
 }
 
 .notice-flash {
-    animation: notice-flash 1.5s ease-in-out;
+    animation: notice-flash 2.4s ease-in-out;
 }
