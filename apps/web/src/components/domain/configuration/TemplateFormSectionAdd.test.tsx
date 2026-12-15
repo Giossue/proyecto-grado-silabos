@@ -98,12 +98,13 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     await undoToStart(template, payload)
   })
 
-  it("la sección elegida muestra a su derecha «Agregar sección», que crea una justo debajo en un paso", async () => {
+  it("la sección elegida muestra a su derecha el icono «Agregar sección», que crea una justo debajo en un paso", async () => {
     const template = officialTemplate()
     const { payload } = await mountForm({ template })
     const aside = (id: string): HTMLButtonElement | null => sectionCard(id).querySelector<HTMLButtonElement>("[data-section-aside] button")
 
-    expect(aside("s-identificacion")?.textContent?.trim()).toBe("Agregar sección")
+    expect(aside("s-identificacion")?.getAttribute("aria-label")).toBe("Agregar sección después de esta")
+    expect(aside("s-identificacion")?.textContent?.trim()).toBe("")
     expect(aside("s-descripcion")).toBeNull()
     await pick(sectionCard("s-descripcion").querySelector<HTMLElement>("[data-section-title]")!)
     expect(aside("s-identificacion")).toBeNull()

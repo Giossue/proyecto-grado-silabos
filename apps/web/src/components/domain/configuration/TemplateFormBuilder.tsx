@@ -196,11 +196,12 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
       <TemplateSectionOrderDialog open={ordering} sections={draft.shownSections} onOpenChange={setOrdering} onSave={draft.reorderSections} />
       <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} onConfirm={remove} />
       {selected ? (
-        <div data-section-aside className="absolute top-[31px] right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
-          <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => onAddSection(section.id)}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Agregar sección
-          </Button>
+        <div data-section-aside className="absolute top-[31px] left-full ml-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
+          <IconTooltip label="Agregar sección" side="right">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Agregar sección después de esta" disabled={!editable} onClick={() => onAddSection(section.id)}>
+              <Rows3 aria-hidden="true" />
+            </Button>
+          </IconTooltip>
         </div>
       ) : null}
     </div>

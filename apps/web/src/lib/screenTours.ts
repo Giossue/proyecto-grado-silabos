@@ -64,7 +64,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
     step('[data-move-buttons]', 'Mover', 'Con las flechas sube o baja una sección o una pregunta', 'right'),
     step('[data-card-summary]', 'Pregunta', 'Al abrirla elige cómo responde el docente. Abajo: si es obligatoria, duplicar, eliminar y más ajustes', 'top'),
-    step('[data-section-aside]', 'Agregar', 'Con una sección elegida, agrega otra debajo. Con una pregunta elegida, los botones salen a su derecha', 'right'),
+    step('[data-section-aside]', 'Agregar', 'Con una sección elegida, agrega otra debajo. Con una pregunta elegida, los botones salen a su derecha', 'left'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
   '/admin/configuracion': [
