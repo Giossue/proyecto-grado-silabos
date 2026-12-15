@@ -1,6 +1,7 @@
 "use client"
 
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
+import { flushSync } from "react-dom"
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
 import { quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
@@ -175,12 +176,14 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     items[from]!.style.transition = "transform 150ms var(--motion-ease-standard, ease)"
     items[from]!.style.transform = target ? `translateY(${target}px)` : ""
     window.setTimeout(() => {
+      flushSync(() => {
+        setDragging(false)
+        if (commit && over !== from) move(from, over)
+      })
       items.forEach((item) => {
         item.removeAttribute("style")
         item.classList.remove("shadow-md", "bg-card", "rounded-md")
       })
-      setDragging(false)
-      if (commit && over !== from) move(from, over)
     }, 160)
   }
 
