@@ -13,6 +13,7 @@ import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/Te
 import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
+import { TemplateFormConditionBuilder } from "@/components/domain/configuration/TemplateFormConditionBuilder"
 import { TemplateFormTextRule } from "@/components/domain/configuration/TemplateFormTextRule"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
@@ -147,6 +148,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const [helpOpen, setHelpOpen] = useState(autoFocus)
   const [textOpen, setTextOpen] = useState(false)
   const [validationOpen, setValidationOpen] = useState(false)
+  const [conditionOpen, setConditionOpen] = useState(false)
   const [pendingType, setPendingType] = useState<QuestionType | null>(null)
   const [typeWarning, setTypeWarning] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -163,6 +165,11 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
+  const conditionShown = conditionOpen || Boolean(field.show_if)
+  const toggleCondition = (shown: boolean): void => {
+    setConditionOpen(shown)
+    if (!shown && field.show_if) draft.setFieldRules(field.id, "o", [])
+  }
   const takesValidation = question.type.id === "corta"
   const validationShown = takesValidation && (validationOpen || Boolean(question.attrs?.textRule))
   const fields = draft.sections.flatMap((item) => item.fields)
@@ -343,6 +350,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
+        {conditionShown ? <TemplateFormConditionBuilder draft={draft} sectionId={section.id} fieldId={field.id} disabled={!editable} /> : null}
+
         {validationShown ? <TemplateFormTextRule settings={question.attrs ?? {}} disabled={!editable} onChange={(change) => writeQuestion({ settings: change })} onRemove={clearValidation} /> : null}
 
         {textShown ? (
@@ -446,6 +455,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                 </DropdownMenuCheckboxItem>
               ) : null}
               {rule || fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
+              <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Mostrar solo si…</DropdownMenuCheckboxItem>
               {takesValidation ? <DropdownMenuCheckboxItem checked={validationShown} onCheckedChange={toggleValidation}>Validación de la respuesta</DropdownMenuCheckboxItem> : null}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (
