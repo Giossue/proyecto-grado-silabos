@@ -1881,11 +1881,15 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 @keyframes notice-flash {
-    0%, 100% { box-shadow: inset 0 0 0 0 transparent; filter: brightness(1); }
-    20%, 60% { box-shadow: inset 0 0 0 3px var(--warning-soft-foreground, #b45309), 0 0 18px 2px color-mix(in oklab, var(--warning-soft-foreground, #b45309) 55%, transparent); filter: brightness(1.12); }
-    40%, 80% { box-shadow: inset 0 0 0 0 transparent; filter: brightness(1); }
+    0%, 30%, 60%, 90%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+    10%, 40%, 70% {
+        box-shadow:
+            inset 0 0 0 100vmax color-mix(in oklab, var(--warning-soft-foreground, #b45309) 45%, transparent),
+            inset 0 0 0 3px var(--warning-soft-foreground, #b45309),
+            0 0 24px 4px color-mix(in oklab, var(--warning-soft-foreground, #b45309) 70%, transparent);
+    }
 }
 
 .notice-flash {
-    animation: notice-flash 1.4s ease-in-out;
+    animation: notice-flash 1.5s ease-in-out;
 }
