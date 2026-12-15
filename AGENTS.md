@@ -97,5 +97,5 @@ cd packages/shared && npx vitest run
 ## Control de versiones
 
 - Cambios pequeños y coherentes, con commit `tipo(alcance): asunto` en español.
-- Se trabaja en `main`; commit y push están permitidos al terminar un cambio verificado.
-- Puede haber otra sesión trabajando en el mismo árbol: revisa `git status` y sube solo tus archivos.
+- Se trabaja en `main`. Los commits y los push los hace el usuario, no el agente: al terminar un cambio verificado, el agente lista los archivos que tocó y no ejecuta `git commit` ni `git push` salvo que se lo pidan.
+- Puede haber otra sesión o el usuario trabajando en el mismo árbol: revisa `git status` y no reviertas ni mezcles cambios que no sean tuyos.
