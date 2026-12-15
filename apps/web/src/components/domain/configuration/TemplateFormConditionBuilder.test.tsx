@@ -62,4 +62,17 @@ describe("«Mostrar solo si…» en la pregunta", () => {
     expect(target).not.toHaveProperty("mostrar_si")
     expect(target).not.toHaveProperty("condiciones")
   })
+
+  it("«Elegir y mostrar» ya no es un tipo: «Elegir una» ofrece «Responde el sistema» y se guarda con sus dos casos", async () => {
+    const { handle } = await mountForm({ template: officialTemplate() })
+    await openMenu(card(TARGET).querySelector("[data-card-type]"))
+    const labels = [...body().querySelectorAll<HTMLElement>('[role="menuitemradio"]')].map((item) => item.textContent?.trim())
+    expect(labels).not.toContain("Elegir y mostrar")
+    await pick([...body().querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) => item.textContent?.trim() === "Elegir una")!)
+
+    await chooseInCardMenu(TARGET, "Responde el sistema")
+    expect(card(TARGET).querySelector("[data-card-rule]")).not.toBeNull()
+    expect(card(TARGET).querySelector("[data-section-add], [data-card-shown]")).toBeNull()
+    expect(handle.current!.form().secciones.flatMap((section) => section.preguntas).find((item) => item.clave === "descripcion")).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { regla: "diferente" } } })
+  })
 })

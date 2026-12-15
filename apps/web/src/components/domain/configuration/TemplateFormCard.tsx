@@ -10,7 +10,6 @@ import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { TemplateFormOptions, type OptionMarker } from "@/components/domain/configuration/TemplateFormOptions"
 import { TemplateFormSettings } from "@/components/domain/configuration/TemplateFormSettings"
 import { NEW_RULE, TemplateFormRule } from "@/components/domain/configuration/TemplateFormRule"
-import { TemplateFormShown } from "@/components/domain/configuration/TemplateFormShown"
 import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateFormConditionBuilder } from "@/components/domain/configuration/TemplateFormConditionBuilder"
@@ -20,7 +19,7 @@ import { shownBy, shownWith } from "@/components/domain/configuration/templateFo
 import { questionName, quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { typeChange } from "@/components/domain/configuration/templateTypeChange"
-import { cardLabel, cardOf, withQuestion, YES_NO, type Question, type QuestionChange, type QuestionType } from "@/components/domain/configuration/templateFormModel"
+import { cardLabel, cardOf, QUESTION_TYPES, withQuestion, YES_NO, type Question, type QuestionChange, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { InfoTooltip } from "@/components/domain/InfoTooltip"
@@ -161,7 +160,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const editable = draft.editable
   const fixedTable = gridTable !== null && tableResponses(gridTable).length === 0
   const helpShown = !fixedTable && (helpOpen || Boolean(field.help))
-  const takesRule = question.type.id === "opciones"
+  const takesRule = question.type.id === "opciones" || question.type.id === "desplegable"
   const rule = takesRule ? field.segun : undefined
   const takesText = question.type.id === "parrafo"
   const textShown = takesText && (textOpen || Boolean(field.texto_inicial))
@@ -210,8 +209,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
     if (shown) setValidationOpen(true)
     else clearValidation()
   }
-  const shows = (option: ResponseOption | undefined): ReactNode => (option ? <TemplateFormShown draft={draft} sectionId={section.id} field={field} option={option} onCreated={onCreated} /> : null)
-  const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && question.options.length !== 2 ? withQuestion(field.content, question, { options: YES_NO }) : undefined)
+  const forRule = (): QuestionChange => ({ options: YES_NO, ...(question.type.id === "desplegable" ? { type: QUESTION_TYPES.find((type) => type.id === "opciones")! } : {}) })
+  const setRule = (next: SystemRule | undefined): void => draft.setFieldRule(field.id, next, next && (question.options.length !== 2 || question.type.id === "desplegable") ? withQuestion(field.content, question, forRule()) : undefined)
   const toggleRule = (on: boolean): void => {
     if (!on || !ruleDependents.length) return setRule(on ? NEW_RULE : undefined)
     setRuleLoses(ruleDependents)
@@ -219,7 +218,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   }
   const confirmRule = (): void => {
     setAskingRule(false)
-    draft.changeChoices(field.id, { segun: NEW_RULE, content: withQuestion(field.content, question, { options: YES_NO }) }, ruleDropped)
+    draft.changeChoices(field.id, { segun: NEW_RULE, content: withQuestion(field.content, question, forRule()) }, ruleDropped)
   }
   const writeOptions = (options: ResponseOption[], removed?: string): void => {
     if (removed) draft.changeChoices(field.id, { content: withQuestion(field.content, question, { options }) }, [removed])
@@ -372,7 +371,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </div>
         ) : null}
 
-        {rule ? <TemplateFormRule value={rule} variables={variables} disabled={!editable} onValueChange={setRule} met={shows(question.options[0])} unmet={shows(question.options[1])} /> : null}
+        {rule ? <TemplateFormRule value={rule} variables={variables} disabled={!editable} onValueChange={setRule} /> : null}
 
         {rule ? null : MARKERS[question.type.id] ? (
           <TemplateFormOptions
@@ -380,7 +379,6 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             marker={MARKERS[question.type.id]!}
             disabled={!editable}
             onValueChange={writeOptions}
-            below={takesRule ? shows : undefined}
             shownWith={(option) => dependents([option.const])}
           />
         ) : kind === NUMBER_KIND ? (

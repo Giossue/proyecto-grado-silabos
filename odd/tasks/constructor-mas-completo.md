@@ -17,7 +17,7 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - [x] T3a (S3) modelo compartido: `condiciones {union, reglas[]}` + evaluador + esquema + puente a nodos + sistema (`syllabusForm`) — inline, Risk item 3
 - [x] T3b (S3) API: evaluador, validación de nodos, lecturas — inline
 - [x] T3c (S3) web: evaluador, conversiones, borrador, texto de la etiqueta — inline
-- [ ] T3d (S3,S4) interfaz: constructor de reglas «Mostrar solo si…» en la pregunta que depende (estilo OpnForm: «Cuando [pregunta] [operador] [valor]», «+ regla», Y/O) y «Elegir y mostrar» se junta con «Elegir una» (sin «Agregar pregunta» por opción) — inline
+- [x] T3d (S3,S4) interfaz: constructor de reglas «Mostrar solo si…» en la pregunta que depende (estilo OpnForm: «Cuando [pregunta] [operador] [valor]», «+ regla», Y/O) y «Elegir y mostrar» se junta con «Elegir una» (sin «Agregar pregunta» por opción) — inline
 - [ ] T3e docs, ayuda, tutorial
 - [ ] T5 (S6) Edición masiva, «Otro»/«Ninguna», descripción de sección — inline
 - [x] T6 (S5) Panel «Probar» de fórmulas — inline
@@ -35,3 +35,4 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L9: T3a/T3b hechos: `lib/conditions.ts` (reglas, Y/O, `RuntimeCondition` compatible con `{response, options}`), `condiciones` en el esquema del formulario con su validación, puente a nodos (`formConditions`), `syllabusForm` resuelve reglas del sistema dentro de condiciones con varias reglas, avisos de tabla, API (evaluador, `defineCondition`, `fieldConditions`, opciones usadas, notación en español, IA, caso de prueba). Todo lo viejo sigue igual (pruebas existentes sin cambios): shared 437, API 3103.
 - L10: T3c hecho: la web evalúa y convierte condiciones con reglas (`responseConditions.ts`, `templateFormJson.ts` ida y vuelta idéntica, `templateSections.ts`), `setFieldRules` en el borrador, texto y problemas de la etiqueta, nesting por reglas. Las preguntas de texto/número/escala que otra mira llevan `id` en su nodo (`referencedQuestions`); el resto de los documentos no cambia. Web 1771.
 - L11: T3d paso 1: «Mostrar solo si…» en el menú de la pregunta (`TemplateFormConditionBuilder.tsx`). Falta el paso 2: juntar «Elegir y mostrar» con «Elegir una» y quitar «Agregar pregunta» por opción.
+- L12: T3d paso 2 hecho: «Elegir y mostrar» sale del menú de tipos (se ve como «Elegir una»; el tipo guardado `opciones` sigue existiendo y «Responde el sistema» en «Elegir una» lo convierte), se quitó «Agregar pregunta» por opción (`TemplateFormShown.tsx` borrado) y las ramas de «Responde el sistema»; las dependencias se arman solo con «Mostrar solo si…». Web 1764.

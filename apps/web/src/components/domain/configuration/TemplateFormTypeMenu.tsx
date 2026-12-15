@@ -13,7 +13,7 @@ type TemplateFormTypeMenuProps = {
 }
 
 export const TYPE_ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, escala: SlidersHorizontal, fecha: Calendar, hora: Clock, tabla: Table }
-const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "escala", "fecha", "hora", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "escala", "fecha", "hora", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
 
 function TypeName({ type }: { type: QuestionType }) {
   const Icon = TYPE_ICONS[type.id]
@@ -53,7 +53,7 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={focusOptions}>
-        <DropdownMenuRadioGroup value={value.id} onValueChange={choose}>
+        <DropdownMenuRadioGroup value={value.id === "opciones" ? "desplegable" : value.id} onValueChange={choose}>
           {MENU_TYPES.map((type, index) => (
             <Fragment key={type.id}>
               {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}

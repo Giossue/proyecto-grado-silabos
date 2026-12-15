@@ -16,8 +16,6 @@ type TemplateFormRuleProps = {
   variables?: TemplateVariable[]
   disabled?: boolean
   onValueChange: (value: SystemRule) => void
-  met: ReactNode
-  unmet: ReactNode
 }
 
 const RULE_ORDER: SystemRule["regla"][] = ["existe", "diferente", "igual", "mayor", "menor"]
@@ -28,16 +26,7 @@ const ruleData = (variables: TemplateVariable[], later: string[]): TemplateVaria
     .filter((variable) => !shownInCard(variable) && !isSignatureVariable(variable.key) && !isSheetMark("sistema", variable.key) && !later.includes(variable.key))
     .sort((left, right) => left.label.localeCompare(right.label, "es"))
 
-function Branch({ name, title, children }: { name: string; title: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1" data-rule-branch={name}>
-      <p className="text-sm font-medium">{title}</p>
-      {children}
-    </div>
-  )
-}
-
-export function TemplateFormRule({ value, variables = [], disabled = false, onValueChange, met, unmet }: TemplateFormRuleProps) {
+export function TemplateFormRule({ value, variables = [], disabled = false, onValueChange }: TemplateFormRuleProps) {
   const goals = useTemplateGoals()
   const later = useAfterApproval()
   const numeric = goals.some((goal) => goal.key === value.dato)
@@ -72,8 +61,7 @@ export function TemplateFormRule({ value, variables = [], disabled = false, onVa
           <Input value={value.valor ?? ""} disabled={disabled} aria-label="Valor" aria-invalid={!value.valor?.trim() || undefined} autoComplete="off" className="w-32" data-rule-value onChange={(event) => write({ valor: event.target.value })} />
         )}
       </div>
-      <Branch name="si" title="Si se cumple">{met}</Branch>
-      <Branch name="no" title="Si no se cumple">{unmet}</Branch>
+      <p className="text-sm text-muted-foreground" data-rule-hint>«Si se cumple» es la primera opción y «Si no se cumple», la segunda. Para mostrar preguntas según esto, use «Mostrar solo si…» en esa pregunta</p>
     </div>
   )
 }

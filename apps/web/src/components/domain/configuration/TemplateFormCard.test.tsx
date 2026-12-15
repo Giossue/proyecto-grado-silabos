@@ -53,7 +53,7 @@ describe("TemplateFormCard", () => {
     await openMenu(card("f-nombre_campus").querySelector("[data-card-type]"))
     const menu = body().querySelector('[role="menu"]')!
     expect([...menu.querySelectorAll('[role="menuitemradio"], [role="separator"]')].map((child) => (child.getAttribute("role") === "separator" ? "|" : child.textContent?.trim()))).toEqual([
-      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "Elegir y mostrar", "|", "Número", "Escala lineal", "Fecha", "Hora", "|", "Tabla",
+      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "|", "Número", "Escala lineal", "Fecha", "Hora", "|", "Tabla",
     ])
     fireEvent.keyDown(menu, { key: "Escape" })
     await settle()

@@ -33,7 +33,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
   { id: "parrafo", label: "Párrafo", group: 0, kind: FREE_TEXT_KIND },
   { id: "lista", label: LIST_LABEL, group: 0, kind: LIST_KIND },
-  { id: "opciones", label: "Elegir y mostrar", group: 1, kind: "una", display: "lista" },
+  { id: "opciones", label: "Elegir una", group: 1, kind: "una", display: "lista" },
   { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },

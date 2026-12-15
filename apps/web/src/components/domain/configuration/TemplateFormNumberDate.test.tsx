@@ -46,7 +46,7 @@ describe("Número y Fecha en el constructor", () => {
     const items = [...(await openTypes()).querySelectorAll('[role="menuitemradio"], [role="separator"]')]
 
     expect(items.map((item) => (item.getAttribute("role") === "separator" ? "|" : item.textContent?.trim()))).toEqual([
-      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "Elegir y mostrar", "|", "Número", "Escala lineal", "Fecha", "Hora", "|", "Tabla",
+      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "|", "Número", "Escala lineal", "Fecha", "Hora", "|", "Tabla",
     ])
   })
 
