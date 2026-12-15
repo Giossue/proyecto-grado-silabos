@@ -73,7 +73,7 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="w-fit" disabled={disabled}>
+        <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={disabled}>
           <Search data-icon="inline-start" aria-hidden="true" />
           Buscar en la biblioteca física
         </Button>
