@@ -1,4 +1,5 @@
 import { CalendarClock } from "lucide-react"
+import type { Ref } from "react"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { cn } from "@/lib/utils"
@@ -62,13 +63,13 @@ const noProcessDetail: Record<Audience, string> = {
 
 export const noProcessNotice = (audience: Audience): Notice => ({ headline: "Todavía no hay un proceso de sílabos abierto", detail: noProcessDetail[audience] })
 
-export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; "data-tour"?: string }) {
+export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; flashing?: boolean; ref?: Ref<HTMLDivElement>; "data-tour"?: string }) {
   return <NoticeStrip notice={noticeFor(deadline, audience)} overdue={deadline.state === "overdue"} {...props} />
 }
 
-export function NoticeStrip({ notice, overdue = false, ...props }: { notice: Notice; overdue?: boolean; "data-tour"?: string }) {
+export function NoticeStrip({ notice, overdue = false, flashing = false, ...props }: { notice: Notice; overdue?: boolean; flashing?: boolean; ref?: Ref<HTMLDivElement>; "data-tour"?: string }) {
   return (
-    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
+    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", flashing && "notice-flash", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
       <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
       <span className="font-medium">{notice.headline}</span>
       {notice.detail ? <span className={overdue ? "" : "text-notice-foreground/80"}>{notice.detail}</span> : null}

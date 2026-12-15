@@ -10,8 +10,6 @@ const deadline = (): DashboardDeadline => ({ period: "2026", starts_at: "2026-11
 
 vi.mock("@/state/deadline", () => ({ useDeadline: () => ({ deadline: deadline(), audience: current.audience }), deadlineState: { refresh: vi.fn() } }))
 vi.mock("next/navigation", () => ({ usePathname: () => "/docente/mis-silabos" }))
-const toastInfo = vi.hoisted(() => vi.fn())
-vi.mock("sonner", () => ({ toast: { info: toastInfo } }))
 
 const place = (element: Element, left: number): void => {
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue({ left, right: left + 100, top: 0, bottom: 30, width: 100, height: 30, x: left, y: 0, toJSON: () => ({}) })
@@ -38,16 +36,15 @@ const tap = async (zone: HTMLElement, x: number): Promise<void> => {
   await flush()
 }
 
-const notice = (): boolean => toastInfo.mock.calls.some(([title, options]) => title === "El proceso de sílabos está en pausa" && options?.description === "Podrá seguir con sus sílabos cuando se reanude")
+const notice = (): boolean => document.querySelector('[role="status"].notice-flash') !== null
 
 describe("aviso al tocar algo bloqueado por la pausa", () => {
   beforeEach(() => {
     current.state = "paused"
     current.audience = "docente"
-    toastInfo.mockClear()
   })
 
-  it("recuerda la pausa con un aviso al pulsar sobre un control bloqueado", async () => {
+  it("hace brillar la franja de la pausa al pulsar sobre un control bloqueado", async () => {
     const zone = mount()
     expect(notice()).toBe(false)
     await tap(zone, 50)
