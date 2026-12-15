@@ -294,9 +294,9 @@ describe("useTemplateDraft", () => {
     const body = result.current.payload()
     const descripcion = body.sections.find((section) => section.key === "descripcion")!
 
-    expect(body.new_fields).toEqual(["campo", "objetivo_general_2", "firmas_2"])
-    expect(descripcion.fields.map((field) => field.key)).toEqual(["objetivo_general", "descripcion", "campo"])
-    expect(descripcion.fields[2]).toEqual({ key: "campo", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] }, help: "Escriba aquí" })
+    expect(body.new_fields).toEqual(["pregunta", "objetivo_general_2", "firmas_2"])
+    expect(descripcion.fields.map((field) => field.key)).toEqual(["objetivo_general", "descripcion", "pregunta"])
+    expect(descripcion.fields[2]).toEqual({ key: "pregunta", label: "", quien_llena: "carrera", content: { type: "doc", content: [{ type: "paragraph" }] }, help: "Escriba aquí" })
     expect(body.teacher_fields).not.toContain("descripcion")
     expect(body.sections.flatMap((section) => section.fields).map((field) => field.key)).not.toContain("formacion_docente")
     expect(body.sections.find((section) => section.key === "etica")!.title).toBe("10. Ética")

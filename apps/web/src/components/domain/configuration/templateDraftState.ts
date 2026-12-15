@@ -29,7 +29,7 @@ export const temporaryId = (): string => {
 export const unsavedKeys = (sections: DraftSections): string[] => sections.flatMap((section) => section.fields).filter((field) => field.id.startsWith(TEMPORARY_ID)).map((field) => field.key)
 
 export const copyField = (field: TemplateField, used: string[], label: string, responses: Set<string>): TemplateField => {
-  const key = uniqueKey(field.key, "campo", used)
+  const key = uniqueKey(field.key, "pregunta", used)
   used.push(key)
   return { ...clone(field), id: temporaryId(), key, label, content: withNewResponseIds(clone(field.content), responses) }
 }

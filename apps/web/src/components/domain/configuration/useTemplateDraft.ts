@@ -279,7 +279,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const addField = (sectionId: string, index?: number, initial: NewField = {}): string | null => {
     if (!sections.some((section) => section.id === sectionId)) return null
     record()
-    const created: TemplateField = { id: temporaryId(), key: uniqueKey("", "campo", usedFieldKeys), label: "", quien_llena: "carrera", content: emptyDocument(), ...initial }
+    const created: TemplateField = { id: temporaryId(), key: uniqueKey("", "pregunta", usedFieldKeys), label: "", quien_llena: "carrera", content: emptyDocument(), ...initial }
     updateSection(sectionId, (section) => ({ ...section, fields: inserted(section.fields, index ?? section.fields.length, created) }))
     touched()
     return created.id
@@ -345,8 +345,8 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     const place = fieldPlace(fieldId)
     if (!place) return
     const others = usedFieldKeys.filter((key) => key !== place.field.key)
-    const followsName = isTemporaryId(place.field.id) && place.field.key === uniqueKey(place.field.label, "campo", others)
-    patchField(fieldId, { label, ...(followsName ? { key: uniqueKey(label, "campo", others) } : {}) })
+    const followsName = isTemporaryId(place.field.id) && place.field.key === uniqueKey(place.field.label, "pregunta", others)
+    patchField(fieldId, { label, ...(followsName ? { key: uniqueKey(label, "pregunta", others) } : {}) })
   }
   const setFieldContent = (fieldId: string, content: DocumentNode): void => patchField(fieldId, { content })
   const setFieldHelp = (fieldId: string, help: string): void => patchField(fieldId, { help: help === "" ? undefined : help })

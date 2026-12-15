@@ -36,13 +36,13 @@ describe("Clave de una pregunta nueva", () => {
       return document.body.querySelector<HTMLElement>("[data-field-card][data-selected]")!.querySelector<HTMLInputElement>("[data-card-name]")!
     }
     await pick(card("f-nombre_campus"))
-    expect(keys().filter((key) => key === "campo")).toHaveLength(0)
+    expect(keys().filter((key) => key === "pregunta")).toHaveLength(0)
 
     const first = await addAfter()
-    expect(keys()).toContain("campo")
+    expect(keys()).toContain("pregunta")
     await typeIn(first, "Correo institucional")
     expect(keys()).toContain("correo_institucional")
-    expect(keys()).not.toContain("campo")
+    expect(keys()).not.toContain("pregunta")
 
     const second = await addAfter()
     await typeIn(second, "Correo institucional")
