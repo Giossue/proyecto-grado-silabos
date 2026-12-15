@@ -212,7 +212,7 @@ describe("Configuración › Sistema", () => {
     expect(document.body.textContent).not.toContain("Respuestas modelo: la IA copia su forma, no su contenido")
     expect(part("rol").value).toBe(DEFAULT_INSTRUCTIONS.rol)
     expect(part("formato").value).toBe(formato)
-    expect(button("Restaurar el original").map((item) => item.disabled)).toEqual([true, true, true, true, true, false, true])
+    expect([...document.body.querySelectorAll<HTMLButtonElement>('button[aria-label^="Restaurar el original de"]')].map((item) => item.disabled)).toEqual([true, true, true, true, true, false, true])
     expect(saveIn("Asistente del docente").disabled).toBe(true)
 
     fireEvent.click(restore("Formato de la respuesta"))

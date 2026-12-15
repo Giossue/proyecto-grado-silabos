@@ -271,18 +271,18 @@ export default function AdminSystemSettingsPage() {
                           </button>
                         </IconTooltip>
                       </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="-me-2.5"
-                        aria-label={`Restaurar el original de «${nombre}»`}
-                        disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}
-                        onClick={() => writeInstruction(clave, DEFAULT_INSTRUCTIONS[clave])}
-                      >
-                        <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                        Restaurar el original
-                      </Button>
+                      <IconTooltip label="Restaurar el original">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Restaurar el original de «${nombre}»`}
+                          disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}
+                          onClick={() => writeInstruction(clave, DEFAULT_INSTRUCTIONS[clave])}
+                        >
+                          <RotateCcw aria-hidden="true" />
+                        </Button>
+                      </IconTooltip>
                     </div>
                     <Textarea
                       id={`settings-instruction-${clave}`}
