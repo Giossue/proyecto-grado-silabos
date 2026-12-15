@@ -37,7 +37,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },
-  { id: "escala", label: "Escala lineal", group: 3, kind: SCALE_KIND },
+  { id: "escala", label: "Escala lineal", group: 2, kind: SCALE_KIND },
   { id: "fecha", label: "Fecha", group: 2, kind: DATE_KIND },
   { id: "hora", label: "Hora", group: 2, kind: TIME_KIND },
   { id: "tabla", label: "Tabla", group: 4, kind: TABLE_KIND },

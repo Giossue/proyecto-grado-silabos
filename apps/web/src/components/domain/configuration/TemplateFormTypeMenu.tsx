@@ -13,7 +13,7 @@ type TemplateFormTypeMenuProps = {
 }
 
 export const TYPE_ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, escala: SlidersHorizontal, fecha: Calendar, hora: Clock, tabla: Table }
-const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "fecha", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "opciones", "numero", "escala", "fecha", "hora", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
 
 function TypeName({ type }: { type: QuestionType }) {
   const Icon = TYPE_ICONS[type.id]

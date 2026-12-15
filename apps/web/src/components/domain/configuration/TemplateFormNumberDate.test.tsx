@@ -41,12 +41,12 @@ describe("Número y Fecha en el constructor", () => {
     vi.useRealTimers()
   })
 
-  it("el menú los ofrece juntos y sin «Hora»", async () => {
+  it("el menú los ofrece juntos, con «Escala lineal» y «Hora»", async () => {
     await mountForm({ template: officialTemplate() })
     const items = [...(await openTypes()).querySelectorAll('[role="menuitemradio"], [role="separator"]')]
 
     expect(items.map((item) => (item.getAttribute("role") === "separator" ? "|" : item.textContent?.trim()))).toEqual([
-      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "Elegir y mostrar", "|", "Número", "Fecha", "|", "Tabla",
+      "Respuesta corta", "Párrafo", "Varias respuestas", "|", "Elegir una", "Elegir varias", "Elegir y mostrar", "|", "Número", "Escala lineal", "Fecha", "Hora", "|", "Tabla",
     ])
   })
 
