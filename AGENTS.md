@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This project's Baseline target is Baseline 2024. Use the `modern-web-guidance` skill before building UI that relies on web platform features (dialogs, popovers, animations, forms, layout).
 
-Submit buttons are never disabled to block validation: they stay enabled while fields are missing, and submitting marks each invalid field with its message and moves focus to the first one (react-hook-form + Zod). Only typed-phrase confirmations of destructive actions and in-flight requests disable a button.
+Submit buttons are never disabled to block validation: they stay enabled while fields are missing, and submitting marks each invalid field with its message and moves focus to the first one (react-hook-form + Zod). Only in-flight requests disable a button.
 
 # Guía de agentes — Sílabos UEB
 
@@ -27,14 +27,14 @@ Sistema web para elaborar, revisar, aprobar y firmar los sílabos de la Universi
 
 ## Lee antes de trabajar
 
-- Documento técnico principal: `docs/sistema.md` (stack, arquitectura, modelo de datos, API, seguridad, documentos, colas, despliegue, calidad y pendientes conocidos en §12).
+- Documento técnico principal: `temp/sistema.md` (stack, arquitectura, modelo de datos, API, seguridad, documentos, colas, despliegue, calidad y pendientes conocidos en §12).
 - Tareas en curso o recientes: `odd/tasks/` (ver `odd/README.md`).
 - Abre solo lo que la tarea necesita.
 
 ## Precedencia
 
 1. Seguridad, privacidad e invariantes de dominio.
-2. Decisiones del usuario registradas (documento ODD de la tarea, `docs/sistema.md`).
+2. Decisiones del usuario registradas (documento ODD de la tarea, `temp/sistema.md`).
 3. Comportamiento del sistema original cuando no hay decisión registrada.
 4. Convenciones generales.
 
@@ -46,7 +46,7 @@ Se trabaja con ODD (*Organic Driven Development*). Formato y reglas en `odd/READ
 
 - Un cambio pequeño y entendido no deja documento.
 - Uno grande (que no se podría retomar en otra sesión sin notas) lleva `odd/tasks/<feature>.md` antes de escribir código.
-- Antes de cambiar comportamiento visible, revisa si contradice una decisión previa registrada en `odd/tasks/` o `docs/sistema.md`; si es así, avisa al usuario antes de seguir.
+- Antes de cambiar comportamiento visible, revisa si contradice una decisión previa registrada en `odd/tasks/` o `temp/sistema.md`; si es así, avisa al usuario antes de seguir.
 
 ## Verificación
 
@@ -59,14 +59,14 @@ cd packages/shared && npx vitest run
 ```
 
 - Proporcional al cambio: en ajustes pequeños, solo la prueba puntual.
-- Mientras programa, corra solo el archivo de prueba afectado (`npx vitest run <archivo> --silent=passed-only`). Antes del commit, `pnpm test:cambios` desde la raíz (si cambió la configuración, corre todo). La corrida completa, una sola vez al cerrar una tarea grande.
+- Mientras programa, corra solo el archivo de prueba afectado (`npx vitest run <archivo> --silent=passed-only`). Al dar el cambio por terminado (antes de que el usuario haga commit), `pnpm test:cambios` desde la raíz (si cambió la configuración, corre todo). La corrida completa, una sola vez al cerrar una tarea grande.
 - Imagen con podman, pruebas en pantalla y pruebas contra una copia de la base: solo cuando el cambio lo necesite, una vez y al final.
 
 ## Buscar sin llenar el contexto
 
 - Primero ubique (`git grep -n` o `grep -rn` con `| head`), después lea solo el tramo (`sed -n 'A,Bp'`). No imprima archivos ni diffs completos: use `git diff --stat` y el diff del archivo que haga falta.
 - Recorte las salidas (`| grep`, `| tail`). En el navegador, prefiera un script que devuelva solo los datos buscados a listados de toda la pantalla, y una sola captura para confirmar.
-- Para recordar trabajo anterior: `docs/sistema.md` y el documento de `odd/tasks/` de la tarea; en Engram, buscar y abrir solo la nota que sirva.
+- Para recordar trabajo anterior: `temp/sistema.md` y el documento de `odd/tasks/` de la tarea; en Engram, buscar y abrir solo la nota que sirva.
 - Una sesión por tema.
 - Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` (es la misma contraseña de las cuentas locales, porque con ella se abren los certificados de `.firmas`) y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Gotenberg (`podman start gotenberg-local`).
 - Agregar o quitar una ruta de la API exige tocar `apps/api/src/server/http/apiRoutes.json`, el controlador Nest, `apiContract.test.ts` (conteo) y las pruebas de rutas.
@@ -85,6 +85,8 @@ cd packages/shared && npx vitest run
 - El docente edita su sílabo solo con el periodo y la convocatoria de su carrera abiertos.
 - Toda migración que reescriba la plantilla debe guardar y restaurar `plantilla_silabo.plantilla_modificada_en`; si no, al reanudar se rehacen los sílabos y se avisa a los docentes.
 - Las confirmaciones son directas: no se piden frases escritas.
+- El ingreso será solo con Keycloak, sin invitaciones ni contraseñas, pero recién cuando el usuario diga que terminaron las pruebas en local. Hasta entonces se mantienen el ingreso con contraseña y el cliente de Keycloak para localhost; para probar sin Keycloak basta `KEYCLOAK_ENABLED=false` en la API. Al final: crear el primer Administrador por correo con un script, quitar invitaciones, recuperación y cambio de contraseña con sus tablas, y preguntar si se deja una cuenta local de administrador de emergencia. El grupo Administrativos nunca da un rol automáticamente.
+- El README y la tesis describen el sistema actual (qué es, cómo funciona, arquitectura y stack), sin mencionar Laravel ni una versión anterior y sin sección de «Pendiente». Los documentos técnicos internos no siguen esta regla.
 
 ## Reglas de implementación
 
@@ -96,6 +98,6 @@ cd packages/shared && npx vitest run
 
 ## Control de versiones
 
-- Cambios pequeños y coherentes, con commit `tipo(alcance): asunto` en español.
+- Cambios pequeños y coherentes; el mensaje de commit que use el usuario sigue `tipo(alcance): asunto` en español.
 - Se trabaja en `main`. Los commits y los push los hace el usuario, no el agente: al terminar un cambio verificado, el agente lista los archivos que tocó y no ejecuta `git commit` ni `git push` salvo que se lo pidan.
 - Puede haber otra sesión o el usuario trabajando en el mismo árbol: revisa `git status` y no reviertas ni mezcles cambios que no sean tuyos.
