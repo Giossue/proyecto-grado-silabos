@@ -105,7 +105,7 @@ describe("Configuración › Sistema", () => {
     expect(toggle().getAttribute("role")).toBe("switch")
     expect(toggle().getAttribute("aria-checked")).toBe("false")
     expect(document.body.querySelector('label[for="settings-teacher-assistant"]')!.textContent).toBe("Activar el asistente del docente")
-    expect(document.body.querySelector("#settings-teacher-assistant-help")!.textContent).toBe("Apagado, el docente no ve el asistente. Lo que la IA puede leer se elige en cada sección de la plantilla del sílabo")
+    expect(document.body.querySelector("#settings-teacher-assistant-help")!.textContent).toBe("Apagado, el docente no ve el asistente.")
     expect(document.body.textContent).not.toContain("asistente de la plantilla")
     expect(saveIn("Asistente del docente").disabled).toBe(true)
     expect(button("Probar conexión")).toHaveLength(0)
