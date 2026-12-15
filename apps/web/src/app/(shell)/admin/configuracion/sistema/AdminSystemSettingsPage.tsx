@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, RotateCcw, Save, Trash2 } from "lucide-react"
+import { Info, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
 import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
@@ -12,6 +12,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
 import { Button } from "@/components/ui/button"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
@@ -264,6 +265,11 @@ export default function AdminSystemSettingsPage() {
                           {index + 1}
                         </span>
                         <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
+                        <IconTooltip label={ayuda}>
+                          <button type="button" aria-label={ayuda} data-instruction-hint className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                            <Info className="size-4" aria-hidden="true" />
+                          </button>
+                        </IconTooltip>
                       </div>
                       <Button
                         type="button"
@@ -278,10 +284,8 @@ export default function AdminSystemSettingsPage() {
                         Restaurar el original
                       </Button>
                     </div>
-                    <FieldDescription id={`settings-instruction-${clave}-help`}>{ayuda}</FieldDescription>
                     <Textarea
                       id={`settings-instruction-${clave}`}
-                      aria-describedby={`settings-instruction-${clave}-help`}
                       value={teacherAssistant.instructions[clave]}
                       onChange={(event) => writeInstruction(clave, event.target.value)}
                       maxLength={INSTRUCTION_MAX}

@@ -208,8 +208,8 @@ describe("Configuración › Sistema", () => {
       "Formato de la respuesta",
       "Ejemplos",
     ])
-    expect(document.body.querySelector(`#${part("rol").getAttribute("aria-describedby")}`)!.textContent).toBe("Quién es el asistente, a quién ayuda y qué no hace")
-    expect(document.body.querySelector("#settings-instruction-ejemplos-help")!.textContent).toBe("Respuestas modelo: la IA copia su forma, no su contenido")
+    expect(document.body.querySelectorAll("[data-instruction-hint]")[0]!.getAttribute("aria-label")).toBe("Quién es el asistente, a quién ayuda y qué no hace")
+    expect(document.body.textContent).not.toContain("Respuestas modelo: la IA copia su forma, no su contenido")
     expect(part("rol").value).toBe(DEFAULT_INSTRUCTIONS.rol)
     expect(part("formato").value).toBe(formato)
     expect(button("Restaurar el original").map((item) => item.disabled)).toEqual([true, true, true, true, true, false, true])
