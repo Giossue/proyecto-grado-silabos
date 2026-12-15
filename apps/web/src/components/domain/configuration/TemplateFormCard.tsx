@@ -318,7 +318,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <Input
             id={`${id}-help`}
             value={field.help ?? ""}
-            placeholder="Ayuda para el docente"
+            placeholder="Escriba una descripción"
             maxLength={RESPONSE_HELP_LENGTH}
             disabled={!editable}
             required
