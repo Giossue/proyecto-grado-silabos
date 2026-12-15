@@ -1885,19 +1885,10 @@ html[data-motion='none'] [class*='animate-spin'] {
         background-color: var(--notice);
     }
     12%, 21%, 45%, 54%, 78%, 87% {
-        background-color: var(--warning);
-        color: oklch(0.24 0.05 60);
+        background-color: color-mix(in oklab, var(--warning-soft-foreground, #b45309) 24%, var(--notice, #fef3c7));
     }
-}
-
-@keyframes notice-flash-text {
-    12%, 21%, 45%, 54%, 78%, 87% { color: oklch(0.24 0.05 60); }
 }
 
 .notice-flash {
     animation: notice-flash 1.5s ease-in-out;
-}
-
-.notice-flash > * {
-    animation: notice-flash-text 1.5s ease-in-out;
 }
