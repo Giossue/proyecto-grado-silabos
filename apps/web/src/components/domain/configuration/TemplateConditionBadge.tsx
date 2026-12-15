@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { conditionOf } from "@/lib/responseConditions"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
 
-type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft; variables?: TemplateVariable[]; removable?: boolean }
+type TemplateConditionTagProps = { fieldId: string; sectionId: string; draft: TemplateDraft; variables?: TemplateVariable[] }
 
 const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string, variables: TemplateVariable[]): { stale: boolean; shown: string } | null => {
   const field = draft.sections.find((section) => section.id === sectionId)?.fields.find((item) => item.id === fieldId)
@@ -23,7 +23,7 @@ const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string
   return { stale: false, shown: conditionText(source, condition.options) }
 }
 
-export function TemplateConditionTag({ fieldId, sectionId, draft, variables = [], removable = false }: TemplateConditionTagProps) {
+export function TemplateConditionTag({ fieldId, sectionId, draft, variables = [] }: TemplateConditionTagProps) {
   const state = conditionState(draft, sectionId, fieldId, variables)
   if (!state) return null
 
@@ -33,7 +33,7 @@ export function TemplateConditionTag({ fieldId, sectionId, draft, variables = []
         {state.stale ? <TriangleAlert aria-hidden="true" /> : <Eye aria-hidden="true" />}
         <span className="truncate">{state.shown}</span>
       </Badge>
-      {state.stale || removable ? (
+      {state.stale ? (
         <Button type="button" variant="ghost" size="sm" disabled={!draft.editable} data-condition-remove onClick={() => draft.setFieldCondition(fieldId, null, [])}>
           <X data-icon="inline-start" aria-hidden="true" />
           Mostrar siempre

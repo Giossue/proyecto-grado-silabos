@@ -18,7 +18,7 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 
 - [x] T1 (S1, S6) — tarjeta activa y pie fijo. En línea. Web 244 archivos / 1755 pruebas pasan, `tsc` y ESLint limpios; en vivo (Chromium aparte, admin): 6 líneas plegadas con ícono, nombre, tipo y «Obligatoria»; la elegida muestra pie con Duplicar, Eliminar, «Obligatoria» y ⋯; condiciones y anidación intactas.
 - [x] T2 (S2, S6) — barra flotante y «+» entre tarjetas. En línea. Web 245 archivos / 1759 pruebas pasan, `tsc` limpio; en vivo: barra a 14 px a la derecha de la tarjeta elegida; en 420 px la barra se oculta y quedan 9 «+».
-- [x] T3 (S3, S6) — pestaña «Lógica» y resumen en la cabecera. En línea.
+- [ ] T3 (S3, S6) — pestaña «Lógica» y resumen en la cabecera. En línea.
 - [ ] T4 (S4) — diálogo «Reordenar las secciones». En línea.
 - [ ] T5 (S5) — colores (blanco sobre tinte). En línea.
 - [ ] T6 (todas) — documentación (`docs/sistema.md`, ayuda y tours de «Plantilla de sílabo», esqueletos de carga) y medición en vivo (celular, modo oscuro, vista Documento).
@@ -30,5 +30,3 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - L3 (2026-12-15) — Mapa del código: solo las secciones se pliegan (`opened`); el menú ⋯ de la tarjeta lleva Obligatoria/Duplicar/Eliminar (`TemplateFormCard.tsx:289-337`); `show_if` es una sola condición `{response, options[]}`; no hay librería de arrastre; ~20 archivos de prueba se apoyan en `data-*`/`aria`. Espejo en Engram: pendiente (herramienta no disponible en esta sesión).
 - L4 (2026-12-15) — T1 hecha. `chooseInCardMenu` (ayudante de pruebas) pulsa «Obligatoria», «Duplicar» y «Eliminar» en el pie; 12 pruebas ajustadas a lo nuevo y 5 nuevas en `TemplateFormActiveCard.test.tsx`. El paso «Tipo de respuesta» y «Ajustes» de la guía pasan a un paso «Pregunta» (los controles quedan ocultos en tarjetas plegadas). El esqueleto de carga no cambia (solo dibuja secciones). Riesgo: ninguno (solo presentación; atributos `data-*` y `aria` conservados).
 - L5 (2026-12-15) — T2 hecha. Se había propuesto «Duplicar sección» en el menú de la sección, pero una prueba existente recordó que el usuario lo quitó el 2026-12-09 (L24 de `constructor-tipo-formulario.md`): se retiró y no se repone. Tampoco se agregó buscador de tipos ni los tipos Escala/Hora (no se ofrecen hoy). Riesgo: ninguno (solo presentación; el modelo no cambia).
-
-- L6: T3 hecho: pestaña «Lógica» dentro del constructor (estado local, sin ruta nueva): `TemplateLogicView.tsx`, `ChoiceGroup` «Preguntas/Lógica» en la cabecera; `TemplateConditionTag` con `removable`. Suite web 246/246.

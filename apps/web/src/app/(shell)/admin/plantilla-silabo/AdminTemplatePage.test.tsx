@@ -285,7 +285,7 @@ describe("AdminTemplatePage", () => {
     const actions = one('[data-form-topbar] [role="group"][aria-label="Acciones de la plantilla"]')
     expect(buttons(actions).map((button) => button.textContent?.trim())).toEqual(["Ver como docente", "Guardar"])
     const left = buttons(topBar()).filter((button) => !actions.contains(button))
-    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver", "Preguntas", "Lógica"])
+    expect(left.map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim())).toEqual(["Volver"])
     expect(buttonWithText("Más", topBar())).toBeUndefined()
     expect(buttons(body()).filter((button) => button.textContent?.trim() === "Ver como docente")).toHaveLength(1)
     expect(body().querySelector('button[aria-label^="Tema visual"]')).toBeNull()

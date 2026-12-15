@@ -31,8 +31,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
-import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
-import { TemplateLogicView } from "@/components/domain/configuration/TemplateLogicView"
 import { templateEditorState } from "@/state/templateEditor"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
@@ -300,7 +298,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
-  const [tab, setTab] = useState<"preguntas" | "logica">("preguntas")
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set())
   const contentPrefix = `form-section-${useId().replace(/[^\w-]/g, "")}`
   const justSaved = useRef(false)
@@ -514,7 +511,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
               </Button>
               <h1 className="text-xl font-semibold text-balance">Formulario</h1>
             </div>
-            {view === "documento" ? null : <ChoiceGroup label="Vista del formulario" value={tab} options={[{ value: "preguntas", label: "Preguntas" }, { value: "logica", label: "Lógica" }]} onValueChange={(value) => setTab(value === "logica" ? "logica" : "preguntas")} />}
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Acciones de la plantilla">
               {problems.length ? (
                 <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
@@ -542,7 +538,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
         <ProblemList problems={grouped.general} target="general" />
-        {view !== "documento" && tab === "preguntas" && draft.shownSections.length === 0 ? (
+        {view !== "documento" && draft.shownSections.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
             <p>La plantilla no tiene secciones</p>
             <Button type="button" variant="outline" disabled={!editable} onClick={() => addSection()}>
@@ -551,7 +547,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
             </Button>
           </div>
         ) : null}
-        {view === "documento" ? null : tab === "logica" ? <TemplateLogicView draft={steady} variables={variables} /> : draft.shownSections.map((section, sectionIndex) => {
+        {view === "documento" ? null : draft.shownSections.map((section, sectionIndex) => {
           const selected = selection?.kind === "section" && selection.id === section.id
           const current = selected || (selection?.kind === "field" && fieldPlace(selection.id)?.section.id === section.id)
           const open = isOpen(section.id)
