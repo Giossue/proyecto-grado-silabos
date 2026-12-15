@@ -212,9 +212,9 @@ export default function AdminSystemSettingsPage() {
                 <FieldLabel htmlFor="settings-trusted-site" className="font-heading">
                   Páginas confiables
                 </FieldLabel>
-                <FieldDescription id="settings-trusted-sites-help">El asistente del docente busca en internet solo en estas páginas y en sus subdominios</FieldDescription>
+                <FieldDescription id="settings-trusted-sites-help">Solo busca en estas páginas y sus subdominios</FieldDescription>
                 {teacherAssistant.trusted_sites.length === 0 ? (
-                  <p className="text-muted-foreground">Sin páginas: el asistente no busca en internet</p>
+                  <p className="text-muted-foreground">Sin páginas, no busca en internet</p>
                 ) : (
                   <ul className="flex flex-col gap-1" aria-label="Páginas confiables">
                     {teacherAssistant.trusted_sites.map((site) => (

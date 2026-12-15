@@ -128,7 +128,7 @@ describe("Configuración › Sistema", () => {
     await flush()
     await openSection("Asistente del docente")
 
-    expect(document.body.textContent).toContain("El asistente del docente busca en internet solo en estas páginas y en sus subdominios")
+    expect(document.body.textContent).toContain("Solo busca en estas páginas y sus subdominios")
     expect(sites()).toEqual(["scielo.org"])
     expect(saveIn("Asistente del docente").disabled).toBe(true)
 
@@ -163,7 +163,7 @@ describe("Configuración › Sistema", () => {
       await flush()
     }
 
-    expect(document.body.textContent).toContain("Sin páginas: el asistente no busca en internet")
+    expect(document.body.textContent).toContain("Sin páginas, no busca en internet")
     await add("localhost")
     expect(button("Agregar página")[0]!.disabled).toBe(false)
     expect(document.body.textContent).toContain("Escriba una dirección válida (ejemplo: scielo.org)")
