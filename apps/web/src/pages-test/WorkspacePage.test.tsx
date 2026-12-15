@@ -42,7 +42,7 @@ describe("Seleccionar ámbito de trabajo", () => {
     expect(screen.getByText("Docencia")).toBeInTheDocument()
     expect(screen.getByText("Coordinación")).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole("button", { name: "Entrar a esta carrera" })[1])
+    await user.click(screen.getAllByRole("button", { name: "Entrar a la carrera" })[1])
 
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
     expect(selectActiveRole).toHaveBeenCalledWith("role-coordinador")

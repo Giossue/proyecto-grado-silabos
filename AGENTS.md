@@ -61,6 +61,8 @@ cd packages/shared && npx vitest run
 - Proporcional al cambio: en ajustes pequeños, solo la prueba puntual.
 - Mientras programa, corra solo el archivo de prueba afectado (`npx vitest run <archivo> --silent=passed-only`). Al dar el cambio por terminado (antes de que el usuario haga commit), `pnpm test:cambios` desde la raíz (si cambió la configuración, corre todo). La corrida completa, una sola vez al cerrar una tarea grande.
 - Imagen con podman, pruebas en pantalla y pruebas contra una copia de la base: solo cuando el cambio lo necesite, una vez y al final.
+- Si una comprobación sigue fallando después de tres intentos de arreglo, detente y cuéntale al usuario qué falló y qué probaste, en vez de seguir intentando.
+- Una prueba que falla no se omite, ni se le añaden esperas, ni se reintenta hasta que pase: busca la causa. Si no la encuentras, dilo. La excepción conocida está en «Buscar sin llenar el contexto» (`lock.test.ts`).
 
 ## Buscar sin llenar el contexto
 
@@ -89,6 +91,8 @@ cd packages/shared && npx vitest run
 - El README y la tesis describen el sistema actual (qué es, cómo funciona, arquitectura y stack), sin mencionar Laravel ni una versión anterior y sin sección de «Pendiente». Los documentos técnicos internos no siguen esta regla.
 
 ## Reglas de implementación
+
+- Una regla nueva en `AGENTS.md` o `.claude/rules/` se añade cuando el usuario repite la misma corrección en al menos dos cambios distintos, con su porqué; una corrección única no se convierte en regla. Lo que ya no aplique se quita.
 
 - No escribas comentarios en el código. Solo se admiten anotaciones que lee una herramienta (tipos, `eslint-disable`, `@ts-expect-error`).
 - Interfaz en español, con componentes shadcn. El título de la pestaña es siempre «Sílabos UEB».

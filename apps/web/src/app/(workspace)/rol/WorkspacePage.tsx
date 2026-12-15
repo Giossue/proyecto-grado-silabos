@@ -42,7 +42,7 @@ export default function WorkspacePage() {
 
   const actionLabel = (role: ActiveRole): string => {
     if (session?.active_role?.id === role.id) return "Continuar aquí"
-    if (role.code === "coordinador" || role.code === "docente") return "Entrar a esta carrera"
+    if (role.code === "coordinador" || role.code === "docente") return "Entrar a la carrera"
     if (role.code === "bibliotecario") return "Entrar a Biblioteca"
     if (role.code === "administrador") return "Entrar como Administrador"
     return `Entrar como ${roleLabel(role.code)}`

@@ -11,7 +11,7 @@ export async function fillLogin(page: Page, email: string, secret: string): Prom
 export async function chooseScope(page: Page, career: string, role: "Coordinación" | "Docencia"): Promise<void> {
   await expect(page).toHaveURL(/\/rol$/)
   const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: career, exact: true }) }).filter({ hasText: role })
-  await card.getByRole("button", { name: "Entrar a esta carrera" }).click()
+  await card.getByRole("button", { name: "Entrar a la carrera" }).click()
 }
 
 export async function loginAs(page: Page, account: Account, secret: string = password()): Promise<void> {
