@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ClipboardCheck, FileStack, FileText, FolderOpen, Library, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ClipboardCheck, FileStack, FolderOpen, Library, UsersRound } from "lucide-react"
 import type { Session } from '@/api/session';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
@@ -29,7 +29,6 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
         ...(code === 'docente'
             ? [
                   { title: 'Mis sílabos', href: paths.teacher.syllabi, icon: BookOpenCheck },
-                  { title: 'Documentos de apoyo', href: paths.teacher.supportDocuments, icon: FileText },
               ]
             : []),
         ...(code === 'bibliotecario'

@@ -64,7 +64,6 @@ export const paths = {
     syllabi: '/docente/mis-silabos',
     syllabus: (syllabus: string): string => `/docente/mis-silabos/${segment(syllabus)}`,
     history: '/docente/historial',
-    supportDocuments: '/docente/documentos-apoyo',
     historyCareer: (career: string): string => `/docente/historial/${codeSegment(career)}`,
     documents: (revision: string): string =>
       `/docente/revisiones/${segment(revision)}/documentos`,
@@ -212,7 +211,6 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'teacher-settings', path: paths.teacher.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...teacher },
   { name: 'teacher-syllabi', path: paths.teacher.syllabi, component: 'TeacherSyllabiPage', breadcrumb: 'Mis sílabos', ...teacher },
   { name: 'teacher-history', path: paths.teacher.history, component: 'TeacherHistoryPage', breadcrumb: 'Historial', ...teacher },
-  { name: 'teacher-support-documents', path: paths.teacher.supportDocuments, component: 'SupportDocumentsPage', breadcrumb: 'Documentos de apoyo', ...teacher },
   { name: 'teacher-history-career', path: '/docente/historial/:career', component: 'TeacherHistoryCareerPage', breadcrumb: 'Historial', ...teacher },
   { name: 'teacher-syllabus', path: '/docente/mis-silabos/:syllabus', component: 'TeacherSyllabusDetailPage', states: ['resumen', 'edicion', 'ia', 'envio'], breadcrumb: 'Mis sílabos', ...teacher },
   { name: 'teacher-documents', path: '/docente/revisiones/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...teacher },

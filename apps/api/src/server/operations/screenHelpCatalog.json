@@ -111,10 +111,6 @@
         "title": "Configuración",
         "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, pida el cambio a Administración), puede pedir un enlace por correo para crear otra contraseña y activar o apagar el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
     },
-    "/docente/documentos-apoyo": {
-        "title": "Documentos de apoyo",
-        "content": "Archivos que su coordinación le dejó para conocer mejor sus materias. Pulse uno para verlo."
-    },
     "/docente/historial": {
         "title": "Historial",
         "content": "Aquí están sus sílabos de períodos anteriores. Pulse una carrera para verlos."

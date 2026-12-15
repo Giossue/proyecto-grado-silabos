@@ -157,10 +157,6 @@ export const screenTours: Record<string, TourStep[]> = {
   '/docente/historial/:career': [
     step(TABLE, 'Sílabos anteriores', 'Uno por período. Pulse uno para verlo', 'top'),
   ],
-  '/docente/documentos-apoyo': [
-    step(FILTERS, 'Buscar', 'Busque un documento por su nombre', 'bottom'),
-    step(TABLE, 'Documentos', 'Archivos que le dejó su coordinación. Pulse uno para verlo', 'top'),
-  ],
 };
 
 screenTours['/admin/estructura-academica/:section'] = screenTours['/admin/estructura-academica']!;
