@@ -313,19 +313,21 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       </div>
 
       {helpShown ? (
-        <Input
-          id={`${id}-help`}
-          aria-label="Descripción"
-          value={field.help ?? ""}
-          placeholder="Descripción"
-          maxLength={RESPONSE_HELP_LENGTH}
-          disabled={!editable}
-          required
-          aria-invalid={(field.help ?? "").trim() === "" || undefined}
-          className="min-w-0 rounded-none border-0 border-b bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
-          data-card-help
-          onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
-        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <FieldLabel htmlFor={`${id}-help`} className={FORM_LABEL}>Descripción</FieldLabel>
+          <Input
+            id={`${id}-help`}
+            value={field.help ?? ""}
+            placeholder="Ayuda para el docente"
+            maxLength={RESPONSE_HELP_LENGTH}
+            disabled={!editable}
+            required
+            aria-invalid={(field.help ?? "").trim() === "" || undefined}
+            className="min-w-0 rounded-none border-0 border-b bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+            data-card-help
+            onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
+          />
+        </div>
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
