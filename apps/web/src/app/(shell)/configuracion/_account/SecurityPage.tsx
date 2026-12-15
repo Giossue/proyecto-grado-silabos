@@ -61,8 +61,8 @@ export default function SecurityPage() {
       <Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Enviar enlace para restablecer la contraseña</DialogTitle>
-            <DialogDescription>Se enviará a {email}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos</DialogDescription>
+            <DialogTitle>¿Restablecer la contraseña?</DialogTitle>
+            <DialogDescription>Se cerrará la sesión en todos los dispositivos.</DialogDescription>
           </DialogHeader>
           {recoveryError ? <FeedbackAlert message={recoveryError} /> : null}
           <DialogFooter>
