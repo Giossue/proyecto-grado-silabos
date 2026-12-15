@@ -1168,6 +1168,10 @@ html[data-motion='none'] .ai-button {
         transition: background-color var(--motion-duration-control) var(--motion-ease-standard);
     }
 
+    .teacher-form td[data-editable-cell]:not(:has(:disabled)) {
+        background-color: var(--control);
+    }
+
     :is(.teacher-form, [data-slot='table']) td[data-editable-cell]:has(:disabled) {
         background-color: color-mix(in oklab, var(--input) 50%, transparent);
     }
