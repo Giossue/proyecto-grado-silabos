@@ -200,15 +200,11 @@ export default function AdminSystemSettingsPage() {
                   id="settings-teacher-assistant"
                   checked={teacherAssistant.enabled}
                   onCheckedChange={(enabled) => setTeacherAssistant((previous) => ({ ...previous, enabled }))}
-                  aria-describedby="settings-teacher-assistant-help"
                 />
                 <FieldContent>
                   <FieldLabel htmlFor="settings-teacher-assistant">
                     Activar el asistente del docente
                   </FieldLabel>
-                  <FieldDescription id="settings-teacher-assistant-help">
-                    Apagado, el docente no ve el asistente.
-                  </FieldDescription>
                 </FieldContent>
               </Field>
               <Separator />
