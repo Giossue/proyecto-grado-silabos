@@ -1881,20 +1881,23 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 @keyframes notice-flash {
-    25%, 75% {
+    0%, 33%, 66%, 100% {
+        background-color: var(--notice);
+    }
+    12%, 21%, 45%, 54%, 78%, 87% {
         background-color: var(--warning);
         color: oklch(0.24 0.05 60);
     }
 }
 
+@keyframes notice-flash-text {
+    12%, 21%, 45%, 54%, 78%, 87% { color: oklch(0.24 0.05 60); }
+}
+
 .notice-flash {
-    animation: notice-flash 2.4s ease-in-out;
+    animation: notice-flash 1.5s ease-in-out;
 }
 
 .notice-flash > * {
-    animation: notice-flash-text 2.4s ease-in-out;
-}
-
-@keyframes notice-flash-text {
-    25%, 75% { color: oklch(0.24 0.05 60); }
+    animation: notice-flash-text 1.5s ease-in-out;
 }
