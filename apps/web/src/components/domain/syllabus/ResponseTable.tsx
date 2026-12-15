@@ -254,7 +254,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
         copies.map(copyTable)
       )}
       {repeat ? (
-        <Button type="button" variant="outline" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
+        <Button type="button" variant="ghost" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Agregar tabla
         </Button>
