@@ -37,6 +37,7 @@ import {
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
 import { cn } from "@/lib/utils"
 import {
   FREE_TEXT_KIND,
@@ -266,12 +267,13 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       <div data-card-condition className="empty:hidden">
         <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} variables={variables} />
       </div>
+      <TemplateFormFold open={!selected} className="[--fold-gap:--spacing(2)]">
       <button
         type="button"
         data-card-summary
         aria-label={`Abrir «${field.label.trim() || question.type.label}»`}
         aria-expanded={false}
-        className={cn("flex min-w-0 items-center gap-3 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring", selected && "hidden")}
+        className="flex min-w-0 items-center gap-3 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onSelect}
       >
         {TypeIcon ? <TypeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
@@ -285,7 +287,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </span>
         ) : null}
       </button>
-      <div data-card-editing className={cn("flex min-w-0 flex-col gap-4", !selected && "hidden")}>
+      </TemplateFormFold>
+      <TemplateFormFold open={selected} data-card-editing className="gap-4 [--fold-gap:--spacing(4)]">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Nombre</FieldLabel>
@@ -448,7 +451,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      </div>
+      </TemplateFormFold>
     </CardFrame>
   )
 }

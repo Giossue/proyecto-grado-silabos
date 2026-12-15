@@ -75,14 +75,14 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     expect(adder("s-identificacion")!.closest("[hidden]")).toBe(content("s-identificacion"))
   })
 
-  it("una pregunta no se contrae: no lleva flecha y lo suyo está siempre a la vista", async () => {
+  it("una pregunta no se contrae como una sección: no lleva flecha; solo se abre y se pliega con animación al elegirla", async () => {
     await mountForm({ template: officialTemplate() })
     await pick(toggleOf("s-descripcion"))
     const question = card("f-descripcion")
 
     expect(question.querySelector('[aria-expanded][aria-controls], [aria-label="Contraer"], [aria-label="Desplegar"]')).toBeNull()
     expect(question.querySelector<HTMLElement>("[data-card-body]")!.hidden).toBe(false)
-    expect(question.querySelector("[data-fold]")).toBeNull()
+    expect([...question.querySelectorAll("[data-fold]")].every((fold) => fold.hasAttribute("data-card-editing") || fold.querySelector("[data-card-summary]"))).toBe(true)
   })
 
   it("las tarjetas de una sección abierta cuelgan de ella: con sangría y una raya a la izquierda, en color solo en la sección actual", async () => {
