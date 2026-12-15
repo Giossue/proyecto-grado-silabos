@@ -236,6 +236,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     update((current) => moved(current, index, direction))
     touched()
   }
+  const reorderSections = (ids: string[]): void => {
+    if (ids.length !== sections.length || ids.some((id) => !sections.some((section) => section.id === id))) return
+    record()
+    update((current) => ids.map((id) => current.find((section) => section.id === id)!))
+    touched()
+  }
   const renameSection = (sectionId: string, value: string): void => {
     record(`section-title:${sectionId}`)
     updateSection(sectionId, (item) => ({ ...item, title: value }))
@@ -382,7 +388,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, save, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
-    addSection, moveSection, renameSection, setSectionAiReads, duplicateSection, removeSection,
+    addSection, moveSection, reorderSections, renameSection, setSectionAiReads, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldCondition, changeChoices, claimSource,
     setVariables, setPresets,
   }

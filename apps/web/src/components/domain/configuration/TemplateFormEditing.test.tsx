@@ -95,7 +95,7 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
 
     expect(sectionCard("s1").querySelector('[role="switch"]')).toBeNull()
     await openMenu(sectionCard("s1").querySelector('button[aria-label="Más opciones de la sección"]'))
-    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')].map((item) => item.textContent?.trim())).toEqual(["La IA puede leerla", "Eliminar la sección"])
+    expect([...body().querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]')].map((item) => item.textContent?.trim())).toEqual(["La IA puede leerla", "Reordenar las secciones", "Eliminar la sección"])
     expect(body().querySelector("[data-section-ai]")!.getAttribute("aria-checked")).toBe("true")
     expect(payload().sections[0]!.orientation).toBe(base.sections[0]!.orientation)
     fireEvent.keyDown(document.activeElement ?? body(), { key: "Escape" })

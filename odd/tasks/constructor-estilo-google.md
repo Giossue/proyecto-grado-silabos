@@ -19,7 +19,7 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - [x] T1 (S1, S6) — tarjeta activa y pie fijo. En línea. Web 244 archivos / 1755 pruebas pasan, `tsc` y ESLint limpios; en vivo (Chromium aparte, admin): 6 líneas plegadas con ícono, nombre, tipo y «Obligatoria»; la elegida muestra pie con Duplicar, Eliminar, «Obligatoria» y ⋯; condiciones y anidación intactas.
 - [x] T2 (S2, S6) — barra flotante y «+» entre tarjetas. En línea. Web 245 archivos / 1759 pruebas pasan, `tsc` limpio; en vivo: barra a 14 px a la derecha de la tarjeta elegida; en 420 px la barra se oculta y quedan 9 «+».
 - [~] T3 (descartada) (S3, S6) — pestaña «Lógica» y resumen en la cabecera. En línea.
-- [ ] T4 (S4) — diálogo «Reordenar las secciones». En línea.
+- [x] T4 (S4) — diálogo «Reordenar las secciones». En línea.
 - [ ] T5 (S5) — colores (blanco sobre tinte). En línea.
 - [ ] T6 (todas) — documentación (`docs/sistema.md`, ayuda y tours de «Plantilla de sílabo», esqueletos de carga) y medición en vivo (celular, modo oscuro, vista Documento).
 
@@ -32,3 +32,5 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - L5 (2026-12-15) — T2 hecha. Se había propuesto «Duplicar sección» en el menú de la sección, pero una prueba existente recordó que el usuario lo quitó el 2026-12-09 (L24 de `constructor-tipo-formulario.md`): se retiró y no se repone. Tampoco se agregó buscador de tipos ni los tipos Escala/Hora (no se ofrecen hoy). Riesgo: ninguno (solo presentación; el modelo no cambia).
 
 - L7: el usuario descartó la pestaña «Lógica»: la lógica ya se ve en «Ver como docente». T3 revertida (bb8ebe6).
+
+- L8: T4 hecho: diálogo «Reordenar las secciones» (flechas, sin arrastrar), `reorderSections` en un solo paso de deshacer.

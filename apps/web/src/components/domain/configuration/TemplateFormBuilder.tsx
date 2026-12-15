@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ChevronDown, CircleAlert, CirclePlus, Ellipsis, Plus, Rows3, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowUpDown, ChevronDown, CircleAlert, CirclePlus, Ellipsis, Plus, Rows3, Save, Trash2 } from "lucide-react"
 import { Fragment, memo, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
+import { TemplateSectionOrderDialog } from "@/components/domain/configuration/TemplateSectionOrderDialog"
 import { templateEditorState } from "@/state/templateEditor"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
@@ -101,6 +102,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
   const editable = draft.editable
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
+  const [ordering, setOrdering] = useState(false)
   const choose = (): void => onSelect({ kind: "section", id: section.id })
   const remove = (): void => {
     draft.removeSection(section.id)
@@ -150,6 +152,12 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                 <DropdownMenuCheckboxItem checked={section.ai_reads !== false} data-section-ai onCheckedChange={(reads) => draft.setSectionAiReads(section.id, reads)}>
                   La IA puede leerla
                 </DropdownMenuCheckboxItem>
+                {count > 1 ? (
+                  <DropdownMenuItem data-section-reorder onSelect={() => setOrdering(true)}>
+                    <ArrowUpDown aria-hidden="true" />
+                    Reordenar las secciones
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
                   <Trash2 aria-hidden="true" />
@@ -161,6 +169,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         </div>
         <ProblemList problems={problems} target={section.id} />
       </section>
+      <TemplateSectionOrderDialog open={ordering} sections={draft.shownSections} onOpenChange={setOrdering} onSave={draft.reorderSections} />
       <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} onConfirm={remove} />
       {selected ? (
         <div data-section-aside className="absolute top-8 right-full mr-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
