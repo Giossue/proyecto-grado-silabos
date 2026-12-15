@@ -20,6 +20,8 @@ export const isBlank = (content: DocumentNode): boolean => (content.content ?? [
 
 const TEMPORARY_ID = "nuevo-"
 let temporary = 0
+export const isTemporaryId = (id: string): boolean => id.startsWith(TEMPORARY_ID)
+
 export const temporaryId = (): string => {
   temporary += 1
   return `${TEMPORARY_ID}${temporary}`

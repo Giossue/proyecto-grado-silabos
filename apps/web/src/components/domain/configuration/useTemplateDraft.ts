@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { saveTemplateDocument, saveTemplateForm } from "@/api/template"
 import type { TemplateDraftPayload, TemplateField, TemplatePayload, TemplateSectionPayload } from "@/api/template"
 import { draftProblems, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
-import { clone, copyField, copyFields, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
+import { clone, copyField, isTemporaryId, copyFields, draftPayload, inserted, moved, temporaryId, type DraftSections, type DraftState } from "@/components/domain/configuration/templateDraftState"
 import { apiMessage, uniqueKey } from "@/components/domain/configuration/templateStructure"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useStructureHistory } from "@/components/domain/configuration/useStructureHistory"
@@ -341,7 +341,13 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     const place = fieldPlace(fieldId)
     if (place) setField(place.section.id, fieldId, { ...place.field, ...changes })
   }
-  const renameField = (fieldId: string, label: string): void => patchField(fieldId, { label })
+  const renameField = (fieldId: string, label: string): void => {
+    const place = fieldPlace(fieldId)
+    if (!place) return
+    const others = usedFieldKeys.filter((key) => key !== place.field.key)
+    const followsName = isTemporaryId(place.field.id) && place.field.key === uniqueKey(place.field.label, "campo", others)
+    patchField(fieldId, { label, ...(followsName ? { key: uniqueKey(label, "campo", others) } : {}) })
+  }
   const setFieldContent = (fieldId: string, content: DocumentNode): void => patchField(fieldId, { content })
   const setFieldHelp = (fieldId: string, help: string): void => patchField(fieldId, { help: help === "" ? undefined : help })
   const setFieldInitialText = (fieldId: string, text: DocumentNode | undefined): void => patchField(fieldId, { texto_inicial: text })
