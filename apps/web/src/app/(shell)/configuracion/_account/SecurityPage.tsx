@@ -49,7 +49,7 @@ export default function SecurityPage() {
     <>
       <SettingsSection id="security-password" data-tour="security-reset" title="Contraseña">
         <p className="text-muted-foreground">
-          Le enviaremos un enlace a {email ?? "su correo"}. Al cambiar la contraseña con él, se cerrará la sesión en todos los dispositivos
+          Le enviaremos un enlace a {email ?? "su correo"} para crear otra contraseña. Se cerrará la sesión en todos los dispositivos
         </p>
         <div>
           <Button type="button" onClick={openRecoveryDialog}>

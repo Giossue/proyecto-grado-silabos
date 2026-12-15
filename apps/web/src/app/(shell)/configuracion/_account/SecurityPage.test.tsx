@@ -43,7 +43,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
     await renderPage()
 
     expect(document.body.textContent).toContain("ana@ueb.edu.ec")
-    expect(document.body.textContent).toContain("se cerrará la sesión en todos los dispositivos")
+    expect(document.body.textContent).toContain("Se cerrará la sesión en todos los dispositivos")
     fireEvent.click(pageButton("Restablecer"))
     await flush()
 
