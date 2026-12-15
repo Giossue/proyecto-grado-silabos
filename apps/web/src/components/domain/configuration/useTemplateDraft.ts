@@ -14,6 +14,7 @@ import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateD
 import { useTemplateGoals } from "@/lib/templateGoals"
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
+import type { ConditionTest, RuntimeCondition, RuntimeRule } from "@silabos/shared/lib/conditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import type { SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
@@ -361,6 +362,21 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     updateSection(place.section.id, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? { ...field, show_if } : field)) }))
     touched()
   }
+  const setFieldRules = (fieldId: string, union: "y" | "o", rules: Array<{ source: ConditionSource; test: ConditionTest; options?: string[]; value?: string }>): void => {
+    const place = fieldPlace(fieldId)
+    if (!place) return
+    record()
+    const written: RuntimeRule[] = []
+    for (const { source, test, options, value } of rules) {
+      const response = claimSource(source)
+      if (response) written.push({ response, test, ...(options ? { options } : {}), ...(value !== undefined ? { value } : {}) })
+    }
+    const first = written[0]
+    const single = written.length === 1 && first?.test === "es" && (first.options?.length ?? 0) > 0
+    const show_if: RuntimeCondition | null = !first ? null : single ? { response: first.response, options: first.options! } : { response: first.response, options: first.options ?? [], union, rules: written }
+    updateSection(place.section.id, (item) => ({ ...item, fields: item.fields.map((field) => (field.id === fieldId ? { ...field, show_if } : field)) }))
+    touched()
+  }
   const changeChoices = (fieldId: string, changes: Partial<TemplateField>, dropped: string[]): void => {
     const place = fieldPlace(fieldId)
     if (!place) return
@@ -389,7 +405,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     start, cancel, payload, save, togglePreview, closePreview,
     setLayout, setStyle, setDocumentTitle, markDocumentChanged,
     addSection, moveSection, reorderSections, renameSection, setSectionAiReads, duplicateSection, removeSection,
-    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldCondition, changeChoices, claimSource,
+    savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldRule, setFieldFiller, setFieldCondition, setFieldRules, changeChoices, claimSource,
     setVariables, setPresets,
   }
 }

@@ -1,4 +1,4 @@
-import { formConditions, initialText, questionDocument } from "@silabos/shared/lib/formDocuments"
+import { formConditions, initialText, questionDocument, referencedQuestions } from "@silabos/shared/lib/formDocuments"
 import { isFixedTable, syllabusForm, systemRule } from "@silabos/shared/lib/systemRules"
 import { librarySections } from "@silabos/shared/lib/tableBooks"
 import { formQuestions, templateFormSchema, type FormSection, type TemplateForm } from "@silabos/shared/schemas/templateForm"
@@ -33,20 +33,21 @@ function formDefinition(definition: TemplateDefinition, form: TemplateForm): Tem
   return withFieldHelp({ ...kept, ...(Object.keys(conditions).length > 0 ? { field_conditions: conditions } : {}), library_sections: librarySections(form), response_policy: "protected", teacher_fields: questions.filter((question) => !isFixedTable(question)).map(({ clave }) => clave) }, help)
 }
 
-function questionBlocks(section: FormSection): TemplateBlock[] {
+function questionBlocks(section: FormSection, referenced: ReadonlySet<string>): TemplateBlock[] {
   const texts = new Map(section.preguntas.map((question) => [question.clave, initialText(question)]))
   return section.preguntas.map((question, index) => ({
     id: question.clave,
     key: question.clave,
     title: question.nombre,
     position: index + 1,
-    fields: [{ id: question.clave, blockId: question.clave, key: question.clave, label: question.nombre, responsible: isFixedTable(question) ? INSTITUTIONAL : TEACHER, content: questionDocument(question), ...(texts.get(question.clave) ? { initialText: texts.get(question.clave) } : {}) }],
+    fields: [{ id: question.clave, blockId: question.clave, key: question.clave, label: question.nombre, responsible: isFixedTable(question) ? INSTITUTIONAL : TEACHER, content: questionDocument(question, referenced), ...(texts.get(question.clave) ? { initialText: texts.get(question.clave) } : {}) }],
   }))
 }
 
 export function formTemplate({ id, modifiedAt, definition }: Omit<SyllabusTemplate, "sections" | "form">, form: TemplateForm): SyllabusTemplate {
+  const referenced = referencedQuestions(form)
   const sections = form.secciones.map(
-    (section, index): TemplateSection => ({ id: section.clave, key: section.clave, title: section.titulo, orientation: "portrait", position: index + 1, blocks: questionBlocks(section) }),
+    (section, index): TemplateSection => ({ id: section.clave, key: section.clave, title: section.titulo, orientation: "portrait", position: index + 1, blocks: questionBlocks(section, referenced) }),
   )
   return { id, modifiedAt, definition: formDefinition(definition, form), sections, form }
 }

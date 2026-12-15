@@ -1,7 +1,7 @@
 "use client"
 
 import { Eye, TriangleAlert, X } from "lucide-react"
-import { conditionProblem, conditionSourceOf, conditionSourcesBefore, conditionText, ruleConditionText } from "@/components/domain/configuration/templateConditionSources"
+import { conditionProblem, conditionSourceOf, conditionSourcesBefore, conditionText, richConditionText, ruleConditionText } from "@/components/domain/configuration/templateConditionSources"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,7 @@ const conditionState = (draft: TemplateDraft, sectionId: string, fieldId: string
   const source = conditionSourceOf(condition, sources)
   const problem = conditionProblem(condition, sources)
   if (problem || !source) return { stale: true, shown: problem ?? "" }
+  if (condition.rules) return { stale: false, shown: richConditionText(condition, sources) }
   const rule = draft.sections.flatMap((item) => item.fields).find((item) => item.id === source.field)?.segun
   if (rule?.dato) return { stale: false, shown: ruleConditionText(variables.find((variable) => variable.key === rule.dato)?.label ?? rule.dato, rule, source, condition.options) }
   return { stale: false, shown: conditionText(source, condition.options) }

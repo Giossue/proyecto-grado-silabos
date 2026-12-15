@@ -187,7 +187,7 @@ describe("Tipo de respuesta en la cinta de la plantilla", () => {
     const { editor, last } = await editorFor({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "¿Usa laboratorio? " }, question, { type: "text", text: " Cuál: " }] }] })
     editor.commands.setTextSelection(editor.state.doc.content.size - 1)
     const claimed: string[] = []
-    const other: ConditionSource = { id: null, label: "Campo anterior", options: [{ const: "o1", title: "Aula" }], field: "f0", index: 0 }
+    const other: ConditionSource = { id: null, label: "Campo anterior", options: [{ const: "o1", title: "Aula" }], field: "f0", index: 0, kind: "opciones" }
     const tool = render(<TemplateResponseTool editor={editor} sources={[other]} usedIds={["r_usado"]} claimSource={(source) => { claimed.push(source.field); return "r_otro" }} />)
     await open(tool)
     await pick("Elegir una")

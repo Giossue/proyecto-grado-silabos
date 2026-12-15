@@ -39,7 +39,7 @@ describe('Mostrar solo si', () => {
             { id: 'f2', label: 'Otro', content: line({ type: 'response', attrs: { kind: 'texto', options: [], value: '' } }) },
         ]);
 
-        expect(sources).toEqual([{ id: 'usa_lab', label: 'Usa laboratorio', options: yesNo, field: 'f1', index: 0 }]);
+        expect(sources).toEqual([{ id: 'usa_lab', label: 'Usa laboratorio', options: yesNo, field: 'f1', index: 0, kind: 'opciones' }]);
         expect(conditionLabel(ifYes, sources)).toBe('Se muestra solo si «Usa laboratorio» es Sí');
         expect(conditionLabel({ response: 'borrada', options: ['o1'] }, sources)).toBe('Se muestra solo si se cumple una condición que ya no es válida');
     });

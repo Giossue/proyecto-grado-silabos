@@ -1,10 +1,11 @@
 import { RESPONSE_NODE, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
+import { runtimeHolds, runtimeOf, runtimeRulesOf, type ConditionSourceKind, type RuntimeCondition } from '@silabos/shared/lib/conditions';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
-export type ResponseCondition = { response: string; options: string[] };
+export type ResponseCondition = RuntimeCondition;
 export type ConditionField = { key: string; show_if?: ResponseCondition | null; document: DocumentNode | null | undefined };
 export type ConditionResult = { hidden: Set<string>; answers: Record<string, unknown> };
-export type ConditionSource = { id: string | null; label: string; options: ResponseOption[]; field: string; index: number };
+export type ConditionSource = { id: string | null; label: string; options: ResponseOption[]; field: string; index: number; kind: ConditionSourceKind };
 export type ConditionChoice = { source: string; options: string[] };
 
 export const conditionSourceKey = (source: ConditionSource): string => `${source.field}:${source.index}`;
@@ -16,12 +17,7 @@ export const choiceOf = (condition: ResponseCondition | null | undefined, source
 
 const RESPONSE_ID = /^[a-z][a-z0-9_]{0,40}$/;
 
-export const conditionOf = (raw: unknown): ResponseCondition | null => {
-    const value = raw as Partial<ResponseCondition> | null | undefined;
-    return value && typeof value.response === 'string' && Array.isArray(value.options)
-        ? { response: value.response, options: value.options.filter((option): option is string => typeof option === 'string') }
-        : null;
-};
+export const conditionOf = (raw: unknown): ResponseCondition | null => runtimeOf(raw);
 
 export const responseIdOf = (node: DocumentNode): string | null => {
     const id = node.attrs?.id;
@@ -31,14 +27,10 @@ export const responseIdOf = (node: DocumentNode): string | null => {
 export const responseNodes = (node: DocumentNode | null | undefined): DocumentNode[] =>
     !node ? [] : [...(node.type === RESPONSE_NODE ? [node] : []), ...(node.content ?? []).flatMap(responseNodes)];
 
-export const conditionHolds = (condition: ResponseCondition, answers: Record<string, unknown>): boolean => {
-    const value = answers[condition.response];
-    const chosen = Array.isArray(value) ? value : [value];
-    return chosen.some((option) => typeof option === 'string' && condition.options.includes(option));
-};
+export const conditionHolds = (condition: ResponseCondition, answers: Record<string, unknown>): boolean => runtimeHolds(condition, (response) => answers[response] ?? null);
 
 export const conditionShows = (condition: ResponseCondition, answers: Record<string, unknown>): boolean =>
-    !(condition.response in answers) || conditionHolds(condition, answers);
+    !runtimeRulesOf(condition).some((rule) => rule.response in answers) || conditionHolds(condition, answers);
 
 export const responseShown = (node: DocumentNode, answers: Record<string, unknown>): boolean => {
     const condition = conditionOf(node.attrs?.showIf);
@@ -98,7 +90,13 @@ export const withNewResponseIds = (document: DocumentNode, used: Set<string>): D
 
 const textOf = (node: DocumentNode): string => node.type === 'text' ? node.text ?? '' : (node.content ?? []).map(textOf).join('');
 
-export const conditionSources = (fields: Array<{ id: string; label: string; content: DocumentNode }>): ConditionSource[] =>
+const sourceKindOf = (attrs: ReturnType<typeof responseAttrs>): ConditionSourceKind | null => {
+    if (responseHasOptions(attrs.kind)) return attrs.options.length > 0 ? 'opciones' : null;
+    if (attrs.kind === 'numero' || attrs.kind === 'escala') return 'numero';
+    return attrs.kind === 'texto' && attrs.singleLine === true ? 'texto' : null;
+};
+
+export const conditionSources = (fields: Array<{ id: string; label: string; content: DocumentNode }>, every = false): ConditionSource[] =>
     fields.flatMap((field) => {
         const sources: ConditionSource[] = [];
         let index = -1;
@@ -106,9 +104,10 @@ export const conditionSources = (fields: Array<{ id: string; label: string; cont
             if (node.type === RESPONSE_NODE) {
                 index += 1;
                 const attrs = responseAttrs(node);
-                if (responseHasOptions(attrs.kind) && attrs.options.length > 0) {
+                const kind = sourceKindOf(attrs);
+                if (kind !== null && (kind === 'opciones' || every)) {
                     const name = lead.trim().replace(/^[¿¡]+|[:¿?]+$/gu, '').trim() || field.label.trim() || 'Campo sin nombre';
-                    sources.push({ id: responseIdOf(node), label: name, options: attrs.options, field: field.id, index });
+                    sources.push({ id: responseIdOf(node), label: name, options: attrs.options, field: field.id, index, kind });
                 }
                 return;
             }

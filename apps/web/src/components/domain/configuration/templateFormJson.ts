@@ -1,10 +1,12 @@
 import type { TemplateField } from "@/api/template"
 import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import { cardOf, type Question } from "@/components/domain/configuration/templateFormModel"
+import { asSimple, runtimeRulesOf, takesOptions, takesValue, type Condition, type ConditionRule } from "@silabos/shared/lib/conditions"
 import { responseScale } from "@silabos/shared/lib/responseKinds"
 import type { FormQuestion, SystemRule, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
 const CHOICE_TYPES = new Set(["opciones", "casillas", "desplegable"])
+const RULE_SOURCE_TYPES = new Set(["corta", "numero", "escala"])
 const SIMPLE_TYPES = new Set(["corta", "parrafo", "lista", "numero", "fecha", "hora", "tabla"])
 
 const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<FormQuestion, "ajustes"> => {
@@ -40,15 +42,24 @@ const sourcesOf = (sections: SourceSection[]): Map<string, Source> =>
       section.fields.flatMap((field) => {
         const card = cardOf({ id: field.key, ...field })
         const id = card.kind === "pregunta" ? card.question.attrs?.id : undefined
-        return card.kind === "pregunta" && id && CHOICE_TYPES.has(card.question.type.id) ? [[id, { key: field.key, titles: new Map(card.question.options.map((option) => [option.const, option.title])) }] as const] : []
+        return card.kind === "pregunta" && id && (CHOICE_TYPES.has(card.question.type.id) || RULE_SOURCE_TYPES.has(card.question.type.id)) ? [[id, { key: field.key, titles: new Map(card.question.options.map((option) => [option.const, option.title])) }] as const] : []
       }),
     ),
   )
 
-const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>): Pick<FormQuestion, "mostrar_si"> => {
-  const source = show_if ? sources.get(show_if.response) : undefined
-  const opciones = source ? show_if!.options.flatMap((option) => source.titles.get(option) ?? []) : []
-  return source && opciones.length > 0 ? { mostrar_si: { pregunta: source.key, opciones } } : {}
+const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>): Pick<FormQuestion, "mostrar_si" | "condiciones"> => {
+  if (!show_if) return {}
+  const reglas: ConditionRule[] = []
+  for (const rule of runtimeRulesOf(show_if)) {
+    const source = sources.get(rule.response)
+    if (!source) return {}
+    const opciones = (rule.options ?? []).flatMap((option) => source.titles.get(option) ?? [])
+    if (takesOptions(rule.test) && opciones.length === 0) return {}
+    reglas.push({ pregunta: source.key, prueba: rule.test, ...(takesOptions(rule.test) ? { opciones } : {}), ...(takesValue(rule.test) ? { valor: rule.value ?? "" } : {}) })
+  }
+  const condition: Condition = { union: show_if.union ?? "o", reglas }
+  const simple = asSimple(condition)
+  return simple ? { mostrar_si: simple } : { condiciones: { union: condition.union, reglas } }
 }
 
 const textOfField = ({ texto_inicial }: SourceField, question: Question): Pick<FormQuestion, "ajustes"> =>

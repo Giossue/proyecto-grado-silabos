@@ -1,4 +1,5 @@
 import { conditionSources, type ConditionSource, type ResponseCondition } from "@/lib/responseConditions"
+import { CONDITION_TEST_LABELS, TESTS_OF, takesOptions, takesValue, runtimeRulesOf, type RuntimeRule } from "@silabos/shared/lib/conditions"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import type { SystemRule } from "@silabos/shared/schemas/templateForm"
 
@@ -15,20 +16,44 @@ export const quotedNames = (names: string[]): string => {
   return quoted.length > 1 ? `${quoted.slice(0, -1).join(", ")} y ${quoted.at(-1)}` : (quoted[0] ?? "")
 }
 
-export const conditionSourcesBefore = (sections: SourceSection[], fieldId: string): ConditionSource[] => {
+export const conditionSourcesBefore = (sections: SourceSection[], fieldId: string, every = true): ConditionSource[] => {
   const fields = sections.flatMap((section) => section.fields)
   const position = fields.findIndex((field) => field.id === fieldId)
-  return position < 0 ? [] : conditionSources(fields.slice(0, position))
+  return position < 0 ? [] : conditionSources(fields.slice(0, position), every)
 }
 
 export const conditionSourceOf = (condition: ResponseCondition | null | undefined, sources: ConditionSource[]): ConditionSource | null =>
   condition ? sources.find((source) => source.id === condition.response) ?? null : null
 
+export const STALE_TEST = "La comparación de la condición ya no sirve con esa pregunta"
+export const MISSING_VALUE = "Escriba con qué se compara la condición"
+
 export const conditionProblem = (condition: ResponseCondition, sources: ConditionSource[]): string | null => {
-  const source = conditionSourceOf(condition, sources)
-  if (!source) return STALE_CONDITION
-  return condition.options.every((option) => source.options.some((item) => item.const === option)) ? null : STALE_OPTION
+  for (const rule of runtimeRulesOf(condition)) {
+    const source = sources.find((item) => item.id === rule.response)
+    if (!source) return STALE_CONDITION
+    if (!TESTS_OF[source.kind].includes(rule.test)) return STALE_TEST
+    if (takesOptions(rule.test)) {
+      if (!(rule.options ?? []).every((option) => source.options.some((item) => item.const === option))) return STALE_OPTION
+      if ((rule.options ?? []).length === 0) return STALE_OPTION
+    } else if (takesValue(rule.test)) {
+      const value = (rule.value ?? "").trim()
+      if (value === "") return MISSING_VALUE
+      if (source.kind === "numero" && Number.isNaN(Number(value.replace(",", ".")))) return MISSING_VALUE
+    }
+  }
+  return null
 }
+
+const ruleText = (rule: RuntimeRule, sources: ConditionSource[]): string => {
+  const source = sources.find((item) => item.id === rule.response)
+  const what = takesOptions(rule.test) ? (rule.options ?? []).map((option) => `«${source?.options.find((item) => item.const === option)?.title ?? option}»`).join(" o ") : takesValue(rule.test) ? `«${rule.value ?? ""}»` : ""
+  return `«${source?.label ?? "Pregunta"}» ${CONDITION_TEST_LABELS[rule.test]}${what ? ` ${what}` : ""}`
+}
+
+/** The sentence a condition with several rules or any comparison shows: «Se muestra si: «A» es mayor que «3» y «B» contiene «x»». */
+export const richConditionText = (condition: ResponseCondition, sources: ConditionSource[]): string =>
+  `Se muestra si: ${runtimeRulesOf(condition).map((rule) => ruleText(rule, sources)).join(condition.union === "y" ? " y " : " o ")}`
 
 export const conditionText = (source: ConditionSource, options: string[]): string => {
   const titles = source.options.filter((option) => options.includes(option.const)).map((option) => `«${option.title}»`)

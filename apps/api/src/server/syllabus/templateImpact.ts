@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util"
-import { answerDocuments, formConditions, initialText, questionDocument } from "@silabos/shared/lib/formDocuments"
+import { answerDocuments, formConditions, initialText, questionDocument, referencedQuestions } from "@silabos/shared/lib/formDocuments"
 import { isFixedTable, syllabusForm, systemRule } from "@silabos/shared/lib/systemRules"
 import { acceptedAnswers, isEmptyAnswer, validateAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { formQuestions, templateFormSchema, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
@@ -56,7 +56,8 @@ function missingRequired(form: TemplateForm, kept: TemplateAnswers, data: Record
   const shown = syllabusForm(form, data)
   const questions = formQuestions(shown).map(({ question }) => question)
   const documents = answerDocuments(shown, kept)
-  const fields = questions.map((question) => ({ key: question.clave, document: documents.get(question.clave) ?? questionDocument(question) }))
+  const referenced = referencedQuestions(shown)
+  const fields = questions.map((question) => ({ key: question.clave, document: documents.get(question.clave) ?? questionDocument(question, referenced) }))
   const { hidden } = evaluateConditions(fields, formConditions(shown))
   const asked = new Set(questions.filter((question) => !hidden.has(question.clave) && filledByTeacher(question, kept)).map((question) => question.clave))
   return validateAnswers(shown, kept, { complete: true }).problems.some((problem) => asked.has(problem.clave))

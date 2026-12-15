@@ -23,6 +23,7 @@ import { nodesOfType, type DocumentNode } from "./templateDocument"
 const CHOICE_KIND = "una"
 const CHOICES_KIND = "varias"
 const CHOICE_TYPES = new Set(["opciones", "desplegable", "casillas"])
+const SOURCE_TYPES = new Set(["corta", "numero", "escala"])
 const NUMBER_TYPES = new Set(["numero", "escala"])
 const TEXT_TYPES = new Set(["corta", "fecha", "hora"])
 
@@ -56,16 +57,21 @@ const responseOf = (question: FormQuestion): QuestionResponse | null => {
 }
 
 const ID_LENGTH = 41
+const NO_QUESTIONS: ReadonlySet<string> = new Set()
 
 export const responseKey = (clave: string): string => clave.slice(0, ID_LENGTH)
 
 const inlineDocument = (node: DocumentNode): DocumentNode => ({ type: "doc", content: [{ type: "paragraph", content: [node] }] })
 
-export const questionDocument = (question: FormQuestion): DocumentNode => {
+/** The questions some other question looks at: they carry the id their answer is known by, even when they are not a choice. */
+export const referencedQuestions = (form: TemplateForm): ReadonlySet<string> =>
+  new Set(formQuestions(form).flatMap(({ question }) => questionCondition(question)?.reglas.map((rule) => rule.pregunta) ?? []))
+
+export const questionDocument = (question: FormQuestion, referenced: ReadonlySet<string> = NO_QUESTIONS): DocumentNode => {
   const response = responseOf(question)
   if (response === null) return { type: "doc", content: [{ type: "paragraph" }] }
   const options = (response.options ?? []).map((option) => ({ const: option, title: option }))
-  const logic = CHOICE_TYPES.has(question.tipo) ? { id: responseKey(question.clave) } : {}
+  const logic = CHOICE_TYPES.has(question.tipo) || (SOURCE_TYPES.has(question.tipo) && referenced.has(question.clave)) ? { id: responseKey(question.clave) } : {}
   return inlineDocument(emptyResponse(response.kind, options, { ...response.settings, required: question.obligatoria }, logic))
 }
 
@@ -79,9 +85,9 @@ const soleResponse = (document: DocumentNode): ResponseAttrs | null => {
 const answered = (node: DocumentNode, answer: unknown): DocumentNode =>
   node.type === RESPONSE_NODE ? { ...node, attrs: { ...node.attrs, value: answer as never } } : { ...node, content: (node.content ?? []).map((child) => answered(child, answer)) }
 
-export const answerDocument = (question: FormQuestion, answer: unknown): DocumentNode => {
-  if (isEmptyAnswer(question, answer)) return questionDocument(question)
-  return question.tipo === "parrafo" ? (answer as DocumentNode) : answered(questionDocument(question), answer)
+export const answerDocument = (question: FormQuestion, answer: unknown, referenced: ReadonlySet<string> = NO_QUESTIONS): DocumentNode => {
+  if (isEmptyAnswer(question, answer)) return questionDocument(question, referenced)
+  return question.tipo === "parrafo" ? (answer as DocumentNode) : answered(questionDocument(question, referenced), answer)
 }
 
 export const initialText = (question: FormQuestion): DocumentNode | null => {
@@ -97,9 +103,10 @@ export const formConditions = (form: TemplateForm): Record<string, RuntimeCondit
 
 export const answerDocuments = (form: TemplateForm, answers: TemplateAnswers): Map<string, DocumentNode> => {
   const accepted = acceptedAnswers(form, answers)
+  const referenced = referencedQuestions(form)
   return new Map(
     formQuestions(form).flatMap(({ question }) => {
-      const document = Object.hasOwn(accepted, question.clave) ? answerDocument(question, accepted[question.clave]) : initialText(question)
+      const document = Object.hasOwn(accepted, question.clave) ? answerDocument(question, accepted[question.clave], referenced) : initialText(question)
       return document === null ? [] : [[question.clave, document] as const]
     }),
   )

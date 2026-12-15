@@ -16,7 +16,7 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - [x] T2 (S2) Validación de texto — inline
 - [x] T3a (S3) modelo compartido: `condiciones {union, reglas[]}` + evaluador + esquema + puente a nodos + sistema (`syllabusForm`) — inline, Risk item 3
 - [x] T3b (S3) API: evaluador, validación de nodos, lecturas — inline
-- [ ] T3c (S3) web: evaluador, conversiones, borrador, texto de la etiqueta — inline
+- [x] T3c (S3) web: evaluador, conversiones, borrador, texto de la etiqueta — inline
 - [ ] T3d (S3,S4) interfaz: constructor de reglas «Mostrar solo si…» en la pregunta que depende (estilo OpnForm: «Cuando [pregunta] [operador] [valor]», «+ regla», Y/O) y «Elegir y mostrar» se junta con «Elegir una» (sin «Agregar pregunta» por opción) — inline
 - [ ] T3e docs, ayuda, tutorial
 - [ ] T5 (S6) Edición masiva, «Otro»/«Ninguna», descripción de sección — inline
@@ -33,3 +33,4 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L7 (2026-12-15, usuario): «sí, sería condiciones, lo que pasa es que lo que tenemos de elegir y mostrar lo veo muy a medida, porfa elige lo mejor, lo que ya existe y adoptemoslo en nuestro sistema»
 - L8 decisión: se adopta el patrón de OpnForm/Formbricks (la condición vive en la pregunta que depende, «Cuando [pregunta] [operador] [valor]», varias reglas con Y/O, pastilla resumen) en lugar de colgar preguntas bajo cada opción. Compatibilidad: `mostrar_si` sigue leyéndose (una regla «es uno de»); lo nuevo se guarda en `condiciones` solo si hace falta; las preguntas ya colgadas siguen funcionando. Acción de la regla: solo «mostrar». Orígenes permitidos: opciones, respuesta corta, número y escala.
 - L9: T3a/T3b hechos: `lib/conditions.ts` (reglas, Y/O, `RuntimeCondition` compatible con `{response, options}`), `condiciones` en el esquema del formulario con su validación, puente a nodos (`formConditions`), `syllabusForm` resuelve reglas del sistema dentro de condiciones con varias reglas, avisos de tabla, API (evaluador, `defineCondition`, `fieldConditions`, opciones usadas, notación en español, IA, caso de prueba). Todo lo viejo sigue igual (pruebas existentes sin cambios): shared 437, API 3103.
+- L10: T3c hecho: la web evalúa y convierte condiciones con reglas (`responseConditions.ts`, `templateFormJson.ts` ida y vuelta idéntica, `templateSections.ts`), `setFieldRules` en el borrador, texto y problemas de la etiqueta, nesting por reglas. Las preguntas de texto/número/escala que otra mira llevan `id` en su nodo (`referencedQuestions`); el resto de los documentos no cambia. Web 1771.

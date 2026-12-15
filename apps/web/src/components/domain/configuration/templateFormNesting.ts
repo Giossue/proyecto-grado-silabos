@@ -1,5 +1,6 @@
 import type { TemplateField } from "@/api/template"
 import { conditionSources, responseIds } from "@/lib/responseConditions"
+import { runtimeRulesOf } from "@silabos/shared/lib/conditions"
 
 type Nested = Pick<TemplateField, "id" | "label" | "content" | "show_if">
 
@@ -57,12 +58,20 @@ export const responseOf = (field: Pick<TemplateField, "content">): string | null
 
 export const shownWith = <F extends Nested>(fields: F[], field: F, options: string[]): F[] => {
   const response = responseOf(field)
-  return response ? fields.filter(({ show_if }) => show_if?.response === response && show_if.options.some((option) => options.includes(option))) : []
+  return response ? fields.filter(({ show_if }) => show_if !== null && show_if !== undefined && runtimeRulesOf(show_if).some((rule) => rule.response === response && (rule.options ?? []).some((option) => options.includes(option)))) : []
 }
 
 export const withoutChoices = <F extends Nested>(field: F, response: string, dropped: string[]): F => {
   const condition = field.show_if
-  if (condition?.response !== response || !condition.options.some((option) => dropped.includes(option))) return field
-  const options = condition.options.filter((option) => !dropped.includes(option))
-  return { ...field, show_if: options.length ? { ...condition, options } : null }
+  if (!condition) return field
+  const rules = runtimeRulesOf(condition)
+  if (!rules.some((rule) => rule.response === response && (rule.options ?? []).some((option) => dropped.includes(option)))) return field
+  const kept = rules.flatMap((rule) => {
+    if (rule.response !== response || !(rule.options ?? []).some((option) => dropped.includes(option))) return [rule]
+    const options = (rule.options ?? []).filter((option) => !dropped.includes(option))
+    return options.length ? [{ ...rule, options }] : []
+  })
+  if (kept.length === 0) return { ...field, show_if: null }
+  if (!condition.rules) return { ...field, show_if: { ...condition, options: kept[0]!.options ?? [] } }
+  return { ...field, show_if: { ...condition, response: kept[0]!.response, options: kept[0]!.options ?? [], rules: kept } }
 }
