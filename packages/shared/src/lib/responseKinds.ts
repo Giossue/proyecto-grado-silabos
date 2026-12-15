@@ -1,5 +1,6 @@
 import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
+import { runtimeOf, type RuntimeCondition } from './conditions';
 import { decimalComma } from './decimalComma';
 import { isTable, MARK_DISPLAY, requiredCells, tableAnswered, tableLines } from './responseTable';
 import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
@@ -23,7 +24,7 @@ export type ResponseSettings = {
     minEntries?: number; maxEntries?: number; table?: DocumentNode; joinable?: boolean;
 };
 export type ResponseSettingName = keyof ResponseSettings;
-export type ResponseLogic = { id?: string; showIf?: { response: string; options: string[] } };
+export type ResponseLogic = { id?: string; showIf?: RuntimeCondition };
 export type ResponseAttrs = { kind: string; options: ResponseOption[]; value: unknown } & ResponseSettings & ResponseLogic;
 
 export const RESPONSE_DISPLAYS: Array<{ value: ResponseDisplay; label: string }> = [{ value: 'lista', label: 'Lista' }, { value: 'desplegable', label: 'Desplegable' }];
@@ -211,8 +212,8 @@ const emptyOf = emptyAnswer;
 const logicOf = (raw: Record<string, unknown>): ResponseLogic => {
     const logic: ResponseLogic = {};
     if (typeof raw.id === 'string' && raw.id) logic.id = raw.id;
-    const showIf = raw.showIf as ResponseLogic['showIf'] | undefined;
-    if (showIf && typeof showIf.response === 'string' && Array.isArray(showIf.options)) logic.showIf = { response: showIf.response, options: [...showIf.options] };
+    const showIf = runtimeOf(raw.showIf);
+    if (showIf) logic.showIf = showIf;
     return logic;
 };
 

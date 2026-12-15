@@ -1,4 +1,5 @@
 import { formQuestions, type FormQuestion, type SystemRule, type TemplateForm } from "../schemas/templateForm"
+import { CONDITION_TEST_LABELS, takesOptions, takesValue, type ConditionRule } from "./conditions"
 import { cellKinds, type SheetKind } from "./sheetTable"
 import { numberOf, systemRule } from "./systemRules"
 import type { DocumentNode } from "./templateDocument"
@@ -27,7 +28,16 @@ export const ruleText = ({ dato, regla, valor = "" }: SystemRule, names: DataNam
 
 const quoted = (texts: string[]): string => texts.map((text) => `«${text}»`).join(" o ")
 
-const noticeOf = ({ clave, mostrar_si: condition }: FormQuestion, source: FormQuestion | undefined, names: DataNames): SheetNotice | null => {
+const ruleSentence = (rule: ConditionRule, questions: Map<string, FormQuestion>): string => {
+  const name = questions.get(rule.pregunta)?.nombre ?? rule.pregunta
+  const what = takesOptions(rule.prueba) ? quoted(rule.opciones ?? []) : takesValue(rule.prueba) ? `«${rule.valor ?? ""}»` : ""
+  return `«${name}» ${CONDITION_TEST_LABELS[rule.prueba]}${what ? ` ${what}` : ""}`
+}
+
+const noticeOf = (question: FormQuestion, questions: Map<string, FormQuestion>, names: DataNames): SheetNotice | null => {
+  const { clave, mostrar_si: condition } = question
+  if (question.condiciones !== undefined) return { clave: `formulario:${NOTICE}${clave}`, texto: `Si ${question.condiciones.reglas.map((rule) => ruleSentence(rule, questions)).join(question.condiciones.union === "o" ? " o " : " y ")}` }
+  const source = questions.get(condition?.pregunta ?? "")
   if (condition === undefined || source === undefined) return null
   const rule = systemRule(source)
   if (rule === null) return { clave: `formulario:${NOTICE}${clave}`, texto: `Si «${source.nombre}» es ${quoted(condition.opciones)}` }
@@ -40,7 +50,7 @@ export const tableNotices = (form: TemplateForm, names: DataNames): Map<string, 
   const questions = new Map(formQuestions(form).map(({ question }) => [question.clave, question]))
   return new Map(
     [...questions.values()].flatMap((question) => {
-      const notice = question.tipo === "tabla" ? noticeOf(question, questions.get(question.mostrar_si?.pregunta ?? ""), names) : null
+      const notice = question.tipo === "tabla" ? noticeOf(question, questions, names) : null
       return notice === null ? [] : [[question.clave, notice] as const]
     }),
   )

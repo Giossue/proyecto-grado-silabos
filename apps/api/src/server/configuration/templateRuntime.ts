@@ -1,3 +1,4 @@
+import { CONDITION_RULES_MAX, isRuntimeTest, takesOptions, takesValue } from "@silabos/shared/lib/conditions"
 import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import { AUTO_KINDS, AUTO_NODE, cellName, CHECK_OPS, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import { keptJoins } from "@silabos/shared/lib/tableJoins"
@@ -274,10 +275,36 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
   return settings
 }
 
+function defineRule(raw: unknown): PhpRecord {
+  const response = isPhpArray(raw) ? given(raw, "response") : null
+  const test = isPhpArray(raw) ? given(raw, "test") : null
+  const options = isPhpArray(raw) ? given(raw, "options") : null
+  const value = isPhpArray(raw) ? given(raw, "value") : null
+  const keysOk = isRecord(raw) && Object.keys(raw).every((key) => ["response", "test", "options", "value"].includes(key))
+  if (!keysOk || typeof response !== "string" || !KEY.test(response) || typeof test !== "string" || !isRuntimeTest(test)) fail("Complete cada regla de «Mostrar solo si».")
+  if (takesOptions(test)) {
+    if (!isList(options) || options.length === 0 || options.length > MAX_OPTIONS || options.some((option) => typeof option !== "string" || !KEY.test(option))) fail("Elija al menos una opción en cada regla de «Mostrar solo si».")
+    return { response, test, options: [...new Set(options as string[])] }
+  }
+  if (takesValue(test)) {
+    if (typeof value !== "string" || value.trim() === "" || value.length > 200) fail("Escriba con qué se compara cada regla de «Mostrar solo si».")
+    return { response, test, value }
+  }
+  return { response, test }
+}
+
 export function defineCondition(raw: unknown): PhpRecord {
   const response = isPhpArray(raw) ? given(raw, "response") : null
   const options = isPhpArray(raw) ? given(raw, "options") : null
-  const keysOk = isRecord(raw) && Object.keys(raw).every((key) => key === "response" || key === "options")
+  const rules = isPhpArray(raw) ? given(raw, "rules") : null
+  const union = isPhpArray(raw) ? given(raw, "union") : null
+  const keysOk = isRecord(raw) && Object.keys(raw).every((key) => ["response", "options", "union", "rules"].includes(key))
+  if (rules !== null) {
+    if (!keysOk || typeof response !== "string" || !KEY.test(response) || !isList(options) || (union !== "y" && union !== "o") || !isList(rules) || rules.length === 0 || rules.length > CONDITION_RULES_MAX) {
+      fail("Complete las reglas de «Mostrar solo si».")
+    }
+    return { response, options: [...new Set((options as unknown[]).filter((option): option is string => typeof option === "string"))], union, rules: (rules as unknown[]).map(defineRule) }
+  }
   if (
     !keysOk ||
     typeof response !== "string" ||
@@ -1707,7 +1734,12 @@ export function fieldConditions(definition: TemplateDefinition): Record<string, 
   const raw = definition.field_conditions
   for (const [key, condition] of Object.entries(isPhpArray(raw) ? (Array.isArray(raw) ? { ...raw } : raw) : {})) {
     if (isPhpArray(condition) && typeof at(condition, "response") === "string" && isPhpArray(at(condition, "options"))) {
-      conditions[key] = { response: at(condition, "response"), options: list(at(condition, "options")).filter((option) => typeof option === "string") }
+      const rules = at(condition, "rules")
+      conditions[key] = {
+        response: at(condition, "response"),
+        options: list(at(condition, "options")).filter((option) => typeof option === "string"),
+        ...(isPhpArray(rules) ? { union: at(condition, "union") === "y" ? "y" : "o", rules: list(rules).filter(isPhpArray).map((rule) => ({ ...record(rule), ...(isPhpArray(at(rule, "options")) ? { options: list(at(rule, "options")) } : {}) })) } : {}),
+      }
     }
   }
   return conditions

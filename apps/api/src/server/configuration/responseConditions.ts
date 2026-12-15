@@ -1,3 +1,4 @@
+import { runtimeHolds, runtimeOf, runtimeRulesOf, type RuntimeCondition } from "@silabos/shared/lib/conditions"
 import { isPhpArray, list, record, type PhpRecord } from "./phpValues"
 import { INSTITUTIONAL, RESPONSE_NODE, unanswered } from "./templateRuntime"
 import type { SyllabusTemplate } from "./templatePresentation"
@@ -7,23 +8,33 @@ export type ConditionResult = { hidden: Set<string>; answers: Answers }
 
 const ATTR = "showIf"
 
-function shape(raw: unknown): { response: string; options: string[] } {
+function shape(raw: unknown): RuntimeCondition {
   const condition = record(raw)
-  return {
+  const rules = isPhpArray(condition.rules)
+    ? Object.values(condition.rules).map((item) => {
+        const rule = record(item)
+        return { ...rule, options: isPhpArray(rule.options) ? Object.values(rule.options) : undefined }
+      })
+    : undefined
+  const plain = {
     response: typeof condition.response === "string" ? condition.response : "",
-    options: isPhpArray(condition.options) ? Object.values(condition.options).filter((option): option is string => typeof option === "string") : [],
+    options: isPhpArray(condition.options) ? Object.values(condition.options) : [],
+    ...(rules ? { union: condition.union, rules } : {}),
   }
+  return runtimeOf(plain) ?? { response: "", options: [] }
+}
+
+const valueIn = (answers: Answers, id: string): unknown => {
+  const value = answers.get(id) ?? null
+  return isPhpArray(value) ? Object.values(value) : value
 }
 
 export function conditionHolds(raw: unknown, answers: Answers): boolean {
-  const condition = shape(raw)
-  const value = answers.get(condition.response) ?? null
-  const chosen = (isPhpArray(value) ? Object.values(value) : [value]).filter((item): item is string => typeof item === "string")
-  return condition.options.some((option) => chosen.includes(option))
+  return runtimeHolds(shape(raw), (id) => valueIn(answers, id))
 }
 
 export function conditionShows(raw: unknown, answers: Answers): boolean {
-  return !answers.has(shape(raw).response) || conditionHolds(raw, answers)
+  return !runtimeRulesOf(shape(raw)).some((rule) => answers.has(rule.response)) || conditionHolds(raw, answers)
 }
 
 export function responseVisible(attrs: unknown, answers: Answers): boolean {
@@ -103,14 +114,14 @@ export function keepsUsedResponses(template: unknown, document: unknown, used: M
 }
 
 export function usedOptions(fieldConditions: Record<string, PhpRecord>, documents: unknown[]): Map<string, string[]> {
-  const conditions: { response: string; options: string[] }[] = Object.values(fieldConditions).map(shape)
+  const conditions: RuntimeCondition[] = Object.values(fieldConditions).map(shape)
   for (const document of documents) {
     for (const attrs of conditionResponses(document)) {
       if (isPhpArray(attrs[ATTR])) conditions.push(shape(attrs[ATTR]))
     }
   }
   const used = new Map<string, string[]>()
-  for (const condition of conditions) used.set(condition.response, [...new Set([...(used.get(condition.response) ?? []), ...condition.options])])
+  for (const rule of conditions.flatMap(runtimeRulesOf)) used.set(rule.response, [...new Set([...(used.get(rule.response) ?? []), ...(rule.options ?? [])])])
   return used
 }
 

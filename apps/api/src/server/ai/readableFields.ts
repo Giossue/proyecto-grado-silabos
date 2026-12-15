@@ -1,4 +1,4 @@
-import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, questionCondition, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { isRecord, record, type PhpRecord } from "../configuration/phpValues"
 import type { TemplateField } from "../configuration/templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "../configuration/templateRuntime"
@@ -29,9 +29,10 @@ export function aiReadableQuestions(form: TemplateForm): Set<string> {
   const personal = new Set<string>()
   const readable = new Set<string>()
   for (const { section, question } of formQuestions(form)) {
-    const { clave, nombre, ayuda, ajustes, mostrar_si } = question
+    const { clave, nombre, ayuda, ajustes } = question
+    const sources = questionCondition(question)?.reglas.map((rule) => rule.pregunta) ?? []
     const asksDisability = DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes]))
-    if (asksDisability || (mostrar_si !== undefined && personal.has(mostrar_si.pregunta))) personal.add(clave)
+    if (asksDisability || sources.some((source) => personal.has(source))) personal.add(clave)
     else if (section.ia_puede_leer) readable.add(clave)
   }
   return readable

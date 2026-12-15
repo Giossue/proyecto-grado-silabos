@@ -1,4 +1,5 @@
-import { formQuestions, formQuestionSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
+import { formQuestions, formQuestionSchema, questionCondition, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
+import { toRuntime, type RuntimeCondition } from "./conditions"
 import {
   DATE_KIND,
   emptyResponse,
@@ -88,8 +89,11 @@ export const initialText = (question: FormQuestion): DocumentNode | null => {
   return text === undefined || isEmptyAnswer(question, text) ? null : text
 }
 
-export const formConditions = (form: TemplateForm): Record<string, { response: string; options: string[] }> =>
-  Object.fromEntries(formQuestions(form).flatMap(({ question }) => (question.mostrar_si === undefined ? [] : [[question.clave, { response: responseKey(question.mostrar_si.pregunta), options: question.mostrar_si.opciones }]])))
+export const formConditions = (form: TemplateForm): Record<string, RuntimeCondition> =>
+  Object.fromEntries(formQuestions(form).flatMap(({ question }) => {
+    const condition = questionCondition(question)
+    return condition === null ? [] : [[question.clave, toRuntime(condition, responseKey)]]
+  }))
 
 export const answerDocuments = (form: TemplateForm, answers: TemplateAnswers): Map<string, DocumentNode> => {
   const accepted = acceptedAnswers(form, answers)

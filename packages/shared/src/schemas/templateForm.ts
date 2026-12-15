@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
+import { CONDITION_RULES_MAX, CONDITION_TESTS, TESTS_OF, takesOptions, takesValue, type Condition, type ConditionSourceKind } from "../lib/conditions"
 import { isTable, responseId, tableResponses } from "../lib/responseTable"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "../lib/templateDocument"
 import { KEY_PATTERN, TITLE_MAX } from "./template"
@@ -70,12 +71,22 @@ const noSettings = z.never({ error: "Este tipo de pregunta no lleva ajustes" }).
 const conditionError = { error: "Elija cuándo se muestra la pregunta" }
 const conditionSchema = z.object({ pregunta: keySchema("de la pregunta"), opciones: z.array(z.string(conditionError), conditionError).min(1, conditionError) }, conditionError)
 
+const ruleError = { error: "Complete la regla de la condición" }
+const conditionRuleSchema = z.object({
+  pregunta: keySchema("de la pregunta"),
+  prueba: z.enum(CONDITION_TESTS, ruleError),
+  opciones: z.array(z.string(ruleError), ruleError).optional(),
+  valor: z.string(ruleError).trim().max(200, ruleError).optional(),
+}, ruleError)
+const conditionsSchema = z.object({ union: z.enum(["y", "o"], ruleError), reglas: z.array(conditionRuleSchema, ruleError).min(1, ruleError).max(CONDITION_RULES_MAX, { error: `Una condición lleva hasta ${CONDITION_RULES_MAX} reglas` }) }, ruleError)
+
 const questionBase = {
   clave: keySchema("de la pregunta"),
   nombre: textSchema("Escriba el nombre de la pregunta", `El nombre admite hasta ${TITLE_MAX} caracteres`),
   obligatoria: z.boolean({ error: "Indique si la pregunta es obligatoria" }),
   ayuda: z.string({ error: "Escriba la ayuda o quítela" }).trim().min(1, "Escriba la ayuda o quítela").optional(),
   mostrar_si: conditionSchema.optional(),
+  condiciones: conditionsSchema.optional(),
 }
 
 type Problem = { path: PropertyKey[]; message: string }
@@ -177,12 +188,50 @@ export const formSectionSchema = z.object({
   preguntas: z.array(formQuestionSchema, { error: "Las preguntas de la sección no son válidas" }),
 })
 
-const conditionProblem = ({ nombre, mostrar_si }: FormQuestion, earlier: Map<string, FormQuestion>): string | null => {
-  if (mostrar_si === undefined) return null
-  const source = earlier.get(mostrar_si.pregunta)
-  const options = source !== undefined && "ajustes" in source && source.ajustes !== undefined && "opciones" in source.ajustes ? source.ajustes.opciones : null
-  if (options === null) return `«${nombre}» se muestra según una pregunta con opciones que ya no está antes`
-  return mostrar_si.opciones.every((opcion) => options.includes(opcion)) ? null : `«${nombre}» se muestra según una opción que ya no existe`
+export const conditionSourceKind = (question: FormQuestion): ConditionSourceKind | null => {
+  switch (question.tipo) {
+    case "opciones":
+    case "desplegable":
+    case "casillas":
+      return "opciones"
+    case "corta":
+      return "texto"
+    case "numero":
+    case "escala":
+      return "numero"
+    default:
+      return null
+  }
+}
+
+const choicesOf = (question: FormQuestion): string[] | null => (question.tipo === "opciones" || question.tipo === "desplegable" || question.tipo === "casillas" ? question.ajustes.opciones : null)
+
+/** The condition of a question as one list of rules, whether it was saved in the old `mostrar_si` shape or in `condiciones`. */
+export const questionCondition = (question: FormQuestion): Condition | null => {
+  if (question.condiciones !== undefined) return { union: question.condiciones.union, reglas: question.condiciones.reglas }
+  if (question.mostrar_si !== undefined) return { union: "o", reglas: [{ pregunta: question.mostrar_si.pregunta, prueba: "es", opciones: question.mostrar_si.opciones }] }
+  return null
+}
+
+const conditionProblem = (question: FormQuestion, earlier: Map<string, FormQuestion>): string | null => {
+  const { nombre } = question
+  if (question.mostrar_si !== undefined && question.condiciones !== undefined) return `«${nombre}» tiene dos condiciones; deje solo una`
+  const condition = questionCondition(question)
+  if (condition === null) return null
+  for (const rule of condition.reglas) {
+    const source = earlier.get(rule.pregunta)
+    const kind = source === undefined ? null : conditionSourceKind(source)
+    if (source === undefined || kind === null) return `«${nombre}» se muestra según una pregunta${takesOptions(rule.prueba) ? " con opciones" : ""} que ya no está antes`
+    if (takesOptions(rule.prueba) && kind !== "opciones") return `«${nombre}» se muestra según una pregunta con opciones que ya no está antes`
+    if (!TESTS_OF[kind].includes(rule.prueba)) return `«${nombre}» usa una comparación que «${source.nombre}» no admite`
+    if (takesOptions(rule.prueba)) {
+      const options = choicesOf(source) ?? []
+      if (question.mostrar_si === undefined && (!rule.opciones || rule.opciones.length === 0)) return `Elija las opciones con que se muestra «${nombre}»`
+      if (!(rule.opciones ?? []).every((option) => options.includes(option))) return `«${nombre}» se muestra según una opción que ya no existe`
+    } else if (takesValue(rule.prueba) && (rule.valor ?? "").trim() === "") return `Escriba con qué se compara «${source.nombre}» para mostrar «${nombre}»`
+    else if (takesValue(rule.prueba) && kind === "numero" && Number.isNaN(Number((rule.valor ?? "").replace(",", ".")))) return `Escriba un número para comparar «${source.nombre}» en «${nombre}»`
+  }
+  return null
 }
 
 export const templateFormSchema = z
@@ -197,7 +246,7 @@ export const templateFormSchema = z
       section.preguntas.forEach((question, questionIndex) => {
         if (questions.has(question.clave)) repeated(["secciones", sectionIndex, "preguntas", questionIndex, "clave"], question.clave)
         const problem = conditionProblem(question, questions)
-        if (problem !== null) context.addIssue({ code: "custom", path: ["secciones", sectionIndex, "preguntas", questionIndex, "mostrar_si"], message: problem })
+        if (problem !== null) context.addIssue({ code: "custom", path: ["secciones", sectionIndex, "preguntas", questionIndex, question.condiciones === undefined ? "mostrar_si" : "condiciones"], message: problem })
         questions.set(question.clave, question)
       })
     })

@@ -14,8 +14,11 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 ## Tasks
 - [x] T1 (S1) Escala y Hora en el menú — inline
 - [x] T2 (S2) Validación de texto — inline
-- [ ] T3 (S3) Condiciones completas (modelo, evaluadores web+API, avisos) — inline, Risk item 3
-- [ ] T4 (S4) Editar condición desde la hija — inline
+- [x] T3a (S3) modelo compartido: `condiciones {union, reglas[]}` + evaluador + esquema + puente a nodos + sistema (`syllabusForm`) — inline, Risk item 3
+- [x] T3b (S3) API: evaluador, validación de nodos, lecturas — inline
+- [ ] T3c (S3) web: evaluador, conversiones, borrador, texto de la etiqueta — inline
+- [ ] T3d (S3,S4) interfaz: constructor de reglas «Mostrar solo si…» en la pregunta que depende (estilo OpnForm: «Cuando [pregunta] [operador] [valor]», «+ regla», Y/O) y «Elegir y mostrar» se junta con «Elegir una» (sin «Agregar pregunta» por opción) — inline
+- [ ] T3e docs, ayuda, tutorial
 - [ ] T5 (S6) Edición masiva, «Otro»/«Ninguna», descripción de sección — inline
 - [x] T6 (S5) Panel «Probar» de fórmulas — inline
 - [ ] T7 cierre: docs, ayuda, tours, medición
@@ -27,3 +30,6 @@ Objetivo: cerrar la brecha con Google Forms/Formbricks/OpnForm tras `constructor
 - L4: T2 hecho solo para «Respuesta corta» (el «Párrafo» es texto con formato; su validación queda fuera). `ajustes.validacion {regla, valor?, mensaje?}` (reglas: contiene, no_contiene, correo, url, longitud_minima/maxima, patron); campos de ajuste `textRule/textValue/textMessage` en nodos; API los acepta (`templateRuntime.ts`, notación `regla_texto`…). Sin migración. Shared 431+6, API 3099, web 1766.
 - L5: T5 (parte): «Edición masiva» de opciones y botones «Otro»/«Ninguna de las anteriores» (opciones comunes, sin texto libre ni exclusión: no hay modelo para eso). Pendiente de T5: descripción de sección; la mini barra de formato del nombre NO se hace (el nombre es texto plano; guardarla con formato cambiaría el formato guardado).
 - L6: T6 hecho: cuadro «Probar» en la validación de fórmulas de tabla (total de ejemplo → cumple/no cumple y cuánto). No se guarda.
+- L7 (2026-12-15, usuario): «sí, sería condiciones, lo que pasa es que lo que tenemos de elegir y mostrar lo veo muy a medida, porfa elige lo mejor, lo que ya existe y adoptemoslo en nuestro sistema»
+- L8 decisión: se adopta el patrón de OpnForm/Formbricks (la condición vive en la pregunta que depende, «Cuando [pregunta] [operador] [valor]», varias reglas con Y/O, pastilla resumen) en lugar de colgar preguntas bajo cada opción. Compatibilidad: `mostrar_si` sigue leyéndose (una regla «es uno de»); lo nuevo se guarda en `condiciones` solo si hace falta; las preguntas ya colgadas siguen funcionando. Acción de la regla: solo «mostrar». Orígenes permitidos: opciones, respuesta corta, número y escala.
+- L9: T3a/T3b hechos: `lib/conditions.ts` (reglas, Y/O, `RuntimeCondition` compatible con `{response, options}`), `condiciones` en el esquema del formulario con su validación, puente a nodos (`formConditions`), `syllabusForm` resuelve reglas del sistema dentro de condiciones con varias reglas, avisos de tabla, API (evaluador, `defineCondition`, `fieldConditions`, opciones usadas, notación en español, IA, caso de prueba). Todo lo viejo sigue igual (pruebas existentes sin cambios): shared 437, API 3103.

@@ -97,7 +97,7 @@ const FIELD: Shape = {
     label: entry("etiqueta"),
     quien_llena: entry("quien_llena"),
     content: entry("contenido"),
-    show_if: entry("mostrar_si", { keys: { response: entry("respuesta"), options: entry("opciones") } }),
+    show_if: entry("mostrar_si", { keys: { response: entry("respuesta"), options: entry("opciones"), union: entry("union"), rules: entry("reglas", { each: { keys: { response: entry("respuesta"), test: entry("prueba"), options: entry("opciones"), value: entry("valor") } } }) } }),
     max_length: entry("max_caracteres"),
     help: entry("ayuda"),
   },

@@ -1,4 +1,5 @@
-import { formQuestions, type FormQuestion, type SystemRule, type TemplateForm } from "../schemas/templateForm"
+import { formQuestions, questionCondition, type FormQuestion, type SystemRule, type TemplateForm } from "../schemas/templateForm"
+import { asSimple, ruleHolds as conditionRuleHolds, type Condition, type ConditionRule } from "./conditions"
 import { tableResponses } from "./responseTable"
 
 export const numberOf = (text: string): number | null => {
@@ -41,28 +42,65 @@ export const systemRule = (question: FormQuestion): SystemRule | null => (questi
 
 export const isFixedTable = (question: FormQuestion): boolean => question.tipo === "tabla" && tableResponses(question.ajustes.cuadricula).length === 0
 
-type Outcome = { option: string; condition: FormQuestion["mostrar_si"] }
+type Outcome = { option: string; condition: Condition | null }
 
 type Decide = (question: FormQuestion, rule: SystemRule) => boolean | null
+
+export const withCondition = (question: FormQuestion, condition: Condition | null): FormQuestion => {
+  const { mostrar_si: _simple, condiciones: _rich, ...rest } = question
+  void [_simple, _rich]
+  if (condition === null) return rest as FormQuestion
+  const simple = asSimple(condition)
+  return (simple ? { ...rest, mostrar_si: simple } : { ...rest, condiciones: { union: condition.union, reglas: condition.reglas } }) as FormQuestion
+}
+
+type Decided = { shown: boolean | null; rest: Condition | null; used: string[] }
+
+/** Applies what the system already decided to a condition: rules about a decided question are settled, the others stay. */
+const settle = (condition: Condition, answered: Map<string, Outcome>, hidden: Set<string>): Decided => {
+  const used: string[] = []
+  const open: ConditionRule[] = []
+  const results: boolean[] = []
+  for (const rule of condition.reglas) {
+    const outcome = answered.get(rule.pregunta)
+    if (hidden.has(rule.pregunta)) results.push(false)
+    else if (outcome) {
+      used.push(rule.pregunta)
+      results.push(conditionRuleHolds(rule, outcome.option))
+    } else open.push(rule)
+  }
+  if (condition.union === "o") {
+    if (results.some(Boolean)) return { shown: true, rest: null, used }
+    return open.length === 0 ? { shown: false, rest: null, used } : { shown: null, rest: { union: "o", reglas: open }, used }
+  }
+  if (results.some((result) => !result)) return { shown: false, rest: null, used }
+  return open.length === 0 ? { shown: true, rest: null, used } : { shown: null, rest: { union: "y", reglas: open }, used }
+}
+
+const bothWays = (left: Condition | null, right: Condition | null): Condition | null => {
+  if (left === null) return right
+  if (right === null) return left
+  const flat = (condition: Condition): boolean => condition.union === "y" || condition.reglas.length === 1
+  return flat(left) && flat(right) ? { union: "y", reglas: [...left.reglas, ...right.reglas] } : left
+}
 
 const answeredForm = (form: TemplateForm, decide: Decide): TemplateForm => {
   const answered = new Map<string, Outcome>()
   const hidden = new Set<string>()
 
   const shown = (question: FormQuestion): FormQuestion[] => {
-    const condition = question.mostrar_si
-    const outcome = condition && answered.get(condition.pregunta)
-    if (condition && (hidden.has(condition.pregunta) || (outcome && !condition.opciones.includes(outcome.option)))) {
+    const own = questionCondition(question)
+    const settled = own === null ? null : settle(own, answered, hidden)
+    if (settled?.shown === false) {
       hidden.add(question.clave)
       return []
     }
-    const { mostrar_si: _asked, ...rest } = question
-    void _asked
-    const kept = (outcome ? { ...rest, ...(outcome.condition ? { mostrar_si: outcome.condition } : {}) } : question) as FormQuestion
+    const inherited = settled === null ? null : settled.used.reduce<Condition | null>((all, pregunta) => bothWays(all, answered.get(pregunta)?.condition ?? null), null)
+    const kept = settled === null || settled.used.length === 0 ? question : withCondition(question, bothWays(settled.rest, inherited))
     const rule = systemRule(kept)
     const holds = rule === null ? null : decide(kept, rule)
     if (holds === null || kept.tipo !== "opciones") return [kept]
-    answered.set(kept.clave, { option: kept.ajustes.opciones[holds ? 0 : 1] ?? "", condition: kept.mostrar_si })
+    answered.set(kept.clave, { option: kept.ajustes.opciones[holds ? 0 : 1] ?? "", condition: questionCondition(kept) })
     return []
   }
 

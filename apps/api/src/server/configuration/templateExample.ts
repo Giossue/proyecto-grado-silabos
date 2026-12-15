@@ -6,7 +6,8 @@ import { decidedForm, systemRule } from "@silabos/shared/lib/systemRules"
 import { acceptedAnswers, textDocument, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { JOINED, joinId } from "@silabos/shared/lib/tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { formQuestions, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { takesOptions } from "@silabos/shared/lib/conditions"
+import { formQuestions, questionCondition, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { resolvedSections } from "../documents/syllabusSnapshot"
 import { formTemplate } from "./formTemplate"
 import type { PhpRecord } from "./phpValues"
@@ -32,7 +33,7 @@ export const exampleNames = (template: SyllabusTemplate): DataNames =>
 
 export function exampleCases(form: TemplateForm, names: DataNames): ExampleCase[] {
   const questions = formQuestions(form).map(({ question }) => question)
-  const origins = new Set(questions.flatMap(({ mostrar_si }) => (mostrar_si === undefined ? [] : [mostrar_si.pregunta])))
+  const origins = new Set(questions.flatMap((question) => (questionCondition(question)?.reglas ?? []).filter((rule) => takesOptions(rule.prueba)).map((rule) => rule.pregunta)))
   return questions
     .filter((question) => origins.has(question.clave) && optionsOf(question).length > 0)
     .map((question) => {
