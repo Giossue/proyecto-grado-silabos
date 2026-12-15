@@ -3,6 +3,7 @@
 import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
+import { TemplateOptionsBulkDialog } from "@/components/domain/configuration/TemplateOptionsBulkDialog"
 import { quotedNames } from "@/components/domain/configuration/templateConditionSources"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -22,6 +23,8 @@ type TemplateFormOptionsProps = {
   below?: (option: ResponseOption) => ReactNode
   shownWith?: (option: ResponseOption) => string[]
 }
+
+const OTHERS = ["Otro", "Ninguna de las anteriores"]
 
 type AskedRemoval = { option: ResponseOption; names: string[] }
 
@@ -53,6 +56,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
   const [asking, setAsking] = useState(false)
   const [synced, setSynced] = useState(() => JSON.stringify(value))
   const [dragging, setDragging] = useState(false)
+  const [bulk, setBulk] = useState(false)
   const session = useRef<DragSession | null>(null)
   const titleId = useId()
   const list = useRef<HTMLUListElement | null>(null)
@@ -108,6 +112,22 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
     const [row] = next.splice(from, 1)
     next.splice(to, 0, row!)
     publish(next, to)
+  }
+  const applyBulk = (titles: string[]): void => {
+    const used = new Set<string>()
+    const next = titles.slice(0, RESPONSE_MAX_OPTIONS).reduce<ResponseOption[]>((kept, title) => {
+      const found = rows.find((row) => !used.has(row.const) && sameTitle(row.title, title))
+      if (found) used.add(found.const)
+      return [...kept, found ? { const: found.const, title: tidy(title) } : { const: nextOptionKey([...rows, ...kept]), title: tidy(title) }]
+    }, [])
+    const removed = rows.filter((row) => !used.has(row.const) && tidy(row.title) !== "")
+    publish(next, null, removed.length === 1 ? removed[0]!.const : undefined)
+  }
+  const addNamed = (title: string): void => {
+    if (full || rows.some((row) => sameTitle(row.title, title))) return
+    const blank = rows.findIndex((row) => tidy(row.title) === "")
+    const next = blank >= 0 ? rows.map((row, position) => (position === blank ? { ...row, title } : row)) : [...rows, { const: nextOptionKey(rows), title }]
+    publish(next, null)
   }
   const keyDown = (event: KeyboardEvent<HTMLInputElement>, index: number): void => {
     if (event.key === "Enter") {
@@ -235,10 +255,21 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
         })}
       </ul>
       {repeated ? <p className="text-sm text-destructive-text" role="status" data-option-repeated>{`La opción «${tidy(repeated.title)}» está repetida`}</p> : null}
-      <Button type="button" variant="ghost" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
-        <Plus data-icon="inline-start" aria-hidden="true" />
-        Agregar opción
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+        <Button type="button" variant="ghost" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Agregar opción
+        </Button>
+        {OTHERS.filter((title) => !rows.some((row) => sameTitle(row.title, title))).map((title) => (
+          <Button key={title} type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={disabled || full} data-option-quick onClick={() => addNamed(title)}>
+            {`Agregar «${title}»`}
+          </Button>
+        ))}
+        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={disabled} data-option-bulk onClick={() => setBulk(true)}>
+          Edición masiva
+        </Button>
+      </div>
+      <TemplateOptionsBulkDialog open={bulk} options={clean(rows)} blocked={(option) => (shownWith?.(option) ?? [])} onOpenChange={setBulk} onApply={applyBulk} />
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
