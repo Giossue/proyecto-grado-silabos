@@ -82,7 +82,6 @@ export function ColumnsMenu({ className }: { className?: string }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          <DropdownMenuLabel>Columnas</DropdownMenuLabel>
           <DropdownMenuGroup>
             {columns.map(({ label, position }) => (
               <DropdownMenuCheckboxItem key={`${position}-${label}`} checked={!hidden.has(position)} onSelect={(event) => event.preventDefault()} onCheckedChange={(shown) => toggle(position, shown)}>

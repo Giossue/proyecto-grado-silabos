@@ -121,7 +121,7 @@ export function MobileFilterSheet({ className, children, desktop = true, count }
         role="group"
         aria-label="Filtros de la tabla"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between sm:hidden">
           <span className="flex items-center gap-2 font-semibold">
             <ListFilter className="size-4 sm:hidden" aria-hidden="true" />
             Filtros
