@@ -1,7 +1,6 @@
-import { act, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload } from "@/api/template"
-import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
+import { body } from "@/components/domain/configuration/templateBuilderTesting"
 import { card, chooseInCardMenu, mountForm, officialTemplate, openMenu, pick } from "@/components/domain/configuration/templateFormTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
@@ -22,16 +21,8 @@ const chooseIn = async (root: HTMLElement, selector: string, label: string): Pro
   if (!found) throw new Error(`Sin «${label}»; hay: ${listed().map((item) => item.textContent).join(" | ")}`)
   await openMenu(found)
 }
-const typeIn = async (input: HTMLInputElement, value: string): Promise<void> => {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
-  setter.call(input, value)
-  await act(async () => {
-    input.dispatchEvent(new Event("input", { bubbles: true }))
-  })
-  await settle()
-}
 const formOf = (payload: TemplateDraftPayload) =>
-  templateFormSchema.parse(formFromSections(payload.sections.map((section) => ({ key: section.key, title: section.title, ai_reads: section.ai_reads, fields: section.fields }))))
+  templateFormSchema.parse(formFromSections(payload.sections.map((section) => ({ key: section.key, title: section.title, fields: section.fields }))))
 const questionOf = (payload: TemplateDraftPayload) => formOf(payload).secciones.flatMap((section) => section.preguntas).find((item) => item.clave === "descripcion")!
 
 describe("«Mostrar solo si…» en la pregunta", () => {
