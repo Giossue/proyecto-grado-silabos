@@ -89,10 +89,14 @@ export function ColumnsMenu({ className }: { className?: string }) {
               </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={hidden.size === 0} onSelect={(event) => { event.preventDefault(); setHidden(new Set()) }}>
-            Mostrar todas
-          </DropdownMenuItem>
+          {hidden.size > 0 ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setHidden(new Set()) }}>
+                Mostrar todas
+              </DropdownMenuItem>
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </span>
