@@ -117,7 +117,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
       </div>
       <section
         aria-label={`Sección ${section.title.trim() || index + 1}`}
-        className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-card p-4 shadow-xs sm:p-6", selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
+        className={cn("relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg rounded-tl-none border bg-[oklch(1_0_0)] dark:bg-card p-4 shadow-xs sm:p-6", selected && "border-l-primary before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary", (problems.length > 0 || (!open && hiddenProblems > 0)) && "ring-1 ring-destructive/60")}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <FieldLabel htmlFor={titleId} required className={FORM_LABEL}>Nombre de la sección</FieldLabel>
@@ -548,7 +548,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
         <ProblemList problems={grouped.general} target="general" />
         {view !== "documento" && draft.shownSections.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
+          <div className="flex flex-col items-center gap-3 rounded-lg border bg-[oklch(1_0_0)] dark:bg-card py-10 text-sm text-muted-foreground">
             <p>La plantilla no tiene secciones</p>
             <Button type="button" variant="outline" disabled={!editable} onClick={() => addSection()}>
               <Plus data-icon="inline-start" aria-hidden="true" />

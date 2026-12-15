@@ -20,7 +20,7 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - [x] T2 (S2, S6) — barra flotante y «+» entre tarjetas. En línea. Web 245 archivos / 1759 pruebas pasan, `tsc` limpio; en vivo: barra a 14 px a la derecha de la tarjeta elegida; en 420 px la barra se oculta y quedan 9 «+».
 - [~] T3 (descartada) (S3, S6) — pestaña «Lógica» y resumen en la cabecera. En línea.
 - [x] T4 (S4) — diálogo «Reordenar las secciones». En línea.
-- [ ] T5 (S5) — colores (blanco sobre tinte). En línea.
+- [x] T5 (S5) — colores (blanco sobre tinte). En línea.
 - [ ] T6 (todas) — documentación (`docs/sistema.md`, ayuda y tours de «Plantilla de sílabo», esqueletos de carga) y medición en vivo (celular, modo oscuro, vista Documento).
 
 ## Log
@@ -34,3 +34,5 @@ Fuera de esta entrega (decidido por el usuario: «Después»): editar la condici
 - L7: el usuario descartó la pestaña «Lógica»: la lógica ya se ve en «Ver como docente». T3 revertida (bb8ebe6).
 
 - L8: T4 hecho: diálogo «Reordenar las secciones» (flechas, sin arrastrar), `reorderSections` en un solo paso de deshacer.
+
+- L9: T5 hecho: tarjetas de sección y pregunta en blanco (`oklch(1 0 0)`) sobre la página tintada; modo oscuro sigue `bg-card`. Medido en vivo: página lab(93.6), tarjeta lab(100).
