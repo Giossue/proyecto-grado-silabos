@@ -70,16 +70,28 @@ describe("Configuración › Sistema", () => {
     expect(button("Probar conexión")).toHaveLength(0)
   })
 
-  it("«Guardar» se activa solo con cambios y las notificaciones se guardan sin contraseña", async () => {
+  const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it("las notificaciones se guardan solas, al momento y sin contraseña: no tienen botón «Guardar»", async () => {
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
-    expect(button("Guardar")[0]!.disabled).toBe(true)
+    expect(saveIn("Notificaciones")).toBeUndefined()
     await setInput("settings-digest-time", "07:30")
-    fireEvent.click(button("Guardar")[0]!)
+    expect(updateSystemSettings).not.toHaveBeenCalled()
+    await wait(800)
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledWith("notificaciones", { emails: true, digest_time: "07:30" })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
+  })
+
+  it("una hora a medias no se guarda", async () => {
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await setInput("settings-digest-time", "")
+    await wait(800)
+
+    expect(updateSystemSettings).not.toHaveBeenCalled()
   })
 
   it("el asistente del docente empieza apagado y se guarda solo, sin contraseña", async () => {

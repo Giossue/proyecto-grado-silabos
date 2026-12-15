@@ -2,7 +2,7 @@
 
 import { Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
 import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { ApiError } from "@/api/client"
@@ -47,6 +47,8 @@ const snapshot = ({ notifications, teacherAssistant }: Forms): Snapshot => ({
   notifications: JSON.stringify(notifications),
   teacherAssistant: JSON.stringify(teacherAssistant),
 })
+
+const NOTIFICATIONS_DELAY_MS = 600
 
 const INVALID_SITE = "Escriba una dirección válida (ejemplo: scielo.org)"
 const REPEATED_SITE = "Esa página ya está en la lista"
@@ -105,6 +107,17 @@ export default function AdminSystemSettingsPage() {
       setSaving(null)
     }
   }
+
+  const saveNotifications = useEffectEvent((): void => {
+    void save("notificaciones")
+  })
+  const notificationsChanged = dirty.notificaciones
+  const notificationsTime = notifications.digest_time
+  useEffect(() => {
+    if (!notificationsChanged || !/^\d{2}:\d{2}$/.test(notificationsTime)) return
+    const timer = window.setTimeout(saveNotifications, NOTIFICATIONS_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [notificationsChanged, notificationsTime, current.notifications])
 
   const addSite = (): void => {
     const host = trustedSiteHost(siteDraft)
@@ -174,12 +187,6 @@ export default function AdminSystemSettingsPage() {
                 />
                 {errors.digest_time ? <FieldError errors={[errors.digest_time]} /> : null}
               </Field>
-              <div>
-                <Button type="button" disabled={saving !== null || !dirty.notificaciones} onClick={() => void save("notificaciones")}>
-                  {saveIcon("notificaciones")}
-                  Guardar
-                </Button>
-              </div>
             </SettingsAccordionSection>
 
             <SettingsAccordionSection
