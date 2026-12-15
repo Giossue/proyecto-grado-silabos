@@ -196,7 +196,7 @@ export default function AdminSystemSettingsPage() {
               title="Asistente del docente"
              
             >
-              <Field orientation="horizontal">
+              <Field orientation="horizontal" className="items-center">
                 <Switch
                   id="settings-teacher-assistant"
                   checked={teacherAssistant.enabled}
