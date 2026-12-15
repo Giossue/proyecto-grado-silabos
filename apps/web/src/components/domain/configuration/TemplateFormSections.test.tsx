@@ -161,7 +161,7 @@ describe("TemplateFormBuilder: secciones plegables", () => {
     const handle = section.querySelector<HTMLElement>("[data-move-buttons]")!
     expect(handle.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(section.querySelector("section")!.contains(handle)).toBe(false)
-    expect(tab.textContent!.trim()).toBe("Sección 2")
+    expect(tab.textContent!.trim()).toMatch(/^Sección 2 de \d+$/)
   })
 
   it("«Contraer» y «Desplegar» no cambian lo guardado ni dejan pasos de deshacer", async () => {

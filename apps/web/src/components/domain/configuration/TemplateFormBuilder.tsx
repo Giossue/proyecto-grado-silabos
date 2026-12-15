@@ -119,7 +119,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
     <div data-section-card={section.id} data-selected={selected || undefined} data-current={current || undefined} className="relative" onPointerDown={choose} onFocusCapture={choose}>
       <div className={cn("relative z-10 -mb-px flex w-fit items-center gap-1 rounded-t-md py-0.5 pr-3 pl-1 text-xs font-medium", current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} data-section-tab>
         <TemplateFormMoveButtons name={`la sección «${section.title.trim() || index + 1}»`} disabled={!editable} inverted={current} first={index === 0} last={index === count - 1} onMove={(direction) => draft.moveSection(index, direction)} />
-        <span data-section-number>Sección {index + 1}</span>
+        <span data-section-number>Sección {index + 1} de {count}</span>
       </div>
       <section
         aria-label={`Sección ${section.title.trim() || index + 1}`}
