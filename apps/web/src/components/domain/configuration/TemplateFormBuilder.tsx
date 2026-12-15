@@ -361,8 +361,9 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     reveal(next.kind === "section" ? undefined : fieldPlace(next.id)?.section.id)
   })
   const INSIDE = '[data-field-card], [data-section-card], [data-card-bar], [data-card-insert-row], [data-form-topbar], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [data-radix-popper-content-wrapper]'
+  const OPEN_LAYER = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [data-radix-popper-content-wrapper]'
   const closeOnOutside = useEffectEvent((event: PointerEvent): void => {
-    if (selection?.kind !== "field" || !(event.target instanceof Element) || event.target.closest(INSIDE)) return
+    if (selection?.kind !== "field" || !(event.target instanceof Element) || event.target.closest(INSIDE) || document.querySelector(OPEN_LAYER)) return
     const place = fieldPlace(selection.id)
     if (place) setChosen({ kind: "section", id: place.section.id })
   })

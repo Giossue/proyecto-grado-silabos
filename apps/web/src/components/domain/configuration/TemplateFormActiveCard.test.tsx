@@ -44,6 +44,19 @@ describe("Tarjeta activa del constructor", () => {
     expect(collapsed("f-descripcion")).toBe(true)
   })
 
+  it("con un menú abierto, un clic fuera solo lo cierra y la pregunta sigue abierta", async () => {
+    await mountForm({ template: officialTemplate() })
+    await pick(card("f-descripcion"))
+    const menu = document.createElement("div")
+    menu.setAttribute("role", "menu")
+    document.body.append(menu)
+    await act(async () => {
+      fireEvent.pointerDown(document.body)
+    })
+    menu.remove()
+    expect(collapsed("f-descripcion")).toBe(false)
+  })
+
   it("al elegir una se abre y las demás se quedan plegadas; al elegir otra, la anterior se pliega", async () => {
     await mountForm({ template: officialTemplate() })
     await pick(card("f-descripcion"))
