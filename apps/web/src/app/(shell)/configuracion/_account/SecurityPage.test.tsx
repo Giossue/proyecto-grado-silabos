@@ -42,7 +42,7 @@ describe("Seguridad: restablecer la contraseña por correo", () => {
     vi.mocked(requestPasswordRecovery).mockResolvedValue({ message: "ok" })
     await renderPage()
 
-    expect(document.body.textContent).toContain("Se cerrará la sesión en todos los dispositivos")
+    expect(document.body.textContent).toContain("ana@ueb.edu.ec")
     fireEvent.click(pageButton("Restablecer"))
     await flush()
 
