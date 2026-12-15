@@ -185,6 +185,7 @@ export const formSectionSchema = z.object({
   clave: keySchema("de la sección"),
   titulo: textSchema("Escriba el título de la sección", `El título admite hasta ${TITLE_MAX} caracteres`),
   ia_puede_leer: z.boolean({ error: "Indique si la IA puede leer la sección" }).default(true),
+  descripcion: z.string({ error: "Escriba la descripción de la sección o quítela" }).trim().min(1, "Escriba la descripción de la sección o quítela").max(300, "La descripción de la sección admite hasta 300 caracteres").optional(),
   preguntas: z.array(formQuestionSchema, { error: "Las preguntas de la sección no son válidas" }),
 })
 

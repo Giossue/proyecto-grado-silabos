@@ -47,7 +47,7 @@ function questionBlocks(section: FormSection, referenced: ReadonlySet<string>): 
 export function formTemplate({ id, modifiedAt, definition }: Omit<SyllabusTemplate, "sections" | "form">, form: TemplateForm): SyllabusTemplate {
   const referenced = referencedQuestions(form)
   const sections = form.secciones.map(
-    (section, index): TemplateSection => ({ id: section.clave, key: section.clave, title: section.titulo, orientation: "portrait", position: index + 1, blocks: questionBlocks(section, referenced) }),
+    (section, index): TemplateSection => ({ id: section.clave, key: section.clave, title: section.titulo, ...(section.descripcion ? { description: section.descripcion } : {}), orientation: "portrait", position: index + 1, blocks: questionBlocks(section, referenced) }),
   )
   return { id, modifiedAt, definition: formDefinition(definition, form), sections, form }
 }

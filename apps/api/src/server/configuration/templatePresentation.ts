@@ -19,7 +19,7 @@ import {
 
 export type TemplateField = { id: string; blockId: string; key: string; label: string; responsible: string; content: unknown; initialText?: unknown }
 export type TemplateBlock = { id: string; key: string; title: string; position: number; fields: TemplateField[] }
-export type TemplateSection = { id: string; key: string; title: string; orientation: string; position: number; blocks: TemplateBlock[] }
+export type TemplateSection = { id: string; key: string; title: string; description?: string; orientation: string; position: number; blocks: TemplateBlock[] }
 export type SyllabusTemplate = { id: string; modifiedAt: string | null; definition: TemplateDefinition; sections: TemplateSection[]; form?: TemplateForm }
 
 export function presentDefinition(definition: TemplateDefinition): PhpRecord {
@@ -190,6 +190,7 @@ export function syllabusSectionPayload(
     id: section.id,
     key: section.key,
     title: section.title,
+    ...(section.description ? { description: section.description } : {}),
     orientation: section.orientation,
     fields: section.blocks.flatMap((block) =>
       block.fields.map((field) => {

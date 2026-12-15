@@ -17,5 +17,5 @@ const fieldOf = (question: FormQuestion, referenced: ReadonlySet<string>): Templ
 
 export const sectionsFromForm = (form: TemplateForm): TemplateSectionPayload[] => {
   const referenced = referencedQuestions(form)
-  return form.secciones.map((section) => ({ id: section.clave, key: section.clave, title: section.titulo, orientation: "portrait", ai_reads: section.ia_puede_leer, fields: section.preguntas.map((question) => fieldOf(question, referenced)) }))
+  return form.secciones.map((section) => ({ id: section.clave, key: section.clave, title: section.titulo, ...(section.descripcion ? { description: section.descripcion } : {}), orientation: "portrait", ai_reads: section.ia_puede_leer, fields: section.preguntas.map((question) => fieldOf(question, referenced)) }))
 }

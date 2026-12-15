@@ -32,7 +32,7 @@ const settingsOf = (question: Question, segun: SystemRule | undefined): Pick<For
 const convertible = (question: Question): boolean => SIMPLE_TYPES.has(question.type.id) || CHOICE_TYPES.has(question.type.id) || question.type.id === "escala"
 
 type SourceField = Pick<TemplateField, "key" | "label" | "quien_llena" | "content" | "help" | "show_if" | "texto_inicial" | "segun">
-type SourceSection = { key: string; title: string; ai_reads?: boolean; fields: SourceField[] }
+type SourceSection = { key: string; title: string; description?: string; ai_reads?: boolean; fields: SourceField[] }
 
 type Source = { key: string; titles: Map<string, string> }
 
@@ -84,5 +84,5 @@ export const formFromSections = (sections: SourceSection[]): TemplateForm => {
         ...conditionOfField(field, sources),
       } as FormQuestion]
     })
-  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, ia_puede_leer: section.ai_reads !== false, preguntas: questionsOf(section) })) }
+  return { secciones: sections.map((section) => ({ clave: section.key, titulo: section.title, ia_puede_leer: section.ai_reads !== false, ...(section.description?.trim() ? { descripcion: section.description.trim() } : {}), preguntas: questionsOf(section) })) }
 }

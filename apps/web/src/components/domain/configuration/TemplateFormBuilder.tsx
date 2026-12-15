@@ -103,6 +103,12 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
   const [ordering, setOrdering] = useState(false)
+  const [descriptionOpen, setDescriptionOpen] = useState(autoFocus)
+  const descriptionShown = descriptionOpen || Boolean(section.description)
+  const toggleDescription = (shown: boolean): void => {
+    setDescriptionOpen(shown)
+    if (!shown && section.description) draft.setSectionDescription(section.id, undefined)
+  }
   const choose = (): void => onSelect({ kind: "section", id: section.id })
   const remove = (): void => {
     draft.removeSection(section.id)
@@ -149,6 +155,9 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
                 </DropdownMenuTrigger>
               </IconTooltip>
               <DropdownMenuContent align="end">
+                <DropdownMenuCheckboxItem checked={descriptionShown} data-section-description-toggle onCheckedChange={toggleDescription}>
+                  Descripción
+                </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={section.ai_reads !== false} data-section-ai onCheckedChange={(reads) => draft.setSectionAiReads(section.id, reads)}>
                   La IA puede leerla
                 </DropdownMenuCheckboxItem>
@@ -167,6 +176,21 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
             </DropdownMenu>
           </div>
         </div>
+        {descriptionShown ? (
+          <div className="flex min-w-0 flex-col gap-1">
+            <FieldLabel htmlFor={`${titleId}-description`} className={FORM_LABEL}>Descripción</FieldLabel>
+            <Input
+              id={`${titleId}-description`}
+              value={section.description ?? ""}
+              placeholder="Escriba una descripción"
+              maxLength={300}
+              disabled={!editable}
+              className="min-w-0 rounded-none border-0 border-b bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
+              data-section-description
+              onChange={(event) => draft.setSectionDescription(section.id, event.target.value)}
+            />
+          </div>
+        ) : null}
         <ProblemList problems={problems} target={section.id} />
       </section>
       <TemplateSectionOrderDialog open={ordering} sections={draft.shownSections} onOpenChange={setOrdering} onSave={draft.reorderSections} />
