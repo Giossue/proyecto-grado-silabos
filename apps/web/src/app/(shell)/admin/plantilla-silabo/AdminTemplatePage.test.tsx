@@ -2,6 +2,7 @@ import { act, fireEvent } from "@testing-library/react"
 import { useEffect, useRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getSession } from "@/api/session"
+import { ApiError } from "@/api/client"
 import { createTemplate, getTemplate, getTemplateExampleCases, getTemplateForm, saveTemplateForm, previewTemplateForm, type TemplatePayload } from "@/api/template"
 import { TemplateFormBuilder } from "@/components/domain/configuration/TemplateFormBuilder"
 import { reloadPage } from "@/lib/reloadPage"
@@ -378,6 +379,33 @@ describe("AdminTemplatePage", () => {
 
     expect(saveTemplateForm).toHaveBeenCalledTimes(1)
     expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it("si el cambio deja grupos del banco de opciones sin campos, pregunta antes y guarda solo al confirmar", async () => {
+    const impact = [{ field: "Descripción (2. Datos)", groups: 3, careers: 2 }]
+    vi.mocked(saveTemplateForm)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError("Con este cambio, grupos del banco de opciones dejan de aparecer en algunos campos.", 409, {}, { option_bank: impact }))
+      .mockResolvedValue({ message: "ok", formulario: { secciones: [] } })
+    await mountPage()
+    await startEditing()
+    await rename("field-1", "Resumen")
+    await rename("field-2", "Notas")
+
+    await click(buttonWithText("Guardar", topBar()))
+    await settle()
+
+    const dialog = one("[data-bank-impact-dialog]")
+    expect(dialog.textContent).toContain("«Descripción (2. Datos)»: 3 grupos de 2 carreras")
+    expect(body().textContent).not.toContain("No se pudo guardar la plantilla")
+    expect(vi.mocked(saveTemplateForm).mock.calls[0]![2]).toBeUndefined()
+
+    await click(buttonWithText("Guardar igual", dialog))
+    await settle(12)
+
+    expect(saveTemplateForm).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(saveTemplateForm).mock.calls[1]![2]).toBe(true)
+    expect(body().querySelector("[data-bank-impact-dialog]")).toBeNull()
   })
 
   it("«Guardar» guarda el borrador y sigue en el editor con la plantilla guardada", async () => {

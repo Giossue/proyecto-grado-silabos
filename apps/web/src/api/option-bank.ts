@@ -4,7 +4,10 @@ import type { NamedOptionEntry, OptionSubject, OptionTarget } from '@silabos/sha
 
 export type { NamedOptionEntry, OptionSubject, OptionTarget };
 
-export type OptionBank = { entries: NamedOptionEntry[]; targets: OptionTarget[]; subjects: OptionSubject[] };
+/** `lost_targets` and `lost_subjects` count the fields and subjects the group had and the template or the curricula no longer have. */
+export type BankEntry = NamedOptionEntry & { lost_targets?: number; lost_subjects?: number };
+
+export type OptionBank = { entries: BankEntry[]; targets: OptionTarget[]; subjects: OptionSubject[] };
 
 export type OptionEntryInput = { name: string | null; options: string[]; targets: string[]; cycles: number[]; subjects: string[] };
 

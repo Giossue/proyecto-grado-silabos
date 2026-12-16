@@ -100,6 +100,37 @@ describe("Banco de opciones", () => {
     expect(within(cards()[0]!).getAllByRole("button").map((item) => item.textContent)).toEqual(["Editar"])
   })
 
+  it("sin pérdidas no muestra aviso ni marcas", async () => {
+    await mount()
+
+    expect(document.querySelector("[data-lost-notice]")).toBeNull()
+    expect(document.querySelector("[data-lost]")).toBeNull()
+  })
+
+  it("avisa arriba y marca cada grupo que perdió campos o materias por un cambio de plantilla o de malla", async () => {
+    vi.mocked(getOptionBank).mockResolvedValue({
+      ...BANK,
+      entries: [
+        { ...BANK.entries[0]!, lost_targets: 2 },
+        { id: "o5", name: "Herramientas", options: ["Copilot"], targets: ["metodologia"], cycles: [], subjects: [], lost_targets: 0, lost_subjects: 1 },
+        { ...BANK.entries[1]!, lost_targets: 0, lost_subjects: 0 },
+      ],
+    })
+    await mount()
+
+    expect(document.querySelector("[data-lost-notice]")?.textContent).toBe("La plantilla o la malla cambió: 2 grupos perdieron campos o materias. Revíselos con «Editar».")
+    expect(cards().map((card) => card.querySelector("[data-lost]")?.textContent ?? null)).toEqual(["Perdió 2 campos", "Perdió 1 materia", null])
+    expect(cards()[1]!.textContent).toContain("Ninguna materia")
+
+    await edit("Herramientas")
+    await press(button("Siguiente", dialog()))
+    await press(button("Siguiente", dialog()))
+    expect(within(dialog()).getByRole("radio", { name: "Solo algunas" }).getAttribute("aria-checked")).toBe("true")
+    await press(button("Guardar", dialog()))
+    expect(dialog().textContent).toContain("Marque al menos un ciclo o una materia")
+    expect(updateOptionEntry).not.toHaveBeenCalled()
+  })
+
   it("busca por nombre del grupo, por opción o por campo", async () => {
     await mount()
 

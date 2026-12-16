@@ -1,11 +1,11 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, ListPlus, Pencil, Plus, Save, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
-import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionSubject, type OptionTarget } from "@/api/option-bank"
+import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionSubject, type OptionTarget } from "@/api/option-bank"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -13,6 +13,7 @@ import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -42,7 +43,7 @@ type TargetGroup = { title: string; targets: OptionTarget[] }
 
 const EMPTY_TITLE = "Todavía no hay grupos de opciones"
 const EMPTY_TEXT = "Cree un grupo, escriba sus opciones y marque dónde las verá el docente."
-const NO_ENTRIES: NamedOptionEntry[] = []
+const NO_ENTRIES: BankEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
 const SHORT_LABEL = 60
 const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text.slice(0, SHORT_LABEL - 1)}…` : text)
@@ -74,7 +75,7 @@ const entrySchema = z.object({
   subjects: z.array(z.string()),
 })
 
-type Scope = { cycles: readonly number[]; subjects: readonly string[] }
+type Scope = { cycles: readonly number[]; subjects: readonly string[]; lost_subjects?: number }
 type CycleGroup = { cycle: number | null; subjects: OptionSubject[] }
 const NO_SUBJECTS: OptionSubject[] = []
 const ALL_SUBJECTS = "todas"
@@ -88,12 +89,21 @@ const cycleName = (cycle: number | null): string => (cycle === null ? "Sin ciclo
 const joined = (items: readonly (string | number)[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`)
 
 /** «Todas las materias», «Ciclos 1, 2 y 3», «2 materias» or «Ciclo 1 y 1 materia». */
-export const scopeText = ({ cycles, subjects }: Scope): string => {
+export const scopeText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string => {
   const parts = [
     ...(cycles.length === 0 ? [] : [`${cycles.length === 1 ? "Ciclo" : "Ciclos"} ${joined(cycles)}`]),
     ...(subjects.length === 0 ? [] : [subjects.length === 1 ? "1 materia" : `${subjects.length} materias`]),
   ]
-  return parts.length === 0 ? "Todas las materias" : parts.join(" y ")
+  if (parts.length === 0) return lost > 0 ? "Ninguna materia" : "Todas las materias"
+  return parts.join(" y ")
+}
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
+/** «Perdió 1 campo», «Perdió 2 campos y 1 materia»; null when it lost nothing. */
+export const lostText = ({ lost_targets: fields = 0, lost_subjects: subjects = 0 }: BankEntry): string | null => {
+  const parts = [...(fields > 0 ? [plural(fields, "campo", "campos")] : []), ...(subjects > 0 ? [plural(subjects, "materia", "materias")] : [])]
+  return parts.length === 0 ? null : `Perdió ${parts.join(" y ")}`
 }
 
 const cycleGroupsOf = (subjects: readonly OptionSubject[]): CycleGroup[] => {
@@ -147,7 +157,7 @@ const entryLabel = (entry: NamedOptionEntry): string => entry.name ?? shortText(
 const placesOf = (entry: NamedOptionEntry, targets: readonly OptionTarget[]): OptionTarget[] => targets.filter((target) => entry.targets.includes(target.id))
 
 type EntryCardProps = {
-  entry: NamedOptionEntry
+  entry: BankEntry
   editable: boolean
   onEdit: (entry: NamedOptionEntry) => void
 }
@@ -163,6 +173,12 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         <p className="text-sm text-muted-foreground">
           {optionCount(entry.options.length)} · {scopeText(entry)}
         </p>
+        {lostText(entry) ? (
+          <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground" data-lost>
+            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            {lostText(entry)}
+          </p>
+        ) : null}
         {editable ? (
           <CardAction className="self-center">
             <Button type="button" variant="outline" size="sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
@@ -388,7 +404,7 @@ function CycleBox({ group, cycles, chosen, showMalla, disabled, onCycle, onSubje
 
 type EntryDialogProps = {
   open: boolean
-  editing: NamedOptionEntry | null
+  editing: BankEntry | null
   targets: readonly OptionTarget[]
   subjects: readonly OptionSubject[]
   careerId: string | null
@@ -405,7 +421,7 @@ export function EntryDialog({ open, editing, targets, subjects, careerId, onOpen
   const form = useSchemaForm(entrySchema, {
     defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [], cycles: editing?.cycles ?? [], subjects: editing?.subjects ?? [] },
   })
-  const [scope, setScope] = useState(editing && (editing.cycles.length > 0 || editing.subjects.length > 0) ? SOME_SUBJECTS : ALL_SUBJECTS)
+  const [scope, setScope] = useState(editing && (editing.cycles.length > 0 || editing.subjects.length > 0 || (editing.lost_subjects ?? 0) > 0) ? SOME_SUBJECTS : ALL_SUBJECTS)
   const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
   const cycles = form.watch("cycles") ?? []
@@ -582,7 +598,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const editable = lockReason === null
   const [isAddOpen, setAddOpen] = useModelOpen(addOpen, onAddOpenChange)
   const [editOpen, setEditOpen] = useState(false)
-  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null }>({ round: 0, entry: null })
+  const [session, setSession] = useState<{ round: number; entry: BankEntry | null }>({ round: 0, entry: null })
   const [removing, setRemoving] = useState<NamedOptionEntry | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [removeProcessing, setRemoveProcessing] = useState(false)
@@ -590,6 +606,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const dialogOpen = isAddOpen || editOpen
   const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
   const filter = useClientFilter(entries, searchable)
+  const lostGroups = entries.filter((entry) => lostText(entry) !== null).length
 
   useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
 
@@ -597,7 +614,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
     queryClient.setQueryData(bankQuery.queryKey, (current: OptionBank | undefined) => (current ? { ...current, entries: update(current.entries) } : current))
   }
 
-  const openEdit = (entry: NamedOptionEntry): void => {
+  const openEdit = (entry: BankEntry): void => {
     setSession((current) => ({ round: current.round + 1, entry }))
     setEditOpen(true)
   }
@@ -664,6 +681,14 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
         </Empty>
       ) : (
         <div className="flex flex-col gap-4">
+          {lostGroups > 0 ? (
+            <Alert data-lost-notice>
+              <TriangleAlert aria-hidden="true" />
+              <AlertDescription>
+                La plantilla o la malla cambió: {lostGroups === 1 ? "1 grupo perdió" : `${lostGroups} grupos perdieron`} campos o materias. Revíselos con «Editar».
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar opciones" placeholder="Buscar por grupo, opción o campo" />
           {filter.items.length === 0 ? (
             <p className="py-6 text-center text-muted-foreground">Ningún grupo coincide con la búsqueda</p>

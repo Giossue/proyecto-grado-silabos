@@ -36,8 +36,8 @@ export const getTemplate = () => api<StoredTemplate>('/admin/template').then((st
 export const createTemplate = () => api<{ message: string; template_id: string }>('/admin/template', { method: 'POST', body: JSON.stringify({}) });
 export type TemplateFormParts = { formulario: TemplateForm; variables_sistema: Array<{ clave: string; nombre: string }>; tiene_documento: boolean };
 export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
-export const saveTemplateForm = (id: string, formulario: TemplateForm) =>
-  api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario }) });
+export const saveTemplateForm = (id: string, formulario: TemplateForm, confirmBank = false) =>
+  api<{ message: string; formulario: TemplateForm }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify(confirmBank ? { formulario, confirm_option_bank: true } : { formulario }) });
 /** El formulario como lo verá el docente (datos de muestra; nada se guarda). */
 export const previewTemplateForm = (id: string, formulario: TemplateForm) =>
   api<{ sections: SyllabusDetail['sections'] }>(`/admin/template/${id}/form/preview`, { method: 'POST', body: JSON.stringify({ formulario }) });
@@ -50,11 +50,12 @@ export const getTemplateExampleCases = (id: string) => api<{ casos: TemplateExam
 export const getTemplateExamplePdf = (id: string, casos: Record<string, string>) =>
   apiBlob(`/admin/template/${id}/document/example/pdf`, { method: 'POST', headers: { Accept: 'application/octet-stream', 'Content-Type': 'application/json' }, body: JSON.stringify({ casos }) });
 export type SavedTemplateDocument = { message: string; campos: Array<{ clave: string; origen: string; alias: string }>; avisos: string[]; formulario_cambiado: boolean };
-export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null, formulario?: TemplateForm) => {
+export const saveTemplateDocument = (id: string, file: Blob, hoja?: string | null, formulario?: TemplateForm, confirmBank = false) => {
   const body = new FormData();
   body.append('documento', file, 'documento.docx');
   if (hoja) body.append('hoja', hoja);
   if (formulario) body.append('formulario', JSON.stringify(formulario));
+  if (confirmBank) body.append('confirm_option_bank', '1');
   return api<SavedTemplateDocument>(`/admin/template/${id}/document`, { method: 'PUT', body });
 };
 export type TemplateDraftPayload = { version: 1; title: string; layout: DocumentLayout; document?: DocumentStyleDraft; teacher_fields: string[]; new_fields?: string[]; sections: Array<{ key: string; title: string; orientation: 'portrait' | 'landscape'; fields: Array<{ key: string; label: string; quien_llena: FieldResponsible; content: DocumentNode; show_if?: ResponseCondition | null; help?: string }> }>; variables?: Record<string, TemplateVariableDraft>; presets?: TemplatePresetDraft[] };

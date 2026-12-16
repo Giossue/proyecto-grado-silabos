@@ -16,6 +16,7 @@ import { blockEnd, movedBlock, nestingOf, numberOf } from "@/components/domain/c
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
+import { TemplateBankImpactDialog } from "@/components/domain/configuration/TemplateBankImpactDialog"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { draftProblemsByTarget, problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
 import { changedSections } from "@/components/domain/configuration/templateFormModel"
@@ -581,6 +582,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
           <AlertDescription>{draft.error}</AlertDescription>
         </Alert>
       ) : null}
+      <TemplateBankImpactDialog impact={draft.bankImpact} onOpenChange={(open) => (open ? undefined : draft.setBankImpact(null))} onConfirm={() => void draft.save(true)} />
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
         <ProblemList problems={grouped.general} target="general" />
