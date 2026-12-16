@@ -57,28 +57,30 @@ const press = async (element: Element | null | undefined): Promise<void> => {
   await flush()
 }
 const button = (name: string | RegExp, root: HTMLElement = document.body) => within(root).getByRole("button", { name })
-const dialog = () => screen.getByRole("dialog")
-const heading = () => within(dialog()).getByRole("heading").textContent
+const panel = () => document.getElementById("option-group-panel") as HTMLElement
+const panelOpen = () => document.getElementById("option-group-panel") !== null && !panel().hasAttribute("inert") && panel().style.display !== "none"
+const heading = () => within(panel()).getByRole("heading").textContent
 const openAdd = () => press(screen.getByText("Abrir alta"))
-const nameBox = () => within(dialog()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
-const optionBox = (index: number) => within(dialog()).getByRole("textbox", { name: `Opción ${index}` }) as HTMLTextAreaElement
-const optionValues = () => within(dialog()).queryAllByRole("textbox", { name: /^Opción \d+$/ }).map((item) => (item as HTMLTextAreaElement).value)
+const nameBox = () => within(panel()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
+const draft = () => within(panel()).getByRole("textbox", { name: "Nueva opción" }) as HTMLTextAreaElement
+const chips = () => within(panel()).queryAllByRole("button", { name: /^Editar opción \d+/ }).map((item) => item.textContent)
+const type = async (text: string) => {
+  fireEvent.change(draft(), { target: { value: text } })
+  fireEvent.keyDown(draft(), { key: "Enter" })
+  await flush()
+}
 const write = async (name: string, options: string[]) => {
   fireEvent.change(nameBox(), { target: { value: name } })
-  while (optionValues().length > options.length) await press(button(`Quitar opción ${optionValues().length}`, dialog()))
-  for (const [index, option] of options.entries()) {
-    if (index >= optionValues().length) await press(button("Agregar otra opción", dialog()))
-    fireEvent.change(optionBox(index + 1), { target: { value: option } })
-  }
+  for (const option of options) await type(option)
 }
-const box = (label: string) => within(dialog()).getByRole("checkbox", { name: label })
+const pill = (name: string, root: HTMLElement = panel()) => within(root).getByRole("button", { name })
+const pressed = (name: string, root: HTMLElement = panel()) => pill(name, root).getAttribute("aria-pressed")
+const group = (name: string) => within(panel()).getByRole("group", { name })
 const cards = () => [...document.querySelectorAll("[data-option-entry]")] as HTMLElement[]
 const titles = () => cards().map((card) => card.querySelector("h2")?.textContent)
 const edit = (name: string) => press(button(`Editar ${name}`))
-const finish = async () => {
-  await press(button("Siguiente", dialog()))
-  await press(button("Guardar", dialog()))
-}
+const create = () => press(button("Crear grupo", panel()))
+const save = () => press(button("Guardar", panel()))
 const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar opciones" }), { target: { value } })
 
 describe("Banco de opciones", () => {
@@ -98,6 +100,7 @@ describe("Banco de opciones", () => {
     expect(titles()).toEqual(["Trabajo en equipo", "Metodologías"])
     expect(cards().map((card) => card.textContent)).toEqual(["Trabajo en equipo4 opciones · Todas las materiasEditar", "Metodologías1 opción · Ciclo 1 y 1 materiaEditar"])
     expect(within(cards()[0]!).getAllByRole("button").map((item) => item.textContent)).toEqual(["Editar"])
+    expect(panelOpen()).toBe(false)
   })
 
   it("sin pérdidas no muestra aviso ni marcas", async () => {
@@ -107,7 +110,7 @@ describe("Banco de opciones", () => {
     expect(document.querySelector("[data-lost]")).toBeNull()
   })
 
-  it("avisa arriba y marca cada grupo que perdió campos o materias por un cambio de plantilla o de malla", async () => {
+  it("avisa arriba y marca cada grupo que perdió campos o materias; al editar el que perdió todas sus materias lo dice y lo deja para todas", async () => {
     vi.mocked(getOptionBank).mockResolvedValue({
       ...BANK,
       entries: [
@@ -123,12 +126,10 @@ describe("Banco de opciones", () => {
     expect(cards()[1]!.textContent).toContain("Ninguna materia")
 
     await edit("Herramientas")
-    await press(button("Siguiente", dialog()))
-    await press(button("Siguiente", dialog()))
-    expect(within(dialog()).getByRole("radio", { name: "Solo algunas" }).getAttribute("aria-checked")).toBe("true")
-    await press(button("Guardar", dialog()))
-    expect(dialog().textContent).toContain("Marque al menos un ciclo o una materia")
-    expect(updateOptionEntry).not.toHaveBeenCalled()
+    expect(panel().textContent).toContain("Las materias de este grupo ya no están en la malla")
+    expect(pressed("Todas")).toBe("true")
+    await save()
+    expect(updateOptionEntry).toHaveBeenCalledWith("o5", { name: "Herramientas", options: ["Copilot"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
   })
 
   it("busca por nombre del grupo, por opción o por campo", async () => {
@@ -154,58 +155,54 @@ describe("Banco de opciones", () => {
 
     expect(document.body.textContent).toContain("Todavía no hay grupos de opciones")
     await press(button("Nuevo grupo"))
+    expect(panelOpen()).toBe(true)
     expect(heading()).toBe("Nuevo grupo")
   })
 
-  it("crea un grupo en tres pasos: nombre y opciones, dónde aparece y para qué materias", async () => {
+  it("crea un grupo en el panel lateral, con todo a la vista: nombre, opciones, dónde aparece y para qué materias", async () => {
     await mount()
     await openAdd()
 
+    expect(panel().tagName).toBe("ASIDE")
     expect(heading()).toBe("Nuevo grupo")
-    expect(dialog().textContent).toContain("Paso 1 de 3")
-    expect(within(dialog()).queryByRole("checkbox")).toBeNull()
-    expect(optionValues()).toEqual([""])
+    expect(document.activeElement).toBe(nameBox())
+    expect(chips()).toEqual([])
+    expect(panel().textContent).toContain("Ninguna opción todavía")
+    expect(pressed("Todas")).toBe("true")
     await write("  Nuevas  ", ["  Una  ", "", "Otra", "Una"])
-    expect(dialog().textContent).toContain("2 opciones")
-    await press(button("Siguiente", dialog()))
-
-    expect(dialog().textContent).toContain("Paso 2 de 3")
-    expect(createOptionEntry).not.toHaveBeenCalled()
-    await press(box("7.1 Metodología"))
-    await press(box("Contenidos temáticos"))
-    expect(dialog().textContent).toContain("2 campos marcados")
-    await finish()
+    expect(chips()).toEqual(["Una", "Otra"])
+    expect(panel().textContent).toContain("2 opciones")
+    await press(pill("7.1 Metodología"))
+    await press(pill("Contenidos temáticos"))
+    await create()
 
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una", "Otra"], targets: ["metodologia", "contenidos"], cycles: [], subjects: [] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones agregadas.")
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(panelOpen()).toBe(false)
     expect(titles()).toEqual(["Trabajo en equipo", "Metodologías", "Nuevas"])
   })
 
-  it("«Atrás» vuelve al paso 1 sin perder lo escrito ni lo marcado", async () => {
+  it("lo que quedó escrito sin Enter se guarda como una opción más", async () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await press(box("7.1 Metodología"))
+    fireEvent.change(draft(), { target: { value: "Otra" } })
 
-    await press(button("Atrás", dialog()))
-    expect(nameBox().value).toBe("Nuevas")
-    expect(optionValues()).toEqual(["Una"])
-    await press(button("Siguiente", dialog()))
-    expect(box("7.1 Metodología").getAttribute("aria-checked")).toBe("true")
+    await create()
+
+    expect(createOptionEntry).toHaveBeenCalledWith(expect.objectContaining({ options: ["Una", "Otra"] }), null)
   })
 
-  it("no pasa al paso 2 sin nombre ni opciones", async () => {
+  it("no guarda sin nombre ni opciones y vuelve al nombre", async () => {
     await mount()
     await openAdd()
-    fireEvent.change(optionBox(1), { target: { value: "   " } })
+    fireEvent.change(draft(), { target: { value: "   " } })
 
-    await press(button("Siguiente", dialog()))
+    await create()
 
-    expect(dialog().textContent).toContain("Escriba el nombre del grupo")
-    expect(dialog().textContent).toContain("Escriba al menos una opción")
-    expect(dialog().textContent).toContain("Paso 1 de 3")
+    expect(panel().textContent).toContain("Escriba el nombre del grupo")
+    expect(panel().textContent).toContain("Escriba al menos una opción")
+    expect(createOptionEntry).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(nameBox())
   })
 
@@ -214,26 +211,24 @@ describe("Banco de opciones", () => {
     await openAdd()
     await write("x".repeat(121), ["Una"])
 
-    await press(button("Siguiente", dialog()))
+    await create()
 
-    expect(dialog().textContent).toContain("El nombre admite hasta 120 caracteres")
+    expect(panel().textContent).toContain("El nombre admite hasta 120 caracteres")
   })
 
-  it("«Todos» marca los campos de esa sección y luego los quita", async () => {
+  it("«Todos» marca los campos de esa sección y «Quitar todos» los quita", async () => {
     await mount()
     await edit("Metodologías")
-    await press(button("Siguiente", dialog()))
 
-    const group = within(dialog()).getByRole("group", { name: "2. Datos generales" })
-    const all = within(group).getByRole("checkbox", { name: "Todos" })
-    expect(all.getAttribute("aria-checked")).toBe("mixed")
-    await press(all)
-    expect([box("Habilidades blandas"), box("7.1 Metodología"), box("Contenidos temáticos")].map((item) => item.getAttribute("aria-checked"))).toEqual(["true", "true", "false"])
-    await press(all)
-    expect([box("Habilidades blandas"), box("7.1 Metodología")].map((item) => item.getAttribute("aria-checked"))).toEqual(["false", "false"])
+    const section = group("2. Datos generales")
+    expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section)]).toEqual(["false", "true"])
+    await press(within(section).getByRole("button", { name: "Todos" }))
+    expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section), pressed("Contenidos temáticos")]).toEqual(["true", "true", "false"])
+    await press(within(section).getByRole("button", { name: "Quitar todos" }))
+    expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section)]).toEqual(["false", "false"])
   })
 
-  it("una sección con un solo campo del mismo nombre va en una línea", async () => {
+  it("una sección con un solo campo del mismo nombre muestra un solo botón con el nombre de la sección", async () => {
     vi.mocked(getOptionBank).mockResolvedValue({
       entries: [{ id: "o9", name: "Sueltas", options: ["Una"], targets: [], cycles: [], subjects: [] }],
       subjects: [],
@@ -244,152 +239,142 @@ describe("Banco de opciones", () => {
     })
     await mount()
     await edit("Sueltas")
-    await press(button("Siguiente", dialog()))
 
-    expect(within(dialog()).queryByRole("group", { name: "2. Descripción de la asignatura" })).toBeNull()
-    expect(within(dialog()).getByRole("group", { name: "3. Objetivos de la asignatura" }).textContent).toContain("Objetivo General")
-    expect(dialog().textContent).toContain("Ningún campo marcado")
-    await press(box("2. Descripción de la asignatura"))
-    expect(dialog().textContent).toContain("1 campo marcado")
+    expect(within(group("2. Descripción de la asignatura")).getAllByRole("button").map((item) => item.textContent)).toEqual(["2. Descripción de la asignatura"])
+    expect(within(group("3. Objetivos de la asignatura")).getAllByRole("button").map((item) => item.textContent)).toEqual(["Objetivo General"])
+    expect(panel().textContent).toContain("La carrera aún no tiene materias en una malla vigente")
+    await press(pill("2. Descripción de la asignatura"))
+    await save()
+    expect(updateOptionEntry).toHaveBeenCalledWith("o9", { name: "Sueltas", options: ["Una"], targets: ["descripcion"], cycles: [], subjects: [] }, null)
   })
 
-  it("«Editar» abre los pasos con el nombre, una casilla por opción y los campos marcados", async () => {
+  it("«Editar» abre el panel con el nombre, las opciones, los campos y las materias del grupo", async () => {
     await mount()
 
     await edit("Metodologías")
     expect(heading()).toBe("Editar grupo")
-    expect(dialog().textContent).toContain("Paso 1 de 3")
     expect(nameBox().value).toBe("Metodologías")
-    expect(optionValues()).toEqual(["Aprendizaje basado en problemas"])
-    await write("Métodos", ["Aprendizaje basado en problemas", "Estudio de casos"])
-    await press(button("Siguiente", dialog()))
-    expect(box("7.1 Metodología").getAttribute("aria-checked")).toBe("true")
-    await press(box("Contenidos temáticos"))
-    await finish()
+    expect(chips()).toEqual(["Aprendizaje basado en problemas"])
+    expect(pressed("7.1 Metodología")).toBe("true")
+    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["false", "true"])
+    expect(pressed("Calidad de Software")).toBe("true")
+    fireEvent.change(nameBox(), { target: { value: "Métodos" } })
+    await type("Estudio de casos")
+    await press(pill("Contenidos temáticos"))
+    await save()
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Métodos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "contenidos"], cycles: [1], subjects: ["s8"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(panelOpen()).toBe(false)
   })
 
-  it("Enter en una opción agrega otra casilla debajo y la enfoca; la «X» la quita", async () => {
+  it("una opción se cambia al pulsarla: Enter la guarda, Escape la deja igual y vacía se quita; la «X» también la quita", async () => {
     await mount()
     await openAdd()
-    fireEvent.change(optionBox(1), { target: { value: "Una" } })
+    await write("Nuevas", ["Una", "Dos", "Tres"])
 
-    fireEvent.keyDown(optionBox(1), { key: "Enter" })
+    await press(button(/^Editar opción 2/, panel()))
+    const box = within(panel()).getByRole("textbox", { name: "Editar opción 2" })
+    fireEvent.change(box, { target: { value: "Segunda" } })
+    fireEvent.keyDown(box, { key: "Enter" })
     await flush()
-    expect(optionValues()).toEqual(["Una", ""])
-    expect(document.activeElement).toBe(optionBox(2))
-    fireEvent.change(optionBox(2), { target: { value: "Tres" } })
-    fireEvent.keyDown(optionBox(1), { key: "Enter" })
-    await flush()
-    expect(optionValues()).toEqual(["Una", "", "Tres"])
-    expect(document.activeElement).toBe(optionBox(2))
+    expect(chips()).toEqual(["Una", "Segunda", "Tres"])
 
-    await press(button("Quitar opción 2", dialog()))
-    expect(optionValues()).toEqual(["Una", "Tres"])
-    await press(button("Quitar opción 1", dialog()))
-    expect(optionValues()).toEqual(["Tres"])
-    expect(within(dialog()).queryByRole("button", { name: /^Quitar opción/ })).toBeNull()
+    await press(button(/^Editar opción 1/, panel()))
+    fireEvent.change(within(panel()).getByRole("textbox", { name: "Editar opción 1" }), { target: { value: "Otra cosa" } })
+    fireEvent.keyDown(within(panel()).getByRole("textbox", { name: "Editar opción 1" }), { key: "Escape" })
+    await flush()
+    expect(chips()).toEqual(["Una", "Segunda", "Tres"])
+    expect(panelOpen()).toBe(true)
+
+    await press(button(/^Editar opción 3/, panel()))
+    fireEvent.change(within(panel()).getByRole("textbox", { name: "Editar opción 3" }), { target: { value: "  " } })
+    fireEvent.keyDown(within(panel()).getByRole("textbox", { name: "Editar opción 3" }), { key: "Enter" })
+    await flush()
+    expect(chips()).toEqual(["Una", "Segunda"])
+
+    await press(button("Quitar opción 1", panel()))
+    expect(chips()).toEqual(["Segunda"])
   })
 
-  it("Shift+Enter no agrega casilla", async () => {
+  it("Shift+Enter no agrega la opción", async () => {
+    await mount()
+    await openAdd()
+    fireEvent.change(draft(), { target: { value: "Una" } })
+
+    fireEvent.keyDown(draft(), { key: "Enter", shiftKey: true })
+    await flush()
+
+    expect(chips()).toEqual([])
+    expect(draft().value).toBe("Una")
+  })
+
+  it("al pegar varios renglones cada uno queda como una opción", async () => {
     await mount()
     await openAdd()
 
-    fireEvent.keyDown(optionBox(1), { key: "Enter", shiftKey: true })
+    fireEvent.paste(draft(), { clipboardData: { getData: () => "Uno\r\n\n  Dos  \nTres" } })
     await flush()
-    expect(optionValues()).toEqual([""])
+
+    expect(chips()).toEqual(["Uno", "Dos", "Tres"])
+    expect(panel().textContent).toContain("3 opciones")
   })
 
-  it("al pegar varios renglones en una opción los separa en casillas", async () => {
+  it("muestra el contador solo cuando la opción que escribe es larga", async () => {
     await mount()
     await openAdd()
 
-    fireEvent.paste(optionBox(1), { clipboardData: { getData: () => "Uno\r\n\n  Dos  \nTres" } })
-    await flush()
-    expect(optionValues()).toEqual(["Uno", "Dos", "Tres"])
-    expect(dialog().textContent).toContain("3 opciones")
+    fireEvent.change(draft(), { target: { value: "Corta" } })
+    expect(panel().textContent).not.toContain("/1000")
+    fireEvent.change(draft(), { target: { value: "x".repeat(850) } })
+    expect(panel().textContent).toContain("850/1000")
   })
 
-  it("muestra el contador de una opción solo cuando es larga", async () => {
-    await mount()
-    await openAdd()
-
-    fireEvent.change(optionBox(1), { target: { value: "Corta" } })
-    expect(dialog().textContent).not.toContain("/1000")
-    fireEvent.change(optionBox(1), { target: { value: "x".repeat(850) } })
-    expect(dialog().textContent).toContain("850/1000")
-  })
-
-  it("el paso 3 deja el grupo para todas las materias o para ciclos y materias elegidas", async () => {
+  it("para qué materias: «Todas», ciclos enteros y materias sueltas de los demás ciclos", async () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await press(button("Siguiente", dialog()))
 
-    expect(dialog().textContent).toContain("Paso 3 de 3")
-    expect(within(dialog()).queryByRole("group", { name: "Ciclo 1" })).toBeNull()
-    await press(within(dialog()).getByRole("radio", { name: "Solo algunas" }))
-    const first = within(dialog()).getByRole("group", { name: "Ciclo 1" })
-    await press(within(first).getByRole("checkbox", { name: "Álgebra Lineal" }))
-    expect(dialog().textContent).toContain("1 materia")
-    await press(within(first).getByRole("checkbox", { name: "Todo el ciclo" }))
-    expect(within(first).getByRole("checkbox", { name: "Álgebra Lineal" }).getAttribute("aria-checked")).toBe("true")
-    expect(within(first).getByRole("checkbox", { name: "Álgebra Lineal" }).hasAttribute("disabled")).toBe(true)
-    await press(within(within(dialog()).getByRole("group", { name: "Ciclo 8" })).getByRole("checkbox", { name: "Calidad de Software" }))
-    expect(dialog().textContent).toContain("Ciclo 1 y 1 materia")
-    await press(button("Guardar", dialog()))
+    expect(within(panel()).queryByRole("group", { name: "Ciclo 8" })).toBeNull()
+    await press(pill("Ciclo 1"))
+    expect(pressed("Todas")).toBe("false")
+    await press(button("Elegir materias sueltas", panel()))
+    expect(within(panel()).queryByRole("group", { name: "Ciclo 1" })).toBeNull()
+    await press(pill("Calidad de Software", group("Ciclo 8")))
+    expect(panel().textContent).toContain("Materias elegidas: 1")
+    await create()
 
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una"], targets: [], cycles: [1], subjects: ["s8"] }, null)
   })
 
-  it("«Solo algunas» sin nada marcado pide marcar algo y «Todas las materias» guarda sin ciclos ni materias", async () => {
+  it("marcar un ciclo quita las materias sueltas de ese ciclo y «Todas» quita ciclos y materias", async () => {
     await mount()
     await edit("Metodologías")
-    await press(button("Siguiente", dialog()))
-    await press(button("Siguiente", dialog()))
 
-    expect(within(dialog()).getByRole("radio", { name: "Solo algunas" }).getAttribute("aria-checked")).toBe("true")
-    await press(within(within(dialog()).getByRole("group", { name: "Ciclo 1" })).getByRole("checkbox", { name: "Todo el ciclo" }))
-    await press(within(within(dialog()).getByRole("group", { name: "Ciclo 8" })).getByRole("checkbox", { name: "Calidad de Software" }))
-    await press(button("Guardar", dialog()))
-    expect(dialog().textContent).toContain("Marque al menos un ciclo o una materia")
-    expect(updateOptionEntry).not.toHaveBeenCalled()
+    await press(pill("Ciclo 1"))
+    expect(pressed("Ciclo 1")).toBe("false")
+    await press(pill("Álgebra Lineal", group("Ciclo 1")))
+    expect(panel().textContent).toContain("Materias elegidas: 2")
+    await press(pill("Ciclo 1"))
+    expect(within(panel()).queryByRole("group", { name: "Ciclo 1" })).toBeNull()
+    expect(panel().textContent).toContain("Materias elegidas: 1")
+    await press(pill("Todas"))
+    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["true", "false"])
+    await save()
 
-    await press(within(dialog()).getByRole("radio", { name: "Todas las materias" }))
-    await press(button("Guardar", dialog()))
     expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
   })
 
-  it("si el servidor rechaza el nombre, vuelve al paso 1 a mostrarlo", async () => {
+  it("muestra junto al nombre el error que devuelve el servidor", async () => {
     vi.mocked(createOptionEntry).mockRejectedValue(new ApiError("Datos inválidos", 422, { name: ["Escriba el nombre del grupo."] }))
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await finish()
 
-    expect(dialog().textContent).toContain("Paso 1 de 3")
-    expect(dialog().textContent).toContain("Escriba el nombre del grupo")
-  })
+    await create()
 
-  it("a un grupo viejo sin nombre le pide el nombre antes de seguir", async () => {
-    await mount()
-
-    await edit("Trabajo en equipo")
-    expect(nameBox().value).toBe("")
-    await press(button("Siguiente", dialog()))
-    expect(dialog().textContent).toContain("Escriba el nombre del grupo")
-    fireEvent.change(nameBox(), { target: { value: "Habilidades" } })
-    await press(button("Siguiente", dialog()))
-    expect(box("Habilidades blandas").getAttribute("aria-checked")).toBe("true")
-    await finish()
-
-    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"], cycles: [], subjects: [] }, null)
-    expect(titles()[0]).toBe("Habilidades")
+    expect(panel().textContent).toContain("Escriba el nombre del grupo")
+    expect(panelOpen()).toBe(true)
   })
 
   it("muestra junto a los campos el error que devuelve el servidor", async () => {
@@ -397,41 +382,57 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await press(box("7.1 Metodología"))
-    await finish()
+    await press(pill("7.1 Metodología"))
 
-    expect(within(dialog()).getByRole("group", { name: /¿Dónde aparece\?/ }).textContent).toContain("Uno de los campos marcados ya no está en la plantilla")
+    await create()
+
+    expect(within(panel()).getByRole("group", { name: /¿Dónde aparece\?/ }).textContent).toContain("Uno de los campos marcados ya no está en la plantilla")
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  it("si el proceso se bloqueó mientras tanto muestra el motivo en la ventana", async () => {
+  it("si el proceso se bloqueó mientras tanto muestra el motivo en el panel", async () => {
     vi.mocked(createOptionEntry).mockRejectedValue(new ApiError("Datos inválidos", 422, { process: ["El proyecto de carrera no se puede editar con el proceso de sílabos finalizado."] }))
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await finish()
 
-    expect(dialog().textContent).toContain("El proyecto de carrera no se puede editar con el proceso de sílabos finalizado")
+    await create()
+
+    expect(panel().textContent).toContain("El proyecto de carrera no se puede editar con el proceso de sílabos finalizado")
   })
 
-  it("«Eliminar grupo» está en la ventana de edición, no al crear, y borra después de confirmar", async () => {
+  it("«Eliminar grupo» está al editar, no al crear, y borra después de confirmar", async () => {
     await mount()
     await openAdd()
-    expect(within(dialog()).queryByRole("button", { name: "Eliminar grupo" })).toBeNull()
-    await press(button("Cancelar", dialog()))
+    expect(within(panel()).queryByRole("button", { name: "Eliminar grupo" })).toBeNull()
+    await press(button("Cancelar", panel()))
+    expect(panelOpen()).toBe(false)
 
     await edit("Trabajo en equipo")
-    await press(button("Eliminar grupo", dialog()))
-    expect(heading()).toBe("¿Eliminar este grupo?")
-    expect(dialog().textContent).toContain("4 opciones")
+    await press(button("Eliminar grupo", panel()))
+    const confirm = screen.getByRole("dialog")
+    expect(within(confirm).getByRole("heading").textContent).toBe("¿Eliminar este grupo?")
+    expect(confirm.textContent).toContain("4 opciones")
     expect(deleteOptionEntry).not.toHaveBeenCalled()
-    await press(button("Eliminar", dialog()))
+    await press(button("Eliminar", confirm))
 
     expect(deleteOptionEntry).toHaveBeenCalledWith("o1", null)
     expect(toast.success).toHaveBeenCalledWith("Opciones eliminadas.")
     expect(cards()).toHaveLength(1)
+  })
+
+  it("a un grupo viejo sin nombre le pide el nombre antes de guardar", async () => {
+    await mount()
+
+    await edit("Trabajo en equipo")
+    expect(nameBox().value).toBe("")
+    await save()
+    expect(panel().textContent).toContain("Escriba el nombre del grupo")
+    fireEvent.change(nameBox(), { target: { value: "Habilidades" } })
+    await save()
+
+    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"], cycles: [], subjects: [] }, null)
+    expect(titles()[0]).toBe("Habilidades")
   })
 
   it("en solo lectura muestra las tarjetas sin «Editar»", async () => {
@@ -447,14 +448,13 @@ describe("Banco de opciones", () => {
 
     await openAdd()
     await write("Nuevas", ["Una"])
-    await press(button("Siguiente", dialog()))
-    await press(box("7.1 Metodología"))
-    await finish()
+    await press(pill("7.1 Metodología"))
+    await create()
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una"], targets: ["metodologia"], cycles: [], subjects: [] }, "carrera-9")
 
     await edit("Trabajo en equipo")
-    await press(button("Eliminar grupo", dialog()))
-    await press(button("Eliminar", dialog()))
+    await press(button("Eliminar grupo", panel()))
+    await press(button("Eliminar", screen.getByRole("dialog")))
     expect(deleteOptionEntry).toHaveBeenCalledWith("o1", "carrera-9")
   })
 })

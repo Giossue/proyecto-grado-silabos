@@ -167,7 +167,7 @@ screenTours['/admin/carreras/:career/datos'] = [
   step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar carrera» la saca de los procesos de sílabos; su historial se conserva', 'left'),
 ];
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
-  step(ACTIONS, 'Nuevo grupo', 'Póngale nombre, escriba las opciones, una en cada casilla, y después marque en qué campos y para qué materias las verá el docente', 'left'),
+  step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
