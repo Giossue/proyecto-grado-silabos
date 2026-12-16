@@ -1,8 +1,8 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, ListPlus, Pencil, Plus, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, ListPlus, Pencil, Plus, Save, Trash2, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useId, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionTarget } from "@/api/option-bank"
@@ -10,6 +10,7 @@ import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
@@ -45,8 +46,13 @@ const NO_TARGETS: OptionTarget[] = []
 const SHORT_LABEL = 60
 const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text.slice(0, SHORT_LABEL - 1)}…` : text)
 
-const optionLines = (text: string): string[] => [...new Set(text.split(/\r?\n/u).map((line) => line.trim()).filter((line) => line !== ""))]
-const asLines = (options: readonly string[]): string => options.map((option) => option.replace(/\s*\r?\n\s*/gu, " ")).join("\n")
+const LONG_OPTION = 800
+const cleanOptions = (options: readonly string[]): string[] => [...new Set(options.map((option) => option.trim()).filter((option) => option !== ""))]
+const pastedLines = (text: string): string[] =>
+  text
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
 
 const entrySchema = z.object({
   name: z
@@ -54,8 +60,8 @@ const entrySchema = z.object({
     .transform((name) => name.trim())
     .pipe(z.string().min(1, "Escriba el nombre del grupo").max(OPTION_NAME_MAX, `El nombre admite hasta ${OPTION_NAME_MAX} caracteres`)),
   options: z
-    .string()
-    .transform(optionLines)
+    .array(z.string())
+    .transform(cleanOptions)
     .pipe(
       z
         .array(z.string().max(OPTION_TEXT_MAX, `Cada opción admite hasta ${OPTION_TEXT_MAX} caracteres`))
@@ -137,6 +143,108 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
   )
 }
 
+type OptionsListProps = {
+  value: string[]
+  disabled: boolean
+  error: string | undefined
+  onChange: (next: string[]) => void
+}
+
+function OptionsList({ value, disabled, error, onChange }: OptionsListProps) {
+  const list = useRef<HTMLOListElement | null>(null)
+  const focusAt = useRef<number | null>(null)
+  const rows = value.length === 0 ? [""] : value
+  const removable = rows.length > 1
+  const full = rows.length >= OPTION_ENTRY_OPTIONS_MAX
+  const filled = cleanOptions(rows).length
+
+  useEffect(() => {
+    if (focusAt.current === null) return
+    const index = focusAt.current
+    focusAt.current = null
+    list.current?.querySelectorAll<HTMLTextAreaElement>("textarea")[index]?.focus()
+  })
+
+  const write = (index: number, text: string): void => onChange(rows.map((row, position) => (position === index ? text : row)))
+  const insertAfter = (index: number): void => {
+    if (full) return
+    focusAt.current = index + 1
+    onChange([...rows.slice(0, index + 1), "", ...rows.slice(index + 1)])
+  }
+  const remove = (index: number): void => {
+    focusAt.current = Math.max(0, index - 1)
+    onChange(rows.filter((_, position) => position !== index))
+  }
+  const keyDown = (index: number, event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    insertAfter(index)
+  }
+  const paste = (index: number, event: ClipboardEvent<HTMLTextAreaElement>): void => {
+    const text = event.clipboardData.getData("text")
+    if (!/\r?\n/u.test(text)) return
+    const lines = pastedLines(text)
+    if (lines.length === 0) return
+    event.preventDefault()
+    const current = rows[index]?.trim() ? [rows[index]!] : []
+    onChange([...rows.slice(0, index), ...current, ...lines, ...rows.slice(index + 1)])
+  }
+
+  return (
+    <FieldSet className="gap-3" data-invalid={Boolean(error)}>
+      <FieldLegend variant="label" className="mb-0">
+        Opciones
+      </FieldLegend>
+      <FieldDescription>Escriba una en cada casilla; Enter agrega la siguiente. Si pega una lista, cada línea queda como una opción.</FieldDescription>
+      <ol ref={list} className="flex flex-col gap-2">
+        {rows.map((row, index) => (
+          <li key={index} className="flex items-start gap-2">
+            <span aria-hidden="true" className="w-6 shrink-0 pt-2 text-right text-muted-foreground tabular-nums">
+              {index + 1}.
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Textarea
+                value={row}
+                rows={1}
+                aria-label={`Opción ${index + 1}`}
+                placeholder="Escriba la opción"
+                maxLength={OPTION_TEXT_MAX}
+                disabled={disabled}
+                className="min-h-9"
+                onChange={(event) => write(index, event.target.value)}
+                onKeyDown={(event) => keyDown(index, event)}
+                onPaste={(event) => paste(index, event)}
+              />
+              {[...row].length > LONG_OPTION ? (
+                <span className="text-right text-xs text-muted-foreground">
+                  {[...row].length}/{OPTION_TEXT_MAX}
+                </span>
+              ) : null}
+            </div>
+            {removable ? (
+              <IconTooltip label={`Quitar opción ${index + 1}`}>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar opción ${index + 1}`} disabled={disabled} onClick={() => remove(index)}>
+                  <X aria-hidden="true" />
+                </Button>
+              </IconTooltip>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <div className="ml-8 flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+          <Plus data-icon="inline-start" aria-hidden="true" />
+          Agregar otra opción
+        </Button>
+        <span className="text-sm text-muted-foreground" aria-live="polite">
+          {filled === 0 ? "Ninguna opción todavía" : optionCount(filled)}
+        </span>
+      </div>
+      {error ? <FieldError errors={[error]} /> : null}
+    </FieldSet>
+  )
+}
+
 type CheckState = boolean | "indeterminate"
 
 const withoutNumber = (text: string): string => text.replace(/^\s*\d+(\.\d+)*\.?\s*/u, "").trim().toLocaleLowerCase("es")
@@ -213,10 +321,9 @@ type EntryDialogProps = {
 
 function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, onRemove }: EntryDialogProps) {
   const nameId = useId()
-  const optionsId = useId()
   const [step, setStep] = useState<1 | 2>(1)
-  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? asLines(editing.options) : "", targets: editing?.targets ?? [] } })
-  const typed = optionLines(form.watch("options") ?? "")
+  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
+  const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
   const nameError = fieldMessage(form.formState.errors, "name")
   const optionsError = fieldMessage(form.formState.errors, "options")
@@ -226,6 +333,10 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, 
   const title = editing ? "Editar grupo" : "Nuevo grupo"
   const description = step === 1 ? "Paso 1 de 2: escriba el nombre y las opciones" : "Paso 2 de 2: marque dónde las verá el docente"
 
+  const setOptions = (next: string[]): void => {
+    form.setValue("options", next)
+    form.clearErrors("options")
+  }
   const setMarked = (next: readonly string[]): void => {
     const chosen = new Set(next)
     form.setValue(
@@ -272,23 +383,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, 
                 <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
                 {nameError ? <FieldError errors={[nameError]} /> : null}
               </Field>
-              <Field data-invalid={Boolean(optionsError)}>
-                <FieldLabel htmlFor={optionsId}>Opciones</FieldLabel>
-                <FieldDescription>Una por línea. Si pega una lista, cada línea queda como una opción.</FieldDescription>
-                <Textarea
-                  id={optionsId}
-                  rows={8}
-                  disabled={saving}
-                  aria-invalid={Boolean(optionsError)}
-                  placeholder={"Trabajo en equipo\nLiderazgo\nComunicación efectiva"}
-                  className="min-h-48"
-                  {...form.register("options")}
-                />
-                <p className="text-sm text-muted-foreground" aria-live="polite">
-                  {typed.length === 0 ? "Ninguna opción todavía" : optionCount(typed.length)}
-                </p>
-                {optionsError ? <FieldError errors={[optionsError]} /> : null}
-              </Field>
+              <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
             </>
           ) : (
             <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
