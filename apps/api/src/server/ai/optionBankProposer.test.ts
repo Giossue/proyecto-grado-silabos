@@ -14,6 +14,7 @@ import {
   proposeGroups,
   ProposalFailure,
   sourceText,
+  storedGroups,
   type ProposalPrompt,
 } from "./optionBankProposer"
 
@@ -22,11 +23,18 @@ const TARGETS = [
   { id: "metodos", label: "7.1 Métodos de enseñanza", group: "7. Metodología" },
 ]
 
+const SUBJECTS = [
+  { id: "a1", code: "SW-B1-002", name: "Álgebra Lineal", cycle: 1, malla: "SW-2024" },
+  { id: "a2", code: "SW-B2-006", name: "Programación Orientada a Objetos", cycle: 2, malla: "SW-2024" },
+  { id: "a3", code: "SW-B2-006", name: "Programación Orientada a Objetos", cycle: 2, malla: "SW-2026" },
+]
+
 const PROMPT: ProposalPrompt = {
   career: "Software",
   request: "habilidades blandas",
   sources: [{ title: "Proyecto de carrera", text: "El egresado trabaja en equipo y se comunica con claridad." }],
   targets: TARGETS,
+  subjects: SUBJECTS,
   existing: ["Valores"],
 }
 
@@ -72,7 +80,7 @@ describe("cleanGroups", () => {
       TARGETS,
     )
 
-    expect(groups).toEqual([{ name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades", "metodos"] }])
+    expect(groups).toEqual([{ name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades", "metodos"], cycles: [], subjects: [] }])
   })
 
   it("keeps the bank limits: names of 120, options of 1000, 50 options and at most 12 groups", () => {
@@ -84,6 +92,17 @@ describe("cleanGroups", () => {
     expect(first!.options).toHaveLength(50)
     expect(cleanGroups(many, TARGETS)).toHaveLength(MAX_GROUPS)
     expect(cleanGroups("nada", TARGETS)).toEqual([])
+  })
+})
+
+describe("cycles and subjects of a proposed group", () => {
+  it("keeps only cycles of the curricula and turns subject codes into every subject with that code", () => {
+    const [group] = cleanGroups([{ nombre: "Herramientas", opciones: ["Copilot"], campos: [], ciclos: [2, "1", 9, "x"], materias: ["SW-B2-006", "NO-EXISTE"] }], TARGETS, SUBJECTS)
+    expect(group).toMatchObject({ cycles: [1, 2], subjects: ["a2", "a3"] })
+  })
+
+  it("stores codes, once each, so the proposal reads the same later", () => {
+    expect(storedGroups([{ name: "H", options: ["x"], targets: [], cycles: [1], subjects: ["a2", "a3"] }], SUBJECTS)).toEqual([{ nombre: "H", opciones: ["x"], campos: [], ciclos: [1], materias: ["SW-B2-006"] }])
   })
 })
 
@@ -105,12 +124,15 @@ describe("proposeGroups", () => {
   it("sends one tool whose fields are the template targets, with the request, the fields, the existing groups and the documents", async () => {
     const ai = gateway(async () => step({ grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades"] }] }))
 
-    expect(await proposeGroups(ai, PROMPT, "coord-1")).toEqual([{ name: "Habilidades", options: ["Trabajo en equipo"], targets: ["habilidades"] }])
+    expect(await proposeGroups(ai, PROMPT, "coord-1")).toEqual([{ name: "Habilidades", options: ["Trabajo en equipo"], targets: ["habilidades"], cycles: [], subjects: [] }])
     const [request] = ai.requests
     expect(request!.tools.map((tool) => tool.name)).toEqual([PROPOSE_TOOL])
     expect(JSON.stringify(request!.tools[0]!.parameters)).toContain('"enum":["habilidades","metodos"]')
     expect(request!.userTag).toBe("coord-1")
     const message = String(request!.messages[0]!.content)
+    expect(JSON.stringify(request!.tools[0]!.parameters)).toContain('"enum":[1,2]')
+    expect(JSON.stringify(request!.tools[0]!.parameters)).toContain('"enum":["SW-B1-002","SW-B2-006"]')
+    for (const part of ["- SW-B1-002: Álgebra Lineal (ciclo 1)", "- SW-B2-006: Programación Orientada a Objetos (ciclo 2)"]) expect(message).toContain(part)
     for (const part of ["Carrera: Software", "Indicaciones de Coordinación: habilidades blandas", "- habilidades: Habilidades blandas (5. Habilidades blandas)", "ya existen en el banco: Valores", "### Proyecto de carrera"]) {
       expect(message).toContain(part)
     }

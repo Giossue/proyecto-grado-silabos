@@ -8,6 +8,7 @@ import { PrismaService } from "../../prisma/prisma.service"
 import { showOptionBankProposal, storeOptionBankProposal, type OptionBankProposalDeps } from "../../server/academic/optionBankProposal"
 import { dispatchOptionBankProposal } from "../../server/academic/optionBankProposalJob"
 import { createOptionBankProposalStore } from "../../server/academic/optionBankProposalStore"
+import { careerSubjects } from "../../server/academic/optionBankStore"
 import { assistantAvailable, aiConfig } from "../../server/ai/config"
 import { postMaxSize } from "../../server/files/uploads"
 import { storageWriter } from "../../server/http/storageWriter"
@@ -72,6 +73,7 @@ export class OptionBankController {
       bridge: this.bridge,
       store: createOptionBankProposalStore(this.prisma),
       targets: () => currentTargets(createTemplateStore(this.prisma)),
+      subjects: (careerId) => careerSubjects(this.prisma, careerId),
       careerBlock: (careerId) => careerProfileBlock(this.prisma, careerId),
       aiReady,
       storage: storageWriter(),

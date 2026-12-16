@@ -35,6 +35,7 @@ const TARGETS = [
   { id: "habilidades", label: "Habilidades blandas", group: "5. Habilidades blandas" },
   { id: "metodos", label: "7.1 Métodos", group: "7. Metodología" },
 ]
+const SUBJECTS = [{ id: "0f000000-0000-4000-8000-000000000001", code: "SW-B1-002", name: "Álgebra Lineal", cycle: 1, malla: "SW-2024" }]
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
 
 let world: FakeWorld
@@ -85,6 +86,7 @@ const deps = (): OptionBankProposalDeps => ({
   bridge: fakeDeps(world),
   store: store(),
   targets: async () => TARGETS,
+  subjects: async () => SUBJECTS,
   careerBlock: async () => blocked,
   aiReady: () => ready,
   storage: storage(),
@@ -104,7 +106,8 @@ const proposed = (args: unknown) => ({ gatewayVersion: "fake", content: null, to
 const jobDeps = (ai: AiAgentGateway, more: Partial<ProposalJobDeps> = {}): ProposalJobDeps => ({
   store: store(),
   targets: async () => TARGETS,
-  optionBank: async () => [{ id: "o1", name: "Valores", options: ["Respeto"], targets: [] }],
+  subjects: async () => SUBJECTS,
+  optionBank: async () => [{ id: "o1", name: "Valores", options: ["Respeto"], targets: [], cycles: [], subjects: [] }],
   storage: storage(),
   readPdf: async () => ({ pages: ["Texto del archivo subido."], ocrPages: [], ocrFailed: [] }),
   readSpreadsheet: async () => ["Hoja"],
@@ -245,11 +248,11 @@ describe("GET /api/v1/coordination/option-bank/proposals/{proposal}", () => {
 
   it("shows the ready groups with only the fields that are still in the template", async () => {
     asRole("coordinador")
-    const id = saved(PROPOSAL_DONE, { grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades", "ya_no_esta"] }] })
+    const id = saved(PROPOSAL_DONE, { grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades", "ya_no_esta"], ciclos: [1, 5], materias: ["SW-B1-002", "BORRADA"] }] })
 
     expect(await read(await showOptionBankProposal(show(id), id, deps()))).toEqual({
       status: 200,
-      json: { proposal: { id, state: "lista", groups: [{ name: "Habilidades", options: ["Trabajo en equipo"], targets: ["habilidades"] }], error: null } },
+      json: { proposal: { id, state: "lista", groups: [{ name: "Habilidades", options: ["Trabajo en equipo"], targets: ["habilidades"], cycles: [1], subjects: [SUBJECTS[0]!.id] }], error: null } },
     })
   })
 
@@ -280,11 +283,11 @@ describe("ProposeOptionBankJob", () => {
     const path = `propuestas-banco/${CAREER}/p/original.docx`
     files.set(path, Buffer.from("word"))
     const id = pending({ file: { name: "Perfil.docx", path, extension: "docx" } })
-    const ai = gateway(async () => proposed({ grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades", "no_existe"] }] }))
+    const ai = gateway(async () => proposed({ grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades", "no_existe"], ciclos: [1], materias: ["SW-B1-002"] }] }))
 
     await runOptionBankProposal(id, jobDeps(ai))
 
-    expect(records.get(id)).toMatchObject({ state: PROPOSAL_DONE, content: { grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades"] }] } })
+    expect(records.get(id)).toMatchObject({ state: PROPOSAL_DONE, content: { grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades"], ciclos: [1], materias: ["SW-B1-002"] }] } })
     const message = String(ai.requests[0]!.messages[0]!.content)
     for (const part of ["### Proyecto de carrera\nEl egresado trabaja en equipo.", "### Perfil.docx\nTexto del archivo subido.", "Indicaciones de Coordinación: valores", "ya existen en el banco: Valores"]) expect(message).toContain(part)
     expect(files.has(path)).toBe(false)

@@ -68,7 +68,7 @@ function deps(): TeacherAnswerDeps {
     gateway: () => gateway,
     appKey: () => "clave-de-prueba",
     now: () => world.clock,
-    optionBank: async (careerId) => bank[careerId] ?? [],
+    optionBank: async (syllabusId) => bank[syllabusId] ?? [],
   }
 }
 
@@ -174,9 +174,9 @@ describe("the job that answers the teacher", () => {
     expect(gateway.requests[0].messages[1]).toEqual({ role: "assistant", content: "- Modelo OSI [1]\n\nFuentes: [1] https://scielo.org/redes" })
   })
 
-  it("gives the model the options Coordination prepared for the career of the syllabus", async () => {
+  it("gives the model the options Coordination prepared for the subject of the syllabus", async () => {
     world.allowed.add("habilidades_blandas")
-    bank = { [CAREER_ID]: [{ id: "o1", options: ["Trabajo en equipo"], targets: ["habilidades_blandas"] }], otra: [{ id: "o2", options: ["De otra carrera"], targets: ["habilidades_blandas"] }] }
+    bank = { [SYLLABUS_ID]: [{ id: "o1", options: ["Trabajo en equipo"], targets: ["habilidades_blandas"] }], otro: [{ id: "o2", options: ["De otra carrera"], targets: ["habilidades_blandas"] }] }
 
     await ask("Sugiera habilidades", read("habilidades_blandas"), reply("Leído."))
 

@@ -1,5 +1,5 @@
 import type { PrismaService } from "../../prisma/prisma.service"
-import { optionBankFor } from "../academic/optionBankStore"
+import { optionBankForSyllabus } from "../academic/optionBankStore"
 import { sessionStoreOn } from "../../modules/auth/repositories/session-store.repository"
 import { appKey } from "../http/config"
 import { teacherAssistantEnabledOn, trustedSitesOn } from "../operations/systemSettings"
@@ -25,7 +25,7 @@ export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDe
     appKey,
     now: systemNow,
     web: async (config) => webSearchOn(config, await trustedSitesOn(prisma)),
-    optionBank: (careerId) => optionBankFor(prisma, careerId),
+    optionBank: (syllabusId) => optionBankForSyllabus(prisma, syllabusId),
   }
 }
 

@@ -12,7 +12,7 @@ import { createTemplateStore } from "../shared/templateStore"
 import { currentTargets } from "./optionBank"
 import { failOptionBankProposal, runOptionBankProposal, type ProposalJobDeps } from "./optionBankProposal"
 import { createOptionBankProposalStore } from "./optionBankProposalStore"
-import { optionBankFor } from "./optionBankStore"
+import { careerSubjects, optionBankFor } from "./optionBankStore"
 
 export type OptionBankProposalData = { proposalId: string }
 
@@ -20,6 +20,7 @@ export function defaultProposalJobDeps(prisma: PrismaService): ProposalJobDeps {
   return {
     store: createOptionBankProposalStore(prisma),
     targets: () => currentTargets(createTemplateStore(prisma)),
+    subjects: (careerId) => careerSubjects(prisma, careerId),
     optionBank: (careerId) => optionBankFor(prisma, careerId),
     storage: storageWriter(),
     readPdf: pdfPageTexts,

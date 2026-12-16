@@ -1,8 +1,8 @@
-import type { NamedOptionEntry, OptionTarget } from "@silabos/shared/lib/optionBank"
+import type { NamedOptionEntry, OptionSubject, OptionTarget } from "@silabos/shared/lib/optionBank"
 import { requireSession } from "../auth/requireSession"
 import type { AppSession, BridgeDeps } from "../auth/types"
 import type { AiAgentGateway } from "../ai/gateway"
-import { cleanGroups, PROPOSAL_MESSAGES, ProposalFailure, proposeGroups, REQUEST_MAX, AI_UNAVAILABLE, type ProposalSource } from "../ai/optionBankProposer"
+import { cleanGroups, PROPOSAL_MESSAGES, ProposalFailure, proposeGroups, REQUEST_MAX, AI_UNAVAILABLE, storedGroups, type ProposalSource } from "../ai/optionBankProposer"
 import { userTag } from "../ai/assistantShared"
 import type { PdfPages } from "../files/pdfText"
 import { clientExtension, postTooLarge, requestBody, type UploadedFile } from "../files/uploads"
@@ -38,6 +38,7 @@ export type OptionBankProposalDeps = {
   bridge: BridgeDeps
   store: OptionBankProposalStore
   targets: () => Promise<OptionTarget[]>
+  subjects: (careerId: string) => Promise<OptionSubject[]>
   careerBlock: (careerId: string) => Promise<string | null>
   aiReady: () => boolean
   storage: StorageWriter
@@ -50,6 +51,7 @@ export type OptionBankProposalDeps = {
 export type ProposalJobDeps = {
   store: OptionBankProposalStore
   targets: () => Promise<OptionTarget[]>
+  subjects: (careerId: string) => Promise<OptionSubject[]>
   optionBank: (careerId: string) => Promise<NamedOptionEntry[]>
   storage: StorageWriter
   readPdf: (pdf: Buffer) => Promise<PdfPages>
@@ -68,8 +70,8 @@ const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : ty
 
 const stateOf = (state: string): string => (state === PROPOSAL_DONE ? "lista" : state === PROPOSAL_FAILED ? "fallida" : "pendiente")
 
-async function presented(record: ProposalRecord, targets: () => Promise<OptionTarget[]>) {
-  const groups = record.state === PROPOSAL_DONE ? cleanGroups(listOf(record.content.grupos).map(fromStored), await targets()) : []
+async function presented(record: ProposalRecord, targets: () => Promise<OptionTarget[]>, subjects: (careerId: string) => Promise<OptionSubject[]>) {
+  const groups = record.state === PROPOSAL_DONE ? cleanGroups(listOf(record.content.grupos).map(fromStored), await targets(), await subjects(record.careerId)) : []
   return {
     proposal: {
       id: record.id,
@@ -82,7 +84,7 @@ async function presented(record: ProposalRecord, targets: () => Promise<OptionTa
 
 function fromStored(value: unknown): Record<string, unknown> {
   const group = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {}
-  return { nombre: group.nombre, opciones: group.opciones, campos: group.campos }
+  return { nombre: group.nombre, opciones: group.opciones, campos: group.campos, ciclos: group.ciclos, materias: group.materias }
 }
 
 async function coordinationCareer(session: AppSession, store: OptionBankProposalStore): Promise<string | null> {
@@ -160,7 +162,7 @@ export async function storeOptionBankProposal(request: Request, deps: OptionBank
   return finish(apiJson({ proposal: { id: proposalId, state: "pendiente", groups: [], error: null } }, 202))
 }
 
-export async function showOptionBankProposal(request: Request, proposalId: string, deps: Pick<OptionBankProposalDeps, "bridge" | "store" | "targets">): Promise<Response> {
+export async function showOptionBankProposal(request: Request, proposalId: string, deps: Pick<OptionBankProposalDeps, "bridge" | "store" | "targets" | "subjects">): Promise<Response> {
   if (!routeAllows(request)) return unmatchedRoute(request)
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
@@ -169,7 +171,7 @@ export async function showOptionBankProposal(request: Request, proposalId: strin
   if (!UUID.test(proposalId)) return jsonError(404, "")
   const record = await deps.store.proposal(proposalId)
   if (record === null || record.userId !== session.user.id || record.careerId !== careerId) return jsonError(404, "")
-  return apiJson(await presented(record, deps.targets))
+  return apiJson(await presented(record, deps.targets, deps.subjects))
 }
 
 async function fileText(file: ProposalFile, deps: ProposalJobDeps): Promise<string> {
@@ -207,20 +209,21 @@ export async function runOptionBankProposal(proposalId: string, deps: ProposalJo
   })
   if (record === null) return
   try {
-    const [career, targets, entries, sources] = await Promise.all([
+    const [career, targets, subjects, entries, sources] = await Promise.all([
       deps.store.careerName(record.careerId),
       deps.targets(),
+      deps.subjects(record.careerId),
       deps.optionBank(record.careerId),
       sourcesOf(record, deps),
     ])
     const groups = await proposeGroups(
       deps.gateway(),
-      { career: career ?? "", request: record.input.request, sources, targets, existing: entries.map((entry) => entry.name ?? entry.options[0] ?? "").filter((name) => name !== "") },
+      { career: career ?? "", request: record.input.request, sources, targets, subjects, existing: entries.map((entry) => entry.name ?? entry.options[0] ?? "").filter((name) => name !== "") },
       userTag(record.userId, deps.appKey(), PSEUDONYM_PREFIX),
     )
     await deps.store.updateProposal(proposalId, {
       state: PROPOSAL_DONE,
-      content: { grupos: groups.map((group) => ({ nombre: group.name, opciones: group.options, campos: group.targets })) },
+      content: { grupos: storedGroups(groups, subjects) },
       errorCode: null,
       completedAt: deps.now(),
     })

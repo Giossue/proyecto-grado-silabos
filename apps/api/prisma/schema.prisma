@@ -234,6 +234,8 @@ model opciones_banco_carrera {
   nombre_opcion   String?  @db.VarChar(120)
   textos_opcion   Json
   destinos_opcion Json     @default("[]")
+  ciclos_opcion   Json     @default("[]")
+  asignaturas_opcion Json  @default("[]")
   posicion_opcion Int      @default(0)
   creado_en       DateTime @default(now()) @db.Timestamptz(6)
   actualizado_en  DateTime @default(now()) @db.Timestamptz(6)

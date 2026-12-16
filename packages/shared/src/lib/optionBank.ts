@@ -8,7 +8,9 @@ export const OPTION_NAME_MAX = 120;
 
 export type OptionTarget = { id: string; label: string; group: string };
 export type OptionBankEntry = { id: string; options: string[]; targets: string[] };
-export type NamedOptionEntry = OptionBankEntry & { name: string | null };
+export type OptionScope = { cycles: number[]; subjects: string[] };
+export type NamedOptionEntry = OptionBankEntry & OptionScope & { name: string | null };
+export type OptionSubject = { id: string; code: string; name: string; cycle: number | null; malla: string };
 export type OptionTargetField = { key: string; label: string; quien_llena: string; content: unknown };
 export type OptionTargetSection = { title: string; fields: OptionTargetField[] };
 
@@ -17,6 +19,15 @@ const WRITTEN_KINDS: readonly unknown[] = [FREE_TEXT_KIND, LIST_KIND];
 export const optionsForTarget = (bank: readonly Pick<OptionBankEntry, 'options' | 'targets'>[], targetId: string): string[] => [
     ...new Set(bank.filter((entry) => entry.targets.includes(targetId)).flatMap((entry) => entry.options)),
 ];
+
+/** A group with no cycles and no subjects is for every subject; otherwise it is for the subjects in its cycles and the ones chosen by name. */
+export const appliesToSubject = (scope: OptionScope, subject: { id: string; cycle: number | null }): boolean =>
+    (scope.cycles.length === 0 && scope.subjects.length === 0) || scope.subjects.includes(subject.id) || (subject.cycle !== null && scope.cycles.includes(subject.cycle));
+
+export const withKnownSubjects = <Entry extends OptionScope>(entries: readonly Entry[], subjects: readonly Pick<OptionSubject, 'id'>[]): Entry[] => {
+    const known = new Set(subjects.map((subject) => subject.id));
+    return entries.map((entry) => ({ ...entry, subjects: entry.subjects.filter((id) => known.has(id)) }));
+};
 
 export const withKnownTargets = <Entry extends Pick<OptionBankEntry, 'targets'>>(entries: readonly Entry[], targets: readonly OptionTarget[]): Entry[] => {
     const known = new Set(targets.map((target) => target.id));

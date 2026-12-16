@@ -69,7 +69,7 @@ export interface SyllabusDetailStore {
   signatures(id: string, revisionId?: string): Promise<SignatureRecord[]>
   copySources(syllabus: DetailSyllabus, userId: string): Promise<CopySource[]>
   identification(id: string): Promise<IdentificationSource>
-  optionBank?(careerId: string): Promise<OptionBankEntry[]>
+  optionBank?(syllabusId: string): Promise<OptionBankEntry[]>
 }
 
 export type SyllabusDetailDeps = { bridge: BridgeDeps; store: SyllabusDetailStore; templates: TemplateStore; logos: LogoStore; today: () => string }
@@ -217,7 +217,7 @@ export async function syllabusPayload(
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
     unchanged_since_correction: syllabus.state === "correccion_solicitada" && latest !== null && latest.correctionRequested && syllabus.version === latest.versionOrigin + 2,
-    option_bank: withKnownTargets((await deps.store.optionBank?.(syllabus.careerId)) ?? [], templateOptionTargets(current, template.sections)),
+    option_bank: withKnownTargets((await deps.store.optionBank?.(syllabus.id)) ?? [], templateOptionTargets(current, template.sections)),
   }
 }
 

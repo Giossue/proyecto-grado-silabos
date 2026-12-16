@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX, optionTargets, withKnownTargets, type NamedOptionEntry, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
+import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX, optionTargets, withKnownSubjects, withKnownTargets, type NamedOptionEntry, type OptionSubject, type OptionTarget, type OptionTargetSection } from "@silabos/shared/lib/optionBank"
 import { requireSession } from "../auth/requireSession"
 import type { AppSession, BridgeDeps } from "../auth/types"
 import { careerProfileLockReason } from "../configuration/subjectProfile"
@@ -19,12 +19,15 @@ export const OPTIONS_TOO_MANY = `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opcio
 export const OPTION_NAME_REQUIRED = "Escriba el nombre del grupo."
 export const OPTION_NAME_TOO_LONG = `El nombre admite hasta ${OPTION_NAME_MAX} caracteres.`
 export const OPTION_TARGET_UNKNOWN = "Uno de los campos marcados ya no está en la plantilla. Vuelva a marcarlos."
+export const OPTION_CYCLE_UNKNOWN = "Uno de los ciclos ya no está en la malla. Vuelva a elegirlos."
+export const OPTION_SUBJECT_UNKNOWN = "Una de las materias ya no está en la malla. Vuelva a elegirlas."
 
-export type OptionBankInput = { name: string | null; options: string[]; targets: string[] }
+export type OptionBankInput = { name: string | null; options: string[]; targets: string[]; cycles: number[]; subjects: string[] }
 
 export interface OptionBankStore {
   careerActive(careerId: string): Promise<boolean>
   forCareer(careerId: string): Promise<NamedOptionEntry[]>
+  subjects(careerId: string): Promise<OptionSubject[]>
   optionCareer(optionId: string): Promise<string | null>
   insert(optionId: string, careerId: string, input: OptionBankInput): Promise<NamedOptionEntry>
   update(optionId: string, input: OptionBankInput): Promise<NamedOptionEntry | null>
@@ -64,7 +67,7 @@ export async function currentTargets(templates: TemplateStore): Promise<OptionTa
   return template === null ? [] : templateOptionTargets(template.definition, template.sections)
 }
 
-const presented = (entry: NamedOptionEntry): NamedOptionEntry => ({ id: entry.id, name: entry.name, options: entry.options, targets: entry.targets })
+const presented = (entry: NamedOptionEntry): NamedOptionEntry => ({ id: entry.id, name: entry.name, options: entry.options, targets: entry.targets, cycles: entry.cycles, subjects: entry.subjects })
 
 type Scoped = { session: AppSession; careerId: string }
 
@@ -84,7 +87,12 @@ async function unlocked({ session, careerId }: Scoped, deps: OptionBankDeps): Pr
 
 const listOf = (value: unknown): unknown[] | null => (Array.isArray(value) ? value : typeof value === "object" && value !== null ? Object.values(value) : null)
 
-async function validated(input: PhpArray, templates: TemplateStore): Promise<OptionBankInput | Response> {
+const cycleOf = (value: unknown): number | null => {
+  const number = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN
+  return Number.isInteger(number) ? number : null
+}
+
+async function validated(input: PhpArray, templates: TemplateStore, subjects: () => Promise<OptionSubject[]>): Promise<OptionBankInput | Response> {
   const errors: Record<string, string[]> = {}
   const name = typeof input.name === "string" ? input.name.trim() : ""
   if (name === "") errors.name = [OPTION_NAME_REQUIRED]
@@ -99,7 +107,18 @@ async function validated(input: PhpArray, templates: TemplateStore): Promise<Opt
     const known = new Set((await currentTargets(templates)).map((target) => target.id))
     if (sent.some((target) => typeof target !== "string") || targets.some((target) => !known.has(target))) errors.targets = [OPTION_TARGET_UNKNOWN]
   }
-  return Object.keys(errors).length > 0 ? validationError(errors) : { name, options, targets }
+  const sentCycles = (listOf(input.cycles) ?? []).map(cycleOf)
+  const cycles = [...new Set(sentCycles.filter((cycle): cycle is number => cycle !== null))].sort((a, b) => a - b)
+  const sentSubjects = (listOf(input.subjects) ?? []).map((id) => (typeof id === "string" ? id.trim() : null))
+  const chosen = [...new Set(sentSubjects.filter((id): id is string => id !== null))]
+  if (sentCycles.length > 0 || sentSubjects.length > 0) {
+    const known = await subjects()
+    const knownCycles = new Set(known.map((subject) => subject.cycle))
+    if (sentCycles.some((cycle) => cycle === null || !knownCycles.has(cycle))) errors.cycles = [OPTION_CYCLE_UNKNOWN]
+    const knownIds = new Set(known.map((subject) => subject.id))
+    if (sentSubjects.some((id) => id === null || !knownIds.has(id))) errors.subjects = [OPTION_SUBJECT_UNKNOWN]
+  }
+  return Object.keys(errors).length > 0 ? validationError(errors) : { name, options, targets, cycles, subjects: chosen }
 }
 
 async function ownOption(optionId: string, careerId: string, deps: OptionBankDeps): Promise<Response | null> {
@@ -111,8 +130,8 @@ async function ownOption(optionId: string, careerId: string, deps: OptionBankDep
 export async function showOptionBank(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
   const scope = await scoped(request, deps, requestedCareerId)
   if (scope instanceof Response) return scope
-  const [entries, targets] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates)])
-  return apiJson({ entries: withKnownTargets(entries, targets).map(presented), targets })
+  const [entries, targets, subjects] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates), deps.store.subjects(scope.careerId)])
+  return apiJson({ entries: withKnownSubjects(withKnownTargets(entries, targets), subjects).map(presented), targets, subjects })
 }
 
 export async function storeOptionBankEntry(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {
@@ -121,7 +140,7 @@ export async function storeOptionBankEntry(request: Request, deps: OptionBankDep
   if (scope instanceof Response) return scope
   const locked = await unlocked(scope, deps)
   if (locked !== null) return locked
-  const input = await validated(await requestInput(request), deps.templates)
+  const input = await validated(await requestInput(request), deps.templates, () => deps.store.subjects(scope.careerId))
   if (input instanceof Response) return input
   return settle(original, deps, async () => {
     const entry = await deps.store.insert((deps.newId ?? randomUUID)(), scope.careerId, input)
@@ -137,7 +156,7 @@ export async function updateOptionBankEntry(request: Request, optionId: string, 
   if (missing !== null) return missing
   const locked = await unlocked(scope, deps)
   if (locked !== null) return locked
-  const input = await validated(await requestInput(request), deps.templates)
+  const input = await validated(await requestInput(request), deps.templates, () => deps.store.subjects(scope.careerId))
   if (input instanceof Response) return input
   return settle(original, deps, async () => {
     const entry = await deps.store.update(optionId, input)

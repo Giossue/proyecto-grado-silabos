@@ -3,7 +3,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, isoText, jsonText } from "../../prisma/sql"
 import { phpJsonDecode } from "../configuration/phpValues"
-import { optionBankFor } from "../academic/optionBankStore"
+import { optionBankForSyllabus } from "../academic/optionBankStore"
 import { teacherNamesOf } from "./coordinationReviewQueries"
 import { identificationSource, syllabusFacts } from "./draftFieldStore"
 import { SIGNATURE_ORDER, type SignatureRecord } from "./snapshotDocuments"
@@ -183,7 +183,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       return rows.sort((left, right) => phpCompareStrings(left.parallel, right.parallel))
     },
     identification: (id) => identificationSource(executor, id),
-    optionBank: (careerId) => optionBankFor(executor, careerId),
+    optionBank: (syllabusId) => optionBankForSyllabus(executor, syllabusId),
   }
 }
 

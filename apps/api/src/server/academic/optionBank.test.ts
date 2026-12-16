@@ -11,7 +11,9 @@ import { fakeTemplateStore, type FakeTemplateWorld } from "../configuration/test
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import {
   destroyOptionBankEntry,
+  OPTION_CYCLE_UNKNOWN,
   OPTION_NAME_REQUIRED,
+  OPTION_SUBJECT_UNKNOWN,
   OPTION_NAME_TOO_LONG,
   OPTION_TARGET_UNKNOWN,
   OPTION_TOO_LONG,
@@ -36,6 +38,12 @@ const MISSING = "0a000000-0000-4000-8000-0000000000ff"
 const FORBIDDEN = { message: "" }
 const VALID = { name: "Métodos", options: ["Uno"], targets: ["metodologia"] }
 const EDIT = { name: "Conducta", options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
+const ALGEBRA = "0f000000-0000-4000-8000-000000000001"
+const CALIDAD = "0f000000-0000-4000-8000-000000000008"
+const SUBJECTS = [
+  { id: ALGEBRA, code: "SW-B1-002", name: "Álgebra Lineal", cycle: 1, malla: "SW-2024" },
+  { id: CALIDAD, code: "SW-P8-001", name: "Calidad de Software", cycle: 8, malla: "SW-2024" },
+]
 
 const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ...rest })
 
@@ -95,7 +103,8 @@ let rows: Array<NamedOptionEntry & { careerId: string }>
 
 const store = (): OptionBankStore => ({
   careerActive: async (id) => activeCareers.has(id),
-  forCareer: async (careerId) => rows.filter((row) => row.careerId === careerId).map(({ id, name, options, targets }) => ({ id, name, options, targets })),
+  forCareer: async (careerId) => rows.filter((row) => row.careerId === careerId).map(({ id, name, options, targets, cycles, subjects }) => ({ id, name, options, targets, cycles, subjects })),
+  subjects: async (careerId) => (careerId === CAREER ? SUBJECTS : []),
   optionCareer: async (id) => rows.find((row) => row.id === id)?.careerId ?? null,
   insert: async (id, careerId, input: OptionBankInput) => {
     rows.push({ id, careerId, ...input })
@@ -105,7 +114,7 @@ const store = (): OptionBankStore => ({
     const row = rows.find((candidate) => candidate.id === id)
     if (row === undefined) return null
     Object.assign(row, input)
-    return { id, name: row.name, options: row.options, targets: row.targets }
+    return { id, name: row.name, options: row.options, targets: row.targets, cycles: row.cycles, subjects: row.subjects }
   },
   remove: async (id) => {
     rows = rows.filter((row) => row.id !== id)
@@ -145,8 +154,8 @@ beforeEach(() => {
   activeCareers = new Set([CAREER, OTHER])
   blocks = new Map()
   rows = [
-    { id: FIRST, careerId: CAREER, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "ya_no_esta"] },
-    { id: FOREIGN, careerId: OTHER, name: null, options: ["Otra"], targets: ["descripcion"] },
+    { id: FIRST, careerId: CAREER, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas", "ya_no_esta"], cycles: [1], subjects: [ALGEBRA, "0f000000-0000-4000-8000-0000000000ff"] },
+    { id: FOREIGN, careerId: OTHER, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [] },
   ]
 })
 
@@ -172,8 +181,9 @@ describe("GET /api/v1/coordination/option-bank", () => {
     const { status, json } = await read(await showOptionBank(apiRequest(path, { cookie }), deps()))
     expect(status).toBe(200)
     const body = json as { entries: unknown[]; targets: Array<{ id: string }> }
-    expect(Object.keys(body)).toEqual(["entries", "targets"])
-    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"] }])
+    expect(Object.keys(body)).toEqual(["entries", "targets", "subjects"])
+    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"], cycles: [1], subjects: [ALGEBRA] }])
+    expect((json as { subjects: unknown }).subjects).toEqual(SUBJECTS)
     expect(body.targets.map((target) => target.id)).toEqual(FORM_TARGETS)
   })
 
@@ -193,7 +203,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect((await read(await showOptionBank(apiRequest(path, { cookie }), deps()))).status).toBe(403)
     const admin = await read(await showOptionBank(apiRequest(`/api/v1/admin/careers/${OTHER}/option-bank`, { cookie }), deps(), OTHER))
     expect(admin.status).toBe(200)
-    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"] }])
+    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [] }])
   })
 
   it("does not let a coordinator name a career in the address", async () => {
@@ -216,7 +226,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
       status: 200,
       json: {
         message: "Opciones agregadas.",
-        entry: { id: CREATED, name: "Métodos activos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"] },
+        entry: { id: CREATED, name: "Métodos activos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"], cycles: [], subjects: [] },
       },
     })
     expect(rows.find((row) => row.id === CREATED)).toMatchObject({ careerId: CAREER, options: ["Aprendizaje basado en problemas", "Estudio de casos"] })
@@ -256,8 +266,28 @@ describe("POST /api/v1/coordination/option-bank", () => {
     asRole("coordinador")
     const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", body), deps()))
     expect(status).toBe(200)
-    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: "Métodos", options: ["Uno"], targets: [] })
+    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: "Métodos", options: ["Uno"], targets: [], cycles: [], subjects: [] })
     expect(rows.find((row) => row.id === CREATED)?.targets).toEqual([])
+  })
+
+  it("saves the cycles and subjects of the group, sorted and once each", async () => {
+    asRole("coordinador")
+    const ok = await read(await storeOptionBankEntry(send(path, "POST", { ...VALID, cycles: [8, "1", 8], subjects: [CALIDAD, CALIDAD] }), deps()))
+    expect(ok.status).toBe(200)
+    expect((ok.json as { entry: unknown }).entry).toMatchObject({ cycles: [1, 8], subjects: [CALIDAD] })
+    expect(rows.find((row) => row.id === CREATED)).toMatchObject({ cycles: [1, 8], subjects: [CALIDAD] })
+  })
+
+  it.each([
+    [{ cycles: [3] }, { cycles: [OPTION_CYCLE_UNKNOWN] }],
+    [{ cycles: ["uno"] }, { cycles: [OPTION_CYCLE_UNKNOWN] }],
+    [{ subjects: ["0f000000-0000-4000-8000-0000000000ff"] }, { subjects: [OPTION_SUBJECT_UNKNOWN] }],
+    [{ subjects: [7] }, { subjects: [OPTION_SUBJECT_UNKNOWN] }],
+  ])("rejects cycles or subjects that are not in the current curricula: %j", async (scope, errors) => {
+    asRole("coordinador")
+    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { ...VALID, ...scope }), deps()))
+    expect(status).toBe(422)
+    expect((json as { errors: unknown }).errors).toEqual(errors)
   })
 
   it("accepts 50 options of 1000 characters", async () => {
@@ -299,7 +329,7 @@ describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
     asRole("coordinador")
     expect(await read(await updateOptionBankEntry(send(path(FIRST), "PUT", EDIT), FIRST, deps()))).toEqual({
       status: 200,
-      json: { message: "Opciones guardadas.", entry: { id: FIRST, ...EDIT } },
+      json: { message: "Opciones guardadas.", entry: { id: FIRST, ...EDIT, cycles: [], subjects: [] } },
     })
   })
 

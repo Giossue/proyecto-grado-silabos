@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common"
-import type { NamedOptionEntry } from "@silabos/shared/lib/optionBank"
+import type { NamedOptionEntry, OptionSubject } from "@silabos/shared/lib/optionBank"
 import { PrismaService } from "../../../prisma/prisma.service"
 import type { OptionBankInput, OptionBankStore } from "../../../server/academic/optionBank"
-import { deleteOptionBankRow, insertOptionBankEntry, optionBankCareer, optionBankFor, updateOptionBankRow } from "../../../server/academic/optionBankStore"
+import { careerSubjects, deleteOptionBankRow, insertOptionBankEntry, optionBankCareer, optionBankFor, updateOptionBankRow } from "../../../server/academic/optionBankStore"
 import { AcademicStructurePrismaRepository } from "./academic-structure.repository"
 
 @Injectable()
@@ -18,6 +18,10 @@ export class OptionBankPrismaRepository implements OptionBankStore {
 
   forCareer(careerId: string): Promise<NamedOptionEntry[]> {
     return optionBankFor(this.prisma, careerId)
+  }
+
+  subjects(careerId: string): Promise<OptionSubject[]> {
+    return careerSubjects(this.prisma, careerId)
   }
 
   optionCareer(optionId: string): Promise<string | null> {

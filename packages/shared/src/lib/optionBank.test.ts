@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { optionsForTarget, optionTargets, withKnownTargets, type OptionTargetSection } from './optionBank';
+import { appliesToSubject, optionsForTarget, optionTargets, withKnownSubjects, withKnownTargets, type OptionTargetSection } from './optionBank';
 
 const doc = (...content: unknown[]) => ({ type: 'doc', content });
 const paragraph = (...content: unknown[]) => ({ type: 'paragraph', ...(content.length ? { content } : {}) });
@@ -59,5 +59,23 @@ describe('banco de opciones', () => {
             { id: 'a', name: 'Métodos', options: ['Uno'], targets: ['metodos'] },
             { id: 'b', name: null, options: ['Dos'], targets: [] },
         ]);
+    });
+});
+
+describe('para qué materias es un grupo', () => {
+    const algebra = { id: 'algebra', cycle: 1 };
+    const calidad = { id: 'calidad', cycle: 8 };
+
+    it('sin ciclos ni materias es para todas', () => {
+        expect([algebra, calidad, { id: 'suelta', cycle: null }].map((subject) => appliesToSubject({ cycles: [], subjects: [] }, subject))).toEqual([true, true, true]);
+    });
+
+    it('con ciclos o materias es para las de esos ciclos y las elegidas', () => {
+        const scope = { cycles: [1, 2, 3], subjects: ['calidad'] };
+        expect([algebra, calidad, { id: 'redes', cycle: 6 }, { id: 'suelta', cycle: null }].map((subject) => appliesToSubject(scope, subject))).toEqual([true, true, false, false]);
+    });
+
+    it('quita las materias que ya no están, sin tocar los ciclos', () => {
+        expect(withKnownSubjects([{ id: 'g', cycles: [2], subjects: ['algebra', 'borrada'] }], [{ id: 'algebra' }])).toEqual([{ id: 'g', cycles: [2], subjects: ['algebra'] }]);
     });
 });

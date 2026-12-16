@@ -26,7 +26,7 @@ export type TeacherAnswerDeps = TeacherAccessDeps & {
   now: () => number
   /** The search on the trusted pages for this run; null when the list is empty or the provider has no search. */
   web?: (config: AiConfig) => Promise<WebSearch | null>
-  optionBank?: (careerId: string) => Promise<OptionBankEntry[]>
+  optionBank?: (syllabusId: string) => Promise<OptionBankEntry[]>
 }
 
 export async function assistantSwitchedOn(deps: TeacherAccessDeps): Promise<boolean> {
@@ -105,7 +105,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
   const syllabus = await editableSyllabus(message, deps)
   if (syllabus === null) return close(messageId, deps, NOT_ALLOWED, TEACHER_NOT_ALLOWED)
   const question = message.replyTo === null ? null : await deps.store.message(message.replyTo)
-  const snapshot = await readAssistantSnapshot(deps.store.reading, syllabus, (await deps.optionBank?.(syllabus.careerId)) ?? [])
+  const snapshot = await readAssistantSnapshot(deps.store.reading, syllabus, (await deps.optionBank?.(syllabus.id)) ?? [])
   if (question === null || question.syllabusId !== message.syllabusId || question.userId !== message.userId || snapshot === null) {
     return close(messageId, deps, JOB_FAILED, TEACHER_UNAVAILABLE)
   }
