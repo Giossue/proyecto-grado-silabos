@@ -14,7 +14,7 @@ const LOCK_PREFIX = "t11-test:registry-locks:"
 describe("the jobs the worker processes", () => {
   const jobs = registeredJobsOn({} as PrismaService)
 
-  it("keeps the earlier jobs, the answer of the teacher assistant and the option bank proposal, without the removed template assistant", () => {
+  it("keeps the earlier jobs and the answer of the teacher assistant, without the removed template assistant", () => {
     expect(jobs.map((job) => job.name)).toEqual([
       "PlatformSmokeJob",
       "SendQueuedMailable",
@@ -23,16 +23,7 @@ describe("the jobs the worker processes", () => {
       "ExtractSupportDocumentTextJob",
       "BuildSupportDocumentOutlineJob",
       "AnswerTeacherAssistantJob",
-      "ProposeOptionBankJob",
     ])
-  })
-
-  it("proposes option bank groups once, on the AI queue", () => {
-    const job = jobs.find((candidate) => candidate.name === "ProposeOptionBankJob")!
-
-    expect(job).toMatchObject({ queue: "ia", tries: 1, timeout: 300, runsOnce: true })
-    expect(job.uniqueId!({ proposalId: "p-1" } as never)).toBe("p-1")
-    expect(job.failed).toBeTypeOf("function")
   })
 
   it("reads the text of a support document on the documents queue, tied to its file", () => {

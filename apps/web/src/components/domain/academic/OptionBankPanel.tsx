@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
-import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionSubject, type OptionTarget } from "@/api/option-bank"
+import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -89,7 +89,7 @@ const cycleName = (cycle: number | null): string => (cycle === null ? "Sin ciclo
 const joined = (items: readonly (string | number)[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`)
 
 /** «Todas las materias», «Ciclos 1, 2 y 3», «2 materias» or «Ciclo 1 y 1 materia». */
-export const scopeText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string => {
+const scopeText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string => {
   const parts = [
     ...(cycles.length === 0 ? [] : [`${cycles.length === 1 ? "Ciclo" : "Ciclos"} ${joined(cycles)}`]),
     ...(subjects.length === 0 ? [] : [subjects.length === 1 ? "1 materia" : `${subjects.length} materias`]),
@@ -101,7 +101,7 @@ export const scopeText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope):
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
 /** «Perdió 1 campo», «Perdió 2 campos y 1 materia»; null when it lost nothing. */
-export const lostText = ({ lost_targets: fields = 0, lost_subjects: subjects = 0 }: BankEntry): string | null => {
+const lostText = ({ lost_targets: fields = 0, lost_subjects: subjects = 0 }: BankEntry): string | null => {
   const parts = [...(fields > 0 ? [plural(fields, "campo", "campos")] : []), ...(subjects > 0 ? [plural(subjects, "materia", "materias")] : [])]
   return parts.length === 0 ? null : `Perdió ${parts.join(" y ")}`
 }
@@ -112,7 +112,7 @@ const cycleGroupsOf = (subjects: readonly OptionSubject[]): CycleGroup[] => {
   return [...groups].map(([cycle, list]) => ({ cycle, subjects: list }))
 }
 
-export const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
+const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
@@ -411,11 +411,9 @@ type EntryDialogProps = {
   onOpenChange: (open: boolean) => void
   onSaved: (entry: NamedOptionEntry, created: boolean) => void
   onRemove?: (entry: NamedOptionEntry) => void
-  /** Keeps the edit in the screen instead of saving it, as in the AI proposal. */
-  keep?: (input: OptionEntryInput) => void
 }
 
-export function EntryDialog({ open, editing, targets, subjects, careerId, onOpenChange, onSaved, onRemove, keep }: EntryDialogProps) {
+function EntryDialog({ open, editing, targets, subjects, careerId, onOpenChange, onSaved, onRemove }: EntryDialogProps) {
   const nameId = useId()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const form = useSchemaForm(entrySchema, {
@@ -477,7 +475,6 @@ export function EntryDialog({ open, editing, targets, subjects, careerId, onOpen
       return
     }
     const input = everyone ? { ...values, cycles: [], subjects: [] } : values
-    if (keep) return keep(input)
     try {
       const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId) : await createOptionEntry(input, careerId)
       toast.success(message)
