@@ -4,8 +4,8 @@ import { Pencil, Plus, RotateCcw, Sparkles } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { z } from "zod"
-import { createOptionEntry, getOptionBankProposal, requestOptionBankProposal, type NamedOptionEntry, type OptionEntryInput, type OptionTarget, type ProposedGroup } from "@/api/option-bank"
-import { EntryDialog, optionCount } from "@/components/domain/academic/OptionBankPanel"
+import { createOptionEntry, getOptionBankProposal, requestOptionBankProposal, type NamedOptionEntry, type OptionEntryInput, type OptionSubject, type OptionTarget, type ProposedGroup } from "@/api/option-bank"
+import { EntryDialog, optionCount, scopeText } from "@/components/domain/academic/OptionBankPanel"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { FormDialog } from "@/components/domain/FormDialog"
@@ -46,10 +46,11 @@ type OptionBankProposalDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   targets: readonly OptionTarget[]
+  subjects: readonly OptionSubject[]
   onAdded: (entries: NamedOptionEntry[]) => void
 }
 
-export function OptionBankProposalDialog({ open, onOpenChange, targets, onAdded }: OptionBankProposalDialogProps) {
+export function OptionBankProposalDialog({ open, onOpenChange, targets, subjects, onAdded }: OptionBankProposalDialogProps) {
   const [proposalId, setProposalId] = useState<string | null>(null)
   const proposalQuery = useQuery({
     queryKey: ["option-bank-proposal", proposalId],
@@ -67,7 +68,7 @@ export function OptionBankProposalDialog({ open, onOpenChange, targets, onAdded 
     <FormDialog open={open} onOpenChange={onOpenChange} showTrigger={false} triggerLabel={TITLE} title={TITLE} description={description} compact fit>
       {({ close }) =>
         ready ? (
-          <ProposalReview key={ready.id} id={ready.id} groups={ready.groups} targets={targets} close={close} onAgain={() => setProposalId(null)} onAdded={onAdded} />
+          <ProposalReview key={ready.id} id={ready.id} groups={ready.groups} targets={targets} subjects={subjects} close={close} onAgain={() => setProposalId(null)} onAdded={onAdded} />
         ) : waiting ? (
           <ProposalWaiting close={close} />
         ) : (
@@ -184,12 +185,13 @@ type ProposalReviewProps = {
   id: string
   groups: readonly ProposedGroup[]
   targets: readonly OptionTarget[]
+  subjects: readonly OptionSubject[]
   close: () => void
   onAgain: () => void
   onAdded: (entries: NamedOptionEntry[]) => void
 }
 
-function ProposalReview({ id, groups, targets, close, onAgain, onAdded }: ProposalReviewProps) {
+function ProposalReview({ id, groups, targets, subjects, close, onAgain, onAdded }: ProposalReviewProps) {
   const [review, setReview] = useState<Review>(() => ({ id, items: itemsOf(id, groups) }))
   const [editing, setEditing] = useState<Item | null>(null)
   const [saving, setSaving] = useState(false)
@@ -200,7 +202,7 @@ function ProposalReview({ id, groups, targets, close, onAgain, onAdded }: Propos
   const change = (key: string, update: Partial<Item>): void => setReview((current) => ({ ...current, items: current.items.map((item) => (item.key === key ? { ...item, ...update } : item)) }))
   const keep = (input: OptionEntryInput): void => {
     if (editing === null) return
-    change(editing.key, { name: input.name ?? editing.name, options: input.options, targets: input.targets })
+    change(editing.key, { name: input.name ?? editing.name, options: input.options, targets: input.targets, cycles: input.cycles, subjects: input.subjects })
     setEditing(null)
   }
 
@@ -212,7 +214,7 @@ function ProposalReview({ id, groups, targets, close, onAgain, onAdded }: Propos
     const failed: string[] = []
     for (const item of checked) {
       try {
-        added.push((await createOptionEntry({ name: item.name, options: item.options, targets: item.targets }, null)).entry)
+        added.push((await createOptionEntry({ name: item.name, options: item.options, targets: item.targets, cycles: item.cycles, subjects: item.subjects }, null)).entry)
         setReview((current) => ({ ...current, items: current.items.filter((candidate) => candidate.key !== item.key) }))
       } catch (reason) {
         failed.push(`«${item.name}»: ${errorMessage(reason, "no se pudo agregar")}`)
@@ -245,7 +247,7 @@ function ProposalReview({ id, groups, targets, close, onAgain, onAdded }: Propos
                 {item.name}
               </label>
               <p className="text-sm text-muted-foreground">
-                {optionCount(item.options.length)} · {placesText(item.targets.length)}
+                {optionCount(item.options.length)} · {placesText(item.targets.length)} · {scopeText(item)}
               </p>
               <p className="line-clamp-2 text-sm break-words">{item.options.join(" · ")}</p>
             </div>
@@ -274,8 +276,9 @@ function ProposalReview({ id, groups, targets, close, onAgain, onAdded }: Propos
         <EntryDialog
           key={editing.key}
           open
-          editing={{ id: editing.key, name: editing.name, options: editing.options, targets: editing.targets }}
+          editing={{ id: editing.key, name: editing.name, options: editing.options, targets: editing.targets, cycles: editing.cycles, subjects: editing.subjects }}
           targets={targets}
+          subjects={subjects}
           careerId={null}
           onOpenChange={(value) => (value ? undefined : setEditing(null))}
           onSaved={() => setEditing(null)}

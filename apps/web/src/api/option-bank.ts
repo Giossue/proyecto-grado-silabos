@@ -1,12 +1,12 @@
 import { optionBankPath } from '@/api/careerScope';
 import { api } from '@/api/client';
-import type { NamedOptionEntry, OptionTarget } from '@silabos/shared/lib/optionBank';
+import type { NamedOptionEntry, OptionSubject, OptionTarget } from '@silabos/shared/lib/optionBank';
 
-export type { NamedOptionEntry, OptionTarget };
+export type { NamedOptionEntry, OptionSubject, OptionTarget };
 
-export type OptionBank = { entries: NamedOptionEntry[]; targets: OptionTarget[] };
+export type OptionBank = { entries: NamedOptionEntry[]; targets: OptionTarget[]; subjects: OptionSubject[] };
 
-export type OptionEntryInput = { name: string | null; options: string[]; targets: string[] };
+export type OptionEntryInput = { name: string | null; options: string[]; targets: string[]; cycles: number[]; subjects: string[] };
 
 type Saved = { message: string; entry: NamedOptionEntry };
 
@@ -27,7 +27,7 @@ export const updateOptionEntry = (entryId: string, input: OptionEntryInput, care
 export const deleteOptionEntry = (entryId: string, careerId: string | null) =>
   api<{ message: string }>(entryPath(entryId, careerId), { method: 'DELETE' });
 
-export type ProposedGroup = { name: string; options: string[]; targets: string[] };
+export type ProposedGroup = { name: string; options: string[]; targets: string[]; cycles: number[]; subjects: string[] };
 
 export type OptionBankProposal = { id: string; state: 'pendiente' | 'lista' | 'fallida'; groups: ProposedGroup[]; error: string | null };
 

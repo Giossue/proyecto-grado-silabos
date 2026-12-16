@@ -24,6 +24,7 @@ const TARGETS = [
   { id: "habilidades", label: "Habilidades blandas", group: "5. Habilidades blandas" },
   { id: "metodologia", label: "7.1 Metodología", group: "7. Metodología" },
 ]
+const SUBJECTS = [{ id: "s1", code: "SW-B1-002", name: "Álgebra Lineal", cycle: 1, malla: "SW-2024" }]
 const DOCUMENTS = [
   { id: "d1", title: "Proyecto de carrera", size: 10, view: "lista", uploaded_at: "2026-12-01T00:00:00Z", ai_readable: true },
   { id: "d2", title: "Perfil de egreso", size: 10, view: "lista", uploaded_at: "2026-12-01T00:00:00Z", ai_readable: false },
@@ -33,8 +34,8 @@ const READY: OptionBankProposal = {
   state: "lista",
   error: null,
   groups: [
-    { name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"] },
-    { name: "Metodologías", options: ["Aula invertida"], targets: [] },
+    { name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"], cycles: [1, 2], subjects: [] },
+    { name: "Metodologías", options: ["Aula invertida"], targets: [], cycles: [], subjects: [] },
   ],
 }
 
@@ -47,7 +48,7 @@ function Harness() {
       <button type="button" onClick={() => setOpen(true)}>
         Abrir
       </button>
-      <OptionBankProposalDialog open={open} onOpenChange={setOpen} targets={TARGETS} onAdded={added} />
+      <OptionBankProposalDialog open={open} onOpenChange={setOpen} targets={TARGETS} subjects={SUBJECTS} onAdded={added} />
     </>
   )
 }
@@ -158,9 +159,9 @@ describe("Proponer con IA", () => {
       ["Metodologías", "true"],
     ])
     const list = within(dialog()).getByRole("list", { name: "Grupos propuestos" })
-    expect(list.textContent).toContain("2 opciones · En 1 campo")
+    expect(list.textContent).toContain("2 opciones · En 1 campo · Ciclos 1 y 2")
     expect(list.textContent).toContain("Trabajo en equipo · Liderazgo")
-    expect(list.textContent).toContain("1 opción · En ningún campo")
+    expect(list.textContent).toContain("1 opción · En ningún campo · Todas las materias")
     expect(button("Agregar 2 grupos")).toBeTruthy()
   })
 
@@ -171,8 +172,8 @@ describe("Proponer con IA", () => {
     await press(button("Agregar 1 grupo"))
 
     expect(createOptionEntry).toHaveBeenCalledTimes(1)
-    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"] }, null)
-    expect(added).toHaveBeenCalledWith([{ id: "e-Habilidades blandas", name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"] }])
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"], cycles: [1, 2], subjects: [] }, null)
+    expect(added).toHaveBeenCalledWith([{ id: "e-Habilidades blandas", name: "Habilidades blandas", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades"], cycles: [1, 2], subjects: [] }])
     expect(toast.success).toHaveBeenCalledWith("1 grupo agregado.")
     expect(screen.queryByRole("dialog")).toBeNull()
   })
@@ -198,13 +199,14 @@ describe("Proponer con IA", () => {
     fireEvent.change(within(edit).getByRole("textbox", { name: "Nombre del grupo" }), { target: { value: "Métodos activos" } })
     await press(button("Siguiente", edit))
     await press(within(edit).getByRole("checkbox", { name: "7. Metodología" }))
+    await press(button("Siguiente", edit))
     await press(button("Guardar", edit))
 
     expect(createOptionEntry).not.toHaveBeenCalled()
     expect(dialogs()).toHaveLength(1)
-    expect(within(dialog()).getByRole("list", { name: "Grupos propuestos" }).textContent).toContain("Métodos activos1 opción · En 1 campo")
+    expect(within(dialog()).getByRole("list", { name: "Grupos propuestos" }).textContent).toContain("Métodos activos1 opción · En 1 campo · Todas las materias")
     await press(button("Agregar 2 grupos"))
-    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Métodos activos", options: ["Aula invertida"], targets: ["metodologia"] }, null)
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Métodos activos", options: ["Aula invertida"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
   })
 
   it("keeps the groups that could not be added and says why", async () => {

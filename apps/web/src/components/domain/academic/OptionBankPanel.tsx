@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
-import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionTarget } from "@/api/option-bank"
+import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionSubject, type OptionTarget } from "@/api/option-bank"
+import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
@@ -69,7 +70,37 @@ const entrySchema = z.object({
         .max(OPTION_ENTRY_OPTIONS_MAX, `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opciones`),
     ),
   targets: z.array(z.string()),
+  cycles: z.array(z.number()),
+  subjects: z.array(z.string()),
 })
+
+type Scope = { cycles: readonly number[]; subjects: readonly string[] }
+type CycleGroup = { cycle: number | null; subjects: OptionSubject[] }
+const NO_SUBJECTS: OptionSubject[] = []
+const ALL_SUBJECTS = "todas"
+const SOME_SUBJECTS = "algunas"
+const SCOPE_CHOICES = [
+  { value: ALL_SUBJECTS, label: "Todas las materias" },
+  { value: SOME_SUBJECTS, label: "Solo algunas" },
+]
+
+const cycleName = (cycle: number | null): string => (cycle === null ? "Sin ciclo" : `Ciclo ${cycle}`)
+const joined = (items: readonly (string | number)[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`)
+
+/** «Todas las materias», «Ciclos 1, 2 y 3», «2 materias» or «Ciclo 1 y 1 materia». */
+export const scopeText = ({ cycles, subjects }: Scope): string => {
+  const parts = [
+    ...(cycles.length === 0 ? [] : [`${cycles.length === 1 ? "Ciclo" : "Ciclos"} ${joined(cycles)}`]),
+    ...(subjects.length === 0 ? [] : [subjects.length === 1 ? "1 materia" : `${subjects.length} materias`]),
+  ]
+  return parts.length === 0 ? "Todas las materias" : parts.join(" y ")
+}
+
+const cycleGroupsOf = (subjects: readonly OptionSubject[]): CycleGroup[] => {
+  const groups = new Map<number | null, OptionSubject[]>()
+  for (const subject of subjects) groups.set(subject.cycle, [...(groups.get(subject.cycle) ?? []), subject])
+  return [...groups].map(([cycle, list]) => ({ cycle, subjects: list }))
+}
 
 export const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
@@ -129,7 +160,9 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
           {label}
         </h2>
-        <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
+        <p className="text-sm text-muted-foreground">
+          {optionCount(entry.options.length)} · {scopeText(entry)}
+        </p>
         {editable ? (
           <CardAction className="self-center">
             <Button type="button" variant="outline" size="sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
@@ -309,10 +342,55 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
   )
 }
 
+type CycleBoxProps = {
+  group: CycleGroup
+  cycles: readonly number[]
+  chosen: readonly string[]
+  showMalla: boolean
+  disabled: boolean
+  onCycle: (cycle: number, value: boolean) => void
+  onSubject: (id: string, value: boolean) => void
+}
+
+function CycleBox({ group, cycles, chosen, showMalla, disabled, onCycle, onSubject }: CycleBoxProps) {
+  const id = useId()
+  const whole = group.cycle !== null && cycles.includes(group.cycle)
+  return (
+    <div role="group" aria-labelledby={`${id}-title`} className="overflow-hidden rounded-lg border">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-3 py-2">
+        <span id={`${id}-title`} className="font-semibold">
+          {cycleName(group.cycle)}
+        </span>
+        {group.cycle !== null ? (
+          <Field orientation="horizontal" className="w-auto shrink-0 gap-2">
+            <Checkbox id={`${id}-all`} checked={whole} disabled={disabled} onCheckedChange={(value) => onCycle(group.cycle as number, value === true)} />
+            <FieldLabel htmlFor={`${id}-all`} className="text-sm font-normal text-muted-foreground">
+              Todo el ciclo
+            </FieldLabel>
+          </Field>
+        ) : null}
+      </div>
+      <ul className="flex flex-col divide-y">
+        {group.subjects.map((subject) => (
+          <li key={subject.id}>
+            <Field orientation="horizontal" className="px-3 py-2.5">
+              <Checkbox id={`${id}-${subject.id}`} checked={whole || chosen.includes(subject.id)} disabled={disabled || whole} onCheckedChange={(value) => onSubject(subject.id, value === true)} />
+              <FieldLabel htmlFor={`${id}-${subject.id}`} className="font-normal">
+                {showMalla ? `${subject.name} (${subject.malla})` : subject.name}
+              </FieldLabel>
+            </Field>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 type EntryDialogProps = {
   open: boolean
   editing: NamedOptionEntry | null
   targets: readonly OptionTarget[]
+  subjects: readonly OptionSubject[]
   careerId: string | null
   onOpenChange: (open: boolean) => void
   onSaved: (entry: NamedOptionEntry, created: boolean) => void
@@ -321,19 +399,27 @@ type EntryDialogProps = {
   keep?: (input: OptionEntryInput) => void
 }
 
-export function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, onRemove, keep }: EntryDialogProps) {
+export function EntryDialog({ open, editing, targets, subjects, careerId, onOpenChange, onSaved, onRemove, keep }: EntryDialogProps) {
   const nameId = useId()
-  const [step, setStep] = useState<1 | 2>(1)
-  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const form = useSchemaForm(entrySchema, {
+    defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [], cycles: editing?.cycles ?? [], subjects: editing?.subjects ?? [] },
+  })
+  const [scope, setScope] = useState(editing && (editing.cycles.length > 0 || editing.subjects.length > 0) ? SOME_SUBJECTS : ALL_SUBJECTS)
   const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
+  const cycles = form.watch("cycles") ?? []
+  const chosen = form.watch("subjects") ?? []
+  const scopeError = fieldMessage(form.formState.errors, "cycles") ?? fieldMessage(form.formState.errors, "subjects")
+  const showMalla = new Set(subjects.map((subject) => subject.malla)).size > 1
   const nameError = fieldMessage(form.formState.errors, "name")
   const optionsError = fieldMessage(form.formState.errors, "options")
   const targetsError = fieldMessage(form.formState.errors, "targets")
   const formError = serverMessage(form.formState.errors)
   const saving = form.formState.isSubmitting
   const title = editing ? "Editar grupo" : "Nuevo grupo"
-  const description = step === 1 ? "Paso 1 de 2: escriba el nombre y las opciones" : "Paso 2 de 2: marque dónde las verá el docente"
+  const description =
+    step === 1 ? "Paso 1 de 3: escriba el nombre y las opciones" : step === 2 ? "Paso 2 de 3: marque dónde las verá el docente" : "Paso 3 de 3: elija para qué materias es"
 
   const setOptions = (next: string[]): void => {
     form.setValue("options", next)
@@ -353,14 +439,37 @@ export function EntryDialog({ open, editing, targets, careerId, onOpenChange, on
     setMarked(value ? [...marked, ...ids] : marked.filter((item) => !ids.includes(item)))
   }
 
-  const save = form.handleSubmit(async (input) => {
+  const setCycle = (cycle: number, value: boolean): void => {
+    const inCycle = subjects.filter((subject) => subject.cycle === cycle).map((subject) => subject.id)
+    form.setValue("cycles", value ? [...new Set([...cycles, cycle])].sort((a, b) => a - b) : cycles.filter((item) => item !== cycle))
+    if (value) form.setValue("subjects", chosen.filter((id) => !inCycle.includes(id)))
+    form.clearErrors(["cycles", "subjects"])
+  }
+  const setSubject = (id: string, value: boolean): void => {
+    form.setValue("subjects", value ? [...chosen, id] : chosen.filter((item) => item !== id))
+    form.clearErrors(["cycles", "subjects"])
+  }
+  const changeScope = (value: string): void => {
+    setScope(value === SOME_SUBJECTS ? SOME_SUBJECTS : ALL_SUBJECTS)
+    form.clearErrors(["cycles", "subjects"])
+  }
+
+  const save = form.handleSubmit(async (values) => {
+    const everyone = scope === ALL_SUBJECTS || subjects.length === 0
+    if (!everyone && values.cycles.length === 0 && values.subjects.length === 0) {
+      form.setError("cycles", { type: "client", message: "Marque al menos un ciclo o una materia" })
+      return
+    }
+    const input = everyone ? { ...values, cycles: [], subjects: [] } : values
     if (keep) return keep(input)
     try {
       const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId) : await createOptionEntry(input, careerId)
       toast.success(message)
       onSaved(entry, editing === null)
     } catch (reason) {
-      applyApiErrors(form.setError, reason, { fallback: "No se pudieron guardar las opciones", aliases: { process: SERVER_ERROR } })
+      const errors = applyApiErrors(form.setError, reason, { fallback: "No se pudieron guardar las opciones", aliases: { process: SERVER_ERROR } })
+      if (errors.name || errors.options) setStep(1)
+      else if (errors.targets) setStep(2)
     }
   })
 
@@ -371,10 +480,15 @@ export function EntryDialog({ open, editing, targets, careerId, onOpenChange, on
       if (await form.trigger(["name", "options"], { shouldFocus: true })) setStep(2)
       return
     }
+    if (step === 2) {
+      event.preventDefault()
+      setStep(3)
+      return
+    }
     await save(event)
   }
 
-  const nextStep = step === 1
+  const nextStep = step !== 3
 
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} showTrigger={false} triggerLabel={title} title={title} description={description} compact fit>
@@ -389,6 +503,27 @@ export function EntryDialog({ open, editing, targets, careerId, onOpenChange, on
               </Field>
               <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
             </>
+          ) : step === 3 ? (
+            <FieldSet className="gap-3" data-invalid={Boolean(scopeError)}>
+              <FieldLegend variant="label" className="mb-0">
+                ¿Para qué materias?
+              </FieldLegend>
+              {subjects.length === 0 ? (
+                <FieldDescription>La carrera aún no tiene materias en una malla vigente; el grupo será para todas.</FieldDescription>
+              ) : (
+                <>
+                  <ChoiceGroup value={scope} options={SCOPE_CHOICES} label="Para qué materias" disabled={saving} onValueChange={changeScope} />
+                  {scope === SOME_SUBJECTS ? (
+                    <div className="flex flex-col gap-3">
+                      {cycleGroupsOf(subjects).map((group) => (
+                        <CycleBox key={group.cycle ?? "sin-ciclo"} group={group} cycles={cycles} chosen={chosen} showMalla={showMalla} disabled={saving} onCycle={setCycle} onSubject={setSubject} />
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              )}
+              {scopeError ? <FieldError errors={[scopeError]} /> : null}
+            </FieldSet>
           ) : (
             <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
               <FieldLegend variant="label" className="mb-0">
@@ -411,14 +546,14 @@ export function EntryDialog({ open, editing, targets, careerId, onOpenChange, on
             icon={nextStep ? ArrowRight : Save}
             label={nextStep ? "Siguiente" : "Guardar"}
             secondary={
-              step === 2 ? (
+              step !== 1 ? (
                 <>
-                  <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(1)}>
+                  <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(step === 3 ? 2 : 1)}>
                     <ArrowLeft data-icon="inline-start" aria-hidden="true" />
                     Atrás
                   </Button>
                   <p className="self-center text-sm text-muted-foreground" aria-live="polite">
-                    {markedText(marked.length)}
+                    {step === 2 ? markedText(marked.length) : scope === ALL_SUBJECTS || subjects.length === 0 ? "Todas las materias" : scopeText({ cycles, subjects: chosen })}
                   </p>
                 </>
               ) : editing && onRemove ? (
@@ -441,6 +576,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const query = useQuery(bankQuery)
   const entries = query.data?.entries ?? NO_ENTRIES
   const targets = query.data?.targets ?? NO_TARGETS
+  const subjects = query.data?.subjects ?? NO_SUBJECTS
   const loaded = query.data !== undefined
   const loadError = !loaded && failedQuery(query) ? errorMessage(query.error, "No se pudo cargar el banco de opciones") : null
   const editable = lockReason === null
@@ -549,6 +685,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
           open={dialogOpen}
           editing={session.entry}
           targets={targets}
+          subjects={subjects}
           careerId={careerId}
           onOpenChange={changeDialog}
           onSaved={saved}

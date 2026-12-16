@@ -140,6 +140,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
           open={proposeOpen}
           onOpenChange={setProposeOpen}
           targets={bankQuery.data?.targets ?? []}
+          subjects={bankQuery.data?.subjects ?? []}
           onAdded={() => void queryClient.invalidateQueries({ queryKey: optionBankKeys.bank(careerId) })}
         />
       ) : null}
