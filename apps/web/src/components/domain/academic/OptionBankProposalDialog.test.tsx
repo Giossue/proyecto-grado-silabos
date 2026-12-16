@@ -80,13 +80,22 @@ describe("Proponer con IA", () => {
     vi.mocked(createOptionEntry).mockImplementation(async (input) => ({ message: "Opciones agregadas.", entry: { id: `e-${input.name}`, ...input } }))
   })
 
+  it("without support documents shows only the box to upload a file, with no extra notice", async () => {
+    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({ data: [] })
+    await mount()
+
+    expect(within(dialog()).queryByRole("list", { name: "Documentos de apoyo" })).toBeNull()
+    expect(document.getElementById("option-bank-proposal-file")).not.toBeNull()
+    expect(dialog().textContent).not.toContain("Aún no hay documentos")
+  })
+
   it("lists the support documents to choose and asks for one or a file before calling the AI", async () => {
     await mount()
 
     expect(within(dialog()).getAllByRole("checkbox").map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent)).toEqual(["Proyecto de carrera", "Perfil de egreso"])
     await press(button("Proponer"))
 
-    expect(dialog().textContent).toContain("Elija un documento o suba un archivo")
+    expect(dialog().textContent).toContain("Marque un documento o suba un archivo")
     expect(requestOptionBankProposal).not.toHaveBeenCalled()
   })
 
@@ -96,7 +105,7 @@ describe("Proponer con IA", () => {
     await mount()
 
     await press(within(dialog()).getByRole("checkbox", { name: "Perfil de egreso" }))
-    fireEvent.change(within(dialog()).getByRole("textbox", { name: "¿Qué busca?" }), { target: { value: "  valores  " } })
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "¿Qué busca? (opcional)" }), { target: { value: "  valores  " } })
     await press(button("Proponer"))
 
     expect(requestOptionBankProposal).toHaveBeenCalledWith({ documents: ["d2"], file: null, request: "valores" })

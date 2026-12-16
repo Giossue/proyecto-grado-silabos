@@ -12,7 +12,7 @@ import { FormDialog } from "@/components/domain/FormDialog"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { applyApiErrors, fieldMessage, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
@@ -35,7 +35,7 @@ const requestSchema = z
     request: z.string().max(REQUEST_MAX, `Escriba hasta ${REQUEST_MAX} caracteres`),
   })
   .superRefine((value, context) => {
-    if (value.documents.length === 0 && value.file === null) context.addIssue({ code: "custom", path: ["documents"], message: "Elija un documento o suba un archivo" })
+    if (value.documents.length === 0 && value.file === null) context.addIssue({ code: "custom", path: ["documents"], message: "Marque un documento o suba un archivo" })
   })
 
 const groupCount = (count: number): string => (count === 1 ? "1 grupo" : `${count} grupos`)
@@ -61,7 +61,7 @@ export function OptionBankProposalDialog({ open, onOpenChange, targets, onAdded 
   const waiting = proposalId !== null && (proposal === null || proposal.state === "pendiente") && !proposalQuery.isError
   const failure = proposalId !== null && proposalQuery.isError ? errorMessage(proposalQuery.error, "No se pudo consultar la propuesta") : proposal?.state === "fallida" ? proposal.error : null
   const ready = proposal?.state === "lista" ? proposal : null
-  const description = ready ? "Marque los grupos que quiere agregar; puede editarlos antes" : waiting ? "La IA está trabajando" : "La IA lee los documentos y propone grupos. Usted elige cuáles agregar"
+  const description = ready ? "Marque los grupos que quiere agregar; puede editarlos antes" : waiting ? "La IA está trabajando" : "La IA lee sus documentos y le propone grupos de opciones"
 
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} showTrigger={false} triggerLabel={TITLE} title={TITLE} description={description} compact fit>
@@ -125,17 +125,14 @@ function ProposalRequestForm({ failure, close, onRequested }: { failure: string 
   return (
     <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)} noValidate>
       {failure ? <FeedbackAlert message={failure} /> : null}
-      <FieldSet className="gap-3" data-invalid={Boolean(documentsError)}>
+      <FieldSet className="gap-3" data-invalid={Boolean(documentsError || fileError)}>
         <FieldLegend variant="label" className="mb-0">
-          Documentos de apoyo
+          ¿Qué debe leer la IA?
         </FieldLegend>
-        <FieldDescription>Marque los que debe leer la IA.</FieldDescription>
         {documentsQuery.isPending ? (
           <Spinner aria-label="Cargando documentos" />
-        ) : documents.length === 0 ? (
-          <FieldDescription>Aún no hay documentos de apoyo. Súbalos en su pestaña o suba un archivo aquí.</FieldDescription>
-        ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
+        ) : documents.length > 0 ? (
+          <ul aria-label="Documentos de apoyo" className="flex flex-col divide-y rounded-lg border">
             {documents.map((document) => (
               <li key={document.id}>
                 <Field orientation="horizontal" className="px-3 py-2.5">
@@ -147,12 +144,10 @@ function ProposalRequestForm({ failure, close, onRequested }: { failure: string 
               </li>
             ))}
           </ul>
-        )}
-        {documentsError ? <FieldError errors={[documentsError]} /> : null}
-      </FieldSet>
-      <Field data-invalid={Boolean(fileError)}>
-        <FieldLabel htmlFor="option-bank-proposal-file">O suba un archivo</FieldLabel>
-        <FieldDescription>Solo para esta propuesta; no queda en los documentos de apoyo.</FieldDescription>
+        ) : null}
+        <FieldLabel htmlFor="option-bank-proposal-file" className="sr-only">
+          Archivo
+        </FieldLabel>
         <FileDropzone
           value={file}
           onValueChange={pickFile}
@@ -163,12 +158,22 @@ function ProposalRequestForm({ failure, close, onRequested }: { failure: string 
           invalid={Boolean(fileError)}
           onValidationError={(message) => (message ? form.setError("file", { type: "client", message }) : form.clearErrors("file"))}
         />
+        {documentsError ? <FieldError errors={[documentsError]} /> : null}
         {fileError ? <FieldError errors={[fileError]} /> : null}
-      </Field>
+      </FieldSet>
       <Field data-invalid={Boolean(requestError)}>
-        <FieldLabel htmlFor={requestId}>¿Qué busca?</FieldLabel>
-        <FieldDescription>Opcional. Por ejemplo: habilidades blandas y metodologías activas.</FieldDescription>
-        <Textarea id={requestId} rows={3} maxLength={REQUEST_MAX} disabled={sending} aria-invalid={Boolean(requestError)} {...form.register("request")} />
+        <FieldLabel htmlFor={requestId}>
+          ¿Qué busca? <span className="font-normal text-muted-foreground">(opcional)</span>
+        </FieldLabel>
+        <Textarea
+          id={requestId}
+          rows={2}
+          maxLength={REQUEST_MAX}
+          disabled={sending}
+          aria-invalid={Boolean(requestError)}
+          placeholder="Por ejemplo: habilidades blandas y metodologías activas"
+          {...form.register("request")}
+        />
         {requestError ? <FieldError errors={[requestError]} /> : null}
       </Field>
       {formError ? <FeedbackAlert message={formError} /> : null}
