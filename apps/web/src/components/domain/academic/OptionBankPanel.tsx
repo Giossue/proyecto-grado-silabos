@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, EyeOff, ListPlus, MapPin, Pencil, Plus, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, ListPlus, Pencil, Plus, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useId, useState, type FormEvent } from "react"
 import { z } from "zod"
@@ -11,9 +11,8 @@ import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
+import { Card, CardAction, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -38,13 +37,11 @@ type OptionBankPanelProps = {
 }
 
 type TargetGroup = { title: string; targets: OptionTarget[] }
-type DialogMode = "new" | "group" | "places"
 
 const EMPTY_TITLE = "Todavía no hay grupos de opciones"
 const EMPTY_TEXT = "Cree un grupo, escriba sus opciones y marque dónde las verá el docente."
 const NO_ENTRIES: NamedOptionEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
-const PREVIEW_OPTIONS = 3
 const SHORT_LABEL = 60
 const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text.slice(0, SHORT_LABEL - 1)}…` : text)
 
@@ -74,24 +71,18 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
       <Skeleton className="h-(--control-height) w-full" />
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((card) => (
           <Card key={card} className="min-w-0">
             <CardHeader className="gap-2">
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-24" />
+              {actions ? (
+                <CardAction>
+                  <Skeleton className="h-8 w-20" />
+                </CardAction>
+              ) : null}
             </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-              <Skeleton className="mt-2 h-5 w-40 rounded-full" />
-            </CardContent>
-            {actions ? (
-              <CardFooter className="gap-2 border-t">
-                <Skeleton className="h-8 w-24" />
-                <Skeleton className="h-8 w-32" />
-              </CardFooter>
-            ) : null}
           </Card>
         ))}
       </div>
@@ -120,69 +111,28 @@ const placesOf = (entry: NamedOptionEntry, targets: readonly OptionTarget[]): Op
 
 type EntryCardProps = {
   entry: NamedOptionEntry
-  targets: readonly OptionTarget[]
   editable: boolean
-  onEdit: (entry: NamedOptionEntry, mode: DialogMode) => void
-  onRemove: (entry: NamedOptionEntry) => void
+  onEdit: (entry: NamedOptionEntry) => void
 }
 
-function EntryCard({ entry, targets, editable, onEdit, onRemove }: EntryCardProps) {
+function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
   const label = entryLabel(entry)
-  const places = placesOf(entry, targets)
-  const hidden = entry.options.length - PREVIEW_OPTIONS
   return (
     <Card className="h-full min-w-0" data-option-entry={entry.id}>
-      <CardHeader className="gap-1">
+      <CardHeader className="items-center">
         <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
           {label}
         </h2>
         <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
+        {editable ? (
+          <CardAction className="self-center">
+            <Button type="button" variant="outline" size="sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
+              <Pencil data-icon="inline-start" aria-hidden="true" />
+              Editar
+            </Button>
+          </CardAction>
+        ) : null}
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-4">
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
-          {entry.options.slice(0, PREVIEW_OPTIONS).map((option) => (
-            <li key={option}>
-              <span className="line-clamp-2 break-words">{option}</span>
-            </li>
-          ))}
-          {hidden > 0 ? <li className="list-none text-muted-foreground">y {hidden === 1 ? "1 más" : `${hidden} más`}</li> : null}
-        </ul>
-        <div className="mt-auto flex flex-col gap-2">
-          <p className="text-sm font-medium">Aparece en</p>
-          {places.length === 0 ? (
-            <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground">
-              <EyeOff className="size-4 shrink-0" aria-hidden="true" />
-              Ningún campo: el docente no las ve
-            </p>
-          ) : (
-            <ul className="flex flex-wrap gap-1.5">
-              {places.map((target) => (
-                <li key={target.id}>
-                  <Badge variant="neutral" className="h-auto max-w-full whitespace-normal text-left">
-                    {placeName(target)}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </CardContent>
-      {editable ? (
-        <CardFooter className="flex-wrap gap-2 border-t">
-          <Button type="button" variant="outline" size="sm" aria-label={`Editar opciones de ${label}`} onClick={() => onEdit(entry, "group")}>
-            <Pencil data-icon="inline-start" aria-hidden="true" />
-            Opciones
-          </Button>
-          <Button type="button" variant="outline" size="sm" aria-label={`Elegir dónde aparece ${label}`} onClick={() => onEdit(entry, "places")}>
-            <MapPin data-icon="inline-start" aria-hidden="true" />
-            Dónde aparece
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="ml-auto text-destructive-text hover:text-destructive-text" aria-label={`Eliminar ${label}`} onClick={() => onRemove(entry)}>
-            <Trash2 data-icon="inline-start" aria-hidden="true" />
-            Eliminar
-          </Button>
-        </CardFooter>
-      ) : null}
     </Card>
   )
 }
@@ -253,25 +203,18 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
 
 type EntryDialogProps = {
   open: boolean
-  mode: DialogMode
   editing: NamedOptionEntry | null
   targets: readonly OptionTarget[]
   careerId: string | null
   onOpenChange: (open: boolean) => void
   onSaved: (entry: NamedOptionEntry, created: boolean) => void
+  onRemove: (entry: NamedOptionEntry) => void
 }
 
-const dialogTitle = (mode: DialogMode, editing: NamedOptionEntry | null): string => {
-  if (mode === "new") return "Nuevo grupo"
-  const name = editing ? entryLabel(editing) : ""
-  return mode === "group" ? `Opciones de «${name}»` : `¿Dónde aparece «${name}»?`
-}
-
-function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onSaved }: EntryDialogProps) {
+function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, onRemove }: EntryDialogProps) {
   const nameId = useId()
   const optionsId = useId()
-  const wizard = mode === "new" || (mode === "places" && editing?.name === null)
-  const [step, setStep] = useState<1 | 2>(mode === "places" && !wizard ? 2 : 1)
+  const [step, setStep] = useState<1 | 2>(1)
   const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? asLines(editing.options) : "", targets: editing?.targets ?? [] } })
   const typed = optionLines(form.watch("options") ?? "")
   const marked = form.watch("targets") ?? []
@@ -280,14 +223,8 @@ function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onS
   const targetsError = fieldMessage(form.formState.errors, "targets")
   const formError = serverMessage(form.formState.errors)
   const saving = form.formState.isSubmitting
-  const title = dialogTitle(mode, editing)
-  const description = wizard
-    ? step === 1
-      ? "Paso 1 de 2: escriba el nombre y las opciones"
-      : "Paso 2 de 2: marque dónde las verá el docente"
-    : step === 1
-      ? "El docente las pega en su sílabo y las puede cambiar"
-      : "Marque los campos donde el docente verá estas opciones"
+  const title = editing ? "Editar grupo" : "Nuevo grupo"
+  const description = step === 1 ? "Paso 1 de 2: escriba el nombre y las opciones" : "Paso 2 de 2: marque dónde las verá el docente"
 
   const setMarked = (next: readonly string[]): void => {
     const chosen = new Set(next)
@@ -314,7 +251,7 @@ function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onS
   })
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    if (wizard && step === 1) {
+    if (step === 1) {
       event.preventDefault()
       if (await form.trigger(["name", "options"], { shouldFocus: true })) setStep(2)
       return
@@ -322,7 +259,7 @@ function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onS
     await save(event)
   }
 
-  const nextStep = wizard && step === 1
+  const nextStep = step === 1
 
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} showTrigger={false} triggerLabel={title} title={title} description={description} compact fit>
@@ -377,16 +314,19 @@ function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onS
             secondary={
               step === 2 ? (
                 <>
-                  {wizard ? (
-                    <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(1)}>
-                      <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-                      Atrás
-                    </Button>
-                  ) : null}
+                  <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(1)}>
+                    <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+                    Atrás
+                  </Button>
                   <p className="self-center text-sm text-muted-foreground" aria-live="polite">
                     {markedText(marked.length)}
                   </p>
                 </>
+              ) : editing ? (
+                <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
+                  <Trash2 data-icon="inline-start" aria-hidden="true" />
+                  Eliminar grupo
+                </Button>
               ) : null
             }
           />
@@ -407,7 +347,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const editable = lockReason === null
   const [isAddOpen, setAddOpen] = useModelOpen(addOpen, onAddOpenChange)
   const [editOpen, setEditOpen] = useState(false)
-  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null; mode: DialogMode }>({ round: 0, entry: null, mode: "new" })
+  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null }>({ round: 0, entry: null })
   const [removing, setRemoving] = useState<NamedOptionEntry | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [removeProcessing, setRemoveProcessing] = useState(false)
@@ -416,14 +356,14 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
   const filter = useClientFilter(entries, searchable)
 
-  useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null, mode: "new" })))
+  useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
 
   const setEntries = (update: (current: NamedOptionEntry[]) => NamedOptionEntry[]): void => {
     queryClient.setQueryData(bankQuery.queryKey, (current: OptionBank | undefined) => (current ? { ...current, entries: update(current.entries) } : current))
   }
 
-  const openEdit = (entry: NamedOptionEntry, mode: DialogMode): void => {
-    setSession((current) => ({ round: current.round + 1, entry, mode }))
+  const openEdit = (entry: NamedOptionEntry): void => {
+    setSession((current) => ({ round: current.round + 1, entry }))
     setEditOpen(true)
   }
 
@@ -442,6 +382,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   }
 
   const askRemoval = (entry: NamedOptionEntry): void => {
+    closeDialog()
     setRemoveError(null)
     setRemoving(entry)
   }
@@ -492,10 +433,10 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
           {filter.items.length === 0 ? (
             <p className="py-6 text-center text-muted-foreground">Ningún grupo coincide con la búsqueda</p>
           ) : (
-            <ul aria-label="Banco de opciones" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <ul aria-label="Banco de opciones" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filter.items.map((entry) => (
                 <li key={entry.id} className="min-w-0">
-                  <EntryCard entry={entry} targets={targets} editable={editable} onEdit={openEdit} onRemove={askRemoval} />
+                  <EntryCard entry={entry} editable={editable} onEdit={openEdit} />
                 </li>
               ))}
             </ul>
@@ -507,12 +448,12 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
         <EntryDialog
           key={session.round}
           open={dialogOpen}
-          mode={session.mode}
           editing={session.entry}
           targets={targets}
           careerId={careerId}
           onOpenChange={changeDialog}
           onSaved={saved}
+          onRemove={askRemoval}
         />
       ) : null}
 

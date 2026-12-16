@@ -63,6 +63,7 @@ const write = (name: string, options: string) => {
 const box = (label: string) => within(dialog()).getByRole("checkbox", { name: label })
 const cards = () => [...document.querySelectorAll("[data-option-entry]")] as HTMLElement[]
 const titles = () => cards().map((card) => card.querySelector("h2")?.textContent)
+const edit = (name: string) => press(button(`Editar ${name}`))
 const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar opciones" }), { target: { value } })
 
 describe("Banco de opciones", () => {
@@ -74,24 +75,14 @@ describe("Banco de opciones", () => {
     vi.mocked(deleteOptionEntry).mockResolvedValue({ message: "Opciones eliminadas." })
   })
 
-  it("muestra cada grupo en una tarjeta con cuántas opciones tiene, las primeras y dónde aparece", async () => {
+  it("muestra cada grupo en una tarjeta solo con su nombre, cuántas opciones tiene y «Editar»", async () => {
     await mount()
 
     expect(getOptionBank).toHaveBeenCalledWith(null)
     expect(document.querySelector("table")).toBeNull()
     expect(titles()).toEqual(["Trabajo en equipo", "Metodologías"])
-    const first = cards()[0]!
-    expect(first.textContent).toContain("4 opciones")
-    expect([...first.querySelector("ul")!.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Trabajo en equipo", "Liderazgo", "Empatía", "y 1 más"])
-    expect([...first.querySelectorAll('[data-slot="badge"]')].map((item) => item.textContent)).toEqual(["2. Habilidades blandas", "Contenidos temáticos"])
-    expect(cards()[1]!.textContent).toContain("1 opción")
-  })
-
-  it("avisa en la tarjeta cuando el grupo no aparece en ningún campo", async () => {
-    vi.mocked(getOptionBank).mockResolvedValue({ entries: [{ id: "o9", name: "Sueltas", options: ["Una"], targets: [] }], targets: TARGETS })
-    await mount()
-
-    expect(cards()[0]!.textContent).toContain("Ningún campo: el docente no las ve")
+    expect(cards().map((card) => card.textContent)).toEqual(["Trabajo en equipo4 opcionesEditar", "Metodologías1 opciónEditar"])
+    expect(within(cards()[0]!).getAllByRole("button").map((item) => item.textContent)).toEqual(["Editar"])
   })
 
   it("busca por nombre del grupo, por opción o por campo", async () => {
@@ -183,7 +174,8 @@ describe("Banco de opciones", () => {
 
   it("«Todos» marca los campos de esa sección y luego los quita", async () => {
     await mount()
-    await press(button("Elegir dónde aparece Metodologías"))
+    await edit("Metodologías")
+    await press(button("Siguiente", dialog()))
 
     const group = within(dialog()).getByRole("group", { name: "2. Datos generales" })
     const all = within(group).getByRole("checkbox", { name: "Todos" })
@@ -203,7 +195,8 @@ describe("Banco de opciones", () => {
       ],
     })
     await mount()
-    await press(button("Elegir dónde aparece Sueltas"))
+    await edit("Sueltas")
+    await press(button("Siguiente", dialog()))
 
     expect(within(dialog()).queryByRole("group", { name: "2. Descripción de la asignatura" })).toBeNull()
     expect(within(dialog()).getByRole("group", { name: "3. Objetivos de la asignatura" }).textContent).toContain("Objetivo General")
@@ -212,48 +205,38 @@ describe("Banco de opciones", () => {
     expect(dialog().textContent).toContain("1 campo marcado")
   })
 
-  it("«Opciones» de la tarjeta edita el nombre y las opciones en un solo cuadro y guarda sin pasar por los campos", async () => {
+  it("«Editar» abre los dos pasos con el nombre, las opciones en un solo cuadro y los campos marcados", async () => {
     await mount()
 
-    await press(button("Editar opciones de Trabajo en equipo"))
-    expect(heading()).toBe("Opciones de «Trabajo en equipo»")
-    expect(nameBox().value).toBe("")
-    expect(optionsBox().value).toBe("Trabajo en equipo\nLiderazgo\nEmpatía\nRespeto")
-    expect(within(dialog()).queryByRole("checkbox")).toBeNull()
-    write("Habilidades", "Trabajo colaborativo\nLiderazgo")
+    await edit("Metodologías")
+    expect(heading()).toBe("Editar grupo")
+    expect(dialog().textContent).toContain("Paso 1 de 2")
+    expect(nameBox().value).toBe("Metodologías")
+    expect(optionsBox().value).toBe("Aprendizaje basado en problemas")
+    write("Métodos", "Aprendizaje basado en problemas\nEstudio de casos")
+    await press(button("Siguiente", dialog()))
+    expect(box("7.1 Metodología").getAttribute("aria-checked")).toBe("true")
+    await press(box("Contenidos temáticos"))
     await press(button("Guardar", dialog()))
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo colaborativo", "Liderazgo"], targets: ["habilidades", "contenidos"] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Métodos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "contenidos"] }, null)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
-    expect(titles()[0]).toBe("Habilidades")
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("una opción guardada con saltos de línea queda en una sola línea del cuadro", async () => {
     vi.mocked(getOptionBank).mockResolvedValue({ entries: [{ id: "o9", name: "Largas", options: ["Primera parte\nsegunda parte", "Otra"], targets: [] }], targets: TARGETS })
     await mount()
 
-    await press(button("Editar opciones de Largas"))
+    await edit("Largas")
     expect(optionsBox().value).toBe("Primera parte segunda parte\nOtra")
   })
 
-  it("«Dónde aparece» de la tarjeta abre solo los campos y guarda con el nombre y las opciones del grupo", async () => {
+  it("a un grupo viejo sin nombre le pide el nombre antes de seguir", async () => {
     await mount()
 
-    await press(button("Elegir dónde aparece Metodologías"))
-    expect(heading()).toBe("¿Dónde aparece «Metodologías»?")
-    expect(within(dialog()).queryByRole("textbox")).toBeNull()
-    expect(within(dialog()).queryByRole("button", { name: "Atrás" })).toBeNull()
-    await press(box("Contenidos temáticos"))
-    await press(button("Guardar", dialog()))
-
-    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia", "contenidos"] }, null)
-  })
-
-  it("a un grupo viejo sin nombre, «Dónde aparece» le pide antes el nombre", async () => {
-    await mount()
-
-    await press(button("Elegir dónde aparece Trabajo en equipo"))
-    expect(dialog().textContent).toContain("Paso 1 de 2")
+    await edit("Trabajo en equipo")
+    expect(nameBox().value).toBe("")
     await press(button("Siguiente", dialog()))
     expect(dialog().textContent).toContain("Escriba el nombre del grupo")
     fireEvent.change(nameBox(), { target: { value: "Habilidades" } })
@@ -262,6 +245,7 @@ describe("Banco de opciones", () => {
     await press(button("Guardar", dialog()))
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"] }, null)
+    expect(titles()[0]).toBe("Habilidades")
   })
 
   it("muestra junto a los campos el error que devuelve el servidor", async () => {
@@ -288,10 +272,14 @@ describe("Banco de opciones", () => {
     expect(dialog().textContent).toContain("El proyecto de carrera no se puede editar con el proceso de sílabos finalizado")
   })
 
-  it("elimina el grupo después de confirmar, diciendo cuántas opciones son", async () => {
+  it("«Eliminar grupo» está en la ventana de edición, no al crear, y borra después de confirmar", async () => {
     await mount()
+    await openAdd()
+    expect(within(dialog()).queryByRole("button", { name: "Eliminar grupo" })).toBeNull()
+    await press(button("Cancelar", dialog()))
 
-    await press(button("Eliminar Trabajo en equipo"))
+    await edit("Trabajo en equipo")
+    await press(button("Eliminar grupo", dialog()))
     expect(heading()).toBe("¿Eliminar este grupo?")
     expect(dialog().textContent).toContain("4 opciones")
     expect(deleteOptionEntry).not.toHaveBeenCalled()
@@ -302,13 +290,11 @@ describe("Banco de opciones", () => {
     expect(cards()).toHaveLength(1)
   })
 
-  it("en solo lectura muestra las tarjetas sin botones", async () => {
+  it("en solo lectura muestra las tarjetas sin «Editar»", async () => {
     await mount({ lockReason: "El proyecto de carrera no se puede editar con el proceso de sílabos finalizado." })
 
     expect(cards()).toHaveLength(2)
-    expect(screen.queryByRole("button", { name: /^Editar opciones de / })).toBeNull()
-    expect(screen.queryByRole("button", { name: /^Elegir dónde aparece / })).toBeNull()
-    expect(screen.queryByRole("button", { name: /^Eliminar / })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Editar / })).toBeNull()
   })
 
   it("Administración trabaja sobre el banco de la carrera indicada", async () => {
@@ -322,7 +308,8 @@ describe("Banco de opciones", () => {
     await press(button("Guardar", dialog()))
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una"], targets: ["metodologia"] }, "carrera-9")
 
-    await press(button("Eliminar Trabajo en equipo"))
+    await edit("Trabajo en equipo")
+    await press(button("Eliminar grupo", dialog()))
     await press(button("Eliminar", dialog()))
     expect(deleteOptionEntry).toHaveBeenCalledWith("o1", "carrera-9")
   })
