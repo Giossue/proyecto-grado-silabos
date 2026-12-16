@@ -59,7 +59,7 @@ export function templateOptionTargets(definition: TemplateDefinition, sections: 
   return optionTargets(shaped)
 }
 
-async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]> {
+export async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]> {
   const template = await templates.template()
   return template === null ? [] : templateOptionTargets(template.definition, template.sections)
 }

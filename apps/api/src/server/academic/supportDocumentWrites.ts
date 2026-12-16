@@ -209,7 +209,7 @@ function validateTitle(title: PhpValue | undefined, errors: Record<string, strin
   if (stringLength(title as PhpValue) > 180) add(errors, "title", MESSAGES.titleMax)
 }
 
-function validateFile(file: PhpValue | UploadedFile | undefined, errors: Record<string, string[]>): UploadedFile | null {
+export function validateFile(file: PhpValue | UploadedFile | undefined, errors: Record<string, string[]>): UploadedFile | null {
   if (!phpFilled(file)) {
     add(errors, "file", MESSAGES.fileRequired)
     return null

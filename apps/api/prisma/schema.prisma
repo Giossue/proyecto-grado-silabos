@@ -141,6 +141,7 @@ model carreras {
   documentos_apoyo       documentos_apoyo[]
   mallas                 mallas[]
   opciones_banco_carrera opciones_banco_carrera[]
+  sesiones_ia            sesiones_ia[]
 
   @@index([facultad_id])
 }
@@ -378,16 +379,20 @@ model sesiones_ia {
   usuario_id       String            @db.Uuid
   silabo_id        String?           @db.Uuid
   plantilla_id     String?           @db.Uuid
+  carrera_id       String?           @db.Uuid
   cerrada_en       DateTime?         @db.Timestamptz(6)
   creado_en        DateTime          @default(now()) @db.Timestamptz(6)
   actualizado_en   DateTime          @default(now()) @db.Timestamptz(6)
   mensajes_ia      mensajes_ia?
   plantilla_silabo plantilla_silabo? @relation(fields: [plantilla_id], references: [plantilla_id], onDelete: Cascade, onUpdate: NoAction, map: "sesiones_ia_plantilla_id_fk")
   silabos          silabos?          @relation(fields: [silabo_id], references: [silabo_id], onDelete: Cascade, onUpdate: NoAction, map: "sesiones_ia_silabo_id_fk")
+  carreras         carreras?         @relation(fields: [carrera_id], references: [carrera_id], onDelete: Cascade, onUpdate: NoAction, map: "sesiones_ia_carrera_id_fk")
   usuarios         usuarios          @relation(fields: [usuario_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction, map: "sesiones_ia_usuario_id_fk")
 
+  @@unique([usuario_id, carrera_id], map: "sesiones_ia_carrera_abierta_unica", where: raw("(cerrada_en IS NULL)"))
   @@unique([usuario_id, plantilla_id], map: "sesiones_ia_plantilla_abierta_unica", where: raw("(cerrada_en IS NULL)"))
   @@unique([usuario_id, silabo_id], map: "sesiones_ia_silabo_abierta_unica", where: raw("(cerrada_en IS NULL)"))
+  @@index([carrera_id])
   @@index([plantilla_id])
   @@index([silabo_id])
   @@index([usuario_id])
