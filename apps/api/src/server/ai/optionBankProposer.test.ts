@@ -111,7 +111,7 @@ describe("proposeGroups", () => {
     expect(JSON.stringify(request!.tools[0]!.parameters)).toContain('"enum":["habilidades","metodos"]')
     expect(request!.userTag).toBe("coord-1")
     const message = String(request!.messages[0]!.content)
-    for (const part of ["Carrera: Software", "Qué busca Coordinación: habilidades blandas", "- habilidades: Habilidades blandas (5. Habilidades blandas)", "ya existen en el banco: Valores", "### Proyecto de carrera"]) {
+    for (const part of ["Carrera: Software", "Indicaciones de Coordinación: habilidades blandas", "- habilidades: Habilidades blandas (5. Habilidades blandas)", "ya existen en el banco: Valores", "### Proyecto de carrera"]) {
       expect(message).toContain(part)
     }
     expect(request!.system).toContain("no invente")

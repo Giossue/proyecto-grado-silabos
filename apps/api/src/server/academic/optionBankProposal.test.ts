@@ -10,6 +10,7 @@ import {
   AI_NOT_READY,
   failOptionBankProposal,
   PROPOSAL_RUNNING_ALREADY,
+  REQUEST_REQUIRED,
   REQUEST_TOO_LONG,
   runOptionBankProposal,
   showOptionBankProposal,
@@ -122,7 +123,7 @@ function asRole(role: string, careerId: string | null = CAREER) {
 
 function propose(fields: Record<string, string | string[]>, file: { name: string; content: Buffer } | null = null): Request {
   const form = new FormData()
-  for (const [key, value] of Object.entries(fields)) for (const item of Array.isArray(value) ? value : [value]) form.append(key, item)
+  for (const [key, value] of Object.entries({ request: "valores", ...fields })) for (const item of Array.isArray(value) ? value : [value]) form.append(key, item)
   if (file !== null) form.append("file", new File([new Uint8Array(file.content)], file.name))
   return new Request(apiRequest(PATH, { cookie, method: "POST", headers: { "x-csrf-token": golden.csrfToken } }), { body: form })
 }
@@ -183,6 +184,7 @@ describe("POST /api/v1/coordination/option-bank/proposals", () => {
     [{ "documents[]": ["no-es-uuid"] }, null, { documents: [UNKNOWN_DOCUMENT] }],
     [{ "documents[]": Array.from({ length: 11 }, (_, index) => `0d000000-0000-4000-8000-${String(index).padStart(12, "0")}`) }, null, { documents: [TOO_MANY_DOCUMENTS] }],
     [{ "documents[]": [DOC], request: "x".repeat(501) }, null, { request: [REQUEST_TOO_LONG] }],
+    [{ "documents[]": [DOC], request: "   " }, null, { request: [REQUEST_REQUIRED] }],
     [{}, { name: "virus.exe", content: Buffer.from("MZ") }, { file: ["Use un PDF, Word o Excel."] }],
   ] as const)("rejects %j with Spanish messages and queues nothing", async (fields, file, errors) => {
     asRole("coordinador")
@@ -284,7 +286,7 @@ describe("ProposeOptionBankJob", () => {
 
     expect(records.get(id)).toMatchObject({ state: PROPOSAL_DONE, content: { grupos: [{ nombre: "Habilidades", opciones: ["Trabajo en equipo"], campos: ["habilidades"] }] } })
     const message = String(ai.requests[0]!.messages[0]!.content)
-    for (const part of ["### Proyecto de carrera\nEl egresado trabaja en equipo.", "### Perfil.docx\nTexto del archivo subido.", "Qué busca Coordinación: valores", "ya existen en el banco: Valores"]) expect(message).toContain(part)
+    for (const part of ["### Proyecto de carrera\nEl egresado trabaja en equipo.", "### Perfil.docx\nTexto del archivo subido.", "Indicaciones de Coordinación: valores", "ya existen en el banco: Valores"]) expect(message).toContain(part)
     expect(files.has(path)).toBe(false)
   })
 

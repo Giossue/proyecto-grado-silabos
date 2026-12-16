@@ -27,10 +27,11 @@ const PROPOSAL = { name: "proposal", format: "uuid", description: "Id de la prop
 const PROPOSAL_BODY = {
   schema: {
     type: "object",
+    required: ["request"],
     properties: {
       "documents[]": { type: "array", maxItems: 10, items: { type: "string", format: "uuid" }, description: "Documentos de apoyo de la carrera que lee la IA." },
       file: { type: "string", format: "binary", description: "PDF, Word o Excel de hasta 20 MB que la IA lee solo para esta propuesta; no se guarda como documento de apoyo." },
-      request: { type: "string", maxLength: 500, description: "Qué busca Coordinación, opcional." },
+      request: { type: "string", minLength: 1, maxLength: 500, description: "Indicaciones de Coordinación para la IA." },
     },
   },
 }

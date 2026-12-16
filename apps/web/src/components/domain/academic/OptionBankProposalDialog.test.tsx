@@ -65,11 +65,14 @@ const dialog = () => dialogs()[0]!
 const button = (name: string | RegExp, root: HTMLElement = dialog()) => within(root).getByRole("button", { name })
 const proposed = () => within(dialog()).getAllByRole("checkbox").map((box) => [box.id ? document.querySelector(`label[for="${box.id}"]`)?.textContent : null, box.getAttribute("aria-checked")])
 
+const instruct = (text = "Habilidades blandas") => fireEvent.change(within(dialog()).getByRole("textbox", { name: "Indicaciones" }), { target: { value: text } })
+
 const askFor = async (proposal: OptionBankProposal) => {
   vi.mocked(requestOptionBankProposal).mockResolvedValue({ proposal: { id: proposal.id, state: "pendiente", groups: [], error: null } })
   vi.mocked(getOptionBankProposal).mockResolvedValue({ proposal })
   await mount()
   await press(within(dialog()).getByRole("checkbox", { name: "Proyecto de carrera" }))
+  instruct()
   await press(button("Proponer"))
 }
 
@@ -96,6 +99,7 @@ describe("Proponer con IA", () => {
     await press(button("Proponer"))
 
     expect(dialog().textContent).toContain("Marque un documento o suba un archivo")
+    expect(dialog().textContent).toContain("Escriba las indicaciones para la IA")
     expect(requestOptionBankProposal).not.toHaveBeenCalled()
   })
 
@@ -105,7 +109,7 @@ describe("Proponer con IA", () => {
     await mount()
 
     await press(within(dialog()).getByRole("checkbox", { name: "Perfil de egreso" }))
-    fireEvent.change(within(dialog()).getByRole("textbox", { name: "¿Qué busca? (opcional)" }), { target: { value: "  valores  " } })
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "Indicaciones" }), { target: { value: "  valores  " } })
     await press(button("Proponer"))
 
     expect(requestOptionBankProposal).toHaveBeenCalledWith({ documents: ["d2"], file: null, request: "valores" })
@@ -122,15 +126,17 @@ describe("Proponer con IA", () => {
 
     fireEvent.change(document.getElementById("option-bank-proposal-file")!, { target: { files: [file] } })
     await flush()
+    instruct("Metodologías")
     await press(button("Proponer"))
 
-    expect(requestOptionBankProposal).toHaveBeenCalledWith({ documents: [], file, request: "" })
+    expect(requestOptionBankProposal).toHaveBeenCalledWith({ documents: [], file, request: "Metodologías" })
   })
 
   it("shows the server's reason when the AI is not available", async () => {
     vi.mocked(requestOptionBankProposal).mockRejectedValue(new ApiError("Datos inválidos", 422, { proposal: ["La IA no está disponible por ahora. Inténtelo más tarde."] }))
     await mount()
     await press(within(dialog()).getByRole("checkbox", { name: "Proyecto de carrera" }))
+    instruct()
 
     await press(button("Proponer"))
 

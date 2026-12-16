@@ -42,7 +42,7 @@ const SYSTEM = [
   "- Entre 3 y 8 grupos; cada uno con entre 3 y 15 opciones de una o dos frases.",
   "- En «campos» ponga solo ids de la lista de campos disponibles donde esas opciones encajan; puede dejarlo vacío si ninguno encaja.",
   "- No repita grupos que ya existen en el banco.",
-  "- Si Coordinación indicó qué busca, priorice eso.",
+  "- Siga las indicaciones de Coordinación.",
   `Responda solo llamando a la herramienta ${PROPOSE_TOOL}.`,
 ].join("\n")
 
@@ -86,7 +86,7 @@ export function proposalMessage({ career, request, sources, targets, existing }:
   const fields = targets.map((target) => `- ${target.id}: ${target.label} (${target.group})`).join("\n")
   return [
     `Carrera: ${career}`,
-    `Qué busca Coordinación: ${request.trim() === "" ? "lo que sirva a los docentes según los documentos" : request.trim()}`,
+    `Indicaciones de Coordinación: ${request.trim() === "" ? "lo que sirva a los docentes según los documentos" : request.trim()}`,
     `Campos disponibles (id: nombre (sección)):\n${fields === "" ? "- ninguno" : fields}`,
     `Grupos que ya existen en el banco: ${existing.length === 0 ? "ninguno" : existing.join("; ")}`,
     `Documentos:\n${sourceText(sources)}`,

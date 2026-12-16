@@ -32,7 +32,7 @@ const requestSchema = z
   .object({
     documents: z.array(z.string()),
     file: z.custom<File | null>((value) => value === null || value instanceof File),
-    request: z.string().max(REQUEST_MAX, `Escriba hasta ${REQUEST_MAX} caracteres`),
+    request: z.string().trim().min(1, "Escriba las indicaciones para la IA").max(REQUEST_MAX, `Escriba hasta ${REQUEST_MAX} caracteres`),
   })
   .superRefine((value, context) => {
     if (value.documents.length === 0 && value.file === null) context.addIssue({ code: "custom", path: ["documents"], message: "Marque un documento o suba un archivo" })
@@ -162,16 +162,14 @@ function ProposalRequestForm({ failure, close, onRequested }: { failure: string 
         {fileError ? <FieldError errors={[fileError]} /> : null}
       </FieldSet>
       <Field data-invalid={Boolean(requestError)}>
-        <FieldLabel htmlFor={requestId}>
-          ¿Qué busca? <span className="font-normal text-muted-foreground">(opcional)</span>
-        </FieldLabel>
+        <FieldLabel htmlFor={requestId}>Indicaciones</FieldLabel>
         <Textarea
           id={requestId}
-          rows={2}
+          rows={3}
           maxLength={REQUEST_MAX}
           disabled={sending}
           aria-invalid={Boolean(requestError)}
-          placeholder="Por ejemplo: habilidades blandas y metodologías activas"
+          placeholder="Por ejemplo: proponga habilidades blandas y metodologías activas para los primeros ciclos"
           {...form.register("request")}
         />
         {requestError ? <FieldError errors={[requestError]} /> : null}

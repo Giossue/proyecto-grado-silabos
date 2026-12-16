@@ -27,6 +27,7 @@ export const PROPOSALS_PER_HOUR = 10
 export const SOURCE_REQUIRED = "Elija un documento o suba un archivo."
 export const TOO_MANY_DOCUMENTS = `Elija hasta ${MAX_DOCUMENTS} documentos.`
 export const UNKNOWN_DOCUMENT = "Uno de los documentos ya no existe. Vuelva a elegirlos."
+export const REQUEST_REQUIRED = "Escriba las indicaciones para la IA."
 export const REQUEST_TOO_LONG = `Escriba hasta ${REQUEST_MAX} caracteres.`
 export const PROPOSAL_RUNNING_ALREADY = "Ya hay una propuesta en curso. Espere a que termine."
 export const AI_NOT_READY = "La IA no está disponible por ahora. Inténtelo más tarde."
@@ -130,7 +131,8 @@ export async function storeOptionBankProposal(request: Request, deps: OptionBank
   const fileSent = !(sentFile === undefined || sentFile === null || sentFile === "")
   const file = fileSent ? validateFile(sentFile as PhpValue | UploadedFile, errors) : null
   const wish = typeof body.input.request === "string" ? body.input.request.trim() : ""
-  if ([...wish].length > REQUEST_MAX) add(errors, "request", REQUEST_TOO_LONG)
+  if (wish === "") add(errors, "request", REQUEST_REQUIRED)
+  else if ([...wish].length > REQUEST_MAX) add(errors, "request", REQUEST_TOO_LONG)
   if (documents.length === 0 && !fileSent) add(errors, "documents", SOURCE_REQUIRED)
   if (Object.keys(errors).length > 0) return finish(validationError(errors))
   if ((await deps.store.openProposal(session.user.id, careerId)) !== null) return finish(validationError({ proposal: [PROPOSAL_RUNNING_ALREADY] }))
