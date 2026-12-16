@@ -16,6 +16,7 @@ import { activeCareerId, resolveCareerScope } from "./careerScope"
 export const OPTIONS_REQUIRED = "Escriba al menos una opción."
 export const OPTION_TOO_LONG = `Cada opción admite hasta ${OPTION_TEXT_MAX} caracteres.`
 export const OPTIONS_TOO_MANY = `Escriba hasta ${OPTION_ENTRY_OPTIONS_MAX} opciones.`
+export const OPTION_NAME_REQUIRED = "Escriba el nombre del grupo."
 export const OPTION_NAME_TOO_LONG = `El nombre admite hasta ${OPTION_NAME_MAX} caracteres.`
 export const OPTION_TARGET_UNKNOWN = "Uno de los campos marcados ya no está en la plantilla. Vuelva a marcarlos."
 
@@ -85,8 +86,9 @@ const listOf = (value: unknown): unknown[] | null => (Array.isArray(value) ? val
 
 async function validated(input: PhpArray, templates: TemplateStore): Promise<OptionBankInput | Response> {
   const errors: Record<string, string[]> = {}
-  const name = typeof input.name === "string" && input.name.trim() !== "" ? input.name.trim() : null
-  if (name !== null && [...name].length > OPTION_NAME_MAX) errors.name = [OPTION_NAME_TOO_LONG]
+  const name = typeof input.name === "string" ? input.name.trim() : ""
+  if (name === "") errors.name = [OPTION_NAME_REQUIRED]
+  else if ([...name].length > OPTION_NAME_MAX) errors.name = [OPTION_NAME_TOO_LONG]
   const options = [...new Set((listOf(input.options) ?? []).map((option) => (typeof option === "string" ? option.trim() : "")).filter((option) => option !== ""))]
   if (options.some((option) => [...option].length > OPTION_TEXT_MAX)) errors.options = [OPTION_TOO_LONG]
   else if (options.length === 0) errors.options = [OPTIONS_REQUIRED]

@@ -11,6 +11,7 @@ import { fakeTemplateStore, type FakeTemplateWorld } from "../configuration/test
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 import {
   destroyOptionBankEntry,
+  OPTION_NAME_REQUIRED,
   OPTION_NAME_TOO_LONG,
   OPTION_TARGET_UNKNOWN,
   OPTION_TOO_LONG,
@@ -33,7 +34,7 @@ const FOREIGN = "0a000000-0000-4000-8000-000000000009"
 const CREATED = "0a000000-0000-4000-8000-0000000000aa"
 const MISSING = "0a000000-0000-4000-8000-0000000000ff"
 const FORBIDDEN = { message: "" }
-const VALID = { options: ["Uno"], targets: ["metodologia"] }
+const VALID = { name: "Métodos", options: ["Uno"], targets: ["metodologia"] }
 const EDIT = { name: "Conducta", options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
 
 const question = (clave: string, nombre: string, rest: object) => ({ clave, nombre, obligatoria: false, ...rest })
@@ -207,6 +208,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
   it("adds trimmed options with their targets once each, skipping empty boxes", async () => {
     asRole("coordinador")
     const body = {
+      name: "  Métodos activos  ",
       options: ["  Aprendizaje basado en problemas  ", "", "   ", "Estudio de casos", "Aprendizaje basado en problemas"],
       targets: ["metodologia", "objetivos", "metodologia"],
     }
@@ -214,42 +216,32 @@ describe("POST /api/v1/coordination/option-bank", () => {
       status: 200,
       json: {
         message: "Opciones agregadas.",
-        entry: { id: CREATED, name: null, options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"] },
+        entry: { id: CREATED, name: "Métodos activos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"] },
       },
     })
     expect(rows.find((row) => row.id === CREATED)).toMatchObject({ careerId: CAREER, options: ["Aprendizaje basado en problemas", "Estudio de casos"] })
   })
 
   it.each([
-    [{ options: [], targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
-    [{ options: ["", "  "], targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
-    [{ targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
-    [{ text: "Uno", targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
-    [{ options: ["Uno", "x".repeat(1001)], targets: ["metodologia"] }, { options: [OPTION_TOO_LONG] }],
-    [{ options: Array.from({ length: 51 }, (_, index) => `Opción ${index}`), targets: ["metodologia"] }, { options: [OPTIONS_TOO_MANY] }],
+    [{ name: "Métodos", options: [], targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
+    [{ name: "Métodos", options: ["", "  "], targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
+    [{ name: "Métodos", targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
+    [{ name: "Métodos", text: "Uno", targets: ["metodologia"] }, { options: [OPTIONS_REQUIRED] }],
+    [{ name: "Métodos", options: ["Uno", "x".repeat(1001)], targets: ["metodologia"] }, { options: [OPTION_TOO_LONG] }],
+    [{ name: "Métodos", options: Array.from({ length: 51 }, (_, index) => `Opción ${index}`), targets: ["metodologia"] }, { options: [OPTIONS_TOO_MANY] }],
+    [{ options: ["Uno"], targets: ["metodologia"] }, { name: [OPTION_NAME_REQUIRED] }],
+    [{ name: "   ", options: ["Uno"], targets: ["metodologia"] }, { name: [OPTION_NAME_REQUIRED] }],
     [{ name: "x".repeat(121), options: ["Uno"], targets: ["metodologia"] }, { name: [OPTION_NAME_TOO_LONG] }],
-    [{ options: ["Uno"], targets: ["metodologia", "no_existe"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
-    [{ options: ["Uno"], targets: ["componentes_evaluacion"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
-    [{ options: ["Uno"], targets: ["horas"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
-    [{ options: ["Uno"], targets: [3] }, { targets: [OPTION_TARGET_UNKNOWN] }],
+    [{ name: "Métodos", options: ["Uno"], targets: ["metodologia", "no_existe"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
+    [{ name: "Métodos", options: ["Uno"], targets: ["componentes_evaluacion"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
+    [{ name: "Métodos", options: ["Uno"], targets: ["horas"] }, { targets: [OPTION_TARGET_UNKNOWN] }],
+    [{ name: "Métodos", options: ["Uno"], targets: [3] }, { targets: [OPTION_TARGET_UNKNOWN] }],
   ])("rejects %j with Spanish messages and saves nothing", async (body, errors) => {
     asRole("coordinador")
     const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", body), deps()))
     expect(status).toBe(422)
     expect((json as { errors: unknown }).errors).toEqual(errors)
     expect(rows).toHaveLength(2)
-  })
-
-  it.each([
-    ["  Métodos activos  ", "Métodos activos"],
-    ["   ", null],
-    [undefined, null],
-  ])("saves the group name %j as %j", async (name, saved) => {
-    asRole("coordinador")
-    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { ...VALID, name }), deps()))
-    expect(status).toBe(200)
-    expect((json as { entry: { name: unknown } }).entry.name).toBe(saved)
-    expect(rows.find((row) => row.id === CREATED)?.name).toBe(saved)
   })
 
   it("accepts a name of 120 characters", async () => {
@@ -260,18 +252,18 @@ describe("POST /api/v1/coordination/option-bank", () => {
     expect((json as { entry: { name: unknown } }).entry.name).toBe(name)
   })
 
-  it.each([[{ options: ["Uno"], targets: [] }], [{ options: ["Uno"] }]])("saves %j without fields, so it shows nowhere", async (body) => {
+  it.each([[{ name: "Métodos", options: ["Uno"], targets: [] }], [{ name: "Métodos", options: ["Uno"] }]])("saves %j without fields, so it shows nowhere", async (body) => {
     asRole("coordinador")
     const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", body), deps()))
     expect(status).toBe(200)
-    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: null, options: ["Uno"], targets: [] })
+    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: "Métodos", options: ["Uno"], targets: [] })
     expect(rows.find((row) => row.id === CREATED)?.targets).toEqual([])
   })
 
   it("accepts 50 options of 1000 characters", async () => {
     asRole("coordinador")
     const options = Array.from({ length: 50 }, (_, index) => `${index}${"á".repeat(1000 - String(index).length)}`)
-    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { options, targets: ["metodologia"] }), deps()))
+    const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", { name: "Métodos", options, targets: ["metodologia"] }), deps()))
     expect(status).toBe(200)
     expect((json as { entry: { options: string[] } }).entry.options).toEqual(options)
   })
@@ -322,7 +314,7 @@ describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
 
   it("validates the edit like the creation", async () => {
     asRole("coordinador")
-    const { status, json } = await read(await updateOptionBankEntry(send(path(FIRST), "PUT", { options: [], targets: [] }), FIRST, deps()))
+    const { status, json } = await read(await updateOptionBankEntry(send(path(FIRST), "PUT", { name: "Conducta", options: [], targets: [] }), FIRST, deps()))
     expect(status).toBe(422)
     expect((json as { errors: unknown }).errors).toEqual({ options: [OPTIONS_REQUIRED] })
   })
@@ -348,7 +340,7 @@ describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
     asRole("administrador", null)
     const admin = (id: string) => `/api/v1/admin/careers/${OTHER}/option-bank/${id}`
     expect((await updateOptionBankEntry(send(admin(FIRST), "PUT", EDIT), FIRST, deps(), OTHER)).status).toBe(404)
-    expect((await updateOptionBankEntry(send(admin(FOREIGN), "PUT", { options: ["Una"], targets: ["descripcion"] }), FOREIGN, deps(), OTHER)).status).toBe(200)
+    expect((await updateOptionBankEntry(send(admin(FOREIGN), "PUT", { name: "Otra", options: ["Una"], targets: ["descripcion"] }), FOREIGN, deps(), OTHER)).status).toBe(200)
     expect((await destroyOptionBankEntry(send(admin(FOREIGN), "DELETE"), FOREIGN, deps(), OTHER)).status).toBe(200)
     expect(rows.map((row) => row.id)).toEqual([FIRST])
   })
