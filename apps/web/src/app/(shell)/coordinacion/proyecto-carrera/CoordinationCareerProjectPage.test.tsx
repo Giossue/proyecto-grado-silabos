@@ -75,23 +75,23 @@ describe("Proyecto de carrera", () => {
     expect(getMallas).not.toHaveBeenCalled()
   })
 
-  it("«Agregar opciones» abre la ventana del banco", async () => {
+  it("«Nuevo grupo» abre la ventana del banco", async () => {
     await mountPage()
     expect(bank.props?.addOpen).toBe(false)
 
-    await press(pageButton("Agregar opciones"))
+    await press(pageButton("Nuevo grupo"))
 
     expect(bank.props?.addOpen).toBe(true)
   })
 
-  it("con el proceso finalizado muestra el banco en solo lectura con el motivo y sin «Agregar opciones»", async () => {
+  it("con el proceso finalizado muestra el banco en solo lectura con el motivo y sin «Nuevo grupo»", async () => {
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ profile_lock_reason: CLOSED }))
     await mountPage()
 
     expect(document.querySelector('[data-testid="process-lock"]')?.textContent).toBe(CLOSED)
     expect(document.querySelector('[data-testid="process-lock"]')?.getAttribute("data-action")).toBe("no")
     expect(bank.props?.lockReason).toBe(CLOSED)
-    expect(pageButton("Agregar opciones")).toBeUndefined()
+    expect(pageButton("Nuevo grupo")).toBeUndefined()
   })
 
   it("sin bloqueo del proyecto deja agregar aunque la malla esté bloqueada", async () => {
@@ -99,7 +99,7 @@ describe("Proyecto de carrera", () => {
     await mountPage()
 
     expect(document.querySelector('[data-testid="process-lock"]')).toBeNull()
-    expect(pageButton("Agregar opciones")).not.toBeUndefined()
+    expect(pageButton("Nuevo grupo")).not.toBeUndefined()
   })
 
   it("los documentos de apoyo son una pestaña con su propio botón para subir y sin el aviso de edición bloqueada", async () => {
@@ -177,7 +177,7 @@ describe("Proyecto de carrera elegido por Administración", () => {
     expect(tabNames().filter((name) => name === "Documentos de apoyo" || name === "Banco de opciones")).toEqual([])
     expect(document.querySelector('[data-testid="support-documents"]')).toBeNull()
 
-    await press(pageButton("Agregar opciones"))
+    await press(pageButton("Nuevo grupo"))
     expect(bank.props?.addOpen).toBe(true)
   })
 
@@ -187,6 +187,6 @@ describe("Proyecto de carrera elegido por Administración", () => {
     await flush()
 
     expect(bank.props?.lockReason).toBe(CLOSED)
-    expect(pageButton("Agregar opciones")).toBeUndefined()
+    expect(pageButton("Nuevo grupo")).toBeUndefined()
   })
 })

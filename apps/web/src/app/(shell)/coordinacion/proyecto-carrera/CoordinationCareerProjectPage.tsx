@@ -115,7 +115,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
         ) : data && !profileLock ? (
           <Button type="button" onClick={() => setAddOpen(true)}>
             <Plus data-icon="inline-start" aria-hidden="true" />
-            Agregar opciones
+            Nuevo grupo
           </Button>
         ) : null
       }

@@ -98,8 +98,8 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/proyecto-carrera': [
     step(TABS, 'Opciones y documentos', 'Textos para pegar y archivos para sus docentes', 'bottom'),
-    step(ACTIONS, 'Agregar', 'En el banco, agregue opciones. En documentos, suba un archivo', 'left'),
-    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila es un grupo de opciones: púlsela para editarla. El docente las pega en su sílabo y las puede cambiar', 'top'),
+    step(ACTIONS, 'Agregar', 'En el banco, cree un grupo de opciones. En documentos, suba un archivo', 'left'),
+    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: «Opciones» cambia sus textos y «Dónde aparece», sus campos. El docente las pega en su sílabo y las puede cambiar', 'top'),
     step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. «Lo lee la IA» decide si el asistente del docente lo usa', 'top'),
   ],
   '/coordinacion/historial': [
@@ -167,8 +167,8 @@ screenTours['/admin/carreras/:career/datos'] = [
   step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar carrera» la saca de los procesos de sílabos; su historial se conserva', 'left'),
 ];
 screenTours['/admin/carreras/:career/proyecto-carrera'] = [
-  step(ACTIONS, 'Agregar opciones', 'Escriba las opciones, una en cada recuadro, y marque en qué campos las verá el docente', 'left'),
-  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada fila es un grupo de opciones: púlsela para editarla. El docente las pega en su sílabo y las puede cambiar', 'top'),
+  step(ACTIONS, 'Nuevo grupo', 'Póngale nombre, escriba las opciones, una por línea, y después marque en qué campos las verá el docente', 'left'),
+  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: «Opciones» cambia sus textos y «Dónde aparece», sus campos. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
 /** Pantallas que tienen todos los roles. */

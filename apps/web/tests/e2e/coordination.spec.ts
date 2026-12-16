@@ -156,45 +156,48 @@ test.describe.serial("coordination", () => {
   })
 
   test("coordinator adds, edits and deletes options in the career project bank", async ({ page, issues }) => {
+    const group = `Grupo E2E ${suffix}`
     const option = `Opción E2E ${suffix}`
     const another = `Otra opción E2E ${suffix}`
     const stored = () =>
-      query<{ options: string[]; targets: string[] }>("select textos_opcion as options, destinos_opcion as targets from opciones_banco_carrera where textos_opcion ->> 0 = $1", [option])
+      query<{ name: string; options: string[]; targets: string[] }>(
+        "select nombre_opcion as name, textos_opcion as options, destinos_opcion as targets from opciones_banco_carrera where nombre_opcion = $1",
+        [group],
+      )
     await page.goto("/coordinacion/proyecto-carrera")
-    const bank = page.getByRole("table", { name: "Banco de opciones" })
-    await expect(bank).toBeVisible()
-    const row = bank.getByRole("row").filter({ has: page.getByRole("button", { name: `Editar ${option}`, exact: true }) })
+    const card = page.locator("[data-option-entry]").filter({ has: page.getByRole("heading", { name: group, exact: true }) })
 
-    await page.getByRole("button", { name: "Agregar opciones" }).click()
-    const create = page.getByRole("dialog", { name: "Agregar opciones" })
-    await create.getByRole("textbox", { name: "Opción 1" }).fill(option)
+    await page.getByRole("button", { name: "Nuevo grupo" }).first().click()
+    const create = page.getByRole("dialog", { name: "Nuevo grupo" })
+    await create.getByRole("textbox", { name: "Nombre del grupo" }).fill(group)
+    await create.getByRole("textbox", { name: "Opciones" }).fill(option)
+    await create.getByRole("button", { name: "Siguiente" }).click()
     await create.getByRole("checkbox").first().check()
     await create.getByRole("button", { name: "Guardar" }).click()
     await expect(create).toBeHidden()
     await expect(toast(page, "Opciones agregadas")).toBeVisible()
-    await expect(row).toContainText("1 opción")
-    await expect(row).not.toContainText("En ningún campo de la plantilla")
+    await expect(card).toContainText("1 opción")
+    await expect(card).not.toContainText("Ningún campo")
     const [created] = await stored()
     expect(created!.options).toEqual([option])
     expect(created!.targets).toHaveLength(1)
 
-    await row.getByRole("button", { name: `Editar ${option}`, exact: true }).click()
-    const edit = page.getByRole("dialog", { name: "Editar opciones" })
-    await expect(edit.getByRole("textbox", { name: "Opción 1" })).toHaveValue(option)
-    await edit.getByRole("button", { name: "Agregar otra opción" }).click()
-    await edit.getByRole("textbox", { name: "Opción 2" }).fill(another)
+    await card.getByRole("button", { name: `Editar opciones de ${group}`, exact: true }).click()
+    const edit = page.getByRole("dialog", { name: `Opciones de «${group}»` })
+    await expect(edit.getByRole("textbox", { name: "Opciones" })).toHaveValue(option)
+    await edit.getByRole("textbox", { name: "Opciones" }).fill(`${option}\n${another}`)
     await edit.getByRole("button", { name: "Guardar" }).click()
     await expect(edit).toBeHidden()
     await expect(toast(page, "Opciones guardadas")).toBeVisible()
-    await expect(row).toContainText("2 opciones")
+    await expect(card).toContainText("2 opciones")
     expect((await stored())[0]!.options).toEqual([option, another])
 
-    await row.getByRole("button", { name: `Eliminar ${option}`, exact: true }).click()
-    const removal = page.getByRole("dialog", { name: "¿Eliminar estas opciones?" })
+    await card.getByRole("button", { name: `Eliminar ${group}`, exact: true }).click()
+    const removal = page.getByRole("dialog", { name: "¿Eliminar este grupo?" })
     await removal.getByRole("button", { name: "Eliminar", exact: true }).click()
     await expect(removal).toBeHidden()
     await expect(toast(page, "Opciones eliminadas")).toBeVisible()
-    await expect(row).toHaveCount(0)
+    await expect(card).toHaveCount(0)
     expect(await stored()).toHaveLength(0)
     issues.expectClean()
   })

@@ -1,8 +1,8 @@
 "use client"
 
-import { Pencil, Plus, Save, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, EyeOff, ListPlus, MapPin, Pencil, Plus, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent } from "react"
+import { useCallback, useId, useState, type FormEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionTarget } from "@/api/option-bank"
@@ -10,26 +10,21 @@ import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormDialog } from "@/components/domain/FormDialog"
-import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { TablePagination } from "@/components/domain/TablePagination"
-import { SortableHead, SortStatus } from "@/components/domain/TableSort"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useClientFilter } from "@/composables/useClientFilter"
-import { useClientPagination } from "@/composables/useClientPagination"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
-import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { useShownWhileClosing } from "@/lib/dialogExit"
-import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
@@ -43,25 +38,27 @@ type OptionBankPanelProps = {
 }
 
 type TargetGroup = { title: string; targets: OptionTarget[] }
+type DialogMode = "new" | "group" | "places"
 
-const EMPTY_TEXT = "Todavía no hay opciones. Agregue las primeras para que los docentes las peguen en su sílabo."
+const EMPTY_TITLE = "Todavía no hay grupos de opciones"
+const EMPTY_TEXT = "Cree un grupo, escriba sus opciones y marque dónde las verá el docente."
 const NO_ENTRIES: NamedOptionEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
-const LONG_OPTION = 800
+const PREVIEW_OPTIONS = 3
 const SHORT_LABEL = 60
 const shortText = (text: string): string => (text.length > SHORT_LABEL ? `${text.slice(0, SHORT_LABEL - 1)}…` : text)
 
-const cleanOptions = (options: readonly string[]): string[] => [...new Set(options.map((option) => option.trim()).filter((option) => option !== ""))]
+const optionLines = (text: string): string[] => [...new Set(text.split(/\r?\n/u).map((line) => line.trim()).filter((line) => line !== ""))]
+const asLines = (options: readonly string[]): string => options.map((option) => option.replace(/\s*\r?\n\s*/gu, " ")).join("\n")
 
 const entrySchema = z.object({
   name: z
     .string()
     .transform((name) => name.trim())
-    .pipe(z.string().max(OPTION_NAME_MAX, `El nombre admite hasta ${OPTION_NAME_MAX} caracteres`))
-    .transform((name) => (name === "" ? null : name)),
+    .pipe(z.string().min(1, "Escriba el nombre del grupo").max(OPTION_NAME_MAX, `El nombre admite hasta ${OPTION_NAME_MAX} caracteres`)),
   options: z
-    .array(z.string())
-    .transform(cleanOptions)
+    .string()
+    .transform(optionLines)
     .pipe(
       z
         .array(z.string().max(OPTION_TEXT_MAX, `Cada opción admite hasta ${OPTION_TEXT_MAX} caracteres`))
@@ -73,16 +70,31 @@ const entrySchema = z.object({
 
 const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
-const pastedLines = (text: string): string[] =>
-  text
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter((line) => line !== "")
-
 export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
-      <LoadingSkeleton variant="table" rows={4} columns={actions ? 3 : 2} actions={actions} cellLines={[2, 1]} />
+      <Skeleton className="h-(--control-height) w-full" />
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {[0, 1, 2].map((card) => (
+          <Card key={card} className="min-w-0">
+            <CardHeader className="gap-2">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-24" />
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="mt-2 h-5 w-40 rounded-full" />
+            </CardContent>
+            {actions ? (
+              <CardFooter className="gap-2 border-t">
+                <Skeleton className="h-8 w-24" />
+                <Skeleton className="h-8 w-32" />
+              </CardFooter>
+            ) : null}
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }
@@ -106,117 +118,72 @@ const entryLabel = (entry: NamedOptionEntry): string => entry.name ?? shortText(
 
 const placesOf = (entry: NamedOptionEntry, targets: readonly OptionTarget[]): OptionTarget[] => targets.filter((target) => entry.targets.includes(target.id))
 
-function EntryOptions({ entry, onOpen }: { entry: NamedOptionEntry; onOpen: (() => void) | null }) {
+type EntryCardProps = {
+  entry: NamedOptionEntry
+  targets: readonly OptionTarget[]
+  editable: boolean
+  onEdit: (entry: NamedOptionEntry, mode: DialogMode) => void
+  onRemove: (entry: NamedOptionEntry) => void
+}
+
+function EntryCard({ entry, targets, editable, onEdit, onRemove }: EntryCardProps) {
   const label = entryLabel(entry)
-  return (
-    <>
-      {onOpen ? (
-        <button type="button" className={rowButtonClass} onClick={onOpen}>
-          {label}
-        </button>
-      ) : (
-        <span>{label}</span>
-      )}
-      <span className="block text-sm text-muted-foreground">{optionCount(entry.options.length)}</span>
-    </>
-  )
-}
-
-function EntryTargets({ entry, targets }: { entry: NamedOptionEntry; targets: readonly OptionTarget[] }) {
   const places = placesOf(entry, targets)
-  if (places.length === 0) return <span className="text-muted-foreground">En ningún campo; el docente no las ve</span>
+  const hidden = entry.options.length - PREVIEW_OPTIONS
   return (
-    <ul className="flex flex-col gap-0.5">
-      {places.map((target) => (
-        <li key={target.id} className="whitespace-normal">
-          {placeName(target)}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-type OptionsListProps = {
-  value: string[]
-  disabled: boolean
-  error: string | undefined
-  onChange: (next: string[]) => void
-}
-
-function OptionsList({ value, disabled, error, onChange }: OptionsListProps) {
-  const list = useRef<HTMLOListElement | null>(null)
-  const focusLast = useRef(false)
-  const rows = value.length === 0 ? [""] : value
-  const removable = rows.length > 1
-
-  useEffect(() => {
-    if (!focusLast.current) return
-    focusLast.current = false
-    list.current?.querySelector<HTMLTextAreaElement>("li:last-child textarea")?.focus()
-  })
-
-  const write = (index: number, text: string): void => onChange(rows.map((row, position) => (position === index ? text : row)))
-  const add = (): void => {
-    focusLast.current = true
-    onChange([...rows, ""])
-  }
-  const remove = (index: number): void => onChange(rows.filter((_, position) => position !== index))
-  const paste = (index: number, event: ClipboardEvent<HTMLTextAreaElement>): void => {
-    const text = event.clipboardData.getData("text")
-    if (!/\r?\n/u.test(text)) return
-    const lines = pastedLines(text)
-    if (lines.length === 0) return
-    event.preventDefault()
-    const current = rows[index]?.trim() ? [rows[index]!] : []
-    onChange([...rows.slice(0, index), ...current, ...lines, ...rows.slice(index + 1)])
-  }
-
-  return (
-    <FieldSet className="gap-3" data-invalid={Boolean(error)}>
-      <FieldLegend variant="label" className="mb-0">
-        Opciones
-      </FieldLegend>
-      <FieldDescription>Escriba una en cada casilla. Si pega una lista, cada línea queda como una opción.</FieldDescription>
-      <ol ref={list} className="flex flex-col gap-2">
-        {rows.map((row, index) => (
-          <li key={index} className="flex items-start gap-2">
-            <span aria-hidden="true" className="w-6 shrink-0 pt-2 text-right text-muted-foreground tabular-nums">
-              {index + 1}.
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <Textarea
-                value={row}
-                rows={1}
-                aria-label={`Opción ${index + 1}`}
-                placeholder="Escriba la opción"
-                maxLength={OPTION_TEXT_MAX}
-                disabled={disabled}
-                className="min-h-9"
-                onChange={(event) => write(index, event.target.value)}
-                onPaste={(event) => paste(index, event)}
-              />
-              {[...row].length > LONG_OPTION ? (
-                <span className="text-right text-xs text-muted-foreground">
-                  {[...row].length}/{OPTION_TEXT_MAX}
-                </span>
-              ) : null}
-            </div>
-            {removable ? (
-              <IconTooltip label={`Quitar opción ${index + 1}`}>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar opción ${index + 1}`} disabled={disabled} onClick={() => remove(index)}>
-                  <X aria-hidden="true" />
-                </Button>
-              </IconTooltip>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <Button type="button" variant="outline" size="sm" className="ml-8 self-start" disabled={disabled || rows.length >= OPTION_ENTRY_OPTIONS_MAX} onClick={add}>
-        <Plus data-icon="inline-start" aria-hidden="true" />
-        Agregar otra opción
-      </Button>
-      {error ? <FieldError errors={[error]} /> : null}
-    </FieldSet>
+    <Card className="h-full min-w-0" data-option-entry={entry.id}>
+      <CardHeader className="gap-1">
+        <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
+          {label}
+        </h2>
+        <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-4">
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+          {entry.options.slice(0, PREVIEW_OPTIONS).map((option) => (
+            <li key={option}>
+              <span className="line-clamp-2 break-words">{option}</span>
+            </li>
+          ))}
+          {hidden > 0 ? <li className="list-none text-muted-foreground">y {hidden === 1 ? "1 más" : `${hidden} más`}</li> : null}
+        </ul>
+        <div className="mt-auto flex flex-col gap-2">
+          <p className="text-sm font-medium">Aparece en</p>
+          {places.length === 0 ? (
+            <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground">
+              <EyeOff className="size-4 shrink-0" aria-hidden="true" />
+              Ningún campo: el docente no las ve
+            </p>
+          ) : (
+            <ul className="flex flex-wrap gap-1.5">
+              {places.map((target) => (
+                <li key={target.id}>
+                  <Badge variant="neutral" className="h-auto max-w-full whitespace-normal text-left">
+                    {placeName(target)}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </CardContent>
+      {editable ? (
+        <CardFooter className="flex-wrap gap-2 border-t">
+          <Button type="button" variant="outline" size="sm" aria-label={`Editar opciones de ${label}`} onClick={() => onEdit(entry, "group")}>
+            <Pencil data-icon="inline-start" aria-hidden="true" />
+            Opciones
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-label={`Elegir dónde aparece ${label}`} onClick={() => onEdit(entry, "places")}>
+            <MapPin data-icon="inline-start" aria-hidden="true" />
+            Dónde aparece
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="ml-auto text-destructive-text hover:text-destructive-text" aria-label={`Eliminar ${label}`} onClick={() => onRemove(entry)}>
+            <Trash2 data-icon="inline-start" aria-hidden="true" />
+            Eliminar
+          </Button>
+        </CardFooter>
+      ) : null}
+    </Card>
   )
 }
 
@@ -286,6 +253,7 @@ function PlaceGroup({ group, marked, disabled, onToggle, onToggleGroup }: PlaceG
 
 type EntryDialogProps = {
   open: boolean
+  mode: DialogMode
   editing: NamedOptionEntry | null
   targets: readonly OptionTarget[]
   careerId: string | null
@@ -293,22 +261,34 @@ type EntryDialogProps = {
   onSaved: (entry: NamedOptionEntry, created: boolean) => void
 }
 
-function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }: EntryDialogProps) {
+const dialogTitle = (mode: DialogMode, editing: NamedOptionEntry | null): string => {
+  if (mode === "new") return "Nuevo grupo"
+  const name = editing ? entryLabel(editing) : ""
+  return mode === "group" ? `Opciones de «${name}»` : `¿Dónde aparece «${name}»?`
+}
+
+function EntryDialog({ open, mode, editing, targets, careerId, onOpenChange, onSaved }: EntryDialogProps) {
   const nameId = useId()
-  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
-  const options = form.watch("options") ?? []
+  const optionsId = useId()
+  const wizard = mode === "new" || (mode === "places" && editing?.name === null)
+  const [step, setStep] = useState<1 | 2>(mode === "places" && !wizard ? 2 : 1)
+  const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? asLines(editing.options) : "", targets: editing?.targets ?? [] } })
+  const typed = optionLines(form.watch("options") ?? "")
   const marked = form.watch("targets") ?? []
   const nameError = fieldMessage(form.formState.errors, "name")
   const optionsError = fieldMessage(form.formState.errors, "options")
   const targetsError = fieldMessage(form.formState.errors, "targets")
   const formError = serverMessage(form.formState.errors)
   const saving = form.formState.isSubmitting
-  const title = editing ? "Editar opciones" : "Agregar opciones"
+  const title = dialogTitle(mode, editing)
+  const description = wizard
+    ? step === 1
+      ? "Paso 1 de 2: escriba el nombre y las opciones"
+      : "Paso 2 de 2: marque dónde las verá el docente"
+    : step === 1
+      ? "El docente las pega en su sílabo y las puede cambiar"
+      : "Marque los campos donde el docente verá estas opciones"
 
-  const setOptions = (next: string[]): void => {
-    form.setValue("options", next)
-    form.clearErrors("options")
-  }
   const setMarked = (next: readonly string[]): void => {
     const chosen = new Set(next)
     form.setValue(
@@ -333,60 +313,81 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved }
     }
   })
 
+  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    if (wizard && step === 1) {
+      event.preventDefault()
+      if (await form.trigger(["name", "options"], { shouldFocus: true })) setStep(2)
+      return
+    }
+    await save(event)
+  }
+
+  const nextStep = wizard && step === 1
+
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      showTrigger={false}
-      triggerLabel={title}
-      title={title}
-      description="El docente las pega en los campos que marque y las puede cambiar"
-      wide
-      fit
-      ownScroll
-    >
+    <FormDialog open={open} onOpenChange={onOpenChange} showTrigger={false} triggerLabel={title} title={title} description={description} compact fit>
       {({ close }) => (
-        <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={(event) => void save(event)} noValidate>
-          <div className="flex min-h-0 flex-1 flex-col gap-6 max-md:overflow-y-auto md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)]">
-            <ScrollArea className="max-md:shrink-0">
-              <div className="flex flex-col gap-6 p-1 md:pr-4">
-                <Field data-invalid={Boolean(nameError)}>
-                  <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
-                  <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} {...form.register("name")} />
-                  <FieldDescription>Opcional. Le ayuda a reconocer el grupo en la tabla.</FieldDescription>
-                  {nameError ? <FieldError errors={[nameError]} /> : null}
-                </Field>
-                <OptionsList value={options} disabled={saving} error={optionsError} onChange={setOptions} />
+        <form className="flex flex-col gap-6" onSubmit={(event) => void submit(event)} noValidate>
+          {step === 1 ? (
+            <>
+              <Field data-invalid={Boolean(nameError)}>
+                <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
+                <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
+                {nameError ? <FieldError errors={[nameError]} /> : null}
+              </Field>
+              <Field data-invalid={Boolean(optionsError)}>
+                <FieldLabel htmlFor={optionsId}>Opciones</FieldLabel>
+                <FieldDescription>Una por línea. Si pega una lista, cada línea queda como una opción.</FieldDescription>
+                <Textarea
+                  id={optionsId}
+                  rows={8}
+                  disabled={saving}
+                  aria-invalid={Boolean(optionsError)}
+                  placeholder={"Trabajo en equipo\nLiderazgo\nComunicación efectiva"}
+                  className="min-h-48"
+                  {...form.register("options")}
+                />
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {typed.length === 0 ? "Ninguna opción todavía" : optionCount(typed.length)}
+                </p>
+                {optionsError ? <FieldError errors={[optionsError]} /> : null}
+              </Field>
+            </>
+          ) : (
+            <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
+              <FieldLegend variant="label" className="mb-0">
+                ¿Dónde aparece?
+              </FieldLegend>
+              <FieldDescription>Si no marca ninguno, el docente no las verá.</FieldDescription>
+              {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
+              <div className="flex flex-col gap-3">
+                {groupsOf(targets).map((group) => (
+                  <PlaceGroup key={group.title} group={group} marked={marked} disabled={saving} onToggle={toggle} onToggleGroup={toggleGroup} />
+                ))}
               </div>
-            </ScrollArea>
-            <ScrollArea className="max-md:shrink-0 max-md:border-t max-md:pt-6 md:border-l md:pl-5">
-              <div className="p-1 md:pr-4">
-                <FieldSet className="gap-3" data-invalid={Boolean(targetsError)}>
-                  <FieldLegend variant="label" className="mb-0">
-                    ¿Dónde aparece?
-                  </FieldLegend>
-                  <FieldDescription>Marque los campos o columnas donde el docente verá estas opciones. Si no marca ninguno, el docente no las verá.</FieldDescription>
-                  {targets.length === 0 ? <FieldDescription>La plantilla no tiene campos que escriba el docente</FieldDescription> : null}
-                  <div className="flex flex-col gap-3">
-                    {groupsOf(targets).map((group) => (
-                      <PlaceGroup key={group.title} group={group} marked={marked} disabled={saving} onToggle={toggle} onToggleGroup={toggleGroup} />
-                    ))}
-                  </div>
-                  {targetsError ? <FieldError errors={[targetsError]} /> : null}
-                </FieldSet>
-              </div>
-            </ScrollArea>
-          </div>
+              {targetsError ? <FieldError errors={[targetsError]} /> : null}
+            </FieldSet>
+          )}
           {formError ? <FeedbackAlert message={formError} /> : null}
           <FormDialogActions
             close={close}
             processing={saving}
-            icon={Save}
-            label="Guardar"
+            icon={nextStep ? ArrowRight : Save}
+            label={nextStep ? "Siguiente" : "Guardar"}
             secondary={
-              <p className="self-center text-sm text-muted-foreground" aria-live="polite">
-                {markedText(marked.length)}
-              </p>
+              step === 2 ? (
+                <>
+                  {wizard ? (
+                    <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(1)}>
+                      <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+                      Atrás
+                    </Button>
+                  ) : null}
+                  <p className="self-center text-sm text-muted-foreground" aria-live="polite">
+                    {markedText(marked.length)}
+                  </p>
+                </>
+              ) : null
             }
           />
         </form>
@@ -406,33 +407,23 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const editable = lockReason === null
   const [isAddOpen, setAddOpen] = useModelOpen(addOpen, onAddOpenChange)
   const [editOpen, setEditOpen] = useState(false)
-  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null }>({ round: 0, entry: null })
+  const [session, setSession] = useState<{ round: number; entry: NamedOptionEntry | null; mode: DialogMode }>({ round: 0, entry: null, mode: "new" })
   const [removing, setRemoving] = useState<NamedOptionEntry | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [removeProcessing, setRemoveProcessing] = useState(false)
   const removingShown = useShownWhileClosing(removing)
   const dialogOpen = isAddOpen || editOpen
   const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
-  const sortColumns = useMemo(
-    () =>
-      ({
-        label: { label: "Opciones", value: (entry: NamedOptionEntry) => entryLabel(entry) },
-        places: { label: "Dónde aparece", value: (entry: NamedOptionEntry) => placesOf(entry, targets).map(placeName)[0] ?? "" },
-      }) satisfies SortColumns<NamedOptionEntry>,
-    [targets],
-  )
   const filter = useClientFilter(entries, searchable)
-  const sort = useTableSort(filter.items, sortColumns)
-  const pagination = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
 
-  useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
+  useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null, mode: "new" })))
 
   const setEntries = (update: (current: NamedOptionEntry[]) => NamedOptionEntry[]): void => {
     queryClient.setQueryData(bankQuery.queryKey, (current: OptionBank | undefined) => (current ? { ...current, entries: update(current.entries) } : current))
   }
 
-  const openEdit = (entry: NamedOptionEntry): void => {
-    setSession((current) => ({ round: current.round + 1, entry }))
+  const openEdit = (entry: NamedOptionEntry, mode: DialogMode): void => {
+    setSession((current) => ({ round: current.round + 1, entry, mode }))
     setEditOpen(true)
   }
 
@@ -471,73 +462,44 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
     }
   }
 
-  const columns = editable ? 3 : 2
-
   return (
     <div className="flex flex-col gap-4">
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={() => void query.refetch()} />
       ) : !loaded ? (
         <OptionBankSkeleton actions={editable} />
+      ) : entries.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ListPlus aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{EMPTY_TITLE}</EmptyTitle>
+            <EmptyDescription>{EMPTY_TEXT}</EmptyDescription>
+          </EmptyHeader>
+          {editable ? (
+            <EmptyContent>
+              <Button type="button" onClick={() => setAddOpen(true)}>
+                <Plus data-icon="inline-start" aria-hidden="true" />
+                Nuevo grupo
+              </Button>
+            </EmptyContent>
+          ) : null}
+        </Empty>
       ) : (
         <div className="flex flex-col gap-4">
-          <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar opciones" placeholder="Buscar opciones" sort={sort} />
-          <Table label="Banco de opciones">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="label">
-                  Opciones
-                </SortableHead>
-                <SortableHead sort={sort} column="places">
-                  Dónde aparece
-                </SortableHead>
-                {editable ? <TableHead className="text-center">Acciones</TableHead> : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!pagination.items.length ? (
-                <TableEmpty colSpan={columns}>{filter.active ? "Ninguna opción coincide con la búsqueda" : EMPTY_TEXT}</TableEmpty>
-              ) : (
-                pagination.items.map((entry) => (
-                  <TableRow
-                    key={entry.id}
-                    className={editable ? clickableRowClass : undefined}
-                    onClick={editable ? (event) => activateRow(event.nativeEvent, () => openEdit(entry)) : undefined}
-                  >
-                    <TableCell className="whitespace-normal">
-                      <EntryOptions entry={entry} onOpen={editable ? () => openEdit(entry) : null} />
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <EntryTargets entry={entry} targets={targets} />
-                    </TableCell>
-                    {editable ? (
-                      <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
-                        <IconTooltip label="Editar">
-                          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${entryLabel(entry)}`} onClick={() => openEdit(entry)}>
-                            <Pencil aria-hidden="true" />
-                          </Button>
-                        </IconTooltip>
-                        <IconTooltip label="Eliminar">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-destructive-text hover:text-destructive-text"
-                            aria-label={`Eliminar ${entryLabel(entry)}`}
-                            onClick={() => askRemoval(entry)}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
-                        </IconTooltip>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-          <SortStatus sort={sort} />
-          <TablePagination meta={pagination.meta} label="Paginación del banco de opciones" onPageChange={pagination.setPage} />
+          <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar opciones" placeholder="Buscar por grupo, opción o campo" />
+          {filter.items.length === 0 ? (
+            <p className="py-6 text-center text-muted-foreground">Ningún grupo coincide con la búsqueda</p>
+          ) : (
+            <ul aria-label="Banco de opciones" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {filter.items.map((entry) => (
+                <li key={entry.id} className="min-w-0">
+                  <EntryCard entry={entry} targets={targets} editable={editable} onEdit={openEdit} onRemove={askRemoval} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -545,6 +507,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
         <EntryDialog
           key={session.round}
           open={dialogOpen}
+          mode={session.mode}
           editing={session.entry}
           targets={targets}
           careerId={careerId}
@@ -561,7 +524,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Eliminar estas opciones?</DialogTitle>
+            <DialogTitle>¿Eliminar este grupo?</DialogTitle>
             <DialogDescription>
               Se quitan {optionCount(removingShown?.options.length ?? 0)}
               {removingShown?.name ? ` del grupo «${removingShown.name}»` : `, desde «${shortText(removingShown?.options[0] ?? "")}»`}. Los docentes dejarán de verlas. Lo que ya

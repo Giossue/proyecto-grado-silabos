@@ -33,7 +33,7 @@
     },
     "/admin/carreras/:career/proyecto-carrera": {
         "title": "Proyecto de la carrera",
-        "content": "Aquí arma el banco de opciones de esta carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Agregar opciones». Escriba una opción en cada recuadro, más con «Agregar otra opción», y marque dónde aparecen.\n• Al llenar esos campos, el docente ve las opciones, las pega y las puede cambiar."
+        "content": "Aquí arma el banco de opciones de esta carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Nuevo grupo»: nombre y opciones, una por línea; después marque dónde aparecen.\n• En la tarjeta, «Opciones» y «Dónde aparece» los cambian.\n• El docente las ve en esos campos, las pega y las puede cambiar."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
@@ -93,7 +93,7 @@
     },
     "/coordinacion/proyecto-carrera": {
         "title": "Proyecto de carrera",
-        "content": "Aquí arma el banco de opciones de la carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Agregar opciones». Escriba una opción en cada recuadro, más con «Agregar otra opción», y marque dónde aparecen.\n• Al llenar esos campos, el docente ve las opciones, las pega y las puede cambiar.\n• En «Documentos de apoyo» suba archivos para sus docentes; «Lo lee la IA» decide si el asistente los usa."
+        "content": "Aquí arma el banco de opciones de la carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Nuevo grupo»: nombre y opciones, una por línea; después marque dónde aparecen.\n• En la tarjeta, «Opciones» y «Dónde aparece» los cambian.\n• El docente las ve en esos campos, las pega y las puede cambiar.\n• En «Documentos de apoyo» suba archivos; «Lo lee la IA» decide si el asistente los usa."
     },
     "/coordinacion/revisiones": {
         "title": "Revisión de sílabos",

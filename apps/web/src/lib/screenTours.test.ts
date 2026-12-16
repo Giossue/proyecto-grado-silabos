@@ -34,7 +34,7 @@ describe('screenTours', () => {
     for (const screen of ['/coordinacion/proyecto-carrera', '/admin/carreras/:career/proyecto-carrera']) {
       expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las pega en su sílabo y las puede cambiar');
       expect(stepOf(screen, '[data-tour="page-actions"]')?.description, screen).toContain('opciones');
-      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('púlsela para editarla');
+      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('«Dónde aparece», sus campos');
       expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Llenar un campo');
       expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Excel');
       expect(stepOf(screen, '[data-tour="malla-selector"]'), screen).toBeUndefined();

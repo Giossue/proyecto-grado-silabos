@@ -22,13 +22,13 @@ Reglas que el usuario pidió en las pantallas. Si una pantalla nueva las contrad
 
 ## Listas, tablas, campos y ventanas
 
-- Las listas para leer o marcar van en una sola columna, de arriba abajo; sin rejillas ni barras de desplazamiento anidadas.
+- Las listas para leer o marcar van en una sola columna, de arriba abajo; sin rejillas ni barras de desplazamiento anidadas. Excepción pedida por el usuario: los grupos del banco de opciones van en tarjetas en rejilla.
 - Las listas agrupadas (materias por ciclo, por ejemplo) van a la vista, separadas con una etiqueta por grupo, sin acordeón. Solo se pliegan las secciones del constructor de la plantilla y cada copia de una tabla repetible del formulario del docente.
 - Toda tabla de lista tiene buscador, columnas ordenables, paginación y una fila que se abre con su enlace principal; sin párrafo de introducción encima ni ancho fijo. Usa el componente de tabla de la web, no el estilo del PDF (la vista previa del documento completo sí lleva estilo de documento).
 - Columna sin dato: «—» en gris, igual en todas las tablas; nunca «Sin paralelos», «Sin docente» y similares. En la tarjeta de celular, donde no hay títulos de columna, se deja el texto. Un estado con significado propio («Sin iniciar») no está vacío.
 - En una fila pulsable, el enlace principal se subraya con el cursor en cualquier parte de la fila y los demás enlaces solo bajo el cursor. Nunca dos subrayados a la vez. Lo común está en `apps/web/src/lib/rowActivation.ts`.
 - Fuera del formulario del docente, todos los campos y botones `outline` llevan el borde y la sombra de tablas y tarjetas, y no cambian al pasar el cursor; se hace con una regla global, no con clases por pantalla. En el formulario del docente, todos los tipos de respuesta comparten fondo, borde y esquinas.
-- Las ventanas con formulario usan los componentes comunes de ventana, no se arman a mano. Una ventana con una parte para escribir y otra larga para marcar se divide y se ensancha: lo que se escribe a la izquierda y lo que se marca a la derecha, cada columna con su scroll, apiladas en celular. Cada sección para marcar va en un recuadro con la casilla «Todos» y el conteo al pie.
+- Las ventanas con formulario usan los componentes comunes de ventana, no se arman a mano. Una ventana con una parte para escribir y otra larga para marcar se divide y se ensancha: lo que se escribe a la izquierda y lo que se marca a la derecha, cada columna con su scroll, apiladas en celular; o va en dos pasos, como «Nuevo grupo» del banco de opciones. Cada sección para marcar va en un recuadro con la casilla «Todos» y el conteo al pie.
 
 ## Igual que la plantilla UEB
 
