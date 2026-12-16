@@ -131,7 +131,10 @@ export async function showOptionBank(request: Request, deps: OptionBankDeps, req
   const scope = await scoped(request, deps, requestedCareerId)
   if (scope instanceof Response) return scope
   const [entries, targets, subjects] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates), deps.store.subjects(scope.careerId)])
-  return apiJson({ entries: withKnownSubjects(withKnownTargets(entries, targets), subjects).map(presented), targets, subjects })
+  const knownTargets = new Set(targets.map((target) => target.id))
+  const knownSubjects = new Set(subjects.map((subject) => subject.id))
+  const lost = new Map(entries.map((entry) => [entry.id, { lost_targets: entry.targets.filter((id) => !knownTargets.has(id)).length, lost_subjects: entry.subjects.filter((id) => !knownSubjects.has(id)).length }]))
+  return apiJson({ entries: withKnownSubjects(withKnownTargets(entries, targets), subjects).map((entry) => ({ ...presented(entry), ...lost.get(entry.id) })), targets, subjects })
 }
 
 export async function storeOptionBankEntry(request: Request, deps: OptionBankDeps, requestedCareerId: string | null = null): Promise<Response> {

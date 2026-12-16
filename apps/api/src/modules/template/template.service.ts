@@ -38,7 +38,7 @@ export class TemplateService {
   ) {}
 
   private formDeps(): TemplateFormDeps {
-    return { forms: this.forms.store, templateLocked: () => this.provision.store.templateLocked() }
+    return { forms: this.forms.store, templateLocked: () => this.provision.store.templateLocked(), bankUses: this.forms.bankUses }
   }
 
   private documentDeps(): TemplateDocumentDeps {

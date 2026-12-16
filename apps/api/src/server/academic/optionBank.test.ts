@@ -176,13 +176,13 @@ describe("option targets of the form", () => {
 describe("GET /api/v1/coordination/option-bank", () => {
   const path = "/api/v1/coordination/option-bank"
 
-  it("answers the entries of the coordinator's career, without the questions no longer in the template, and the targets of the current template", async () => {
+  it("answers the entries of the coordinator's career, without the questions and subjects no longer there but counting them, and the targets of the current template", async () => {
     asRole("coordinador")
     const { status, json } = await read(await showOptionBank(apiRequest(path, { cookie }), deps()))
     expect(status).toBe(200)
     const body = json as { entries: unknown[]; targets: Array<{ id: string }> }
     expect(Object.keys(body)).toEqual(["entries", "targets", "subjects"])
-    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"], cycles: [1], subjects: [ALGEBRA] }])
+    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"], cycles: [1], subjects: [ALGEBRA], lost_targets: 1, lost_subjects: 1 }])
     expect((json as { subjects: unknown }).subjects).toEqual(SUBJECTS)
     expect(body.targets.map((target) => target.id)).toEqual(FORM_TARGETS)
   })
@@ -203,7 +203,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect((await read(await showOptionBank(apiRequest(path, { cookie }), deps()))).status).toBe(403)
     const admin = await read(await showOptionBank(apiRequest(`/api/v1/admin/careers/${OTHER}/option-bank`, { cookie }), deps(), OTHER))
     expect(admin.status).toBe(200)
-    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [] }])
+    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [], lost_targets: 0, lost_subjects: 0 }])
   })
 
   it("does not let a coordinator name a career in the address", async () => {

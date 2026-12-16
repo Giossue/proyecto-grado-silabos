@@ -24,6 +24,8 @@ import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { stampOf } from "../documents/slug"
+import { bankImpact, lostTargets, OPTION_BANK_CONFIRM, OPTION_BANK_LOSES, type BankUse } from "../academic/optionBankImpact"
+import { templateOptionTargets } from "../academic/optionBank"
 
 export const templateFormBody = z.object({ formulario: templateFormSchema })
 
@@ -41,13 +43,13 @@ export const DOCUMENT_NAME = "documento-plantilla.docx"
 const DOCUMENT_CLASSIFICATION = "documento_plantilla"
 export const DOCUMENT_HEADERS = { "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" }
 
-export type TemplateFormDeps = { forms: TemplateFormStore; templateLocked: () => Promise<boolean> }
+export type TemplateFormDeps = { forms: TemplateFormStore; templateLocked: () => Promise<boolean>; bankUses?: (targets: readonly string[]) => Promise<BankUse[]> }
 
 export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; newObjectId: () => string; now: () => number; sheets: SheetBaseStore }
 
 export type SystemVariable = { clave: string; nombre: string }
 
-type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null }
+type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null; confirmed: boolean }
 
 type DocumentSave = { response: Response; replaced: StoredTemplateDocument[]; saved: TemplateForm | null }
 
@@ -85,7 +87,8 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   if (problem !== null) return validationError({ documento: [problem] })
   const bytes = await withoutNotices((upload as UploadedFile).bytes)
   const campos = await docxFields(bytes)
-  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario) }
+  const flag = input[OPTION_BANK_CONFIRM]
+  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario), confirmed: flag === true || flag === "1" || flag === "true" }
 }
 
 function sentForm(value: unknown): Record<string, unknown> | null {
@@ -150,11 +153,24 @@ async function checkedForm(input: Record<string, unknown>): Promise<TemplateForm
   return problems.length > 0 ? validationError({ formulario: problems }) : data.formulario
 }
 
+/** Answers 409 with the bank groups that would lose fields, unless the change was already confirmed. */
+async function bankConfirmation(template: SyllabusTemplate, form: TemplateForm, confirmed: boolean, deps: TemplateFormDeps): Promise<Response | null> {
+  if (confirmed || deps.bankUses === undefined) return null
+  const next = formTemplate(template, form)
+  const lost = lostTargets(templateOptionTargets(template.definition, template.sections), templateOptionTargets(next.definition, next.sections))
+  if (lost.length === 0) return null
+  const impact = bankImpact(lost, await deps.bankUses(lost.map((target) => target.id)))
+  return impact.length === 0 ? null : apiJson({ message: OPTION_BANK_LOSES, option_bank: impact }, 409)
+}
+
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
-  const form = await checkedForm(await jsonInput(request))
+  const input = await jsonInput(request)
+  const form = await checkedForm(input)
   if (form instanceof Response) return form
   const locked = await processLock(deps)
   if (locked !== null) return locked
+  const unconfirmed = await bankConfirmation(template, form, input[OPTION_BANK_CONFIRM] === true, deps)
+  if (unconfirmed !== null) return unconfirmed
   const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, form))
   if (saved === null) return modelNotFound(MODELS.template, template.id)
   return apiJson({ message: FORM_SAVED, formulario: saved })
@@ -210,6 +226,9 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
       const base = sent ?? current.formulario
       const unknown = unknownFields(campos, base, template)
       if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: [], saved: null }
+      const { avisos, form, changed } = alignedForm(base, read)
+      const unconfirmed = form !== null && (changed || sent !== null) ? await bankConfirmation(template, form, uploaded.confirmed, deps) : null
+      if (unconfirmed !== null) return { response: unconfirmed, replaced: [], saved: null }
       await deps.storage.put(DOCUMENT_DISK, path, bytes)
       written = true
       await tx.insertObject({
@@ -225,7 +244,6 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
         storedAt: deps.now(),
       })
       await tx.saveDocument(template.id, objectId)
-      const { avisos, form, changed } = alignedForm(base, read)
       if (changed || sent !== null) await tx.saveForm(template.id, form)
       const replaced = await tx.deleteOtherDocuments(objectId)
       return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced, saved: form }
