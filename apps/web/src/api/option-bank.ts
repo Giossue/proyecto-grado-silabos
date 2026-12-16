@@ -26,3 +26,22 @@ export const updateOptionEntry = (entryId: string, input: OptionEntryInput, care
 
 export const deleteOptionEntry = (entryId: string, careerId: string | null) =>
   api<{ message: string }>(entryPath(entryId, careerId), { method: 'DELETE' });
+
+export type ProposedGroup = { name: string; options: string[]; targets: string[] };
+
+export type OptionBankProposal = { id: string; state: 'pendiente' | 'lista' | 'fallida'; groups: ProposedGroup[]; error: string | null };
+
+export type ProposalRequest = { documents: string[]; file: File | null; request: string };
+
+const PROPOSALS = '/coordination/option-bank/proposals';
+
+export const requestOptionBankProposal = ({ documents, file, request }: ProposalRequest) => {
+  const body = new FormData();
+  for (const id of documents) body.append('documents[]', id);
+  if (file !== null) body.append('file', file);
+  body.append('request', request);
+
+  return api<{ proposal: OptionBankProposal }>(PROPOSALS, { method: 'POST', body });
+};
+
+export const getOptionBankProposal = (id: string) => api<{ proposal: OptionBankProposal }>(`${PROPOSALS}/${encodeURIComponent(id)}`);

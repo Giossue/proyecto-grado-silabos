@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
-import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionTarget } from "@/api/option-bank"
+import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type NamedOptionEntry, type OptionBank, type OptionEntryInput, type OptionTarget } from "@/api/option-bank"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
@@ -71,7 +71,7 @@ const entrySchema = z.object({
   targets: z.array(z.string()),
 })
 
-const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
+export const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
@@ -316,10 +316,12 @@ type EntryDialogProps = {
   careerId: string | null
   onOpenChange: (open: boolean) => void
   onSaved: (entry: NamedOptionEntry, created: boolean) => void
-  onRemove: (entry: NamedOptionEntry) => void
+  onRemove?: (entry: NamedOptionEntry) => void
+  /** Keeps the edit in the screen instead of saving it, as in the AI proposal. */
+  keep?: (input: OptionEntryInput) => void
 }
 
-function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, onRemove }: EntryDialogProps) {
+export function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, onRemove, keep }: EntryDialogProps) {
   const nameId = useId()
   const [step, setStep] = useState<1 | 2>(1)
   const form = useSchemaForm(entrySchema, { defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [""], targets: editing?.targets ?? [] } })
@@ -352,6 +354,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, 
   }
 
   const save = form.handleSubmit(async (input) => {
+    if (keep) return keep(input)
     try {
       const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId) : await createOptionEntry(input, careerId)
       toast.success(message)
@@ -362,6 +365,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, 
   })
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.stopPropagation()
     if (step === 1) {
       event.preventDefault()
       if (await form.trigger(["name", "options"], { shouldFocus: true })) setStep(2)
@@ -417,7 +421,7 @@ function EntryDialog({ open, editing, targets, careerId, onOpenChange, onSaved, 
                     {markedText(marked.length)}
                   </p>
                 </>
-              ) : editing ? (
+              ) : editing && onRemove ? (
                 <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
                   <Trash2 data-icon="inline-start" aria-hidden="true" />
                   Eliminar grupo

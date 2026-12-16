@@ -1,11 +1,13 @@
 "use client"
 
-import { FileText, ListChecks, Plus } from "lucide-react"
+import { FileText, ListChecks, Plus, Sparkles } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { getOptionBank, optionBankKeys } from "@/api/option-bank"
 import { useEffect, useState } from "react"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { OptionBankPanel, OptionBankSkeleton } from "@/components/domain/academic/OptionBankPanel"
+import { OptionBankProposalDialog } from "@/components/domain/academic/OptionBankProposalDialog"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -63,6 +65,10 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   }
   const [uploadOpen, setUploadOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
+  const [proposeOpen, setProposeOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const proposes = careerId === null
+  const bankQuery = useQuery({ queryKey: optionBankKeys.bank(careerId), queryFn: () => getOptionBank(careerId), enabled: proposes && proposeOpen })
   const scope = useQuery(coordinatorCareerQuery(careerId))
   const query = useQuery({ ...scheduledSubjectsQuery(careerId), enabled: typeof scope.data === "string" })
   const data = query.data ?? null
@@ -104,7 +110,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
       size="wide"
       loading={loading}
-      actionsSkeleton={loading ? ["w-36"] : []}
+      actionsSkeleton={loading ? (proposes ? ["w-44", "w-36"] : ["w-36"]) : []}
       banner={profileLock && !documents ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
         documents ? (
@@ -113,14 +119,30 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
             Subir documento
           </Button>
         ) : data && !profileLock ? (
-          <Button type="button" onClick={() => setAddOpen(true)}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Nuevo grupo
-          </Button>
+          <>
+            {proposes ? (
+              <Button type="button" variant="outline" onClick={() => setProposeOpen(true)}>
+                <Sparkles data-icon="inline-start" aria-hidden="true" />
+                Proponer con IA
+              </Button>
+            ) : null}
+            <Button type="button" onClick={() => setAddOpen(true)}>
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              Nuevo grupo
+            </Button>
+          </>
         ) : null
       }
     >
       {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="project" /> : null}
+      {proposes && data && !profileLock ? (
+        <OptionBankProposalDialog
+          open={proposeOpen}
+          onOpenChange={setProposeOpen}
+          targets={bankQuery.data?.targets ?? []}
+          onAdded={() => void queryClient.invalidateQueries({ queryKey: optionBankKeys.bank(careerId) })}
+        />
+      ) : null}
       {careerId ? (
         bank
       ) : (

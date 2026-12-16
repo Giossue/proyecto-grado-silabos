@@ -19,7 +19,9 @@ describe("screen help about seeing one malla at a time", () => {
     expect(catalog[path].content).not.toMatch(/Elija la malla|Llenar un campo/)
   })
 
-  it("mentions the support documents only to Coordination", () => {
+  it("mentions the support documents and the AI proposal only to Coordination", () => {
+    expect(catalog["/coordinacion/proyecto-carrera"].content).toContain("«Proponer con IA»")
+    expect(catalog["/admin/carreras/:career/proyecto-carrera"].content).not.toContain("IA")
     expect(catalog["/coordinacion/proyecto-carrera"].content).toContain("«Documentos de apoyo»")
     expect(catalog["/admin/carreras/:career/proyecto-carrera"].content).not.toContain("apoyo")
   })

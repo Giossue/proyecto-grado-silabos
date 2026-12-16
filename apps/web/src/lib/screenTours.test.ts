@@ -41,6 +41,11 @@ describe('screenTours', () => {
     }
   });
 
+  it('solo la guía de Coordinación menciona que la IA propone grupos', () => {
+    expect(stepOf('/coordinacion/proyecto-carrera', '[data-tour="page-actions"]')?.description).toContain('pida a la IA');
+    expect(JSON.stringify(screenTours['/admin/carreras/:career/proyecto-carrera'])).not.toContain('IA');
+  });
+
   it('la guía de «Sistema» ya no habla de conectar un proveedor de IA', () => {
     expect((screenTours['/admin/configuracion'] ?? []).map((item) => item.title)).toEqual(['Sus datos', 'Por correo', 'Correos', 'Asistente del docente']);
   });

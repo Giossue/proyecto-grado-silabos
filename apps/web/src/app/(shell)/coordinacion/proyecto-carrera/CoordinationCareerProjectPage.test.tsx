@@ -8,6 +8,7 @@ import CoordinationCareerProjectPage, { AdminCareerProjectPending } from "./Coor
 
 const panel = vi.hoisted(() => ({ uploadOpen: undefined as boolean | undefined }))
 const bank = vi.hoisted(() => ({ props: null as null | { careerId: string | null; lockReason: string | null; addOpen?: boolean } }))
+const proposal = vi.hoisted(() => ({ open: undefined as boolean | undefined, mounted: false }))
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/career-academics", async (importOriginal) => ({
@@ -28,6 +29,13 @@ vi.mock("@/components/domain/academic/OptionBankPanel", () => ({
     return <div data-testid="option-bank" />
   },
   OptionBankSkeleton: () => <div data-skeleton="option-bank" />,
+}))
+vi.mock("@/components/domain/academic/OptionBankProposalDialog", () => ({
+  OptionBankProposalDialog: ({ open }: { open: boolean }) => {
+    proposal.open = open
+    proposal.mounted = true
+    return null
+  },
 }))
 vi.mock("@/components/domain/ProcessLockAlert", () => ({ ProcessLockAlert: ({ message, hideAction }: { message?: string; hideAction?: boolean }) => <div data-testid="process-lock" data-action={hideAction ? "no" : "yes"}>{message}</div> }))
 
@@ -56,6 +64,8 @@ describe("Proyecto de carrera", () => {
     navigation.reset("/coordinacion/proyecto-carrera")
     panel.uploadOpen = undefined
     bank.props = null
+    proposal.open = undefined
+    proposal.mounted = false
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador", career_id: "carrera-1" } } as never)
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled())
   })
@@ -84,6 +94,16 @@ describe("Proyecto de carrera", () => {
     expect(bank.props?.addOpen).toBe(true)
   })
 
+  it("«Proponer con IA» abre la ventana de la IA junto a «Nuevo grupo»", async () => {
+    await mountPage()
+    expect(proposal.open).toBe(false)
+
+    await press(pageButton("Proponer con IA"))
+
+    expect(proposal.open).toBe(true)
+    expect(pageButton("Nuevo grupo")).not.toBeUndefined()
+  })
+
   it("con el proceso finalizado muestra el banco en solo lectura con el motivo y sin «Nuevo grupo»", async () => {
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ profile_lock_reason: CLOSED }))
     await mountPage()
@@ -92,6 +112,8 @@ describe("Proyecto de carrera", () => {
     expect(document.querySelector('[data-testid="process-lock"]')?.getAttribute("data-action")).toBe("no")
     expect(bank.props?.lockReason).toBe(CLOSED)
     expect(pageButton("Nuevo grupo")).toBeUndefined()
+    expect(pageButton("Proponer con IA")).toBeUndefined()
+    expect(proposal.mounted).toBe(false)
   })
 
   it("sin bloqueo del proyecto deja agregar aunque la malla esté bloqueada", async () => {
@@ -162,6 +184,7 @@ describe("Proyecto de carrera elegido por Administración", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     bank.props = null
+    proposal.mounted = false
     navigation.reset("/admin/carreras/RED/proyecto-carrera")
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ name: "Redes" }))
   })
@@ -177,6 +200,8 @@ describe("Proyecto de carrera elegido por Administración", () => {
     expect(tabNames().filter((name) => name === "Documentos de apoyo" || name === "Banco de opciones")).toEqual([])
     expect(document.querySelector('[data-testid="support-documents"]')).toBeNull()
 
+    expect(pageButton("Proponer con IA")).toBeUndefined()
+    expect(proposal.mounted).toBe(false)
     await press(pageButton("Nuevo grupo"))
     expect(bank.props?.addOpen).toBe(true)
   })
