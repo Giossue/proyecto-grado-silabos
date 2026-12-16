@@ -1,7 +1,7 @@
 import type { Db } from "../../prisma/db"
 import type { AppSession } from "../auth/types"
-import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
-import { CONVOCATION_OPEN, PROCESS_PAUSED, ROLE_ADMINISTRATOR } from "../syllabus/policy"
+import { CAREER_PROFILE_FINALIZED } from "@silabos/shared/lib/careerProfileLock"
+import { ROLE_ADMINISTRATOR } from "../syllabus/policy"
 
 const CLOSED = "cerrado"
 
@@ -19,8 +19,7 @@ export async function careerProfileBlock(db: Db, careerId: string): Promise<stri
     order by periodo.fecha_inicio_periodo desc, proceso.convocatoria_universidad_id desc
     limit 1`
   if (period === undefined) return null
-  if (period.processState === CLOSED || period.convocationState === CLOSED) return CAREER_PROFILE_FINALIZED
-  return period.processState === PROCESS_PAUSED && period.convocationState === CONVOCATION_OPEN ? CAREER_PROFILE_PROCESS_PAUSED : null
+  return period.processState === CLOSED || period.convocationState === CLOSED ? CAREER_PROFILE_FINALIZED : null
 }
 
 export async function careerProfileLockReason(session: AppSession, careerId: string, careerBlock: (careerId: string) => Promise<string | null>): Promise<string | null> {

@@ -32,7 +32,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
       return "Los docentes ya están llenando sus sílabos con la plantilla. Pause el proceso para editarla; al reanudar, los sílabos enviados o aprobados con otro formulario u otro formato vuelven a borrador"
     }
 
-    return "Administración pausó el proceso. La malla y el proyecto de carrera se pueden cambiar al reanudarlo; los sílabos enviados o aprobados que afecte vuelven a borrador, con lo escrito"
+    return "Administración pausó el proceso. La malla se puede cambiar al reanudarlo; los sílabos enviados o aprobados que afecte vuelven a borrador, con lo escrito"
   })()
 
   const linkClassName = banner ? "h-auto p-0 text-sm" : "h-auto p-0"

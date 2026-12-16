@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import type { NamedOptionEntry } from "@silabos/shared/lib/optionBank"
-import { CAREER_PROFILE_FINALIZED, CAREER_PROFILE_PROCESS_PAUSED } from "@silabos/shared/lib/careerProfileLock"
+import { CAREER_PROFILE_FINALIZED } from "@silabos/shared/lib/careerProfileLock"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { formTemplate } from "../configuration/formTemplate"
@@ -276,12 +276,12 @@ describe("POST /api/v1/coordination/option-bank", () => {
     expect((json as { entry: { options: string[] } }).entry.options).toEqual(options)
   })
 
-  it.each([CAREER_PROFILE_PROCESS_PAUSED, CAREER_PROFILE_FINALIZED])("refuses the coordinator while the career project is locked: %s", async (reason) => {
+  it("refuses the coordinator while the career project is locked", async () => {
     asRole("coordinador")
-    blocks.set(CAREER, reason)
+    blocks.set(CAREER, CAREER_PROFILE_FINALIZED)
     expect(await read(await storeOptionBankEntry(send(path, "POST", VALID), deps()))).toEqual({
       status: 422,
-      json: { message: reason, errors: { process: [reason] } },
+      json: { message: CAREER_PROFILE_FINALIZED, errors: { process: [CAREER_PROFILE_FINALIZED] } },
     })
     expect(rows).toHaveLength(2)
   })
@@ -329,11 +329,11 @@ describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
 
   it("refuses edits and deletions while the career project is locked", async () => {
     asRole("coordinador")
-    blocks.set(CAREER, CAREER_PROFILE_PROCESS_PAUSED)
+    blocks.set(CAREER, CAREER_PROFILE_FINALIZED)
     expect((await updateOptionBankEntry(send(path(FIRST), "PUT", EDIT), FIRST, deps())).status).toBe(422)
     expect(await read(await destroyOptionBankEntry(send(path(FIRST), "DELETE"), FIRST, deps()))).toEqual({
       status: 422,
-      json: { message: CAREER_PROFILE_PROCESS_PAUSED, errors: { process: [CAREER_PROFILE_PROCESS_PAUSED] } },
+      json: { message: CAREER_PROFILE_FINALIZED, errors: { process: [CAREER_PROFILE_FINALIZED] } },
     })
     expect(rows.find((row) => row.id === FIRST)?.options).toEqual(["Trabajo en equipo", "Liderazgo"])
   })

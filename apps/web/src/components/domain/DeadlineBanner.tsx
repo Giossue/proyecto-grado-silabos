@@ -27,7 +27,6 @@ const overdueNotice: Record<Audience, (due: string) => { headline: string; detai
 const pausedNotice = (audience: Audience): Notice => {
   if (audience === "docente") return { headline: "El proceso de sílabos está en pausa", detail: "Podrá seguir con sus sílabos cuando se reanude" }
   if (audience === "administrador") return { headline: "El proceso de sílabos está en pausa", detail: "Puede reanudarlo desde Periodos académicos" }
-  if (audience === "coordinador") return { headline: "El proceso de sílabos está en pausa", detail: "Administración pausó el proceso de sílabos. La malla, el proyecto de carrera y las revisiones se retoman cuando lo reanude" }
 
   return { headline: "El proceso de sílabos está en pausa", detail: "Administración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude" }
 }

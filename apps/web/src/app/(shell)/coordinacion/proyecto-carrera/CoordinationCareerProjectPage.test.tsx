@@ -32,7 +32,6 @@ vi.mock("@/components/domain/academic/OptionBankPanel", () => ({
 vi.mock("@/components/domain/ProcessLockAlert", () => ({ ProcessLockAlert: ({ message, hideAction }: { message?: string; hideAction?: boolean }) => <div data-testid="process-lock" data-action={hideAction ? "no" : "yes"}>{message}</div> }))
 
 const CLOSED = "El proyecto de carrera no se puede editar con el proceso de sílabos finalizado."
-const PAUSED = "Administración pausó el proceso de sílabos. Podrá editar el proyecto de carrera cuando lo reanude."
 const scheduled = (career: Record<string, unknown> = {}) =>
   ({ career: { name: "Software", lock_reason: null, lock: null, profile_lock_reason: null, ...career }, options: { activeSubjects: [{ id: "m1", nombre: "Programación Básica", ciclo: 1 }] } }) as unknown as ScheduledSubjects
 const tabNames = (): string[] => [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent ?? "")
@@ -85,16 +84,13 @@ describe("Proyecto de carrera", () => {
     expect(bank.props?.addOpen).toBe(true)
   })
 
-  it.each([
-    ["con el proceso finalizado", CLOSED],
-    ["con la pausa de Administración", PAUSED],
-  ])("%s muestra el banco en solo lectura con el motivo y sin «Agregar opciones»", async (_case, reason) => {
-    vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ profile_lock_reason: reason }))
+  it("con el proceso finalizado muestra el banco en solo lectura con el motivo y sin «Agregar opciones»", async () => {
+    vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ profile_lock_reason: CLOSED }))
     await mountPage()
 
-    expect(document.querySelector('[data-testid="process-lock"]')?.textContent).toBe(reason)
+    expect(document.querySelector('[data-testid="process-lock"]')?.textContent).toBe(CLOSED)
     expect(document.querySelector('[data-testid="process-lock"]')?.getAttribute("data-action")).toBe("no")
-    expect(bank.props?.lockReason).toBe(reason)
+    expect(bank.props?.lockReason).toBe(CLOSED)
     expect(pageButton("Agregar opciones")).toBeUndefined()
   })
 

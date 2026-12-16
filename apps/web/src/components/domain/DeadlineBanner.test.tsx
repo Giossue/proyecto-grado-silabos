@@ -80,7 +80,7 @@ describe("DeadlineBanner", () => {
 
   it.each([
     ["docente", "El proceso de sílabos está en pausaPodrá seguir con sus sílabos cuando se reanude"],
-    ["coordinador", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. La malla, el proyecto de carrera y las revisiones se retoman cuando lo reanude"],
+    ["coordinador", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
     ["administrador", "El proceso de sílabos está en pausaPuede reanudarlo desde Periodos académicos"],
     ["bibliotecario", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
   ] as const)("en pausa, a %s le dice lo que le toca", (audience, expected) => {
