@@ -93,7 +93,7 @@
     },
     "/coordinacion/proyecto-carrera": {
         "title": "Proyecto de carrera",
-        "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (una en cada casilla), dónde aparecen y para qué materias.\n• «Proponer con IA» lee documentos o un archivo (no se guarda) y propone grupos.\n• «Editar» los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar.\n• «Documentos de apoyo»: «Lo lee la IA» decide si el asistente los usa."
+        "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (una en cada casilla), dónde aparecen y para qué materias.\n• «Sugerir grupos»: la IA lee documentos y propone tarjetas; acepte o descarte.\n• «Editar» los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar.\n• «Documentos de apoyo»: «Lo lee la IA» decide si el asistente los usa."
     },
     "/coordinacion/revisiones": {
         "title": "Revisión de sílabos",
