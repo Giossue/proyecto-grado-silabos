@@ -467,6 +467,28 @@ describe("CurriculumCanvas", () => {
     expect(onBoardInset).toHaveBeenLastCalledWith({ left: 636, right: 580 })
   })
 
+  it("mide la malla antes de pintar, sin esperar a que cambie de tamaño", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(2000)
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(2000)
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    )
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+    const onBoardInset = vi.fn()
+
+    renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} onBoardInset={onBoardInset} />)
+
+    expect(onBoardInset).toHaveBeenLastCalledWith({ left: 496, right: 440 })
+  })
+
   it("cuenta la barra de desplazamiento en el margen derecho de la malla", async () => {
     vi.stubGlobal(
       "ResizeObserver",

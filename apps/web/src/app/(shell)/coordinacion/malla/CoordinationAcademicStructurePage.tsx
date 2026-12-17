@@ -2,12 +2,12 @@
 
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { ArrowLeft, Pencil, PencilLine, Save, Undo2, UserPlus } from "lucide-react"
-import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react"
 import { type Curriculum } from "@/api/career-academics"
 import type { BoardInset } from "@/components/domain/academic/curriculum/CurriculumCanvas"
+import { LoadedCurriculumCanvas, useCurriculumCanvasReady } from "@/components/domain/academic/curriculum/LoadedCurriculumCanvas"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { MallaDialog } from "@/components/domain/academic/curriculum/MallaDialog"
 import { MallaToolbar, mallaLabel, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
@@ -34,9 +34,6 @@ import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { curriculumEditorState } from "@/state/curriculumEditor"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 
-const CurriculumCanvas = dynamic(() => import("@/components/domain/academic/curriculum/CurriculumCanvas").then((module) => module.CurriculumCanvas), {
-  loading: () => <LoadingSkeleton variant="academic-structure" mode="curriculum" />,
-})
 import { coordinatorCareerQuery, curriculumQuery, mallasQuery, scheduledSubjectsQuery, teacherAssignmentsQuery } from "@/queries/careerAcademics"
 
 export type AcademicStructureMode = "curriculum" | "schedule" | "teachers"
@@ -234,13 +231,15 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
     setOpeningEditor(false)
   }
 
-  const ready = (curriculum || withoutMallas) && schedule && assignments
+  const canvasReady = useCurriculumCanvasReady(mode === "curriculum")
+  const needsBoard = mode === "curriculum" && !withoutMallas
+  const ready = (curriculum || withoutMallas) && schedule && assignments && (!needsBoard || canvasReady)
   const curriculumLocked = locked(curriculum)
   const careerName = curriculum?.career.name ?? null
   // Everything above the malla, Administration's tabs included, shares the board's edges.
-  const alignedInset = mode === "curriculum" && !withoutMallas ? boardInset : null
+  const alignedInset = needsBoard ? boardInset : null
   // Only the drawn malla knows its edges: until then the header and tabs stay hidden instead of showing out of place.
-  const drawsBoard = mode === "curriculum" && !withoutMallas && (curriculum !== null || boardInset !== null)
+  const drawsBoard = needsBoard && (Boolean(ready) || boardInset !== null)
   const awaitingBoard = drawsBoard && !loadError && boardInset === null
   const title = editingCurriculum && curriculum ? `${mallaLabel(curriculum.malla)} de ${curriculum.career.name}` : adminCareerId && careerName ? `${pageTitles[mode]} de ${careerName}` : pageTitles[mode]
 
@@ -252,8 +251,8 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       actionsInset={alignedInset?.right}
       awaitingInsets={awaitingBoard}
       loading={!ready && !loadError}
-      actionsSkeleton={loading && !loadError ? actionSkeletons[mode] : []}
-      banner={mode === "curriculum" && curriculum?.curriculum.lock_reason ? <ProcessLockAlert banner lock={curriculum.curriculum.lock} /> : null}
+      actionsSkeleton={!ready && !loadError ? actionSkeletons[mode] : []}
+      banner={mode === "curriculum" && ready && curriculum?.curriculum.lock_reason ? <ProcessLockAlert banner lock={curriculum.curriculum.lock} /> : null}
       eyebrow={
         mode === "curriculum" && editingCurriculum ? (
           <Button variant="link" size="sm" className="h-auto px-0" data-tour="curriculum-back" disabled={draft.saving} onClick={() => void leaveEditor()}>
@@ -265,7 +264,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
         ) : null
       }
       actions={
-        <>
+        !ready ? null : <>
           {mode === "curriculum" && editingCurriculum && selectedMalla ? (
             <Button variant="outline" data-tour="curriculum-data" onClick={() => setEditMallaOpen(true)}>
               <PencilLine data-icon="inline-start" aria-hidden="true" />
@@ -342,7 +341,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
             </Empty>
           ) : null}
           {mode === "curriculum" && curriculum ? (
-            <CurriculumCanvas
+            <LoadedCurriculumCanvas
               header={
                 mallas && selectedMalla ? (
                   <MallaToolbar mallas={mallas} selected={selectedMalla} disabled={draft.saving} onSelect={(mallaId) => void switchMalla(mallaId)} onCreate={() => setCreateMallaOpen(true)} />

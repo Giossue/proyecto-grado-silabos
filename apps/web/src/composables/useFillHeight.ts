@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react"
+import { useLayoutEffect, useState, type RefObject } from "react"
 
 const VIEWPORT = '[data-slot="scroll-area-viewport"]'
 
@@ -14,7 +14,7 @@ const measure = (element: HTMLElement): number | null => {
 export function useFillHeight(element: RefObject<HTMLElement | null>, enabled = true): number | null {
   const [height, setHeight] = useState<number | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = element.current
     if (!enabled || !target) return
     const update = (): void => setHeight(measure(target))

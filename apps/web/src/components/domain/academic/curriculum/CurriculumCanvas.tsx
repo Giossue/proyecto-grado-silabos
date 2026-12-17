@@ -3,7 +3,7 @@
 import "@xyflow/react/dist/style.css"
 import { ConnectionMode, NodeChangeset, ReactFlow, type Connection, type Edge, type Node } from "@xyflow/react"
 import { Info } from "lucide-react"
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useAccessibility } from "@/composables/useAccessibility"
 import { useFillHeight } from "@/composables/useFillHeight"
 import {
@@ -118,14 +118,17 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
     setDragPreview(null)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = scrollElement.current
     if (!element) return
+    const measure = (width: number): void => {
+      setCanvasWidth(width)
+      setScrollbarWidth(element.offsetWidth - element.clientWidth || 0)
+    }
+    if (element.clientWidth > 0) measure(element.clientWidth)
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect
-      if (!rect) return
-      setCanvasWidth(rect.width)
-      setScrollbarWidth(element.offsetWidth - element.clientWidth || 0)
+      if (rect) measure(rect.width)
     })
     observer.observe(element)
 
@@ -180,7 +183,7 @@ export function CurriculumCanvas({ curriculum, fixedFields, fixedFieldTotals, su
   const leftInset = canvasWidth === 0 ? null : Math.round(CONTROLS_GUTTER + boardMargin)
   const rightInset = canvasWidth === 0 ? null : Math.round(boardMargin + scrollbarWidth)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (leftInset !== null && rightInset !== null) onBoardInset?.({ left: leftInset, right: rightInset })
   }, [leftInset, rightInset, onBoardInset])
 
