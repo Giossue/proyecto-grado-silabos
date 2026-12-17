@@ -23,13 +23,19 @@ function Table({
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
   const { canScrollLeft, canScrollRight, overflows } =
     useHorizontalOverflow(container)
+  const pinned = cards && !overflows
 
   return (
     <div className="relative w-full min-w-0">
       <div
         ref={setContainer}
         data-slot="table-container"
-        className="w-full overflow-x-auto overflow-y-hidden rounded-md bg-card shadow-surface ring-1 ring-surface-ring [&:has(>table[data-cards=true])]:max-sm:shadow-none [&:has(>table[data-cards=true])]:max-sm:ring-0 [&:has(>table[data-cards=true])]:max-sm:overflow-visible [&:has(>table[data-cards=true])]:max-sm:bg-transparent"
+        className={cn(
+          "w-full rounded-md bg-card shadow-surface ring-1 ring-surface-ring [&:has(>table[data-cards=true])]:max-sm:shadow-none [&:has(>table[data-cards=true])]:max-sm:ring-0 [&:has(>table[data-cards=true])]:max-sm:overflow-visible [&:has(>table[data-cards=true])]:max-sm:bg-transparent",
+          pinned
+            ? "overflow-clip sm:[&>table>thead]:sticky sm:[&>table>thead]:top-0 sm:[&>table>thead]:z-10 sm:[&>table>thead>tr]:border-b-0 sm:[&>table>thead>tr>th]:relative sm:[&>table>thead>tr>th]:bg-card sm:[&>table>thead>tr>th]:after:absolute sm:[&>table>thead>tr>th]:after:inset-x-0 sm:[&>table>thead>tr>th]:after:bottom-0 sm:[&>table>thead>tr>th]:after:h-px sm:[&>table>thead>tr>th]:after:bg-border"
+            : "overflow-x-auto overflow-y-hidden"
+        )}
         tabIndex={overflows ? 0 : undefined}
         role={overflows ? "region" : undefined}
         aria-label={

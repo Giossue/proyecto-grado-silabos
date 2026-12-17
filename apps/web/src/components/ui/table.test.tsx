@@ -175,3 +175,29 @@ describe("espaciado de las tablas", () => {
     expect(container.querySelector("th")).toHaveClass("px-2")
   })
 })
+
+describe("encabezado fijo", () => {
+  const container = (cards: boolean): HTMLElement => {
+    const view = render(
+      <Table label="Prueba" cards={cards}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Materia</TableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>,
+    )
+    return view.container.querySelector<HTMLElement>('[data-slot="table-container"]')!
+  }
+
+  it("las tablas de lista dejan el encabezado a la vista al bajar", () => {
+    expect(container(true).className).toContain("sm:[&>table>thead]:sticky")
+    expect(container(true).className).not.toContain("overflow-x-auto")
+  })
+
+  it("las tablas del formulario no cambian", () => {
+    expect(container(false).className).not.toContain("sticky")
+    expect(container(false).className).toContain("overflow-x-auto")
+  })
+})
+

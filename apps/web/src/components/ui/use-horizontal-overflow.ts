@@ -29,7 +29,9 @@ export function useHorizontalOverflow(
   React.useEffect(() => {
     if (element === null) return
     const measure = () => {
-      const maxScroll = element.scrollWidth - element.clientWidth
+      const content = element.firstElementChild
+      const width = Math.max(element.scrollWidth, content instanceof HTMLElement ? content.offsetWidth : 0)
+      const maxScroll = width - element.clientWidth
       const next = {
         overflows: maxScroll > EPSILON,
         canScrollLeft: element.scrollLeft > EPSILON,
