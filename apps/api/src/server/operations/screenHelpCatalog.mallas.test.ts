@@ -20,11 +20,12 @@ describe("screen help about seeing one malla at a time", () => {
   })
 
   it("mentions the support documents only to Coordination", () => {
-    expect(catalog["/coordinacion/proyecto-carrera"].content).toContain("«Documentos de apoyo»")
+    expect(catalog["/coordinacion/documentos-apoyo"].title).toBe("Documentos de apoyo")
+    expect(catalog["/coordinacion/proyecto-carrera"].content).not.toContain("apoyo")
     expect(catalog["/admin/carreras/:career/proyecto-carrera"].content).not.toContain("apoyo")
   })
 
-  it.each(["/coordinacion/proyecto-carrera", "/admin/carreras/:career/proyecto-carrera"] as const)("%s keeps its help short", (path) => {
+  it.each(["/coordinacion/proyecto-carrera", "/coordinacion/documentos-apoyo", "/admin/carreras/:career/proyecto-carrera"] as const)("%s keeps its help short", (path) => {
     expect(catalog[path].content.length).toBeLessThan(400)
   })
 })

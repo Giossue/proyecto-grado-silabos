@@ -1,42 +1,24 @@
 "use client"
 
-import { FileText, ListChecks, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { OptionBankPanel, OptionBankSkeleton } from "@/components/domain/academic/OptionBankPanel"
-import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
 import { paths } from "@/lib/routes"
-import { cn } from "@/lib/utils"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/careerAcademics"
 
 const PAGE_TITLE = "Proyecto de carrera"
 const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
 const BANK_TITLE = "Banco de opciones"
-const OPTIONS_TAB = "banco-de-opciones"
 const DOCUMENTS_TAB = "documentos"
-
-function TabsSkeleton() {
-  return (
-    <div data-skeleton="table-tabs" className="flex h-(--control-height) w-fit items-center gap-0.5 rounded-lg bg-muted p-[3px]" aria-hidden="true">
-      {["w-36", "w-36"].map((width, index) => (
-        <div key={index} className="flex h-full items-center gap-2 px-3">
-          <Skeleton className="size-4" />
-          <Skeleton className={cn("h-4", width)} />
-        </div>
-      ))}
-    </div>
-  )
-}
 
 const bankSkeleton = <OptionBankSkeleton />
 
@@ -55,13 +37,6 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   const searchParams = useSearchParams()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
-  const [tab, setTab] = useState(() => (careerId === null && searchParams.get("tab") === DOCUMENTS_TAB ? DOCUMENTS_TAB : OPTIONS_TAB))
-  const tabAddress = (value: string): string => {
-    const address = new URLSearchParams(searchParams.toString())
-    address.set("tab", value)
-    return `${paths.coordination.careerProject}?${address.toString()}`
-  }
-  const [uploadOpen, setUploadOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
@@ -75,20 +50,14 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
 
   const load = (): Promise<void> => Promise.all([scope.refetch(), query.refetch()]).then(() => undefined)
 
-  const shownTab = searchParams.get("tab")
+  const oldDocumentsAddress = careerId === null && searchParams.get("tab") === DOCUMENTS_TAB
   useEffect(() => {
-    if (careerId === null && shownTab !== OPTIONS_TAB && shownTab !== DOCUMENTS_TAB) router.replace(tabAddress(tab))
-  })
+    if (oldDocumentsAddress) router.replace(paths.coordination.supportDocuments)
+  }, [oldDocumentsAddress, router])
 
-  const changeTab = (value: string): void => {
-    setTab(value)
-    router.replace(tabAddress(value))
-  }
-
-  const documents = tab === DOCUMENTS_TAB
   const profileLock = data?.career.profile_lock_reason ?? null
   const loading = !data && !loadError
-  const title = documents ? "Documentos de apoyo" : careerId && data ? `Proyecto de ${data.career.name}` : careerId ? PAGE_TITLE : BANK_TITLE
+  const title = careerId && data ? `Proyecto de ${data.career.name}` : careerId ? PAGE_TITLE : BANK_TITLE
   const bank = loadError ? (
     <LoadErrorState message={loadError} onRetry={() => void load()} />
   ) : data ? (
@@ -106,14 +75,9 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       size="wide"
       loading={loading}
       actionsSkeleton={loading ? ["w-36"] : []}
-      banner={profileLock && !documents ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
+      banner={profileLock ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
-        documents ? (
-          <Button type="button" onClick={() => setUploadOpen(true)}>
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            Subir documento
-          </Button>
-        ) : data && !profileLock ? (
+        data && !profileLock ? (
           <Button type="button" variant={panelOpen ? "outline" : "default"} onClick={() => setAddOpen(true)}>
             <Plus data-icon="inline-start" aria-hidden="true" />
             Nuevo grupo
@@ -122,32 +86,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       }
     >
       {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="project" /> : null}
-      {careerId ? (
-        bank
-      ) : (
-        <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-          {loading ? (
-            <TabsSkeleton />
-          ) : (
-            <TabsList className="justify-start" aria-label="Vistas del proyecto de carrera">
-              <TabsTrigger value={OPTIONS_TAB} className="flex-none gap-2 px-3">
-                <ListChecks aria-hidden="true" />
-                Banco de opciones
-              </TabsTrigger>
-              <TabsTrigger value={DOCUMENTS_TAB} className="flex-none gap-2 px-3">
-                <FileText aria-hidden="true" />
-                Documentos de apoyo
-              </TabsTrigger>
-            </TabsList>
-          )}
-          <TabsContent value={OPTIONS_TAB} className="flex flex-col gap-4">
-            {bank}
-          </TabsContent>
-          <TabsContent value={DOCUMENTS_TAB} className="flex flex-col gap-4">
-            <SupportDocumentsPanel manages uploadOpen={uploadOpen} onUploadOpenChange={setUploadOpen} />
-          </TabsContent>
-        </Tabs>
-      )}
+      {bank}
     </PageFrame>
   )
 }

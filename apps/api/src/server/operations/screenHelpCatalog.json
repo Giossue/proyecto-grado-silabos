@@ -92,8 +92,12 @@
         "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
     },
     "/coordinacion/proyecto-carrera": {
-        "title": "Proyecto de carrera",
-        "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• «Editar» los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar.\n• «Documentos de apoyo»: «Lo lee la IA» decide si el asistente los usa."
+        "title": "Banco de opciones",
+        "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• «Editar» los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar."
+    },
+    "/coordinacion/documentos-apoyo": {
+        "title": "Documentos de apoyo",
+        "content": "Aquí están los archivos de su carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• «Lo lee la IA» decide si el asistente del docente lo usa."
     },
     "/coordinacion/seguimiento": {
         "title": "Seguimiento",

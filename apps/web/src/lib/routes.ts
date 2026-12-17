@@ -54,6 +54,7 @@ export const paths = {
     curriculum: '/coordinacion/malla',
     scheduledSubjects: '/coordinacion/materias-asignaciones',
     careerProject: '/coordinacion/proyecto-carrera',
+    supportDocuments: '/coordinacion/documentos-apoyo',
     teachers: '/coordinacion/docentes',
     documents: (revision: string): string =>
       `/coordinacion/revisiones/${segment(revision)}/documentos`,
@@ -204,7 +205,8 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'coordination-tracking', path: paths.coordination.tracking, component: 'CoordinationTrackingPage', breadcrumb: 'Seguimiento', ...coordinator },
   { name: 'coordination-review', path: '/coordinacion/revisiones/:revision', component: 'CoordinationReviewDetailPage', breadcrumb: 'Detalle de revisión', ...coordinator },
   { name: 'coordination-curriculum', path: paths.coordination.curriculum, component: 'CoordinationAcademicStructurePage', states: ['curriculum'], breadcrumb: 'Malla', ...coordinator },
-  { name: 'coordination-career-project', path: paths.coordination.careerProject, component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de carrera', ...coordinator },
+  { name: 'coordination-career-project', path: paths.coordination.careerProject, component: 'CoordinationCareerProjectPage', breadcrumb: 'Banco de opciones', ...coordinator },
+  { name: 'coordination-support-documents', path: paths.coordination.supportDocuments, component: 'CoordinationSupportDocumentsPage', breadcrumb: 'Documentos de apoyo', ...coordinator },
   { name: 'coordination-scheduled-subjects', path: paths.coordination.scheduledSubjects, component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Materias y asignaciones', ...coordinator },
   { name: 'coordination-teachers', path: paths.coordination.teachers, component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes', ...coordinator },
   { name: 'coordination-documents', path: '/coordinacion/revisiones/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...coordinator },

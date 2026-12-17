@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FolderOpen, History, Inbox, Library, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FileText, FolderOpen, History, Inbox, Library, ListChecks, UsersRound } from "lucide-react"
 import type { Session } from '@/api/session';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
@@ -31,7 +31,15 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
                   },
                   { title: 'Materias y asignaciones', href: paths.coordination.scheduledSubjects, icon: Building2 },
                   { title: 'Docentes', href: paths.coordination.teachers, icon: UsersRound },
-                  { title: 'Proyecto de carrera', href: paths.coordination.careerProject, icon: FolderOpen },
+                  {
+                      title: 'Proyecto de carrera',
+                      href: paths.coordination.careerProject,
+                      icon: FolderOpen,
+                      items: [
+                          { title: 'Banco de opciones', href: paths.coordination.careerProject, icon: ListChecks },
+                          { title: 'Documentos de apoyo', href: paths.coordination.supportDocuments, icon: FileText },
+                      ],
+                  },
                   { title: 'Malla', href: paths.coordination.curriculum, icon: BookOpenCheck },
               ]
             : []),

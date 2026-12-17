@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation"
+import CoordinationSupportDocumentsPage from "@/app/(shell)/coordinacion/documentos-apoyo/CoordinationSupportDocumentsPage"
 
 export default function Page() {
-  redirect("/coordinacion/proyecto-carrera?tab=documentos")
+  return <CoordinationSupportDocumentsPage />
 }

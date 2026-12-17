@@ -96,9 +96,11 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Docentes', 'Pulse uno para ver sus datos, reenviarle la invitación, desactivarlo o reactivarlo', 'top'),
   ],
   '/coordinacion/proyecto-carrera': [
-    step(TABS, 'Opciones y documentos', 'Textos para pegar y archivos para sus docentes', 'bottom'),
-    step(ACTIONS, 'Agregar', 'En el banco, cree un grupo de opciones. En documentos, suba un archivo', 'left'),
+    step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
+  ],
+  '/coordinacion/documentos-apoyo': [
+    step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
     step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. «Lo lee la IA» decide si el asistente del docente lo usa', 'top'),
   ],
   '/coordinacion/seguimiento': [

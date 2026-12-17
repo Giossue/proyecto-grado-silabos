@@ -167,11 +167,12 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Seguimiento", "Historial", "Materias y asignaciones", "Docentes", "Proyecto de carrera", "Malla"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Seguimiento", "Historial", "Materias y asignaciones", "Docentes", "Malla"])
     expect(sidebar.textContent).not.toContain("Antes de empezar")
     expect(sidebar.textContent).not.toContain("Fuentes académicas")
     expect(sidebar.querySelector('a[href="/coordinacion/fuentes"]')).toBeNull()
-    expect(sidebar.querySelector('a[href="/coordinacion/proyecto-carrera"]')).not.toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Proyecto de carrera" }))
+    expect([...sidebar.querySelectorAll('a[href="/coordinacion/proyecto-carrera"], a[href="/coordinacion/documentos-apoyo"]')].map((link) => link.textContent)).toEqual(["Banco de opciones", "Documentos de apoyo"])
     expect(document.querySelector('[aria-label="Asistente curricular"]')).toBeNull()
   })
 
