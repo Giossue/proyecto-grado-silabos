@@ -91,7 +91,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
       const code = String(form.getValues().code ?? "")
       await refresh()
       toast.success(result.message)
-      if (!sameCode(code, career.code)) router.replace(paths.admin.careerData(code))
+      if (!sameCode(code, career.code)) router.replace(paths.admin.withFaculty(paths.admin.careerData(code), new URLSearchParams(window.location.search).get("facultad")))
     } catch (reason) {
       const purgeMessage = reason instanceof ApiError && !confirmPurge ? purgeMessageOf(reason.errors) : undefined
       if (purgeMessage) {

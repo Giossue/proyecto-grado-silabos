@@ -1,9 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FacultyCards } from "@/components/domain/academic/FacultyCards"
+import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import type { AcademicStructureProps } from "@/types/academic"
 
+vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn(), setAcademicRecordStatus: vi.fn(), deleteAcademicRecord: vi.fn() }))
 
 const catalogs = {
@@ -21,6 +23,8 @@ const catalogs = {
 const cards = (): HTMLElement[] => within(screen.getByRole("list", { name: "Facultades" })).getAllByRole("listitem")
 
 describe("FacultyCards", () => {
+  beforeEach(() => navigation.reset("/admin/facultades-y-carreras/facultades"))
+
   it("muestra una tarjeta por facultad, por nombre, con su logo, cuántas carreras tiene y si está inactiva", () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
 
@@ -40,9 +44,24 @@ describe("FacultyCards", () => {
 
     const links = within(screen.getByRole("list", { name: "Carreras de Ciencias" })).getAllByRole("link")
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Redes", "/admin/facultades-y-carreras/carreras/rd/datos"],
-      ["Software", "/admin/facultades-y-carreras/carreras/sw/datos"],
+      ["Redes", "/admin/facultades-y-carreras/carreras/rd/datos?facultad=f1"],
+      ["Software", "/admin/facultades-y-carreras/carreras/sw/datos?facultad=f1"],
     ])
+    expect(navigation.fullPath).toBe("/admin/facultades-y-carreras/facultades?facultad=f1")
+  })
+
+  it("al volver desde una carrera la ventana de su facultad sigue abierta, y «Cerrar» la quita de la dirección", async () => {
+    navigation.reset("/admin/facultades-y-carreras/facultades?facultad=f1")
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+    await flush()
+
+    expect(screen.getByRole("list", { name: "Carreras de Ciencias" })).toBeTruthy()
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1)!)
+    await flush()
+
+    expect(navigation.fullPath).toBe("/admin/facultades-y-carreras/facultades")
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("«Ver» en una facultad sin carreras lo dice", async () => {

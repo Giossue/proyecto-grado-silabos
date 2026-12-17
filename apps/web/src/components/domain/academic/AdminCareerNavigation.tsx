@@ -2,7 +2,7 @@
 
 import { ArrowLeft, BookOpenCheck, Building2, FolderOpen, Info, UsersRound } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { paths } from "@/lib/routes"
@@ -20,12 +20,16 @@ const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof Boo
   { value: "project", label: "Proyecto de carrera", icon: FolderOpen, href: paths.admin.careerProject },
 ]
 
+const useOriginFaculty = (): string | null => useSearchParams().get("facultad")
+
 export function AdminCareerBackLink() {
+  const faculty = useOriginFaculty()
+
   return (
     <Button asChild variant="link" size="sm" className="h-auto px-0">
-      <Link href={paths.admin.careers}>
+      <Link href={faculty ? paths.admin.withFaculty(paths.admin.faculties, faculty) : paths.admin.careers}>
         <ArrowLeft aria-hidden="true" />
-        Volver a carreras
+        {faculty ? "Volver a facultades" : "Volver a carreras"}
       </Link>
     </Button>
   )
@@ -33,9 +37,10 @@ export function AdminCareerBackLink() {
 
 export function AdminCareerTabs({ careerCode, current }: { careerCode: string; current: AdminCareerScreen }) {
   const router = useRouter()
+  const faculty = useOriginFaculty()
   const go = (value: string): void => {
     const screen = screens.find((item) => item.value === value)
-    if (screen && screen.value !== current) router.push(screen.href(careerCode))
+    if (screen && screen.value !== current) router.push(paths.admin.withFaculty(screen.href(careerCode), faculty))
   }
 
   return (

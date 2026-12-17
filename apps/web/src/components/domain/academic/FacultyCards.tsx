@@ -2,6 +2,7 @@
 
 import { Building2, Eye, GraduationCap, Pencil } from "lucide-react"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { CatalogActions } from "@/components/domain/academic/CatalogActions"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
@@ -42,7 +43,7 @@ function FacultyCareersDialog({ faculty, careers, onClose }: { faculty: CatalogR
           <ul className="flex flex-col divide-y rounded-md border" aria-label={`Carreras de ${faculty.nombre}`}>
             {careers.map((career) => (
               <li key={career.id}>
-                <Link href={paths.admin.careerData(career.code)} className={`${clickableRowClass} focus-ring flex items-center gap-3 px-3 py-3 outline-hidden hover:bg-muted/50`}>
+                <Link href={paths.admin.withFaculty(paths.admin.careerData(career.code), faculty.id)} className={`${clickableRowClass} focus-ring flex items-center gap-3 px-3 py-3 outline-hidden hover:bg-muted/50`}>
                   <GraduationCap className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className={`${rowLinkClass} min-w-0 flex-1`}>{career.name}</span>
                   {career.active ? null : <StatusBadge label="Inactiva" tone="neutral" />}
@@ -66,7 +67,9 @@ function FacultyCareersDialog({ faculty, careers, onClose }: { faculty: CatalogR
 /** Faculties as cards with their logo; each one shows its careers or opens its sheet. */
 export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [viewingId, setViewingId] = useState<string | null>(null)
+  const router = useRouter()
+  const viewingId = useSearchParams().get("facultad")
+  const view = (id: string | null): void => router.replace(paths.admin.withFaculty(paths.admin.faculties, id), { scroll: false })
   const faculties = useMemo(() => [...catalogs.faculties].sort((left, right) => left.nombre.localeCompare(right.nombre, "es")), [catalogs.faculties])
   const filter = useClientFilter(faculties, facultySearch, facultyFilters)
   const counts = new Map<string, number>()
@@ -103,7 +106,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
                   inactive={!faculty.activo}
                   actions={
                     <>
-                      <Button type="button" variant="outline" size="sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => setViewingId(faculty.id)}>
+                      <Button type="button" variant="outline" size="sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => view(faculty.id)}>
                         <Eye data-icon="inline-start" aria-hidden="true" />
                         Ver
                       </Button>
@@ -123,7 +126,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         <FacultyCareersDialog
           faculty={viewing}
           careers={catalogs.careers.filter((career) => career.faculty_id === viewing.id).sort((left, right) => left.name.localeCompare(right.name, "es"))}
-          onClose={() => setViewingId(null)}
+          onClose={() => view(null)}
         />
       ) : null}
       {faculties.map((faculty) => (

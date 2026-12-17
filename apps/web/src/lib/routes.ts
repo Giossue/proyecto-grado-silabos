@@ -26,6 +26,7 @@ export const paths = {
     root: '/admin',
     users: '/admin/usuarios',
     faculties: '/admin/facultades-y-carreras/facultades',
+    withFaculty: (path: string, faculty: string | null | undefined): string => (faculty ? `${path}?facultad=${segment(faculty)}` : path),
     convocations: '/admin/periodos',
     template: '/admin/plantilla-silabo',
     templateSection: (section: string): string => `/admin/plantilla-silabo/${segment(section)}`,
