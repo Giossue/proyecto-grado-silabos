@@ -60,18 +60,17 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/historial?period=p1")
   })
 
-  it("el buscador de las tarjetas filtra en el servidor y abre el período con la misma búsqueda", async () => {
+  it("el buscador de las tarjetas filtra solo por período, sin pedir nada más", async () => {
     const { container } = await mountPage()
-    vi.mocked(getCoordinationHistory).mockResolvedValue({ ...history(), periods: [{ id: "p1", code: "2024-2025", syllabi_count: 1 }] })
+    const search = container.querySelector('input[type="search"]')!
+    expect(search.getAttribute("placeholder")).toBe("Buscar período")
 
-    fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "redes" } })
-    fireEvent.submit(container.querySelector("form")!)
-    await flush()
+    fireEvent.change(search, { target: { value: "2024" } })
+    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["2024-2025"])
 
-    expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "redes", period: "all", page: 1 })
-    expect(navigation.fullPath).toBe("/coordinacion/historial?q=redes")
-    expect(container.textContent).toContain("1 sílabo coincide")
-    expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/historial?period=p1&q=redes")
+    fireEvent.change(search, { target: { value: "redes" } })
+    expect(container.textContent).toContain("Ningún período coincide con la búsqueda")
+    expect(getCoordinationHistory).toHaveBeenCalledTimes(1)
   })
 
   it("al abrir un período muestra su tabla, con el autor, y deja volver a los períodos", async () => {

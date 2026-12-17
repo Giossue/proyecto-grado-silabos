@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
-import { type CoordinationHistoryItem } from "@/api/reviews"
+import { type CoordinationHistoryItem, type CoordinationHistoryPage as CoordinationHistoryPayload } from "@/api/reviews"
+import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -23,6 +24,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useClientFilter } from "@/composables/useClientFilter"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { goBack } from "@/lib/goBack"
@@ -38,12 +40,16 @@ type Filters = { q: string; period: string; sort: string; dir: string }
 
 const NO_FILTERS: Filters = { q: "", period: "all", sort: "", dir: "" }
 
-const periodPath = (period: string, search: string): string =>
-  `${paths.coordination.periodHistory}?${new URLSearchParams(search ? { period, q: search } : { period })}`
+const periodPath = (period: string): string => `${paths.coordination.periodHistory}?period=${period}`
+
+type Period = CoordinationHistoryPayload["periods"][number]
+
+const NO_PERIODS: Period[] = []
+
+const periodText = (period: Period): string[] => [period.code]
 
 const approvedCount = (count: number): string => (count === 1 ? "1 sílabo aprobado" : `${count} sílabos aprobados`)
 
-const matchCount = (count: number): string => (count === 1 ? "1 sílabo coincide" : `${count} sílabos coinciden`)
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
@@ -63,28 +69,10 @@ export default function CoordinationHistoryPage() {
 
 function PeriodCards() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const [search, setSearch] = useState(() => queryText(queryOf(searchParams).q))
-  const [applied, setApplied] = useState(search)
-  const query = useQuery({ ...coordinationHistoryQuery(1, { ...NO_FILTERS, q: applied }), placeholderData: keepPreviousData })
+  const query = useQuery(coordinationHistoryQuery(1, NO_FILTERS))
   const periods = query.data?.periods ?? null
   const error = queryErrorMessage(query, "No se pudo cargar el historial")
-  const term = applied.trim()
-
-  useEffect(() => {
-    if (query.isPlaceholderData || !query.data) return
-    syncFilters(router, { q: applied }, 1)
-  }, [applied, query.data, query.isPlaceholderData, router])
-
-  const submit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    setApplied(search)
-  }
-
-  const clear = (): void => {
-    setSearch("")
-    setApplied("")
-  }
+  const filter = useClientFilter(periods ?? NO_PERIODS, periodText)
 
   return (
     <PageFrame title="Historial" size="wide" loading={!periods && !error}>
@@ -97,53 +85,28 @@ function PeriodCards() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <form onSubmit={submit}>
-            <FilterToolbar
-              active={search !== ""}
-              onClear={clear}
-              search={
-                <Field>
-                  <FieldLabel htmlFor="coordination-periods-search" className="sr-only">
-                    Buscar por período, asignatura o código
-                  </FieldLabel>
-                  <Input
-                    id="coordination-periods-search"
-                    value={search}
-                    type="search"
-                    maxLength={120}
-                    placeholder="Buscar por período, asignatura o código"
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                </Field>
-              }
-            />
-          </form>
-          {periods.length === 0 ? (
-            <EmptyState title={term ? "Ningún período coincide con la búsqueda" : "No hay sílabos aprobados de períodos anteriores"} />
+          <ClientFilterBar filter={filter} inputId="coordination-periods-search" label="Buscar período" placeholder="Buscar período" />
+          {filter.items.length === 0 ? (
+            <EmptyState title={filter.active ? "Ningún período coincide con la búsqueda" : "No hay sílabos aprobados de períodos anteriores"} />
           ) : (
             <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {periods.map((period) => {
-                const bySubject = term !== "" && !period.code.toLowerCase().includes(term.toLowerCase())
-                const href = periodPath(period.id, bySubject ? term : "")
-
-                return (
-                  <li key={period.id}>
-                    <Card
-                      className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
-                      onClick={(event) => activateRow(event.nativeEvent, () => router.push(href))}
-                    >
-                      <CardHeader>
-                        <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
-                          <Link href={href} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
-                            {period.code}
-                          </Link>
-                        </h2>
-                        <p className="text-sm text-muted-foreground">{bySubject ? matchCount(period.syllabi_count) : approvedCount(period.syllabi_count)}</p>
-                      </CardHeader>
-                    </Card>
-                  </li>
-                )
-              })}
+              {filter.items.map((period) => (
+                <li key={period.id}>
+                  <Card
+                    className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
+                    onClick={(event) => activateRow(event.nativeEvent, () => router.push(periodPath(period.id)))}
+                  >
+                    <CardHeader>
+                      <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
+                        <Link href={periodPath(period.id)} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
+                          {period.code}
+                        </Link>
+                      </h2>
+                      <p className="text-sm text-muted-foreground">{approvedCount(period.syllabi_count)}</p>
+                    </CardHeader>
+                  </Card>
+                </li>
+              ))}
             </ul>
           )}
         </div>
