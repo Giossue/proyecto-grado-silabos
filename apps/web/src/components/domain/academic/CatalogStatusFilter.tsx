@@ -5,6 +5,11 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 
 export const statusMatches = (active: boolean, value: string): boolean => (value === "active" ? active : !active)
 
+export const CATALOG_STATUS_OPTIONS = [
+  { value: "active", label: "Activa" },
+  { value: "inactive", label: "Inactiva" },
+]
+
 export function CatalogStatusFilter({ id, value, onChange }: { id: string; value: string | undefined; onChange: (value: string) => void }) {
   return (
     <Field>
@@ -18,8 +23,11 @@ export function CatalogStatusFilter({ id, value, onChange }: { id: string; value
         <SelectContent>
           <SelectGroup>
             <SelectItem value="all">Todos los estados</SelectItem>
-            <SelectItem value="active">Activa</SelectItem>
-            <SelectItem value="inactive">Inactiva</SelectItem>
+            {CATALOG_STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectGroup>
         </SelectContent>
       </Select>

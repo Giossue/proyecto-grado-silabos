@@ -3,7 +3,8 @@
 import { Building2, GraduationCap } from "lucide-react"
 import { useMemo, useState } from "react"
 import { CatalogActions } from "@/components/domain/academic/CatalogActions"
-import { CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
+import { CATALOG_STATUS_OPTIONS, CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LogoCardBody, logoCardClass } from "@/components/domain/academic/LogoCardBody"
 import { Card } from "@/components/ui/card"
@@ -41,6 +42,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         inputId="faculties-search"
         label="Buscar facultad"
         placeholder="Buscar por nombre de la facultad"
+        applied={appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all"))}
         filters={<CatalogStatusFilter id="faculties-status" value={filter.values.estado} onChange={(value) => filter.setValue("estado", value)} />}
       />
       {filter.items.length === 0 ? (

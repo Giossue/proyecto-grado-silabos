@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { type ManagedUser } from "@/api/admin-users"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDialog"
@@ -32,6 +33,12 @@ import { adminUserKeys, managedUsersQuery, type ManagedUserFilters } from "@/que
 
 type UserFilters = ManagedUserFilters
 type RoleAssignment = ManagedUser["roles"][number]
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activos" },
+  { value: "pending", label: "Pendiente" },
+  { value: "inactive", label: "Inactivos" },
+]
 
 const NO_FILTERS: UserFilters = { q: "", status: "all", role: "all", career: "all", sort: "", dir: "" }
 
@@ -129,6 +136,12 @@ export default function AdminUsersPage() {
     void load(1, cleared)
   }
 
+  const removeFilter = (key: keyof UserFilters): void => {
+    const next = { ...filters, [key]: "all" }
+    setFilters(next)
+    void load(1, next)
+  }
+
   const applySort = (next: ServerSortState): void => {
     const current = { ...filters, ...next }
     setFilters(current)
@@ -182,6 +195,11 @@ export default function AdminUsersPage() {
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              applied={[
+                ...appliedFilter(filters.role, result.roles.map((item) => ({ value: item.codigo, label: item.nombre })), () => removeFilter("role")),
+                ...appliedFilter(filters.career, result.careers.map((item) => ({ value: item.id, label: item.nombre })), () => removeFilter("career")),
+                ...appliedFilter(filters.status, STATUS_OPTIONS, () => removeFilter("status")),
+              ]}
               search={
                 <Field>
                   <FieldLabel htmlFor="users-search" className="sr-only">
@@ -250,9 +268,11 @@ export default function AdminUsersPage() {
                       <SelectContent>
                         <SelectGroup>
                           <SelectItem value="all">Todos los estados</SelectItem>
-                          <SelectItem value="active">Activos</SelectItem>
-                          <SelectItem value="pending">Pendiente</SelectItem>
-                          <SelectItem value="inactive">Inactivos</SelectItem>
+                          {STATUS_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
                         </SelectGroup>
                       </SelectContent>
                     </Select>
@@ -273,7 +293,7 @@ export default function AdminUsersPage() {
                 <TableHead className="max-sm:hidden">Correo</TableHead>
                 <SortableHead sort={sort} column="role">Roles</SortableHead>
                 <SortableHead sort={sort} column="career">Carrera</SortableHead>
-                <SortableHead sort={sort} column="status" className="text-center">
+                <SortableHead sort={sort} column="status">
                   Estado
                 </SortableHead>
               </TableRow>
@@ -361,7 +381,7 @@ export default function AdminUsersPage() {
                           <span className="text-sm text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center" data-card-hide="true">
+                      <TableCell data-card-hide="true">
                         <StatusBadge label={status.label} tone={status.tone} />
                       </TableCell>
                     </TableRow>

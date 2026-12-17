@@ -49,7 +49,7 @@ function HistoryHeader({ sort }: { sort: HistorySort }) {
       <TableRow>
         <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
         <SortableHead sort={sort} column="parallels">Paralelos</SortableHead>
-        <SortableHead sort={sort} column="state" className="text-center">Estado</SortableHead>
+        <SortableHead sort={sort} column="state">Estado</SortableHead>
         <SortableHead sort={sort} column="saved">Último guardado</SortableHead>
       </TableRow>
     </TableHeader>
@@ -146,7 +146,7 @@ export default function TeacherHistoryCareerPage() {
                         </TableCardLine>
                       </TableCell>
                       <TableCell data-card-hide="true">{syllabus.parallels.join(", ")}</TableCell>
-                      <TableCell className="text-center" data-card-hide="true">
+                      <TableCell data-card-hide="true">
                         <SyllabusStateBadge state={syllabus.state} />
                       </TableCell>
                       <TableCell data-card-hide="true" className={syllabus.guardado_en ? undefined : "text-muted-foreground"}>{syllabus.guardado_en ? formatSavedAt(syllabus.guardado_en) : "—"}</TableCell>

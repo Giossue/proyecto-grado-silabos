@@ -2,6 +2,7 @@
 
 import { FilterX } from "lucide-react"
 import { useEffect, useRef, type ReactNode } from "react"
+import { AppliedFilters, type AppliedFilter } from "@/components/domain/AppliedFilters"
 import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { Button } from "@/components/ui/button"
@@ -13,11 +14,12 @@ type FilterToolbarProps = {
   onClear: () => void
   search?: ReactNode
   filters?: ReactNode
+  applied?: AppliedFilter[]
 }
 
 const formFor = (target: EventTarget | null): HTMLFormElement | null => (target instanceof HTMLElement ? target.closest("form") : null)
 
-export function FilterToolbar({ delay = 400, active, onClear, search, filters }: FilterToolbarProps) {
+export function FilterToolbar({ delay = 400, active, onClear, search, filters, applied = [] }: FilterToolbarProps) {
   const root = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -67,7 +69,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters }:
       {search ? <div className="min-w-0 lg:min-w-64 lg:flex-1">{search}</div> : null}
       <MobileFilterSheet>
         {filters}
-        {active ? (
+        {active && applied.length === 0 ? (
           <Button type="button" variant="ghost" onClick={clear}>
             <FilterX aria-hidden="true" />
             Quitar filtros
@@ -75,6 +77,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters }:
         ) : null}
       </MobileFilterSheet>
       <ColumnsMenu />
+      <AppliedFilters filters={applied} onClear={clear} />
       <Button type="submit" className="sr-only" tabIndex={-1}>
         Buscar
       </Button>

@@ -122,7 +122,6 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/biblioteca/revisiones': [
     step(TOOLS, 'Historial', 'Los sílabos de períodos que ya terminaron', 'left'),
-    step(METRICS, 'Resumen', 'Cuántos están pendientes, revisados y aprobados', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
     step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; pase el cursor para ver por qué. «Aprobado»: tiene todas las firmas', 'top'),
     shell.notifications,

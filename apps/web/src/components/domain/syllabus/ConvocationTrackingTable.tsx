@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { type ConvocationDetail } from "@/api/convocations"
 import { reviewStageLabel } from "@/api/reviews"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
@@ -73,6 +74,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
+        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))}
         filters={
           <Field>
             <FieldLabel htmlFor={`convocation-syllabi-search-state-${scope}`} className="sr-only">
@@ -102,7 +104,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
           <TableRow>
             <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
             <SortableHead sort={sort} column="parallels">Paralelos y docentes</SortableHead>
-            <SortableHead sort={sort} column="state" className="text-center">Estado</SortableHead>
+            <SortableHead sort={sort} column="state">Estado</SortableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -137,7 +139,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                   </div>
                   <div className="text-sm text-muted-foreground">{syllabus.teachers.join(", ")}</div>
                 </TableCell>
-                <TableCell className="text-center" data-card-no-label="true">
+                <TableCell data-card-no-label="true">
                   <SyllabusStateBadge state={syllabus.state} />
                   {syllabus.state === "en_revision" && syllabus.stage ? (
                     <div className="mt-1 text-xs text-muted-foreground">{reviewStageLabel(syllabus.stage)}</div>

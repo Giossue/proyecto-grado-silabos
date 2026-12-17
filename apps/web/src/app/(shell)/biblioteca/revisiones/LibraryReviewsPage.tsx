@@ -5,11 +5,11 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { MetricTiles } from "@/components/domain/MetricTiles"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { LibraryStateBadge } from "@/components/domain/library/LibraryStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
@@ -28,7 +28,6 @@ import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { cn } from "@/lib/utils"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
-import { dashboardSummaryQuery } from "@/queries/dashboard"
 import { libraryReviewsQuery } from "@/queries/library"
 
 type Filters = { q: string; state: string; faculty: string; sort: string; dir: string }
@@ -63,9 +62,7 @@ export default function LibraryReviewsPage() {
   const [filters, setFilters] = useState<Filters>(initial.filters)
   const [applied, setApplied] = useState(initial)
   const query = useQuery({ ...libraryReviewsQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
-  const summaryQuery = useQuery(dashboardSummaryQuery())
   const data = query.data ?? null
-  const summary = summaryQuery.data ?? null
   const loading = query.isFetching
   const facultyRejected = query.error instanceof ApiError && query.error.status === 422 && applied.filters.faculty !== "all"
   const error = facultyRejected ? null : queryErrorMessage(query, "No se pudieron cargar las revisiones de biblioteca")
@@ -85,8 +82,7 @@ export default function LibraryReviewsPage() {
     syncFilters(router, applied.filters, applied.page)
   }, [applied, query.data, query.isPlaceholderData, router])
 
-  const load = (page = 1, current: Filters = filters, withSummary = false): Promise<void> => {
-    if (withSummary) void summaryQuery.refetch()
+  const load = (page = 1, current: Filters = filters): Promise<void> => {
     const next = { page, filters: current }
     if (sameKey(next, applied)) return query.refetch().then(() => undefined)
     setApplied(next)
@@ -102,6 +98,12 @@ export default function LibraryReviewsPage() {
     const cleared = { ...NO_FILTERS, sort: filters.sort, dir: filters.dir }
     setFilters(cleared)
     void load(1, cleared)
+  }
+
+  const removeFilter = (key: keyof Filters): void => {
+    const next = { ...filters, [key]: "all" }
+    setFilters(next)
+    void load(1, next)
   }
 
   const applySort = (next: ServerSortState): void => {
@@ -137,17 +139,20 @@ export default function LibraryReviewsPage() {
       }
     >
       {error ? (
-        <LoadErrorState message={error} onRetry={() => void load(1, filters, true)} />
+        <LoadErrorState message={error} onRetry={() => void load(1, filters)} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={5} filters={2} actions={false} badges={[5]} metrics />
+        <LoadingSkeleton variant="table" columns={5} filters={2} actions={false} badges={[5]} />
       ) : null}
-      {data && summary?.metrics.length ? <MetricTiles metrics={summary.metrics} /> : null}
       {data ? (
         <div className="flex flex-col gap-4">
           <form onSubmit={submit}>
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              applied={[
+                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty")),
+                ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state")),
+              ]}
               search={
                 <Field>
                   <FieldLabel htmlFor="library-search" className="sr-only">
@@ -226,7 +231,7 @@ export default function LibraryReviewsPage() {
                 <SortableHead sort={sort} column="responsible">
                   Responsable
                 </SortableHead>
-                <SortableHead sort={sort} column="state" className="text-center">
+                <SortableHead sort={sort} column="state">
                   Estado
                 </SortableHead>
               </TableRow>
@@ -251,7 +256,7 @@ export default function LibraryReviewsPage() {
                     </TableCardLine>
                   </TableCell>
                   <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
-                  <TableCell className="text-center" data-card-hide="true">
+                  <TableCell data-card-hide="true">
                     <LibraryStateBadge state={item.state} note={item.library_note} />
                   </TableCell>
                 </TableRow>

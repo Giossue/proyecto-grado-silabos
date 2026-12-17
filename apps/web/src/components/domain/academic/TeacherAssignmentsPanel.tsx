@@ -2,6 +2,7 @@
 
 import { UserMinus } from "lucide-react"
 import { useRef, useState } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { reactivateCareerTeacher, removeCareerTeacher, resendCareerTeacherInvitation, type TeacherAssignments } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
 import { CareerTeacherEditDialog } from "@/components/domain/academic/CareerTeacherEditDialog"
@@ -41,6 +42,12 @@ const sortColumns = {
   email: { label: "Correo", value: (item: TeacherRow) => item.email },
   status: { label: "Estado", value: statusOf },
 } satisfies SortColumns<TeacherRow>
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Activo" },
+  { value: "pending", label: "Pendiente" },
+  { value: "inactive", label: "Inactivo" },
+]
 
 export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssignments; onChanged: (message: string) => void }) {
   const filter = useClientFilter(data.careerTeachers, searchable, filters)
@@ -109,6 +116,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
         label="Buscar docente"
         placeholder="Buscar por docente o correo"
         sort={sort}
+        applied={appliedFilter(filter.values.estado, STATUS_OPTIONS, () => filter.setValue("estado", "all"))}
         filters={
           <Field>
             <FieldLabel htmlFor="teacher-assignments-state" className="sr-only">
@@ -121,9 +129,11 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="all">Todos los estados</SelectItem>
-                  <SelectItem value="active">Activo</SelectItem>
-                  <SelectItem value="pending">Pendiente</SelectItem>
-                  <SelectItem value="inactive">Inactivo</SelectItem>
+                  {STATUS_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -135,7 +145,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
           <TableRow>
             <SortableHead sort={sort} column="name">Docente</SortableHead>
             <SortableHead sort={sort} column="email">Correo</SortableHead>
-            <SortableHead sort={sort} column="status" className="text-center">Estado</SortableHead>
+            <SortableHead sort={sort} column="status">Estado</SortableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -156,7 +166,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
                   </TableCardLine>
                 </TableCell>
                 <TableCell data-card-hide="true">{item.email}</TableCell>
-                <TableCell className="text-center" data-card-hide="true">
+                <TableCell data-card-hide="true">
                   <StatusBadge label={statusOf(item)} tone={stateTones[stateOf(item)]} />
                 </TableCell>
               </TableRow>

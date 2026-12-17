@@ -194,7 +194,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
             <TableHeader>
               <TableRow>
                 <SortableHead sort={sort} column="title">Documento</SortableHead>
-                <SortableHead sort={sort} column="size" className="text-center">Tamaño</SortableHead>
+                <SortableHead sort={sort} column="size" className="text-right">Tamaño</SortableHead>
                 <SortableHead sort={sort} column="uploaded">Actualizado</SortableHead>
                 {manages ? <TableHead className="text-center">Lo lee la IA</TableHead> : null}
                 <TableHead className="text-center">Acciones</TableHead>
@@ -230,7 +230,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                         {supportDocumentSize(document.size)} · {uploadedOn(document)}
                       </TableCardLine>
                     </TableCell>
-                    <TableCell className="text-center" data-card-hide="true">
+                    <TableCell className="text-right tabular-nums" data-card-hide="true">
                       {supportDocumentSize(document.size)}
                     </TableCell>
                     <TableCell data-card-hide="true">{uploadedOn(document)}</TableCell>

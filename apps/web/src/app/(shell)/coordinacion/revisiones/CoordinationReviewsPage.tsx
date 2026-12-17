@@ -139,10 +139,10 @@ export default function CoordinationReviewsPage() {
                 <SortableHead sort={sort} column="teacher">
                   Docente
                 </SortableHead>
-                <SortableHead sort={sort} column="revision" className="text-center">
+                <SortableHead sort={sort} column="revision">
                   Revisión
                 </SortableHead>
-                <SortableHead sort={sort} column="submitted" className="text-center">
+                <SortableHead sort={sort} column="submitted">
                   Enviado
                 </SortableHead>
               </TableRow>
@@ -167,10 +167,10 @@ export default function CoordinationReviewsPage() {
                     </TableCardLine>
                   </TableCell>
                   <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
-                  <TableCell className="text-center" data-card-hide="true">
+                  <TableCell data-card-hide="true">
                     N.º {item.revision_number}
                   </TableCell>
-                  <TableCell className="text-center" data-card-hide="true">
+                  <TableCell data-card-hide="true">
                     {submittedOn(item.submitted_at)}
                   </TableCell>
                 </TableRow>

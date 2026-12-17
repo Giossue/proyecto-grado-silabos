@@ -106,7 +106,7 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
                   <TableHead>Autor</TableHead>
                   <TableHead>Título</TableHead>
                   <TableHead>Tipo</TableHead>
-                  <TableHead className="text-center">Año</TableHead>
+                  <TableHead>Año</TableHead>
                   <TableHead>Ciudad</TableHead>
                   <TableHead>Editorial</TableHead>
                   <TableHead>ISBN</TableHead>
@@ -133,7 +133,7 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
                       <TableCell>
                         <Badge variant="secondary">{book.kind}</Badge>
                       </TableCell>
-                      <TableCell className="text-center">{book.year}</TableCell>
+                      <TableCell>{book.year}</TableCell>
                       <TableCell className="whitespace-normal">{book.place}</TableCell>
                       <TableCell className="whitespace-normal">{book.publisher}</TableCell>
                       <TableCell>{book.isbn}</TableCell>

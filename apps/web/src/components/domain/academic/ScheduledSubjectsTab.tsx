@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import type { ScheduledSubjects, TeacherAssignments } from "@/api/career-academics"
 import { MallaToolbar, isOfMalla, openMallas, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkActions"
@@ -161,6 +162,11 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         label="Buscar materia programada"
         placeholder="Buscar por materia"
         sort={sort}
+        applied={[
+          ...appliedFilter(filter.values.ciclo, cycleOptions.map((option) => ({ value: option.value, label: option.order === Number.MAX_SAFE_INTEGER ? option.label : `Ciclo ${option.label}` })), () => filter.setValue("ciclo", "all")),
+          ...appliedFilter(filter.values.paralelo, parallelOptions.map((code) => ({ value: code, label: `Paralelo ${code}` })), () => filter.setValue("paralelo", "all")),
+          ...appliedFilter(filter.values.jornada, shiftChoices, () => filter.setValue("jornada", "all")),
+        ]}
         filters={
           <>
             {filterSelect("ciclo", "scheduled-subject-cycle", "Ciclo", "Todos los ciclos", "Todos los ciclos", cycleOptions)}
@@ -196,9 +202,9 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
               {selectableItems.length ? <Checkbox checked={allSelected} aria-label="Seleccionar las materias visibles" onCheckedChange={(checked) => setSubjects(selectableItems, checked === true)} /> : null}
             </TableHead>
             <SortableHead sort={sort} column="subject">Materia</SortableHead>
-            <SortableHead sort={sort} column="cycle" className="text-center">Ciclo</SortableHead>
-            <TableHead className="text-center">Paralelos</TableHead>
-            <TableHead className="text-center">Jornada</TableHead>
+            <SortableHead sort={sort} column="cycle">Ciclo</SortableHead>
+            <TableHead>Paralelos</TableHead>
+            <TableHead>Jornada</TableHead>
             <TableHead>Docente</TableHead>
           </TableRow>
         </TableHeader>
@@ -229,12 +235,12 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     {item.generates_syllabus === false ? <StatusBadge label="Sin sílabo" tone="info" /> : null}
                   </span>
                 </TableCell>
-                <TableCell className={cn("text-center", item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
-                <TableCell data-card-hide="true" className="py-0 text-center sm:min-w-0!">
+                <TableCell className={cn(item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
+                <TableCell data-card-hide="true" className="py-0 sm:min-w-0!">
                   {item.parallels.length ? (
                     <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
-                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center justify-center gap-2 border-border px-5 py-2 not-first:border-t">
+                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center gap-2 border-border px-5 py-2 not-first:border-t">
                           {showsParallelChecks(item) && parallel.editable !== false ? (
                             <Checkbox
                               checked={selectedParallels.includes(parallel.id)}
@@ -252,11 +258,11 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell data-card-hide="true" className="py-0 text-center">
+                <TableCell data-card-hide="true" className="py-0">
                   {item.parallels.length ? (
                     <ul className="-mx-5 flex min-h-11 flex-col">
                       {item.parallels.map((parallel) => (
-                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center justify-center border-border px-5 py-2 not-first:border-t">
+                        <li key={parallel.id} className="flex min-h-11 flex-1 items-center border-border px-5 py-2 not-first:border-t">
                           {shiftLabel(parallel.shift, shiftOptions)}
                         </li>
                       ))}

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
@@ -66,6 +67,12 @@ export default function TeacherSyllabiPage() {
     return Promise.resolve()
   }
 
+  const removeFilter = (key: keyof Filters): void => {
+    const next = { ...filters, [key]: "all" }
+    setFilters(next)
+    void load(1, next)
+  }
+
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     void load()
@@ -116,6 +123,7 @@ export default function TeacherSyllabiPage() {
           <FilterToolbar
             active={filtersActive}
             onClear={clearFilters}
+            applied={appliedFilter(filters.state, SYLLABUS_STATE_OPTIONS, () => removeFilter("state"))}
             search={
               <Field>
                 <FieldLabel htmlFor="syllabi-search" className="sr-only">

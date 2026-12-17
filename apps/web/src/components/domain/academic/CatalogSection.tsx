@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
-import { CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
+import { CATALOG_STATUS_OPTIONS, CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { StatusBadge } from "@/components/domain/StatusBadge"
@@ -65,6 +66,10 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
         label="Buscar facultad o carrera"
         placeholder="Buscar por facultad o carrera"
         sort={sort}
+        applied={[
+          ...appliedFilter(filter.values.facultad, faculties.map((faculty) => ({ value: faculty.id, label: faculty.nombre })), () => filter.setValue("facultad", "all")),
+          ...appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all")),
+        ]}
         filters={
           <>
             <Field data-wide>
@@ -96,7 +101,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
           <TableRow>
             <SortableHead sort={sort} column="career">Carrera</SortableHead>
             <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
-            <SortableHead sort={sort} column="status" className="text-center">Estado</SortableHead>
+            <SortableHead sort={sort} column="status">Estado</SortableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -111,7 +116,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
                   </Link>
                 </TableCell>
                 <TableCell>{facultyNameOf(item)}</TableCell>
-                <TableCell className="text-center" data-card-no-label="true">
+                <TableCell data-card-no-label="true">
                   <StatusBadge label={item.career.active ? "Activa" : "Inactiva"} tone={item.career.active ? "success" : "neutral"} />
                 </TableCell>
               </TableRow>

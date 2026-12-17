@@ -69,18 +69,24 @@ describe("LibraryReviewsPage", () => {
     localStorage.clear()
   })
 
-  it("muestra arriba los tres indicadores de Biblioteca y no los vuelve a pedir al filtrar", async () => {
+  it("no pone tarjetas de indicadores encima de la tabla", async () => {
     vi.mocked(getLibraryReviews).mockResolvedValue(page())
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Pendiente")
-    expect(container.textContent).toContain("Revisado")
-    expect(container.textContent).toContain("Aprobado")
+    expect(container.textContent).not.toContain("Esperan su firma")
+    expect(container.textContent).not.toContain("Con todas las firmas")
+    expect(getDashboard).not.toHaveBeenCalled()
+  })
 
-    fireEvent.submit(container.querySelector("form")!)
+  it("muestra el filtro aplicado y al quitarlo vuelve a consultar sin él", async () => {
+    vi.mocked(getLibraryReviews).mockResolvedValue(page())
+    await mountPage()
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Pendiente" }))
     await flush()
-    expect(getDashboard).toHaveBeenCalledTimes(1)
-    expect(getLibraryReviews).toHaveBeenCalledTimes(2)
+
+    expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "all", faculty: "all", page: 1 })
+    expect(screen.queryByRole("group", { name: "Filtros aplicados" })).toBeNull()
   })
 
   it("carga la bandeja con el filtro de la URL y nombra los estados de biblioteca", async () => {

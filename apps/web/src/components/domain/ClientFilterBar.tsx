@@ -2,6 +2,7 @@
 
 import { FilterX } from "lucide-react"
 import type { ReactNode } from "react"
+import { AppliedFilters, type AppliedFilter } from "@/components/domain/AppliedFilters"
 import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { SortSelect } from "@/components/domain/TableSort"
@@ -22,13 +23,14 @@ type ClientFilterBarProps = {
     values?: Record<string, string>
   }
   filters?: ReactNode
+  applied?: AppliedFilter[]
   sort?: Pick<TableSort, "options" | "selected" | "choose">
   sortInputId?: string
 }
 
-export function ClientFilterBar({ inputId, placeholder, label, filter, filters, sort, sortInputId }: ClientFilterBarProps) {
+export function ClientFilterBar({ inputId, placeholder, label, filter, filters, applied = [], sort, sortInputId }: ClientFilterBarProps) {
   return (
-    <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
+    <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
       <div className="min-w-0 lg:flex-1">
         <Field>
           <FieldLabel htmlFor={inputId} className="sr-only">
@@ -41,7 +43,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
         <MobileFilterSheet desktop={Boolean(filters) || filter.active} count={filter.values === undefined ? undefined : Object.values(filter.values).filter((value) => value !== "all" && value !== "").length}>
           {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
           {filters}
-          {filter.active ? (
+          {filter.active && applied.length === 0 ? (
             <Button type="button" variant="ghost" onClick={() => filter.clear()}>
               <FilterX data-icon="inline-start" aria-hidden="true" />
               Quitar filtros
@@ -50,6 +52,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
         </MobileFilterSheet>
       ) : null}
       <ColumnsMenu />
+      <AppliedFilters filters={applied} onClear={filter.clear} />
     </FieldGroup>
   )
 }

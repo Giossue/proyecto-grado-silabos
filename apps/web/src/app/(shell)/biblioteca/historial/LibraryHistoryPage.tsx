@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -28,6 +29,8 @@ import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivatio
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
+
+const WHO_OPTIONS = [{ value: "mine", label: "Solo los míos" }]
 
 const NO_FILTERS: Filters = { q: "", faculty: "all", period: "all", who: "all", sort: "", dir: "" }
 
@@ -94,6 +97,12 @@ export default function LibraryHistoryPage() {
     void load(1, cleared)
   }
 
+  const removeFilter = (key: keyof Filters): void => {
+    const next = { ...filters, [key]: "all" }
+    setFilters(next)
+    void load(1, next)
+  }
+
   const applySort = (next: ServerSortState): void => {
     const current = { ...filters, ...next }
     setFilters(current)
@@ -133,6 +142,11 @@ export default function LibraryHistoryPage() {
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              applied={[
+                ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who")),
+                ...appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => removeFilter("period")),
+                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty")),
+              ]}
               search={
                 <Field>
                   <FieldLabel htmlFor="library-history-search" className="sr-only">
@@ -161,7 +175,11 @@ export default function LibraryHistoryPage() {
                       <SelectContent>
                         <SelectGroup>
                           <SelectItem value="all">Toda la biblioteca</SelectItem>
-                          <SelectItem value="mine">Solo los míos</SelectItem>
+                          {WHO_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
                         </SelectGroup>
                       </SelectContent>
                     </Select>

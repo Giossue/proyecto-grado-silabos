@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -50,6 +51,13 @@ const SORT_COLUMNS = {
   drafting: { label: "Elaboración de sílabos", type: "date", value: (row: ConvocationRow) => row.process?.starts_at },
   state: { label: "Estado", value: stateLabel },
 } satisfies SortColumns<ConvocationRow>
+
+const STATE_OPTIONS = [
+  { value: "sin_iniciar", label: "Sin iniciar" },
+  { value: "abierto", label: "Abiertos" },
+  { value: "pausado", label: "Pausados" },
+  { value: "cerrado", label: "Finalizados" },
+]
 
 export default function AdminProcessesPage() {
   const router = useRouter()
@@ -144,6 +152,7 @@ export default function AdminProcessesPage() {
             label="Buscar período"
             placeholder="Buscar por periodo"
             sort={sort}
+            applied={appliedFilter(filter.values.estado, STATE_OPTIONS, () => filter.setValue("estado", "all"))}
             filters={
               <Field>
                 <FieldLabel htmlFor="processes-search-state" className="sr-only">
@@ -156,10 +165,11 @@ export default function AdminProcessesPage() {
                   <SelectContent>
                     <SelectGroup>
                       <SelectItem value="all">Todos los estados</SelectItem>
-                      <SelectItem value="sin_iniciar">Sin iniciar</SelectItem>
-                      <SelectItem value="abierto">Abiertos</SelectItem>
-                      <SelectItem value="pausado">Pausados</SelectItem>
-                      <SelectItem value="cerrado">Finalizados</SelectItem>
+                      {STATE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -172,7 +182,7 @@ export default function AdminProcessesPage() {
               <TableRow>
                 <SortableHead sort={sort} column="period">Periodo</SortableHead>
                 <SortableHead sort={sort} column="drafting">Elaboración de sílabos</SortableHead>
-                <SortableHead sort={sort} column="state" className="text-center">Estado</SortableHead>
+                <SortableHead sort={sort} column="state">Estado</SortableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -200,7 +210,7 @@ export default function AdminProcessesPage() {
                     ) : (
                       <TableCell className="text-muted-foreground">—</TableCell>
                     )}
-                    <TableCell className="text-center" data-card-hide="true">
+                    <TableCell data-card-hide="true">
                       <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
                     </TableCell>
                   </TableRow>
