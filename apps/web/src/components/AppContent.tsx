@@ -6,7 +6,7 @@ import type { AppVariant } from "@/types"
 export function AppContent({ variant = "sidebar", className, children }: { variant?: AppVariant; className?: string; children: ReactNode }) {
   if (variant === "sidebar") {
     return (
-      <SidebarInset id="contenido" tabIndex={-1} className={cn("outline-hidden", className)}>
+      <SidebarInset id="contenido" tabIndex={-1} className={cn("min-w-0 outline-hidden", className)}>
         {children}
       </SidebarInset>
     )

@@ -1,5 +1,5 @@
 import { Prisma } from "../../generated/prisma/client"
-import { isoText, uuidList } from "../../prisma/sql"
+import { accentMatches, isoText, uuidList } from "../../prisma/sql"
 import type { CoordinationHistorySort, CoordinationReviewSort, ListSort } from "@silabos/shared/schemas/listSort"
 import { phpJsonDecode } from "../configuration/phpValues"
 import type { CoordinationReviewRepository, HistoryFilters, HistoryRow, ReviewListRow } from "./coordinationReviews"
@@ -211,7 +211,7 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
       })
       return { total, items }
     },
-    historyPeriods: (careerId) =>
+    historyPeriods: (careerId, search) =>
       rowsOf<{ id: string; code: string; syllabi_count: number }>(
         executor,
         Prisma.sql`select periodo.periodo_academico_id::text as id, periodo.codigo_periodo_academico as code, count(*)::int as syllabi_count
@@ -219,7 +219,7 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
         inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
         inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
         inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
-        where ${historyConditions({ careerId })}
+        where ${historyConditions({ careerId })} and ${search === "" ? Prisma.sql`true` : Prisma.sql`(${accentMatches(Prisma.raw("periodo.codigo_periodo_academico"), search)} or ${subjectSearch(search)})`}
         group by periodo.periodo_academico_id
         order by periodo.fecha_fin_periodo desc`,
       ),

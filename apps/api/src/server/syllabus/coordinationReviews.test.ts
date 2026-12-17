@@ -30,6 +30,7 @@ const PERIOD = "e0000000-0000-4000-8000-000000000001"
 let world: FakeWorld
 let reviewCalls: unknown[]
 let historyCalls: HistoryFilters[]
+const periodSearches: string[] = []
 let reviewRows: ReviewListRow[]
 let historyRows: HistoryRow[]
 let facts: Map<string, SyllabusFacts>
@@ -68,7 +69,8 @@ const repository = (): CoordinationReviewRepository => ({
     historyCalls.push(filters)
     return { total: historyRows.length * page * 0 + historyRows.length, items: perPage === 20 ? historyRows : [] }
   },
-  async historyPeriods() {
+  async historyPeriods(_career, search) {
+    periodSearches.push(search)
     return [{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }]
   },
   async periodExists(id) {
@@ -247,6 +249,10 @@ describe("GET /api/v1/coordination/history", () => {
     expect(historyCalls).toEqual([{ careerId: CAREER, search: "bases de dátos", periodId: PERIOD }])
     const json = JSON.parse(text)
     expect(json.filters).toEqual({ q: "bases de dátos", period: PERIOD })
+    expect(periodSearches.at(-1)).toBe("")
+
+    await call((request) => coordinationHistory(request, deps()), "/api/v1/coordination/history?q=bases")
+    expect(periodSearches.at(-1)).toBe("bases")
     expect(json.periods).toEqual([{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }])
     expect(json.syllabi.data).toEqual([
       { id: SYLLABUS, revision_id: REVISION_1, period: "2024-2025", subject: "Bases de Datos", code: "SW-602", parallels: ["B"], author: "Ana", approved_at: "2025-02-01T10:00:00+00:00" },

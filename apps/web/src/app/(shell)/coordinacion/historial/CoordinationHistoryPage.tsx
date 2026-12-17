@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardHeader } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
@@ -37,9 +38,12 @@ type Filters = { q: string; period: string; sort: string; dir: string }
 
 const NO_FILTERS: Filters = { q: "", period: "all", sort: "", dir: "" }
 
-const periodPath = (period: string): string => `${paths.coordination.periodHistory}?period=${period}`
+const periodPath = (period: string, search: string): string =>
+  `${paths.coordination.periodHistory}?${new URLSearchParams(search ? { period, q: search } : { period })}`
 
 const approvedCount = (count: number): string => (count === 1 ? "1 sílabo aprobado" : `${count} sílabos aprobados`)
+
+const matchCount = (count: number): string => (count === 1 ? "1 sílabo coincide" : `${count} sílabos coinciden`)
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
@@ -59,38 +63,90 @@ export default function CoordinationHistoryPage() {
 
 function PeriodCards() {
   const router = useRouter()
-  const query = useQuery(coordinationHistoryQuery(1, NO_FILTERS))
+  const searchParams = useSearchParams()
+  const [search, setSearch] = useState(() => queryText(queryOf(searchParams).q))
+  const [applied, setApplied] = useState(search)
+  const query = useQuery({ ...coordinationHistoryQuery(1, { ...NO_FILTERS, q: applied }), placeholderData: keepPreviousData })
   const periods = query.data?.periods ?? null
   const error = queryErrorMessage(query, "No se pudo cargar el historial")
+  const term = applied.trim()
+
+  useEffect(() => {
+    if (query.isPlaceholderData || !query.data) return
+    syncFilters(router, { q: applied }, 1)
+  }, [applied, query.data, query.isPlaceholderData, router])
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    setApplied(search)
+  }
+
+  const clear = (): void => {
+    setSearch("")
+    setApplied("")
+  }
 
   return (
     <PageFrame title="Historial" size="wide" loading={!periods && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void query.refetch()} />
       ) : !periods ? (
-        <LoadingSkeleton variant="cards" rows={3} />
-      ) : periods.length === 0 ? (
-        <EmptyState title="No hay sílabos aprobados de períodos anteriores" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-(--control-height) w-full" />
+          <LoadingSkeleton variant="cards" rows={3} />
+        </div>
       ) : (
-        <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {periods.map((period) => (
-            <li key={period.id}>
-              <Card
-                className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
-                onClick={(event) => activateRow(event.nativeEvent, () => router.push(periodPath(period.id)))}
-              >
-                <CardHeader>
-                  <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
-                    <Link href={periodPath(period.id)} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
-                      {period.code}
-                    </Link>
-                  </h2>
-                  <p className="text-sm text-muted-foreground">{approvedCount(period.syllabi_count)}</p>
-                </CardHeader>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-4">
+          <form onSubmit={submit}>
+            <FilterToolbar
+              active={search !== ""}
+              onClear={clear}
+              search={
+                <Field>
+                  <FieldLabel htmlFor="coordination-periods-search" className="sr-only">
+                    Buscar por período, asignatura o código
+                  </FieldLabel>
+                  <Input
+                    id="coordination-periods-search"
+                    value={search}
+                    type="search"
+                    maxLength={120}
+                    placeholder="Buscar por período, asignatura o código"
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </Field>
+              }
+            />
+          </form>
+          {periods.length === 0 ? (
+            <EmptyState title={term ? "Ningún período coincide con la búsqueda" : "No hay sílabos aprobados de períodos anteriores"} />
+          ) : (
+            <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {periods.map((period) => {
+                const bySubject = term !== "" && !period.code.toLowerCase().includes(term.toLowerCase())
+                const href = periodPath(period.id, bySubject ? term : "")
+
+                return (
+                  <li key={period.id}>
+                    <Card
+                      className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
+                      onClick={(event) => activateRow(event.nativeEvent, () => router.push(href))}
+                    >
+                      <CardHeader>
+                        <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
+                          <Link href={href} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
+                            {period.code}
+                          </Link>
+                        </h2>
+                        <p className="text-sm text-muted-foreground">{bySubject ? matchCount(period.syllabi_count) : approvedCount(period.syllabi_count)}</p>
+                      </CardHeader>
+                    </Card>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
       )}
     </PageFrame>
   )
@@ -239,7 +295,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                   className={clickableRowClass}
                   onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
                 >
-                  <TableCell>
+                  <TableCell className="sm:min-w-40!">
                     <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
                     <TableCardLine>
                       {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
@@ -247,12 +303,14 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                   </TableCell>
                   <TableCell data-card-hide="true">{item.code}</TableCell>
                   <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
-                  <TableCell>{item.author ?? "—"}</TableCell>
+                  <TableCell className="sm:min-w-40!">{item.author ?? "—"}</TableCell>
                   <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
                   <TableCell className="text-center" data-card-no-label="true">
                     <IconTooltip label="Ver PDF">
                       <Button
                         type="button"
+                        data-slot="table-actions"
+                        data-table-actions
                         variant="ghost"
                         size="icon"
                         aria-label={`Ver PDF de ${item.subject}`}

@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { DeadlineBanner, noProcessNotice, noticeFor, NoticeStrip } from "@/components/domain/DeadlineBanner"
 import { pauseNoticeRequests } from "@/lib/pauseNotice"
+import { useSignal } from "@/lib/signal"
 import { deadlineState, useDeadline } from "@/state/deadline"
+import { deadlineBannerHidden } from "@/state/deadlineBannerHidden"
 
 export function RoleDeadlineBanner() {
   const pathname = usePathname()
@@ -12,6 +14,7 @@ export function RoleDeadlineBanner() {
   const pause = deadline?.state === "paused" && audience ? noticeFor(deadline, audience) : null
   const headline = pause?.headline
   const [flash, setFlash] = useState(0)
+  const hidden = useSignal(deadlineBannerHidden) > 0
   const banner = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -26,6 +29,7 @@ export function RoleDeadlineBanner() {
     })
   }, [headline])
 
+  if (hidden) return null
   if (noProcess && audience) return <NoticeStrip notice={noProcessNotice(audience)} data-tour="deadline" />
   if (!deadline || !audience) return null
 
