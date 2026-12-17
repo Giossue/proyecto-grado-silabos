@@ -212,13 +212,16 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
       return { total, items }
     },
     historyPeriods: (careerId) =>
-      rowsOf<{ id: string; code: string }>(
+      rowsOf<{ id: string; code: string; syllabi_count: number }>(
         executor,
-        Prisma.sql`select "periodo_academico_id"::text as id, "codigo_periodo_academico" as code from "periodos_academicos"
-        where "periodos_academicos"."periodo_academico_id" in (select "convocatorias_universidad"."periodo_academico_id" from "convocatorias_universidad"
-          inner join "convocatorias_carreras" on "convocatorias_carreras"."convocatoria_universidad_id" = "convocatorias_universidad"."convocatoria_universidad_id"
-          where "convocatorias_carreras"."convocatoria_carrera_id" in (select "convocatoria_carrera_id" from "silabos" where ${historyConditions({ careerId })}))
-        order by "periodos_academicos"."fecha_fin_periodo" desc`,
+        Prisma.sql`select periodo.periodo_academico_id::text as id, periodo.codigo_periodo_academico as code, count(*)::int as syllabi_count
+        from "silabos"
+        inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
+        inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
+        inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
+        where ${historyConditions({ careerId })}
+        group by periodo.periodo_academico_id
+        order by periodo.fecha_fin_periodo desc`,
       ),
     periodExists: async (id) => {
       const [row] = await rowsOf<{ count: bigint }>(executor, Prisma.sql`select count(*) as count from "periodos_academicos" where "periodos_academicos"."periodo_academico_id" = ${id}::uuid`)

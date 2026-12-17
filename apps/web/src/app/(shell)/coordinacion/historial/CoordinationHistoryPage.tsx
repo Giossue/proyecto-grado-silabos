@@ -1,12 +1,13 @@
 "use client"
 
-import { FileText } from "lucide-react"
+import { ArrowLeft, FileText } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
 import { type CoordinationHistoryItem } from "@/api/reviews"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -16,17 +17,18 @@ import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
+import { Card, CardHeader } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
+import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, cardTitleClass, clickableCardClass, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { coordinationHistoryQuery } from "@/queries/reviews"
@@ -34,6 +36,10 @@ import { coordinationHistoryQuery } from "@/queries/reviews"
 type Filters = { q: string; period: string; sort: string; dir: string }
 
 const NO_FILTERS: Filters = { q: "", period: "all", sort: "", dir: "" }
+
+const periodPath = (period: string): string => `${paths.coordination.periodHistory}?period=${period}`
+
+const approvedCount = (count: number): string => (count === 1 ? "1 sílabo aprobado" : `${count} sílabos aprobados`)
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
@@ -46,12 +52,57 @@ const SORT_COLUMNS = {
 const formatApprovedAt = (value: string | null): string => (value ? formatDateDisplay(value, { dateStyle: "medium" }) : "—")
 
 export default function CoordinationHistoryPage() {
+  const period = useSearchParams().get("period")
+
+  return period ? <PeriodSyllabi key={period} periodId={period} /> : <PeriodCards />
+}
+
+function PeriodCards() {
+  const router = useRouter()
+  const query = useQuery(coordinationHistoryQuery(1, NO_FILTERS))
+  const periods = query.data?.periods ?? null
+  const error = queryErrorMessage(query, "No se pudo cargar el historial")
+
+  return (
+    <PageFrame title="Historial" size="wide" loading={!periods && !error}>
+      {error ? (
+        <LoadErrorState message={error} onRetry={() => void query.refetch()} />
+      ) : !periods ? (
+        <LoadingSkeleton variant="cards" rows={3} />
+      ) : periods.length === 0 ? (
+        <EmptyState title="No hay sílabos aprobados de períodos anteriores" />
+      ) : (
+        <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {periods.map((period) => (
+            <li key={period.id}>
+              <Card
+                className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
+                onClick={(event) => activateRow(event.nativeEvent, () => router.push(periodPath(period.id)))}
+              >
+                <CardHeader>
+                  <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
+                    <Link href={periodPath(period.id)} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
+                      {period.code}
+                    </Link>
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{approvedCount(period.syllabi_count)}</p>
+                </CardHeader>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </PageFrame>
+  )
+}
+
+function PeriodSyllabi({ periodId }: { periodId: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
     return {
-      filters: { q: queryText(query.q), period: queryText(query.period) || "all", ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)) },
+      filters: { q: queryText(query.q), period: periodId, ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)) },
       page: queryPage(query.page),
     }
   })
@@ -60,22 +111,15 @@ export default function CoordinationHistoryPage() {
   const query = useQuery({ ...coordinationHistoryQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const loading = query.isFetching
-  const periodRejected = query.error instanceof ApiError && query.error.status === 422 && applied.filters.period !== "all"
+  const periodRejected = query.error instanceof ApiError && query.error.status === 422
   const error = periodRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial")
   const [openingPdf, setOpeningPdf] = useState<string | null>(null)
-  const filtersActive = filters.q !== "" || filters.period !== "all"
-  const groups = useMemo(() => {
-    const byPeriod = new Map<string, CoordinationHistoryItem[]>()
-    for (const item of data?.syllabi.data ?? []) byPeriod.set(item.period, [...(byPeriod.get(item.period) ?? []), item])
+  const filtersActive = filters.q !== ""
+  const code = data?.periods.find((period) => period.id === periodId)?.code ?? null
 
-    return [...byPeriod.entries()].map(([period, items]) => ({ period, items }))
-  }, [data])
-
-  if (periodRejected) {
-    const reset = { ...applied.filters, period: "all" }
-    setFilters(reset)
-    setApplied({ page: applied.page, filters: reset })
-  }
+  useEffect(() => {
+    if (periodRejected) router.replace(paths.coordination.periodHistory)
+  }, [periodRejected, router])
 
   useEffect(() => {
     if (query.isPlaceholderData || !query.data) return
@@ -95,7 +139,7 @@ export default function CoordinationHistoryPage() {
   }
 
   const clearFilters = (): void => {
-    const cleared = { ...NO_FILTERS, sort: filters.sort, dir: filters.dir }
+    const cleared = { ...NO_FILTERS, period: periodId, sort: filters.sort, dir: filters.dir }
     setFilters(cleared)
     void load(1, cleared)
   }
@@ -125,14 +169,20 @@ export default function CoordinationHistoryPage() {
 
   return (
     <PageFrame
-      title="Historial"
+      title={code ? `Período ${code}` : "Historial"}
       size="wide"
       loading={!data && !error}
+      eyebrow={
+        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.coordination.periodHistory)}>
+          <ArrowLeft aria-hidden="true" />
+          Volver a los períodos
+        </Button>
+      }
     >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={6} filters={1} actions={false} />
+        <LoadingSkeleton variant="table" columns={6} actions={false} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -155,104 +205,69 @@ export default function CoordinationHistoryPage() {
                   />
                 </Field>
               }
-              filters={
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="coordination-history-period" className="sr-only">
-                      Período
-                    </FieldLabel>
-                    <Select value={filters.period} name="period" onValueChange={(period) => setFilters((current) => ({ ...current, period }))}>
-                      <SelectTrigger id="coordination-history-period">
-                        <SelectValue placeholder="Todos los períodos" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">Todos los períodos</SelectItem>
-                          {data.periods.map((period) => (
-                            <SelectItem key={period.id} value={period.id}>
-                              {period.code}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <SortSelect sort={sort} inputId="coordination-history-sort" />
-                </>
-              }
+              filters={<SortSelect sort={sort} inputId="coordination-history-sort" />}
             />
           </form>
           <SortStatus sort={sort} />
-          {groups.length === 0 ? (
-            <Table label="Historial de Coordinación">
-              <TableBody>
-                <TableEmpty colSpan={6}>No hay sílabos aprobados de períodos anteriores con estos filtros</TableEmpty>
-              </TableBody>
-            </Table>
-          ) : null}
-          {groups.map((group) => (
-            <div key={group.period} className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold">Período {group.period}</h2>
-              <Table label={`Sílabos aprobados del período ${group.period}`}>
-                <TableHeader>
-                  <TableRow>
-                    <SortableHead sort={sort} column="subject">
-                      Asignatura
-                    </SortableHead>
-                    <SortableHead sort={sort} column="code">
-                      Código
-                    </SortableHead>
-                    <SortableHead sort={sort} column="parallel">
-                      Paralelos
-                    </SortableHead>
-                    <SortableHead sort={sort} column="author">
-                      Elaborado por
-                    </SortableHead>
-                    <SortableHead sort={sort} column="approved">
-                      Aprobado
-                    </SortableHead>
-                    <TableHead className="w-12 text-center">
-                      <span className="sr-only">PDF</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {group.items.map((item) => (
-                    <TableRow
-                      key={item.revision_id}
-                      className={clickableRowClass}
-                      onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
-                    >
-                      <TableCell>
-                        <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
-                        <TableCardLine>
-                          {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
-                        </TableCardLine>
-                      </TableCell>
-                      <TableCell data-card-hide="true">{item.code}</TableCell>
-                      <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
-                      <TableCell>{item.author ?? "—"}</TableCell>
-                      <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
-                      <TableCell className="text-center" data-card-no-label="true">
-                        <IconTooltip label="Ver PDF">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Ver PDF de ${item.subject}`}
-                            disabled={openingPdf === item.revision_id}
-                            onClick={() => void openPdf(item)}
-                          >
-                            {openingPdf === item.revision_id ? <Spinner /> : <FileText aria-hidden="true" />}
-                          </Button>
-                        </IconTooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ))}
+          <Table label={code ? `Sílabos aprobados del período ${code}` : "Sílabos aprobados"}>
+            <TableHeader>
+              <TableRow>
+                <SortableHead sort={sort} column="subject">
+                  Asignatura
+                </SortableHead>
+                <SortableHead sort={sort} column="code">
+                  Código
+                </SortableHead>
+                <SortableHead sort={sort} column="parallel">
+                  Paralelos
+                </SortableHead>
+                <SortableHead sort={sort} column="author">
+                  Elaborado por
+                </SortableHead>
+                <SortableHead sort={sort} column="approved">
+                  Aprobado
+                </SortableHead>
+                <TableHead className="w-12 text-center">
+                  <span className="sr-only">PDF</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.syllabi.data.map((item) => (
+                <TableRow
+                  key={item.revision_id}
+                  className={clickableRowClass}
+                  onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
+                >
+                  <TableCell>
+                    <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                    <TableCardLine>
+                      {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
+                    </TableCardLine>
+                  </TableCell>
+                  <TableCell data-card-hide="true">{item.code}</TableCell>
+                  <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
+                  <TableCell>{item.author ?? "—"}</TableCell>
+                  <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
+                  <TableCell className="text-center" data-card-no-label="true">
+                    <IconTooltip label="Ver PDF">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Ver PDF de ${item.subject}`}
+                        disabled={openingPdf === item.revision_id}
+                        onClick={() => void openPdf(item)}
+                      >
+                        {openingPdf === item.revision_id ? <Spinner /> : <FileText aria-hidden="true" />}
+                      </Button>
+                    </IconTooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {data.syllabi.data.length === 0 ? <TableEmpty colSpan={6}>No hay sílabos aprobados con esta búsqueda</TableEmpty> : null}
+            </TableBody>
+          </Table>
           <TablePagination meta={data.syllabi} label="Paginación del historial" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}

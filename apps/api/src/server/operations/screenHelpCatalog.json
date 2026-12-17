@@ -77,7 +77,7 @@
     },
     "/coordinacion/historial": {
         "title": "Historial",
-        "content": "Aquí están los sílabos aprobados de su carrera en períodos que ya terminaron, del período más reciente al más antiguo. Solo se pueden ver.\n\nBusque por materia o código, o elija un período. «Elaborado por» es el docente que envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera. Pulse una fila para ver el sílabo o el ícono «Ver PDF» para abrir el documento firmado."
+        "content": "Aquí están los sílabos aprobados de su carrera en períodos que ya terminaron, una tarjeta por período. Solo se pueden ver.\n\nPulse un período para ver sus sílabos y busque por materia o código. «Elaborado por» es el docente que envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera. Pulse una fila para ver el sílabo o el ícono «Ver PDF» para abrir el documento firmado."
     },
     "/coordinacion/malla": {
         "title": "Malla curricular",

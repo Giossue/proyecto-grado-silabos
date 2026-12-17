@@ -22,7 +22,7 @@ const item = (overrides: Partial<Item>): Item => ({
 
 const history = (): HistoryPayload => ({
   filters: { q: null, period: null },
-  periods: [{ id: "p2", code: "2025-2026" }, { id: "p1", code: "2024-2025" }],
+  periods: [{ id: "p2", code: "2025-2026", syllabi_count: 2 }, { id: "p1", code: "2024-2025", syllabi_count: 1 }],
   syllabi: {
     data: [
       item({}),
@@ -46,26 +46,50 @@ describe("CoordinationHistoryPage", () => {
     vi.mocked(getCoordinationHistory).mockReset().mockResolvedValue(history())
   })
 
-  it("agrupa los aprobados por período, del más reciente al más antiguo, con su autor", async () => {
+  it("muestra una tarjeta por período, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "all", page: 1 })
-    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["Período 2025-2026", "Período 2024-2025"])
+    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["2025-2026", "2024-2025"])
+    expect(container.textContent).toContain("2 sílabos aprobados")
+    expect(container.textContent).toContain("1 sílabo aprobado")
+    expect(container.querySelector("table")).toBeNull()
+    expect(container.querySelector('input[type="search"]')).toBeNull()
+    expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/historial?period=p1")
+
+    fireEvent.click(screen.getByText("1 sílabo aprobado"))
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/historial?period=p1")
+  })
+
+  it("al abrir un período muestra su tabla, con el autor, y deja volver a los períodos", async () => {
+    navigation.reset("/coordinacion/historial?period=p2")
+    const { container } = await mountPage()
+
+    expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "p2", page: 1 })
     const tables = [...container.querySelectorAll("table")]
-    expect(tables).toHaveLength(2)
+    expect(tables).toHaveLength(1)
     expect([...tables[0]!.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Código", "Paralelos", "Elaborado por", "Aprobado", "PDF"])
-    expect(tables[0]!.querySelectorAll("tbody tr")).toHaveLength(2)
     const first = tables[0]!.querySelector("tbody tr")!
     expect(first.textContent).toContain("Arquitectura de Software")
     expect(first.textContent).toContain("SW-601")
     expect(first.textContent).toContain("Docente Anterior")
-    expect(tables[1]!.textContent).toContain("Redes")
 
     fireEvent.click(first)
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revisiones/revision-1")
   })
 
+  it("«Volver a los períodos» regresa a las tarjetas", async () => {
+    navigation.reset("/coordinacion/historial?period=p2")
+    await mountPage()
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
+    await flush()
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/historial")
+    expect(screen.getByRole("link", { name: "2025-2026" })).toBeTruthy()
+  })
+
   it("«Ver PDF» abre el PDF de esa revisión sin abrir la fila", async () => {
+    navigation.reset("/coordinacion/historial?period=p2")
     const { container } = await mountPage()
 
     const buttons = container.querySelectorAll('button[aria-label="Ver PDF de Bases de Datos"]')
@@ -76,7 +100,7 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).not.toHaveBeenCalled()
   })
 
-  it("busca y filtra por período desde la URL", async () => {
+  it("busca dentro del período que dice la dirección", async () => {
     navigation.reset("/coordinacion/historial?q=bases&period=p1")
     const { container } = await mountPage()
 
@@ -90,24 +114,28 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.fullPath).toBe("/coordinacion/historial?q=redes&period=p1")
   })
 
-  it("explica cuando no hay sílabos aprobados de períodos anteriores", async () => {
-    vi.mocked(getCoordinationHistory).mockResolvedValue({ ...history(), syllabi: { ...history().syllabi, data: [], total: 0, from: null, to: null } })
-    const { container } = await mountPage()
+  it("explica cuando no hay períodos anteriores o la búsqueda no encuentra nada", async () => {
+    const empty = { ...history(), syllabi: { ...history().syllabi, data: [], total: 0, from: null, to: null } }
+    vi.mocked(getCoordinationHistory).mockResolvedValue({ ...empty, periods: [] })
+    const cards = await mountPage()
+    expect(cards.container.textContent).toContain("No hay sílabos aprobados de períodos anteriores")
+    cards.unmount()
 
-    expect(container.textContent).toContain("No hay sílabos aprobados de períodos anteriores con estos filtros")
+    navigation.reset("/coordinacion/historial?period=p1&q=nada")
+    vi.mocked(getCoordinationHistory).mockResolvedValue(empty)
+    const table = await mountPage()
+    expect(table.container.textContent).toContain("No hay sílabos aprobados con esta búsqueda")
   })
 
-  it("un solo orden para todas las tablas del historial, pedido al servidor y guardado en la dirección", async () => {
+  it("ordena la tabla del período en el servidor y lo guarda en la dirección", async () => {
     navigation.reset("/coordinacion/historial?period=p1&page=2")
     await mountPage()
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Aprobado" })[1]!)
+    fireEvent.click(screen.getByRole("button", { name: "Aprobado" }))
     await flush()
 
     expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "", period: "p1", sort: "approved", dir: "asc", page: 1 })
-    expect(screen.getAllByRole("columnheader", { name: "Aprobado" }).map((header) => header.getAttribute("aria-sort"))).toEqual(["ascending", "ascending"])
-    expect(screen.getAllByRole("columnheader", { name: "Asignatura" }).every((header) => !header.hasAttribute("aria-sort"))).toBe(true)
-    expect(screen.getAllByRole("status")).toHaveLength(1)
+    expect(screen.getByRole("columnheader", { name: "Aprobado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Aprobado, ascendente, 3 filas")
     expect(navigation.fullPath).toBe("/coordinacion/historial?period=p1&sort=approved&dir=asc")
   })

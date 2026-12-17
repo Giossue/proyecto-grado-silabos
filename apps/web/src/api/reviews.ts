@@ -142,7 +142,7 @@ export type CoordinationHistoryItem = {
 };
 export type CoordinationHistoryPage = {
   filters: { q: string | null; period: string | null };
-  periods: Array<{ id: string; code: string }>;
+  periods: Array<{ id: string; code: string; syllabi_count: number }>;
   syllabi: PaginationMeta & { data: CoordinationHistoryItem[] };
 };
 export const getCoordinationHistory = (filters: { q?: string; period?: string; sort?: string; dir?: string; page?: number } = {}) => {

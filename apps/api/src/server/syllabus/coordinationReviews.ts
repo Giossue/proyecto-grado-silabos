@@ -51,7 +51,7 @@ export interface CoordinationReviewRepository {
   reviewPage(filters: { careerId: string | null; search: string }, page: number, perPage: number, sort?: ListSort<CoordinationReviewSort>): Promise<{ total: number; items: ReviewListRow[] }>
   teacherNames(syllabusIds: string[]): Promise<Map<string, string[]>>
   historyPage(filters: HistoryFilters, page: number, perPage: number, sort?: ListSort<CoordinationHistorySort>): Promise<{ total: number; items: HistoryRow[] }>
-  historyPeriods(careerId: string): Promise<{ id: string; code: string }[]>
+  historyPeriods(careerId: string): Promise<{ id: string; code: string; syllabi_count: number }[]>
   periodExists(id: string): Promise<boolean>
   revision(id: string): Promise<RevisionRecord | null>
   syllabus(id: string, userId: string): Promise<SyllabusFacts | null>

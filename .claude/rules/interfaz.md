@@ -22,7 +22,7 @@ Reglas que el usuario pidió en las pantallas. Si una pantalla nueva las contrad
 
 ## Listas, tablas, campos y ventanas
 
-- Las listas para leer o marcar van en una sola columna, de arriba abajo; sin rejillas ni barras de desplazamiento anidadas. Excepción pedida por el usuario: los grupos del banco de opciones van en tarjetas en rejilla.
+- Las listas para leer o marcar van en una sola columna, de arriba abajo; sin rejillas ni barras de desplazamiento anidadas. Excepciones pedidas por el usuario: los grupos del banco de opciones y los períodos del historial de Coordinación van en tarjetas en rejilla; al pulsar un período sale su tabla.
 - Las listas agrupadas (materias por ciclo, por ejemplo) van a la vista, separadas con una etiqueta por grupo, sin acordeón. Solo se pliegan las secciones del constructor de la plantilla y cada copia de una tabla repetible del formulario del docente.
 - Toda tabla de lista tiene buscador, columnas ordenables, paginación y una fila que se abre con su enlace principal; sin párrafo de introducción encima ni ancho fijo. Usa el componente de tabla de la web, no el estilo del PDF (la vista previa del documento completo sí lleva estilo de documento).
 - Columna sin dato: «—» en gris, igual en todas las tablas; nunca «Sin paralelos», «Sin docente» y similares. En la tarjeta de celular, donde no hay títulos de columna, se deja el texto. Un estado con significado propio («Sin iniciar») no está vacío.
